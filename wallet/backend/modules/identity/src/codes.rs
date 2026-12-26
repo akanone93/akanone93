@@ -8,16 +8,19 @@ use core::time::Duration;
 use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Halt, PersonalText};
-use kit_db::{At, Cause, Context};
+use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::SessionId;
 
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
+use crate::once::still_running;
+use crate::queries::SameCode;
 use crate::queries::{AddCode, AddProof, CountAttempt, FindSession, LockCode, LockSession};
 use crate::queries::{TryCode, VoidCode};
-use crate::secrets::{new_code, same};
+use crate::secrets::same;
 use crate::session::{Asking, Need};
 use crate::{IdentityCodePurpose, IdentityError, SendCodeRequest, SendCodeResponse, op};
+use kit_db::RowId;
 
 /// The only purpose whose codes are built.
 const SIGN_IN: &str = "sign_in";
@@ -28,6 +31,20 @@ struct Number;
 impl kit_class::Purpose for Number {
     fn name(&self) -> &'static str {
         "identity.sign_in"
+    }
+}
+
+/// The end of the code that this same request has stored before, so that it is not made a
+/// second one. One that no longer counts is not sent again.
+async fn sent_before(
+    tx: &mut Tx<'_>,
+    (session, purpose): (RowId, &str),
+    hash: &[u8],
+) -> Result<Option<At>, Fault> {
+    match tx.optional::<SameCode>((session, purpose, hash)).await? {
+        Some((until, true)) => Ok(Some(until)),
+        Some(_) => Err(still_running()),
+        None => Ok(None),
     }
 }
 
@@ -50,7 +67,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if request.purpose == IdentityCodePurpose::PhoneChange {
             // A code to a new number is bound to the person who is signed in (`IDN-076`).
             let asking = Asking::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
-            let done = self.code_for_new(ctx, &asking, &request).await;
+            let intention = self.intention(admitted, &request);
+            let intention = intention.map_err(|fault| fault.halt(asking.session))?;
+            let code = intention.code(&self.secrets);
+            let done = self.code_for_new(ctx, &asking, &request, code).await;
             return done.map_err(|fault| fault.halt(asking.session));
         }
         let session = request
@@ -61,7 +81,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if request.purpose != IdentityCodePurpose::SignIn || !sms {
             return Err(IdentityError::ProofInvalid.into());
         }
-        self.code_for(ctx, session)
+        let intention = self.intention(admitted, &request);
+        let intention = intention.map_err(|fault| fault.halt(session))?;
+        self.code_for(ctx, session, intention.code(&self.secrets))
             .await
             .map_err(|fault| fault.halt(session))
     }
@@ -72,6 +94,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         asking: &Asking,
         request: &SendCodeRequest,
+        code: String,
     ) -> Result<SendCodeResponse, Fault> {
         if request.session_id.is_some_and(|own| own != asking.session) {
             return Err(Fault::General(GeneralError::NotFound));
@@ -90,7 +113,6 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .await?;
         let of = (Some(asking.party), asking.session);
         self.sim_noted(ctx, phone, of).await?;
-        let code = new_code(&*self.random);
         let id = row(asking.session.to_bytes());
         let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
         let tries = i16::from(self.settings.code_tries);
@@ -104,6 +126,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
                 Box::pin(async move {
                     tx.lock::<LockSession>(&[id]).await?;
+                    if let Some(until) = sent_before(tx, (id, NEW_NUMBER), &hash).await? {
+                        return Ok(until);
+                    }
                     tx.run::<VoidCode>((id, NEW_NUMBER)).await?;
                     let values = (id, NEW_NUMBER, &number[..], &hash[..], tries, seconds);
                     let added = tx.optional::<AddCode>(values).await?;
@@ -112,6 +137,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 })
             })
             .await?;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "code_for_new 2",
+            Moment::BeforeSending,
+        ));
         self.outside
             .send_code(phone, &code)
             .await
@@ -123,13 +153,13 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         session: SessionId,
+        code: String,
     ) -> Result<SendCodeResponse, Fault> {
         let phone = self.number_of(ctx, session).await?;
         let number = self.secrets.hash("number", &[digits(&phone).as_bytes()]);
         self.count(ctx, "number", &number, self.settings.number_attempts)
             .await?;
         self.sim_noted(ctx, &phone, (None, session)).await?;
-        let code = new_code(&*self.random);
         let id = row(session.to_bytes());
         let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
         let tries = i16::from(self.settings.code_tries);
@@ -146,6 +176,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     if !matches!(found.first(), Some((state, true)) if state == "starting") {
                         return Err(Fault::Refused(IdentityError::ProofInvalid));
                     }
+                    if let Some(until) = sent_before(tx, (id, SIGN_IN), &hash).await? {
+                        return Ok(until);
+                    }
                     tx.run::<VoidCode>((id, SIGN_IN)).await?;
                     let values = (id, SIGN_IN, &number[..], &hash[..], tries, seconds);
                     let added = tx.optional::<AddCode>(values).await?;
@@ -156,6 +189,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             })
             .await?;
         let At(expires_at) = expires;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "code_for 2",
+            Moment::BeforeSending,
+        ));
         self.outside
             .send_code(&phone, &code)
             .await

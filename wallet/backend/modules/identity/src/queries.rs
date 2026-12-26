@@ -106,6 +106,8 @@ kit_db::queries! {
     take ForgetPairs = "queries/forget_pairs.sql": () -> (At);
     /// Voids the open code of a sign-in.
     write VoidCode = "queries/void_code.sql": (RowId, &'a str) -> ();
+    /// The open code of this hash, and whether it still counts.
+    read SameCode = "queries/same_code.sql": (RowId, &'a str, &'a [u8]) -> (At, bool);
     /// Stores the hash of a new code.
     write AddCode = "queries/add_code.sql":
         (RowId, &'a str, &'a [u8], &'a [u8], i16, i32) -> (At);
@@ -403,6 +405,11 @@ kit_db::queries! {
     /// Ends the run that holds a key: its answer is kept, or the key is free again.
     write EndRequest = "queries/end_request.sql":
         (&'a [u8], &'a str, RowId, i32, &'a str, Option<&'a [u8]>) -> ();
+    /// Ends the running key inside the transaction of its act.
+    write EndRunning = "queries/end_running.sql":
+        (&'a [u8], &'a str, RowId, &'a [u8], Option<&'a [u8]>) -> ();
+    /// The state of a key.
+    read RequestState = "queries/request_state.sql": (&'a [u8], &'a str, RowId) -> (String,);
     /// Forgets keys that are older than 7 days.
     take ForgetRequests = "queries/forget_requests.sql": () -> (RowId);
     /// Enters a key that signs tokens.

@@ -15,6 +15,7 @@ use proofs::{SignedBytes, Word};
 
 use crate::complete::{Phone, uuid};
 use crate::module::{Fault, Outside, SignIn, row};
+use crate::once::Intention;
 use crate::queries::NotePinChange;
 use crate::queries::{AddSignal, EndSessions, FindSession, LiveSessions, LockAccessAlone};
 use crate::secrets::base64;
@@ -39,17 +40,17 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         request: ChangePinRequest,
     ) -> Result<ChangePinResponse, Halt<IdentityError>> {
         let asking = Asking::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
-        let done = self
-            .new_pin(ctx, &asking, admitted.deadline(), &request)
-            .await;
+        let intention = self.intention(admitted, &request);
+        let intention = intention.map_err(|fault| fault.halt(asking.session))?;
+        let of = (&asking, admitted.deadline(), &intention);
+        let done = self.new_pin(ctx, of, &request).await;
         done.map_err(|fault| fault.halt(asking.session))
     }
 
     async fn new_pin(
         &self,
         ctx: &mut Context,
-        asking: &Asking,
-        deadline: Instant,
+        (asking, deadline, intention): (&Asking, Instant, &Intention),
         request: &ChangePinRequest,
     ) -> Result<ChangePinResponse, Fault> {
         let operation = "identity.ChangePin";
@@ -85,15 +86,18 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         };
         match self.pin.set_pin(&mut (), &admitted, set).await {
             Ok(answer) => {
-                self.after_pin(ctx, asking).await?;
-                Ok(ChangePinResponse {
+                let answer = ChangePinResponse {
                     pin_set_at: answer.pin_set_at,
-                })
+                };
+                let kept = self.kept(intention, &answer);
+                let ends = Some((intention, kept.as_deref()));
+                self.after_pin(ctx, asking, ends).await?;
+                Ok(answer)
             }
             Err(halt) => {
                 // Not known whether the PIN stands: ending sessions is the safe side.
                 if matches!(halt, Halt::Unknown(_)) {
-                    self.after_pin(ctx, asking).await?;
+                    self.after_pin(ctx, asking, None).await?;
                 }
                 let halted = halt.pass();
                 let envelope = request.present.envelope.as_str();
@@ -126,7 +130,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         })
     }
 
-    async fn after_pin(&self, ctx: &mut Context, asking: &Asking) -> Result<(), Fault> {
+    async fn after_pin(
+        &self,
+        ctx: &mut Context,
+        asking: &Asking,
+        ends: Option<(&Intention, Option<&[u8]>)>,
+    ) -> Result<(), Fault> {
         let (person, own) = (row(asking.party.to_bytes()), row(asking.session.to_bytes()));
         self.boundaries.step_boundary(Boundary::new(
             "identity.pinchange",
@@ -146,6 +155,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 tx.run::<AddSignal>(("pin_changed", person, Some(own), device, None))
                     .await?;
                 tell(tx).await?;
+                if let Some((intention, answer)) = ends {
+                    intention.ends_with(tx, answer).await?;
+                }
                 Ok::<_, Fault>(())
             })
         })

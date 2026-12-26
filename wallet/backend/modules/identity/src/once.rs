@@ -17,7 +17,8 @@ use kit_errors::GeneralError;
 
 use crate::IdentityError;
 use crate::module::{Fault, SignIn};
-use crate::queries::{ClaimRequest, EndRequest, ForgetRequests};
+use crate::queries::{ClaimRequest, EndRequest, EndRunning, ForgetRequests, RequestState};
+use crate::secrets::Secrets;
 
 /// What a repeat gets after the end of an operation whose answer is not kept.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,6 +98,7 @@ const PAUSE: Duration = Duration::from_millis(100);
 const LOOKS: u32 = 50;
 
 /// One change that a caller asks for under a key.
+#[derive(Clone)]
 pub(crate) struct Intention {
     caller: [u8; 32],
     operation: &'static str,
@@ -166,6 +168,37 @@ impl Intention {
         );
         tx.run::<EndRequest>(params).await?;
         Ok(())
+    }
+}
+
+impl Intention {
+    /// Ends the key inside the transaction of its act, so that a stop after the commit cannot
+    /// carry the act out again. A key that another run has ended takes this act back. Without a
+    /// claim there is no key to end.
+    pub(crate) async fn ends_with(
+        &self,
+        tx: &mut Tx<'_>,
+        answer: Option<&[u8]>,
+    ) -> Result<(), Fault> {
+        let (caller, content) = (&self.caller[..], &self.content[..]);
+        let values = (caller, self.operation, self.key, content, answer);
+        if tx.run::<EndRunning>(values).await? == 0 {
+            let values = (caller, self.operation, self.key);
+            if tx.optional::<RequestState>(values).await?.is_some() {
+                return Err(still_running());
+            }
+        }
+        Ok(())
+    }
+
+    /// The code that this request sends: a repeat after a stop sends the same one.
+    pub(crate) fn code(&self, secrets: &Secrets) -> String {
+        let hash = secrets.hash("code-of", &[&self.content]);
+        let value = hash
+            .iter()
+            .take(8)
+            .fold(0_u64, |sum, byte| (sum << 8) | u64::from(*byte));
+        format!("{:06}", value % 1_000_000)
     }
 }
 
