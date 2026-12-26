@@ -18,11 +18,13 @@ use crate::file_xml;
 use crate::module::{accept, acting, tell};
 use crate::once::Once;
 use crate::orders::NewOrder;
-use crate::queries::{FileSource, PriceFile, PutLines, RejectFile, SubmitTheFile};
+use crate::queries::{
+    DebitContent, FileSource, PriceFile, PutDebitLines, PutLines, RejectFile, SubmitTheFile,
+};
 use crate::{
     BusinessBulkChecked, BusinessError, BusinessEvent, BusinessFileState, BusinessModule,
-    BusinessOrderKind, CheckFileRequest, CheckFileResponse, Fault, Scanned, SubmitFileRequest,
-    SubmitFileResponse, op,
+    BusinessOrderKind, CheckFileRequest, CheckFileResponse, Container, Fault, Price, Scanned,
+    SubmitFileRequest, SubmitFileResponse, op,
 };
 
 impl BusinessModule {
@@ -140,13 +142,21 @@ impl BusinessModule {
         let flow = "business.CheckFile";
         self.boundaries
             .step_boundary(Boundary::new(flow, "scan", Moment::BeforeSending));
+        let charge = found.word("kind") == "collections";
+        // Asked before the lines go anywhere: debits that are off take nothing in.
+        let terms = if charge {
+            Some(self.debit_terms(found.organisation()?).await?)
+        } else {
+            None
+        };
         let scanned = self.file_work.scan(bytes).await?;
+        let mut named = Vec::new();
         let sheet = match scanned {
             Scanned::Infected => {
                 let refusal = BusinessError::FileUnsafe;
                 return self.reject(ctx, file, "WLT-2161", &[], refusal).await;
             }
-            Scanned::Clean => match self.sheet_of(bytes, found) {
+            Scanned::Clean => match self.read_sheet(bytes, found, &mut named) {
                 Ok(sheet) => sheet,
                 Err(rows) => {
                     let numbers = rows.iter().filter_map(|r| i32::try_from(*r).ok());
@@ -163,7 +173,8 @@ impl BusinessModule {
             .file_work
             .take_lines(organisation, found.wallet()?, &sheet.lines)
             .await?;
-        let lines = marked(&sheet, &payees);
+        let mut lines = marked(&sheet, &payees);
+        crate::debit_csv::name(&mut lines, &named);
         let lines = Value::Array(lines).to_string();
         let days = i32::try_from(self.settings.files.similar_days).unwrap_or(i32::MAX);
         self.boundaries
@@ -174,12 +185,33 @@ impl BusinessModule {
                 self.may_file(tx, who, file, Some(sheet.largest))
                     .await
                     .map(drop)?;
-                let params = (file, &**lines, currency.code(), days);
-                tx.optional::<PutLines>(params).await?;
+                if let Some(terms) = terms {
+                    let life = i32::from(terms.mandate_days);
+                    let params = (file, &**lines, currency.code(), days, life);
+                    tx.optional::<PutDebitLines>(params).await?;
+                } else {
+                    let params = (file, &**lines, currency.code(), days);
+                    tx.optional::<PutLines>(params).await?;
+                }
                 Ok::<_, Fault>(())
             })
         })
         .await
+    }
+
+    /// The sheet of a file; of a charge also what each line names of its mandate.
+    fn read_sheet(
+        &self,
+        bytes: &[u8],
+        found: &Head,
+        named: &mut Vec<crate::debit_csv::Named>,
+    ) -> Result<Sheet, Vec<u32>> {
+        if found.word("kind") != "collections" {
+            return self.sheet_of(bytes, found);
+        }
+        let (sheet, read) = crate::debit_csv::read(bytes)?;
+        *named = read;
+        Ok(sheet)
     }
 
     /// The lines as the format of the upload says them.
@@ -253,7 +285,7 @@ impl BusinessModule {
                     "check_lines",
                     Moment::BeforeSending,
                 ));
-                let price = self.file_work.price(found.organisation()?, items).await?;
+                let price = self.price_of(ctx, &found, items).await?;
                 if price.fee_total.currency() != items.total.currency() {
                     return Err(Fault::unavailable());
                 }
@@ -300,6 +332,60 @@ impl BusinessModule {
         .await
     }
 
+    /// Fee and content. The content of a charge is made by the database, over every line with
+    /// its mandate; only its fee is asked.
+    async fn price_of(
+        &self,
+        ctx: &mut Context,
+        found: &Head,
+        items: &Container,
+    ) -> Result<Price, Fault> {
+        let organisation = found.organisation()?;
+        if found.word("kind") != "collections" {
+            return Ok(self.file_work.price(organisation, items).await?);
+        }
+        let fee_total = self.debits.fee(organisation, items).await?;
+        self.boundaries.step_boundary(Boundary::new(
+            "business.CheckFile",
+            "check_lines",
+            Moment::BeforeChange,
+        ));
+        let file = items.file_id.as_str();
+        let row = ctx
+            .transaction_boxed(Cause::operation("business.CheckFile"), |tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<DebitContent>((file,)).await?) })
+            })
+            .await?;
+        let content_hash = row.ok_or(Fault::Damaged("content"))?.0;
+        Ok(Price {
+            content_hash,
+            fee_total,
+        })
+    }
+
+    /// A charge is sent for approval only while the debits are on (BUS-084).
+    async fn still_on(&self, ctx: &mut Context, who: Acting, file: &str) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "business.SubmitFile",
+            "create_order",
+            Moment::BeforeChange,
+        ));
+        let found = ctx
+            .transaction_boxed(Cause::operation("business.SubmitFile"), |tx| {
+                Box::pin(async move { head(tx, file, None).await })
+            })
+            .await?;
+        if found.word("kind") == "collections" && found.organisation()? == who.organisation {
+            self.boundaries.step_boundary(Boundary::new(
+                "business.SubmitFile",
+                "create_order",
+                Moment::BeforeSending,
+            ));
+            self.debit_terms(who.organisation).await?;
+        }
+        Ok(())
+    }
+
     pub(crate) async fn do_submit_file(
         &self,
         ctx: &mut Context,
@@ -320,6 +406,8 @@ impl BusinessModule {
     ) -> Result<SubmitFileResponse, Fault> {
         let who = acting(admitted)?;
         let once = Once::of(admitted, &request)?;
+        self.still_on(ctx, who, &request.file_id.to_string())
+            .await?;
         self.boundaries.step_boundary(Boundary::new(
             "business.SubmitFile",
             "create_order",

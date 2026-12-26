@@ -39,6 +39,7 @@ enum Flow {
     Work,
     Orders,
     Closing,
+    Leave,
 }
 
 async fn start(flow: Flow) -> World {
@@ -100,6 +101,13 @@ async fn run(world: World, flow: Flow) {
         }
         Flow::Writes => writes(&world, &account).await,
         Flow::Orders => orders(&world).await,
+        Flow::Leave => {
+            let request = json!({ "partyId": OTHER_PERSON });
+            let done = world.second("RemoveUser", 1, request).await.unwrap();
+            assert_eq!(done["state"], "BUSINESS_USER_STATE_REMOVED");
+            let mut context = world.context();
+            world.module.run_due(&mut context).await.unwrap();
+        }
         Flow::Closing => {
             world.does("RequestClosure", 1, json!({})).await.unwrap();
             let request = json!({ "partyId": COMPANY, "closureId": id("cas", "a") });
@@ -225,6 +233,13 @@ fn once(flow: Flow) -> (&'static str, &'static str) {
              (SELECT count(*) FROM business.audit WHERE action = 'account.closed'))",
             "closed 1",
         ),
+        Flow::Leave => (
+            "SELECT concat_ws(' ',
+             (SELECT count(*) FROM business.member WHERE state = 'removed'),
+             (SELECT count(*) FROM business.audit WHERE action = 'user.left'),
+             (SELECT state FROM business.change))",
+            "1 1 withdrawn",
+        ),
         Flow::Work => (
             "SELECT concat_ws(' ', count(*), count(*) FILTER (WHERE done)) FROM business.task",
             "1 1",
@@ -279,6 +294,7 @@ async fn a_decision_survives_a_stop_at_every_step() {
 async fn changes_and_the_work_after_them_survive_a_stop_at_every_step() {
     survives(Flow::Writes).await;
     survives(Flow::Work).await;
+    survives(Flow::Leave).await;
 }
 
 // Verifies: BUS-022, BUS-029.

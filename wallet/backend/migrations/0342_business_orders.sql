@@ -29,12 +29,36 @@ CREATE INDEX substitution_to ON business.substitution (account_id, to_party, to_
 CREATE INDEX substitution_from ON business.substitution (account_id, from_party, to_date);
 SELECT kit.keep('business.substitution', 'history');
 
+-- A substitution that ended early because one of the two was removed (BUS-003, BUS-008). It
+-- stays ended also when the person returns.
+CREATE TABLE business.substitution_end (
+    substitution_id uuid PRIMARY KEY REFERENCES business.substitution (id),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('business.substitution_end', 'history');
+
+-- The days after the due date of an own reminder plan, kept as one number with three digits
+-- for each reminder, the first lowest. Nothing where the number is no plan: at most five
+-- days from 1 to 365, each later than the one before (business.md §9).
+CREATE FUNCTION business.plan_days(p_plan bigint) RETURNS integer[]
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+    WITH d AS (SELECT i, ((p_plan / (1000::numeric ^ i)::bigint) % 1000)::integer AS day
+        FROM generate_series(0, 4) AS i)
+    SELECT CASE WHEN p_plan >= 0 AND p_plan < 1000000000000000
+        AND NOT EXISTS (SELECT 1 FROM d WHERE d.day > 365)
+        AND NOT EXISTS (SELECT 1 FROM d a JOIN d b ON b.i = a.i + 1
+            WHERE b.day <> 0 AND (a.day = 0 OR b.day <= a.day))
+        THEN ARRAY(SELECT d.day FROM d WHERE d.day > 0 ORDER BY d.i) END;
+$$;
+
 -- The own values of a company (BUS-016); durations in seconds.
 CREATE TABLE business.option (
     account_id text NOT NULL REFERENCES business.account (id),
     key text NOT NULL CHECK (key ~ '^business\.[A-Za-z]{1,60}$'),
     value bigint NOT NULL CHECK (value >= 0),
     cause_id uuid NOT NULL,
+    CONSTRAINT option_plan CHECK (key <> 'business.reminderPlan'
+        OR business.plan_days(value) IS NOT NULL),
     PRIMARY KEY (account_id, key)
 );
 SELECT kit.keep('business.option', 'state');
@@ -258,6 +282,8 @@ BEGIN
     FROM business.substitution s
     JOIN business.member m ON m.account_id = s.account_id AND m.party_id = s.from_party
     WHERE s.account_id = (p_order).account_id AND s.to_party = p_party
+        AND NOT EXISTS (SELECT 1 FROM business.substitution_end e
+            WHERE e.substitution_id = s.id)
         -- The day of the database, not one that a caller names.
         AND (transaction_timestamp() AT TIME ZONE 'UTC')::date BETWEEN s.from_date AND s.to_date
         AND m.party_id <> (p_order).creator_id
@@ -345,7 +371,8 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     FROM business.orders o WHERE o.id = p_order;
 $$;
 
-REVOKE INSERT, UPDATE, DELETE ON business.rule_set, business.substitution, business.option,
+REVOKE INSERT, UPDATE, DELETE ON business.rule_set, business.substitution,
+    business.substitution_end, business.option,
     business.orders, business.vote, business.comment FROM business_write;
 
 GRANT EXECUTE ON FUNCTION

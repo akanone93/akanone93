@@ -67,6 +67,10 @@ impl BusinessModule {
                 })
             })
             .await?;
+        // A charge is no container of payments: it goes line by line, and by its own rules.
+        if found.word("kind") == "collections" {
+            return self.debit_file(ctx, file).await;
+        }
         let today = self.today();
         match found.word("state") {
             "approved" | "scheduled" => {

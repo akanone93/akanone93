@@ -183,7 +183,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
             AND i.state IN ('sent', 'seen', 'partly_paid', 'overdue'))
         UNION ALL
         SELECT 'business.CloseCollection' WHERE EXISTS (SELECT 1 FROM business.collection c
-            WHERE c.account_id = p_account AND c.state = 'open')) AS x;
+            WHERE c.account_id = p_account AND c.state = 'open')
+        UNION ALL
+        -- A debit that can still come back, or whose return is not covered (BUS-085).
+        SELECT 'business.GetFile' WHERE EXISTS (SELECT 1 FROM business.debit d
+            WHERE d.account_id = p_account AND d.settled_on IS NOT NULL
+            AND (d.released_at IS NULL AND d.returned_at IS NULL
+                AND business.today() <= d.reserve_until
+                OR d.returned_at IS NOT NULL AND NOT d.booked OR d.debt_minor > 0))) AS x;
 $$;
 
 -- An owner asks for the end. Only a company with nothing open begins to close.

@@ -190,3 +190,46 @@ async fn a_substitute_counts_with_the_ceiling_of_the_absent_person_only_within_t
         "in the place of the absent person"
     );
 }
+
+// Verifies: BUS-016.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_company_reminds_by_its_own_plan_within_the_bounds() {
+    let (world, _, _) = crate::debits_world::charging().await;
+    world.seed("UPDATE business.collection SET due_date = business.today() - 2;");
+    let plan =
+        |value: &str| json!({ "options": [{ "key": "business.reminderPlan", "value": value }] });
+    let wrong = ["0-2", "2-2", "3-2", "1-2-3-4-5-6", "366", "x", "1-"];
+    for (key, value) in (1_u32..).zip(wrong) {
+        refused(world.does("SetOptions", key, plan(value)).await, "WLT-0002");
+    }
+    let limit = json!({ "options": [{ "key": "business.technicalDailyLimit", "value": "1" }] });
+    refused(world.does("SetOptions", 20, limit).await, "WLT-0002");
+    let reminders = "SELECT count(*) FROM business.notice WHERE kind = 'reminder'";
+    let remind = async || {
+        let mut context = world.context();
+        world.module.remind_due(&mut context).await.unwrap();
+    };
+    // The plan of the institution begins on the third day.
+    remind().await;
+    assert_eq!(world.one(reminders), "0");
+    let none = world.does("SetOptions", 21, plan("none")).await.unwrap();
+    assert_eq!(none["options"][0]["value"], "none");
+    remind().await;
+    assert_eq!(world.one(reminders), "0");
+    let own = world.does("SetOptions", 22, plan("1-2-365")).await.unwrap();
+    assert_eq!(own["options"][0]["value"], "1-2-365");
+    // One reminder a day, also when two days of the plan have passed.
+    remind().await;
+    remind().await;
+    assert_eq!(world.one(reminders), "3");
+    // The database holds the form, also against the role of the module.
+    let account = id("biz", "a");
+    for bad in ["2002", "-1", "366", "1000000"] {
+        let write = format!(
+            "SELECT business.tighten('{account}', '{PERSON}',
+                 '{{\"business.reminderPlan\": \"{bad}\"}}', '{{}}')"
+        );
+        let refusal = world.as_module(&write).unwrap_err();
+        assert!(refusal.contains("option_plan"), "{bad}: {refusal}");
+    }
+}

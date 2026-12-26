@@ -120,6 +120,9 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     SELECT EXISTS (SELECT 1 FROM business.file_line l JOIN business.file f ON f.id = l.file_id
         WHERE l.target_hash = p_hash AND l.amount_minor = p_amount
         AND f.account_id = p_account AND f.id <> p_file
+        -- Money taken in and money paid out say nothing of each other.
+        AND (f.kind = 'collections') = (SELECT n.kind = 'collections' FROM business.file n
+            WHERE n.id = p_file)
         AND f.state IN ('submitted', 'approved', 'scheduled', 'executing', 'finished',
             'stopped')
         AND l.state NOT IN ('failed', 'refused', 'cancelled') AND NOT l.left_out
@@ -244,7 +247,8 @@ BEGIN
         WHERE l.file_id = p_file AND l.row_no = p_row) THEN
         RETURN 'NOT_FOUND';
     END IF;
-    IF target.state <> 'checked' THEN
+    -- A charge is uploaded again: a corrected line would lose its mandate.
+    IF target.state <> 'checked' OR target.kind = 'collections' THEN
         RETURN 'NOT_OPEN';
     END IF;
     IF (SELECT coalesce(sum(l.amount_minor), 0) FROM business.file_line l
@@ -374,6 +378,10 @@ BEGIN
     PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
     WHERE f.id = p_file FOR UPDATE OF a;
     SELECT f.* INTO target FROM business.file f WHERE f.id = p_file FOR UPDATE;
+    -- A charge never leaves as a container of payments.
+    IF target.kind = 'collections' THEN
+        RETURN false;
+    END IF;
     IF target.state IN ('approved', 'scheduled') THEN
         UPDATE business.file SET state = 'executing' WHERE id = p_file;
         UPDATE business.file_line SET state = 'sending'
@@ -389,8 +397,11 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     done record;
 BEGIN
-    IF EXISTS (SELECT 1 FROM business.file_line l WHERE l.file_id = p_file
-        AND l.state IN ('sending', 'pending')) THEN
+    -- A charge goes line by line: what has not left yet is still to come.
+    IF EXISTS (SELECT 1 FROM business.file_line l JOIN business.file f ON f.id = l.file_id
+        WHERE l.file_id = p_file AND (l.state IN ('sending', 'pending')
+        OR (l.state = 'not_sent' AND NOT l.left_out AND f.kind = 'collections'
+            AND f.state = 'executing'))) THEN
         RETURN NULL;
     END IF;
     UPDATE business.file f
@@ -457,6 +468,17 @@ BEGIN
             AND NOT release_started;
         UPDATE business.file SET state = 'discarded'
         WHERE id = p_file AND state <> 'discarded';
+    ELSIF target.state = 'executing' AND target.kind = 'collections' THEN
+        UPDATE business.file_line SET state = 'sending'
+        WHERE file_id = p_file AND state = 'not_sent' AND NOT left_out;
+        IF NOT FOUND THEN
+            RETURN jsonb_build_object('outcome', 'NOT_STOPPABLE');
+        END IF;
+        -- Those just marked never left: every line that did has its time of sending.
+        UPDATE business.file_line l SET state = 'cancelled' FROM business.debit d
+        WHERE l.file_id = p_file AND d.file_id = l.file_id AND d.row_no = l.row_no
+            AND l.state = 'sending' AND d.sent_at IS NULL;
+        UPDATE business.file SET state = 'stopped' WHERE id = p_file;
     ELSIF target.state = 'executing' THEN
         -- Until movement has taken the container, nobody can say what was not sent.
         IF NOT coalesce(of_order.handed, false) THEN
@@ -500,7 +522,8 @@ BEGIN
     IF source.id IS NULL THEN
         RETURN jsonb_build_object('outcome', 'NOT_FOUND');
     END IF;
-    IF source.state NOT IN ('finished', 'stopped') OR EXISTS (SELECT 1
+    IF source.kind = 'collections' OR source.state NOT IN ('finished', 'stopped')
+        OR EXISTS (SELECT 1
         FROM business.file_line l WHERE l.file_id = p_source
         AND l.state IN ('sending', 'pending')) THEN
         RETURN jsonb_build_object('outcome', 'NOT_OPEN');

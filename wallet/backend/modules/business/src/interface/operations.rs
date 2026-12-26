@@ -153,7 +153,7 @@ pub(super) const REMOVE_USER: Operation = Operation {
     access: &[
         Access::new(Caller::Business, &[Approval::ApprovePlus]),
     ],
-    permissions: &["company.manage"],
+    permissions: &["company.manage", "company.user"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["remove_user"],

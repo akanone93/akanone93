@@ -9,7 +9,7 @@ use kit_money::{Currency, Money};
 use crate::RawLine;
 
 const HEADER: &str = "account,name,amount,currency,reference";
-const LONGEST_LINE: usize = 1_000;
+pub(crate) const LONGEST_LINE: usize = 1_000;
 const MOST_FAULTS: usize = 10;
 
 /// The lines of a file that could be read.
@@ -38,7 +38,7 @@ pub(crate) fn harmless(cell: &str) -> String {
 }
 
 /// The cells of one line, or nothing where the quoting is not clean.
-fn cells(line: &str, separator: char) -> Option<Vec<String>> {
+pub(crate) fn cells(line: &str, separator: char) -> Option<Vec<String>> {
     let mut all = Vec::new();
     let mut rest = line.chars().peekable();
     loop {

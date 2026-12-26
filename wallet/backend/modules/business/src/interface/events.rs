@@ -165,6 +165,19 @@ kit_contract::message! {
         /// Administrators.
         party_ids: Vec<kit_ids::PartyId>,
     }
+    /// `business.debitShort`: a debit came back and the account did not cover it, or more came back than was debited. Staff settle it.
+    pub struct BusinessDebitShort {
+        /// Company.
+        company_id: kit_ids::CompanyAccountId,
+        /// File of the debit.
+        file_id: kit_ids::BulkFileId,
+        /// Row of the line.
+        row: u32,
+        /// What nobody covered.
+        debt: kit_money::Money,
+        /// What came back above the debit.
+        excess: kit_money::Money,
+    }
 }
 
 kit_contract::events! {
@@ -192,6 +205,8 @@ kit_contract::events! {
         BulkFinished(BusinessBulkFinished) = "business.bulkFinished.v1";
         /// `business.fileNotCovered`.
         FileNotCovered(BusinessFileNotCovered) = "business.fileNotCovered.v1";
+        /// `business.debitShort`.
+        DebitShort(BusinessDebitShort) = "business.debitShort.v1";
         /// `business.supplierChanged`.
         SupplierChanged(BusinessSupplierChanged) = "business.supplierChanged.v1";
         /// `business.invoicePaid`.
