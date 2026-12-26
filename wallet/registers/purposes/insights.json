@@ -38,6 +38,7 @@
     "insight.GetForecast",
     "insight.GetCreditScore",
     "insight.GetYearSummary",
+    "insight.DismissTip",
     "insight.Recalculate",
     "insight.GetQuality"
   ]

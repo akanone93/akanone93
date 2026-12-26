@@ -27,7 +27,7 @@ const C1: &str = "019b0000-0000-7000-8000-0000000000c1";
     clippy::panic,
     reason = "a test stops at an operation without a word on consent"
 )]
-fn request(name: &str) -> (Caller, Value) {
+pub(crate) fn request(name: &str) -> (Caller, Value) {
     let body = match name {
         "GetOverview" | "GetSpending" | "ListBudgets" | "ListRecurring" | "GetQuality" => json!({}),
         "SetCategory" => json!({ "entryId": E1, "category": "food.drinks", "etag": "1" }),
@@ -39,6 +39,7 @@ fn request(name: &str) -> (Caller, Value) {
         "GetCreditScore" => json!({ "refresh": true }),
         "GetYearSummary" => json!({ "year": 2026 }),
         "Recalculate" => json!({ "partyId": PERSON }),
+        "DismissTip" => json!({ "tipCode": "tip.recurring" }),
         other => panic!("say here what consent means for {other}"),
     };
     let kind = match name {
@@ -316,4 +317,66 @@ async fn a_consent_that_ends_at_any_step_of_any_flow_leaves_no_row() {
             assert_eq!(rows(&world, PERSON), "", "{name} at step {step}");
         }
     }
+}
+
+// Verifies: INS-001, INS-006.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_consent_withdrawn_while_the_accounts_are_asked_shows_nothing() {
+    let cash = |n: u32| entry(n, 100, &format!("2026-{n:02}-03"));
+    let history: Vec<_> = (5..=11).map(cash).collect();
+    for (name, silent, balance) in [
+        ("GetYearSummary", false, true),
+        ("GetForecast", false, true),
+        // The two ways to the stored forecast.
+        ("GetForecast", true, true),
+        ("GetForecast", false, false),
+    ] {
+        let world = World::new().await;
+        let mut held = crate::others::account(ACCOUNT, 1_000);
+        if !balance {
+            held.balance = None;
+        }
+        world.others.said().accounts = Some(vec![held]);
+        world.synced(history.clone()).await;
+        let mut context = world.context();
+        world.module.renew(&mut context, person()).await.unwrap();
+        {
+            let mut said = world.others.said();
+            said.after_accounts = Some(Consented::No);
+            if silent {
+                said.accounts = None;
+            }
+        }
+        let done = world.ask(name, 1, request(name).1).await;
+        assert_eq!(
+            done,
+            Err("WLT-2350".to_owned()),
+            "{name} {silent} {balance}"
+        );
+    }
+}
+
+// Verifies: INS-003, INS-046.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_forecast_errors_of_an_ended_analysis_are_not_in_the_staff_figures() {
+    let world = situation("").await;
+    world.one(&format!(
+        "ALTER TABLE insight.forecast DISABLE TRIGGER USER;
+         INSERT INTO insight.forecast (party_id, account_id, made_on, consent_no, currency,
+             made_at, incomplete, expected, low, high, actual_7, actual_30, cause_id)
+         SELECT '{PERSON}', '{ACCOUNT}', day, 0, 'XAF', '2026-12-01T00:00:00.000Z', false,
+             array_fill(500, ARRAY[30]), array_fill(0, ARRAY[30]), array_fill(900, ARRAY[30]),
+             700, 800, gen_random_uuid()
+         FROM unnest(ARRAY[date '2026-12-05', date '2026-11-12']) AS day;
+         ALTER TABLE insight.forecast ENABLE TRIGGER USER"
+    ));
+    let figures = async |key| {
+        let ask = caller("GetQuality", Caller::Staff);
+        let done = world.call_as(&ask, "GetQuality", key, json!({})).await;
+        done.unwrap()["forecastErrors"].clone()
+    };
+    assert_eq!(figures(1).await.as_array().map(Vec::len), Some(1));
+    let end = format!("SELECT insight.end_analysis('{PERSON}', '{RECORD}', 100)");
+    world.as_module(&end).unwrap();
+    assert_eq!(figures(2).await, Value::Null);
 }

@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Tips from the rules of `insight.tipRules` (`INS-061`). A rule can only speak of the person's
-//! own budgets and recurring payments, so none can advise on an investment or a product; its
-//! text is the page's.
+//! own budgets and recurring payments, and none of a category of `finance` or `income`, so none
+//! can advise on an investment, a loan or a product of others; its text is the page's. A
+//! customer can hide a tip (`insight.DismissTip`).
 
 use jiff::civil::Date;
+use kit_contract::Admitted;
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
@@ -14,8 +16,10 @@ use crate::bounds::{one_more, whole};
 use crate::calendar::add_months;
 use crate::category::{exists, is_main};
 use crate::gate::hold;
-use crate::queries::{AddTip, Budgets, Recurring, Spent, Tips};
-use crate::{Fault, InsightModule, Settings};
+use crate::module::session_party;
+use crate::once::Once;
+use crate::queries::{AddTip, Budgets, HideTip, Recurring, Spent, Tips};
+use crate::{DismissTipRequest, DismissTipResponse, Fault, InsightModule, Settings, op};
 
 /// What makes a tip apply.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -163,6 +167,38 @@ async fn offer(
 }
 
 impl InsightModule {
+    /// `insight.DismissTip`: hides one tip of the own person. A tip that was never offered to
+    /// the person looks like one that does not exist.
+    pub(crate) async fn dismiss(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::DismissTip>,
+        request: &DismissTipRequest,
+    ) -> Result<DismissTipResponse, Fault> {
+        let party = session_party(admitted)?;
+        let number = self.gate_change("insight.DismissTip", tx, party).await?;
+        let once = Once::of(admitted, request)?;
+        if let Some(first) = once.first(tx).await? {
+            return Ok(first);
+        }
+        let person = party.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "insight.DismissTip",
+            "hide",
+            Moment::BeforeChange,
+        ));
+        let code = request.tip_code.as_str();
+        let found = tx.optional::<HideTip>((&person, code)).await?;
+        if found != Some((true,)) {
+            return Err(Fault::not_found());
+        }
+        let answer = DismissTipResponse {
+            tip_code: request.tip_code.clone(),
+        };
+        once.keep(tx, (&person, number), &answer).await?;
+        Ok(answer)
+    }
+
     /// Part of the daily job.
     pub(crate) async fn offer_tip(
         &self,

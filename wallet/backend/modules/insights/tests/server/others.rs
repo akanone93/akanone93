@@ -72,6 +72,8 @@ pub(crate) struct Said {
     pub(crate) consent_hangs: bool,
     /// Nothing: the accounts do not answer.
     pub(crate) accounts: Option<Vec<OwnAccount>>,
+    /// What the consent says once the accounts were asked: it was withdrawn meanwhile.
+    pub(crate) after_accounts: Option<Consented>,
     pub(crate) upcoming: Vec<Upcoming>,
     pub(crate) silent_sources: Vec<Source>,
     /// Sources that never answer.
@@ -161,7 +163,11 @@ impl Others for StandIn {
     }
 
     fn accounts(&self, _: PartyId) -> Answer<'_, Vec<OwnAccount>> {
-        ready(self.said().accounts.clone())
+        let mut said = self.said();
+        if let Some(later) = said.after_accounts.take() {
+            said.consent = Some(later);
+        }
+        ready(said.accounts.clone())
     }
 
     fn forecast_off(&self, _: Currency, median: Money) -> Answer<'_, ()> {

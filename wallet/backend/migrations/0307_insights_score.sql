@@ -17,7 +17,10 @@ CREATE TABLE insight.score_view (
     score integer,
     scale integer,
     as_of date,
-    factor_codes text CHECK (length(factor_codes) <= 2100),
+    -- The closed list of the module (INS-062): no word of the bureau is kept.
+    factor_codes text CHECK (length(factor_codes) <= 2100 AND string_to_array(factor_codes, ' ')
+        <@ ARRAY['history', 'payment_record', 'amounts_owed', 'new_requests',
+            'kinds_of_credit']),
     cause_id uuid NOT NULL,
     PRIMARY KEY (caller, key),
     CHECK (state = 'shown' OR score IS NULL),
