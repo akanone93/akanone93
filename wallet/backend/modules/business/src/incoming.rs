@@ -60,7 +60,17 @@ async fn book(tx: &mut Tx<'_>, movement: MovementId, money: &Incoming) -> Result
     );
     let row = tx.optional::<PaymentBook>(params).await?;
     let told = json_of(&row.ok_or(Fault::Damaged("answer"))?.0)?;
-    if said(&told, "outcome") != "MATCHED" {
+    tell_matched(tx, &told, amount, movement).await
+}
+
+/// Tells what a booking paid, where it paid something.
+pub(crate) async fn tell_matched(
+    tx: &mut Tx<'_>,
+    told: &Value,
+    amount: Money,
+    movement: MovementId,
+) -> Result<(), Fault> {
+    if said(told, "outcome") != "MATCHED" {
         return Ok(());
     }
     let invoice = told.get("invoice").and_then(Value::as_str);
@@ -76,10 +86,10 @@ async fn book(tx: &mut Tx<'_>, movement: MovementId, money: &Incoming) -> Result
             .transpose()
             .map_err(|_| damaged())?,
         amount,
-        open: number_of(&told, "open")?,
+        open: number_of(told, "open")?,
         movement,
     };
-    tell_paid(tx, said(&told, "account"), paid).await
+    tell_paid(tx, said(told, "account"), paid).await
 }
 
 impl BusinessModule {

@@ -184,3 +184,18 @@ message BusinessMandatesOutdated {
   // Administrators. Type: pty_.
   repeated string party_ids = 3;
 }
+
+// business.debitShort: a debit came back and the account did not cover it, or more came back
+// than was debited. Staff settle it.
+message BusinessDebitShort {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // File of the debit. Type: blk_.
+  string file_id = 2;
+  // Row of the line.
+  uint32 row = 3;
+  // What nobody covered.
+  Money debt = 4;
+  // What came back above the debit.
+  Money excess = 5;
+}

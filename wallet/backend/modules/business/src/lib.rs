@@ -14,6 +14,7 @@ mod changes;
 mod closing;
 mod collections;
 mod debit_csv;
+mod debit_money;
 mod debit_ports;
 mod debit_run;
 mod decide;

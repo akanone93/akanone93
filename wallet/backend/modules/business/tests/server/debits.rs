@@ -9,7 +9,7 @@ use std::sync::Arc;
 use business::{ConfirmedMandate, DebitOutcome};
 use kit_contract::testing::{COMPANY, PERSON};
 use kit_flow::Boundaries;
-use kit_ids::{CalendarDate, PartyId};
+use kit_ids::{CalendarDate, MovementId, PartyId};
 use kit_money::Currency;
 use serde_json::json;
 
@@ -44,7 +44,7 @@ async fn a_charge_is_approved_as_a_file_and_each_line_leaves_once() {
     assert_eq!(network.said().collected.len(), 3);
     let of = |row: u8| format!("{file}.{}", row + 1);
     let outcomes = [
-        DebitOutcome::Settled,
+        DebitOutcome::Settled(movement(2)),
         DebitOutcome::Rejected("AM04".to_owned()),
         DebitOutcome::Unknown,
     ];
@@ -54,7 +54,10 @@ async fn a_charge_is_approved_as_a_file_and_each_line_leaves_once() {
     run(&world).await;
     assert_eq!(world.lines(&file), "completed,failed,pending");
     assert_eq!(world.file("state", &file), "executing");
-    network.said().outcomes.insert(of(3), DebitOutcome::Settled);
+    network
+        .said()
+        .outcomes
+        .insert(of(3), DebitOutcome::Settled(movement(4)));
     run(&world).await;
     assert_eq!(world.file("state", &file), "finished");
     assert_eq!(network.said().collected.len(), 3);
@@ -383,4 +386,203 @@ async fn a_mandate_that_the_payer_confirmed_counts_as_it_was_confirmed() {
         .unwrap();
     assert_eq!(world.lines(&file), "not_sent");
     assert_eq!(world.one("SELECT count(*) FROM business.debit"), "0");
+}
+
+fn movement(end: u8) -> MovementId {
+    MovementId::parse(&id("mov", &end.to_string())).unwrap()
+}
+
+/// A charge of the three lines whose debits are all on their way; the ID of the file.
+async fn sent(world: &World) -> String {
+    let lines = three(world);
+    let file = checked(world, 1, &lines, 0).await.unwrap();
+    approved(world, 10, &file).await;
+    file
+}
+
+/// The mark of one debit of the file.
+fn debit(world: &World, file: &str, row: u8, column: &str) -> String {
+    world.one(&format!(
+        "SELECT {column} FROM business.debit WHERE file_id = '{file}' AND row_no = {row}"
+    ))
+}
+
+async fn reports(world: &World, file: &str, row: u8, outcome: DebitOutcome) {
+    let mut context = world.context();
+    let reference = format!("{file}.{row}");
+    let done = world
+        .module
+        .debit_reported(&mut context, &reference, outcome);
+    done.await.unwrap();
+}
+
+fn back(end: u8, units: i64) -> DebitOutcome {
+    DebitOutcome::Returned {
+        movement: movement(end),
+        units,
+        code: "MD06".to_owned(),
+    }
+}
+
+/// The reserve of this debit is past its last day.
+fn lapses(world: &World, file: &str, row: u8) {
+    world.seed(&format!(
+        "UPDATE business.debit SET reserve_until = business.today() - 1
+         WHERE file_id = '{file}' AND row_no = {row};"
+    ));
+}
+
+const PAID: &str = "SELECT string_agg(paid::text, ',' ORDER BY line) FROM business.line";
+
+// Verifies: BUS-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_settled_debit_keeps_its_share_reserved_until_the_payer_cannot_take_it_back() {
+    let (world, _, network) = charging().await;
+    let file = sent(&world).await;
+    for row in [2_u8, 3, 4] {
+        let settled = DebitOutcome::Settled(movement(row));
+        network
+            .said()
+            .outcomes
+            .insert(format!("{file}.{row}"), settled);
+    }
+    run(&world).await;
+    run(&world).await;
+    assert_eq!(world.file("state", &file), "finished");
+    assert_eq!(world.one(PAID), "100,200,300");
+    // A tenth, rounded up, from the day of the settlement; held once.
+    let mark = "reserve_minor || ' ' || (reserve_until - business.today()) || ' ' || held";
+    assert_eq!(debit(&world, &file, 3, mark), "20 30 true");
+    assert_eq!(network.said().held.len(), 3);
+    assert_eq!(network.said().released, Vec::<String>::new(), "not yet");
+    for write in [
+        "UPDATE business.debit SET reserve_minor = 0",
+        "UPDATE business.debit SET released_at = now()",
+        "UPDATE business.debit SET settled_on = current_date",
+    ] {
+        let refusal = world.as_module(write).unwrap_err();
+        assert!(refusal.contains("permission denied"), "{write}: {refusal}");
+    }
+    let early = format!("SELECT business.debit_released('{file}', 2)");
+    let refusal = world.as_module(&early).unwrap_err();
+    assert!(
+        refusal.contains("WC003") && refusal.contains("not yet free"),
+        "{refusal}"
+    );
+    // A smaller reserve said a second time changes nothing.
+    let again = format!(
+        "SELECT business.debit_settled('{file}', 3, '{}', 0, 0)",
+        movement(3)
+    );
+    assert!(world.as_module(&again).unwrap().contains("ALREADY"));
+    assert_eq!(debit(&world, &file, 3, mark), "20 30 true");
+    // Closing waits while a debit can still come back.
+    let open = format!("SELECT business.open_items('{}')", id("biz", "a"));
+    assert!(world.one(&open).contains("business.GetFile"));
+    for row in [2, 3, 4] {
+        lapses(&world, &file, row);
+    }
+    run(&world).await;
+    assert_eq!(network.said().released.len(), 3);
+    assert!(!world.one(&open).contains("business.GetFile"));
+}
+
+// Verifies: BUS-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_return_is_booked_once_against_the_reserve_and_then_the_account() {
+    let (world, _, network) = charging().await;
+    let file = sent(&world).await;
+    reports(&world, &file, 2, DebitOutcome::Settled(movement(2))).await;
+    // Twice, also by two at once.
+    tokio::join!(
+        reports(&world, &file, 2, back(2, 100)),
+        reports(&world, &file, 2, back(2, 100))
+    );
+    run(&world).await;
+    run(&world).await;
+    let booked = network.said().booked.clone();
+    assert_eq!(booked, vec![(format!("{file}.2"), 100, 10)]);
+    assert_eq!(world.one(PAID), "0,0,0", "the line is open again");
+    let mark = "return_code || ' ' || booked || ' ' || debt_minor";
+    assert_eq!(debit(&world, &file, 2, mark), "MD06 true 0");
+    assert_eq!(network.said().released, vec![format!("{file}.2")]);
+    // Before the settlement is known, and more than the debit, which the account cannot cover.
+    network.said().covers = Some(50);
+    reports(&world, &file, 3, back(3, 250)).await;
+    run(&world).await;
+    assert_eq!(
+        debit(&world, &file, 3, "debt_minor || ' ' || reserve_minor"),
+        "200 20"
+    );
+    assert_eq!(world.one(PAID), "0,0,0");
+    // Staff are told of the debt and of what came back above the debit.
+    let short = "SELECT concat_ws(' ', count(*), max(data::jsonb #>> '{debt,minorUnits}'),
+        max(data::jsonb #>> '{excess,minorUnits}')) FROM business.kit_outbox
+        WHERE kind = 'business.debitShort.v1'";
+    assert_eq!(world.one(short), "1 200 50");
+    // After the reserve was freed: the account alone.
+    network.said().covers = None;
+    reports(&world, &file, 4, DebitOutcome::Settled(movement(4))).await;
+    lapses(&world, &file, 4);
+    run(&world).await;
+    reports(&world, &file, 4, back(4, 300)).await;
+    run(&world).await;
+    let last = network.said().booked.last().cloned().unwrap();
+    assert_eq!(last, (format!("{file}.4"), 300, 0));
+    // A debt keeps the company from closing.
+    let open = format!("SELECT business.open_items('{}')", id("biz", "a"));
+    assert!(world.one(&open).contains("business.GetFile"));
+    let invented = format!("SELECT business.debit_booked('{file}', 2, 101)");
+    assert!(world.as_module(&invented).unwrap().contains("ALREADY"));
+}
+
+// Verifies: BUS-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn money_of_a_debit_survives_a_stop_at_every_step() {
+    let (world, _, network) = charging().await;
+    let file = sent(&world).await;
+    network
+        .said()
+        .outcomes
+        .insert(format!("{file}.2"), back(2, 100));
+    let stops = Arc::new(Once::default());
+    let mut watched = world.clone();
+    watched.module = world.module.clone().watched_by(Boundaries::watched(stops));
+    let mut died = 0;
+    loop {
+        let one = watched.clone();
+        #[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+        let task = tokio::spawn(async move { run(&one).await });
+        if task.await.is_ok() {
+            break;
+        }
+        died += 1;
+        assert!(died < 60, "a step stops for ever");
+    }
+    run(&world).await;
+    run(&world).await;
+    assert_eq!(
+        debit(&world, &file, 2, "booked || ' ' || debt_minor"),
+        "true 0"
+    );
+    assert_eq!(world.one("SELECT count(*) FROM business.payment"), "1");
+    assert_eq!(world.one(PAID), "0,0,0");
+    // Every attempt names the same reference and amounts.
+    let mut booked = network.said().booked.clone();
+    booked.dedup();
+    assert_eq!(booked, vec![(format!("{file}.2"), 100, 10)]);
+    assert_eq!(network.said().released.first(), Some(&format!("{file}.2")));
+}
+
+// Verifies: BUS-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_reserve_is_rounded_up() {
+    let (world, _, _) = charging().await;
+    assert!(mandate(&world, "M-a", "a", "1000").contains("OK"));
+    let file = checked(&world, 1, &row(&world, "a", 101, 1, "M-a"), 0)
+        .await
+        .unwrap();
+    approved(&world, 10, &file).await;
+    reports(&world, &file, 2, DebitOutcome::Settled(movement(2))).await;
+    assert_eq!(debit(&world, &file, 2, "reserve_minor"), "11");
 }

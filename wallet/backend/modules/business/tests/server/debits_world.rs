@@ -12,7 +12,7 @@ use business::{Charge, Collected, Container, DebitOutcome, DebitTerms, Debits, U
 use kit_contract::Body;
 use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 use kit_db::Work;
-use kit_ids::PartyId;
+use kit_ids::{PartyId, WalletId};
 use kit_money::Money;
 use serde_json::{Value, json};
 
@@ -35,6 +35,12 @@ pub(crate) struct Net {
     /// Every hand-over, also one without an answer.
     pub(crate) collected: Vec<String>,
     pub(crate) outcomes: BTreeMap<String, DebitOutcome>,
+    pub(crate) held: Vec<String>,
+    pub(crate) released: Vec<String>,
+    /// Reference, amount and the part out of the reserve of each booking of a return.
+    pub(crate) booked: Vec<(String, i64, i64)>,
+    /// The most that a booking covers.
+    pub(crate) covers: Option<i64>,
 }
 
 #[derive(Default)]
@@ -87,6 +93,43 @@ impl Debits for Network {
                 Collected::Accepted
             };
             (!said.silent).then_some(answer)
+        })
+    }
+
+    fn hold<'a>(
+        &'a self,
+        _: PartyId,
+        _: WalletId,
+        reference: &'a str,
+        _: Money,
+    ) -> Work<'a, (), Unavailable> {
+        self.answer(|said| {
+            said.held.push(reference.to_owned());
+            Some(())
+        })
+    }
+
+    fn release<'a>(&'a self, _: PartyId, reference: &'a str) -> Work<'a, (), Unavailable> {
+        self.answer(|said| {
+            said.released.push(reference.to_owned());
+            Some(())
+        })
+    }
+
+    fn book_return<'a>(
+        &'a self,
+        _: PartyId,
+        _: WalletId,
+        reference: &'a str,
+        amount: Money,
+        reserve: Money,
+    ) -> Work<'a, Money, Unavailable> {
+        self.answer(|said| {
+            let units = amount.minor_units();
+            said.booked
+                .push((reference.to_owned(), units, reserve.minor_units()));
+            let taken = said.covers.map_or(units, |most| most.min(units));
+            Some(Money::new(amount.currency(), taken))
         })
     }
 

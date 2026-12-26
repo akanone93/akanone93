@@ -540,6 +540,25 @@ CREATE TABLE business.debit (
         'company')),
     -- The reason code of the network.
     network_code text CHECK (length(network_code) <= 35),
+    -- From the settlement: what stays reserved of it, and until which day (BUS-085).
+    settled_on date,
+    movement_id text CHECK (movement_id ~ '^mov_[0-9a-hjkmnp-tv-z]{26}$'),
+    reserve_minor bigint CHECK (reserve_minor >= 0),
+    reserve_until date,
+    held boolean NOT NULL DEFAULT false,
+    released_at timestamptz,
+    -- What came back, how much of it the reserve covers and what nobody covered.
+    returned_minor bigint CHECK (returned_minor > 0),
+    return_code text CHECK (length(return_code) <= 35),
+    returned_at timestamptz,
+    from_reserve_minor bigint CHECK (from_reserve_minor >= 0),
+    booked boolean NOT NULL DEFAULT false,
+    debt_minor bigint CHECK (debt_minor >= 0),
+    CONSTRAINT debit_settlement CHECK (num_nulls(settled_on, movement_id, reserve_minor,
+        reserve_until) IN (0, 4)),
+    CONSTRAINT debit_return CHECK (returned_minor IS NULL OR settled_on IS NOT NULL),
+    CONSTRAINT debit_booking CHECK ((NOT booked AND debt_minor IS NULL)
+        OR (booked AND returned_minor IS NOT NULL AND debt_minor <= returned_minor)),
     cause_id uuid NOT NULL,
     PRIMARY KEY (file_id, row_no),
     FOREIGN KEY (file_id, row_no) REFERENCES business.file_line (file_id, row_no),
@@ -548,6 +567,12 @@ CREATE TABLE business.debit (
         REFERENCES business.mandate (account_id, reference)
 );
 CREATE INDEX debit_line ON business.debit (collection_id, line);
+CREATE UNIQUE INDEX debit_movement ON business.debit (movement_id);
+-- What still has money to hold, to book or to release.
+CREATE INDEX debit_money ON business.debit (reserve_until, file_id, row_no)
+    WHERE settled_on IS NOT NULL
+    AND (released_at IS NULL OR (returned_at IS NOT NULL AND NOT booked));
+CREATE INDEX debit_owing ON business.debit (account_id) WHERE settled_on IS NOT NULL;
 SELECT kit.keep('business.debit', 'state');
 CREATE INDEX file_debits ON business.file (execute_on, id)
     WHERE kind = 'collections' AND state IN ('approved', 'scheduled', 'executing');
@@ -595,7 +620,7 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     AND NOT EXISTS (SELECT 1 FROM business.debit d
         JOIN business.file_line o ON o.file_id = d.file_id AND o.row_no = d.row_no
         WHERE d.collection_id = p_collection AND d.line = p_line
-        AND (d.file_id, d.row_no) <> (p_file, p_row)
+        AND (d.file_id, d.row_no) <> (p_file, p_row) AND d.returned_at IS NULL
         AND o.state IN ('sending', 'pending', 'completed'));
 $$;
 
@@ -603,7 +628,9 @@ CREATE FUNCTION business.guard_debit() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        IF NEW.announced_on IS NOT NULL OR NEW.sent_at IS NOT NULL OR NOT EXISTS (
+        IF NEW.announced_on IS NOT NULL OR NEW.sent_at IS NOT NULL
+            OR NEW.settled_on IS NOT NULL OR NEW.held OR NEW.released_at IS NOT NULL
+            OR NOT EXISTS (
             SELECT 1 FROM business.file f
             JOIN business.file_line l ON l.file_id = f.id AND l.row_no = NEW.row_no
             WHERE f.id = NEW.file_id AND f.account_id = NEW.account_id
@@ -619,6 +646,23 @@ BEGIN
             IS NOT NULL OR NEW.announced_on IS DISTINCT FROM business.today()))
         OR (OLD.sent_at IS NOT NULL AND NEW.sent_at IS DISTINCT FROM OLD.sent_at) THEN
         RAISE EXCEPTION 'a debit is fixed' USING ERRCODE = 'WC003';
+    ELSIF (OLD.settled_on IS NOT NULL AND (NEW.settled_on, NEW.movement_id,
+            NEW.reserve_minor, NEW.reserve_until) IS DISTINCT FROM (OLD.settled_on,
+            OLD.movement_id, OLD.reserve_minor, OLD.reserve_until))
+        OR (OLD.settled_on IS NULL AND NEW.settled_on IS NOT NULL AND (NEW.sent_at IS NULL
+            OR NEW.settled_on IS DISTINCT FROM business.today()
+            OR NEW.reserve_until < NEW.settled_on))
+        OR (OLD.returned_at IS NOT NULL AND (NEW.returned_at, NEW.returned_minor,
+            NEW.return_code, NEW.from_reserve_minor) IS DISTINCT FROM (OLD.returned_at,
+            OLD.returned_minor, OLD.return_code, OLD.from_reserve_minor))
+        OR (OLD.booked AND (NEW.booked, NEW.debt_minor)
+            IS DISTINCT FROM (OLD.booked, OLD.debt_minor))
+        OR (OLD.released_at IS NOT NULL AND NEW.released_at IS DISTINCT FROM OLD.released_at)
+    THEN
+        RAISE EXCEPTION 'money of a debit is fixed' USING ERRCODE = 'WC003';
+    ELSIF OLD.released_at IS NULL AND NEW.released_at IS NOT NULL AND NOT coalesce(NEW.booked
+        OR (NEW.returned_at IS NULL AND business.today() > NEW.reserve_until), false) THEN
+        RAISE EXCEPTION 'reserve is not yet free' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
 END $$;
@@ -884,6 +928,159 @@ BEGIN
     RETURN business.line_result(p_file, p_row, p_state, NULL, NULL);
 END $$;
 
+-- A debit settled: the share of the reserve and its end are fixed from the values of this
+-- day, and the line of the collection is paid once (BUS-085).
+CREATE FUNCTION business.debit_settled(p_file text, p_row integer, p_movement text,
+    p_percent integer, p_refund_days integer) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+    sent business.file_line;
+    debit business.debit;
+    paid jsonb;
+BEGIN
+    -- The same order of locks as a return: the movement first.
+    PERFORM pg_advisory_xact_lock(7392, hashtext(p_movement));
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    SELECT f.* INTO target FROM business.file f WHERE f.id = p_file;
+    SELECT l.* INTO sent FROM business.file_line l
+    WHERE l.file_id = p_file AND l.row_no = p_row;
+    SELECT d.* INTO debit FROM business.debit d
+    WHERE d.file_id = p_file AND d.row_no = p_row FOR UPDATE;
+    IF debit.sent_at IS NULL THEN
+        RAISE EXCEPTION 'nothing was sent' USING ERRCODE = 'WC003';
+    ELSIF debit.settled_on IS NOT NULL THEN
+        RETURN jsonb_build_object('outcome', 'ALREADY');
+    ELSIF sent.state NOT IN ('sending', 'pending') THEN
+        RETURN jsonb_build_object('outcome', 'STATE');
+    ELSIF NOT coalesce(p_percent BETWEEN 0 AND 100 AND p_refund_days BETWEEN 0 AND 3660,
+        false) THEN
+        RAISE EXCEPTION 'reserve out of bounds' USING ERRCODE = 'WC003';
+    END IF;
+    UPDATE business.debit SET settled_on = business.today(), movement_id = p_movement,
+        reserve_minor = ceil(sent.amount_minor::numeric * p_percent / 100),
+        reserve_until = business.today() + p_refund_days
+    WHERE file_id = p_file AND row_no = p_row;
+    paid := business.book_payment(p_movement, target.source_wallet, sent.amount_minor,
+        target.currency, (SELECT l.reference FROM business.line l
+            WHERE l.collection_id = debit.collection_id AND l.line = debit.line),
+        transaction_timestamp());
+    -- A report of the movement that came first, without the reference, gets its line.
+    IF paid ->> 'outcome' = 'ALREADY' THEN
+        UPDATE business.payment SET collection_id = debit.collection_id, line = debit.line
+        WHERE movement_id = p_movement AND account_id = target.account_id
+            AND invoice_id IS NULL AND collection_id IS NULL AND returned_at IS NULL;
+        IF FOUND THEN
+            PERFORM business.settle_line(debit.collection_id, debit.line);
+        END IF;
+    END IF;
+    RETURN jsonb_build_object('outcome', 'OK', 'paid', paid, 'finished',
+        business.line_result(p_file, p_row, 'completed', p_movement, NULL),
+        'amount', sent.amount_minor, 'currency', target.currency,
+        'wallet', target.source_wallet, 'organisation', (SELECT a.party_id
+            FROM business.account a WHERE a.id = target.account_id),
+        'reserve', (SELECT d.reserve_minor FROM business.debit d
+            WHERE d.file_id = p_file AND d.row_no = p_row));
+END $$;
+
+-- A settled debit came back, once: the line of the collection is open again. The booking
+-- against the reserve and the account follows.
+CREATE FUNCTION business.debit_returned(p_file text, p_row integer, p_amount bigint,
+    p_code text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    debit business.debit;
+BEGIN
+    PERFORM pg_advisory_xact_lock(7392, hashtext(coalesce((SELECT d.movement_id
+        FROM business.debit d WHERE d.file_id = p_file AND d.row_no = p_row), '')));
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    SELECT d.* INTO debit FROM business.debit d
+    WHERE d.file_id = p_file AND d.row_no = p_row FOR UPDATE;
+    IF debit.settled_on IS NULL THEN
+        RETURN jsonb_build_object('outcome', 'NOT_SETTLED');
+    END IF;
+    IF debit.returned_minor IS NOT NULL THEN
+        RETURN jsonb_build_object('outcome', CASE WHEN debit.returned_minor = p_amount
+            THEN 'ALREADY' ELSE 'DIFFERS' END,
+            'excess', greatest(p_amount - debit.returned_minor, 0),
+            'account', debit.account_id, 'currency',
+            (SELECT f.currency FROM business.file f WHERE f.id = p_file));
+    END IF;
+    UPDATE business.debit SET returned_minor = p_amount, returned_at = transaction_timestamp(),
+        return_code = left(p_code, 35), from_reserve_minor = CASE WHEN released_at IS NULL
+            THEN least(reserve_minor, p_amount) ELSE 0 END
+    WHERE file_id = p_file AND row_no = p_row;
+    PERFORM business.return_payment(debit.movement_id, left(p_code, 35));
+    RETURN jsonb_build_object('outcome', 'OK');
+END $$;
+
+CREATE FUNCTION business.debit_held(p_file text, p_row integer) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE business.debit SET held = true WHERE file_id = p_file AND row_no = p_row
+        AND settled_on IS NOT NULL AND returned_at IS NULL AND released_at IS NULL;
+    RETURN FOUND;
+END $$;
+
+-- What the reserve and the account gave back; the rest is a named debt.
+CREATE FUNCTION business.debit_booked(p_file text, p_row integer, p_taken bigint)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    debit business.debit;
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    SELECT d.* INTO debit FROM business.debit d
+    WHERE d.file_id = p_file AND d.row_no = p_row FOR UPDATE;
+    IF debit.returned_minor IS NULL OR debit.booked THEN
+        RETURN jsonb_build_object('outcome', 'ALREADY');
+    ELSIF NOT coalesce(p_taken BETWEEN 0 AND debit.returned_minor, false) THEN
+        RAISE EXCEPTION 'nothing is invented' USING ERRCODE = 'WC003';
+    END IF;
+    UPDATE business.debit SET booked = true, debt_minor = returned_minor - p_taken
+    WHERE file_id = p_file AND row_no = p_row;
+    RETURN jsonb_build_object('outcome', 'OK', 'debt', debit.returned_minor - p_taken,
+        'excess', greatest(debit.returned_minor - (SELECT l.amount_minor
+            FROM business.file_line l WHERE l.file_id = p_file AND l.row_no = p_row), 0),
+        'account', debit.account_id, 'currency',
+        (SELECT f.currency FROM business.file f WHERE f.id = p_file));
+END $$;
+
+-- The reserve ends: after its last day, or once the return is booked.
+CREATE FUNCTION business.debit_released(p_file text, p_row integer) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    UPDATE business.debit SET released_at = transaction_timestamp()
+    WHERE file_id = p_file AND row_no = p_row AND settled_on IS NOT NULL
+        AND released_at IS NULL;
+END $$;
+
+-- The settled debits with work: to book, to release, to hold, or still able to come back.
+CREATE FUNCTION business.debit_watch(p_limit integer) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT coalesce(jsonb_agg(x.one), '[]')::text FROM (SELECT jsonb_build_object(
+        'file', d.file_id, 'row', d.row_no, 'organisation', a.party_id,
+        'wallet', f.source_wallet, 'currency', f.currency,
+        'reserve', coalesce(d.reserve_minor, 0), 'returned', d.returned_minor,
+        'fromReserve', d.from_reserve_minor,
+        'book', d.returned_at IS NOT NULL AND NOT d.booked,
+        'release', d.released_at IS NULL AND (d.booked
+            OR (d.returned_at IS NULL AND business.today() > d.reserve_until)),
+        'hold', NOT d.held AND d.returned_at IS NULL AND d.released_at IS NULL
+            AND d.reserve_minor > 0 AND business.today() <= d.reserve_until,
+        'poll', d.returned_at IS NULL AND business.today() <= d.reserve_until) AS one
+        FROM business.debit d
+        JOIN business.file f ON f.id = d.file_id
+        JOIN business.account a ON a.id = d.account_id
+        WHERE d.settled_on IS NOT NULL
+            AND (d.released_at IS NULL OR (d.returned_at IS NOT NULL AND NOT d.booked))
+        ORDER BY d.reserve_until, d.file_id, d.row_no LIMIT p_limit) AS x;
+$$;
+
 REVOKE INSERT, UPDATE, DELETE ON business.mandate, business.debit FROM business_write;
 GRANT EXECUTE ON FUNCTION
     business.debit_content(text), business.put_mandate(text, jsonb, integer),
@@ -891,5 +1088,9 @@ GRANT EXECUTE ON FUNCTION
     business.put_debit_lines(text, jsonb, text, integer, integer),
     business.begin_debits(text), business.debit_announced(text, integer),
     business.begin_debit(text, integer, integer, integer), business.debit_files(integer),
-    business.debit_work(text), business.debit_result(text, integer, text, text)
+    business.debit_work(text), business.debit_result(text, integer, text, text),
+    business.debit_settled(text, integer, text, integer, integer),
+    business.debit_returned(text, integer, bigint, text), business.debit_held(text, integer),
+    business.debit_booked(text, integer, bigint), business.debit_released(text, integer),
+    business.debit_watch(integer)
     TO business_write;

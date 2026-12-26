@@ -196,6 +196,14 @@ queries! {
         (&'a str, i32, Option<i32>, Option<i32>) -> (String,);
     write DebitResult = "queries/debit_result.sql":
         (&'a str, i32, &'a str, Option<&'a str>) -> (Option<String>,);
+    write SettledDebit = "queries/debit_settled.sql":
+        (&'a str, i32, &'a str, i32, i32) -> (String,);
+    write ReturnedDebit = "queries/debit_returned.sql":
+        (&'a str, i32, i64, &'a str) -> (String,);
+    write HeldDebit = "queries/debit_held.sql": (&'a str, i32) -> (bool,);
+    write BookedDebit = "queries/debit_booked.sql": (&'a str, i32, i64) -> (String,);
+    write ReleasedDebit = "queries/debit_released.sql": (&'a str, i32) -> (Option<String>,);
+    write DebitWatch = "queries/debit_watch.sql": (i32,) -> (String,);
     write DebitFiles = "queries/debit_files.sql": (i32,) -> (String,);
     write DebitWork = "queries/debit_work.sql": (&'a str,) -> (String,);
     write DebitContent = "queries/debit_content.sql": (&'a str,) -> (String,);

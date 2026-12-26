@@ -104,7 +104,7 @@ impl BusinessModule {
         {
             self.debit_file(ctx, file).await?;
         }
-        Ok(())
+        self.watch_debits(ctx).await
     }
 
     /// One charge, as far as it can go now.
@@ -234,8 +234,7 @@ impl BusinessModule {
     }
 
     async fn read_debit(&self, ctx: &mut Context, run: &Run<'_>, row: i32) -> Result<(), Fault> {
-        let file = run.file;
-        let reference = format!("{file}.{row}");
+        let reference = format!("{}.{row}", run.file);
         self.boundaries
             .step_boundary(Boundary::new(FLOW, "read", Moment::BeforeSending));
         let outcome = self
@@ -243,14 +242,54 @@ impl BusinessModule {
             .debit_outcome(run.organisation, &reference)
             .await;
         match outcome {
-            Ok(DebitOutcome::Pending) => self.record_debit(ctx, file, row, "pending", None).await,
-            Ok(DebitOutcome::Settled) => self.record_debit(ctx, file, row, "completed", None).await,
-            Ok(DebitOutcome::Rejected(code)) => {
+            Ok(outcome) => self.apply_outcome(ctx, run.file, row, outcome).await,
+            Err(_) => Ok(()),
+        }
+    }
+
+    /// What the network says of the line that was handed over.
+    async fn apply_outcome(
+        &self,
+        ctx: &mut Context,
+        file: &str,
+        row: i32,
+        outcome: DebitOutcome,
+    ) -> Result<(), Fault> {
+        match outcome {
+            DebitOutcome::Pending => self.record_debit(ctx, file, row, "pending", None).await,
+            DebitOutcome::Rejected(code) => {
                 self.record_debit(ctx, file, row, "failed", Some(&code))
                     .await
             }
-            Ok(DebitOutcome::Unknown) | Err(_) => Ok(()),
+            DebitOutcome::Settled(movement) => self.settle_debit(ctx, file, row, movement).await,
+            DebitOutcome::Returned {
+                movement,
+                units,
+                code,
+            } => {
+                // A return that is heard first: the settlement is recorded, then the return.
+                self.settle_debit(ctx, file, row, movement).await?;
+                self.return_debit(ctx, file, row, units, &code).await
+            }
+            DebitOutcome::Unknown => Ok(()),
         }
+    }
+
+    /// `payment_network` reports a debit by its reference, also one that came back after the
+    /// reserve was freed.
+    ///
+    /// # Errors
+    /// The reference is none of a debit, or the database did not do the work.
+    pub async fn debit_reported(
+        &self,
+        ctx: &mut Context,
+        reference: &str,
+        outcome: DebitOutcome,
+    ) -> Result<(), Fault> {
+        let parts = reference.split_once('.');
+        let parts = parts.and_then(|(file, row)| Some((file, row.parse::<i32>().ok()?)));
+        let (file, row) = parts.ok_or(Fault::invalid("reference"))?;
+        self.apply_outcome(ctx, file, row, outcome).await
     }
 
     async fn record_debit(

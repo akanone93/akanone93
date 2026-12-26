@@ -489,7 +489,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-082` | Reminders **MUST** go only to payers with an open amount, and a payer **MUST** be able to see only the own line. If a user removes a payer who has paid, then the module **MUST** refuse with `WLT-2175`; money received stays recorded. | U, E, S | High | WIP |
 | `BUS-083` | A user with `company.collections.create` **MUST** be able to add payers, and to change or remove lines on which nothing was paid, with `business.ChangeCollection`. A payer whose line changed **MUST** be told. | U, E | Medium | WIP |
 | `BUS-084` | Where `debits.allowed` and the feature `direct_debit` are on, a company **MUST** be able to charge the payers of a collection through a network with `payment_network.CollectDebit`, only on a mandate that it has uploaded or that the payer has confirmed, announced `debits.noticeDays` before the day. The file **MUST** need the same approvals as a payment file. | E, S | High | SPEC |
-| `BUS-085` | Money of a debit **MUST** stay reserved in the amount that `business.debitReserve` sets, until the payer can no longer take it back; a debit that comes back **MUST** be booked against the reserve first, then against the wallet of the company, and reopen the line with the reason of the network. | P, F | High | SPEC |
+| `BUS-085` | Money of a debit **MUST** stay reserved in the amount that `business.debitReserve` sets, until the payer can no longer take it back; a debit that comes back **MUST** be booked against the reserve first, then against the wallet of the company, and reopen the line with the reason of the network. | P, F | High | WIP |
 | `BUS-086` | An invoice or receipt of a kind that `taxes.documents` names **MUST** be registered through `tax_documents` before it is handed out, or within the period of the pack where the law allows it afterwards, and **MUST** carry the number, signature and code of the authority. While the authority is not reachable, the module **MUST** act as the pack says and register later, once each. | F, E | High | WIP |
 
 ### 5.10 Statements, exports and cash position
@@ -585,6 +585,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.bulkChecked` | Lines of a file have results | File ID, counts per result |
 | `business.bulkFinished` | A file is finished or stopped | File ID, counts and sums per state |
 | `business.fileNotCovered` | An approved file waits for cover | File ID |
+| `business.debitShort` | A debit came back and was not covered, or more came back than was debited | Company ID, file ID, row, debt, excess |
 | `business.supplierChanged` | Supplier added, confirmed, changed or removed | Company ID, supplier ID, state |
 | `business.invoicePaid` | A payment matched an invoice or collection line | Invoice or collection ID, amount, open amount, movement ID |
 | `business.positionWarning` | A scenario falls below the floor | Company ID, wallet ID, date, scenario |
@@ -851,3 +852,7 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A mandate is held by company, reference, payer account hash, currency, signing day and largest amount; it can only end. The payer confirmation comes in through `mandate_confirmed`; **no operation uploads a mandate**, so the upload of the company is not reachable and `BUS-084` stays `SPEC` | Who may upload, and with which approval, is not settled | Question to the lead |
 | A line that was marked and never answered stays `sending` and is only read again by `<file>.<row>` | A line goes at most once to the network | — |
 | A charge is neither corrected online nor repeated: it is uploaded again | A changed or copied line would lose its mandate | `business.correct_line`, `business.copy_file` |
+| `business.debitReserve` is a share of each debit, rounded up; share and `debits.refundDays` are fixed by the database at the settlement; a settlement without terms waits and is read again | `BUS-085` | — |
+| A return is booked once by the reference of the debit: the line of the collection is open again at once, the holds trait takes the reserve first and then the account, never above what came back; the rest is `debt_minor` | Nothing is invented | `business.debit_booked` |
+| A return heard before the settlement records the settlement first; a second report with another amount books nothing more and is told to staff with `business.debitShort` (added event) | Nothing is lost and nothing is booked twice | `business.debit_returned` |
+| Closing waits while a reserve runs, a return is not booked or a debt stands; no operation settles a debt yet | The stricter reading of `BUS-085` | Question to the lead |

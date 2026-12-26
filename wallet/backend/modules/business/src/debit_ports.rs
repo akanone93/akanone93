@@ -6,7 +6,7 @@
 //! asked, which is never a yes: the debits are off.
 
 use kit_db::Work;
-use kit_ids::{PartyId, WalletId};
+use kit_ids::{MovementId, PartyId, WalletId};
 use kit_money::Money;
 
 use crate::{Container, Unavailable};
@@ -55,10 +55,19 @@ pub enum DebitOutcome {
     Unknown,
     /// On its way.
     Pending,
-    /// The money came.
-    Settled,
+    /// The money came, with this movement.
+    Settled(MovementId),
     /// The debit was not carried out, with the code of the network.
     Rejected(String),
+    /// It settled with this movement and then came back.
+    Returned {
+        /// The movement of the settlement.
+        movement: MovementId,
+        /// What the network took back, in minor units.
+        units: i64,
+        /// Its code.
+        code: String,
+    },
 }
 
 fn silent<'a, T: Send + 'a>() -> Work<'a, T, Unavailable> {
@@ -93,6 +102,37 @@ pub trait Debits: Send + Sync {
         _organisation: PartyId,
         _charge: &'a Charge,
     ) -> Work<'a, Collected, Unavailable> {
+        silent()
+    }
+    /// The hold of the reserve of the debit of this reference.
+    fn hold<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _wallet: WalletId,
+        _reference: &'a str,
+        _amount: Money,
+    ) -> Work<'a, (), Unavailable> {
+        silent()
+    }
+    /// Ends the hold of this reference and frees what is left of it; a hold that never stood
+    /// is ended too.
+    fn release<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _reference: &'a str,
+    ) -> Work<'a, (), Unavailable> {
+        silent()
+    }
+    /// Books a return: first `reserve` out of the hold, then the rest against the account.
+    /// Answers how much of `amount` the two covered together.
+    fn book_return<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _wallet: WalletId,
+        _reference: &'a str,
+        _amount: Money,
+        _reserve: Money,
+    ) -> Work<'a, Money, Unavailable> {
         silent()
     }
     /// Reads the debit of this reference again.

@@ -42,6 +42,8 @@ pub struct Settings {
     pub delivery_retry: Duration,
     /// `business.lateShift`.
     pub late_shift: Duration,
+    /// `business.debitReserve`, in percent of the debits that can still come back.
+    pub debit_reserve: u8,
     /// `business.userReviewPeriod`.
     pub user_review_period: Duration,
     /// `business.userReviewGrace`.
@@ -68,6 +70,7 @@ impl Default for Settings {
             reminder_days: &[3, 10, 20],
             delivery_retry: Duration::from_secs(2 * DAY),
             late_shift: Duration::from_secs(14 * DAY),
+            debit_reserve: 10,
             user_review_period: Duration::from_secs(365 * DAY),
             user_review_grace: Duration::from_secs(30 * DAY),
         }
@@ -120,6 +123,9 @@ impl Settings {
         }
         if !within(self.user_review_grace, 7 * DAY, 90 * DAY) {
             return Err("business.userReviewGrace");
+        }
+        if self.debit_reserve > 100 {
+            return Err("business.debitReserve");
         }
         let days = self.reminder_days;
         let rising = days.windows(2).all(|pair| pair.first() < pair.last());

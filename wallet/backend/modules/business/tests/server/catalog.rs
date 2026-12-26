@@ -47,6 +47,24 @@ fn compare(what: &str, found: &str, said: &[(&str, &str)]) {
 
 const FUNCTIONS: &[(&str, &str)] = &[
     (
+        "business.debit_settled",
+        "a settlement: only of what was sent, once, its reserve fixed",
+    ),
+    (
+        "business.debit_returned",
+        "a return: once, of a settled debit",
+    ),
+    ("business.debit_held", "a reserve: the mark that it stands"),
+    (
+        "business.debit_booked",
+        "a return: booked once, never above what came back",
+    ),
+    (
+        "business.debit_released",
+        "a reserve: ends only after its day or with its return",
+    ),
+    ("business.debit_watch", "reads only"),
+    (
         "business.begin_debit",
         "a debit: one hand-over, on its day, with its mandate and notice",
     ),
