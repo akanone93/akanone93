@@ -530,6 +530,7 @@ dependencies = [
  "aws-lc-rs",
  "configuration",
  "connectors",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-flow",

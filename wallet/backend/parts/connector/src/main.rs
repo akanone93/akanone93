@@ -3,10 +3,13 @@
 
 //! The program `wallet-connector`: the module `connectors` behind the usual door.
 //!
-//! No registration, connector program, owner of calls or key of a release reaches it yet, so
-//! it holds no connector and every call to an external system is refused.
+//! It holds at most one connector, that of its signed release file, and reaches its program
+//! over `connector.v1`. No owner of calls reaches it yet.
 
+mod bytes;
 mod ports;
+mod release;
+mod remote;
 mod setup;
 
 use std::process::ExitCode;
