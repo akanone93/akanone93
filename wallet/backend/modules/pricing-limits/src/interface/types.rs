@@ -337,7 +337,7 @@ kit_contract::message! {
         /// The end; required.
         until: kit_ids::Instant,
         /// Why.
-        reason: kit_contract::PersonalNote,
+        reason: kit_contract::Code,
     }
     /// Answer of `GrantTemporaryLimit`.
     pub struct GrantTemporaryLimitResponse {

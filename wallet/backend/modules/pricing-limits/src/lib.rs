@@ -26,6 +26,8 @@ mod interface;
 mod judge;
 mod limit;
 mod limit_rules;
+mod module;
+mod once;
 mod owner;
 mod period;
 mod place;
@@ -33,6 +35,8 @@ mod queries;
 mod refusals;
 mod region;
 mod request;
+mod serve;
+mod shown;
 mod store;
 mod tariff;
 mod trial;
@@ -61,6 +65,7 @@ pub use interface::*;
 pub use judge::{Demand, Verdict};
 pub use limit::{Effect, Group, Limit, LimitHours, LimitSet, Measure, Owner, Scope, Side};
 pub use limit_rules::{LimitRules, ReferenceRates};
+pub use module::{Cell, Customer, Outbox, PricingModule, Work};
 pub use owner::{
     Checked, Documents, History, PRICE_KINDS, PastMovement, PriceDraft, PriceNotice, PriceOwner,
     Surroundings, Unknown,

@@ -44,6 +44,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0033_pricing_personal",
         include_str!("../../../migrations/0033_pricing_personal.sql"),
     ),
+    Migration::new(
+        425,
+        "0425_pricing_answers",
+        include_str!("../../../migrations/0425_pricing_answers.sql"),
+    ),
 ];
 
 /// Fees, exchange and limits with their stored state. Rules come with each call, as the active

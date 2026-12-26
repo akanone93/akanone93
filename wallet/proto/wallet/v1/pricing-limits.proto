@@ -562,7 +562,7 @@ message PricingServiceGrantTemporaryLimitRequest {
   int64 maximum = 3;
   // The end; required. Type: instant.
   string until = 4;
-  // Why. Type: personal text.
+  // Why. Type: code.
   string reason = 5;
 }
 
