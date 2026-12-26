@@ -15,7 +15,7 @@ use crate::core::{Need, Outlet, code, money, person, read_id, tell};
 use crate::fault::{DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
 use crate::queries::{
-    Bound, HourFlow, InsertFlow, PayoutRef, RebalanceQuoted, SetWarned, Spent, Warned,
+    Bound, HourFlow, InsertFlow, KeepQuote, PayoutRef, RebalanceQuoted, SetWarned, Spent, Warned,
 };
 use crate::{
     AgentError, AgentEvent, AgentFix, AgentFloatLevel, AgentFloatLow, AgentFloatWay,
@@ -310,7 +310,11 @@ impl<O: Outside> AgentModule<O> {
             return Err(AgentError::OutletNotAvailable.into());
         }
         self.at_the_outlet(ctx, principal, outlet, values).await?;
-        self.at_premises(principal, outlet, fix, values)
+        let near = self.at_premises(principal, outlet, fix, values);
+        if matches!(near, Err(Fault::Own(AgentError::OutsidePremises))) {
+            self.signal(ctx, "distance", &outlet.id.to_string()).await?;
+        }
+        near
     }
 
     /// Asks `movement` for a quote and refuses what the float does not cover (AGT-036).
@@ -415,6 +419,7 @@ impl<O: Outside> AgentModule<O> {
         change!(self, ctx, once, "agent.PrepareFloatTransfer", tx => {
             let linked = (from, into, minor, quote.quote_id.as_str());
             tx.optional::<RebalanceQuoted>(linked).await?;
+            tx.run::<KeepQuote>((quote.quote_id.as_str(), from)).await?;
             PrepareFloatTransferResponse { quote: quote.clone() }
         })
     }
@@ -462,7 +467,10 @@ impl<O: Outside> AgentModule<O> {
             )
             .await?;
         let quote = &quote;
+        let from = outlet.id.to_string();
+        let from = &*from;
         change!(self, ctx, once, "agent.PrepareFloatWithdrawal", tx => {
+            tx.run::<KeepQuote>((quote.quote_id.as_str(), from)).await?;
             PrepareFloatWithdrawalResponse { quote: quote.clone() }
         })
     }

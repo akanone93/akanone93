@@ -12,6 +12,7 @@ mod assisted;
 mod cash;
 mod cash_out;
 mod change;
+mod closure;
 mod commission;
 mod core;
 mod errands;
@@ -19,6 +20,7 @@ mod fault;
 mod finder;
 mod float;
 mod interface;
+mod lists;
 mod module;
 mod notices;
 mod once;
@@ -31,12 +33,15 @@ mod rebalance;
 mod registration;
 mod shifts;
 mod status;
+mod supervision;
+mod termination;
 
 pub use interface::*;
 pub use module::AgentModule;
 pub use ports::{
     Answer, Application, Balance, Class, Course, Credit, Customer, CustomerBy, Narrowing, Notice,
-    Outside, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered, Values,
+    Outside, PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Supervision,
+    Unanswered, Values,
 };
 
 kit_db::module!(
@@ -93,6 +98,16 @@ pub const MIGRATIONS: &[Migration] = &[
         406,
         "0406_agents_finder",
         include_str!("../../../migrations/0406_agents_finder.sql"),
+    ),
+    Migration::new(
+        407,
+        "0407_agents_supervision",
+        include_str!("../../../migrations/0407_agents_supervision.sql"),
+    ),
+    Migration::new(
+        408,
+        "0408_agents_ending",
+        include_str!("../../../migrations/0408_agents_ending.sql"),
     ),
 ];
 

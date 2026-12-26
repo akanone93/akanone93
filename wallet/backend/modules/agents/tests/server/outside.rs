@@ -253,6 +253,31 @@ impl Outside for Fake {
     ) -> impl Future<Output = Answer<bool>> + Send {
         ready(self.told("balance_sent", reference).map(|()| true))
     }
+    fn open_case(&self, reference: &str, _: PartyId) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("case", reference))
+    }
+    fn pay_out(
+        &self,
+        order: &agents::PayOut,
+    ) -> impl Future<Output = Answer<agents::PayOutcome>> + Send {
+        let wallet = order.wallet.to_string();
+        let what = format!("{wallet} {} {}", order.account, order.amount.minor_units());
+        let told = self.told("pay_out", &what);
+        ready(told.and_then(|()| {
+            self.ask("pay_out", |s| {
+                if s.yes.contains("payout_fails") {
+                    return agents::PayOutcome::Failed;
+                }
+                s.balances.insert(wallet.clone(), 0);
+                let number = s.calls.len();
+                let id = format!("mov_01m8qedc00e0080000000{number:05}");
+                agents::PayOutcome::Paid(kit_ids::MovementId::parse(&id).unwrap())
+            })
+        }))
+    }
+    fn close_wallet(&self, wallet: WalletId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.told("close", &wallet.to_string()).map(|()| true))
+    }
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send {
         let told = self.told("quote", &format!("{} {}", ask.from, ask.amount_minor));
         ready(told.and_then(|()| {

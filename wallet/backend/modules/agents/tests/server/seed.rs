@@ -82,6 +82,16 @@ pub(crate) fn values() -> Values {
         cash_class_thresholds: (1000, 5000),
         finder_max: 50,
         closed_reports: 3,
+        visit_interval_seconds: 15_552_000,
+        supervision: agents::Supervision {
+            inactive_days: 30,
+            failed_code_percent: 30,
+            failed_code_minimum: 5,
+            complaints: 3,
+            distance_refusals: 3,
+            outside_hours: 3,
+            round_trips: 2,
+        },
     }
 }
 

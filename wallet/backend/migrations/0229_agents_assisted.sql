@@ -29,7 +29,7 @@ CREATE TRIGGER card_told AFTER INSERT ON agents.card_handout
 CREATE TABLE agents.signal (
     cause_id uuid NOT NULL,
     signal_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    kind text NOT NULL CHECK (kind IN ('code_failed', 'distance', 'complaint')),
+    kind text NOT NULL CHECK (kind IN ('code_ok', 'code_failed', 'distance', 'complaint')),
     outlet_id text NOT NULL REFERENCES agents.outlet,
     at timestamptz NOT NULL
 );

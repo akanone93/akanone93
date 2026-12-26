@@ -99,6 +99,57 @@ pub struct Values {
     pub finder_max: u32,
     /// `agent.closedReports`.
     pub closed_reports: u32,
+    /// `agent.visitInterval`, in seconds.
+    pub visit_interval_seconds: i64,
+    /// `agent.supervisionThresholds`.
+    pub supervision: Supervision,
+}
+
+/// `agent.supervisionThresholds`, each over the last 30 days; above it a case is opened.
+#[derive(Clone, Copy, Debug)]
+pub struct Supervision {
+    /// Days without a completed service.
+    pub inactive_days: u32,
+    /// Share of failed payer codes, in percent.
+    pub failed_code_percent: u32,
+    /// The fewest codes from which a share says something.
+    pub failed_code_minimum: u32,
+    /// Complaints.
+    pub complaints: u32,
+    /// Refusals for the distance.
+    pub distance_refusals: u32,
+    /// Services outside the hours of the outlet.
+    pub outside_hours: u32,
+    /// Float that went out and came back within a day.
+    pub round_trips: u32,
+}
+
+/// A payment to the payout account at the end of a contract (AGT-115).
+#[derive(Clone, Debug)]
+pub struct PayOut {
+    /// The same on every repeat; the same key gives the same movement.
+    pub key: String,
+    /// The agent.
+    pub agent: PartyId,
+    /// The float or deposit that is paid.
+    pub wallet: WalletId,
+    /// The verified payout account.
+    pub account: String,
+    /// The amount.
+    pub amount: kit_money::Money,
+    /// The two persons of the staff who approved.
+    pub approved_by: [StaffId; 2],
+}
+
+/// How `movement` answered a [`PayOut`].
+#[derive(Clone, Copy, Debug)]
+pub enum PayOutcome {
+    /// The money is at the account.
+    Paid(kit_ids::MovementId),
+    /// The payment failed; the money is where it was.
+    Failed,
+    /// Not decided yet.
+    Pending,
 }
 
 impl Values {
@@ -137,6 +188,10 @@ impl Values {
             && self.cash_class_thresholds.0 < self.cash_class_thresholds.1
             && (10..=100).contains(&self.finder_max)
             && (2..=20).contains(&self.closed_reports)
+            && (2_592_000..=63_072_000).contains(&self.visit_interval_seconds)
+            && self.supervision.inactive_days > 0
+            && (1..=100).contains(&self.supervision.failed_code_percent)
+            && self.supervision.failed_code_minimum > 0
     }
 }
 
@@ -562,6 +617,13 @@ pub trait Outside: Send + Sync {
         customer: PartyId,
         outlet: kit_ids::OutletId,
     ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `risk.OpenCase` about an agent; the same reference again opens nothing (AGT-110).
+    fn open_case(&self, reference: &str, agent: PartyId)
+    -> impl Future<Output = Answer<()>> + Send;
+    /// `movement`: a withdrawal to the payout account with the approval of two persons.
+    fn pay_out(&self, order: &PayOut) -> impl Future<Output = Answer<PayOutcome>> + Send;
+    /// `wallet.Close`; whether the wallet is closed now. The same again changes nothing.
+    fn close_wallet(&self, wallet: WalletId) -> impl Future<Output = Answer<bool>> + Send;
     /// `movement.Quote`, or nothing where `movement` refuses.
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send;
 }

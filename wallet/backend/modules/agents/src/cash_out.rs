@@ -153,7 +153,15 @@ impl<O: Outside> AgentModule<O> {
             payer_code: asked.payer_code.cloned(),
             channel: principal.channel(),
         };
-        let quote = self.quote_of(ask).await?;
+        let quoted = self.quote_of(ask).await;
+        // A code that `movement` refuses counts for supervision.
+        if asked.payer_code.is_some()
+            && matches!(quoted, Err(Fault::General(GeneralError::NotAllowed)))
+        {
+            let id = asked.outlet.id.to_string();
+            self.signal(ctx, "code_failed", &id).await?;
+        }
+        let quote = quoted?;
         let offset = values.utc_offset_seconds;
         let customer = asked.customer.to_string();
         let threshold = values.cash_out_id_threshold;

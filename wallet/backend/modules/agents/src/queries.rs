@@ -18,7 +18,6 @@ kit_db::queries! {
     write SetState = "queries/set_state.sql": (i64, &'a str, &'a str, Option<&'a str>) -> (i64,);
     write RecordCheck = "queries/record_check.sql": (i64, &'a str, bool, &'a str) -> ();
     read CanGoOn = "queries/can_go_on.sql": (i64, i64) -> (i64, String);
-    read HeldDeposits = "queries/held_deposits.sql": (i64, i64) -> (i64, String, String);
     write DepositReturned = "queries/deposit_returned.sql": (i64,) -> ();
     read TrainingDue = "queries/training_due.sql": (i64, i64, i64) -> (i64, String, At);
     write Reminded = "queries/reminded.sql": (&'a str, &'a str) -> ();
@@ -131,4 +130,24 @@ kit_db::queries! {
     write ReportClosed = "queries/report_closed.sql": (&'a str, &'a str, &'a str, At) -> (String,);
     write ReportsDue = "queries/reports_due.sql": (At, i64) -> (i64,);
     write RefreshLevels = "queries/refresh_levels.sql": (At, i64, i64, i64) -> (i64,);
+    write Supervise = "queries/supervise.sql": (At, i64, &'a str) -> (i64,);
+    write VisitsDue = "queries/visits_due.sql": (At, i64) -> (i64,);
+    read AgentsPage = "queries/agents_page.sql": (Option<&'a str>, Option<&'a str>, Option<At>, i64) -> (String,);
+    read OutletsPage = "queries/outlets_page.sql": (Option<&'a str>, Option<&'a str>, &'a str) -> (String,);
+    read VisitsPage = "queries/visits_page.sql": (Option<&'a str>, Option<&'a str>, Option<&'a str>) -> (String,);
+    write EndingBlocked = "queries/ending_blocked.sql": (i64, &'a str, At) -> (bool,);
+    write ApproveEnd = "queries/approve_end.sql": (i64, &'a str) -> (bool,);
+    write SendEnd = "queries/send_end.sql": (i64, &'a str, &'a str, i64) -> (String, i64, String);
+    read Ending = "queries/ending.sql": (i64, i64) -> (i64, String, i32, String, bool, Option<String>, Option<String>, bool);
+    read EndPayouts = "queries/end_payouts.sql": (i64,) -> (String, String, String, String, i64, String);
+    write EndPaid = "queries/end_paid.sql": (&'a str, Option<&'a str>) -> (String,);
+    read QuoteStands = "queries/quote_stands.sql": (&'a str,) -> (bool,);
+    write KeepQuote = "queries/keep_quote.sql": (&'a str, &'a str) -> ();
+    write EndUnbind = "queries/end_unbind.sql": (i64, At) -> ();
+    write EndAssistants = "queries/end_assistants.sql": (i64,) -> ();
+    read AssistantsOfAgent = "queries/assistants_of_agent.sql": (i64,) -> (String, String);
+    read Obligations = "queries/obligations.sql": (&'a str,) -> (String, Option<String>);
+    read HeldWallets = "queries/held_wallets.sql": (&'a str,) -> (String,);
+    write LeaveAssisting = "queries/leave_assisting.sql": (&'a str,) -> ();
+    write ForgetPreference = "queries/forget_preference.sql": (&'a str,) -> ();
 }

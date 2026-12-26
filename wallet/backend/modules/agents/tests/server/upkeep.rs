@@ -22,7 +22,7 @@ fn told(world: &World, what: &str) -> usize {
     state.calls.iter().filter(|c| c.contains(what)).count()
 }
 
-// Verifies: AGT-009.
+// Verifies: AGT-009, AGT-115.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_deposit_is_released_once_and_not_while_money_is_owed() {
     let world = World::new().await;
@@ -32,7 +32,20 @@ async fn a_deposit_is_released_once_and_not_while_money_is_owed() {
         "UPDATE agents.agent SET deposit_wallet_id = '{wallet}', deposit_minor = 500, \
          deposit_currency = 'ETB', approved_at = now() - interval '61 days'"
     )]);
+    let balance = wallet.to_string();
+    world.outside.state().balances.insert(balance, 500);
     let release = format!("restrict {wallet} false");
+    // Without two persons of the staff nothing is released and nothing paid.
+    tended(&world).await;
+    tended(&world).await;
+    assert_eq!(told(&world, &release) + told(&world, "pay_out"), 0);
+    let staff = World::ask(
+        "Terminate",
+        Caller::Staff,
+        &[Approval::FourEyes, Approval::Reason],
+    );
+    let request = json!({"agentId": ME, "reasonCode": "requested"});
+    world.send(staff, "Terminate", 1, request).await.unwrap();
     world.outside.state().yes.insert("owes");
     tended(&world).await;
     assert_eq!(told(&world, &release), 0);
@@ -47,7 +60,13 @@ async fn a_deposit_is_released_once_and_not_while_money_is_owed() {
     world.outside.state().silent.clear();
     tended(&world).await;
     tended(&world).await;
+    tended(&world).await;
     assert_eq!(told(&world, &release), 1);
+    let paid = format!("pay_out {wallet} xac_01m8qedc00e008000000000001 500");
+    assert_eq!(told(&world, &paid), 1);
+    assert_eq!(told(&world, "close"), 1);
+    let state = "SELECT state FROM agents.agent";
+    assert_eq!(world.db.ask(state), "terminated");
     let again = "UPDATE agents.agent SET deposit_returned_at = NULL";
     assert!(world.as_module(again).is_err());
     world.agent(seed::OTHER_AGENT, "active");

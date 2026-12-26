@@ -58,7 +58,7 @@ impl<O: Outside> AgentModule<O> {
             .use_payer_code(reference, customer, code)
             .await?
         {
-            return Ok(());
+            return self.signal(ctx, "code_ok", &outlet.id.to_string()).await;
         }
         self.signal(ctx, "code_failed", &outlet.id.to_string())
             .await?;

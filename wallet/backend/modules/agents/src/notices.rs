@@ -10,67 +10,14 @@ use kit_flow::{Boundary, Moment};
 
 use crate::core::read_id;
 use crate::fault::{DAMAGED, Fault};
-use crate::queries::{DepositReturned, HeldDeposits, Reminded, ToTell, Told, TrainingDue};
-use crate::{AgentModule, Notice, Outside, Purpose, Values};
+use crate::queries::{Reminded, ToTell, Told, TrainingDue};
+use crate::{AgentModule, Notice, Outside, Values};
 
 fn list(items: impl Iterator<Item = String>) -> String {
     items.collect::<Vec<_>>().join(",")
 }
 
 impl<O: Outside> AgentModule<O> {
-    /// Lifts the restriction of the deposit of a record that ends and owes nothing. The module
-    /// pays nothing itself: the owner takes the money by an ordinary movement.
-    pub(crate) async fn return_deposits(&self, ctx: &mut Context, page: i64) -> Result<(), Fault> {
-        let (mut after, mut failed) = (0, None);
-        loop {
-            let held = ctx
-                .read_boxed(|tx| {
-                    Box::pin(
-                        async move { Ok::<_, Fault>(tx.all::<HeldDeposits>((after, page)).await?) },
-                    )
-                })
-                .await?;
-            let Some((last, _, _)) = held.last() else {
-                return failed.map_or(Ok(()), Err);
-            };
-            after = *last;
-            for (row, party, wallet) in &held {
-                if let Err(fault) = self.release(ctx, *row, party, wallet).await {
-                    failed = Some(fault);
-                }
-            }
-        }
-    }
-
-    async fn release(
-        &self,
-        ctx: &mut Context,
-        row: i64,
-        party: &str,
-        wallet: &str,
-    ) -> Result<(), Fault> {
-        if self.outside.owes(read_id(party)?).await? {
-            return Ok(());
-        }
-        let wallet = read_id(wallet)?;
-        self.boundaries.step_boundary(Boundary::new(
-            "agent.Tend",
-            "release",
-            Moment::BeforeSending,
-        ));
-        self.outside
-            .restrict(wallet, Purpose::Deposit, false)
-            .await?;
-        self.boundaries
-            .step_boundary(Boundary::new("agent.Tend", "release", Moment::BeforeChange));
-        ctx.transaction_boxed(Cause::operation("agent.Tend"), |tx| {
-            Box::pin(
-                async move { Ok::<_, Fault>(tx.run::<DepositReturned>((row,)).await.map(|_| ())?) },
-            )
-        })
-        .await
-    }
-
     /// Reminds once for each due date, `agent.trainingReminder` before it (AGT-006).
     pub(crate) async fn remind_training(
         &self,

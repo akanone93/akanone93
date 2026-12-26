@@ -1,4 +1,0 @@
-Terminate
-ListAgents
-ListOutlets
-ListVisits

@@ -100,13 +100,22 @@ impl<O: Outside> AgentModule<O> {
                     _ => Notice::HandoverDecided { reference },
                 }
             }
-            "rb_trace" | "closed_report" => {
+            "rb_trace" | "closed_report" | "visit_due" => {
                 self.boundaries.step_boundary(Boundary::new(
                     "agent.Tend",
                     "review",
                     Moment::BeforeSending,
                 ));
                 return Ok(self.outside.review(subject).await?);
+            }
+            "case" => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Tend",
+                    "case",
+                    Moment::BeforeSending,
+                ));
+                let agent = read_id(party)?;
+                return Ok(self.outside.open_case(subject, agent).await?);
             }
             "review" => {
                 let (.., reference) = self.facts(ctx, subject).await?;
