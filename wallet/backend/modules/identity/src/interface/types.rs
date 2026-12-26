@@ -990,6 +990,8 @@ kit_contract::message! {
     pub struct WatchEndedRequest {
         /// Position of the answer before; the last 10 min if absent.
         after: Option<kit_contract::Token>,
+        /// Number from which on the signed lists are asked. With it the answer holds the lists alone.
+        lists_from: Option<u64>,
     }
     /// Answer of `WatchEnded`.
     pub struct WatchEndedResponse {
@@ -997,6 +999,8 @@ kit_contract::message! {
         ended: Vec<super::IdentityEnded>,
         /// Position for the next call.
         position: kit_contract::Token,
+        /// The signed lists from the asked number on, in their order.
+        lists: Vec<kit_contract::Base64>,
     }
     /// Request of `SwitchRole`.
     pub struct SwitchRoleRequest {

@@ -1306,6 +1306,8 @@ message StaffServiceGetListsResponse {
 message StaffServiceWatchListsRequest {
   // Version that the caller holds; 0 if none.
   uint64 after_version = 1;
+  // Number from which on the signed lists are asked. With it the answer holds the lists alone.
+  optional uint64 lists_from = 2;
 }
 
 // Answer of WatchLists.
@@ -1318,6 +1320,8 @@ message StaffServiceWatchListsResponse {
   repeated StaffAssignmentEntry assignments = 3;
   // Time of this state. Type: instant.
   string as_of = 4;
+  // The signed lists from the asked number on, in their order. Type: base64.
+  repeated string lists = 5;
 }
 
 // Request of RequestEmergency.

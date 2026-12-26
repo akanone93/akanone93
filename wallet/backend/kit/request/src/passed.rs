@@ -126,6 +126,7 @@ impl Passed {
         content: proofs::Hash,
         nonce: [u8; 16],
         made: i64,
+        channel: Channel,
     ) -> Self {
         let token = Token {
             who: Who::Key,
@@ -133,7 +134,7 @@ impl Passed {
             whom: None,
             session: None,
             way: None,
-            channel: Channel::App,
+            channel,
             key: None,
             bound_to: String::new(),
         };
@@ -275,9 +276,14 @@ impl Passed {
     ) -> Result<Principal, PassFault> {
         if matches!(self.token.who, Who::Key) {
             self.fresh(now)?;
-            let nobody = Principal::nobody(self.cell, Channel::App, Caller::Customer);
+            let channel = self.token.channel;
+            let nobody = Principal::nobody(self.cell, channel, Caller::Customer);
             let nobody = nobody.ok_or(PassFault::Token)?;
-            return Ok(nobody.holding_phone_key(self.key.clone()));
+            return Ok(if self.by_browser() {
+                nobody.signed_by_browser(self.key.clone())
+            } else {
+                nobody.holding_phone_key(self.key.clone())
+            });
         }
         let principal = match self.signed_in(now)? {
             Some(session) => Principal::person(

@@ -21,6 +21,8 @@ use crate::{
     ListSessionsResponse,
 };
 use crate::{WatchEndedRequest, WatchEndedResponse, op};
+use kit_contract::Base64;
+use kit_request::list_text;
 
 /// The longest answer of the list of ends; the next call goes on from there.
 const ENDS: usize = 1000;
@@ -230,9 +232,33 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         _admitted: &Admitted<op::WatchEnded>,
         request: WatchEndedRequest,
     ) -> Result<WatchEndedResponse, Halt<IdentityError>> {
+        if let Some(from) = request.lists_from {
+            return kept(ctx, from, request.after).await;
+        }
         let done = since(ctx, request.after.as_ref()).await;
         done.map_err(|fault| Halt::from(fault.refusal()))
     }
+}
+
+/// The signed lists alone, as the job of a part fetches them.
+async fn kept(
+    ctx: &mut Context,
+    from: u64,
+    after: Option<Token>,
+) -> Result<WatchEndedResponse, Halt<IdentityError>> {
+    let damaged = || Fault::damaged().refusal();
+    let from = i64::try_from(from).map_err(|_| Fault::invalid("lists_from").refusal())?;
+    let found = crate::signed_lists::lists_from(ctx, from).await?;
+    let lists = found.iter().map(|list| Base64::parse(&list_text(list)));
+    let position = match after {
+        Some(position) => position,
+        None => Token::parse("0").map_err(|_| damaged())?,
+    };
+    Ok(WatchEndedResponse {
+        ended: Vec::new(),
+        position,
+        lists: lists.collect::<Result<_, _>>().map_err(|_| damaged())?,
+    })
 }
 
 /// The live sessions that an end names.
@@ -319,6 +345,7 @@ async fn since(ctx: &mut Context, after: Option<&Token>) -> Result<WatchEndedRes
     Ok(WatchEndedResponse {
         ended: ended?,
         position: Token::parse(&position).map_err(|_| Fault::damaged())?,
+        lists: Vec::new(),
     })
 }
 

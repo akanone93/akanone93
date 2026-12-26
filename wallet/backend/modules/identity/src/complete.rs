@@ -56,7 +56,8 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         request: CompleteSignInRequest,
     ) -> Result<CompleteSignInResponse, Halt<IdentityError>> {
         let session = request.session_id;
-        self.finish(ctx, admitted.deadline(), &request)
+        let browser = admitted.principal().browser_key();
+        self.finish(ctx, (admitted.deadline(), browser), &request)
             .await
             .map_err(|fault| fault.halt(session))
     }
@@ -64,13 +65,15 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     async fn finish(
         &self,
         ctx: &mut Context,
-        deadline: Instant,
+        (deadline, browser): (Instant, Option<&kit_contract::Hash>),
         request: &CompleteSignInRequest,
     ) -> Result<CompleteSignInResponse, Fault> {
         let session = request.session_id;
         let found = self.find(ctx, session).await?;
         if found.path == "web" {
-            return self.finish_web(ctx, request, found.expires_at).await;
+            return self
+                .finish_web(ctx, request, found.expires_at, browser)
+                .await;
         }
         if request.passkey.is_some() {
             return Err(IdentityError::PasskeyInvalid.into());

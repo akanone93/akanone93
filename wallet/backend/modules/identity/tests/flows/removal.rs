@@ -109,7 +109,10 @@ fn keys(answer: &identity::WatchEndedResponse) -> Vec<String> {
 
 fn watch(world: &World, after: Option<kit_contract::Token>) -> identity::WatchEndedResponse {
     let admitted = admitted::<op::WatchEnded>(Caller::System).unwrap();
-    let request = WatchEndedRequest { after };
+    let request = WatchEndedRequest {
+        after,
+        lists_from: None,
+    };
     let mut context = world.context();
     let asked = world.sign_in.watch_ended(&mut context, &admitted, request);
     tokio::runtime::Handle::current().block_on(asked).unwrap()

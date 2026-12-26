@@ -396,6 +396,7 @@ kit_db::queries! {
     write EndTokenKey = "queries/end_token_key.sql": (&'a str, bool) -> ();
     /// The keys that sign tokens.
     read TokenKeys = "queries/token_keys.sql": () -> (String, Vec<u8>, bool);
+    read ReadyKeys = "queries/ready_keys.sql": (i32) -> (i64);
     /// Marks the keys that a published list has held.
     write KeysListed = "queries/keys_listed.sql": (&'a str) -> ();
     /// The name of the key that signs a token now.
@@ -404,14 +405,20 @@ kit_db::queries! {
     write RaiseListTime = "queries/raise_list_time.sql": () -> ();
     /// The state of the lists, locked for one publication.
     write LockListState = "queries/lock_list_state.sql":
-        () -> (bool, At, Option<At>, String, String);
+        () -> (bool, At, Option<At>, String, String, i64);
     /// What has ended since the position.
     read ListEnds = "queries/list_ends.sql":
         (&'a str) -> (String, Option<RowId>, Option<String>, String);
     /// Persons whose access is open again after an end.
     read PersonsBack = "queries/persons_back.sql": () -> (RowId);
     /// What the last published list has told.
-    write ListTold = "queries/list_told.sql": (At, &'a str) -> ();
+    write ListTold = "queries/list_told.sql": (At, &'a str, i64) -> ();
+    /// Keeps one signed list under the number of the state.
+    write AddSignedList = "queries/add_signed_list.sql": (i64, &'a [u8]) -> ();
+    /// The kept lists from a number on.
+    read SignedLists = "queries/signed_lists_from.sql": (i64) -> (Vec<u8>);
+    /// Removes the lists that no part needs any more.
+    write DropOldLists = "queries/drop_old_lists.sql": () -> ();
 }
 
 /// A recovery as it is stored.

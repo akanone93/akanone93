@@ -260,16 +260,6 @@ pub trait Outside: Send + Sync {
         let _ = session;
         async { None }
     }
-    /// Whether the request layer has checked that this request to finish a sign-in is signed
-    /// with the browser key of this thumbprint (§4.8). Without a clear yes nothing opens.
-    fn signed_by_browser(
-        &self,
-        session: SessionId,
-        thumbprint: &str,
-    ) -> impl Future<Output = Option<bool>> + Send {
-        let _ = (session, thumbprint);
-        async { None }
-    }
     /// The person who uses this number, as `party` knows it.
     fn person_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
     /// Whether the statement of the secure hardware holds for this key.
@@ -376,8 +366,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         claims: &TokenClaims,
     ) -> Result<Base64, Fault> {
-        let days = self.settings.key_overlap_seconds.clamp(86_400, 30 * 86_400);
-        let overlap = i32::try_from(days).map_err(|_| Fault::damaged())?;
+        let overlap = self.overlap()?;
         let session = row(claims.session.to_bytes());
         let name = ctx
             .read_boxed(move |rx| {

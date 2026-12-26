@@ -3,32 +3,34 @@
 
 //! The signed lists from which every part knows the keys of tokens and what has ended
 //! (proofs §2.4, `IDN-054`, `IDN-051`). The program calls [`publish_list`] more often than
-//! every 5 s and hands each list to its publisher. Publications of all programs happen one
-//! after the other, and the time of a list never goes back.
+//! every 5 s; each list is signed and kept with its number and time in one transaction, and
+//! parts fetch the kept lists with [`lists_from`]. Publications of all programs happen one
+//! after the other, numbers have no gap and the time of a list never goes back.
 
 use kit_contract::Refusal;
 use kit_db::{At, Cause, Context, Tx};
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{Instant, PartyId, SessionId};
-use kit_request::ListItem;
+use kit_request::{Home, ListItem, ListOwner, make_list};
 use proofs::{PersonKey, Word as _};
 
 use crate::IdentityError;
-use crate::module::Fault;
+use crate::module::{Fault, Outside, SignIn};
+use crate::queries::{AddSignedList, DropOldLists, SignedLists};
 use crate::queries::{AddTokenKey, EndTokenKey, KeysListed, ListEnds, ListTold, LockListState};
-use crate::queries::{PersonsBack, RaiseListTime, SameTokenKey, TokenKeys};
+use crate::queries::{PersonsBack, RaiseListTime, ReadyKeys, SameTokenKey, TokenKeys};
 
 const CAUSE: Cause = Cause::operation("identity.WatchEnded");
 /// The most ends that one list reads; the rest follows with the next.
-const MOST: usize = 10_000;
+const MOST: usize = 1_000;
 /// How long an end can matter: longer than any token lives.
 const KEPT_MILLIS: i64 = 600_000;
 
-/// Signs and delivers one list, complete up to this time. Whether it was delivered.
-pub type Publish<'a> = dyn Fn(Instant, &[ListItem]) -> bool + Send + Sync + 'a;
+/// Signs bytes with the key of the lists of `identity`; nothing if it cannot.
+pub type Sign<'a> = dyn Fn(&[u8]) -> Option<Vec<u8>> + Send + Sync + 'a;
 
-/// Enters a key that signs session tokens. It signs only once a list has told it, and
-/// `identity.keyOverlap` later where another key can still sign.
+/// Enters a key that signs session tokens. It signs only once a list has held it for
+/// `identity.keyOverlap`.
 ///
 /// # Errors
 /// `WLT-0001` for what is no key or for a name that has another key.
@@ -92,18 +94,23 @@ fn end_item(kind: &str, id: Option<[u8; 16]>, key: Option<&str>) -> Option<ListI
     })
 }
 
-async fn told(
+/// What the next list says: its time, the position after it, the names of the keys it tells.
+struct Content {
+    complete: Instant,
+    next: String,
+    items: Vec<ListItem>,
+    names: Vec<String>,
+}
+
+async fn content(
     tx: &mut Tx<'_>,
-    boundaries: &Boundaries,
-    publish: &Publish<'_>,
-) -> Result<bool, Fault> {
-    let state = tx.optional::<LockListState>(()).await?;
-    let (sound, At(at), before, from, position) = state.ok_or_else(Fault::damaged)?;
-    if !sound {
-        return Ok(false);
-    }
+    at: Instant,
+    before: Option<At>,
+    from: &str,
+    position: String,
+) -> Result<Content, Fault> {
     let keys = tx.all::<TokenKeys>(()).await?;
-    let ends = tx.all::<ListEnds>((&from,)).await?;
+    let ends = tx.all::<ListEnds>((from,)).await?;
     let back = tx.all::<PersonsBack>(()).await?;
     // A full list has not told everything: its time stays where the last one stood.
     let full = ends.last().filter(|_| ends.len() >= MOST);
@@ -134,52 +141,106 @@ async fn told(
         let party = PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::damaged())?;
         items.push(ListItem::PersonBack(party));
     }
+    Ok(Content {
+        complete,
+        next,
+        items,
+        names,
+    })
+}
+
+async fn told(
+    tx: &mut Tx<'_>,
+    boundaries: &Boundaries,
+    home: Home,
+    sign: &Sign<'_>,
+) -> Result<Option<i64>, Fault> {
+    // The lock of this row puts all publications in one row; the next statement reads.
+    tx.run::<RaiseListTime>(()).await?;
+    let state = tx.optional::<LockListState>(()).await?;
+    let (sound, At(at), before, from, position, last) = state.ok_or_else(Fault::damaged)?;
+    if !sound {
+        return Ok(None);
+    }
+    let content = content(tx, at, before, &from, position).await?;
+    let n = last.checked_add(1).ok_or_else(Fault::damaged)?;
+    let complete = content.complete;
+    let signed = make_list(ListOwner::Identity, home, n, complete, &content.items, sign);
+    let signed = signed.map_err(|_| Fault::damaged())?;
     boundaries.step_boundary(Boundary::new(
         "identity.Lists",
         "publish 2",
-        Moment::BeforeSending,
+        Moment::BeforeChange,
     ));
-    if !publish(complete, &items) {
-        return Ok(false);
-    }
-    tx.run::<KeysListed>((&names.join(","),)).await?;
-    tx.run::<ListTold>((At(complete), &next)).await?;
+    tx.run::<KeysListed>((&content.names.join(","),)).await?;
+    tx.run::<ListTold>((At(complete), &content.next, n)).await?;
+    tx.run::<AddSignedList>((n, &signed)).await?;
+    tx.run::<DropOldLists>(()).await?;
     boundaries.step_boundary(Boundary::new(
         "identity.Lists",
         "publish 3",
         Moment::BeforeChange,
     ));
-    Ok(true)
+    Ok(Some(n))
 }
 
-/// Makes the next list and hands it to `publish`. No list, and `false`, while the clock of
-/// the database stands behind a time that was already taken.
+/// Makes, signs and keeps the next list and returns its number. No list, and nothing, while
+/// the clock of the database stands behind a time that was already taken.
 ///
 /// # Errors
-/// What the database says; an end that cannot be read.
+/// What the database says; an end that cannot be read; a list that cannot be signed.
 pub async fn publish_list(
     ctx: &mut Context,
     boundaries: &Boundaries,
-    publish: &Publish<'_>,
-) -> Result<bool, Refusal<IdentityError>> {
-    // The time is stored before a list carries it, so that no later list carries an earlier one.
+    home: Home,
+    sign: &Sign<'_>,
+) -> Result<Option<i64>, Refusal<IdentityError>> {
     boundaries.step_boundary(Boundary::new(
         "identity.Lists",
         "publish 1",
         Moment::BeforeChange,
     ));
-    let raised = ctx.transaction_boxed(CAUSE, |tx| {
-        Box::pin(async move {
-            tx.run::<RaiseListTime>(()).await?;
-            Ok::<_, Fault>(())
-        })
-    });
-    raised.await.map_err(Fault::refusal)?;
-    boundaries.step_boundary(Boundary::new(
-        "identity.Lists",
-        "publish 4",
-        Moment::BeforeChange,
-    ));
-    let done = ctx.transaction_boxed(CAUSE, |tx| Box::pin(told(tx, boundaries, publish)));
+    let done = ctx.transaction_boxed(CAUSE, |tx| Box::pin(told(tx, boundaries, home, sign)));
     done.await.map_err(Fault::refusal)
+}
+
+async fn kept(ctx: &mut Context, from: i64) -> Result<Vec<Vec<u8>>, Fault> {
+    let rows = ctx
+        .read_boxed(move |rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.all::<SignedLists>((from,)).await?) })
+        })
+        .await?;
+    Ok(rows.into_iter().map(|(list,)| list).collect())
+}
+
+/// The kept lists from this number on, in their order, at most as many as one answer holds.
+///
+/// # Errors
+/// What the database says.
+pub async fn lists_from(
+    ctx: &mut Context,
+    from: i64,
+) -> Result<Vec<Vec<u8>>, Refusal<IdentityError>> {
+    kept(ctx, from).await.map_err(Fault::refusal)
+}
+
+impl<P: Send + Sync, O: Outside> SignIn<P, O> {
+    /// `identity.keyOverlap` in seconds, never outside its bounds.
+    pub(crate) fn overlap(&self) -> Result<i32, Fault> {
+        let seconds = self.settings.key_overlap_seconds.clamp(86_400, 30 * 86_400);
+        i32::try_from(seconds).map_err(|_| Fault::damaged())
+    }
+
+    /// How many keys can sign a token now, counted up to two: one for the work and one in
+    /// reserve (`IDN-051`). Nothing if that cannot be read.
+    pub async fn ready_keys(&self, ctx: &mut Context) -> Option<i64> {
+        let overlap = self.overlap().ok()?;
+        let found = ctx.read_boxed(move |rx| {
+            Box::pin(async move {
+                let found = rx.optional::<ReadyKeys>((overlap,)).await?;
+                Ok::<_, Fault>(found)
+            })
+        });
+        found.await.ok()?.map(|(ready,)| ready)
+    }
 }

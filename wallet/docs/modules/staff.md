@@ -421,6 +421,7 @@ None.
 | The list of a key ceremony is taken by the program function `take_ceremony_list`; the groups of the persons come from the record of the ceremony, because the signed form names none; every person has two keys; a renewal is refused while two access administrators remain | `STF-060`, `STF-061`, proofs §4 | Group in the signed form |
 | Taking a list enters no person and no right: who holds the first assignments is not decided | The list names no right | Maintainer: how the first two are set up |
 | A screen session (`staff.StartDisplay`) stays refused: the token of staff cannot name the four operations, so every part would take the screen for the person | `STF-007` | Request layer and token carry the kind of session |
+| The lists of staff are delivered as those of `identity` ([proofs](../contracts/proofs.md) §2.4); a key for tokens of staff signs only after `identity.keyOverlap`, without an exception | `IDN-054`, `IDN-051` | — |
 
 
 ## 15. Actions of the classes `S3` and `S4`

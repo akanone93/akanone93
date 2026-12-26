@@ -70,15 +70,19 @@ BEGIN
             IF complete > statement_timestamp() + interval '1 second' THEN
                 RETURN false;
             END IF;
-            IF number = 1 THEN
-                INSERT INTO %1$I.kit_copy_list (owner, n, as_of)
-                VALUES (of_owner, 1, complete) ON CONFLICT (owner) DO NOTHING;
-            ELSE
-                UPDATE %1$I.kit_copy_list SET n = number, as_of = complete
-                WHERE owner = of_owner AND n = number - 1 AND as_of <= complete;
-            END IF;
+            -- The next number only. Lists older than any end can matter may be gone at the
+            -- owner: a part that was away goes on from one that is that old itself, so that
+            -- all it passes over are older still.
+            UPDATE %1$I.kit_copy_list SET n = number, as_of = complete
+            WHERE owner = of_owner AND as_of <= complete
+                AND (n = number - 1 OR (n < number AND complete < past));
             IF NOT FOUND THEN
-                RETURN false;
+                INSERT INTO %1$I.kit_copy_list (owner, n, as_of)
+                SELECT of_owner, number, complete WHERE number = 1 OR complete < past
+                ON CONFLICT (owner) DO NOTHING;
+                IF NOT FOUND THEN
+                    RETURN false;
+                END IF;
             END IF;
             DELETE FROM %1$I.kit_copy_ended WHERE seen < past;
             DELETE FROM %1$I.kit_copy_thumbprints WHERE seen < past;

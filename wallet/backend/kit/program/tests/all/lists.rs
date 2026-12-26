@@ -4,18 +4,18 @@
 //! The lists of the owners: what a part takes into its copies, and that a person, a person of
 //! the staff and a person who acts for a company then pass from the door to a module.
 
+use std::collections::BTreeMap;
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, EntityRef, Operation};
-use kit_flow::Boundaries;
 use kit_ids::{PartyId, SystemRandom};
 use kit_program::ground::{Ground, Persons, RightsSource};
-use kit_program::lists::{Alerted, Copies, PublishFault, Publisher, take_lists};
+use kit_program::lists::{Alerted, Copies, Given, Giver, Source, take_lists};
 use kit_record::Journal;
-use kit_request::{ListFault, ListItem, ListKeys, ListOwner, list_bytes, signed_bytes};
+use kit_request::{ListKeys, ListOwner, list_bytes, signed_bytes};
 use kit_testdb::{LIMITS, TestDb};
 use proofs::{
     Algorithm, Channel, Common, Draft, Env, Key, Keys, Object, Role, Session, SignInWay,
@@ -29,13 +29,33 @@ use crate::permits::Vouchers;
 const COMPANY: &str = "pty_01jv000000e00800000000000j";
 const STAFF: &str = "stf_01jv000000e00800000000000b";
 
-/// The owners with their keys, and the folder into which their lists arrive.
+/// The lists that one owner keeps, by number.
+#[derive(Default)]
+struct Kept {
+    lists: Mutex<BTreeMap<u32, Vec<u8>>>,
+    asked: AtomicU32,
+    /// No connection: nothing is answered.
+    down: std::sync::atomic::AtomicBool,
+}
+
+impl Giver for Kept {
+    fn give(&self, from: i64) -> Given<'_> {
+        self.asked.fetch_add(1, Ordering::SeqCst);
+        let lists = self.lists.lock().unwrap();
+        let found = lists.iter().filter(|(n, _)| i64::from(**n) >= from);
+        let found: Vec<_> = found.map(|(_, list)| list.clone()).collect();
+        let answer = (!self.down.load(Ordering::SeqCst)).then_some(found);
+        Box::pin(std::future::ready(answer))
+    }
+}
+
+/// The owners with their keys and the lists that they keep.
 struct Owners {
     identity: Signer,
     staff: Signer,
     staff_token: Signer,
     browser: Signer,
-    folder: PathBuf,
+    kept: [Arc<Kept>; 2],
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -43,12 +63,24 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn list(world: &World, signer: &Signer, owner: &str, n: u32, at: i64, items: &[String]) -> Vec<u8> {
+    list_in("test", world, signer, owner, n, at, items)
+}
+
+fn list_in(
+    env: &str,
+    world: &World,
+    signer: &Signer,
+    owner: &str,
+    n: u32,
+    at: i64,
+    items: &[String],
+) -> Vec<u8> {
     let at = proofs::Instant::from_millis(u64::try_from(at).unwrap()).unwrap();
     let mut object = Object::new();
     let texts = [
         ("at", at.write()),
         ("cell", world.cell.to_string()),
-        ("env", "test".to_owned()),
+        ("env", env.to_owned()),
         ("n", n.to_string()),
         ("owner", owner.to_owned()),
     ];
@@ -64,24 +96,27 @@ fn list(world: &World, signer: &Signer, owner: &str, n: u32, at: i64, items: &[S
 }
 
 impl Owners {
-    fn new(cell: &Cell) -> Self {
-        let folder = cell.folder.join("lists");
-        drop(std::fs::remove_dir_all(&folder));
-        for owner in ["identity", "staff"] {
-            std::fs::create_dir_all(folder.join(owner)).unwrap();
-        }
+    fn new() -> Self {
         Self {
             identity: Signer::new(),
             staff: Signer::new(),
             staff_token: Signer::new(),
             browser: Signer::new(),
-            folder,
+            kept: [Arc::default(), Arc::default()],
         }
     }
 
+    fn of(&self, owner: &str) -> &Arc<Kept> {
+        &self.kept[usize::from(owner == "staff")]
+    }
+
     fn copies(&self) -> Copies {
+        let source = |owner: ListOwner| Source {
+            owner,
+            giver: self.of(owner.name()).clone(),
+        };
         Copies {
-            folder: self.folder.clone(),
+            sources: ListOwner::ALL.into_iter().map(source).collect(),
             keys: ListKeys {
                 identity: Some(self.identity.public()),
                 staff: Some(self.staff.public()),
@@ -89,8 +124,14 @@ impl Owners {
         }
     }
 
-    fn put(&self, owner: &str, file: u32, bytes: &[u8]) {
-        std::fs::write(self.folder.join(owner).join(file.to_string()), bytes).unwrap();
+    /// Keeps these bytes under this number, whatever they say.
+    fn put(&self, owner: &str, number: u32, bytes: &[u8]) {
+        let mut lists = self.of(owner).lists.lock().unwrap();
+        lists.insert(number, bytes.to_vec());
+    }
+
+    fn drop_list(&self, owner: &str, number: u32) {
+        self.of(owner).lists.lock().unwrap().remove(&number);
     }
 
     fn tell(&self, world: &World, owner: &str, n: u32, at: i64, items: &[String]) {
@@ -234,7 +275,7 @@ fn fresh_lists(cell: &Cell) {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_person_staff_and_a_company_user_pass_from_the_door_to_the_module() {
     let cell = Cell::empty("lists-pass").await;
-    let owners = Owners::new(&cell);
+    let owners = Owners::new();
     let server = cell.program(1, persons(&cell.world)).await;
     let mut alerted = Alerted::default();
     let person = cell.pass(|_| {});
@@ -252,7 +293,7 @@ async fn a_person_staff_and_a_company_user_pass_from_the_door_to_the_module() {
     assert_eq!(change(&cell, &server, &foreign, 5).await, 403);
     // A second program of another age: its lists are older than their limit.
     let other = Cell::empty("lists-old").await;
-    let elsewhere = Owners::new(&other);
+    let elsewhere = Owners::new();
     let late = other.program(2, persons(&other.world)).await;
     elsewhere.first(&other.world, now() - 6_000);
     take(&other, &elsewhere, &mut Alerted::default()).await;
@@ -295,7 +336,7 @@ async fn a_person_staff_and_a_company_user_pass_from_the_door_to_the_module() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
     let cell = Cell::empty("lists-wrong").await;
-    let owners = Owners::new(&cell);
+    let owners = Owners::new();
     let world = &cell.world;
     let mut alerted = Alerted::default();
     owners.first(world, now());
@@ -313,7 +354,14 @@ async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
     let next = |signer: &Signer, owner: &str, n, at, items: &[String]| {
         list(world, signer, owner, n, at, items)
     };
+    // One byte of a list that is right in all else.
+    let mut changed = next(&owners.identity, "identity", 2, now(), &end);
+    let middle = changed.len() / 2;
+    changed[middle] ^= 1;
+    let live = list_in("live", world, &owners.identity, "identity", 2, now(), &end);
     let wrong = [
+        ("a changed byte", "identity", changed),
+        ("another environment", "identity", live),
         (
             "another signer",
             "identity",
@@ -365,7 +413,7 @@ async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
         // What the database refuses alerts by its failure, not by a record of the list.
         let wanted = u32::from(*case != "persons by staff");
         assert_eq!(signals() - before, wanted, "{case}");
-        std::fs::remove_file(owners.folder.join(owner).join("2")).unwrap();
+        owners.drop_list(owner, 2);
     }
     // A gap: nothing is taken until the missing list is there.
     let before = signals();
@@ -397,7 +445,7 @@ async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_gap_is_fetched_and_an_old_list_or_a_missing_key_refuses() {
     let cell = Cell::empty("lists-gap").await;
-    let owners = Owners::new(&cell);
+    let owners = Owners::new();
     let world = &cell.world;
     let server = cell.program(1, persons(world)).await;
     let mut alerted = Alerted::default();
@@ -436,67 +484,71 @@ async fn a_gap_is_fetched_and_an_old_list_or_a_missing_key_refuses() {
     assert_eq!(cell.db.ask(kept), "0");
 }
 
-// Verifies: ARC-087, IDN-054.
+// Verifies: IDN-054.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_published_list_is_the_next_number_and_is_taken() {
-    let cell = Cell::empty("lists-publish").await;
-    let owners = Owners::new(&cell);
+async fn a_part_that_was_away_goes_on_only_from_a_list_as_old_as_no_end_can_matter() {
+    let cell = Cell::empty("lists-away").await;
+    let owners = Owners::new();
     let world = &cell.world;
-    let server = cell.program(1, persons(world)).await;
-    let home = cell.home(SERVER);
-    let stop = Arc::new(crate::attack::Stop::at("program.Lists", "publish"));
-    let watched = kit_flow::Boundaries::watched(stop);
-    let mut publisher = Publisher::new(owners.folder.clone(), home, ListOwner::Identity, watched);
-    let sign = |bytes: &[u8]| Some(owners.identity.sign(bytes));
-    let token = [ListItem::Token(
-        "token-1".to_owned(),
-        world.token_key.public(),
-    )];
-    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        publisher.publish(at(now()), &token, &sign)
-    }));
-    assert!(stopped.is_err());
-    assert!(!owners.folder.join("identity/1").exists());
-    let mut publisher = Publisher::new(
-        owners.folder.clone(),
-        home,
-        ListOwner::Identity,
-        Boundaries::default(),
-    );
-    assert_eq!(publisher.publish(at(now()), &token, &sign), Ok(1));
-    owners.tell(world, "staff", 1, now(), &[]);
-    take(&cell, &owners, &mut Alerted::default()).await;
-    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 1).await, 200);
-    // A second instance never writes over a list and goes on after the highest number.
-    let mut other = Publisher::new(
-        owners.folder.clone(),
-        home,
-        ListOwner::Identity,
-        Boundaries::default(),
-    );
-    assert_eq!(other.publish(at(now()), &[], &sign), Ok(2));
-    assert_eq!(publisher.publish(at(now()), &[], &sign), Ok(3));
-    let thumb = ListItem::Thumbprint(thumbprint(&world.phone.public()));
-    assert_eq!(publisher.publish(at(now()), &[thumb], &sign), Ok(4));
-    let without_a_signer = |_: &[u8]| None;
-    assert_eq!(
-        publisher.publish(at(now()), &[], &without_a_signer),
-        Err(PublishFault::List(ListFault::Signature))
-    );
-    take(&cell, &owners, &mut Alerted::default()).await;
-    assert_eq!(numbers(&cell), "identity:4,staff:1");
-    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 2).await, 401);
+    let mut alerted = Alerted::default();
+    let minutes = |n: i64| now() - n * 60_000;
+    // A new part begins where the owner begins now, and only with a list that old.
+    owners.tell(world, "identity", 7, minutes(9), &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(numbers(&cell), "");
+    owners.drop_list("identity", 7);
+    owners.tell(world, "identity", 8, minutes(15), &[]);
+    owners.tell(world, "identity", 9, now(), &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(numbers(&cell), "identity:9");
+    // With a copy of its own it passes over lists only to one that is 10 minutes old.
+    let aged = "UPDATE permits.kit_copy_list SET as_of = now() - interval '30 minutes'";
+    run(&cell.db, aged);
+    for number in [8, 9] {
+        owners.drop_list("identity", number);
+    }
+    owners.tell(world, "identity", 20, minutes(9), &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(numbers(&cell), "identity:9");
+    owners.drop_list("identity", 20);
+    owners.tell(world, "identity", 20, minutes(11), &[]);
+    owners.tell(world, "identity", 21, now(), &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(numbers(&cell), "identity:21");
 }
 
-fn at(millis: i64) -> kit_ids::Instant {
-    kit_ids::Instant::from_unix_millis(millis).unwrap()
+// Verifies: IDN-054, ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_old_list_for_ever_or_no_connection_ends_the_turn_and_refuses() {
+    let cell = Cell::empty("lists-broken").await;
+    let owners = Owners::new();
+    let server = cell.program(1, persons(&cell.world)).await;
+    let mut alerted = Alerted::default();
+    owners.first(&cell.world, now() - 6_000);
+    take(&cell, &owners, &mut alerted).await;
+    let signals = || cell.records("signal").parse::<u32>().unwrap();
+    let before = signals();
+    // The first list again under the next number, whatever is asked.
+    let first = list(&cell.world, &owners.identity, "identity", 1, now(), &[]);
+    owners.put("identity", 2, &first);
+    for _ in 0..3 {
+        take(&cell, &owners, &mut alerted).await;
+    }
+    assert_eq!(numbers(&cell), "identity:1,staff:1");
+    assert_eq!(signals() - before, 1);
+    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 1).await, 401);
+    let identity = owners.of("identity");
+    identity.down.store(true, Ordering::SeqCst);
+    let asked = identity.asked.load(Ordering::SeqCst);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(identity.asked.load(Ordering::SeqCst), asked + 3);
 }
 
 // Verifies: IDN-054, ARC-021.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_job_that_stops_between_check_and_write_leaves_nothing_and_takes_it_once() {
     let cell = Cell::empty("lists-stop").await;
-    let owners = Owners::new(&cell);
+    let owners = Owners::new();
     owners.first(&cell.world, now());
     let stop = Arc::new(crate::attack::Stop::at("program.Lists", "take"));
     let ground = job(&cell.db, stop);

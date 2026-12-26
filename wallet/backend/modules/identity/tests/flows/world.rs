@@ -120,11 +120,6 @@ impl Outside for Double {
         })
     }
 
-    async fn signed_by_browser(&self, _: SessionId, thumbprint: &str) -> Option<bool> {
-        let checked = self.0.browser_key.lock().unwrap().clone();
-        checked.map(|key| key == thumbprint)
-    }
-
     async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
         self.0.lookups.fetch_add(1, Ordering::SeqCst);
         let person = self.0.person.lock().unwrap().clone();
@@ -379,8 +374,18 @@ impl<P> World<P> {
         identity::add_token_key(&mut context, &none, "token-1", &key.public())
             .await
             .unwrap();
-        let listed = identity::publish_list(&mut context, &none, &|_, _| true).await;
-        assert!(listed.unwrap());
+        let home = crate::lists::home();
+        let signer = crate::lists::list_signer();
+        let sign = |bytes: &[u8]| Some(signer.sign(bytes));
+        let listed = identity::publish_list(&mut context, &none, home, &sign).await;
+        assert_eq!(listed.unwrap(), Some(1));
+        // The key has been known for longer than identity.keyOverlap (`IDN-051`).
+        let _ = db.ask(
+            "ALTER TABLE identity.token_key DISABLE TRIGGER USER; \
+             UPDATE identity.token_key SET listed_at = listed_at - interval '8 days'; \
+             ALTER TABLE identity.token_key ENABLE TRIGGER USER; \
+             ALTER TABLE identity.token_key ENABLE ALWAYS TRIGGER guard",
+        );
         answers.token_key.set(key).ok().unwrap();
         Self {
             db,

@@ -56,7 +56,12 @@ impl Home {
 pub struct Peer {
     part: Part,
     home: Home,
+    follows_only: bool,
 }
+
+/// The operations that give the signed lists. Every program of the cell that is no edge may
+/// ask them by its certificate alone: every part must know what has ended (`IDN-054`).
+pub const LIST_OPERATIONS: [&str; 2] = ["identity.WatchEnded", "staff.WatchLists"];
 
 /// Admits the other side of a connection by its certificate.
 ///
@@ -69,6 +74,41 @@ pub fn admit(
     home: Home,
     now: Instant,
 ) -> Result<Peer, GeneralError> {
+    let part = named(certificate, home, now)?;
+    if !permits(part, home.part) {
+        return Err(GeneralError::NotAllowed);
+    }
+    Ok(Peer {
+        part,
+        home,
+        follows_only: false,
+    })
+}
+
+/// Admits a program that the call table does not let call this one, for the lists alone.
+///
+/// # Errors
+/// `WLT-0005` as [`admit`], for a program of the edge or this program itself, and where this
+/// program owns no list.
+pub fn admit_follower(
+    certificate: &impl Certificate,
+    home: Home,
+    now: Instant,
+) -> Result<Peer, GeneralError> {
+    let part = named(certificate, home, now)?;
+    let owners = [Module::Identity, Module::Staff].map(Part::home);
+    if matches!(part, Part::Edge(_)) || part == home.part || !owners.contains(&Some(home.part)) {
+        return Err(GeneralError::NotAllowed);
+    }
+    Ok(Peer {
+        part,
+        home,
+        follows_only: true,
+    })
+}
+
+/// The program that a certificate of this cell names, if it is valid now.
+fn named(certificate: &impl Certificate, home: Home, now: Instant) -> Result<Part, GeneralError> {
     let refused = GeneralError::NotAllowed;
     let [name] = certificate.names() else {
         return Err(refused);
@@ -82,10 +122,7 @@ pub fn admit(
     }
     let cell = format!("spiffe://{}.{}/", home.cell, home.env.write());
     let part = name.strip_prefix(&cell).and_then(Part::named);
-    match part {
-        Some(part) if permits(part, home.part) => Ok(Peer { part, home }),
-        _ => Err(refused),
-    }
+    part.ok_or(refused)
 }
 
 impl Peer {
@@ -93,6 +130,18 @@ impl Peer {
     #[must_use]
     pub const fn part(&self) -> Part {
         self.part
+    }
+
+    /// The cell of both.
+    #[must_use]
+    pub const fn cell(&self) -> CellId {
+        self.home.cell
+    }
+
+    /// Whether this program may ask the lists and nothing else.
+    #[must_use]
+    pub const fn follows_only(&self) -> bool {
+        self.follows_only
     }
 
     /// The principal of a call without a person. The module that the message names counts only
@@ -108,7 +157,7 @@ impl Peer {
             .filter(|to| here(to))
             .any(|to| may_call(claimed, *to) || reads(claimed, *to) || open.contains(to))
             || PASSED_HERE.contains(&(claimed, self.home.part));
-        if !self.part.hosts(claimed) || !may {
+        if self.follows_only || !self.part.hosts(claimed) || !may {
             return Err(GeneralError::NotAllowed);
         }
         Principal::module(self.home.cell, claimed, purpose).ok_or(GeneralError::NotAllowed)

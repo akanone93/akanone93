@@ -16,6 +16,7 @@ use kit_contract::{
 use kit_errors::GeneralError;
 use kit_request::{Checker, PassFault, Received, SessionState, staff_signatures};
 use proofs::{Channel as Line, SignInWay};
+use std::fmt::Write as _;
 use support::{
     BARE, CONTENT, END, Make, NOW, OPEN_ACCOUNT, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World,
     at, b64, keyed_pass, op, staff_signature, thumbprint,
@@ -349,6 +350,9 @@ static CONFIRM_PERSON: Operation = op("identity.ConfirmPerson", Effect::Acts, BY
 const OWN: &[Access] = &[Access::new(Caller::Customer, &[Approval::None])];
 static BLOCK: Operation = op("identity.BlockAccess", Effect::Acts, OWN);
 static SIGN_OUT: Operation = op("identity.SignOut", Effect::Acts, OWN);
+const OPEN: &[Access] = &[Access::new(Caller::Public, &[Approval::None])];
+static COMPLETE: Operation = op("identity.CompleteSignIn", Effect::Acts, OPEN);
+static OTHER: Operation = op("identity.StartSignIn", Effect::Acts, OPEN);
 
 // Verifies: ARC-087.
 #[test]
@@ -384,6 +388,30 @@ fn a_pass_without_a_token_is_taken_for_the_block_alone() {
         .insert(*thumbprint(&world.phone.public()).as_bytes());
     let found = world.check("identity", &block, &BLOCK, NOW);
     assert_eq!(refused(found), PassFault::Signature);
+}
+
+// Verifies: ARC-087, IDN-025.
+#[test]
+fn a_browser_key_alone_ends_a_scanned_sign_in_and_nothing_else() {
+    let world = World::new();
+    let browser = Signer::new();
+    let name = "identity.CompleteSignIn";
+    let pass = keyed_pass("", name, CONTENT, NOW, 1, &browser).into_bytes();
+    let passed = world.check("identity", &pass, &COMPLETE, NOW).unwrap();
+    assert_eq!((passed.party(), passed.session()), (None, None));
+    let held = passed.person([], at(NOW)).unwrap();
+    let mut print = String::new();
+    for byte in thumbprint(&browser.public()).as_bytes() {
+        write!(print, "{byte:02x}").unwrap();
+    }
+    assert_eq!(
+        held.browser_key().map(kit_contract::Hash::as_str),
+        Some(print.as_str())
+    );
+    assert!(held.blocking_key().is_none());
+    let other = keyed_pass("", "identity.StartSignIn", CONTENT, NOW, 1, &browser);
+    let found = world.check("identity", other.as_bytes(), &OTHER, NOW);
+    assert_eq!(refused(found), PassFault::Token);
 }
 
 // Verifies: ARC-087.

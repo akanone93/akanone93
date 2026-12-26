@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use aws_lc_rs::digest::{SHA256, digest};
-use kit_contract::{Door, Module, Operation};
+use kit_contract::{Door, Operation};
 use kit_db::{
     Checked, Config, Context, Database, Deadline, Digest, Limits, NoTls, Owner, Principal,
     Program as Instance, Request, Trace, check_queries,
@@ -19,25 +19,23 @@ use kit_db::{
 use kit_flow::Boundaries;
 use kit_ids::{CellId, Random, SystemClock};
 use kit_record::Journal;
-use kit_request::{Home, ListKeys, Part, Setup};
+use kit_request::{Home, ListOwner, Part};
 use kit_sandbox::{Network, Rules};
 use kit_telemetry::Sink;
-use proofs::{Algorithm, Env, Key, Keys, Session, StaffSession, Word as _};
+use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::applied::compare;
-use crate::client::Target;
 use crate::config::{ConfigFault, Settings};
-use crate::ground::{Asked, Ground, PerCall, Persons};
+use crate::ground::{Asked, Ground, PerCall};
 use crate::health::{self, Health, Probe};
-use crate::lists::{Copies, keep_if};
-use crate::rights::{PARTY_SERVICE, PartyRights};
+use crate::lists::{Source, keep_if};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
 use crate::tls::{CertificateSource, FolderSource};
 
 /// The settings that every such program knows.
-pub const COMMON: [&str; 12] = [
+pub const COMMON: [&str; 13] = [
     "cell.id",
     "cell.environment",
     "server.listen",
@@ -48,7 +46,8 @@ pub const COMMON: [&str; 12] = [
     "certificates.folder",
     "keys.folder",
     "database.user",
-    "copies.folder",
+    "identity.address",
+    "staff.address",
     "people.address",
 ];
 /// Connections to the database of one program.
@@ -71,12 +70,26 @@ pub struct Common {
     pub certificates: PathBuf,
     /// The folder of its keys.
     pub keys: PathBuf,
-    /// Where the lists of the owners arrive; without it no call for a person passes.
-    pub copies: Option<PathBuf>,
+    /// Where the programs of the owners of lists listen; without a list no call for a person
+    /// passes.
+    pub owners: Vec<(ListOwner, SocketAddr)>,
     /// Where the part `people` listens; without it no call of a person who acts for somebody
     /// else passes.
     pub people: Option<SocketAddr>,
     build: [u8; 32],
+}
+
+/// The owners whose address is set.
+fn owners(settings: &Settings) -> Result<Vec<(ListOwner, SocketAddr)>, ConfigFault> {
+    let names = [
+        (ListOwner::Identity, "identity.address"),
+        (ListOwner::Staff, "staff.address"),
+    ];
+    let set = names
+        .into_iter()
+        .filter(|(_, name)| settings.text(name).is_ok());
+    set.map(|(owner, name)| Ok((owner, settings.address(name)?)))
+        .collect()
 }
 
 /// A context for work of the program itself.
@@ -164,7 +177,7 @@ impl Common {
             user: user.to_owned(),
             certificates: settings.path("certificates.folder")?,
             keys: settings.path("keys.folder")?,
-            copies: settings.path("copies.folder").ok(),
+            owners: owners(settings)?,
             people: match settings.text("people.address") {
                 Ok(_) => Some(settings.address("people.address")?),
                 Err(_) => None,
@@ -178,13 +191,13 @@ impl Common {
     pub fn rules(&self, files: &[PathBuf]) -> Rules {
         let mut read = vec![self.certificates.clone(), self.keys.clone()];
         read.extend_from_slice(files);
-        read.extend(self.copies.clone());
         Rules {
             read,
             network: Some(Network {
                 listen: vec![self.listen.port(), self.health.port()],
                 connect: core::iter::once(self.database.port())
                     .chain(self.people.map(|people| people.port()))
+                    .chain(self.owners.iter().map(|(_, owner)| owner.port()))
                     .collect(),
             }),
             bounds: None,
@@ -201,114 +214,6 @@ impl Common {
             return Err(StartFault::Keys("the certificate"));
         }
         Ok(source)
-    }
-
-    /// What checks passes: the file `tokens` in the folder of keys, with lines
-    /// `identity <name> <hex of the public key>` and `staff <name> <hex>`; the lists may tell
-    /// the keys instead. Without the file and without lists every call for a person is refused.
-    ///
-    /// # Errors
-    /// For a file that cannot be read completely.
-    pub fn persons(&self) -> Result<Option<Persons>, StartFault> {
-        let text = std::fs::read_to_string(self.keys.join("tokens")).ok();
-        if text.is_none() && self.copies.is_none() {
-            return Ok(None);
-        }
-        let setup = Setup {
-            identity_issuer: self.issuer(Module::Identity)?,
-            staff_issuer: self.issuer(Module::Staff)?,
-            tolerance: Duration::from_secs(1),
-            home: self.home,
-        };
-        let text = text.unwrap_or_default();
-        let lines = text.lines().filter(|line| !line.is_empty());
-        let keys: Option<Vec<Key>> = lines.map(|line| self.token_key(&setup, line)).collect();
-        let keys = keys.and_then(|keys| Keys::new(keys).ok());
-        let keys = keys.ok_or(StartFault::Keys("the keys of tokens"))?;
-        let rights = None;
-        Ok(Some(Persons {
-            setup,
-            keys,
-            rights,
-        }))
-    }
-
-    /// The job of the lists: the folder of the settings and the keys of the file `lists` in the
-    /// folder of keys, with lines `identity <hex>` and `staff <hex>`.
-    ///
-    /// # Errors
-    /// For a folder without a file that can be read completely.
-    pub fn lists(&self) -> Result<Option<Copies>, StartFault> {
-        let Some(folder) = self.copies.clone() else {
-            return Ok(None);
-        };
-        let unread = StartFault::Keys("the keys of lists");
-        let Ok(text) = std::fs::read_to_string(self.keys.join("lists")) else {
-            return Err(unread);
-        };
-        let mut keys = ListKeys::default();
-        for line in text.lines().filter(|line| !line.is_empty()) {
-            let (owner, public) = line.split_once(' ').unwrap_or((line, ""));
-            let public = hex(public).filter(|public| public.len() == 65);
-            match (owner, public) {
-                ("identity", Some(public)) => keys.identity = Some(public),
-                ("staff", Some(public)) => keys.staff = Some(public),
-                _ => return Err(unread),
-            }
-        }
-        Ok(Some(Copies { folder, keys }))
-    }
-
-    /// What checks passes, with `party.CheckRight` of the part `people` for who acts for
-    /// somebody else, where its address is set.
-    fn persons_with_rights(
-        &self,
-        source: Arc<FolderSource>,
-    ) -> Result<Option<Persons>, StartFault> {
-        let mut persons = self.persons()?;
-        let part = Part::home(Module::Parties);
-        if let (Some(persons), Some(address), Some(part)) = (persons.as_mut(), self.people, part) {
-            persons.rights = Some(Arc::new(PartyRights {
-                home: self.home,
-                people: Target {
-                    part,
-                    address,
-                    service: PARTY_SERVICE,
-                    boundaries: Boundaries::default(),
-                },
-                source,
-                time: Arc::new(SystemClock),
-            }));
-        }
-        Ok(persons)
-    }
-
-    fn issuer(&self, module: Module) -> Result<String, StartFault> {
-        let part = Part::home(module).ok_or(StartFault::Keys("the keys of tokens"))?;
-        Ok(self.home.identity(part))
-    }
-
-    fn token_key(&self, setup: &Setup, line: &str) -> Option<Key> {
-        let words: Vec<&str> = line.split(' ').collect();
-        let [signer, name, public] = words.as_slice() else {
-            return None;
-        };
-        let cell = proofs::CellId::read(&self.home.cell.to_string()).ok()?;
-        let name = proofs::Text::read(name).ok()?;
-        let public = hex(public)?;
-        let (algorithm, env) = (Algorithm::Es256, self.home.env);
-        let key = |issuer: &str| proofs::Text::read(issuer).ok();
-        match *signer {
-            "identity" => {
-                let issuer = key(&setup.identity_issuer)?;
-                Key::new::<Session>(name, algorithm, issuer, cell, env, &public).ok()
-            }
-            "staff" => {
-                let issuer = key(&setup.staff_issuer)?;
-                Key::new::<StaffSession>(name, algorithm, issuer, cell, env, &public).ok()
-            }
-            _ => None,
-        }
     }
 
     /// The connections of the sign-in of this program.
@@ -422,10 +327,30 @@ impl Common {
         D: Door + 'static,
         F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
     {
-        let copies = self.lists()?;
+        self.serve_owner(offer, random, work, Vec::new()).await
+    }
+
+    /// [`Common::serve`] for the program of an owner of lists, which gives its own lists to
+    /// itself as `local`.
+    ///
+    /// # Errors
+    /// What keeps the program from serving.
+    pub async fn serve_owner<M, D, F>(
+        self,
+        offer: Offer<M, F>,
+        random: Arc<dyn Random>,
+        work: impl Future<Output = ()>,
+        local: Vec<Source>,
+    ) -> Result<(), StartFault>
+    where
+        M: Owner,
+        D: Door + 'static,
+        F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
+    {
         let purposes = self.purposes()?;
         let source = self.source()?;
-        let persons = self.persons_with_rights(source.clone())?;
+        let copies = self.lists(&source, local)?;
+        let persons = self.persons_with_rights(source.clone(), copies.is_some())?;
         let journal = self.journal(random.as_ref())?;
         let bound = |_| StartFault::Serve("the address cannot be used");
         let listener = TcpListener::bind(self.listen).await.map_err(bound)?;

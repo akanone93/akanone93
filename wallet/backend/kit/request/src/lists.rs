@@ -21,8 +21,8 @@ use proofs::{Env, Object, PersonKey, Value, Word as _};
 use crate::b64;
 use crate::peer::Home;
 
-/// The longest accepted list, in bytes.
-pub const LONGEST_LIST: usize = 1 << 20;
+/// The longest accepted list, in bytes: its Base64 text fits one field of an answer.
+pub const LONGEST_LIST: usize = 49_152;
 const DOMAIN: &[u8] = b"wallet copy 1\0";
 
 kit_db::shared_queries! {
@@ -266,6 +266,41 @@ pub fn make_list(
         return Err(ListFault::Form);
     }
     Ok(list)
+}
+
+const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// A list as the field of an answer carries it: Base64 with padding.
+#[must_use]
+pub fn list_text(list: &[u8]) -> String {
+    let mut text = String::new();
+    for chunk in list.chunks(3) {
+        let byte = |at: usize| u32::from(chunk.get(at).copied().unwrap_or(0));
+        let pool = (byte(0) << 16) | (byte(1) << 8) | byte(2);
+        for (at, shift) in [18_u32, 12, 6, 0].into_iter().enumerate() {
+            let place = usize::try_from((pool >> shift) & 63).unwrap_or(0);
+            let sign = SIGNS.get(place).filter(|_| at <= chunk.len());
+            text.push(sign.map_or('=', |sign| char::from(*sign)));
+        }
+    }
+    text
+}
+
+/// The list of such a text; nothing for any other text.
+#[must_use]
+pub fn list_of_text(text: &str) -> Option<Vec<u8>> {
+    let mut list = Vec::new();
+    let (mut pool, mut bits) = (0_u32, 0_u32);
+    for byte in text.trim_end_matches('=').bytes() {
+        let place = SIGNS.iter().position(|sign| *sign == byte)?;
+        pool = ((pool << 6) | u32::try_from(place).ok()?) & 0x00ff_ffff;
+        bits = bits.saturating_add(6);
+        if bits >= 8 {
+            bits = bits.saturating_sub(8);
+            list.push(u8::try_from((pool >> bits) & 0xff).ok()?);
+        }
+    }
+    (list_text(&list) == text).then_some(list)
 }
 
 /// Checks form, scope and signature of a list of this owner. It writes nothing.

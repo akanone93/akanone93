@@ -25,8 +25,7 @@ parts 2 and 4 not begun.
 - Stop tests of flows with several steps: identity (the guardian's too), onboarding, staff,
   risk, consent.
 - First PIN (`SetPin`), so also that of a child, is not built.
-- No program publishes the signed lists: `kit_sandbox::Rules` lets a program write nothing.
-- Scanned-code sign-in: `Admitted::check` drops handed facts of a public operation.
+- Publishing programs, the scanned-code sign-in and the key life are built: see `frame-7.md`.
 
 ## Traps
 

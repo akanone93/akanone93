@@ -43,14 +43,16 @@ pub use input::{Holder, MAX_PAGE, Visible, deadline, found, page, page_size, rea
 pub use limits::{Asker, Expensive, Floods, RequestLimits};
 pub use lists::{
     CheckedList, LONGEST_LIST, ListFault, ListItem, ListKeys, ListOwner, check_list, last_list,
-    list_bytes, list_checks, make_list, write_list,
+    list_bytes, list_checks, list_of_text, list_text, make_list, write_list,
 };
 pub use pass::{
     Checker, LONGEST_AGE, PassFault, Received, Registers, SessionState, Setup, WITHOUT_TOKEN,
     signed_bytes,
 };
 pub use passed::Passed;
-pub use peer::{Certificate, Home, LONGEST_CERTIFICATE, Peer, admit};
+pub use peer::{
+    Certificate, Home, LIST_OPERATIONS, LONGEST_CERTIFICATE, Peer, admit, admit_follower,
+};
 pub use pool::{Outside, OutsideFault, Pool, Slot, Work};
 pub use purpose::{Granted, PurposeRefusal, Purposes, Rule};
 pub use recorded::{Refused, record_refusal, use_pass, use_purpose};
