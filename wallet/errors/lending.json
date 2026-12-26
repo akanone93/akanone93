@@ -138,7 +138,7 @@
     {
       "code": "WLT-1965",
       "reason": "GUARANTOR_NOT_ELIGIBLE",
-      "when": "Own code, minor, not identified or not active",
+      "when": "Own code, minor, not identified or not active; the same for every code that does not serve this person",
       "customer": "This person cannot be a guarantor",
       "note": null,
       "described": false,

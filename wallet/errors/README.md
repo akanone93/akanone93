@@ -431,7 +431,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1961` | `LOAN_CLOSED` | Loan `repaid` or `cancelled` | This loan is already closed |  |  |
 | `WLT-1962` | `ABOVE_SETTLEMENT` | More than what settles the loan | *The amount that settles the loan* |  |  |
 | `WLT-1963` | `PARTIAL_NOT_ALLOWED` | Product forbids a part payment | *The amount to pay* |  |  |
-| `WLT-1965` | `GUARANTOR_NOT_ELIGIBLE` | Own code, minor, not identified or not active | This person cannot be a guarantor |  |  |
+| `WLT-1965` | `GUARANTOR_NOT_ELIGIBLE` | Own code, minor, not identified or not active; the same for every code that does not serve this person | This person cannot be a guarantor |  |  |
 | `WLT-1966` | `OWN_OR_RELATED_CASE` | Staff decide own or related case | — |  | (staff) |
 | `WLT-1967` | `STAFF_LIMIT` | Above the role limit | — |  | (staff) |
 | `WLT-1968` | `HARDSHIP_OPEN` | A request is open | *The open request and its date* |  |  |

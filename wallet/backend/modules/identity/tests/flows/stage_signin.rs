@@ -13,7 +13,8 @@ use identity::{
     IdentityCodePurpose, IdentityPinState, IdentityRecoveryCase, IdentitySignInStart,
     RegisterDeviceRequest, SendCodeRequest, ServiceLevel, Sim, StartRecoveryRequest, StopState, op,
 };
-use kit_contract::{PersonalText, Value, Wire};
+use kit_contract::testing::Ask;
+use kit_contract::{Admitted, Caller, Declared, PersonalText, UuidText, Value, Wire};
 use kit_ids::SessionId;
 
 use crate::newphone::{NUMBER, add_proof, joining, sealed, start_by_number, with_pin};
@@ -216,7 +217,11 @@ async fn send(world: &World, session: SessionId) -> Result<String, ()> {
         session_id: Some(session),
         new_phone: None,
     };
-    let admitted = public::<op::SendCode>();
+    // A key of its own: the checks of the interface use the usual one for their request.
+    let ask = Ask::new(op::SendCode::OPERATION, Caller::Public).unwrap();
+    let key = UuidText::parse("01890000-0000-7000-8000-0000000000fe").unwrap();
+    let admitted: Admitted<op::SendCode> =
+        Admitted::check(&ask.call().unwrap().with_key(key)).unwrap();
     let mut context = world.context();
     let sent = world
         .sign_in
