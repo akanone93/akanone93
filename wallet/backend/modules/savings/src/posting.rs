@@ -440,6 +440,7 @@ impl<O: Outside> SavingsModule<O> {
                 from: None,
                 to: Some(pot),
                 object: subject_id,
+                group: None,
                 amount: money(0),
                 interest: money(claimed.gross),
                 tax: money(claimed.tax),

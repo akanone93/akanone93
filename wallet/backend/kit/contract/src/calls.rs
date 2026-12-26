@@ -363,10 +363,20 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "ledger.OpenAccount",
         "wallet.Open",
     ]),
+    ("savings.CreateGroup", &[
+        "ledger.OpenAccount",
+        "wallet.Open",
+    ]),
+    ("savings.DecideGroupRequest", &[
+        "movement.Submit",
+    ]),
     ("savings.OpenDeposit", &[
         "movement.Submit",
     ]),
     ("savings.PrepareContribution", &[
+        "movement.Quote",
+    ]),
+    ("savings.PrepareGroupContribution", &[
         "movement.Quote",
     ]),
     ("savings.PrepareWithdrawal", &[
@@ -375,6 +385,9 @@ pub const CALLS: &[(&str, &[&str])] = &[
     ("savings.PutRule", &[
         "movement.EndMandate",
         "movement.PutMandate",
+    ]),
+    ("savings.ReleaseDeceasedShare", &[
+        "movement.Submit",
     ]),
     ("settlement.ApproveBatch", &[
         "ledger.PlaceHold",

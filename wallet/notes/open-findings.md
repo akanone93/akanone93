@@ -232,3 +232,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - `notes/ready-p3.md` does not name W-0024. Compare each of its answers with the code; no. 9 (default 0), 43 and 44 are certainly not built.
 - Nothing of the three modules is joined to the real modules yet; a debt from a returned debit blocks the closing until no. 44 is built.
+
+## Savings groups (found 2026-12-26)
+
+- The answers in the samples of groups were made from the output of the module itself. Read them against the document in the independent review; they prove nothing alone.
+- Stop tests exist for the scheduled payout only; expiry and the new request (`SAV-047`), freeze, admission, votes on rules and the change of officers have no test.
+- `movement` has to check the approvals of a group request over one content and ask `risk`.
+- Insurance, `ClosureParticipant`, USSD and the transactions of `SAV-066` are open. §6 has no operation to open a dispute (`SAV-054`).

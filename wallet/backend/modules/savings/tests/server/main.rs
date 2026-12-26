@@ -18,6 +18,8 @@
 mod deposits;
 mod door;
 mod goals;
+mod group_flows;
+mod groups;
 mod interest;
 mod interface;
 mod outside;
@@ -25,6 +27,7 @@ mod posting;
 mod repairs;
 mod rules;
 mod stage;
+mod stage_groups;
 mod world;
 
 use kit_db::{check_queries, unused_files};

@@ -128,6 +128,30 @@ macro_rules! unbuilt {
     };
 }
 
+/// An operation whose work is a function of another file.
+macro_rules! flow {
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty = $flow:ident) => {
+        async fn $method(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<SavingsError>> {
+            self.$flow(tx, admitted, request).await.map_err(refusal)
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty = $flow:ident) => {
+        async fn $method(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Halt<SavingsError>> {
+            self.$flow(ctx, admitted, request).await.map_err(halt)
+        }
+    };
+}
+
 #[expect(
     clippy::unused_async_trait_impl,
     reason = "the unbuilt operations await nothing"
@@ -400,24 +424,51 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         let code = request.code.as_str().to_owned();
         self.verify_flow(ctx, code).await.map_err(refusal)
     }
-    unbuilt!(acts create_group(op::CreateGroup, CreateGroupRequest) -> CreateGroupResponse);
-    unbuilt!(writes propose_rules(op::ProposeRules, ProposeRulesRequest) -> ProposeRulesResponse);
-    unbuilt!(writes invite_member(op::InviteMember, InviteMemberRequest) -> InviteMemberResponse);
-    unbuilt!(acts cancel_group(op::CancelGroup, CancelGroupRequest) -> CancelGroupResponse);
-    unbuilt!(writes leave_group(op::LeaveGroup, LeaveGroupRequest) -> LeaveGroupResponse);
-    unbuilt!(writes accept_invitation(op::AcceptInvitation, AcceptInvitationRequest) -> AcceptInvitationResponse);
-    unbuilt!(reads get_group(op::GetGroup, GetGroupRequest) -> GetGroupResponse);
-    unbuilt!(reads list_groups(op::ListGroups, ListGroupsRequest) -> ListGroupsResponse);
-    unbuilt!(reads list_group_entries(op::ListGroupEntries, ListGroupEntriesRequest) -> ListGroupEntriesResponse);
-    unbuilt!(acts prepare_group_contribution(op::PrepareGroupContribution, PrepareGroupContributionRequest) -> PrepareGroupContributionResponse);
-    unbuilt!(acts request_group_payout(op::RequestGroupPayout, RequestGroupPayoutRequest) -> RequestGroupPayoutResponse);
-    unbuilt!(acts decide_group_request(op::DecideGroupRequest, DecideGroupRequestRequest) -> DecideGroupRequestResponse);
-    unbuilt!(writes open_vote(op::OpenVote, OpenVoteRequest) -> OpenVoteResponse);
-    unbuilt!(writes cast_vote(op::CastVote, CastVoteRequest) -> CastVoteResponse);
-    unbuilt!(writes set_nominee(op::SetNominee, SetNomineeRequest) -> SetNomineeResponse);
-    unbuilt!(acts release_deceased_share(op::ReleaseDeceasedShare, ReleaseDeceasedShareRequest) -> ReleaseDeceasedShareResponse);
-    unbuilt!(writes freeze_group(op::FreezeGroup, FreezeGroupRequest) -> FreezeGroupResponse);
-    unbuilt!(writes unfreeze_group(op::UnfreezeGroup, UnfreezeGroupRequest) -> UnfreezeGroupResponse);
+    flow!(acts create_group(op::CreateGroup, CreateGroupRequest) -> CreateGroupResponse = create_group_flow);
+    flow!(writes propose_rules(op::ProposeRules, ProposeRulesRequest) -> ProposeRulesResponse = propose_rules_flow);
+    flow!(writes invite_member(op::InviteMember, InviteMemberRequest) -> InviteMemberResponse = invite_member_flow);
+    flow!(acts cancel_group(op::CancelGroup, CancelGroupRequest) -> CancelGroupResponse = cancel_group_flow);
+    flow!(writes leave_group(op::LeaveGroup, LeaveGroupRequest) -> LeaveGroupResponse = leave_group_flow);
+    flow!(writes accept_invitation(op::AcceptInvitation, AcceptInvitationRequest) -> AcceptInvitationResponse = accept_invitation_flow);
+    async fn get_group(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetGroup>,
+        request: GetGroupRequest,
+    ) -> Result<GetGroupResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        let done = self.get_group_flow(ctx, party, request).await;
+        done.map_err(refusal)
+    }
+    async fn list_groups(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListGroups>,
+        request: ListGroupsRequest,
+    ) -> Result<ListGroupsResponse, Refusal<SavingsError>> {
+        let party = listed(admitted, request.party_id).map_err(refusal)?;
+        let done = self.list_groups_flow(ctx, party, request).await;
+        done.map_err(refusal)
+    }
+    async fn list_group_entries(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListGroupEntries>,
+        request: ListGroupEntriesRequest,
+    ) -> Result<ListGroupEntriesResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        let done = self.list_entries_flow(ctx, party, request).await;
+        done.map_err(refusal)
+    }
+    flow!(acts prepare_group_contribution(op::PrepareGroupContribution, PrepareGroupContributionRequest) -> PrepareGroupContributionResponse = prepare_group_flow);
+    flow!(acts request_group_payout(op::RequestGroupPayout, RequestGroupPayoutRequest) -> RequestGroupPayoutResponse = request_payout_flow);
+    flow!(acts decide_group_request(op::DecideGroupRequest, DecideGroupRequestRequest) -> DecideGroupRequestResponse = decide_request_flow);
+    flow!(writes open_vote(op::OpenVote, OpenVoteRequest) -> OpenVoteResponse = open_vote_flow);
+    flow!(writes cast_vote(op::CastVote, CastVoteRequest) -> CastVoteResponse = cast_vote_flow);
+    flow!(writes set_nominee(op::SetNominee, SetNomineeRequest) -> SetNomineeResponse = set_nominee_flow);
+    flow!(acts release_deceased_share(op::ReleaseDeceasedShare, ReleaseDeceasedShareRequest) -> ReleaseDeceasedShareResponse = release_share_flow);
+    flow!(writes freeze_group(op::FreezeGroup, FreezeGroupRequest) -> FreezeGroupResponse = freeze_group_flow);
+    flow!(writes unfreeze_group(op::UnfreezeGroup, UnfreezeGroupRequest) -> UnfreezeGroupResponse = unfreeze_group_flow);
     unbuilt!(reads list_insurance_products(op::ListInsuranceProducts, ListInsuranceProductsRequest) -> ListInsuranceProductsResponse);
     unbuilt!(reads quote_policy(op::QuotePolicy, QuotePolicyRequest) -> QuotePolicyResponse);
     unbuilt!(reads list_policies(op::ListPolicies, ListPoliciesRequest) -> ListPoliciesResponse);
@@ -427,5 +478,14 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     unbuilt!(acts set_auto_renew(op::SetAutoRenew, SetAutoRenewRequest) -> SetAutoRenewResponse);
     unbuilt!(acts file_claim(op::FileClaim, FileClaimRequest) -> FileClaimResponse);
     unbuilt!(acts answer_claim(op::AnswerClaim, AnswerClaimRequest) -> AnswerClaimResponse);
-    unbuilt!(reads list_holdings(op::ListHoldings, ListHoldingsRequest) -> ListHoldingsResponse);
+    async fn list_holdings(
+        &self,
+        _: &mut Context,
+        admitted: &Admitted<op::ListHoldings>,
+        request: ListHoldingsRequest,
+    ) -> Result<ListHoldingsResponse, Refusal<SavingsError>> {
+        let party = person(admitted).map_err(refusal)?;
+        let done = self.list_holdings_flow(party, request).await;
+        done.map_err(refusal)
+    }
 }

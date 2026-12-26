@@ -75,6 +75,7 @@ impl<O: Outside> SavingsModule<O> {
             from: Some(from),
             to: Some(to),
             object: wanted.goal,
+            group: None,
             amount,
             interest: zero,
             tax: zero,

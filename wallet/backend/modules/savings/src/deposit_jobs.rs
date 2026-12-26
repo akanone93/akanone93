@@ -134,6 +134,7 @@ impl<O: Outside> SavingsModule<O> {
             from,
             to,
             object: d.id()?,
+            group: None,
             amount: d.money(parts.0)?,
             interest: d.money(parts.1)?,
             tax: d.money(parts.2)?,

@@ -363,6 +363,7 @@ impl<O: Outside> SavingsModule<O> {
             from: Some(source_id),
             to: Some(goal.pot()?),
             object: goal_id,
+            group: None,
             amount: goal.money(amount)?,
             interest: zero,
             tax: zero,

@@ -7,7 +7,9 @@
 use core::future::Future;
 
 use jiff::civil::Date;
-use kit_ids::{MovementId, PartyId, QuoteId, SavingsId, WalletId};
+use kit_ids::{
+    Masked, MovementId, PartyId, PrivateTextId, QuoteId, SavingsGroupId, SavingsId, WalletId,
+};
 use kit_money::{Currency, Money};
 
 /// No clear answer came: nobody knows whether it was carried out.
@@ -58,6 +60,24 @@ pub enum MoveKind {
     DepositClose,
     /// `interest`.
     Interest,
+    /// `group_contribution`.
+    GroupContribution,
+    /// `group_payout`.
+    GroupPayout,
+}
+
+/// What a movement of a group carries: the member it concerns, and for a payout the approval
+/// of each person, all over the same request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GroupPart {
+    /// The group.
+    pub group: SavingsGroupId,
+    /// The member who pays or receives.
+    pub member: PartyId,
+    /// The request that is paid; none for a contribution.
+    pub request: Option<String>,
+    /// Who approved it, with the ID of each approval.
+    pub approvals: Vec<(PartyId, String)>,
 }
 
 /// One movement that savings asks `movement` to make. The key is the same for every repeat.
@@ -71,8 +91,10 @@ pub struct Transfer {
     pub from: Option<WalletId>,
     /// The wallet that receives.
     pub to: Option<WalletId>,
-    /// The goal or deposit that it concerns.
+    /// The goal, deposit or policy that it concerns; for a group, the group.
     pub object: SavingsId,
+    /// The group part of a movement of a group.
+    pub group: Option<GroupPart>,
     /// The amount without interest.
     pub amount: Money,
     /// Gross interest paid with it.
@@ -118,6 +140,42 @@ pub enum ProviderState {
     Refused,
 }
 
+/// One instrument that the provider holds for a person.
+#[derive(Clone, Debug)]
+pub struct Holding {
+    /// The provider.
+    pub provider: String,
+    /// The instrument.
+    pub instrument: String,
+    /// The quantity, as a decimal number.
+    pub quantity: String,
+    /// The value.
+    pub value: Money,
+    /// The day of the value.
+    pub value_date: Date,
+    /// Where the value comes from.
+    pub source: String,
+    /// Documents, by their UUIDs.
+    pub documents: Vec<String>,
+}
+
+/// The settings of groups (§9).
+#[derive(Clone, Copy, Debug)]
+pub struct GroupSettings {
+    /// `savings.groupMaxMembers`.
+    pub max_members: u32,
+    /// `savings.groupFormingLifetime` in days.
+    pub forming_days: u32,
+    /// `savings.invitationLifetime` in days.
+    pub invitation_days: u32,
+    /// `savings.payoutApprovalLifetime` in hours.
+    pub approval_hours: u32,
+    /// `savings.newOfficerWaiting` in days.
+    pub officer_waiting_days: u32,
+    /// `savings.groupBalanceMax` in minor units.
+    pub balance_max: i64,
+}
+
 /// The settings of the module (§9) as they stand now.
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -135,6 +193,10 @@ pub struct Settings {
     pub cooling_off_days: u32,
     /// `savings.rateNotice` in days.
     pub rate_notice_days: u32,
+    /// `savings.holdingMaxAge` in days.
+    pub holding_max_age_days: u32,
+    /// The settings of groups.
+    pub groups: GroupSettings,
     /// `savings.terms`: every version of every product.
     pub terms: Vec<crate::ProductTerms>,
 }
@@ -217,4 +279,32 @@ pub trait Outside: Send + Sync {
     fn put_mandate(&self, mandate: &Mandate) -> impl Future<Output = Answer<bool>> + Send;
     /// `movement.EndMandate`.
     fn end_mandate(&self, id: [u8; 16]) -> impl Future<Output = Answer<()>> + Send;
+    /// `party.CheckRight`: whether this person may act now; `false` for one who is
+    /// restricted, closed or not accepted.
+    fn may_take_part(&self, party: PartyId) -> impl Future<Output = Answer<bool>> + Send;
+    /// `wallet.Open` of the group wallet, the group ID as key.
+    fn open_group_wallet(
+        &self,
+        group: SavingsGroupId,
+        currency: Currency,
+    ) -> impl Future<Output = Answer<WalletId>> + Send;
+    /// `party.GetMasked`: one entry for each party, in their order.
+    fn masked_names(
+        &self,
+        parties: &[PartyId],
+    ) -> impl Future<Output = Answer<Vec<Option<Masked>>>> + Send;
+    /// The wallet for daily use that receives for this person; none where there is none.
+    fn own_wallet(
+        &self,
+        party: PartyId,
+        currency: Currency,
+    ) -> impl Future<Output = Answer<Option<WalletId>>> + Send;
+    /// Whether this private text belongs to this party.
+    fn owns_text(
+        &self,
+        party: PartyId,
+        text: PrivateTextId,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `investments.ListHoldings` of the provider, for this party alone.
+    fn holdings(&self, party: PartyId) -> impl Future<Output = Answer<Vec<Holding>>> + Send;
 }
