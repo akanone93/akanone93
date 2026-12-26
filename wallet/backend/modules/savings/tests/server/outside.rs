@@ -9,11 +9,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard};
 
 use jiff::civil::{Date, Weekday, date};
-use kit_ids::{MovementId, PartyId, QuoteId, SavingsId, WalletId};
+use kit_ids::{
+    Masked, MovementId, PartyId, PrivateTextId, QuoteId, SavingsGroupId, SavingsId, WalletId,
+};
 use kit_money::{Currency, Money};
 use savings::{
-    Answer, DayCount, Mandate, Moved, Outside, ProductTerms, Protection, ProviderState, Settings,
-    Tier, Transfer, Unanswered, WalletFacts, WalletRole,
+    Answer, DayCount, GroupSettings, Mandate, Moved, Outside, ProductTerms, Protection,
+    ProviderState, Settings, Tier, Transfer, Unanswered, WalletFacts, WalletRole,
 };
 
 pub(crate) const ME: &str = "pty_01jv000000e00800000000000a";
@@ -47,6 +49,7 @@ pub(crate) struct State {
     pub(crate) closings: BTreeMap<(String, String), i64>,
     pub(crate) quotes: usize,
     pub(crate) refuse_moves: bool,
+    pub(crate) barred: BTreeSet<String>,
     serial: u64,
 }
 
@@ -136,6 +139,14 @@ fn terms(product: &str) -> ProductTerms {
 impl Default for Fake {
     fn default() -> Self {
         let settings = Settings {
+            groups: GroupSettings {
+                max_members: 100,
+                forming_days: 30,
+                invitation_days: 7,
+                approval_hours: 72,
+                officer_waiting_days: 7,
+                balance_max: 1_000_000_000,
+            },
             max_goals: 10,
             rule_failure_limit: 3,
             exit_delay_hours: 24,
@@ -161,6 +172,7 @@ impl Default for Fake {
             closings: BTreeMap::new(),
             quotes: 0,
             refuse_moves: false,
+            barred: BTreeSet::new(),
             serial: 100,
         };
         state.add_wallet(wallet("01"), ME, WalletRole::Own, 100_000);
@@ -312,5 +324,39 @@ impl Outside for Fake {
     async fn end_mandate(&self, id: [u8; 16]) -> Answer<()> {
         self.state().mandates.remove(&id);
         Ok(())
+    }
+
+    async fn may_take_part(&self, party: PartyId) -> Answer<bool> {
+        Ok(!self.state().barred.contains(&party.to_string()))
+    }
+
+    async fn open_group_wallet(&self, id: SavingsGroupId, _: Currency) -> Answer<WalletId> {
+        let mut state = self.state();
+        let key = id.to_string();
+        if let Some(wallet) = state.pots.get(&key) {
+            return Ok(*wallet);
+        }
+        let wallet = WalletId::parse(&state.next("wal")).unwrap();
+        let owner = ME;
+        state.add_wallet(wallet, owner, WalletRole::Other, 0);
+        state.pots.insert(key, wallet);
+        Ok(wallet)
+    }
+
+    async fn masked_names(&self, parties: &[PartyId]) -> Answer<Vec<Option<Masked>>> {
+        Ok(parties.iter().map(|_| None).collect())
+    }
+
+    async fn own_wallet(&self, party: PartyId, _: Currency) -> Answer<Option<WalletId>> {
+        let state = self.state();
+        let found = state
+            .wallets
+            .iter()
+            .find(|(_, facts)| facts.owner == party && facts.role == WalletRole::Own);
+        Ok(found.map(|(id, _)| WalletId::parse(id).unwrap()))
+    }
+
+    async fn owns_text(&self, _: PartyId, text: PrivateTextId) -> Answer<bool> {
+        Ok(!text.to_string().ends_with("99"))
     }
 }

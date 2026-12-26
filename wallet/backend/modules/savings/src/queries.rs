@@ -77,4 +77,82 @@ kit_db::queries! {
     read DepositByCode = "queries/deposit_by_code.sql": (&'a str) -> (String);
     read DepositsOf = "queries/deposits_of.sql": (RowId, Option<RowId>, i64) -> (String);
     read WaitingDeposits = "queries/waiting_deposits.sql": () -> (String);
+    write NewGroup = "queries/new_group.sql":
+        (RowId, &'a str, RowId, &'a str, RowId, &'a str, &'a str) -> (String);
+    write SetGroupWallet = "queries/set_group_wallet.sql":
+        (RowId, RowId) -> (String);
+    write ProposeGroupRules = "queries/propose_rules.sql":
+        (RowId, RowId, &'a str, &'a str, &'a str) -> (String);
+    write InviteParty = "queries/invite.sql":
+        (RowId, RowId, RowId, &'a str, i64, bool) -> (String);
+    write AcceptRules = "queries/accept.sql":
+        (RowId, RowId, i64, &'a str) -> (String);
+    write CancelGroupNow = "queries/cancel_group.sql":
+        (RowId, RowId, bool) -> (String);
+    write OpenBallot = "queries/open_vote.sql":
+        (RowId, RowId, RowId, &'a str, Option<RowId>, Text<'a>, &'a str, &'a str) -> (String);
+    write CastBallot = "queries/cast_vote.sql":
+        (RowId, RowId, bool, &'a str) -> (String);
+    read GroupView = "queries/group_view.sql":
+        (RowId) -> (String);
+    write GroupViewTx = "queries/group_view_tx.sql":
+        (RowId) -> (String);
+    read VoteView = "queries/vote_view.sql":
+        (RowId) -> (String);
+    write VoteViewTx = "queries/vote_view_tx.sql":
+        (RowId) -> (String);
+    write VoteOfKey = "queries/vote_of_key.sql":
+        (&'a str) -> (String);
+    read VotesOf = "queries/votes_of.sql":
+        (RowId) -> (String);
+    read GroupsOf = "queries/groups_of.sql":
+        (RowId, Option<RowId>, i64) -> (String);
+    write AskPayout = "queries/ask_payout.sql":
+        (RowId, RowId, RowId, &'a str, RowId, i64, Option<RowId>, i64, &'a str) -> (String);
+    write Decide = "queries/decide.sql":
+        (RowId, RowId, bool, &'a str, &'a str, i64) -> (String);
+    write ClaimRequest = "queries/claim_request.sql":
+        (RowId, i64, &'a str) -> (String);
+    write FinishLine = "queries/finish_line.sql":
+        (RowId, RowId, Option<RowId>) -> (String);
+    write NoteContribution = "queries/note_contribution.sql":
+        (RowId, RowId, RowId, i64) -> (String);
+    write LeaveGroupNow = "queries/leave_group.sql":
+        (RowId, RowId, bool, i64) -> (String);
+    write FollowVote = "queries/follow_vote.sql":
+        (RowId, i64) -> (String);
+    write NameNominee = "queries/set_nominee.sql":
+        (RowId, RowId, RowId) -> (String);
+    write MemberDied = "queries/member_died.sql":
+        (RowId,) -> (String);
+    write ReleaseShare = "queries/release_share.sql":
+        (RowId, RowId, RowId, RowId, i64, &'a str) -> (String);
+    write SetFrozen = "queries/set_frozen.sql":
+        (RowId, bool) -> (String);
+    write MarkDispute = "queries/mark_dispute.sql":
+        (RowId, bool) -> (String);
+    write CloseGroupNow = "queries/close_group.sql":
+        (RowId,) -> (String);
+    write TickGroup = "queries/tick.sql":
+        (RowId, &'a str, i64, i64, i64) -> (String);
+    read MayContribute = "queries/may_contribute.sql":
+        (RowId, RowId, i64, i64, i64) -> (String);
+    read RequestView = "queries/request_view.sql":
+        (RowId, i64) -> (String);
+    write RequestViewTx = "queries/request_view_tx.sql":
+        (RowId, i64) -> (String);
+    read RequestsOf = "queries/requests_of.sql":
+        (RowId, i64) -> (String);
+    read ApprovedBy = "queries/approved_by.sql":
+        (RowId,) -> (String);
+    read WaitingLines = "queries/waiting_lines.sql":
+        (RowId,) -> (String);
+    read ExecutingRequests = "queries/executing_requests.sql":
+        () -> (String);
+    read OpenGroups = "queries/open_groups.sql":
+        (Option<RowId>,) -> (String);
+    read CloseReady = "queries/close_ready.sql":
+        (RowId,) -> (String);
+    read EntriesOf = "queries/entries_of.sql":
+        (RowId, Option<RowId>, i64) -> (String);
 }

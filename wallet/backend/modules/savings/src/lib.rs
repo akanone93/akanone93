@@ -14,6 +14,10 @@ mod fault;
 mod goal_change;
 mod goal_money;
 mod goals;
+mod group;
+mod group_jobs;
+mod group_money;
+mod group_view;
 mod interest;
 mod interface;
 mod module;
@@ -27,12 +31,13 @@ mod tell;
 mod terms;
 
 pub use goal_money::{AtSubmission, GoalMovement};
+pub use group_jobs::GroupContribution;
 pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, year_days};
 pub use interface::*;
 pub use module::SavingsModule;
 pub use ports::{
-    Answer, Mandate, MoveKind, Moved, Outside, ProviderState, Settings, Transfer, Unanswered,
-    WalletFacts, WalletRole,
+    Answer, GroupPart, GroupSettings, Mandate, MoveKind, Moved, Outside, ProviderState, Settings,
+    Transfer, Unanswered, WalletFacts, WalletRole,
 };
 pub use runs::{IncomeOrigin, Seen};
 pub use terms::{DayCount, ProductTerms, Protection, Tier};
@@ -71,6 +76,21 @@ pub const MIGRATIONS: &[Migration] = &[
         264,
         "0264_savings_deposits",
         include_str!("../../../migrations/0264_savings_deposits.sql"),
+    ),
+    Migration::new(
+        265,
+        "0265_savings_groups",
+        include_str!("../../../migrations/0265_savings_groups.sql"),
+    ),
+    Migration::new(
+        266,
+        "0266_savings_group_money",
+        include_str!("../../../migrations/0266_savings_group_money.sql"),
+    ),
+    Migration::new(
+        267,
+        "0267_savings_group_ends",
+        include_str!("../../../migrations/0267_savings_group_ends.sql"),
     ),
 ];
 
