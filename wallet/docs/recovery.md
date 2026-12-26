@@ -223,7 +223,7 @@ A copy counts only after a restore from it has been tested. The keys of the copi
 | `RCV-007` | The replay **MUST** handle at least 2,000 movements per second on RI-1 and **MUST** continue after an interruption where it stopped. | L, F | Medium | WIP |
 | `RCV-008` | Money that left without a genuine proof **MUST** be booked as a loss of the institution. No wallet of a customer **MUST** be lower because of it. | I, E | High | WIP |
 | `RCV-009` | A change of phone, PIN, address, limit or consent without a genuine proof **MUST** be undone, and the person **MUST** be asked at the next sign-in. | I, E | High | WIP |
-| `RCV-010` | Every part **MUST** know the service levels of §5 and refuse what its level does not allow, by itself, within 5 s after a change. The table of §5 **MUST** be data from which the tests are generated. | E, S, F | High | SPEC |
+| `RCV-010` | Every part **MUST** know the service levels of §5 and refuse what its level does not allow, by itself, within 5 s after a change. The table of §5 **MUST** be data from which the tests are generated. | E, S, F | High | WIP |
 | `RCV-011` | The texts of every service level **MUST** be on the phone in all languages of the institution before they are needed, and appear without a connection. | E | High | SPEC |
 | `RCV-012` | Each row of §5.1 **MUST** be tested by taking the thing away under load. | F, E | High | SPEC |
 | `RCV-013` | The procedures of §6 **MUST** be programs that run without typing on a machine, check their own result, and can be repeated after an interruption. | F, E | High | SPEC |
