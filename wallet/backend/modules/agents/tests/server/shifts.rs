@@ -22,7 +22,6 @@ fn open(outlet: usize) -> Value {
 }
 
 // Verifies: AGT-091, AGT-092, AGT-095.
-// Example: AGT-091/a.
 // Example: AGT-092/a.
 #[tokio::test]
 async fn a_shift_counts_the_cash_and_a_closed_day_stays() {
@@ -103,4 +102,15 @@ async fn an_overdue_shift_ends_without_a_count() {
         .filter(|c| c.contains("ShiftNotCounted"))
         .count();
     assert_eq!(told, 1);
+}
+
+// Verifies: AGT-091.
+// Example: AGT-091/a.
+#[tokio::test]
+async fn one_person_has_one_open_shift_across_outlets() {
+    let world = World::new().await;
+    world.network();
+    world.by_hand(&[seed::shift_row(3, ME)]);
+    let second = world.agent_does("OpenShift", 1, open(1)).await;
+    assert_eq!(second, Err("WLT-2063".to_owned()));
 }

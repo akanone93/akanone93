@@ -50,8 +50,13 @@ async fn cash_is_given_only_after_the_payment_and_only_once() {
         given(&world, 3, confirm(false)).await,
         Err("WLT-0002".to_owned())
     );
-    let done = given(&world, 4, confirm(true)).await.unwrap();
-    assert_eq!(given(&world, 4, confirm(true)).await.unwrap(), done);
+    // Two confirmations at once: one gives the cash, the other is refused.
+    let (one, two) = tokio::join!(
+        given(&world, 4, confirm(true)),
+        given(&world, 6, confirm(true))
+    );
+    let lost: Vec<String> = [one, two].into_iter().filter_map(Result::err).collect();
+    assert_eq!(lost, ["WLT-2061".to_owned()]);
     assert_eq!(
         given(&world, 5, confirm(true)).await,
         Err("WLT-2061".to_owned())

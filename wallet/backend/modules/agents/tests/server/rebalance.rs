@@ -40,12 +40,12 @@ async fn a_request_has_one_helper_and_ends_with_the_movement() {
     world.network();
     world.by_hand(&request_rows(2, None));
     let accept = json!({"requestId": REQUEST, "outletId": seed::outlet(1)});
-    world
-        .agent_does("AcceptRequest", 1, accept.clone())
-        .await
-        .unwrap();
-    let second = world.agent_does("AcceptRequest", 2, accept).await;
-    assert_eq!(second, Err("WLT-2057".to_owned()));
+    let (one, two) = tokio::join!(
+        world.agent_does("AcceptRequest", 1, accept.clone()),
+        world.agent_does("AcceptRequest", 2, accept),
+    );
+    let lost: Vec<String> = [one, two].into_iter().filter_map(Result::err).collect();
+    assert_eq!(lost, ["WLT-2057".to_owned()]);
     world
         .outside
         .state()
