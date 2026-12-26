@@ -91,12 +91,17 @@ kit_db::queries! {
     /// CloseEvidence, see its statement.
     write CloseEvidence = "queries/close_evidence.sql": (RowId) -> ();
     /// SignerPhone, see its statement.
-    read SignerPhone = "queries/signer_phone.sql": (&'a str, RowId) -> (RowId, bool, bool);
+    read SignerPhone = "queries/signer_phone.sql": (&'a str, RowId) -> (RowId, bool, bool, bool);
     /// TrustedPhones, see its statement.
     read TrustedPhones = "queries/trusted_phones.sql": (RowId) -> (RowId,);
     /// Counts an attempt in the present hour.
     write CountAttempt = "queries/count_attempt.sql": (&'a str, &'a [u8]) -> (i32);
     write AddPair = "queries/add_pair.sql": (&'a [u8], &'a [u8]) -> (At);
+    write CountToken = "queries/count_token.sql": (At, i32) -> (i32);
+    write TokenRateTold = "queries/token_rate_told.sql": (At) -> (bool);
+    write SetAssurance = "queries/set_assurance.sql": (RowId, i16, i16) -> ();
+    read AnyLimited = "queries/any_limited.sql": (&'a [RowId]) -> (bool,);
+    take ForgetRates = "queries/forget_rates.sql": () -> (At);
     take ForgetAttempts = "queries/forget_attempts.sql": () -> (String);
     take ForgetPairs = "queries/forget_pairs.sql": () -> (At);
     /// Voids the open code of a sign-in.

@@ -13,6 +13,7 @@ use kit_db::{Context, DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId, StaffId};
 
+use crate::pace::Pace;
 use crate::queries::SigningKey;
 use crate::risk::{RiskFallbacks, RiskMoment, RiskQuestion};
 use crate::secrets::Secrets;
@@ -57,6 +58,10 @@ pub struct Settings {
     pub phone_attempts: i32,
     /// `identity.attemptLimits` for one network address in an hour.
     pub address_attempts: i32,
+    /// `identity.tokenRate`: the most tokens of one minute.
+    pub token_rate: u32,
+    /// `identity.minAssurance` as a level of 1 to 3.
+    pub min_assurance: u8,
     /// Sign-ins of phones that are not known, which the cell usually sees in an hour.
     pub cell_usual_attempts: i32,
     /// `identity.attemptLimits` for the cell: this many times its usual number.
@@ -119,6 +124,8 @@ impl Default for Settings {
             cell_usual_attempts: 1000,
             cell_attempt_factor: 5,
             address_attempts: 300,
+            token_rate: 1000,
+            min_assurance: 2,
             phone_changes: 1,
             payer_code_seconds: 10 * 60,
             payer_code_tries: 3,
@@ -368,6 +375,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         claims: &TokenClaims,
+        pace: Pace,
     ) -> Result<Base64, Fault> {
         let overlap = self.overlap()?;
         let session = row(claims.session.to_bytes());
@@ -380,6 +388,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             })
             .await?;
         let (name,) = name.ok_or_else(unanswered)?;
+        self.count_token(ctx, claims, pace).await?;
         let token = self.outside.token(claims, &name).await;
         token.ok_or_else(unanswered)
     }

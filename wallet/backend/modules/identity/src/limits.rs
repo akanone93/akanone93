@@ -13,7 +13,7 @@ use kit_ids::SessionId;
 
 use crate::codes::{digits, within};
 use crate::module::{Fault, SignIn};
-use crate::queries::{AddPair, CountAttempt, ForgetAttempts, ForgetPairs};
+use crate::queries::{AddPair, CountAttempt, ForgetAttempts, ForgetPairs, ForgetRates};
 use crate::{IdentityAttemptSpread, IdentityAttemptsSpread, IdentityEvent};
 
 /// From how many different numbers of one phone, or phones of one number, within an hour `risk`
@@ -113,7 +113,8 @@ impl<P: Send + Sync, O: Send + Sync> SignIn<P, O> {
             Box::pin(async move {
                 let counts = tx.take::<ForgetAttempts>(()).await?.len();
                 let pairs = tx.take::<ForgetPairs>(()).await?.len();
-                Ok(counts.saturating_add(pairs))
+                let rates = tx.take::<ForgetRates>(()).await?.len();
+                Ok(counts.saturating_add(pairs).saturating_add(rates))
             })
         })
         .await

@@ -33,6 +33,7 @@ mod passkeys;
 mod payer;
 mod phone;
 mod pin;
+mod platform;
 mod protection;
 mod reading;
 mod recovery;

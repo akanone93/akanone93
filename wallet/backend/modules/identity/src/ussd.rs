@@ -17,6 +17,7 @@ use crate::complete::{token_end, uuid};
 use crate::confirm::checked_pin;
 use crate::module::{Fault, Gateway, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::op;
+use crate::pace::Pace;
 use crate::queries::{AddSignal, AddUssdSession, CountAttempt, EndSessions, FindAccess};
 use crate::queries::{FindSession, GuardianOf, LockAccess, LockAccessAlone, LockSession};
 use crate::queries::{OpenUssdPages, OwnSession, UseConfirmation, UssdSessions};
@@ -197,7 +198,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             role: IdentityRole::Customer,
             acting_for: None,
         };
-        let token = self.signed_token(ctx, &claims).await?;
+        let token = self.signed_token(ctx, &claims, Pace::SignIn).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         Ok(IdentityToken {
             token,

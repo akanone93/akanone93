@@ -17,6 +17,7 @@ use crate::queries::{ProofsOf, SignerPhone, TrustedPhones, UsableKeys};
 use crate::secrets::base64;
 use crate::verify::{Claim, Stop};
 use crate::{IdentityConfirmation, IdentityMethod, IdentitySealedPin};
+use kit_errors::GeneralError;
 
 /// The purpose under which the PIN service is asked for this act.
 pub(crate) fn pin_purpose(act: ActCode) -> Result<PinPurpose, Fault> {
@@ -251,15 +252,21 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 let thumbprint = thumbprint.as_str();
                 Box::pin(async move {
                     let values = (thumbprint, person);
-                    let Some((id, may, shared)) = rx.optional::<SignerPhone>(values).await? else {
+                    let Some((id, may, shared, limited)) =
+                        rx.optional::<SignerPhone>(values).await?
+                    else {
                         return Ok::<_, Fault>(None);
                     };
                     let keys = rx.all::<UsableKeys>((id,)).await?;
-                    Ok(Some((id, may, shared, keys)))
+                    Ok(Some((id, may, shared, limited, keys)))
                 })
             })
             .await?;
-        let (device, may, shared, keys) = found.ok_or(Stop::Wrong("key"))?;
+        let (device, may, shared, limited, keys) = found.ok_or(Stop::Wrong("key"))?;
+        // The phone says why it confirms nothing, with the ways out (`IDN-043`).
+        if limited {
+            return Err(Fault::General(GeneralError::AssuranceTooLow).into());
+        }
         let named = DeviceId::parse(sent.device.as_str()).map(|id| row(id.to_bytes()));
         if !may || named.ok() != Some(device) {
             return Err(Stop::Wrong("phone"));

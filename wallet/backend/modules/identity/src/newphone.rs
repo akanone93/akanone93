@@ -17,6 +17,7 @@ use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
 use crate::guardian::{Agreed, ChildPhone};
 use crate::held::{Held, Step};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
+use crate::pace::Pace;
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
 use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
@@ -398,7 +399,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             role: crate::IdentityRole::Customer,
             acting_for: None,
         };
-        let token = self.signed_token(ctx, &claims).await?;
+        let token = self.signed_token(ctx, &claims, Pace::SignIn).await?;
         self.may_hand_out(ctx, &claims, Gives::NewMeans).await?;
         let replaced = request.replaced_device_id;
         let times = self

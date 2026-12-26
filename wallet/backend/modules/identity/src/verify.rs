@@ -17,7 +17,9 @@ use crate::approval::RAISES_LIMIT;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::proof::Proof;
 use crate::queries::UsedBy;
-use crate::queries::{AddApproval, AddEvidence, AddProofOf, AddRefused, AddState, ApprovalRow};
+use crate::queries::{
+    AddApproval, AddEvidence, AddProofOf, AddRefused, AddState, AnyLimited, ApprovalRow,
+};
 use crate::queries::{FindAccess, FindApproval, FindQuestion, LockAccessAlone};
 use crate::secrets::base64;
 use crate::stops::Gives;
@@ -430,6 +432,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let new = ApprovalId::new(&*self.clock, &*self.random);
         let reference = Word::write(&claim.content.binding().reference);
         let person = row(claim.party.to_bytes());
+        // Money is never released with a phone that the platform rates below the level.
+        let act = Word::write(&claim.content.act());
+        let money = request.movement_id.is_some() || kit_contract::PAYMENTS.contains(&act.as_str());
+        let devices: Vec<RowId> = proofs.iter().map(|proof| proof.device).collect();
         self.boundaries.step_boundary(Boundary::new(
             "identity.verify",
             "use_once 1",
@@ -438,8 +444,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let outcome = ctx
             .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
                 let (proofs, reference) = (&proofs, reference.as_str());
+                let devices = devices.as_slice();
                 Box::pin(async move {
                     let done: Result<Outcome, Stop> = async {
+                        if money && tx.optional::<AnyLimited>((devices,)).await?.is_some() {
+                            return Err(Fault::General(GeneralError::AssuranceTooLow).into());
+                        }
                         let access = tx.lock::<LockAccessAlone>(&[person]).await?;
                         if access.first().is_none_or(|(state,)| state != "open") {
                             return Err(Stop::Blocked);

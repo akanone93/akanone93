@@ -5,7 +5,7 @@
 //! app lock and the sign-out. Each one is checked against the session as it stands now.
 
 use kit_class::Personal;
-use kit_contract::{Admitted, Channel, EntityRef, Halt, Principal};
+use kit_contract::{Admitted, Assurance, Channel, EntityRef, Halt, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
@@ -15,9 +15,11 @@ use proofs::{Binding, Content, Word};
 use crate::complete::token_end;
 use crate::confirm::Sent;
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
+use crate::pace::Pace;
 use crate::queries::AddSignal;
 use crate::queries::{
     EndSessions, LockAccess, LockDevice, LockDeviceAlone, LockScreen, LockSession, NoteToken,
+    SetAssurance,
 };
 use crate::queries::{OwnSession, SessionRow, UnlockScreen, UseConfirmation, ViewSession};
 use crate::secrets::{base64, hex};
@@ -40,6 +42,8 @@ pub(crate) struct Asking {
     /// Thumbprint of the key that signed the pass, in hexadecimal.
     pub(crate) key: String,
     pub(crate) device: Option<DeviceId>,
+    /// The level that the platform asserts for this request; it can only take away.
+    pub(crate) level: Option<i16>,
 }
 
 impl Asking {
@@ -59,6 +63,12 @@ impl Asking {
             party: session.party(),
             key: session.phone_key().as_str().to_owned(),
             device: principal.device().map(|device| device.id),
+            level: principal.device().map(|device| match device.assurance {
+                Assurance::Al0 => 0,
+                Assurance::Al1 => 1,
+                Assurance::Al2 => 2,
+                Assurance::Al3 => 3,
+            }),
         })
     }
 }
@@ -255,9 +265,18 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             "standing 1",
             Moment::BeforeChange,
         ));
+        let least = i16::from(self.settings.min_assurance);
         let verdict = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
-                Box::pin(async move { own(tx, asking, (need, idle, &[])).await })
+                Box::pin(async move {
+                    let verdict = own(tx, asking, (need, idle, &[])).await?;
+                    if let (Ok(held), Some(level)) = (&verdict, asking.level) {
+                        let values = (held.device, level, least);
+                        tx.run::<SetAssurance>(values).await?;
+                        tell(tx).await?;
+                    }
+                    Ok::<_, Fault>(verdict)
+                })
             })
             .await?;
         Ok(verdict?)
@@ -305,7 +324,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             role: IdentityRole::of(&held.role).ok_or_else(Fault::damaged)?,
             acting_for: entity(held.acting_for)?,
         };
-        let token = self.signed_token(ctx, &claims).await?;
+        let token = self.signed_token(ctx, &claims, Pace::Renewal).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         // The session may have ended while the token was made: then nobody gets it.
         let idle = self.idle();
