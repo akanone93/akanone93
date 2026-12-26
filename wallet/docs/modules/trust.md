@@ -549,6 +549,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | The key of `ReportFor` belongs to the staff member, so the same key for another caller is `WLT-0007` | One key is one intention of one caller of the operation | `trust.ReportFor` |
 | The note of a report (ADR W-0022) is read one report at a time, with a reason; each reading writes a record that nobody changes before the words leave; not by the party, a receiver or a declared relative of one of them | ADR W-0022, `STF-015`: a receiver must not learn who reported | `trust.note_read` |
 | The warning page shows one general first line, no speaker, no block of the back gesture; the pause is 10 s and fixed in the page | The words by warning code and the setting are not given to the page | Give the page the texts and `trust.warningPause` |
+| At the door of every program a stop of a person refuses every change except the list in `kit/program/src/stopped.rs` (session, keep, set and lift the stop, report, the steps that only stop, inbox read); answering a question of another stays refused | §4.1, §4.3, `TRS-012`, `TRS-050` | A line in the table, with its test |
 
 ## 15. Hints of the phone
 
