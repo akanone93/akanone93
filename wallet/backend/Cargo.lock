@@ -1778,6 +1778,7 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tower",
+ "wallet-receiver",
  "x509-parser",
 ]
 
@@ -3777,11 +3778,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "wallet-receiver"
+version = "0.0.0"
+dependencies = [
+ "proofs",
+ "wallet-verify",
+]
+
+[[package]]
 name = "wallet-sim"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "serde_json",
+]
+
+[[package]]
+name = "wallet-verify"
+version = "0.0.0"
+dependencies = [
+ "proofs",
 ]
 
 [[package]]

@@ -182,6 +182,7 @@ impl Cell {
             journal: Journal::new("service", [number; 16], kit_db::Digest::new([9; 32])).unwrap(),
             boundaries: Boundaries::watched(self.stop.clone()),
             persons: Some(persons),
+            orders: None,
         });
         let (module, made) = (self.module.clone(), ground.clone());
         let served = Served {

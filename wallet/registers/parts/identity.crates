@@ -168,6 +168,8 @@ untrusted
 utf8_iter
 utf_types
 uuid
+wallet_receiver
+wallet_verify
 want
 webpki
 whoami

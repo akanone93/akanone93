@@ -27,15 +27,16 @@ use tokio::net::TcpListener;
 
 use crate::applied::compare;
 use crate::config::{ConfigFault, Settings};
-use crate::ground::{Asked, Ground, PerCall};
+use crate::ground::{Asked, Ground, Held, PerCall};
 use crate::health::{self, Health, Probe};
 use crate::lists::{Source, keep_if};
+use crate::orders::{Orders, Reader};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
 use crate::tls::{CertificateSource, FolderSource};
 
 /// The settings that every such program knows.
-pub const COMMON: [&str; 13] = [
+pub const COMMON: [&str; 14] = [
     "cell.id",
     "cell.environment",
     "server.listen",
@@ -49,6 +50,7 @@ pub const COMMON: [&str; 13] = [
     "identity.address",
     "staff.address",
     "people.address",
+    "watch.address",
 ];
 /// Connections to the database of one program.
 const CONNECTIONS: usize = 8;
@@ -76,6 +78,10 @@ pub struct Common {
     /// Where the part `people` listens; without it no call of a person who acts for somebody
     /// else passes.
     pub people: Option<SocketAddr>,
+    /// The stop orders of the watch, which every program asks and obeys.
+    pub orders: Arc<Orders>,
+    /// Where the watch serves them; without it nothing is ever known of them.
+    watch: Option<SocketAddr>,
     build: [u8; 32],
 }
 
@@ -189,12 +195,19 @@ impl Common {
         let own = std::fs::read("/proc/self/exe").map_err(|_| invalid("server", "own build"))?;
         let mut build = [0; 32];
         build.copy_from_slice(digest(&SHA256, &own).as_ref());
+        let home = Home {
+            cell: cell.map_err(|_| invalid("cell.id", "the ID of a cell"))?,
+            env,
+            part,
+        };
+        let watch = match settings.text("watch.address") {
+            Ok(_) => Some(settings.address("watch.address")?),
+            Err(_) => None,
+        };
         Ok(Self {
-            home: Home {
-                cell: cell.map_err(|_| invalid("cell.id", "the ID of a cell"))?,
-                env,
-                part,
-            },
+            home,
+            orders: Arc::new(Orders::new(home, &settings.path("keys.folder")?)),
+            watch,
             listen: settings.address("server.listen")?,
             health: settings.local_address("server.health")?,
             grace: settings.seconds("server.shutdownGrace", 30, 5..=300)?,
@@ -224,6 +237,7 @@ impl Common {
                 listen: vec![self.listen.port(), self.health.port()],
                 connect: core::iter::once(self.database.port())
                     .chain(self.people.map(|people| people.port()))
+                    .chain(self.watch.map(|watch| watch.port()))
                     .chain(self.owners.iter().map(|(_, owner)| owner.port()))
                     .collect(),
             }),
@@ -317,6 +331,29 @@ impl Common {
         Ok(())
     }
 
+    /// Reads the stop orders while the program serves.
+    fn follow<M: Owner>(
+        &self,
+        ground: &Arc<Ground<M>>,
+        source: Arc<FolderSource>,
+    ) -> impl Future<Output = ()> + use<M> {
+        let reader = self.watch.map(|watch| Reader {
+            orders: self.orders.clone(),
+            module: std::marker::PhantomData::<M>,
+            database: ground.database.clone(),
+            home: self.home,
+            source,
+            watch,
+            boundaries: ground.boundaries.clone(),
+        });
+        async move {
+            match reader {
+                Some(reader) => reader.follow().await,
+                None => std::future::pending().await,
+            }
+        }
+    }
+
     fn probes(database: Database, source: Arc<FolderSource>) -> Vec<(&'static str, Probe)> {
         let ready: Probe = Box::new(move || {
             let database = database.clone();
@@ -393,7 +430,12 @@ impl Common {
             journal,
             boundaries: Boundaries::default(),
             persons,
+            orders: Some(Held {
+                orders: self.orders.clone(),
+                home: self.home,
+            }),
         });
+        let follow = self.follow(&ground, source.clone());
         let lists = keep_if(ground.clone(), self.home, copies, random.clone());
         let served = Served {
             home: self.home,
@@ -422,6 +464,7 @@ impl Common {
             () = health::serve(health, probe) => Err(StartFault::Serve("health")),
             () = work => Err(StartFault::Serve("the work of the module has ended")),
             () = lists => Err(StartFault::Serve("the job of the lists has ended")),
+            () = follow => Err(StartFault::Serve("the reader of stop orders has ended")),
         }
     }
 }

@@ -195,6 +195,27 @@ where
     }
 
     /// Who asks, as the headers and the certificate of this call say; a refusal is recorded.
+    /// Refuses what a stop order holds, and records it.
+    async fn obeying(
+        &self,
+        asked: &Asked,
+        operation: &'static Operation,
+        admission: Admission,
+    ) -> Result<Admission, ConnectError> {
+        let principal = admission.call.principal();
+        let party = principal.party().map(|id| id.to_string());
+        let Some(class) = self.audit.held(operation, party.as_deref()) else {
+            return Ok(admission);
+        };
+        let told = Told {
+            operation: Some(operation),
+            module: None,
+            refused: Some(class),
+        };
+        let recorded = self.audit.record(asked, told).await;
+        Err(refusal(if recorded { class } else { Class::Unavailable }))
+    }
+
     async fn admitted(
         &self,
         operation: &'static Operation,
@@ -222,7 +243,7 @@ where
             None => Err(Denied::Call(GeneralError::NotAllowed)),
         };
         match admitted {
-            Ok(admission) => Ok(admission),
+            Ok(admission) => self.obeying(&asked, operation, admission).await,
             Err(denied) => Err(self.deny(&asked, operation, denied).await),
         }
     }
