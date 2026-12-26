@@ -61,12 +61,12 @@ pub async fn approved<I: Confirming>(
         write!(hex, "{byte:02x}").ok()?;
     }
     let content = Hash::parse(&hex).ok()?;
-    Some(Approved::proven(
-        found.approval,
-        found.strength,
-        act,
-        content,
-    ))
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the request layer, after the checked call of identity"
+    )]
+    let approved = Approved::proven(found.approval, found.strength, act, content);
+    Some(approved)
 }
 
 #[cfg(test)]
