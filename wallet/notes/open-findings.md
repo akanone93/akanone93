@@ -227,3 +227,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - No program at the edge sends `wallet-network` yet. It must set it from the connection and drop what a caller sent; until then all unknown addresses share one count, so one attacker can use up the new sign-ins of everybody else.
 - `risk` is told at three numbers or phones an hour; the number is fixed in the code, a setting is missing (`IDN-120`).
+
+## Rest of business banking, marketplace and insights (found 2026-12-26)
+
+- The answers of W-0024 are not built yet where they differ from `notes/ready-p3.md`, among them no. 4, 9 (default 0), 13, 22, 25, 26, 29, 30, 36, 37, 43 and 44.
+- Nothing of the three modules is joined to the real modules yet; a debt from a returned debit blocks the closing until no. 44 is built.

@@ -32,12 +32,12 @@ use crate::{
     MarketApi, MarketError, OpenMiniAppRequest, OpenMiniAppResponse, PauseOfferRequest,
     PauseOfferResponse, PreparePaymentRequest, PreparePaymentResponse, PutContactsRequest,
     PutContactsResponse, PutMiniAppRequest, PutMiniAppResponse, PutOfferRequest, PutOfferResponse,
-    RedeemPointsRequest, RedeemPointsResponse, RefundPaymentRequest, RefundPaymentResponse,
-    RequestPaymentRequest, RequestPaymentResponse, RequestScopesRequest, RequestScopesResponse,
-    ResetTestAreaRequest, ResetTestAreaResponse, ResumeMiniAppRequest, ResumeMiniAppResponse,
-    ReviewVersionRequest, ReviewVersionResponse, RotateKeyRequest, RotateKeyResponse,
-    StartRolloutRequest, StartRolloutResponse, StopMiniAppRequest, StopMiniAppResponse,
-    SubmitVersionRequest, SubmitVersionResponse, op,
+    PutPaidPlaceRequest, PutPaidPlaceResponse, RedeemPointsRequest, RedeemPointsResponse,
+    RefundPaymentRequest, RefundPaymentResponse, RequestPaymentRequest, RequestPaymentResponse,
+    RequestScopesRequest, RequestScopesResponse, ResetTestAreaRequest, ResetTestAreaResponse,
+    ResumeMiniAppRequest, ResumeMiniAppResponse, ReviewVersionRequest, ReviewVersionResponse,
+    RotateKeyRequest, RotateKeyResponse, StartRolloutRequest, StartRolloutResponse,
+    StopMiniAppRequest, StopMiniAppResponse, SubmitVersionRequest, SubmitVersionResponse, op,
 };
 
 impl MarketApi for MarketModule {
@@ -204,6 +204,17 @@ impl MarketApi for MarketModule {
         let record = request.mini_app_id.to_string();
         let done = self.open(ctx, admitted, &request).await;
         done.map_err(|fault| halt(fault, &record))
+    }
+
+    async fn put_paid_place(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PutPaidPlace>,
+        request: PutPaidPlaceRequest,
+    ) -> Result<PutPaidPlaceResponse, Refusal<MarketError>> {
+        self.paid_place(tx, admitted, &request)
+            .await
+            .map_err(refusal)
     }
 
     async fn request_scopes(

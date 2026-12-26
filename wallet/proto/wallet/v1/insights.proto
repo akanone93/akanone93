@@ -125,6 +125,16 @@ service InsightService {
       effect: EFFECT_READS
     };
   }
+  // Hides one of the own tips.
+  rpc DismissTip(InsightServiceDismissTipRequest) returns (InsightServiceDismissTipResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["dismiss_tip"]
+    };
+  }
   // Rebuilds the results of a person.
   rpc Recalculate(InsightServiceRecalculateRequest) returns (InsightServiceRecalculateResponse) {
     option (declaration) = {
@@ -649,4 +659,16 @@ message InsightServiceGetQualityResponse {
   optional uint32 rules_version = 3;
   // Errors of past forecasts, one for each currency. At most 50.
   repeated Money forecast_errors = 4;
+}
+
+// Request of DismissTip.
+message InsightServiceDismissTipRequest {
+  // The tip to hide. Type: code.
+  string tip_code = 1;
+}
+
+// Answer of DismissTip.
+message InsightServiceDismissTipResponse {
+  // The hidden tip. Type: code.
+  string tip_code = 1;
 }

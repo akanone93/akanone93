@@ -242,6 +242,28 @@
         "Country",
         "Institution"
       ]
+    },
+    {
+      "bounds": "0–3, for each list; 0 switches paid places off",
+      "change": "Live",
+      "default": "1",
+      "keys": [
+        "market.paidPlacesMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "each of `newest` and `youngest` at most once",
+      "change": "Dated",
+      "default": "listed",
+      "keys": [
+        "market.rankingRule"
+      ],
+      "setBy": [
+        "Institution"
+      ]
     }
   ]
 }

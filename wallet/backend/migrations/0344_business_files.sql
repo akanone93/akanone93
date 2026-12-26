@@ -58,7 +58,7 @@ CREATE TABLE business.file_line (
     note_ref text CHECK (note_ref ~ '^nte_'),
     codes text[] NOT NULL DEFAULT '{}' CHECK (codes <@ ARRAY['name_mismatch',
         'name_unavailable', 'account_invalid', 'amount_invalid', 'limit', 'duplicate_in_file',
-        'paid_recently', 'details_differ']),
+        'paid_recently', 'details_differ', 'mandate_invalid', 'not_in_collection']),
     verdict text NOT NULL CHECK (verdict IN ('good', 'warning', 'faulty')),
     left_out boolean NOT NULL DEFAULT false,
     movement_id text CHECK (movement_id ~ '^mov_'),

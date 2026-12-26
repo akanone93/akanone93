@@ -66,6 +66,18 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 | 41 | The 300 ms hold for pages, not for `Export`; the export runs with a bound of its own and must not slow down pages |
 | 42 | A field says that a sum is partial; a partial sum never raises a warning |
 
+**Questions 43 to 47, added 2026-12-26**
+
+| No. | Answer |
+|---|---|
+| 43 | A mandate is uploaded with `company.files.create` and holds only after another person with `company.files.approve` confirmed the same content; under one owner with `approve+` after `business.ownerChangeDelay`. **Stricter:** it carries payer, highest amount, signing day and the signed document. Where the network can ask the payer or the payer's bank, it holds only after their yes. The payer is told of a new mandate where the wallet knows the payer, and can end it at any time |
+| 44 | The next money that comes in for the company pays the debt first, by an own movement of `movement`, only if the company accepted this in the terms when it switched debits on. What stays open is settled or written off by two members of staff with a reason. The company sees the debt and each payment on it |
+| 45 | Yes, `wallet.market.partner` with four eyes and a reason |
+| 46 | No region now; it is added when a place asks for it |
+| 47 | The connector of the bureau translates into the five codes. An unknown code is left out and told to operations; it is never shown |
+
+`market.paidPlacesMax` stays 0 by default (no. 9).
+
 ## Consequences
 
 - New operations of staff get a right of their own, four eyes, a reason and a record that nobody can change; nobody acts for the own party or a declared relative.

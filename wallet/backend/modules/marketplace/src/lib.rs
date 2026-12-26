@@ -26,6 +26,7 @@ mod notices;
 mod offers;
 mod once;
 mod others;
+mod paid;
 mod partners;
 mod payments;
 mod points;
@@ -58,7 +59,7 @@ pub use others::{
 };
 pub use ports::{Alert, Company, Organisation, Outside, Standing, Submitted, Unavailable};
 pub use rewards::{Completed, Linked};
-pub use settings::{Settings, Thresholds};
+pub use settings::{RankingFact, RankingRule, Settings, Thresholds};
 pub use stop::HealthReport;
 
 use kit_db::Migration;

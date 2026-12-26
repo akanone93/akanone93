@@ -236,6 +236,25 @@ pub(super) const GET_YEAR_SUMMARY: Operation = Operation {
     takes_id: false,
 };
 
+/// `insight.DismissTip`.
+#[rustfmt::skip]
+pub(super) const DISMISS_TIP: Operation = Operation {
+    name: "DismissTip",
+    full_name: "insight.DismissTip",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["dismiss_tip"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `insight.Recalculate`.
 #[rustfmt::skip]
 pub(super) const RECALCULATE: Operation = Operation {

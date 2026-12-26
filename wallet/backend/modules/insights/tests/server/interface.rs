@@ -91,6 +91,7 @@ impl Door for World {
             "SetBudget" => writes!(self, call, request, SetBudget, set_budget),
             "DeleteBudget" => writes!(self, call, request, DeleteBudget, delete_budget),
             "SetRecurring" => writes!(self, call, request, SetRecurring, set_recurring),
+            "DismissTip" => writes!(self, call, request, DismissTip, dismiss_tip),
             "Recalculate" => writes!(self, call, request, Recalculate, recalculate),
             _ => Err(Refusal::<InsightError>::from(GeneralError::NotFound).into()),
         }
@@ -170,6 +171,9 @@ pub(crate) async fn situation(given: &str) -> World {
     }
     seed_recurring(&world, "c1", PERSON);
     seed_recurring(&world, "f3", OTHER_PERSON);
+    seed_tip(&world, "tip.recurring", PERSON, "2026-11-01");
+    seed_tip(&world, "tip.budget_food", PERSON, "2026-11-08");
+    seed_tip(&world, "tip.theirs", OTHER_PERSON, "2026-11-01");
     seed_budget(&world, "b1", PERSON, "transport");
     seed_budget(&world, "b2", PERSON, "leisure");
     seed_budget(&world, "f2", OTHER_PERSON, "leisure");
@@ -202,6 +206,15 @@ fn seed_recurring(world: &World, id: &str, party: &str) {
     ));
 }
 
+fn seed_tip(world: &World, code: &str, party: &str, day: &str) {
+    world.one(&format!(
+        "ALTER TABLE insight.tip DISABLE TRIGGER USER;
+         INSERT INTO insight.tip (party_id, code, consent_no, shown_on, cause_id)
+         VALUES ('{party}', '{code}', 0, '{day}', gen_random_uuid());
+         ALTER TABLE insight.tip ENABLE TRIGGER USER"
+    ));
+}
+
 fn seed_view(world: &World, month: &str) {
     world.one(&format!(
         "ALTER TABLE insight.score_view DISABLE TRIGGER USER;
@@ -221,6 +234,7 @@ fn changes(world: &World) -> usize {
             + (SELECT coalesce(sum(etag), 0) FROM insight.budget)
             + (SELECT count(*) FROM insight.recurring WHERE state <> 'detected')
             + (SELECT count(*) FROM insight.score_view WHERE state = 'shown')
+            + (SELECT count(*) FROM insight.tip WHERE dismissed)
             + 1000 * (SELECT count(*) FROM insight.status WHERE state = 'building')
             + (SELECT count(*) FROM insight.request WHERE operation = 'Recalculate')",
     );

@@ -1,6 +1,15 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
-SELECT jsonb_build_object('partner', jsonb_strip_nulls(jsonb_build_object(
+SELECT jsonb_build_object('paidPlaces', CASE WHEN $2::boolean THEN coalesce((
+    SELECT jsonb_agg(f.place) FROM (SELECT jsonb_strip_nulls(jsonb_build_object(
+        'miniAppId', x.mini_app_id, 'category', nullif(x.category, ''),
+        'startsAt', to_char(x.starts_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+        'endsAt', to_char(x.ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+        'etag', x.etag)) AS place
+    FROM market.mini_app AS a JOIN market.paid_place AS x ON x.mini_app_id = a.id
+    WHERE a.partner_id = p.id ORDER BY x.mini_app_id, x.category LIMIT 1000) AS f),
+    '[]'::jsonb) ELSE '[]'::jsonb END,
+    'partner', jsonb_strip_nulls(jsonb_build_object(
     'partnerId', p.id, 'partyId', p.party_id,
     'state', 'MARKET_PARTNER_STATE_' || upper(p.state),
     'contractRef', p.contract_ref, 'dpaRef', p.dpa_ref,

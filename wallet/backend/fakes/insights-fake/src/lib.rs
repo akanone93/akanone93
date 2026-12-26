@@ -21,6 +21,7 @@ kit_contract::fake! {
         reads GetForecast fn get_forecast(GetForecastRequest) -> GetForecastResponse;
         acts GetCreditScore fn get_credit_score(GetCreditScoreRequest) -> GetCreditScoreResponse;
         reads GetYearSummary fn get_year_summary(GetYearSummaryRequest) -> GetYearSummaryResponse;
+        writes DismissTip fn dismiss_tip(DismissTipRequest) -> DismissTipResponse;
         writes Recalculate fn recalculate(RecalculateRequest) -> RecalculateResponse;
         reads GetQuality fn get_quality(GetQualityRequest) -> GetQualityResponse;
 }

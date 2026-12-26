@@ -39,6 +39,8 @@ kit_contract::interface! {
         acts GetCreditScore(operations::GET_CREDIT_SCORE) fn get_credit_score(GetCreditScoreRequest) -> GetCreditScoreResponse;
         /// The year, the saved months and the tips.
         reads GetYearSummary(operations::GET_YEAR_SUMMARY) fn get_year_summary(GetYearSummaryRequest) -> GetYearSummaryResponse;
+        /// Hides one of the own tips.
+        writes DismissTip(operations::DISMISS_TIP) fn dismiss_tip(DismissTipRequest) -> DismissTipResponse;
         /// Rebuilds the results of a person.
         writes Recalculate(operations::RECALCULATE) fn recalculate(RecalculateRequest) -> RecalculateResponse;
         /// Figures about the quality of the categories; nothing about a person.

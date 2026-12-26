@@ -45,6 +45,8 @@ kit_contract::interface! {
         writes StopMiniApp(operations::STOP_MINI_APP) fn stop_mini_app(StopMiniAppRequest) -> StopMiniAppResponse;
         /// Restarts what was stopped.
         acts ResumeMiniApp(operations::RESUME_MINI_APP) fn resume_mini_app(ResumeMiniAppRequest) -> ResumeMiniAppResponse;
+        /// Sets or ends a paid place of one live mini app.
+        writes PutPaidPlace(operations::PUT_PAID_PLACE) fn put_paid_place(PutPaidPlaceRequest) -> PutPaidPlaceResponse;
         /// Listing and index of live mini apps.
         reads ListMiniApps(operations::LIST_MINI_APPS) fn list_mini_apps(ListMiniAppsRequest) -> ListMiniAppsResponse;
         /// Opens a mini app for a customer.

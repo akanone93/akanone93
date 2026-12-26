@@ -165,7 +165,7 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 | `INS-052` | The customer **MUST** be able to request `insight.scorePerMonth` free views per calendar month; more **MUST** be refused with `WLT-2355` and the last view shown. | U, I | Medium | WIP |
 | `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | WIP |
 | `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | WIP |
-| `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | SPEC |
+| `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | WIP |
 | `INS-062` | Texts of views, alerts and tips **MUST** state facts and **MUST NOT** judge the customer or the way money is spent. | R | Medium | SPEC |
 
 ### 5.7 Operation
@@ -189,6 +189,7 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 | `insight.GetForecast` | `customer` | 30 days per account | `session` |
 | `insight.GetCreditScore` | `customer` | Score view | `session` |
 | `insight.GetYearSummary` | `customer` | Year, saved months, tips | `session` |
+| `insight.DismissTip` | `customer` | Hide one own tip | `session` |
 | `insight.Recalculate` | `system`, `staff` | Rebuild results of a party | `permission` |
 | `insight.GetQuality` | `staff` | Share of corrected categories, result of the test set, forecast errors; nothing about a person | `permission` |
 
@@ -297,6 +298,9 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | `GetOverview` answers without consent; its amounts are marked as examples | It is the explanation of `INS-001` | — |
 | The refusal of one budget too many names the largest number only, not the existing budget | A list shows the budgets | — |
 | A budget counts from the period in which it was made; at most 24 past periods are computed again | Older figures are history of the account, not of the budget | — |
+| A score factor is one of five codes (§16); a report with any other factor is not usable and the month's view stays free | `INS-062`: a closed list; the bureau is another part and names none | Add a code here, in `FACTOR_CODES` and in the database |
+| `INS-062` stays `SPEC`: the module gives only codes, but no catalogue of their texts exists in `wallet/` to check | The requirement is about the texts | Add the texts and a test over every language |
+
 
 ## 15. Category tree
 
@@ -333,9 +337,28 @@ A code is written as main and sub with a point, for example `food.groceries`. `i
 | Only the latest view keeps its figures | No more is needed to show the last view | — |
 | A tip rule is one of two kinds, both about the person's own budgets and recurring payments; categories of `finance` and `income` have none | `INS-061`: no advice on investments or products | Add a kind |
 | Months of expenses saved are given for the institution's currency only, and left out where six full months or one balance is missing | A part of the figures gives a wrong number | — |
-| No tip can be dismissed: §6 has no operation for it (open) | Who may call what stands in the document | Add `insight.DismissTip` to §6 |
+| `insight.DismissTip` (`customer`, `session`) hides one tip of the own person for good; the week it was shown in still counts; a repeat answers the same; an unknown tip and one never offered answer `WLT-0004`; it needs the consent and its row goes with the results | Decided by the maintainer on 2026-12-26 (`INS-061`) | Change §6 |
+| A rule about investments, loans or products of others is refused when the settings are read, by kind and category: the two kinds speak only of the own budgets and recurring payments, and no category under `finance` or `income` is allowed | Decided by the maintainer on 2026-12-26; loans and savings stand under `finance` (§15) | Add a kind |
+| A tip that was offered is shown only while its rule is in `insight.tipRules` | Tips come from the dated rules only | — |
 | A recalculation is asked under the person's consent and only drops the entries that the customer did not correct; views answer `WLT-2351` until the history is read again | Corrections and budgets stay (`INS-070`); a part of the history gives no sum | — |
 | An opened overview or spending page reads at most two pages of older history, the job the rest; a person never read is left to the job | The page answers in time (`INS-071`) | — |
 | `SetBudget` and `DeleteBudget` answer `WLT-2351` until the history is read to its end, and thresholds are judged only then | Their answer has no field that says a sum is partial (`INS-031`) | Add such a field |
 | Staff figures count only analyses that are building or ready, from counts that the database keeps for each person | An ended consent is read by nobody (`INS-004`); no page reads every entry | — |
 | The answers of consent, age and history are awaited no longer than other parts; after accounts are asked, consent is asked again before anything is answered | Silence is no yes, and a consent may end meanwhile (`INS-001`) | — |
+
+## 16. Codes of texts
+
+The module gives out codes and numbers, never free text (`INS-062`). Every text of an answer or event is one of these codes, a category of §15, an identifier, a day or time, or a receiver: the party ID that the customer paid, or a keyed hash for an outside receiver. The export file holds the same and the words `in`, `out`, `pending`, `completed`, `failed`, `plain`, `cash`, `own`, `undo`.
+
+| Field | Codes | Neutral fact that the text states |
+|---|---|---|
+| `category` | §15 | The name of the category |
+| `calculated` | `categories`, `spending_views`, `budgets` | Entries are sorted into categories; sums by month, category and receiver are shown; sums are set against limits that the customer chooses |
+| `data_used` | `account_history` | The entries of the own accounts are read |
+| `consent_purpose` | `insights` | The purpose to consent to |
+| `missing` | `balance`, `schedules`, `bills`, `lending` | The balance, or the named source of coming payments, could not be read |
+| `factor_codes` | `history`, `payment_record`, `amounts_owed`, `new_requests`, `kinds_of_credit` | The score takes in: the length of the record; whether payments were on time; the amounts owed; recent requests for credit; the kinds of credit used |
+| `tip_codes`, `tip_code` | The codes of `insight.tipRules` | For a budget rule: the category is at least the named share of the spending of three months and has no budget. For a recurring rule: at least the named number of payments repeat |
+| `kind`, `media_type` of the export | `insight_export`, `text/csv` | — |
+
+A text for a code states its fact and no more. It does not judge the customer or the way money is spent: no words like "too much", "waste", "bad", "good", "should", "careless", "irresponsible", "excessive", "unnecessary" or "well done", and no comparison with other people.

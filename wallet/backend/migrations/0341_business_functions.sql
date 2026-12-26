@@ -50,7 +50,14 @@ BEGIN
     IF me.party_id IS NULL OR me.state NOT IN ('invited', 'active', 'suspended') THEN
         RETURN 'NOT_FOUND';
     END IF;
-    IF business.is_last_admin(p_account, p_party) THEN
+    -- Nor may the last owner go: no company is left without one who answers for it. The lock
+    -- of the account lets two who leave at once pass one after the other.
+    IF business.is_last_admin(p_account, p_party) OR EXISTS (
+        SELECT 1 FROM business.account a WHERE a.id = p_account
+        AND p_party = ANY (a.owner_ids) AND NOT EXISTS (
+            SELECT 1 FROM business.member m WHERE m.account_id = p_account
+            AND m.party_id <> p_party AND m.party_id = ANY (a.owner_ids)
+            AND m.state = 'active')) THEN
         RETURN 'LAST_ADMINISTRATOR';
     END IF;
     UPDATE business.member SET state = 'removed', changed_by = p_party

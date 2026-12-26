@@ -27,6 +27,8 @@ pub(crate) const SHOP: &str = "sto_01jv000000e00800000000000a";
 pub(crate) struct Said {
     pub(crate) standing: Standing,
     pub(crate) shop: bool,
+    /// Names under which single organisations are registered.
+    pub(crate) names: std::collections::BTreeMap<String, String>,
     pub(crate) age: Option<u32>,
     /// The checks that fail, and those that are not run.
     pub(crate) failed: Vec<MarketAutomaticCheck>,
@@ -80,6 +82,7 @@ pub(crate) struct Others(Mutex<Said>);
 impl Others {
     pub(crate) fn new() -> Self {
         Self(Mutex::new(Said {
+            names: std::collections::BTreeMap::new(),
             standing: Standing::Active,
             shop: true,
             age: Some(30),
@@ -237,8 +240,11 @@ impl People for Others {
         done(self.said().signature.as_ref().map(|good| good == signature))
     }
 
-    fn registered_name(&self, _: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {
-        done(Some(PersonalText::new("A sample name".to_owned())))
+    fn registered_name(&self, party: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {
+        let named = self.said().names.get(&party.to_string()).cloned();
+        done(Some(PersonalText::new(
+            named.unwrap_or_else(|| "A sample name".to_owned()),
+        )))
     }
 }
 

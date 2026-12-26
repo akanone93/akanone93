@@ -71,6 +71,19 @@ impl From<Denied> for Fault {
     }
 }
 
+/// Puts the fault of one item aside, so that it holds up no other; the worker tells the first.
+/// Where the database itself does not answer, nothing more is tried.
+pub(crate) fn aside(first: &mut Option<Fault>, done: Result<(), Fault>) -> Result<(), Fault> {
+    let Err(fault) = done else { return Ok(()) };
+    if let Fault::Database(error) = &fault
+        && !matches!(error, DbError::Refused { .. } | DbError::NotAllowed)
+    {
+        return Err(fault);
+    }
+    first.get_or_insert(fault);
+    Ok(())
+}
+
 pub(crate) fn refusal(fault: Fault) -> Refusal<BusinessError> {
     match fault {
         Fault::Refused(error) => error.into(),

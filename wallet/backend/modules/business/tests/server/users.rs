@@ -222,7 +222,8 @@ async fn two_administrators_who_suspend_each_other_leave_one() {
 // Verifies: BUS-009, BUS-003.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_last_administrator_does_not_go_also_when_two_go_at_once() {
-    let world = World::pair().await;
+    let world = World::empty().await;
+    world.seed(&company("a", COMPANY, "team", &[PERSON, OTHER_PERSON]));
     let (first, second) = tokio::join!(
         world.does("RemoveUser", 1, json!({ "partyId": PERSON })),
         world.second("RemoveUser", 2, json!({ "partyId": OTHER_PERSON })),
@@ -250,7 +251,8 @@ async fn no_change_takes_the_right_of_the_last_administrator() {
 // Verifies: BUS-003, BUS-008.
 #[tokio::test(flavor = "multi_thread")]
 async fn one_administrator_ends_an_access_at_once_and_the_rest_follows() {
-    let world = World::pair().await;
+    let world = World::empty().await;
+    world.seed(&company("a", COMPANY, "team", &[PERSON, OTHER_PERSON]));
     let relation = RelationId::parse(&id("rel", "a")).unwrap();
     let both = (party(PERSON), party(COMPANY));
     world
@@ -469,4 +471,72 @@ async fn a_removal_by_two_takes_the_own_waiting_changes_along() {
     assert_eq!(world.state_of("a", &k), "removed");
     let proposal = format!("SELECT state FROM business.change WHERE id = '{}'", uuid(1));
     assert_eq!(world.one(&proposal), "withdrawn");
+}
+
+// Verifies: BUS-003.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_user_gives_up_the_own_access_and_nobody_elses() {
+    let world = World::pair().await;
+    let clerk = id("pty", "m");
+    world.seed(&member("a", &clerk, "active", false));
+    // Without the right to manage: the own access goes, that of another does not.
+    world.seed(&format!(
+        "UPDATE business.member SET administer = false, rights = '[]', external = true
+         WHERE party_id = '{PERSON}';"
+    ));
+    let other = json!({ "partyId": clerk });
+    refused(world.does("RemoveUser", 1, other).await, "WLT-2150");
+    let own = json!({ "partyId": PERSON });
+    // The only owner stays, also as a plain user and also as staff of the module writes.
+    refused(world.does("RemoveUser", 2, own.clone()).await, "WLT-2152");
+    let account = id("biz", "a");
+    let gives = format!("SELECT business.give_up('{account}', '{PERSON}')");
+    let said = world.as_module(&gives).unwrap();
+    assert!(said.contains("LAST_ADMINISTRATOR"), "{said}");
+    // An external and suspended user who is no owner leaves at once, with no second person.
+    world.seed(&format!(
+        "UPDATE business.member SET state = 'suspended', external = true, administer = false,
+             rights = '[]' WHERE party_id = '{clerk}';
+         UPDATE business.account SET owner_ids = ARRAY['{PERSON}', '{OTHER_PERSON}'];"
+    ));
+    let done = world.does("RemoveUser", 3, own.clone()).await.unwrap();
+    assert_eq!(done["state"], "BUSINESS_USER_STATE_REMOVED");
+    assert!(done.get("changeId").is_none_or(Value::is_null), "{done}");
+    let again = world.does("RemoveUser", 3, own).await.unwrap();
+    assert_eq!(done, again);
+    assert_eq!(world.state_of("a", PERSON), "removed");
+    assert_eq!(world.state_of("a", &clerk), "suspended");
+}
+
+// Verifies: BUS-003, BUS-008.
+#[tokio::test(flavor = "multi_thread")]
+async fn who_leaves_takes_the_substitutions_and_the_waiting_changes_along() {
+    let world = World::pair().await;
+    let clerk = id("pty", "m");
+    let account = id("biz", "a");
+    world.seed(&format!(
+        "{}
+         INSERT INTO business.substitution (account_id, from_party, to_party, from_date,
+             to_date, cause_id)
+         VALUES ('{account}', '{clerk}', '{OTHER_PERSON}', current_date - 1, current_date + 30,
+             gen_random_uuid());",
+        member("a", &clerk, "active", false)
+    ));
+    world.seed(&waiting(1, PERSON, OTHER_PERSON));
+    world.seed("UPDATE business.change SET kind = 'user_change';");
+    let own = json!({ "partyId": OTHER_PERSON });
+    let gone = world.second("RemoveUser", 1, own).await.unwrap();
+    assert_eq!(gone["state"], "BUSINESS_USER_STATE_REMOVED");
+    let ended = "SELECT count(*) FROM business.substitution_end";
+    assert_eq!(world.one(ended), "1");
+    assert_eq!(world.one("SELECT state FROM business.change"), "withdrawn");
+    // The module role cannot end a substitution by itself, nor bring one back.
+    for write in [
+        "INSERT INTO business.substitution_end (substitution_id)
+         SELECT id FROM business.substitution",
+        "DELETE FROM business.substitution_end",
+    ] {
+        let refusal = world.as_module(write).unwrap_err();
+        assert!(refusal.contains("permission denied"), "{refusal}");
+    }
 }

@@ -16,14 +16,15 @@ use kit_ids::{Clock, Instant, PartyId};
 use crate::fault::refusal;
 use crate::{Answer, Unavailable};
 use crate::{
-    DeleteBudgetRequest, DeleteBudgetResponse, ExportRequest, ExportResponse, Fault,
-    GetCreditScoreRequest, GetCreditScoreResponse, GetForecastRequest, GetForecastResponse,
-    GetOverviewRequest, GetOverviewResponse, GetQualityRequest, GetQualityResponse,
-    GetSpendingRequest, GetSpendingResponse, GetYearSummaryRequest, GetYearSummaryResponse,
-    InsightApi, InsightError, ListBudgetsRequest, ListBudgetsResponse, ListRecurringRequest,
-    ListRecurringResponse, Others, RecalculateRequest, RecalculateResponse, SetBudgetRequest,
-    SetBudgetResponse, SetCategoryRequest, SetCategoryResponse, SetRecurringRequest,
-    SetRecurringResponse, Settings, Source, UpcomingSource, op,
+    DeleteBudgetRequest, DeleteBudgetResponse, DismissTipRequest, DismissTipResponse,
+    ExportRequest, ExportResponse, Fault, GetCreditScoreRequest, GetCreditScoreResponse,
+    GetForecastRequest, GetForecastResponse, GetOverviewRequest, GetOverviewResponse,
+    GetQualityRequest, GetQualityResponse, GetSpendingRequest, GetSpendingResponse,
+    GetYearSummaryRequest, GetYearSummaryResponse, InsightApi, InsightError, ListBudgetsRequest,
+    ListBudgetsResponse, ListRecurringRequest, ListRecurringResponse, Others, RecalculateRequest,
+    RecalculateResponse, SetBudgetRequest, SetBudgetResponse, SetCategoryRequest,
+    SetCategoryResponse, SetRecurringRequest, SetRecurringResponse, Settings, Source,
+    UpcomingSource, op,
 };
 
 /// The module over its database. It keeps nothing in memory.
@@ -230,6 +231,15 @@ impl InsightApi for InsightModule {
         request: GetYearSummaryRequest,
     ) -> Result<GetYearSummaryResponse, Refusal<InsightError>> {
         self.year(ctx, admitted, &request).await.map_err(refusal)
+    }
+
+    async fn dismiss_tip(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::DismissTip>,
+        request: DismissTipRequest,
+    ) -> Result<DismissTipResponse, Refusal<InsightError>> {
+        self.dismiss(tx, admitted, &request).await.map_err(refusal)
     }
 
     async fn recalculate(

@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use kit_ids::PartnerId;
+use kit_ids::{Instant, PartnerId};
 use kit_money::{Currency, Money};
 
 /// When a mini app is stopped by itself (`MKT-021`).
@@ -15,6 +15,35 @@ pub struct Thresholds {
     pub error_share: u32,
     /// `market.stopComplaintCount`.
     pub complaints: u32,
+}
+
+/// A fact of the module by which the list may be ordered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RankingFact {
+    /// The mini app that was made last comes first.
+    Newest,
+    /// The lowest age limit comes first.
+    Youngest,
+}
+
+impl RankingFact {
+    pub(crate) const fn code(self) -> &'static str {
+        match self {
+            Self::Newest => "newest",
+            Self::Youngest => "youngest",
+        }
+    }
+}
+
+/// `market.rankingRule` as the institution published it (`MKT-060`): in force from its date
+/// until a later one is. Mini apps that the facts do not tell apart stand in the order of their
+/// IDs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RankingRule {
+    /// From when it orders the list.
+    pub from: Instant,
+    /// What decides, the first one first.
+    pub facts: Vec<RankingFact>,
 }
 
 /// The settings, at their defaults from [`Settings::new`].
@@ -75,6 +104,10 @@ pub struct Settings {
     pub partner_address: Option<String>,
     /// `market.endRefundDays`.
     pub end_refund_days: u32,
+    /// `market.paidPlacesMax`, for each list; zero switches paid places off.
+    pub paid_places_max: u32,
+    /// `market.rankingRule`, each with its date; without one in force the order is `listed`.
+    pub ranking_rules: Vec<RankingRule>,
     /// The points currency of the institution.
     pub points_currency: Currency,
 }
@@ -114,8 +147,22 @@ impl Settings {
             referral_min_amount: None,
             partner_address: None,
             end_refund_days: 60,
+            paid_places_max: 1,
+            ranking_rules: Vec::new(),
             points_currency,
         }
+    }
+
+    /// No fact twice in a rule, and no two rules of one date.
+    fn rankings_hold(&self) -> bool {
+        self.ranking_rules.iter().enumerate().all(|(at, rule)| {
+            let once = rule.facts.iter().enumerate();
+            let once = once
+                .into_iter()
+                .all(|(n, fact)| !rule.facts.iter().take(n).any(|other| other == fact));
+            let others = self.ranking_rules.iter().take(at);
+            once && !others.into_iter().any(|other| other.from == rule.from)
+        })
     }
 
     /// Refuses values outside the bounds of the document.
@@ -133,6 +180,8 @@ impl Settings {
             && steps.last() == Some(&1_000_000)
             && steps.len() <= 20;
         let checks = [
+            (within(self.paid_places_max, 0, 3), "market.paidPlacesMax"),
+            (self.rankings_hold(), "market.rankingRule"),
             (within(self.review_days, 90, 365), "market.reviewPeriod"),
             (within(self.grace_days, 0, 90), "market.reviewGrace"),
             (ascending && ends, "market.rolloutSteps"),

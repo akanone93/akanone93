@@ -17,6 +17,8 @@
   {"name": "GetCreditScore answers", "operation": "GetCreditScore", "request": {"refresh": true}, "answer": {"score": 500, "scale": 1000, "asOf": "2026-12-01", "factorCodes": ["history"]}},
   {"name": "GetCreditScore, a second request", "operation": "GetCreditScore", "request": {}, "answer": {"score": 500, "scale": 1000, "asOf": "2026-12-01", "factorCodes": ["history"]}},
   {"name": "GetYearSummary answers", "operation": "GetYearSummary", "request": {"year": 2026}, "answer": {"totals": [{"spending": {"currencyCode": "XAF", "minorUnits": "1500"}, "income": {"currencyCode": "XAF"}}], "months": [{"month": "2026-12-01", "categories": [{"category": "cash", "direction": "INSIGHT_DIRECTION_OUT", "amount": {"currencyCode": "XAF", "minorUnits": "500"}}, {"category": "food", "direction": "INSIGHT_DIRECTION_OUT", "amount": {"currencyCode": "XAF", "minorUnits": "1000"}}]}]}},
+  {"name": "DismissTip answers", "operation": "DismissTip", "request": {"tipCode": "tip.recurring"}, "answer": {"tipCode": "tip.recurring"}},
+  {"name": "DismissTip, a second request", "operation": "DismissTip", "request": {"tipCode": "tip.budget_food"}, "answer": {"tipCode": "tip.budget_food"}},
   {"name": "Recalculate answers", "operation": "Recalculate", "request": {"partyId": "pty_01jv000000e00800000000000a"}, "answer": {"partyId": "pty_01jv000000e00800000000000a", "state": "INSIGHT_STATE_BUILDING"}},
   {"name": "Recalculate, a second request", "operation": "Recalculate", "request": {"partyId": "pty_01jv000000e00800000000000g"}, "answer": {"partyId": "pty_01jv000000e00800000000000g", "state": "INSIGHT_STATE_BUILDING"}},
   {"name": "GetQuality answers", "operation": "GetQuality", "request": {}, "answer": {"correctedShare": {}, "testShare": {"value": 1000000}, "rulesVersion": 1}},
@@ -31,5 +33,6 @@
   {"name": "the budget of another", "operation": "DeleteBudget", "foreign": true, "request": {"budgetId": "019b0000-0000-7000-8000-0000000000f2", "etag": "1"}, "refusal": {"code": "WLT-0004"}},
   {"name": "a change of the budget of another", "operation": "SetBudget", "foreign": true, "request": {"budgetId": "019b0000-0000-7000-8000-0000000000f2", "amount": {"currencyCode": "XAF", "minorUnits": "1"}, "period": "INSIGHT_PERIOD_MONTH", "etag": "1"}, "refusal": {"code": "WLT-0004"}},
   {"name": "the recurring payment of another", "operation": "SetRecurring", "foreign": true, "request": {"recurringId": "019b0000-0000-7000-8000-0000000000f3", "decision": "INSIGHT_DECISION_DISMISS"}, "refusal": {"code": "WLT-0004"}},
+  {"name": "the tip of another", "operation": "DismissTip", "foreign": true, "request": {"tipCode": "tip.theirs"}, "refusal": {"code": "WLT-0004"}},
   {"name": "the account of another", "operation": "GetForecast", "foreign": true, "request": {"accountId": "wal_01jv000000e00800000000000g"}, "refusal": {"code": "WLT-0004"}}
 ]

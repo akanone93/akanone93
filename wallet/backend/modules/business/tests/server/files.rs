@@ -25,12 +25,24 @@ use crate::files_vault::Vault;
 use crate::world::{World, caller, id, member, operation};
 
 /// This person approves the order of a file with an approval of its own.
+pub(crate) async fn approves(world: &World, person: &str, key: u32, order: &str) {
+    let hash = "0".repeat(64);
+    let call = proven(person, key, "DecideApproval", &hash);
+    let request = json!({ "orderId": order, "contentVersion": 1, "contentHash": hash,
+        "decision": "BUSINESS_DECISION_APPROVE" });
+    let answer = world
+        .call(&call, "DecideApproval", Body::new(request))
+        .await;
+    assert!(answer.is_ok(), "the vote of {key} was refused");
+}
+
+/// A call of this person with an approval of a file for this content.
 #[expect(
     clippy::disallowed_methods,
     reason = "as the request layer would prove it"
 )]
-pub(crate) async fn approves(world: &World, person: &str, key: u32, order: &str) {
-    let hash = Hash::parse(&"0".repeat(64)).unwrap();
+pub(crate) fn proven(person: &str, key: u32, name: &str, content: &str) -> Call {
+    let hash = Hash::parse(content).unwrap();
     let approval = ApprovalId::parse(&format!("apr_01jv000000e00800000000{key:04}")).unwrap();
     let act = Code::parse("payment_file").unwrap();
     let approval = Approved::proven(approval, Strength::Approve, act, hash.clone());
@@ -40,7 +52,7 @@ pub(crate) async fn approves(world: &World, person: &str, key: u32, order: &str)
         id: DeviceId::parse("dev_01jv000000e00800000000000d").unwrap(),
         assurance: Assurance::Al3,
     };
-    let rights = operation("DecideApproval").of_others();
+    let rights = operation(name).of_others();
     let rights = rights.map(|name| Code::parse(name).unwrap());
     let at_cell = CellId::parse("cel_01jv000000e00800000000000c").unwrap();
     let principal = Principal::person(
@@ -58,13 +70,7 @@ pub(crate) async fn approves(world: &World, person: &str, key: u32, order: &str)
     ));
     let deadline = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
     let nonce = format!("00000000-0000-4000-8000-{key:012}");
-    let call = Call::new(principal, deadline).with_key(UuidText::parse(&nonce).unwrap());
-    let request = json!({ "orderId": order, "contentVersion": 1, "contentHash": "0".repeat(64),
-        "decision": "BUSINESS_DECISION_APPROVE" });
-    let answer = world
-        .call(&call, "DecideApproval", Body::new(request))
-        .await;
-    assert!(answer.is_ok(), "the vote of {key} was refused");
+    Call::new(principal, deadline).with_key(UuidText::parse(&nonce).unwrap())
 }
 
 /// Both others approve, which is what an account without rules asks for.

@@ -51,6 +51,7 @@ pub use ports::{
     UpcomingSource,
 };
 pub use privacy::Swept;
+pub use score::FACTOR_CODES;
 pub use settings::Settings;
 pub use sync::Synced;
 pub use tips::{TipKind, TipRule, TipRules};

@@ -46,6 +46,49 @@ fn compare(what: &str, found: &str, said: &[(&str, &str)]) {
 }
 
 const FUNCTIONS: &[(&str, &str)] = &[
+    (
+        "business.debit_settled",
+        "a settlement: only of what was sent, once, its reserve fixed",
+    ),
+    (
+        "business.debit_returned",
+        "a return: once, of a settled debit",
+    ),
+    ("business.debit_held", "a reserve: the mark that it stands"),
+    (
+        "business.debit_booked",
+        "a return: booked once, never above what came back",
+    ),
+    (
+        "business.debit_released",
+        "a reserve: ends only after its day or with its return",
+    ),
+    ("business.debit_watch", "reads only"),
+    (
+        "business.begin_debit",
+        "a debit: one hand-over, on its day, with its mandate and notice",
+    ),
+    (
+        "business.begin_debits",
+        "a file: begins only on its day with a released order",
+    ),
+    ("business.debit_announced", "a debit: told today, once"),
+    ("business.debit_content", "reads only"),
+    ("business.debit_files", "reads only"),
+    (
+        "business.debit_result",
+        "a debit: only what was sent, a final state never changes",
+    ),
+    ("business.debit_work", "reads only"),
+    ("business.end_mandate", "a mandate: it can only end"),
+    (
+        "business.put_debit_lines",
+        "a debit: only with an open line of a collection and a mandate",
+    ),
+    (
+        "business.put_mandate",
+        "a mandate: fixed, of an active company; the module says who gave it",
+    ),
     ("business.attention", "reads only"),
     ("business.closure_facts", "reads only"),
     ("business.collection_json", "reads only"),
