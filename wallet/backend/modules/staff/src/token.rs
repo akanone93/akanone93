@@ -4,7 +4,7 @@
 //! The token of a new or renewed session, under a key that every part has known for
 //! `identity.keyOverlap` (`IDN-051`).
 
-use kit_contract::Token;
+use kit_contract::SessionToken;
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
@@ -21,7 +21,7 @@ impl<O: Outside + 'static> Core<O> {
         &self,
         ctx: &mut Context,
         made: Made,
-    ) -> Result<(StaffSession, Token, Instant), Fault> {
+    ) -> Result<(StaffSession, SessionToken, Instant), Fault> {
         let row = RowId::new(made.claims.session.to_bytes());
         let overlap = i32::try_from(made.overlap).map_err(|_| Fault::Damaged)?;
         let signer = ctx

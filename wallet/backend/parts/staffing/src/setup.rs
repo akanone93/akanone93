@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use kit_contract::{Module, Token};
+use kit_contract::{Module, SessionToken};
 use kit_db::Database;
 use kit_flow::Boundaries;
 use kit_ids::{Random, SystemClock, SystemRandom};
@@ -37,7 +37,7 @@ impl Outside for Absent {
     fn settings(&self) -> Option<Loaded> {
         None
     }
-    async fn token(&self, _: &TokenClaims, _: &str) -> Option<Token> {
+    async fn token(&self, _: &TokenClaims, _: &str) -> Option<SessionToken> {
         None
     }
     fn attested(&self, _: &[u8], _: &[u8; 32]) -> Option<Attested> {

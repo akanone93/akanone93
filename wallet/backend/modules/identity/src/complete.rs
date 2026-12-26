@@ -8,7 +8,9 @@ use core::time::Duration;
 use kit_flow::{Boundaries, Boundary, Moment};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_contract::{Admitted, Base64, Call, Halt, Module, NoStore, Principal, Token, UuidText};
+use kit_contract::{
+    Admitted, Base64, Call, Halt, Module, NoStore, Principal, SessionToken, Token, UuidText,
+};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::{DeviceId, Instant, PartyId, SessionId};
 use pin::{CheckPinRequest, PinApi, PinEnvelope, PinMaker, PinPhone, PinPurpose};
@@ -491,7 +493,7 @@ pub(crate) fn uuid(hash: &[u8; 32]) -> Option<UuidText> {
 pub(crate) fn answer(
     (session, path): (SessionId, IdentityPath),
     confirmed: &Confirmed,
-    token: Base64,
+    token: SessionToken,
     (at, (created_at, signed_in, expires_at)): (Instant, (Instant, Instant, Instant)),
 ) -> Result<CompleteSignInResponse, Fault> {
     let until = token_end(at)?;

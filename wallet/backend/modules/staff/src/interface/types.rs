@@ -451,7 +451,7 @@ kit_contract::message! {
         /// The session.
         session: super::StaffSession,
         /// Token of the session.
-        token: kit_contract::Token,
+        token: kit_contract::SessionToken,
         /// End of the token.
         token_expires_at: kit_ids::Instant,
         /// The own permissions that count at this moment, for display only.
@@ -465,7 +465,7 @@ kit_contract::message! {
     /// Answer of `RenewToken`.
     pub struct RenewTokenResponse {
         /// Token.
-        token: kit_contract::Token,
+        token: kit_contract::SessionToken,
         /// End of the token.
         token_expires_at: kit_ids::Instant,
         /// The own permissions that count at this moment, for display only.

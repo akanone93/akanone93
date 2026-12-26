@@ -3,8 +3,8 @@
 
 //! The session token of a person, from what the module says about it.
 
-use identity::{IdentityChannel, IdentityRole, IdentityWay, TokenClaims, to_base64};
-use kit_contract::Base64;
+use identity::{IdentityChannel, IdentityRole, IdentityWay, TokenClaims};
+use kit_contract::SessionToken;
 use kit_program::signing::TokenKeys;
 use proofs::{ActingFor, Channel, PartyId, Role, Session, SessionId, SignInWay, Text, Word as _};
 
@@ -48,7 +48,7 @@ fn body(claims: &TokenClaims) -> Option<Session> {
 
 /// The signed `wallet-session`; nothing for claims that cannot be written, without the key of
 /// this name, or for a session that ends before its token would: a token has one length of life.
-pub(crate) fn token(keys: &TokenKeys, claims: &TokenClaims, signer: &str) -> Option<Base64> {
+pub(crate) fn token(keys: &TokenKeys, claims: &TokenClaims, signer: &str) -> Option<SessionToken> {
     let ends = claims
         .at
         .unix_millis()
@@ -57,5 +57,5 @@ pub(crate) fn token(keys: &TokenKeys, claims: &TokenClaims, signer: &str) -> Opt
         return None;
     }
     let statement = keys.sign(signer, claims.at, LIFE, &body(claims)?)?;
-    to_base64(statement.as_bytes())
+    SessionToken::parse(&statement).ok()
 }

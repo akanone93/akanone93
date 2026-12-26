@@ -5,7 +5,7 @@
 
 use core::future::Future;
 
-use kit_contract::{Code, Token};
+use kit_contract::{Code, SessionToken};
 use kit_ids::{CellId, Instant, SessionId, StaffId};
 
 use crate::StaffSignature;
@@ -94,7 +94,7 @@ pub trait Outside: Send + Sync {
         &self,
         claims: &TokenClaims,
         signer: &str,
-    ) -> impl Future<Output = Option<Token>> + Send;
+    ) -> impl Future<Output = Option<SessionToken>> + Send;
     /// What the certificate of the maker proves for this registration; nothing unless its
     /// signature over the data of the authenticator and this hash holds up to the maker's root.
     fn attested(&self, attestation: &[u8], client_data_hash: &[u8; 32]) -> Option<Attested>;
