@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use identity::{
-    Declaration, IdentityPinState, IdentityRole, KeyEnrolment, Outside, RiskQuestion, ServiceLevel,
-    Sim, StopState, TokenClaims,
+    Declaration, IdentityCodePurpose, IdentityPinState, IdentityRole, KeyEnrolment, Outside,
+    RiskQuestion, ServiceLevel, Sim, StopState, TokenClaims,
 };
 use kit_contract::testing::admitted;
 use kit_contract::{Caller, Code, Confirmation, EntityRef, PersonalText, Refused, SessionToken};
@@ -95,7 +95,7 @@ impl Outside for Around {
         Some(Sim { changed_at: None })
     }
 
-    async fn send_code(&self, _: &PersonalText, code: &str) -> Option<()> {
+    async fn send_code(&self, _: &PersonalText, code: &str, _: IdentityCodePurpose) -> Option<()> {
         self.sent.lock().unwrap().push(code.to_owned());
         Some(())
     }
