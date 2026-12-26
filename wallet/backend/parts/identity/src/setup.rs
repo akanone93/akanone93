@@ -27,11 +27,14 @@ use proofs::{Keys, Word as _};
 use crate::absent::Ports;
 use crate::releases;
 use crate::remote::{Addresses, Peers, RemotePin};
+use crate::sim::SimCheck;
 use crate::sms::SendKeys;
 
 /// The settings of this program alone: where the programs that it asks listen, and the signed
 /// file of approved releases.
-const OWN: [&str; 5] = [
+const OWN: [&str; 7] = [
+    "connector.address",
+    "sim.connector",
     "messages.address",
     "pin.address",
     "guard.address",
@@ -44,6 +47,9 @@ pub(crate) struct Identity {
     addresses: Addresses,
     /// Without it no release is approved, so no confirmation of a phone holds.
     releases: Option<PathBuf>,
+    /// The connector of `sim_status`, until the snapshot names it; without it no SIM is
+    /// known.
+    sim: Option<String>,
 }
 
 /// An address that is not set is no fault; one that cannot be read is.
@@ -155,6 +161,7 @@ impl Program for Identity {
             guard: address(&settings, "guard.address")?,
             people: address(&settings, "people.address")?,
             messages: address(&settings, "messages.address")?,
+            connector: address(&settings, "connector.address")?,
         };
         let releases = match settings.text("releases.file") {
             Ok(_) => Some(settings.path("releases.file")?),
@@ -164,6 +171,7 @@ impl Program for Identity {
             common,
             addresses,
             releases,
+            sim: settings.text("sim.connector").ok().map(str::to_owned),
         })
     }
 
@@ -174,7 +182,9 @@ impl Program for Identity {
         let mut rules = self.common.rules(&files);
         if let Some(network) = rules.network.as_mut() {
             let a = self.addresses;
-            let asked = [a.pin, a.guard, a.people, a.messages].into_iter().flatten();
+            let asked = [a.pin, a.guard, a.people, a.messages, a.connector]
+                .into_iter()
+                .flatten();
             network.connect.extend(asked.map(|address| address.port()));
         }
         rules
@@ -206,6 +216,13 @@ impl Program for Identity {
         };
         let source: Arc<dyn CertificateSource> = self.common.source()?;
         let peers = Peers::new(&source, home, self.addresses);
+        let sim = match &self.sim {
+            Some(connector) => Some(
+                SimCheck::load(&self.common.keys, connector, random.clone())
+                    .ok_or(StartFault::Keys("the key of the hashes of contents"))?,
+            ),
+            None => None,
+        };
         let module = Arc::new(SignIn::new(
             (
                 RemotePin::new(source.clone(), home, self.addresses.pin),
@@ -215,6 +232,7 @@ impl Program for Identity {
                     peers,
                     SendKeys::load(&self.common.keys)
                         .ok_or(StartFault::Keys("the keys of the module"))?,
+                    sim,
                 ),
             ),
             secrets,

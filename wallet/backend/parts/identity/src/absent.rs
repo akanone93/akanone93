@@ -11,12 +11,13 @@ use identity::{
     RiskQuestion, ServiceLevel, Sim, StopState, TokenClaims,
 };
 use kit_contract::{EntityRef, PersonalText, SessionToken};
-use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, StaffId};
+use kit_ids::{ApprovalId, Clock as _, DeviceId, Instant, PartyId, StaffId, SystemClock};
 use kit_program::orders::Orders;
 use kit_program::signing::TokenKeys;
 use proofs::{Scope, Word as _};
 
 use crate::remote::Peers;
+use crate::sim::{self, SimCheck};
 use crate::sms::SendKeys;
 use crate::tokens;
 
@@ -49,6 +50,7 @@ pub(crate) struct Ports(
     pub(crate) Arc<Orders>,
     pub(crate) Peers,
     pub(crate) SendKeys,
+    pub(crate) Option<SimCheck>,
 );
 
 #[expect(
@@ -82,8 +84,10 @@ impl Outside for Ports {
         })
     }
 
-    async fn sim(&self, _: &PersonalText) -> Option<Sim> {
-        None
+    async fn sim(&self, phone: &PersonalText) -> Option<Sim> {
+        let (body, key) = self.4.as_ref()?.request(phone)?;
+        let answer = self.2.call_direct(&body, &key).await?;
+        sim::read(&answer, SystemClock.now())
     }
 
     async fn send_code(
