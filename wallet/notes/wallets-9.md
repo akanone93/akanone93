@@ -14,15 +14,15 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   statements, guard and provider refusals, a stop at every boundary.
 
 ## Open
-- `Connected` is not yet behind the interface `WalletProvider`; `BankSystem`, `WalletExit`
-  and `MovementOwner` are ports that connectors, guard and movement do not implement yet.
-  Nothing switches on `wallet.mode`.
-- Restrictions that the provider states are not taken over as source `provider`.
+- `ModalProvider` offers both modes (`tests/server/modes.rs`); in connected mode opening,
+  closing, entries, reversal by posting ID and partial release are refused. No `FirstThenBook`.
+- `BankSystem`, `WalletExit` and `MovementOwner` are not implemented by connectors, guard or
+  movement; nothing builds `ModalProvider` from the setting yet.
 - WAL-091: own limits and running mandates belong to other modules.
 - WAL-092: the balance, quote and receipt messages have no second amount yet.
 
 ## Next
-- The adapter of `WalletProvider` over `Connected`, then the real ports.
+- The real ports, then the refused operations of connected mode.
 
 ## Traps
 - Amounts have no figure in their debug form: hashed contents are written field by field.

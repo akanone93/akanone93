@@ -564,8 +564,10 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | A claim on handed over money is noted and becomes `claimed` when a journal shows that the authority has paid back | `WAL-067`, §3.3 | — |
 | Items on the way out to the authority show as `kept` until the payment is completed | §3.3 has no state between | §3.3 |
 | In connected mode the steps of a movement are kept by their movement and number (`posting_step`), each with one key for ever; another content under the same number is refused | A lost answer can then never lead to a second key | §2.5 |
-| A refusal of the provider or of the guard carries the codes `PROVIDER_REFUSED`, `GUARD_REFUSED`, `OUTSIDE_REFUSED` or `HOLD_ENDED` at the end of a movement | §8 has no code for them | §8 |
-| A change at the provider is found by reading the balance; changed restrictions of the provider are not yet taken over | Stricter: the provider refuses them itself | §4.2 |
+| Gap: a refusal of the provider without a reason ends with `WLT-0006`, of the guard with `WLT-0005`, of the payment outside with `WLT-0010`, an ended hold with `WLT-1060` | §8 has no code of its own for them | §8 |
+| A change at the provider is found by reading the balance | No callback exists | §4.2 |
+| A restriction that the provider states is taken over at every reading as one of source `provider`; only a statement of the connector for this wallet and this reading ends it | A missing value must lift nothing | §15.2 |
+| Gap: in connected mode `WalletProvider` refuses with `WLT-0013` opening, closing, entries, reversal by posting ID, a partial release and a wallet of the other mode | Stricter than guessing | §4.1 |
 
 ## 15. Reference tables
 

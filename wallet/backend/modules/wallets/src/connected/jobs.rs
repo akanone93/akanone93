@@ -8,11 +8,10 @@ use core::time::Duration;
 
 use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
-use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId, WalletId};
 use kit_money::{Currency, Money};
 
-use super::steps::{FLOW, Outcome, Step};
+use super::steps::{Outcome, Step};
 use super::{Connected, RemoteAnswer, RemoteChange};
 use crate::Fault;
 use crate::queries::{
@@ -66,11 +65,6 @@ fn down() -> Fault {
 }
 
 impl Connected {
-    fn sending(&self, step: &'static str) {
-        self.boundaries
-            .step_boundary(Boundary::new(FLOW, step, Moment::BeforeSending));
-    }
-
     /// Opens the account of a wallet at the provider; one key for one wallet. Returns whether
     /// it is open; `false` while nobody knows.
     ///
@@ -128,9 +122,7 @@ impl Connected {
             })
         });
         let reference = reference.await?;
-        self.sending("read balance");
-        let live = self.bank.balance(&reference).await;
-        let live = live.filter(|balance| balance.wallet_ref == reference);
+        let live = self.live(ctx, wallet, &reference).await?;
         if let Some(balance) = live {
             let kept = vec![(row(wallet), balance.clone())];
             let service = self.clone();

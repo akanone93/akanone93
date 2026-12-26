@@ -21,18 +21,18 @@ use wallets::{Connected, ConnectedAccounts, ConnectedReversal, ConnectedTransfer
 use crate::bank::{Bank, Fail, Guard, Lie, Movements, StopAt, at};
 use crate::world::{World, code, money};
 
-struct Stage {
-    world: World,
-    bank: Arc<Bank>,
-    guard: Arc<Guard>,
-    movements: Arc<Movements>,
-    connected: Connected,
-    payer: WalletId,
-    receivers: Vec<WalletId>,
-    fees: LedgerAccountId,
+pub(crate) struct Stage {
+    pub(crate) world: World,
+    pub(crate) bank: Arc<Bank>,
+    pub(crate) guard: Arc<Guard>,
+    pub(crate) movements: Arc<Movements>,
+    pub(crate) connected: Connected,
+    pub(crate) payer: WalletId,
+    pub(crate) receivers: Vec<WalletId>,
+    pub(crate) fees: LedgerAccountId,
 }
 
-async fn account(
+pub(crate) async fn account(
     world: &World,
     number: &str,
     policy: Option<LedgerAccountPolicy>,
@@ -56,7 +56,7 @@ async fn account(
         .id
 }
 
-async fn stage() -> Stage {
+pub(crate) async fn stage() -> Stage {
     let world = World::new().await;
     let accounts = ConnectedAccounts {
         collecting_ref: "collecting".to_owned(),
@@ -102,7 +102,7 @@ async fn stage() -> Stage {
 }
 
 impl Stage {
-    fn transfer(&self, receivers: usize) -> ConnectedTransfer {
+    pub(crate) fn transfer(&self, receivers: usize) -> ConnectedTransfer {
         let each = self.receivers.iter().take(receivers);
         ConnectedTransfer {
             movement: self.world.movement(),
@@ -243,7 +243,7 @@ async fn what_the_guard_refuses_is_posted_nowhere() {
     let s = stage().await;
     s.guard.0.lock().unwrap().insert(3);
     let transfer = s.transfer(1);
-    let failed = Progress::Failed("GUARD_REFUSED".to_owned());
+    let failed = Progress::Failed("WLT-0005".to_owned());
     assert_eq!(s.run(&transfer).await, failed);
     assert_eq!(s.run(&transfer).await, failed);
     let reversal = ConnectedReversal {

@@ -22,6 +22,10 @@ mod finish;
 mod holding;
 mod jobs;
 mod posting;
+mod posting_remote;
+mod provider;
+mod remote;
+mod restricted;
 mod steps;
 mod transfer;
 
@@ -100,6 +104,10 @@ pub struct RemoteBalance {
     pub available: Money,
     /// Time of the state.
     pub as_of: Instant,
+    /// The side that the provider blocks, if it states one.
+    pub blocked: Option<crate::WalletRestrictionSide>,
+    /// Its signed statement that it has lifted its restrictions.
+    pub lifted: Option<Vec<u8>>,
 }
 
 /// What the provider answers to a change.
@@ -154,6 +162,8 @@ pub trait BankSystem: Send + Sync {
     ) -> Reply<'a, Option<RemoteAnswer>>;
     /// `GetPosting`.
     fn posting<'a>(&'a self, key: &'a str) -> Reply<'a, Option<Enquiry>>;
+    /// The wallet and time that a genuine statement of a lifted restriction names.
+    fn lifting(&self, bytes: &[u8]) -> Option<(String, Instant)>;
     /// The content of a statement, only if its signature is that of the connector.
     fn statement(&self, bytes: &[u8]) -> Option<StatedHold>;
 }

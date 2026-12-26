@@ -18,6 +18,7 @@ mod first;
 mod interface;
 mod leaving;
 mod leftover;
+mod modes;
 mod money;
 mod opening;
 mod provider;

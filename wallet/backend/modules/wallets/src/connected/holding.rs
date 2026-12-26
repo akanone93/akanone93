@@ -38,7 +38,7 @@ impl Connected {
         match self.drive(ctx, &step, &change, None).await? {
             Outcome::Unknown => return Ok(Some(Progress::InProgress)),
             Outcome::Refused | Outcome::Denied => {
-                return self.fail(ctx, movement, "PROVIDER_REFUSED").await.map(Some);
+                return self.fail(ctx, movement, "WLT-0006").await.map(Some);
             }
             Outcome::Done(None) => {}
             Outcome::Done(Some(answer)) => {
@@ -87,7 +87,7 @@ impl Connected {
             "done" => return Ok(None),
             "refused" => {
                 return self
-                    .release_and_fail(ctx, movement, "OUTSIDE_REFUSED")
+                    .release_and_fail(ctx, movement, "WLT-0010")
                     .await
                     .map(Some);
             }
@@ -95,7 +95,7 @@ impl Connected {
                 let hold = self.hold(ctx, movement).await?;
                 if hold.told || hold.expires_at <= self.wallets.clock.now().unix_millis() {
                     return self
-                        .release_and_fail(ctx, movement, "HOLD_ENDED")
+                        .release_and_fail(ctx, movement, "WLT-1060")
                         .await
                         .map(Some);
                 }
@@ -113,7 +113,7 @@ impl Connected {
             Some(true) => self.mark_one(ctx, step, "done").await.map(|()| None),
             Some(false) => {
                 self.mark_one(ctx, step, "refused").await?;
-                self.release_and_fail(ctx, movement, "OUTSIDE_REFUSED")
+                self.release_and_fail(ctx, movement, "WLT-0010")
                     .await
                     .map(Some)
             }

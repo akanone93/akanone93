@@ -161,7 +161,7 @@ impl Connected {
             "balance",
             kit_flow::Moment::BeforeSending,
         ));
-        let live = self.bank.balance(&refs.payer).await;
+        let live = self.live(ctx, transfer.payer, &refs.payer).await?;
         let (service, transfer) = (self.clone(), transfer.clone());
         self.commit(ctx, "begin", move |tx| {
             let (service, transfer) = (service.clone(), transfer.clone());
@@ -215,7 +215,7 @@ impl Connected {
             .await
     }
 
-    fn keep_live_minimum(&self, available: Money, amount: Money) -> Result<(), Fault> {
+    pub(crate) fn keep_live_minimum(&self, available: Money, amount: Money) -> Result<(), Fault> {
         let minimum = self.wallets.settings.minimum.iter();
         let minimum = minimum
             .filter(|m| m.currency() == amount.currency())
@@ -362,7 +362,7 @@ impl Connected {
             "balance",
             kit_flow::Moment::BeforeSending,
         ));
-        let live = self.bank.balance(from).await;
+        let live = self.live(ctx, reversal.from, from).await?;
         let (service, reversal) = (self.clone(), reversal.clone());
         self.commit(ctx, "begin reversal", move |tx| {
             let (service, reversal, live) = (service.clone(), reversal.clone(), live.clone());
@@ -435,8 +435,8 @@ impl Connected {
         };
         match self.drive(ctx, &step, &change, Some(&instruction)).await? {
             Outcome::Unknown => return Ok(Progress::InProgress),
-            Outcome::Denied => return self.fail(ctx, movement, "GUARD_REFUSED").await,
-            Outcome::Refused => return self.fail(ctx, movement, "PROVIDER_REFUSED").await,
+            Outcome::Denied => return self.fail(ctx, movement, "WLT-0005").await,
+            Outcome::Refused => return self.fail(ctx, movement, "WLT-0006").await,
             Outcome::Done(None) => {}
             Outcome::Done(Some(answer)) => {
                 let known = vec![(from, reversal.from), (to, reversal.to)];

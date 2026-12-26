@@ -94,7 +94,7 @@ impl Connected {
                     .map(|()| None)
             }
             Outcome::Denied if !transfer.outside => self
-                .release_and_fail(ctx, movement, "GUARD_REFUSED")
+                .release_and_fail(ctx, movement, "WLT-0005")
                 .await
                 .map(Some),
             // The hold stays and staff look: the money is promised or has gone outside.

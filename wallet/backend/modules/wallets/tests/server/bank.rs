@@ -47,6 +47,9 @@ pub(crate) struct Books {
     pub(crate) fail: BTreeMap<&'static str, Fail>,
     pub(crate) lie: Option<Lie>,
     pub(crate) silent: bool,
+    /// What the provider blocks, and its statement that it has lifted it.
+    pub(crate) blocked: Option<wallets::WalletRestrictionSide>,
+    pub(crate) lifted: Option<Vec<u8>>,
     /// Changes carried out, by kind.
     pub(crate) done: Vec<&'static str>,
 }
@@ -89,6 +92,8 @@ impl Books {
             booked: money(booked),
             available: money(booked - held),
             as_of: at("2026-03-10T09:00:00.000Z"),
+            blocked: self.blocked,
+            lifted: self.lifted.clone(),
         }
     }
 
@@ -202,6 +207,12 @@ impl BankSystem for Bank {
         let answer = answer.map_or(Enquiry::NotKnown, Enquiry::Answered);
         let answer = (!books.silent).then_some(answer);
         Box::pin(async move { answer })
+    }
+
+    fn lifting(&self, bytes: &[u8]) -> Option<(String, Instant)> {
+        let text = std::str::from_utf8(bytes).ok()?;
+        let wallet = text.strip_prefix("lifted ")?;
+        Some((wallet.to_owned(), at("2026-03-10T09:00:00.000Z")))
     }
 
     fn statement(&self, bytes: &[u8]) -> Option<StatedHold> {

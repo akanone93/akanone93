@@ -264,6 +264,10 @@ kit_db::queries! {
     read HoldsDue = "queries/holds_due.sql": (i64, i64) -> (RowId);
     /// The last balance of a wallet.
     read LastBalance = "queries/last_balance.sql": (RowId) -> (String, i64, i64, i64);
+    /// The active restrictions that the provider states.
+    read ProviderRestrictions = "queries/provider_restrictions.sql": (RowId) -> (RowId, String);
+    /// Whether a change under this key may have reached the provider.
+    read KeyBusy = "queries/key_busy.sql": (RowId) -> (i64);
     /// The reference of a wallet at the provider.
     read RemoteWallet = "queries/remote_wallet.sql": (RowId) -> (String);
     /// Wallets whose balance was not read since a time.
