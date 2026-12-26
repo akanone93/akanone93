@@ -185,3 +185,76 @@ async fn two_different_contents_never_give_one_signed_text() {
         assert!(refused.contains("a control character"), "{refused}");
     }
 }
+
+const CLIENT: &str = "00000000-0000-7000-8000-000000000031";
+const SESSION: &str = "00000000-0000-7000-8000-000000000021";
+const VERIFIER: &str = "0123456789012345678901234567890123456789abc";
+
+fn issue(address: &str, method: &str) -> String {
+    format!(
+        "SELECT coalesce(staff.oidc_issue('{SESSION}', '{CLIENT}', '{address}', \
+         sha256('{VERIFIER}'), '{method}', 'nonce-0123456789ab'), 'none')"
+    )
+}
+
+fn redeem(code: &str, client: &str, address: &str, verifier: &str) -> String {
+    format!(
+        "SELECT count(*) FROM staff.oidc_redeem('{code}', '{client}', '{address}', '{verifier}')"
+    )
+}
+
+fn last_line(text: &str) -> String {
+    let lines = text.lines().map(str::trim);
+    let mut found = lines.filter(|l| l.len() == 64 || matches!(*l, "0" | "1" | "none"));
+    found.next_back().unwrap_or_default().to_owned()
+}
+
+// Verifies: STF-050.
+#[tokio::test]
+async fn a_code_of_the_provider_works_once_for_its_client_address_and_verifier() {
+    let world = World::new().await;
+    write(&world, &person("invited")).unwrap();
+    arrange(&world, &key(1));
+    arrange(&world, &key(2));
+    write(&world, &state("active")).unwrap();
+    arrange(&world, &session(1, "1 hour"));
+    let address = "https://studio.example/back";
+    arrange(
+        &world,
+        &format!(
+            "INSERT INTO staff.client (id, name, redirect_addresses, groups, public_key, \
+             change_id) VALUES ('{CLIENT}', 'studio', ARRAY['{address}'], ARRAY['cell'], \
+             decode(repeat('04', 65), 'hex'), gen_random_uuid())"
+        ),
+    );
+    let ask = |statement: String| last_line(&write(&world, &statement).unwrap());
+    assert_eq!(ask(issue("https://studio.example/back/", "S256")), "none");
+    assert_eq!(ask(issue(address, "plain")), "none");
+    let new = || ask(issue(address, "S256"));
+    let code = new();
+    assert_eq!(code.len(), 64);
+    assert_eq!(ask(redeem(&code, CLIENT, address, VERIFIER)), "1");
+    assert_eq!(ask(redeem(&code, CLIENT, address, VERIFIER)), "0");
+    let other = "00000000-0000-7000-8000-000000000032";
+    let wrong = "x123456789012345678901234567890123456789abc";
+    for (client, at, verifier) in [
+        (other, address, VERIFIER),
+        (CLIENT, "https://studio.example/other", VERIFIER),
+        (CLIENT, address, wrong),
+        (CLIENT, address, ""),
+    ] {
+        let code = new();
+        assert_eq!(ask(redeem(&code, client, at, verifier)), "0");
+        assert_eq!(
+            ask(redeem(&code, CLIENT, address, VERIFIER)),
+            "0",
+            "used up"
+        );
+    }
+    let refused = write(&world, "UPDATE staff.oidc_code SET used_at = NULL").unwrap_err();
+    assert!(refused.contains("42501"), "{refused}");
+    let held = new();
+    write(&world, &state("suspended")).unwrap();
+    assert_eq!(ask(redeem(&held, CLIENT, address, VERIFIER)), "0");
+    assert_eq!(new(), "none");
+}

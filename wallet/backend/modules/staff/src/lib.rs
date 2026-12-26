@@ -21,6 +21,7 @@ mod once;
 mod outside;
 mod persons;
 mod ports;
+mod provider;
 mod queries;
 mod relatives;
 mod rights;
@@ -38,6 +39,7 @@ pub use end_lists::{ListRefusal, Sign, add_token_key, end_token_key, lists_from,
 pub use interface::*;
 pub use module::StaffModule;
 pub use ports::{Attested, DirectoryReport, Loaded, Outside, SettingsVersion, TokenClaims, Trust};
+pub use provider::{Authorize, IdClaims, ProviderKeys, Redeem, authorize, redeem};
 pub use secrets::Secrets;
 
 use kit_db::Migration;
@@ -89,6 +91,11 @@ pub const MIGRATIONS: &[Migration] = &[
         389,
         "0389_staff_signed_list",
         include_str!("../../../migrations/0389_staff_signed_list.sql"),
+    ),
+    Migration::new(
+        424,
+        "0424_staff_provider",
+        include_str!("../../../migrations/0424_staff_provider.sql"),
     ),
 ];
 
