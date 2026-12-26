@@ -5,6 +5,7 @@
 //! begins with a key of its own and finishes with a passkey, or with the yes of the app that
 //! scanned its code and chose the number on its page.
 
+use crate::approval::Shown;
 use crate::approval::answer_need;
 use crate::approval::waiting;
 use crate::confirm::{Sent, enrolled};
@@ -201,6 +202,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             "scan 1",
             Moment::BeforeChange,
         ));
+        let named = (&browser.name, &browser.place);
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             let (text, name, hash) = (text.as_str(), approval.to_string(), &hash);
             Box::pin(async move {
@@ -222,7 +224,12 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 let added = tx.optional::<AddApproval>(values).await?;
                 added.ok_or_else(Fault::damaged)?;
                 tx.run::<AddState>((id, "open")).await?;
-                tx.run::<AddQuestion>((id, Some(phone), "browser")).await?;
+                let shown = (
+                    Some(named.0.reveal_for(&Shown).as_str()),
+                    Some(named.1.reveal_for(&Shown).as_str()),
+                );
+                let values = (id, Some(phone), "browser", shown.0, shown.1);
+                tx.run::<AddQuestion>(values).await?;
                 let taken = tx
                     .optional::<ScanWeb>((web, person, phone, id, right))
                     .await?;

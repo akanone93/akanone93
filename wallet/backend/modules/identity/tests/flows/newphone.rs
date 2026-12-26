@@ -151,7 +151,7 @@ pub(crate) fn with_pin(world: World, joining: &Joining) -> World {
     with_pins(world, &[joining])
 }
 
-fn with_pins(world: World, joinings: &[&Joining]) -> World {
+pub(crate) fn with_pins(world: World, joinings: &[&Joining]) -> World {
     let (service, keys) = pin_service();
     let script: Vec<String> = joinings
         .iter()
@@ -314,7 +314,7 @@ async fn code_face_and_pin_make_a_new_phone_trusted_and_removal_ends_it() {
     assert_eq!(count(&world, "device"), "2");
 }
 
-async fn joining_with(world: &World, keys: Phone) -> Joining {
+pub(crate) async fn joining_with(world: &World, keys: Phone) -> Joining {
     let (session, _) = start_by_number(world, NUMBER).await;
     let registered = register(world, session, &keys).await.unwrap();
     code(world, session).await;

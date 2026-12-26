@@ -247,11 +247,13 @@ impl Outside for Double {
 }
 
 /// A key pair that stands for the secure hardware of a phone.
-pub(crate) struct PhoneKey(EcdsaKeyPair);
+#[derive(Clone)]
+pub(crate) struct PhoneKey(Arc<EcdsaKeyPair>);
 
 impl PhoneKey {
     pub(crate) fn new() -> Self {
-        Self(EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap())
+        let pair = EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap();
+        Self(Arc::new(pair))
     }
 
     pub(crate) fn public(&self) -> Vec<u8> {
@@ -507,4 +509,10 @@ pub(crate) fn cell() -> proofs::CellId {
 /// The proof key of the watch, as a public point.
 pub(crate) fn watch_public() -> Vec<u8> {
     PhoneKey::new().public()
+}
+
+/// The bytes of an identifier written in hexadecimal, with or without its hyphens.
+pub(crate) fn bytes_of(text: &str) -> [u8; 16] {
+    let text = text.trim().replace('-', "");
+    u128::from_str_radix(&text, 16).unwrap().to_be_bytes()
 }

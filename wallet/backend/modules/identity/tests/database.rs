@@ -275,3 +275,34 @@ async fn a_pair_of_phone_and_number_stands_for_its_hour() {
         "DELETE FROM identity.attempt_pair WHERE window_at < now() - interval '90 minutes'",
     );
 }
+
+// Verifies: IDN-102.
+#[tokio::test]
+async fn a_held_step_is_released_by_two_once_and_in_time() {
+    let db = registered().await;
+    done(
+        &db,
+        &format!(
+            "INSERT INTO identity.held_item (id, party_id, kind, subject, expires_at)
+             VALUES ('{SESSION}', '{PARTY}', 'change', sha256('s'), now() + interval '1 hour'),
+             ('{OTHER}', '{PARTY}', 'phone', sha256('t'), now() - interval '1 hour')"
+        ),
+    );
+    let use_of = |id: &str| format!("INSERT INTO identity.held_use (item_id) VALUES ('{id}')");
+    let decided = |id: &str, second: &str, allowed: bool| {
+        format!(
+            "INSERT INTO identity.held_decision
+             (item_id, decider, second, allowed, evidence, until)
+             VALUES ('{id}', '{PARTY}', '{second}', {allowed}, 'e', now() + interval '1 hour')"
+        )
+    };
+    refused(&db, &use_of(SESSION));
+    refused(&db, &decided(SESSION, PARTY, true));
+    refused(&db, &decided(OTHER, DEVICE, true));
+    done(&db, &decided(SESSION, DEVICE, true));
+    refused(&db, &decided(SESSION, DEVICE, false));
+    refused(&db, "UPDATE identity.held_decision SET allowed = false");
+    done(&db, &use_of(SESSION));
+    refused(&db, &use_of(SESSION));
+    refused(&db, "DELETE FROM identity.held_use");
+}

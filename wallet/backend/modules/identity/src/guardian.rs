@@ -264,7 +264,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 let added = tx.optional::<AddApproval>(values).await?;
                 added.ok_or_else(Fault::damaged)?;
                 tx.run::<AddState>((approval, "open")).await?;
-                tx.run::<AddQuestion>((approval, None, "app")).await?;
+                let values = (approval, None, "app", None, None);
+                tx.run::<AddQuestion>(values).await?;
                 tx.run::<AddGuardianQuestion>((approval, child, thumbprint))
                     .await?;
                 kit_events::write(tx, name.clone(), event).await?;

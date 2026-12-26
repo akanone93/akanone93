@@ -19,13 +19,13 @@ use crate::phone::{Phone, finger, trusted};
 use crate::sessions::{asked, sign_in, thumb};
 use crate::world::{CELL, DEVICE, ORIGIN, PARTY, PhoneKey, World, hex, public};
 
-struct Portal {
-    world: World,
-    phone: Phone,
-    app: SessionId,
+pub(crate) struct Portal {
+    pub(crate) world: World,
+    pub(crate) phone: Phone,
+    pub(crate) app: SessionId,
 }
 
-async fn portal() -> Portal {
+pub(crate) async fn portal() -> Portal {
     let world = World::new().await;
     let phone = trusted(&world);
     let app = sign_in(&world, &phone).await;
@@ -74,7 +74,7 @@ async fn finish(
     answer.map_err(|halt| format!("{halt:?}"))
 }
 
-async fn enrolled(portal: &Portal) -> Authenticator {
+pub(crate) async fn enrolled(portal: &Portal) -> Authenticator {
     let passkey = Authenticator::new(1);
     let number = number(&portal.world, portal.app).await.unwrap();
     let request = addition(&passkey, &number, ORIGIN);
@@ -84,7 +84,7 @@ async fn enrolled(portal: &Portal) -> Authenticator {
 }
 
 /// A new browser that answers its number with this counter.
-async fn by_passkey(
+pub(crate) async fn by_passkey(
     world: &World,
     passkey: &Authenticator,
     key: &PhoneKey,

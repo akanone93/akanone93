@@ -9,12 +9,13 @@ use kit_class::Purpose;
 use kit_contract::{Admitted, Base64, Code, Halt, PersonalText};
 use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{DeviceId, Instant, PartyId, SessionId};
+use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, SessionId};
 use pin::{PinApi, PinProofKind, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, Word};
 
 use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
 use crate::guardian::{Agreed, ChildPhone};
+use crate::held::{Held, Step};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
 use crate::queries::{BindPhone, TrustDevice};
@@ -371,8 +372,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             }
         };
         sent.check(facts, &of, (&phone.person, &self.trust, self.now()?))?;
-        self.new_phone_allowed(ctx, (session, party), (phone.device, &given))
-            .await?;
+        self.new_phone_allowed(
+            ctx,
+            (session, party),
+            ((phone.device, &phone.thumbprint), &given),
+        )
+        .await?;
         let confirmed = Confirmed {
             party,
             device: phone.device,
@@ -416,11 +421,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         (session, party): (SessionId, PartyId),
-        (device, given): (DeviceId, &[IdentityProofKind]),
+        (phone, given): ((DeviceId, &str), &[IdentityProofKind]),
     ) -> Result<(), Fault> {
         let about = About {
             subject: session.to_string(),
-            device: Some(device),
+            device: Some(phone.0),
             channel: crate::IdentityChannel::App,
             methods: given
                 .iter()
@@ -437,8 +442,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 Err(IdentityError::MoreProofNeeded { kinds }.into())
             }
             Verdict::Hold => {
-                crate::held::for_review(&self.boundaries, ctx, session).await?;
-                Err(IdentityError::UnderReview.into())
+                let step = Step {
+                    party,
+                    kind: "phone",
+                    parts: &[phone.1.as_bytes()],
+                };
+                let item = ApprovalId::new(&*self.clock, &*self.random);
+                match self.held(ctx, step, item).await? {
+                    Held::Released => Ok(()),
+                    Held::Waiting => Err(IdentityError::UnderReview.into()),
+                }
             }
             Verdict::Refuse => {
                 self.end_refused(ctx, session, party).await?;

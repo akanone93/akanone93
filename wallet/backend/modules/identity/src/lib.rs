@@ -110,6 +110,8 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(387, "0387_identity_staff_evidence"),
     migration!(399, "0399_identity_guardian"),
     migration!(400, "0400_identity_protection"),
+    migration!(401, "0401_identity_browser"),
+    migration!(402, "0402_identity_held"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

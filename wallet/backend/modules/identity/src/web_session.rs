@@ -310,6 +310,28 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         Ok(found.is_some_and(|found| found.3 == "web"))
     }
 
+    /// Checks the session of a browser before it asks, or asks after, a confirmation.
+    pub(crate) async fn browser_standing(
+        &self,
+        ctx: &mut Context,
+        asking: &Asking,
+        operation: &'static str,
+    ) -> Result<(), Fault> {
+        let who = (Some(asking.party), Some(asking.key.as_str()));
+        self.may_give(ctx, who, Gives::Access).await?;
+        let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "browser_standing 1",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation(operation), |tx| {
+            Box::pin(async move { own_browser(tx, asking, (Need::Use, idle)).await })
+        })
+        .await??;
+        Ok(())
+    }
+
     /// The next token of a browser, while its session is not idle and not over (`IDN-092`).
     pub(crate) async fn next_web_token(
         &self,

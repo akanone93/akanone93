@@ -81,12 +81,18 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<DecideRecoveryResponse, Halt<IdentityError>> {
         let done = async {
             let staff = two(admitted.principal().evidence().signed())?;
-            let found = self.recovery(ctx, request.approval_id).await?;
             let proof = proof_of_two(admitted.principal())?;
             let allowed = match request.decision {
                 IdentityReviewDecision::Allow => true,
                 IdentityReviewDecision::Refuse => false,
             };
+            let item = request.approval_id;
+            if let Some(held) = self.held_item(ctx, item).await? {
+                let signed = (staff, &proof[..]);
+                let state = self.decide_held(ctx, item, held, signed, allowed).await?;
+                return Ok(DecideRecoveryResponse { state });
+            }
+            let found = self.recovery(ctx, item).await?;
             self.decided(ctx, &found, (staff, &proof), allowed).await?;
             let state = if allowed {
                 IdentityApprovalState::Granted
@@ -128,6 +134,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if took_part(first) || took_part(second) {
             return Err(IdentityError::SamePerson.into());
         }
+        self.not_related((first, second), party).await?;
         if allowed {
             self.may_give(ctx, (Some(party), None), Gives::NewMeans)
                 .await?;
