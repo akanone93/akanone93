@@ -118,6 +118,33 @@ pub fn hex(text: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
+/// The two keys of a module: the file `module` in the folder of keys, with the lines
+/// `mark <64 hex>` and `seal <64 hex>`.
+pub struct ModuleKeys {
+    /// Marks and hashes contents.
+    pub mark: [u8; 32],
+    /// Seals what is kept.
+    pub seal: [u8; 32],
+}
+
+/// The keys in this folder; nothing for a file of any other form.
+#[must_use]
+pub fn module_keys(folder: &std::path::Path) -> Option<ModuleKeys> {
+    let text = std::fs::read_to_string(folder.join("module")).ok()?;
+    let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+    let [mark, seal] = lines.as_slice() else {
+        return None;
+    };
+    let key = |line: &str, name: &str| {
+        let value = line.strip_prefix(name)?.strip_prefix(' ')?;
+        <[u8; 32]>::try_from(hex(value)?).ok()
+    };
+    Some(ModuleKeys {
+        mark: key(mark, "mark")?,
+        seal: key(seal, "seal")?,
+    })
+}
+
 /// Traces go to the standard error output, which the machine collects.
 struct Lines;
 

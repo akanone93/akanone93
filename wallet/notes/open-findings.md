@@ -296,3 +296,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - Fee, limit, rate and commission documents have no format yet and no program implements the owner hook, so no price can be released.
 - `config.priceChangeScheduled` is not in the table of events. The host must call `recheck` each night and `fraud_report_sent`; the ports `fraud_report_due` and `decisions_differ` do nothing until wired.
 - The nightly recheck does not compute challenges, lists and protections again (`RSK-110`).
+
+## Programs (found 2026-12-26)
+
+- Served by real programs: messages, operations, reporting, configuration, trust, support, reach, insights, risk. Their ports to other modules are still refused, `risk` and `insights` take currency and country from their settings, and there are no events or jobs yet.
+- The edge program that calls `api::set_network` does not exist yet.

@@ -60,6 +60,7 @@ icu_locale_core
 icu_normalizer
 icu_normalizer_data
 icu_provider
+insights
 itoa
 jiff
 jiff_core
@@ -115,6 +116,7 @@ proofs
 quote
 rand
 rand_core
+reach
 reporting
 rusticata_macros
 rustix
@@ -138,6 +140,7 @@ socket2
 stable_deref_trait
 stringprep
 subtle
+support
 syn
 sync_wrapper
 synstructure
@@ -159,6 +162,7 @@ tower_service
 tracing
 tracing_attributes
 tracing_core
+trust
 try_lock
 typenum
 unicode_bidi

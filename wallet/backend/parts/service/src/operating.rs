@@ -17,15 +17,13 @@ use kit_ids::{
     SystemClock,
 };
 use kit_money::Currency;
-use kit_program::part::{Common, Offer};
+use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use operations::{
     Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, Daily, DecisionCall,
     Down, Files, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, Sheet,
     System, SystemValue, Visibility, Watch,
 };
-
-use crate::setup::ModuleKeys;
 
 struct Absent {
     mark: hmac::Key,

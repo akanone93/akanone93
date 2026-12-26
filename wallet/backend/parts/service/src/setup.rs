@@ -3,13 +3,14 @@
 
 //! The steps of the start of this program.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use kit_contract::Module;
 use kit_ids::{Random, SystemRandom};
+use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
-use kit_program::part::{COMMON, Common, hex};
+use kit_program::part::{COMMON, Common, module_keys};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
@@ -20,34 +21,16 @@ enum Served {
     Messages,
     Operations,
     Reporting,
+    Trust,
+    Support,
+    Reach,
+    Insights,
 }
 
 pub(crate) struct Service {
     common: Common,
     served: Served,
-}
-
-/// The two keys of a module: the file `module` in the folder of keys, with the lines
-/// `mark <64 hex>` and `seal <64 hex>`.
-pub(crate) struct ModuleKeys {
-    pub(crate) mark: [u8; 32],
-    pub(crate) seal: [u8; 32],
-}
-
-fn module_keys(folder: &Path) -> Option<ModuleKeys> {
-    let text = std::fs::read_to_string(folder.join("module")).ok()?;
-    let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
-    let [mark, seal] = lines.as_slice() else {
-        return None;
-    };
-    let key = |line: &str, name: &str| {
-        let value = line.strip_prefix(name)?.strip_prefix(' ')?;
-        <[u8; 32]>::try_from(hex(value)?).ok()
-    };
-    Some(ModuleKeys {
-        mark: key(mark, "mark")?,
-        seal: key(seal, "seal")?,
-    })
+    currency: Option<Currency>,
 }
 
 fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
@@ -55,14 +38,30 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
         "messages" => (Served::Messages, Module::Messages, "message"),
         "operations" => (Served::Operations, Module::Operations, "operations"),
         "reporting" => (Served::Reporting, Module::Reporting, "report"),
+        "trust" => (Served::Trust, Module::Trust, "trust"),
+        "support" => (Served::Support, Module::Support, "support"),
+        "reach" => (Served::Reach, Module::Reach, "reach"),
+        "insights" => (Served::Insights, Module::Insights, "insight"),
         _ => {
-            let expected = "`messages`, `operations` or `reporting`";
+            let expected =
+                "`messages`, `operations`, `reporting`, `trust`, `support`, `reach` or `insights`";
             return Err(ConfigFault::Invalid("module", expected));
         }
     };
     let invalid = ConfigFault::Invalid("module", "a module with a part");
     let part = Part::home(module).ok_or(invalid)?;
+    // The snapshots of `configuration` do not reach the program yet, and `insights` does not
+    // start without the currency of the institution.
+    let currency = match served {
+        Served::Insights => {
+            let invalid = ConfigFault::Invalid("currency", "the code of a currency");
+            let code = settings.text("currency")?;
+            Some(Currency::parse(code).map_err(|_| invalid)?)
+        }
+        _ => None,
+    };
     Ok(Service {
+        currency,
         common: Common::read(settings, part, user)?,
         served,
     })
@@ -71,7 +70,11 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
 impl Program for Service {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
-        let known: Vec<&'static str> = COMMON.iter().copied().chain(["module"]).collect();
+        let known: Vec<&'static str> = COMMON
+            .iter()
+            .copied()
+            .chain(["module", "currency"])
+            .collect();
         let settings = Settings::load(&path, &known)?;
         Ok(configured(&settings)?)
     }
@@ -100,6 +103,24 @@ impl Program for Service {
             }
             Served::Reporting => {
                 Box::pin(crate::reports::serve(self.common, database, &keys, random)).await
+            }
+            Served::Trust => {
+                Box::pin(crate::joined::trust(self.common, database, &keys, random)).await
+            }
+            Served::Support => {
+                Box::pin(crate::joined::support(self.common, database, &keys, random)).await
+            }
+            Served::Reach => Box::pin(crate::joined::reach(self.common, database, random)).await,
+            Served::Insights => {
+                let currency = self.currency.ok_or(ConfigFault::Missing("currency"))?;
+                Box::pin(crate::joined::insights(
+                    self.common,
+                    database,
+                    currency,
+                    &keys,
+                    random,
+                ))
+                .await
             }
         }
     }

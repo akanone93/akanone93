@@ -6,6 +6,7 @@
 //! sign-in at the database. Where the other side of a port does not exist yet, the port
 //! refuses.
 
+mod joined;
 mod messaging;
 mod operating;
 mod reports;
