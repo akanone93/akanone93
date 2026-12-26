@@ -15,7 +15,7 @@ use crate::{Code, Side};
 
 /// Everything that keeps an operation of this module from its answer.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum PricingError {
+pub enum PricingFault {
     /// A rule refuses; the caller sees its code.
     #[error("{0}")]
     Refused(PricingRefusal),
@@ -39,7 +39,7 @@ pub enum PricingError {
     Db(#[from] DbError),
 }
 
-impl From<PricingRefusal> for PricingError {
+impl From<PricingRefusal> for PricingFault {
     fn from(refusal: PricingRefusal) -> Self {
         Self::Refused(refusal)
     }

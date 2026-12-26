@@ -9,7 +9,7 @@ use kit_db::{Cause, Context, Tx};
 use kit_ids::{FixedClock, MovementId};
 use kit_money::Money;
 use pricing_limits::{
-    LimitRequest, LimitRules, PricingError, PricingLimits, ReferenceRates, Reserved, Verdict,
+    LimitRequest, LimitRules, PricingFault, PricingLimits, ReferenceRates, Reserved, Verdict,
 };
 
 use crate::support::at;
@@ -35,7 +35,7 @@ pub(crate) async fn reserve(
     request: &LimitRequest,
     movement: MovementId,
     balance: Option<Money>,
-) -> Result<Reserved, PricingError> {
+) -> Result<Reserved, PricingFault> {
     let (module, rates) = (&module(NOON), &ReferenceRates::default());
     let cause = Cause::operation("pricing.ReserveLimits");
     context
@@ -61,7 +61,7 @@ pub(crate) async fn check(
 ) -> Verdict {
     let (module, rates) = (&module(NOON), &ReferenceRates::default());
     let cause = Cause::operation("pricing.CheckLimits");
-    let answer: Result<Verdict, PricingError> = context
+    let answer: Result<Verdict, PricingFault> = context
         .transaction_boxed(cause, |tx: &mut Tx<'_>| {
             Box::pin(module.check_limits(tx, rules, rates, request, balance))
         })
@@ -81,7 +81,7 @@ pub(crate) async fn settle(
     context: &mut Context,
     movement: MovementId,
     step: Step,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let module = &module(NOON);
     context
         .transaction_boxed(

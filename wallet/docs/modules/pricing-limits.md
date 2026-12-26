@@ -162,8 +162,8 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 |---|---|---|---|
 | `pricing.Calculate` | `system` | Charges, tax, commission, rate for a planned movement | `none` |
 | `pricing.CheckLimits`, `ReserveLimits`, `ConfirmLimits`, `ReleaseLimits` | `system` | Limits along the life of a movement | `none` |
-| `pricing.BookCommission`, `TakeBackCommission` | `system (movement)` | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
-| `pricing.ReturnLimits` | `system (movement)` | Counters are freed for a movement that was reversed or returned as a whole | `none` |
+| `pricing.BookCommission`, `TakeBackCommission` | `system` (`movement`) | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
+| `pricing.ReturnLimits` | `system` (`movement`) | Counters are freed for a movement that was reversed or returned as a whole | `none` |
 | `pricing.GetRemainingLimits` | `customer`, `agent`, `merchant`, `business`, `staff` | What is still possible | `session`, `permission` |
 | `pricing.GetFeeList`, `GetRates` | `public` | Public fees and rates | `none` |
 | `pricing.SetOwnLimit`, `CancelLimitRaise` | `customer` | Own limits | `approve` |
@@ -253,6 +253,7 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | Two changes of an own limit at once leave the lower value in force; a higher one that waits beside it can be cancelled | The stricter reading of a race | — |
 | Hours that are longer hold at once, shorter ones wait | The stricter reading of "a wider choice" in `PRL-054` | — |
 | Notice of a fee increase is the longest of all served places, in days of 24 hours, counted from when customers can be informed | The stricter reading of `PRL-052` for a schedule that serves several places | A notice per place in the schedule |
+| A rise for the notice is every new or higher charge that a customer pays, also where the total does not rise, fewer free movements, and a higher exchange margin | The stricter reading of `PRL-052` | — |
 | A grant of staff is of two people other than the customer; the newest running grant of a limit holds | One exception per limit, never two added up | — |
 | A rate entered or confirmed by two people also lifts a suspension; one person can suspend | Refusing needs less than allowing | — |
 | A movement that is given back in part keeps counting for its pair | Never more commission after a partial return | — |

@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use crate::error::PricingError;
+use crate::error::PricingFault;
 
 /// The name of a rule, a movement type, a channel, a place or an account: 1 to 64 letters,
 /// digits and `_ . : + -`, beginning with a letter or digit. Every other text is refused.
@@ -17,7 +17,7 @@ impl Code {
     ///
     /// # Errors
     /// `Request` with the field `code` for every other form.
-    pub fn parse(text: &str) -> Result<Self, PricingError> {
+    pub fn parse(text: &str) -> Result<Self, PricingFault> {
         let known = |byte: u8| byte.is_ascii_alphanumeric() || b"_.:+-".contains(&byte);
         let begins = text
             .bytes()
@@ -26,7 +26,7 @@ impl Code {
         if begins && text.len() <= 64 && text.bytes().all(known) {
             Ok(Self(text.to_owned()))
         } else {
-            Err(PricingError::Request { field: "code" })
+            Err(PricingFault::Request { field: "code" })
         }
     }
 

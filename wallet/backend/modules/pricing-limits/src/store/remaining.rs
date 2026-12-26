@@ -11,7 +11,7 @@ use kit_money::{Currency, Money};
 use super::PricingLimits;
 use super::limits::{balance_for, find_ids, read_states};
 use crate::Code;
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::limit::{Effect, Measure, Scope, Side};
 use crate::limit_rules::{LimitRules, ReferenceRates};
 use crate::period::Period;
@@ -56,7 +56,7 @@ impl PricingLimits {
         rates: &ReferenceRates,
         request: &LimitRequest,
         receiver_balance: Option<Money>,
-    ) -> Result<Vec<Remaining>, PricingError> {
+    ) -> Result<Vec<Remaining>, PricingFault> {
         let mut request = request.clone();
         request.free = None;
         let has_receiver = request.counterparty.is_some();

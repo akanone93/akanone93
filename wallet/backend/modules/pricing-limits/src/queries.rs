@@ -150,6 +150,12 @@ kit_db::queries! {
     read ReturnLines = "queries/return_lines.sql": (RowId) -> (String, String, i64, i64, i64);
     /// The taxes of a return.
     read ReturnTaxes = "queries/return_taxes.sql": (RowId) -> (String, String, String, i64);
+    /// Takes the key of a change, or finds its first answer.
+    write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str)
+        -> (String, Option<String>);
+    /// Keeps the first answer of a key.
+    write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str)
+        -> (String);
 }
 
 /// Every statement of the module, for the check against a migrated database.

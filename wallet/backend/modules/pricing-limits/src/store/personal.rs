@@ -12,7 +12,7 @@ use kit_money::{Currency, Money};
 
 use super::{PricingLimits, broken, stored_instant};
 use crate::Code;
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::facts::Facts;
 use crate::limit::{Limit, Scope};
 use crate::limit_rules::LimitRules;
@@ -77,8 +77,8 @@ pub struct TemporaryGrant<'a> {
     pub place: &'a PlaceRules,
 }
 
-fn delayed(at: Instant, delay: i64) -> Result<Instant, PricingError> {
-    let refused = PricingError::Request {
+fn delayed(at: Instant, delay: i64) -> Result<Instant, PricingFault> {
+    let refused = PricingFault::Request {
         field: "raise_delay",
     };
     if !(0..=LONGEST_DELAY).contains(&delay) {
@@ -90,10 +90,10 @@ fn delayed(at: Instant, delay: i64) -> Result<Instant, PricingError> {
         .ok_or(refused)
 }
 
-fn own_period(period: Period) -> Result<&'static str, PricingError> {
+fn own_period(period: Period) -> Result<&'static str, PricingFault> {
     match period {
         Period::Movement | Period::Day => Ok(period.as_str()),
-        _ => Err(PricingError::Request { field: "period" }),
+        _ => Err(PricingFault::Request { field: "period" }),
     }
 }
 
@@ -105,7 +105,7 @@ fn held<T>(now: i64, set: T, waiting: Option<(T, i64)>) -> (T, Option<(T, i64)>)
     }
 }
 
-fn window(from: i64, to: i64) -> Result<DayWindow, PricingError> {
+fn window(from: i64, to: i64) -> Result<DayWindow, PricingFault> {
     let minute = |value| u16::try_from(value).map_err(|_| broken("OwnHours"));
     DayWindow::new(minute(from)?, minute(to)?)
 }
@@ -126,16 +126,16 @@ impl PricingLimits {
         tx: &mut Tx<'_>,
         rules: &LimitRules,
         change: &OwnLimitChange,
-    ) -> Result<OwnChange, PricingError> {
+    ) -> Result<OwnChange, PricingFault> {
         let currency = rules.set().own_currency;
         let group = rules.own_group(&change.group);
-        let group = group.ok_or(PricingError::Request { field: "group" })?;
+        let group = group.ok_or(PricingFault::Request { field: "group" })?;
         let wanted = match change.maximum {
             None => None,
             Some(money) if money.currency() == currency && money.minor_units() >= 0 => {
                 Some(money.minor_units())
             }
-            Some(_) => return Err(PricingError::Request { field: "maximum" }),
+            Some(_) => return Err(PricingFault::Request { field: "maximum" }),
         };
         let period = own_period(change.period)?;
         let at = self.clock.now();
@@ -149,7 +149,7 @@ impl PricingLimits {
             .find(|row| row.0 == group && row.1 == period);
         let (.., amount, stored, waiting, from) = found.ok_or_else(|| broken("OwnLimits"))?;
         if stored != currency.code() {
-            return Err(PricingError::Request { field: "currency" });
+            return Err(PricingFault::Request { field: "currency" });
         }
         let (current, _) = held(now, amount, from.map(|from| (waiting, from)));
         let (amount, waiting, from, answer) = if size(wanted) <= size(current) {
@@ -178,8 +178,8 @@ impl PricingLimits {
         party: &Code,
         choice: DayWindow,
         raise_delay: i64,
-    ) -> Result<OwnChange, PricingError> {
-        let refused = PricingError::Request {
+    ) -> Result<OwnChange, PricingFault> {
+        let refused = PricingFault::Request {
             field: "limits.windows",
         };
         let offered = limit.hours.as_ref().ok_or(refused.clone())?;
@@ -224,7 +224,7 @@ impl PricingLimits {
         &self,
         tx: &mut Tx<'_>,
         party: &Code,
-    ) -> Result<u64, PricingError> {
+    ) -> Result<u64, PricingFault> {
         let now = self.clock.now().unix_millis();
         let limits = tx.run::<CancelLimitRaises>((party.as_str(), now)).await?;
         let hours = tx.run::<CancelHourRaises>((party.as_str(), now)).await?;
@@ -241,23 +241,23 @@ impl PricingLimits {
         tx: &mut Tx<'_>,
         rules: &LimitRules,
         grant: &TemporaryGrant<'_>,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         let limit = rules.own_limit(&grant.limit);
-        let limit = limit.ok_or(PricingError::Request { field: "limit" })?;
+        let limit = limit.ok_or(PricingFault::Request { field: "limit" })?;
         let at = self.clock.now();
         let is_two = grant.requested_by != grant.confirmed_by
             && ![grant.requested_by, grant.confirmed_by].contains(&grant.party.as_str());
         if !is_two {
-            return Err(PricingError::Request {
+            return Err(PricingFault::Request {
                 field: "confirmed_by",
             });
         }
         if grant.until <= at || grant.reason.trim().is_empty() || grant.maximum <= 0 {
-            return Err(PricingError::Request { field: "grant" });
+            return Err(PricingFault::Request { field: "grant" });
         }
         rules
             .check_exception(limit, grant.maximum, grant.facts, grant.place)
-            .map_err(PricingError::from)?;
+            .map_err(PricingFault::from)?;
         tx.run::<AddTemporaryLimit>((
             grant.party.as_str(),
             limit.code.as_str(),
@@ -279,7 +279,7 @@ impl PricingLimits {
         rules: &LimitRules,
         side: Option<&LimitSide>,
         at: Instant,
-    ) -> Result<Personal, PricingError> {
+    ) -> Result<Personal, PricingFault> {
         let mut personal = Personal::default();
         let Some(party) = side.and_then(|side| side.keys.get(&Scope::Party)) else {
             return Ok(personal);

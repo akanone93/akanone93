@@ -8,7 +8,7 @@ use std::sync::Arc;
 use kit_db::{DbError, Migration, RowId};
 use kit_ids::{Clock, Instant, MovementId};
 
-use crate::PricingError;
+use crate::PricingFault;
 
 mod commission;
 mod limits;
@@ -44,6 +44,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0033_pricing_personal",
         include_str!("../../../migrations/0033_pricing_personal.sql"),
     ),
+    Migration::new(
+        425,
+        "0425_pricing_answers",
+        include_str!("../../../migrations/0425_pricing_answers.sql"),
+    ),
 ];
 
 /// Fees, exchange and limits with their stored state. Rules come with each call, as the active
@@ -66,10 +71,10 @@ fn row(movement: MovementId) -> RowId {
 }
 
 /// A number that only the module has written and that does not read is a fault of the store.
-fn stored_instant(ms: i64) -> Result<Instant, PricingError> {
+fn stored_instant(ms: i64) -> Result<Instant, PricingFault> {
     Instant::from_unix_millis(ms).map_err(|_| broken("instant"))
 }
 
-fn broken(name: &'static str) -> PricingError {
-    PricingError::Db(DbError::Form { query: name })
+fn broken(name: &'static str) -> PricingFault {
+    PricingFault::Db(DbError::Form { query: name })
 }

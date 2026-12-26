@@ -22,15 +22,22 @@ mod facts;
 mod fee_list;
 mod fees;
 mod finding;
+mod interface;
 mod judge;
 mod limit;
 mod limit_rules;
+mod module;
+mod once;
 mod owner;
 mod period;
 mod place;
 mod queries;
+mod refusals;
 mod region;
 mod request;
+mod rise;
+mod serve;
+mod shown;
 mod store;
 mod tariff;
 mod trial;
@@ -47,7 +54,7 @@ pub use commission::{
 };
 pub use condition::{Condition, Truth};
 pub use document::{Unreadable, commission, fees, limits, rates};
-pub use error::{LimitRefusal, PricingError, PricingRefusal, Reached};
+pub use error::{LimitRefusal, PricingFault, PricingRefusal, Reached};
 pub use exchange::{CheckedMargins, ExchangeQuote, MarginRule, MarginSet, MidRate, exchange};
 pub use facts::{CodeField, Facts, NEVER, NumberField};
 pub use fee_list::{FeeList, FeeListEntry, FeeListTax, fee_list};
@@ -55,9 +62,11 @@ pub use fees::{
     Charge, ChargePayer, CheckedFees, FeeRule, FeeSchedule, FreeAllowance, GiveBack, Payer,
 };
 pub use finding::{Example, Finding};
+pub use interface::*;
 pub use judge::{Demand, Verdict};
 pub use limit::{Effect, Group, Limit, LimitHours, LimitSet, Measure, Owner, Scope, Side};
 pub use limit_rules::{LimitRules, ReferenceRates};
+pub use module::{Cell, Customer, Outbox, PricingModule, Work};
 pub use owner::{
     Checked, Documents, History, PRICE_KINDS, PastMovement, PriceDraft, PriceNotice, PriceOwner,
     Surroundings, Unknown,
@@ -67,6 +76,7 @@ pub use place::{
     FeeMaximum, Packs, PlaceMark, PlaceRules, Places, Tax, TaxBase, TaxPayer, TaxValue,
 };
 pub use queries::QUERIES;
+pub use refusals::PricingError;
 pub use region::Allowed;
 pub use request::{LimitRequest, LimitSide, OwnValue, Personal};
 pub use store::{
@@ -76,3 +86,19 @@ pub use store::{
 };
 pub use tariff::{Band, BandValue, Tariff, TariffKind};
 pub use trial::{Priced, TRIAL_DAYS, Trial, TrialData, trial};
+
+/// The samples of every operation and refusal: cases of the suite and script of the fake.
+pub const CASES: &str = include_str!("../cases.json");
+
+/// The checks that every implementation of [`PricingApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, OPERATIONS, PricingError};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, PricingError>(bench, OPERATIONS, CASES, &[]).await
+    }
+}

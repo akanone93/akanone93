@@ -15,7 +15,7 @@ use crate::commission::{
     CheckedCommission, Commission, CommissionLine, CommissionRequest, PairSoFar, Receiver,
     Withheld, take_back,
 };
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::facts::Facts;
 use crate::fees::GiveBack;
 use crate::period::Calendar;
@@ -71,7 +71,7 @@ pub struct Taken {
 type StoredLine = (String, String, i64, i64, i64);
 type StoredTax = (String, String, String, i64);
 
-fn receiver_named(name: &str) -> Result<Receiver, PricingError> {
+fn receiver_named(name: &str) -> Result<Receiver, PricingFault> {
     let found = Receiver::ALL.into_iter().find(|one| one.as_str() == name);
     found.ok_or_else(|| broken("receiver"))
 }
@@ -80,7 +80,7 @@ fn line_of(
     currency: Currency,
     (receiver, gross, net): (&str, i64, i64),
     taxes: &[StoredTax],
-) -> Result<CommissionLine, PricingError> {
+) -> Result<CommissionLine, PricingFault> {
     let withheld = taxes
         .iter()
         .filter(|tax| tax.0 == receiver)
@@ -91,7 +91,7 @@ fn line_of(
                 account: Code::parse(account)?,
             })
         })
-        .collect::<Result<_, PricingError>>()?;
+        .collect::<Result<_, PricingFault>>()?;
     Ok(CommissionLine {
         receiver: receiver_named(receiver)?,
         gross: Money::new(currency, gross),
@@ -124,7 +124,7 @@ fn policy_text(policy: GiveBack) -> &'static str {
     }
 }
 
-fn policy_named(name: &str) -> Result<GiveBack, PricingError> {
+fn policy_named(name: &str) -> Result<GiveBack, PricingFault> {
     [GiveBack::Full, GiveBack::Proportion, GiveBack::None]
         .into_iter()
         .find(|policy| policy_text(*policy) == name)
@@ -139,11 +139,11 @@ async fn joined<'a>(
     plan: &CheckedCommission,
     calendar: &Calendar,
     booking: &'a CommissionBooking<'_>,
-) -> Result<Joined<'a>, PricingError> {
+) -> Result<Joined<'a>, PricingFault> {
     let Some(period) = plan.plan().same_pair_within else {
         return Ok(None);
     };
-    let refused = PricingError::Request { field: "pair" };
+    let refused = PricingFault::Request { field: "pair" };
     let pair = booking.pair.as_ref().ok_or(refused.clone())?.as_str();
     let end = calendar.end_of(period, booking.at)?.ok_or(refused)?;
     let end = end.unix_millis();
@@ -176,7 +176,7 @@ impl PricingLimits {
         plan: &CheckedCommission,
         calendar: &Calendar,
         booking: &CommissionBooking<'_>,
-    ) -> Result<Vec<Payable>, PricingError> {
+    ) -> Result<Vec<Payable>, PricingFault> {
         let movement = row(booking.movement);
         if let Some(known) = tx.optional::<FindCommission>((movement,)).await? {
             let (movement_type, currency, amount, charges, _) = known;
@@ -185,7 +185,7 @@ impl PricingLimits {
                 && amount == booking.amount.minor_units()
                 && charges == booking.charges.minor_units();
             if !is_same {
-                return Err(PricingError::ChangedMeanwhile);
+                return Err(PricingFault::ChangedMeanwhile);
             }
             return booked(tx, movement, booking.amount.currency()).await;
         }
@@ -219,7 +219,7 @@ impl PricingLimits {
         movement: MovementId,
         given_back: PositiveMoney,
         available: &[(Receiver, i64)],
-    ) -> Result<Vec<Taken>, PricingError> {
+    ) -> Result<Vec<Taken>, PricingFault> {
         let (id, movement) = (row(return_id), row(movement));
         let Some(known) = tx.optional::<FindCommission>((movement,)).await? else {
             return Ok(Vec::new());
@@ -227,12 +227,12 @@ impl PricingLimits {
         let (_, currency, amount, _, clawback) = known;
         let currency = Currency::parse(&currency).map_err(|_| broken("commissions"))?;
         if given_back.currency() != currency {
-            return Err(PricingError::Request { field: "amount" });
+            return Err(PricingFault::Request { field: "amount" });
         }
         let units = given_back.minor_units();
         if let Some((is_same,)) = tx.optional::<FindReturn>((id, movement, units)).await? {
             if !is_same {
-                return Err(PricingError::ChangedMeanwhile);
+                return Err(PricingFault::ChangedMeanwhile);
             }
             return taken(tx, id, currency).await;
         }
@@ -246,7 +246,7 @@ impl PricingLimits {
             .ok_or_else(|| broken("ReturnedBefore"))?;
         let left = amount.checked_sub(before).unwrap_or(0);
         if units > left {
-            return Err(PricingError::Request { field: "refund" });
+            return Err(PricingFault::Request { field: "refund" });
         }
         let refund = Refund {
             before: Money::new(currency, before),
@@ -254,11 +254,11 @@ impl PricingLimits {
         };
         let amount = Money::new(currency, amount)
             .require_positive()
-            .map_err(PricingError::from)?;
+            .map_err(PricingFault::from)?;
         let lines: Vec<CommissionLine> = lines.into_iter().map(|payable| payable.line).collect();
         let back = take_back(&lines, policy_named(&clawback)?, amount, &refund)?;
         if tx.run::<AddReturn>((id, movement, units)).await? != 1 {
-            return Err(PricingError::ChangedMeanwhile);
+            return Err(PricingFault::ChangedMeanwhile);
         }
         add_return_lines(tx, id, movement, &back, available).await?;
         taken(tx, id, currency).await
@@ -271,7 +271,7 @@ async fn add_commission(
     commission: &Commission,
     policy: GiveBack,
     joined: Joined<'_>,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let added = tx
         .run::<AddCommission>((
             row(booking.movement),
@@ -291,7 +291,7 @@ async fn add_commission(
     if added == 1 {
         Ok(())
     } else {
-        Err(PricingError::ChangedMeanwhile)
+        Err(PricingFault::ChangedMeanwhile)
     }
 }
 
@@ -299,8 +299,8 @@ async fn add_lines(
     tx: &mut Tx<'_>,
     booking: &CommissionBooking<'_>,
     lines: &[CommissionLine],
-) -> Result<(), PricingError> {
-    let refused = PricingError::Request { field: "parties" };
+) -> Result<(), PricingFault> {
+    let refused = PricingFault::Request { field: "parties" };
     let parties = lines
         .iter()
         .map(|line| {
@@ -347,7 +347,7 @@ async fn booked(
     tx: &mut Tx<'_>,
     movement: RowId,
     currency: Currency,
-) -> Result<Vec<Payable>, PricingError> {
+) -> Result<Vec<Payable>, PricingFault> {
     let lines: Vec<StoredLine> = tx.all::<CommissionLines>((movement,)).await?;
     let taxes = tx.all::<CommissionTaxes>((movement,)).await?;
     lines
@@ -368,7 +368,7 @@ async fn add_return_lines(
     movement: RowId,
     back: &[CommissionLine],
     available: &[(Receiver, i64)],
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let mut columns = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for line in back {
         let can = available.iter().find(|(one, _)| *one == line.receiver);
@@ -389,7 +389,7 @@ async fn add_return_lines(
     Ok(())
 }
 
-async fn taken(tx: &mut Tx<'_>, id: RowId, currency: Currency) -> Result<Vec<Taken>, PricingError> {
+async fn taken(tx: &mut Tx<'_>, id: RowId, currency: Currency) -> Result<Vec<Taken>, PricingFault> {
     let lines = tx.all::<ReturnLines>((id,)).await?;
     let taxes = tx.all::<ReturnTaxes>((id,)).await?;
     lines

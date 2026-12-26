@@ -12,7 +12,7 @@ use crate::Code;
 use crate::choose::{Case, Market, Need, Rule, arrange, in_source, markets, pick};
 use crate::condition::Condition;
 use crate::curve::Curve;
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::facts::{CodeField, Facts, NumberField};
 use crate::finding::{Example, Finding};
 use crate::period::Period;
@@ -125,7 +125,7 @@ pub struct FeeSchedule {
 pub struct CheckedFees {
     schedule: FeeSchedule,
     order: Vec<usize>,
-    allowed: Vec<Allowed>,
+    pub(crate) allowed: Vec<Allowed>,
 }
 
 impl PartialEq for CheckedFees {
@@ -201,7 +201,7 @@ impl CheckedFees {
         schedule: FeeSchedule,
         allowed: &[Allowed],
         packs: &Packs,
-    ) -> Result<Self, PricingError> {
+    ) -> Result<Self, PricingFault> {
         schedule.rules.iter().try_for_each(check_rule)?;
         let arranged = arrange(
             &schedule.rules,
@@ -233,14 +233,14 @@ impl CheckedFees {
     ///
     /// # Errors
     /// `NoFeeRule` for a case that no product allows, `Request` if a fact is missing.
-    pub(crate) fn rule(&self, currency: Currency, facts: &Facts) -> Result<&FeeRule, PricingError> {
-        let none = || PricingError::from(crate::PricingRefusal::NoFeeRule);
+    pub(crate) fn rule(&self, currency: Currency, facts: &Facts) -> Result<&FeeRule, PricingFault> {
+        let none = || PricingFault::from(crate::PricingRefusal::NoFeeRule);
         let is_allowed = |allowed: &&Allowed| allowed.currency == currency && allowed.covers(facts);
         self.allowed.iter().find(is_allowed).ok_or_else(none)?;
         pick(&self.schedule.rules, &self.order, (currency, None), facts)?.ok_or_else(none)
     }
 
-    fn ordered(&self, market: Market) -> Vec<&FeeRule> {
+    pub(crate) fn ordered(&self, market: Market) -> Vec<&FeeRule> {
         let ordered = self
             .order
             .iter()
@@ -297,7 +297,8 @@ impl CheckedFees {
         if start >= known_at.unix_millis().saturating_add(notice) {
             return Ok(());
         }
-        match self.first_increase(before)? {
+        let total = self.first_increase(before)?;
+        match total.map_or_else(|| self.first_charge_rise(before), |found| Ok(Some(found)))? {
             Some(example) => Err(Finding::NoticeTooShort { example, days }),
             None => Ok(()),
         }

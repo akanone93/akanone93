@@ -11,7 +11,7 @@ use kit_ids::{Instant, MovementId};
 use kit_money::{Currency, Money, Ppm};
 
 use super::{PricingLimits, broken, row, stored_instant};
-use crate::error::{PricingError, PricingRefusal};
+use crate::error::{PricingFault, PricingRefusal};
 use crate::exchange::MidRate;
 use crate::limit_rules::ReferenceRates;
 use crate::queries::{
@@ -33,9 +33,9 @@ pub struct TwoPeople<'a> {
 }
 
 impl TwoPeople<'_> {
-    fn check(self) -> Result<(), PricingError> {
+    fn check(self) -> Result<(), PricingFault> {
         if self.requested_by == self.confirmed_by || self.requested_by.is_empty() {
-            return Err(PricingError::Request {
+            return Err(PricingFault::Request {
                 field: "confirmed_by",
             });
         }
@@ -88,7 +88,7 @@ pub struct StoredRate {
     pub people: Option<(String, String)>,
 }
 
-fn parse_rate(base: &str, quote: &str, mid: &str) -> Result<MidRate, PricingError> {
+fn parse_rate(base: &str, quote: &str, mid: &str) -> Result<MidRate, PricingFault> {
     let currency = |text| Currency::parse(text).map_err(|_| broken("rates"));
     MidRate::parse(currency(base)?, currency(quote)?, mid)
 }
@@ -103,10 +103,10 @@ impl PricingLimits {
         &self,
         tx: &mut Tx<'_>,
         rate: &NewRate<'_>,
-    ) -> Result<bool, PricingError> {
+    ) -> Result<bool, PricingFault> {
         rate.entered_by.map(TwoPeople::check).transpose()?;
         if rate.read_at > self.clock.now() || rate.ends_at <= rate.read_at {
-            return Err(PricingError::Request { field: "read_at" });
+            return Err(PricingFault::Request { field: "read_at" });
         }
         let (base, quote) = (rate.mid.base().code(), rate.mid.quote().code());
         tx.run::<AddRatePair>((base, quote)).await?;
@@ -142,16 +142,16 @@ impl PricingLimits {
         tx: &mut Tx<'_>,
         id: RowId,
         people: TwoPeople<'_>,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         people.check()?;
         let found = tx.optional::<RatePairOf>((id,)).await?;
-        let (base, quote) = found.ok_or(PricingError::NotFound)?;
+        let (base, quote) = found.ok_or(PricingFault::NotFound)?;
         let (asked, second) = (people.requested_by, people.confirmed_by);
         let changed = tx
             .run::<ConfirmRate>((id, asked, second, "usable", "waiting"))
             .await?;
         if changed != 1 {
-            return Err(PricingError::ChangedMeanwhile);
+            return Err(PricingFault::ChangedMeanwhile);
         }
         tx.run::<LiftSuspension>((&base, &quote)).await?;
         Ok(())
@@ -167,7 +167,7 @@ impl PricingLimits {
         base: Currency,
         quote: Currency,
         by: &str,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         let now = self.clock.now().unix_millis();
         tx.run::<SuspendPair>((base.code(), quote.code(), now, by))
             .await?;
@@ -185,9 +185,9 @@ impl PricingLimits {
         from: Currency,
         to: Currency,
         max_age: i64,
-    ) -> Result<UsableRate, PricingError> {
+    ) -> Result<UsableRate, PricingFault> {
         if !AGES.contains(&max_age) {
-            return Err(PricingError::Request {
+            return Err(PricingFault::Request {
                 field: "pricing.rateMaxAge",
             });
         }
@@ -195,7 +195,7 @@ impl PricingLimits {
         let found = tx
             .optional::<NewestRate>((from.code(), to.code(), now))
             .await?;
-        let none = || PricingError::from(PricingRefusal::RateNotAvailable);
+        let none = || PricingFault::from(PricingRefusal::RateNotAvailable);
         let (base, quote, mid, state, read_at, ends_at, suspended) = found.ok_or_else(none)?;
         let oldest = read_at.saturating_add(max_age);
         if suspended || state != "usable" || oldest < now || ends_at <= now {
@@ -216,7 +216,7 @@ impl PricingLimits {
         tx: &mut Tx<'_>,
         base: Currency,
         quote: Currency,
-    ) -> Result<Vec<StoredRate>, PricingError> {
+    ) -> Result<Vec<StoredRate>, PricingFault> {
         let found = tx.all::<ListRates>((base.code(), quote.code())).await?;
         found
             .into_iter()
@@ -243,7 +243,7 @@ impl PricingLimits {
         tx: &mut Tx<'_>,
         day: &str,
         rate: MidRate,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         let (base, quote) = (rate.base().code(), rate.quote().code());
         tx.run::<AddReferenceRate>((day, base, quote, &rate.value_text()))
             .await?;
@@ -258,7 +258,7 @@ impl PricingLimits {
         &self,
         tx: &mut Tx<'_>,
         day: &str,
-    ) -> Result<ReferenceRates, PricingError> {
+    ) -> Result<ReferenceRates, PricingFault> {
         let found = tx.all::<ReferenceRatesOfDay>((day,)).await?;
         let rates = found
             .iter()
@@ -279,7 +279,7 @@ impl PricingLimits {
         movement: MovementId,
         changes: &[Money],
         limits: &[Money],
-    ) -> Result<Vec<Money>, PricingError> {
+    ) -> Result<Vec<Money>, PricingFault> {
         let mut changes: Vec<(&str, i64)> = changes
             .iter()
             .filter(|change| change.minor_units() != 0)
@@ -295,7 +295,7 @@ impl PricingLimits {
             let known = tx.all::<PositionEntries>((row(movement),)).await?;
             let known = known.iter().map(|(code, units)| (code.as_str(), *units));
             if !known.eq(changes.iter().copied()) {
-                return Err(PricingError::ChangedMeanwhile);
+                return Err(PricingFault::ChangedMeanwhile);
             }
         }
         let positions = self.positions(tx).await?;
@@ -314,7 +314,7 @@ impl PricingLimits {
     ///
     /// # Errors
     /// `Db` if the store fails.
-    pub async fn positions(&self, tx: &mut Tx<'_>) -> Result<Vec<Money>, PricingError> {
+    pub async fn positions(&self, tx: &mut Tx<'_>) -> Result<Vec<Money>, PricingFault> {
         let found = tx.all::<Positions>(()).await?;
         found
             .into_iter()

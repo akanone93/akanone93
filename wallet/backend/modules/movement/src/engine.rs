@@ -12,7 +12,7 @@ use kit_ids::{
     BusinessZone, CellId, Clock, ClosingTime, DeviceId, PartyId, Random, SessionId, WalletId,
 };
 use kit_money::{Money, MoneyError};
-use pricing_limits::{PricingError, PricingLimits};
+use pricing_limits::{PricingFault, PricingLimits};
 use wallets::{NativeProvider, Wallets};
 
 use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
@@ -32,7 +32,7 @@ pub enum Fault {
     Wallet(#[from] wallets::Fault),
     /// Fees or limits refuse or fail.
     #[error("{0}")]
-    Pricing(#[from] PricingError),
+    Pricing(#[from] PricingFault),
     /// The PIN service refuses or does not answer.
     #[error("the PIN was not accepted")]
     Pin(Box<kit_contract::Refused>),

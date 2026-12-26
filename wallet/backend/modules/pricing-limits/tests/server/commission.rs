@@ -6,7 +6,7 @@
 use kit_db::{Cause, Context, Tx};
 use pricing_limits::{
     Calendar, CheckedCommission, CommissionBase, CommissionBooking, CommissionPlan, CommissionRule,
-    CommissionShares, Condition, GiveBack, Payable, PricingError, Receiver, Taken, Tariff,
+    CommissionShares, Condition, GiveBack, Payable, PricingFault, Receiver, Taken, Tariff,
 };
 
 use crate::harness::migrated;
@@ -42,7 +42,7 @@ fn plan() -> CheckedCommission {
     CheckedCommission::check(plan, &[allowed("cash_in", "XOF", (1, 1_000))]).unwrap()
 }
 
-async fn book(context: &mut Context, number: u8) -> Result<Vec<Payable>, PricingError> {
+async fn book(context: &mut Context, number: u8) -> Result<Vec<Payable>, PricingFault> {
     let (module, plan) = (&module(NOON), &plan());
     let calendar = &Calendar::new(empty_place().zone, 1).unwrap();
     let parties = [
@@ -69,7 +69,7 @@ async fn book(context: &mut Context, number: u8) -> Result<Vec<Payable>, Pricing
         .await
 }
 
-async fn back(context: &mut Context, number: u8, can: i64) -> Result<Vec<Taken>, PricingError> {
+async fn back(context: &mut Context, number: u8, can: i64) -> Result<Vec<Taken>, PricingFault> {
     let module = &module(NOON);
     let available = &[(Receiver::Agent, can)];
     context
@@ -109,7 +109,7 @@ async fn commission_adds_up_is_taken_back_once_and_the_rest_comes_from_later_com
     );
     assert_eq!(back(&mut context, 9, 3).await.unwrap(), taken);
     let again = back(&mut context, 8, 9).await;
-    assert_eq!(again, Err(PricingError::Request { field: "refund" }));
+    assert_eq!(again, Err(PricingFault::Request { field: "refund" }));
     assert_eq!(db.ask("SELECT sum(owed) FROM pricing.debts"), "4");
     let next = book(&mut context, 2).await.unwrap();
     assert_eq!(next[0].to_debt, units("XOF", 1));

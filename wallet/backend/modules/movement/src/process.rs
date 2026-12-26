@@ -10,7 +10,7 @@
 use kit_contract::{Approved as Approval, KeptApproval};
 use kit_db::{Cause, Context, ProofClass, Tx};
 use kit_ids::{Instant, MovementId};
-use pricing_limits::{PricingError, PricingRefusal, Reserved};
+use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
@@ -38,7 +38,7 @@ pub(crate) fn reason(fault: &Fault) -> Option<String> {
         Fault::Wallet(Wallet::General(kit_errors::GeneralError::NotFound)) => {
             Some(registered(&MovementError::DestinationNotUsable))
         }
-        Fault::Pricing(PricingError::Refused(error)) => Some(registered(error)),
+        Fault::Pricing(PricingFault::Refused(error)) => Some(registered(error)),
         _ => None,
     }
 }
@@ -355,7 +355,7 @@ impl Engine {
             Reserved::Yes => Ok(()),
             Reserved::No(verdict) => Err(match verdict.refusal {
                 Some(refusal) => {
-                    PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into()
+                    PricingFault::from(PricingRefusal::Limit(Box::new(refusal))).into()
                 }
                 None => MovementError::ApprovalInvalid.into(),
             }),

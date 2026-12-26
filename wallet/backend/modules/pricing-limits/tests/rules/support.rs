@@ -12,7 +12,7 @@ use pricing_limits::{
     Allowed, Calendar, Charge, ChargePayer, CheckedFees, Code, CodeField, Condition, Effect, Facts,
     FeeMaximum, FeeRule, FeeSchedule, Finding, GiveBack, Group, Limit, LimitRequest, LimitRules,
     LimitSet, LimitSide, LocalZone, Measure, NEVER, NumberField, Owner, Packs, Payer, Period,
-    PlaceMark, PlaceRules, Places, PricingError, PricingRefusal, Scope, Side, Tariff, Tax, TaxBase,
+    PlaceMark, PlaceRules, Places, PricingFault, PricingRefusal, Scope, Side, Tariff, Tax, TaxBase,
     TaxPayer, TaxValue,
 };
 
@@ -295,9 +295,9 @@ pub(crate) fn movement(movement_type: &str, amount: Money, time: &str) -> LimitR
 }
 
 /// The finding of a refused set of rules.
-pub(crate) fn finding<T>(result: Result<T, PricingError>) -> Finding {
+pub(crate) fn finding<T>(result: Result<T, PricingFault>) -> Finding {
     match result {
-        Err(PricingError::Refused(PricingRefusal::RuleSetInvalid(finding))) => *finding,
+        Err(PricingFault::Refused(PricingRefusal::RuleSetInvalid(finding))) => *finding,
         Err(other) => panic!("another refusal: {other}"),
         Ok(_) => panic!("the rules were accepted"),
     }

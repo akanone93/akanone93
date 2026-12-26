@@ -338,3 +338,15 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - 35 rows wait for their module interface (`accounts`, `send`, `pay`, `merchant-tools`) or are small; the list is `wallet/scripts/plugins/open_rows.txt`.
 - Agent pages send no position, so the cell refuses cash operations until the platform gives it. Many IDs are typed as text where a tap should hand them on; codes are shown as sent.
 - The warning page (`TRS-041`) shows one general sentence and a fixed pause of 10 s; it needs the words of each warning and the setting.
+
+## Interface of prices (found 2026-12-26)
+
+- `pricing.TrialRules` is refused, `pricing.limitReached` and the events of rates are not written, and the first version of a price asks for no notice.
+- No program registers `Prices`: products carry no movement types, channels, roles and amounts, the packs no format for taxes and limits, and there is no source for the history of a trial.
+
+## Stop orders and sign-in of staff (found 2026-12-26)
+
+- Staff sign in through the real programs, but the test writes the first person and key by SQL: the first signed list gives keys, not persons. No program holds the rights of staff yet, so a signed-in person reads nothing (403).
+- A stop of a person refuses every operation of this person at the door, also those that `trust.md` §4.3 leaves open (seeing the state, lifting the own stop). To be put right before customers sign in.
+- `identity` still refuses its port `stops`. A counter of a security key that goes back is not refused. A sign-in whose token cannot be signed leaves an open session.
+- The scopes `key`, `account` and `release` of a stop order have no caller at the door.
