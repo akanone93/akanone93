@@ -106,7 +106,7 @@ kit_db::queries! {
     take ForgetPairs = "queries/forget_pairs.sql": () -> (At);
     /// Voids the open code of a sign-in.
     write VoidCode = "queries/void_code.sql": (RowId, &'a str) -> ();
-    /// The open code of this hash, and whether it still counts.
+    /// The code of this hash, also a used or voided one, and whether it still counts.
     read SameCode = "queries/same_code.sql": (RowId, &'a str, &'a [u8]) -> (At, bool);
     /// Stores the hash of a new code.
     write AddCode = "queries/add_code.sql":

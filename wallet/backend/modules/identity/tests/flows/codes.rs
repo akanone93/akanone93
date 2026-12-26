@@ -6,7 +6,8 @@
 use identity::{AddProofRequest, CompleteSignInRequest, IdentityCodePurpose, IdentityError as E};
 use identity::{IdentityProof, IdentityProofKind as Kind, IdentitySignInStart, SendCodeRequest};
 use identity::{SendCodeResponse, Sim, op};
-use kit_contract::{Halt, PersonalText, Token};
+use kit_contract::testing::Ask;
+use kit_contract::{Admitted, Caller, Declared, Halt, PersonalText, Token, UuidText};
 use kit_ids::SessionId;
 
 use crate::world::{World, public};
@@ -71,6 +72,39 @@ async fn a_code_counts_once_and_only_as_number() {
     let code = last_code(&world);
     assert_eq!(enter(&world, session, &code).await.unwrap(), [Kind::Number]);
     refused(enter(&world, session, &code).await, &E::SmsCodeWrong);
+}
+
+// Verifies: IDN-022.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_repeat_of_an_old_request_never_brings_its_code_back() {
+    let world = World::new().await;
+    let session = by_number(&world).await;
+    let ask = |admitted| {
+        let request = SendCodeRequest {
+            purpose: IdentityCodePurpose::SignIn,
+            session_id: Some(session),
+            new_phone: None,
+        };
+        let world = &world;
+        async move {
+            let mut context = world.context();
+            world
+                .sign_in
+                .send_code(&mut context, admitted, request)
+                .await
+        }
+    };
+    let first = public::<op::SendCode>();
+    ask(&first).await.unwrap();
+    let old = last_code(&world);
+    let other = Ask::new(op::SendCode::OPERATION, Caller::Public).unwrap();
+    let key = UuidText::parse("01890000-0000-7000-8000-0000000000ff").unwrap();
+    let other = Admitted::check(&other.call().unwrap().with_key(key)).unwrap();
+    ask(&other).await.unwrap();
+    assert_ne!(last_code(&world), old);
+    assert!(ask(&first).await.is_err());
+    assert_ne!(last_code(&world), old);
+    enter(&world, session, &old).await.unwrap_err();
 }
 
 // Verifies: IDN-022.
