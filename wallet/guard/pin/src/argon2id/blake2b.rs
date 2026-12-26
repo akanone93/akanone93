@@ -141,8 +141,9 @@ fn mix(v: &mut [u64; 16], [a, b, c, d]: [usize; 4], one: u64, other: u64) {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
+    #![allow(clippy::unwrap_used, reason = "a failed step stops the test")]
+
     use super::blake2b;
 
     fn hex(bytes: &[u8]) -> String {

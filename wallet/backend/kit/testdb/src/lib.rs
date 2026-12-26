@@ -17,14 +17,6 @@
 //! The container is called `wallet-testdb-<process>`, or by the text in the variable
 //! `WALLET_DB_CONTAINER` in place of `wallet-testdb`. It ends with the test program, also when
 //! that is killed.
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::missing_panics_doc,
-    reason = "only tests use this crate, and tests may stop"
-)]
-
 mod server;
 
 use std::time::Duration;
@@ -70,6 +62,11 @@ impl TestDb {
 
     /// Connections of a part, by its sign-in, with these limits.
     #[must_use]
+    #[expect(
+        clippy::missing_panics_doc,
+        clippy::unwrap_used,
+        reason = "only tests use this crate, and a failed step stops the test"
+    )]
     pub fn open(&self, part: &str, limits: Limits) -> Database {
         let mut config = Config::new();
         self.server.reach(&mut config);
@@ -98,6 +95,11 @@ impl TestDb {
 
     /// The answer to a question of the test, asked as the administrator of the server.
     #[must_use]
+    #[expect(
+        clippy::missing_panics_doc,
+        clippy::unwrap_used,
+        reason = "only tests use this crate, and a failed step stops the test"
+    )]
     pub fn ask(&self, question: &str) -> String {
         self.psql("postgres", &[question]).unwrap()
     }
@@ -114,6 +116,11 @@ impl Drop for TestDb {
 
 /// A context for a principal on kept connections, with enough time for every test.
 #[must_use]
+#[expect(
+    clippy::missing_panics_doc,
+    clippy::unwrap_used,
+    reason = "only tests use this crate, and a failed step stops the test"
+)]
 pub fn context(database: &Database, principal: &str) -> Context {
     let request = Request {
         trace: Trace::new([7; 16]),

@@ -3,7 +3,11 @@
 
 //! The trial run of a draft.
 
-#![allow(clippy::trivially_copy_pass_by_ref, clippy::unnecessary_wraps)]
+#![allow(
+    clippy::trivially_copy_pass_by_ref,
+    clippy::unnecessary_wraps,
+    reason = "helpers have the signature that the trial takes; helpers have the signature of their caller"
+)]
 
 use pricing_limits::{Priced, PricingError, PricingRefusal, TRIAL_DAYS, TrialData, trial};
 

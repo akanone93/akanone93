@@ -93,15 +93,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         let found = format!("no register entry: {missing:?}; entry without field: {left:?}");
         return Err(found.into());
     }
-    let mut out = String::from("&[\n");
+    let mut out = String::new();
     for (source, (category, purpose, basis, receivers)) in &lines {
-        writeln!(
-            out,
-            "({source:?}, {category:?}, {purpose:?}, {basis:?}, {receivers:?}),"
-        )?;
+        writeln!(out, "{source}\t{category}\t{purpose}\t{basis}\t{receivers}")?;
     }
-    out.push_str("]\n");
-    let target = output()?.join("register.rs");
+    let target = output()?.join("register.tsv");
     fs::write(target, out)?;
     Ok(())
 }

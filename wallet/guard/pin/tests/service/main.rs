@@ -21,7 +21,8 @@
     clippy::inconsistent_struct_constructor,
     clippy::unused_self,
     clippy::format_collect,
-    dead_code
+    dead_code,
+    reason = "a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; the values are small and fixed; the test reads its surroundings and starts programs; one case is told in one place; helpers shared between test files; the test starts programs and keeps its own state; the programs end with the test; the assertion says what was expected; the types are written out; fields are listed in the order of the documents; helpers keep the form of the fixture; short test texts are built; each test program uses a part of the shared helpers"
 )]
 
 #[path = "../support/keys.rs"]

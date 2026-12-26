@@ -1854,6 +1854,7 @@ version = "0.0.0"
 dependencies = [
  "kit-db",
  "tokio",
+ "tokio-postgres",
 ]
 
 [[package]]

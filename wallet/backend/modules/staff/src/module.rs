@@ -4,11 +4,6 @@
 //! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
 //! the list when its function is written.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
-
 use kit_flow::Boundaries;
 use std::sync::Arc;
 
@@ -153,6 +148,10 @@ pub(crate) async fn standing(
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "the unbuilt operations await nothing"
+        )]
         async fn $method(
             &self,
             _: &mut Context,
@@ -163,6 +162,10 @@ macro_rules! unbuilt {
         }
     };
     (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        #[expect(
+            clippy::unused_async_trait_impl,
+            reason = "the unbuilt operations await nothing"
+        )]
         async fn $method(
             &self,
             _: &mut <kit_contract::DbStore as kit_contract::Store>::Transaction<'_>,

@@ -85,7 +85,7 @@ fn refuses_code_that_no_gate_compiles() {
 // Verifies: ARC-090.
 #[test]
 fn refuses_gates_that_leave_a_workspace_out() {
-    let line = "WALLET_WORKSPACES := wallet/proofs wallet/backend wallet/guard wallet/watch";
+    let line = "WALLET_WORKSPACES := wallet/proofs wallet/backend wallet/guard wallet/watch wallet/recovery";
     let used = "for ws in $(WALLET_WORKSPACES); do x=1; done";
     let good = format!("{line}\n{used}\n");
     assert_eq!(gate_findings(&good), Vec::<String>::new());
