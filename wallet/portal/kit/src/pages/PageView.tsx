@@ -23,6 +23,8 @@ export type Looks = {
   ask: string;
   /** Stands below a part that holds what it names. */
   below?: (value: Record_) => ReactNode;
+  /** Whether a part allows the actions; by default only a part that holds values. */
+  allows?: (part: Part) => boolean;
 };
 
 export type PageProps = {
@@ -100,7 +102,8 @@ function PartBox({ name, part, rights, creates, looks }: BoxProps) {
 }
 
 export function PageView({ title, description, rights, parts, online, onAct, list, looks }: PageProps) {
-  const ready = [...parts.values()].every((part) => actionsAllowed(online, part));
+  const allows = looks.allows ?? ((part: Part) => part.state === 'ready');
+  const ready = [...parts.values()].every((part) => (allows(part) ? online : actionsAllowed(online, part)));
   const values = [...parts.values()].flatMap((part) => (part.state === 'ready' ? [part.value] : []));
   return (
     <>

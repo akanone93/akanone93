@@ -21,13 +21,7 @@ export const PAYMENTS = [
   ),
   describe('BP-16', LACKS, '', '', ''),
   describe('BP-17', LACKS, '', '', ''),
-  describe(
-    'BP-18',
-    'Send a file of payments; the server reads it.',
-    '',
-    '',
-    'Send the file business.UploadFile;Check again business.CheckFile',
-  ),
+  describe('BP-18', 'Send a file of payments; the server reads it.', '', '', 'Check again business.CheckFile'),
   describe(
     'BP-19',
     'The lines of a file appear here.',

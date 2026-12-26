@@ -172,6 +172,14 @@ function openedBy(ops: readonly string[], found: ReadonlyMap<string, ReadonlySet
   return text.replace(/\bimport(?=")/g, 'impor\\u0074');
 }
 
+/** What each right of a company allows, in the words of the table (PRT-570). */
+function rightWords(): string {
+  const file = join(WALLET, 'registers/rights/business.json');
+  const { rights } = JSON.parse(read(file)) as { rights: { name: string; allows: string }[] };
+  const rows = rights.map((right) => `  ${lit(right.name)}: ${lit(right.allows)},`);
+  return `${HEAD}export const RIGHT_WORDS: Readonly<Record<string, string>> = {\n${rows.join('\n')}\n};\n`;
+}
+
 /** The pages without a sign-in are a program of their own and are in no table of a portal. */
 const PUBLIC = 'biz-public.md';
 
@@ -196,6 +204,7 @@ export function generate(): { files: Record<string, string>; faults: string[] } 
     ...business,
     'business/src/errors.gen.ts': errors(4),
     'business/src/rights.gen.ts': openedBy(companyOps, companyRights()),
+    'business/src/words.gen.ts': rightWords(),
   };
   return { files, faults };
 }
