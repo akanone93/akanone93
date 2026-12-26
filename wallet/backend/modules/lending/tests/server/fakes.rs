@@ -17,9 +17,9 @@ use lending::cost::CostMethod;
 use lending::decision::{Assessment, Policy, Rule, Score};
 use lending::ports::Received;
 use lending::ports::{
-    Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known, Later, Moved,
-    Movements, Notices, Parties, Payment, Reminders, Right, Risk, RiskAnswer, RiskAsk, Staff,
-    Stores, Written,
+    Accepted, Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known,
+    Later, Lender, Moved, Movements, Notices, Parties, Payment, Reminders, Right, Risk, RiskAnswer,
+    RiskAsk, Signals, Staff, Stores, Written,
 };
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
@@ -74,6 +74,8 @@ pub(crate) fn product(code: &str) -> Product {
         interest_on_penalty: false,
         single_decision_max: 500_000,
         partial_repayment: true,
+        advance_share: ppm(150_000),
+        advance_max_days: 90,
     }
 }
 
@@ -154,6 +156,8 @@ pub(crate) fn terms() -> Terms {
         provision_review: ppm(100_000),
         reminder_plan: vec![-3, 0, 1, 3, 7, 15, 30, 60, 90],
         reminder_window: (480, 1_200),
+        cancellation_return_days: 30,
+        hardship_answer_days: 5,
         connected: false,
     }
 }
@@ -196,6 +200,18 @@ pub(crate) struct State {
     pub(crate) minute: u16,
     pub(crate) deceased: Option<bool>,
     pub(crate) reminders: Vec<(String, &'static str)>,
+    pub(crate) telephone: Option<String>,
+    pub(crate) signals: Vec<(&'static str, String)>,
+    pub(crate) removals: Vec<LoanId>,
+    pub(crate) name: Option<String>,
+    pub(crate) batches: BTreeMap<String, (PartyId, Money)>,
+    /// The repayments that wait for their service step, and what was reported of them.
+    pub(crate) waiting: BTreeMap<MovementId, Received>,
+    pub(crate) reports_of_service: Vec<(MovementId, bool)>,
+    /// What the lender says it has, what it answers to a new one, and how often it got one.
+    pub(crate) lender_has: Option<Accepted>,
+    pub(crate) lender_says: Option<Accepted>,
+    pub(crate) lender_got: Vec<(String, i64)>,
     /// The key and change of each provision movement.
     pub(crate) provisions: Vec<(String, i64)>,
     /// Every movement that was sent.
@@ -254,6 +270,16 @@ impl Default for Fakes {
             deceased: Some(false),
             reminders: Vec::new(),
             provisions: Vec::new(),
+            telephone: Some("+000 555 0101".to_owned()),
+            signals: Vec::new(),
+            removals: Vec::new(),
+            name: Some("Amina  Bello Sani".to_owned()),
+            waiting: BTreeMap::new(),
+            batches: BTreeMap::new(),
+            reports_of_service: Vec::new(),
+            lender_has: Some(Accepted::Absent),
+            lender_says: Some(Accepted::Yes),
+            lender_got: Vec::new(),
         })))
     }
 }
@@ -282,6 +308,12 @@ impl Catalogue for Fakes {
 impl Parties for Fakes {
     fn deceased(&self, _: PartyId) -> Later<'_, Option<bool>> {
         Box::pin(ready(self.get().deceased))
+    }
+    fn name(&self, _: PartyId) -> Later<'_, Option<String>> {
+        Box::pin(ready(self.get().name.clone()))
+    }
+    fn telephone(&self, _: PartyId) -> Later<'_, Option<String>> {
+        Box::pin(ready(self.get().telephone.clone()))
     }
     fn facts(&self, party: PartyId) -> Later<'_, Option<Facts>> {
         let found = self.get().facts.get(&party.to_string()).cloned();
@@ -330,6 +362,18 @@ impl Bureau for Fakes {
         let mut state = self.get();
         state.reports.push(application);
         Box::pin(ready(state.bureau))
+    }
+
+    fn remove_record(&self, loan: LoanId, _: PartyId) -> Later<'_, Option<()>> {
+        let mut state = self.get();
+        state.removals.push(loan);
+        Box::pin(ready(state.bureau))
+    }
+}
+
+impl Signals for Fakes {
+    fn raise(&self, code: &'static str, about: &str) {
+        self.get().signals.push((code, about.to_owned()));
     }
 }
 
@@ -470,6 +514,24 @@ impl Movements for Fakes {
         Box::pin(ready(state.answers.then_some(moved)))
     }
 
+    fn batch<'a>(&'a self, batch: &'a str) -> Later<'a, Option<Option<(PartyId, Money)>>> {
+        let state = self.get();
+        let found = state.batches.get(batch).copied();
+        Box::pin(ready(state.answers.then_some(found)))
+    }
+
+    fn reserved(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>> {
+        let state = self.get();
+        let found = state.waiting.get(&movement).cloned();
+        Box::pin(ready(state.answers.then_some(found)))
+    }
+
+    fn report(&self, movement: MovementId, captured: bool) -> Later<'_, Option<()>> {
+        let mut state = self.get();
+        state.reports_of_service.push((movement, captured));
+        Box::pin(ready(state.answers.then_some(())))
+    }
+
     fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>> {
         let state = self.get();
         let found = state.repayments.get(&movement).cloned();
@@ -496,5 +558,20 @@ impl Movements for Fakes {
         let mut state = self.get();
         state.ended.push(mandate.to_owned());
         Box::pin(ready(state.answers.then_some(())))
+    }
+}
+
+impl Lender for Fakes {
+    fn repay<'a>(&'a self, key: &'a str, _: LoanId, amount: Money) -> Later<'a, Option<Accepted>> {
+        let mut state = self.get();
+        state
+            .lender_got
+            .push((key.to_owned(), amount.minor_units()));
+        state.lender_has = state.lender_says.or(Some(Accepted::Pending));
+        Box::pin(ready(state.lender_says))
+    }
+
+    fn repaid<'a>(&'a self, _: &'a str) -> Later<'a, Option<Accepted>> {
+        Box::pin(ready(self.get().lender_has))
     }
 }

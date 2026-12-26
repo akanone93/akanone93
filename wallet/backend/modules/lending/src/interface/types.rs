@@ -607,6 +607,8 @@ kit_contract::message! {
         as_of: kit_ids::Instant,
         /// The amount due now.
         due_now: Option<kit_money::Money>,
+        /// For another payer only: the masked name of the borrower.
+        borrower_name: Option<kit_contract::PersonalText>,
     }
     /// Request of `lending.SetAutoRepayment`.
     pub struct SetAutoRepaymentRequest {
@@ -757,6 +759,8 @@ kit_contract::message! {
     pub struct RecordContactResponse {
         /// The contact.
         contact_id: kit_contract::UuidText,
+        /// The number to call, only within the window of contacts.
+        telephone_number: Option<kit_contract::PersonalText>,
     }
     /// Request of `lending.WriteOff`.
     pub struct WriteOffRequest {

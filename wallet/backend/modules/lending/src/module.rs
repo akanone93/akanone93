@@ -19,8 +19,8 @@ use kit_ids::{Clock, Random};
 
 use crate::fault::{halt, refusal};
 use crate::ports::{
-    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Movements, Notices, Parties,
-    Reminders, Risk, Staff, Stores,
+    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Lender, Movements, Notices,
+    Parties, Reminders, Risk, Signals, Staff, Stores,
 };
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
@@ -64,6 +64,10 @@ pub struct Parts {
     pub reminders: Arc<dyn Reminders>,
     /// What a decision is made of.
     pub assess: Arc<dyn Assess>,
+    /// The lender of the `connected` mode.
+    pub lender: Arc<dyn Lender>,
+    /// What a person has to look at.
+    pub signals: Arc<dyn Signals>,
     /// The staff.
     pub staff: Arc<dyn Staff>,
     /// Fact sheets and contracts.
@@ -313,6 +317,70 @@ operations! {
             self.review(tx, admitted, &request).await.map_err(refusal)
         }
 
+        async fn cancel_loan(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CancelLoan>,
+            request: CancelLoanRequest,
+        ) -> Result<CancelLoanResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.cancel(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn request_hardship(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::RequestHardship>,
+            request: RequestHardshipRequest,
+        ) -> Result<RequestHardshipResponse, Refusal<LendingError>> {
+            self.ask_help(tx, admitted, &request).await.map_err(refusal)
+        }
+
+        async fn decide_hardship(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::DecideHardship>,
+            request: DecideHardshipRequest,
+        ) -> Result<DecideHardshipResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.decide_help(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn accept_hardship_option(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::AcceptHardshipOption>,
+            request: AcceptHardshipOptionRequest,
+        ) -> Result<AcceptHardshipOptionResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.accept_help(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn check_cover(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CheckCover>,
+            request: CheckCoverRequest,
+        ) -> Result<CheckCoverResponse, Refusal<LendingError>> {
+            let found = self.cover(ctx, admitted.principal(), &request).await;
+            found.map_err(refusal)
+        }
+
         async fn get_application(
             &self,
             ctx: &mut Context,
@@ -442,13 +510,8 @@ operations! {
             done.map_err(|fault| halt(fault, None))
         }
     }
-    reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
-    acts cancel_loan(op::CancelLoan, CancelLoanRequest) -> CancelLoanResponse;
-    writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
-    acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
-    acts decide_hardship(op::DecideHardship, DecideHardshipRequest) -> DecideHardshipResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
 }

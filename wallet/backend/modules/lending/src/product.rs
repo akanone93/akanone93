@@ -123,6 +123,10 @@ pub struct Product {
     pub single_decision_max: i64,
     /// Whether a part of what is due may be paid.
     pub partial_repayment: bool,
+    /// `advance_share` of each paid batch that repays a merchant advance.
+    pub advance_share: Ppm,
+    /// `advance_max_days` after which the rest of an advance falls due.
+    pub advance_max_days: u16,
 }
 
 /// What the country pack allows.
@@ -192,6 +196,10 @@ pub struct Terms {
     pub reminder_plan: Vec<i32>,
     /// `lending.reminderWindow` in minutes of the institution's day.
     pub reminder_window: (u16, u16),
+    /// `lending.cancellationReturnTime` in days.
+    pub cancellation_return_days: u16,
+    /// `lending.hardshipAnswerTime` in business days.
+    pub hardship_answer_days: u16,
     /// `lending.mode` is `connected`: a lender keeps the loans.
     pub connected: bool,
 }

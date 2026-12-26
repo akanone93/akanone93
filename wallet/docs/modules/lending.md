@@ -343,16 +343,16 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-064` | If an amount above the settlement amount is asked, then the module **MUST** refuse with `WLT-1962`; if two repayments complete together and more than is owed arrives, the excess **MUST** be returned to the source within one business day. | P, I, F | High | WIP |
 | `LND-065` | A repayment **MUST** be allocated in the order of `lending.allocationOrder`, by default costs, penalty, interest, principal, oldest instalment first, within the order the country pack requires. | U, P | High | WIP |
 | `LND-066` | A repayment **MUST** count on the business date on which the movement was authorised, not the booking date; where the day-end had already marked it late, the module **MUST** remove the late state, penalty and bureau mark of that day. | F, I | High | WIP |
-| `LND-067` | Another person or an agent **MUST** be able to repay with the loan reference; the payer **MUST** see only a masked borrower name and the amount due. | S, E | High | SPEC |
-| `LND-069` | In `connected` mode the module **MUST** have a repayment reserved with `service_step`, send `loan_provider` `Repay` once with the movement ID as its key, enquire until the answer is clear, and have the money booked when the provider has accepted it. If the provider refuses, then the reservation **MUST** end and staff **MUST** be alerted. | C, F | High | SPEC |
+| `LND-067` | Another person or an agent **MUST** be able to repay with the loan reference; the payer **MUST** see only a masked borrower name and the amount due. | S, E | High | WIP |
+| `LND-069` | In `connected` mode the module **MUST** have a repayment reserved with `service_step`, send `loan_provider` `Repay` once with the movement ID as its key, enquire until the answer is clear, and have the money booked when the provider has accepted it. If the provider refuses, then the reservation **MUST** end and staff **MUST** be alerted. | C, F | High | WIP |
 
 ### 5.8 Early repayment and cancellation
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-070` | Early repayment **MUST** reduce interest to the day of payment; an early fee **MUST NOT** exceed the country cap and **MUST** be zero within the cancellation period. A partial early repayment **MUST** keep the instalment amount and shorten the term. | U, P | High | SPEC |
-| `LND-071` | When notice of cancellation is given within `cancellation_days` from payout, the module **MUST** quote the principal, less any fee taken at payout which is given back, plus interest for the days used, and no other cost, as one `loan_cancellation` movement; a later notice **MUST** be refused with `WLT-1960` and early repayment offered. | U, E | High | SPEC |
-| `LND-073` | If the money of a timely notice is not returned within `lending.cancellationReturnTime`, then the notice **MUST** lapse, the loan **MUST** continue unchanged and the customer **MUST** be told before and after. | F, E | High | SPEC |
+| `LND-070` | Early repayment **MUST** reduce interest to the day of payment; an early fee **MUST NOT** exceed the country cap and **MUST** be zero within the cancellation period. A partial early repayment **MUST** keep the instalment amount and shorten the term. | U, P | High | WIP |
+| `LND-071` | When notice of cancellation is given within `cancellation_days` from payout, the module **MUST** quote the principal, less any fee taken at payout which is given back, plus interest for the days used, and no other cost, as one `loan_cancellation` movement; a later notice **MUST** be refused with `WLT-1960` and early repayment offered. | U, E | High | WIP |
+| `LND-073` | If the money of a timely notice is not returned within `lending.cancellationReturnTime`, then the notice **MUST** lapse, the loan **MUST** continue unchanged and the customer **MUST** be told before and after. | F, E | High | WIP |
 
 ### 5.9 Arrears
 
@@ -371,8 +371,8 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-090` | A customer **MUST** be able to ask for help from any loan page; the module **MUST** create a `hardship` queue item with a deadline and pause reminders until the decision. | E | High | SPEC |
-| `LND-092` | An option (lower instalments, pause, longer term) **MUST** be proposed by one staff member, approved by a second and accepted by the customer before the new schedule takes effect, linked to the old one. | S, I, E | High | SPEC |
+| `LND-090` | A customer **MUST** be able to ask for help from any loan page; the module **MUST** create a `hardship` queue item with a deadline and pause reminders until the decision. | E | High | WIP |
+| `LND-092` | An option (lower instalments, pause, longer term) **MUST** be proposed by one staff member, approved by a second and accepted by the customer before the new schedule takes effect, linked to the old one. | S, I, E | High | WIP |
 | `LND-093` | A write-off **MUST** need two persons, use movement `loan_writeoff`, keep the claim in `claim_remaining`, and record later payments against it as `loan_recovery`. | S, I | High | WIP |
 | `LND-094` | When staff with two persons confirm that the named borrower did not take the loan, the module **MUST** cancel it, end permissions, return what that person paid and send a removal record to the bureau. | S, I | High | WIP |
 
@@ -380,9 +380,9 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-100` | Where a `cover` product applies to a payment that lacks funds, `lending.CheckCover` **MUST** return the offer with its total cost as a separate choice; nothing **MUST** be borrowed without its own acceptance and approval, and a cover loan already paid out **MUST** remain cancellable if the payment then fails. | S, E | High | SPEC |
-| `LND-102` | For a `merchant_advance`, when `settlement.batchPaid` arrives, the module **MUST** debit the permitted merchant wallet by `advance_share` of the batch, at most what is owed, once per batch. | P, I, F | High | SPEC |
-| `LND-103` | If a `merchant_advance` is not repaid after `advance_max_days`, then the rest **MUST** fall due at once and follow the arrears rules. | U | High | SPEC |
+| `LND-100` | Where a `cover` product applies to a payment that lacks funds, `lending.CheckCover` **MUST** return the offer with its total cost as a separate choice; nothing **MUST** be borrowed without its own acceptance and approval, and a cover loan already paid out **MUST** remain cancellable if the payment then fails. | S, E | High | WIP |
+| `LND-102` | For a `merchant_advance`, when `settlement.batchPaid` arrives, the module **MUST** debit the permitted merchant wallet by `advance_share` of the batch, at most what is owed, once per batch. | P, I, F | High | WIP |
+| `LND-103` | If a `merchant_advance` is not repaid after `advance_max_days`, then the rest **MUST** fall due at once and follow the arrears rules. | U | High | WIP |
 | `LND-104` | Where a product needs a guarantor, the applicant **MUST** pass an invitation code; the guarantor **MUST** be a different, `active`, identified party of age, not a minor, see the amount, instalments and liability, and accept with `approve`, else `WLT-1965`. | S, E | High | SPEC |
 | `LND-105` | The module **MUST** inform an accepted guarantor before the offer is accepted, when the loan first becomes `overdue`, at each new arrears class and at closure. | E | High | SPEC |
 
@@ -622,7 +622,6 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | The excess is returned as a movement named `loan_excess_return` | `movement` names no type for it yet | Movement definitions |
 | A part payment pays late interest only; more than what is due pays the interest to the day before principal | `LND-065/a`, `LND-070` | - |
 | A payment dated before the last counted day takes back interest of the running period only, as far as still owed | Posted periods stay | - |
-| `lending.PrepareRepayment` gives an agent only the amount due, and another customer nothing | No name field yet (`LND-067`) | Interface |
 | The day-end of a date treats amounts with that pay date as unpaid and counts days late as of the next morning | `LND-066/a` | - |
 | The penalty grows on what was past grace for all charged days, its cap is a share of what is overdue at the end, and the cap counts all penalties of the loan | The stricter reading of `LND-082`; no penalty on a penalty | - |
 | `interest_on_penalty` is not applied | A penalty on a penalty is refused | - |
@@ -631,6 +630,13 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | A contact has the kind `call`, `visit` or `message` with the borrower; no other kind is recorded | `LND-085` | - |
 | In `connected` mode, while no copy of a loan and no payment through the lender is built, an offer is not accepted and a repayment not quoted (`WLT-1973`), a loan is not shown (`WLT-1972`) and the day-end charges nothing | What the lender has to do is not replaced here | - |
 | A write-off takes the whole claim to the smallest unit; both signers have to be unrelated and within their limit; the database does what follows from the signed row | `LND-093`, `LND-110` | - |
-| A payment on a written off loan is divided like any other and lessens `claim_remaining`; `movement` has booked it as the repayment it was | No way to reclassify a booked payment as `loan_recovery` is defined | Movement definitions |
+| An agent and another person get only the amount due and the first letter of each word of the name; they cannot ask a quote above what is due | `LND-067` | - |
+| A repayment booked on a written off loan takes that part of the write-off back; a `loan_recovery` posts nothing more | `LND-093` | - |
+| The number to call is answered only in the window, to unrelated staff, and is not kept with the answer | `LND-085`, `LND-110` | - |
+| No early fee is charged | `LND-070`: zero is within every cap | - |
+| A cancellation that fits no notice is not booked here and raises `lending.cancellationMismatch`; a repayment after a notice lessens the notice; automatic debits wait while it is open | `LND-071`, `LND-073` | - |
+| An option of hardship has at most as many instalments as the longest term of the product and a first due date within 90 days; it adds no charge; a loan with an agreed option gets no further penalty | `LND-092`; no penalty after hardship | - |
+| The proposer of an option does not approve it; a payment after the proposal voids it | `LND-092` | - |
+| `lending.InviteGuarantor` and `AnswerGuarantee` stay refused: no operation shows a guarantor the amount, instalments and liability before the answer | `LND-104` asks for it | An operation that shows them, in §6 |
 | Fraud sends back each payment to its source as `loan_fraud_return` | `movement` names no type for it | Movement definitions |
 | `lending.ReleaseAllowance` answers `booked` when the change is released; the upkeep books it | One movement under its key | - |

@@ -183,23 +183,47 @@ impl LendingModule {
             "release",
             Moment::BeforeStoring,
         ));
-        let answer = ctx
+        let made = (on, currency, change, first, second);
+        let kept = ctx
             .transaction_boxed(Cause::operation("lending.ReleaseAllowance"), |tx| {
-                let (on, currency, once) = (on.clone(), currency.clone(), once.clone());
-                let (first, second) = (first.clone(), second.clone());
+                let ((on, currency, change, first, second), once) = (made.clone(), once.clone());
                 Box::pin(async move {
                     if let Some(answer) = once.first(tx).await? {
-                        return Ok::<_, Fault>(answer);
+                        return Ok::<_, Fault>(Some(answer));
                     }
                     let params = (&*on, &*currency, change, &*first, &*second);
                     if tx.run::<ReleaseHeld>(params).await? != 1 {
-                        // Released by this person before under another key.
+                        // Released by this person before.
                         let done = (&*on, &*currency, change, &*first);
                         tx.optional::<AllowanceState>(done)
                             .await?
                             .ok_or_else(changed)?;
                     }
-                    let answer = ReleaseAllowanceResponse { booked: true };
+                    Ok(None)
+                })
+            })
+            .await?;
+        if let Some(answer) = kept {
+            return Ok(answer);
+        }
+        // Booked now where `movement` answers; the answer says only what has happened.
+        self.post_allowance(ctx).await?;
+        self.boundaries.step_boundary(Boundary::new(
+            "lending.ReleaseAllowance",
+            "keep",
+            Moment::BeforeStoring,
+        ));
+        let answer = ctx
+            .transaction_boxed(Cause::operation("lending.ReleaseAllowance"), |tx| {
+                let ((on, currency, change, first, _), once) = (made.clone(), once.clone());
+                Box::pin(async move {
+                    if let Some(answer) = once.first(tx).await? {
+                        return Ok::<_, Fault>(answer);
+                    }
+                    let done = (&*on, &*currency, change, &*first);
+                    let state = tx.optional::<AllowanceState>(done).await?;
+                    let booked = state.is_some_and(|(state,)| state == "booked");
+                    let answer = ReleaseAllowanceResponse { booked };
                     once.keep(tx, &answer).await?;
                     Ok(answer)
                 })

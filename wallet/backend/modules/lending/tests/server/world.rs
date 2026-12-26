@@ -70,6 +70,8 @@ impl World {
             notices: Arc::new(outside.clone()),
             reminders: Arc::new(outside.clone()),
             assess: Arc::new(outside.clone()),
+            lender: Arc::new(outside.clone()),
+            signals: Arc::new(outside.clone()),
             staff: Arc::new(outside.clone()),
             documents: Arc::new(outside.clone()),
             movements: Arc::new(outside.clone()),
@@ -132,7 +134,79 @@ impl World {
                 world.offered(1, "true");
                 world.by_the_owner("UPDATE lending.offer SET contract_hash = repeat('1', 64)");
             }
+            "conditions changed" => {
+                world.offered(1, "true");
+                world
+                    .outside
+                    .change_terms(|terms| terms.products[0].version = 2);
+            }
+            _ => world.stage_loan(given),
+        }
+        world
+    }
+
+    /// A request for help with the first loan, as earlier work would have left it.
+    pub(crate) fn help(&self, state: &str, version: u8) {
+        let option = if state == "proposed" {
+            "'longer_term', {version}, 100000, (SELECT schedule FROM lending.loan LIMIT 1), \
+             'stf_2', 'stf_3'"
+        } else {
+            "NULL, NULL, NULL, NULL, NULL, NULL"
+        };
+        let option = option.replace("{version}", &version.to_string());
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.hardship VALUES ('01920000-0000-7000-8000-000000000001', \
+             'lon_01m8qedc00e008000000000001', 'income_lost', NULL, '{state}', '2026-12-08', \
+             {option}, gen_random_uuid())"
+        ));
+    }
+
+    /// The situations that begin with a loan.
+    fn stage_loan(&self, given: &str) {
+        let world = self;
+        match given {
             "a loan" => world.loan(),
+            "a cover product" => world.outside.change_terms(|terms| {
+                let mut cover = crate::fakes::product("cover");
+                cover.kind = lending::LendingProductKind::Cover;
+                cover.term_unit = lending::LendingTermUnit::Days;
+                cover.rhythm = lending::LendingRhythm::Single;
+                (cover.term_min, cover.term_max) = (30, 30);
+                (cover.amount_min, cover.amount_max) = (10_000, 100_000);
+                cover.interest = lending::LendingInterestMethod::None;
+                cover.yearly_rate = kit_money::Ppm::ZERO;
+                (cover.fixed_fee, cover.fees) = (2_500, Vec::new());
+                terms.products.push(cover);
+            }),
+            "a request is open" => {
+                world.loan();
+                world.help("requested", 2);
+            }
+            "an option approved" => {
+                world.loan();
+                world.help("proposed", 2);
+            }
+            "a later option approved" => {
+                world.loan();
+                world.by_the_owner(
+                    "INSERT INTO lending.reschedule SELECT id, 2, 'prepayment', schedule, \
+                     schedule, gen_random_uuid() FROM lending.loan",
+                );
+                world.help("proposed", 3);
+            }
+            "the lender does this" => {
+                world.loan();
+                world.outside.change_terms(|terms| terms.connected = true);
+            }
+            "two loans" => {
+                world.loan();
+                world.seed(3, PERSON);
+                world.loan_of(3);
+            }
+            "too late to cancel" => {
+                world.loan();
+                world.by_the_owner("UPDATE lending.loan SET disbursed_on = '2026-11-01'");
+            }
             "a loan in arrears" => {
                 world.loan();
                 world.by_the_owner("UPDATE lending.loan SET state = 'overdue'");
@@ -171,32 +245,30 @@ impl World {
                     .outside
                     .change_terms(|terms| terms.products[0].partial_repayment = false);
             }
-            "conditions changed" => {
-                world.offered(1, "true");
-                world
-                    .outside
-                    .change_terms(|terms| terms.products[0].version = 2);
-            }
             _ => {}
         }
-        world
     }
 
     /// An active loan of 100000 from application 1, in two instalments.
     pub(crate) fn loan(&self) {
-        self.offered(1, "true");
+        self.loan_of(1);
+    }
+
+    /// The same from another application, with the number of its ID.
+    pub(crate) fn loan_of(&self, number: u8) {
+        self.offered(number, "true");
         self.by_the_owner(&format!(
             "UPDATE lending.application SET state = 'accepted' WHERE id = '{}'",
-            app(1)
+            app(number)
         ));
         self.by_the_owner(&format!(
-            "INSERT INTO lending.loan SELECT 'lon_01m8qedc00e008000000000001', a.id, 1, \
+            "INSERT INTO lending.loan SELECT 'lon_01m8qedc00e00800000000000{number}', a.id, 1, \
              a.borrower, a.party_id, a.product_code, 1, 'XAF', 100000, 100000, 2000, 51000, \
              a.payout_target, 30, o.schedule, 'active', 100000, 0, 0, 0, '2026-12-01', 0, 0, \
-             '2026-12-01', 'mov_01m8qedc00e008000000000009', NULL, true, 'off', NULL, false, \
+             '2026-12-01', 'mov_01m8qedc00e00800000000001{number}', NULL, true, 'off', NULL, false, \
              NULL, 1, gen_random_uuid() FROM lending.application AS a \
              JOIN lending.offer AS o ON o.application_id = a.id WHERE a.id = '{}'",
-            app(1)
+            app(number)
         ));
     }
 
@@ -260,6 +332,10 @@ impl World {
             "decision",
             "offer",
             "loan",
+            "removal",
+            "hardship",
+            "reschedule",
+            "cancellation",
         ];
         let each = |to: &str| {
             tables

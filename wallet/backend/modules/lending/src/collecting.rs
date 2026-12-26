@@ -4,7 +4,7 @@
 //! Work of staff on arrears: `lending.StopPenalty` and `lending.RecordContact` (LND-085,
 //! LND-086), and a loan as an answer shows it.
 
-use kit_contract::{Admitted, Code, UuidText};
+use kit_contract::{Admitted, Code, PersonalText, UuidText};
 use kit_db::Tx;
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
@@ -51,6 +51,22 @@ impl Loan {
 }
 
 impl LendingModule {
+    /// The number for a contact about arrears, only within the window of the day and only
+    /// while the loan is in arrears (LND-085).
+    async fn number_to_call(&self, loan: &Loan) -> Result<Option<PersonalText>, Fault> {
+        let arrears = matches!(loan.state.as_str(), "overdue" | "written_off") && !loan.frozen;
+        if !arrears || !self.in_window(&*self.terms().await?) {
+            return Ok(None);
+        }
+        self.boundaries.step_boundary(Boundary::new(
+            "lending.RecordContact",
+            "telephone",
+            Moment::BeforeSending,
+        ));
+        let number = self.outside.parties.telephone(loan.borrower()?).await;
+        Ok(number.map(PersonalText::new))
+    }
+
     /// Staff do nothing on their own loan or that of a related person.
     pub(crate) async fn not_own(&self, staff: StaffId, loan: &Loan) -> Result<(), Fault> {
         for party in [&loan.borrower, &loan.party_id] {
@@ -109,7 +125,9 @@ impl LendingModule {
         request: &RecordContactRequest,
     ) -> Result<RecordContactResponse, Fault> {
         let once = Once::of(admitted, request)?;
-        if let Some(first) = once.first(tx).await? {
+        if let Some(mut first) = once.first::<RecordContactResponse>(tx).await? {
+            let loan = read_loan(tx, &request.loan_id.to_string()).await?;
+            first.telephone_number = self.number_to_call(&loan).await?;
             return Ok(first);
         }
         let signed = admitted.evidence().signed();
@@ -125,6 +143,7 @@ impl LendingModule {
         }
         let id = request.loan_id.to_string();
         let loan = read_loan(tx, &id).await?;
+        self.not_own(signed.staff(), &loan).await?;
         // Only about arrears, and not once the borrower has died.
         if !matches!(loan.state.as_str(), "overdue" | "written_off") || loan.frozen {
             return Err(changed());
@@ -136,10 +155,13 @@ impl LendingModule {
         });
         let made = tx.optional::<InsertContact>((&row.to_string(),)).await?;
         let (contact,) = made.ok_or(Fault::Damaged)?;
-        let answer = RecordContactResponse {
+        let mut answer = RecordContactResponse {
             contact_id: UuidText::parse(&contact).map_err(|_| Fault::Damaged)?,
+            telephone_number: None,
         };
+        // The number is never kept with the answer.
         once.keep(tx, &answer).await?;
+        answer.telephone_number = self.number_to_call(&loan).await?;
         Ok(answer)
     }
 }

@@ -12,12 +12,16 @@
 
 mod acceptance;
 mod applications;
+mod cancelling;
+mod covering;
 mod day_end;
 mod decisions;
 mod fakes;
+mod hardship;
 mod payout;
 mod products;
 mod repayment;
+mod staff_stops;
 mod stops;
 mod suite;
 mod world;

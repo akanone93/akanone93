@@ -1017,6 +1017,8 @@ message LendingServicePrepareRepaymentResponse {
   string as_of = 6;
   // The amount due now.
   optional Money due_now = 7;
+  // For another payer only: the masked name of the borrower. Type: personal.
+  optional string borrower_name = 8;
 }
 
 // Request of lending.SetAutoRepayment.
@@ -1185,6 +1187,8 @@ message LendingServiceRecordContactRequest {
 message LendingServiceRecordContactResponse {
   // The contact. Type: uuid.
   string contact_id = 1;
+  // The number to call, only within the window of contacts. Type: personal.
+  optional string telephone_number = 2;
 }
 
 // Request of lending.WriteOff.

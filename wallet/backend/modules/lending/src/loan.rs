@@ -26,6 +26,7 @@ pub(crate) struct Loan {
     pub(crate) payout_target: String,
     pub(crate) term: u32,
     pub(crate) planned_payout: String,
+    pub(crate) cancellation_days: u32,
     pub(crate) first_due_days: u16,
     pub(crate) schedule: Vec<Line>,
     pub(crate) state: String,

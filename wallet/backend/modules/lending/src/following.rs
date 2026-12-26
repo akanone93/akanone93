@@ -14,6 +14,7 @@ use crate::accrual::unpaid;
 use crate::fault::{Fault, refusal};
 use crate::offer::date;
 use crate::ports::{Known, Moved, Payment};
+use crate::product::Terms;
 use crate::queries::{
     AllowanceBooked, EndPosting, FreezeLoans, LockBorrower, OpenAllowances, OpenPostings,
     OpenRefunds, OpenReminders, RefundReturned, ReminderSent,
@@ -79,6 +80,15 @@ impl LendingModule {
                 None => None,
             };
             let Some(state) = end(moved) else { continue };
+            if state == "failed" {
+                // Raised before it is stored, so that a stop between loses no signal.
+                self.boundaries.step_boundary(Boundary::new(
+                    "lending.Upkeep",
+                    "posting_alert",
+                    Moment::BeforeSending,
+                ));
+                self.outside.signals.raise("lending.postingFailed", &key);
+            }
             self.boundaries.step_boundary(Boundary::new(
                 "lending.Upkeep",
                 "posted",
@@ -198,16 +208,20 @@ impl LendingModule {
         Ok(())
     }
 
+    /// Whether the borrower may be contacted now: never outside 08:00 to 20:00, whatever is
+    /// configured.
+    pub(crate) fn in_window(&self, terms: &Terms) -> bool {
+        let now = self.outside.clock.now();
+        let minute = self.outside.calendar.minute_of_day(now);
+        let (from, to) = terms.reminder_window;
+        minute.is_some_and(|m| m >= from.max(480) && m < to.min(1_200))
+    }
+
     /// Sends what is due to the borrower, only within the window of the day. A reminder whose
     /// amount has been paid is dropped.
     pub(crate) async fn send_reminders(&self, ctx: &mut Context) -> Result<(), Fault> {
         let terms = self.terms().await?;
-        let now = self.outside.clock.now();
-        let minute = self.outside.calendar.minute_of_day(now);
-        let (from, to) = terms.reminder_window;
-        // Never outside 08:00 to 20:00, whatever is configured.
-        let open = minute.is_some_and(|m| m >= from.max(480) && m < to.min(1_200));
-        if !open {
+        if !self.in_window(&terms) {
             return Ok(());
         }
         let today = self.today()?;

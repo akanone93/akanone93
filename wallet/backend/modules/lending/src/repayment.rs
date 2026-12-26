@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use jiff::civil::Date;
-use kit_contract::{Caller, Principal};
+use kit_contract::{Caller, PersonalText, Principal};
 use kit_db::{Cause, Context, Tx};
 use kit_events::write;
 use kit_flow::{Boundary, Moment};
@@ -20,7 +20,7 @@ use crate::fault::{Fault, refusal};
 use crate::loan::{Loan, read_loan};
 use crate::offer::date;
 use crate::penalty::{Penalty, charge, penalise, take_back};
-use crate::ports::{Payment, Received};
+use crate::ports::{Paid, Payment, Received};
 use crate::product::{Product, Terms};
 use crate::queries::{
     Allocated, ExcessReturned, ExcessWaiting, InsertAccrual, InsertAllocation, LockBorrower,
@@ -97,6 +97,13 @@ pub(crate) fn late(loan: &Loan, today: Date) -> Result<bool, Fault> {
     }
     let closed = loan.interest_due.saturating_sub(loan.period_posted);
     Ok(past && closed > not_yet)
+}
+
+/// The first letter of each word of a name, and nothing of its length (LND-067).
+fn masked(name: &str) -> String {
+    let words = name.split_whitespace().take(4);
+    let masked = words.filter_map(|word| word.chars().next().map(|first| format!("{first}***")));
+    masked.collect::<Vec<_>>().join(" ")
 }
 
 /// What a booking needs beside the loan.
@@ -234,7 +241,7 @@ async fn book(tx: &mut Tx<'_>, made: &Booking) -> Result<(), Fault> {
         "movement_id": movement, "loan_id": id, "currency": loan.currency, "amount": amount,
         "costs": paid.costs, "penalty": paid.penalty, "interest": paid.interest,
         "principal": paid.principal, "excess": excess, "effective_date": on.to_string(),
-        "source_ref": made.paid.source,
+        "source_ref": made.paid.source, "recovery": made.paid.kind == Paid::Recovery,
     })
     .to_string();
     tx.run::<InsertAllocation>((&row,)).await?;
@@ -243,6 +250,7 @@ async fn book(tx: &mut Tx<'_>, made: &Booking) -> Result<(), Fault> {
             write_accrual(tx, &id, &step, true).await?;
         }
         restate(tx, &id, made.today).await?;
+        crate::shortening::shorten(tx, &id, rate, on).await?;
     }
     Ok(())
 }
@@ -260,15 +268,15 @@ impl LendingModule {
         Ok((rate_of(&product), terms, product))
     }
 
-    /// The borrower sees the parts; an agent only what is due. Another person sees nothing.
+    /// The borrower sees the parts. An agent and another person see only the amount due and
+    /// a masked name (LND-067).
     pub(crate) async fn quote(
         &self,
         ctx: &mut Context,
         principal: &Principal,
         request: &PrepareRepaymentRequest,
     ) -> Result<PrepareRepaymentResponse, Fault> {
-        let agent = principal.caller() == Caller::Agent;
-        let who = if agent {
+        let who = if principal.caller() == Caller::Agent {
             None
         } else {
             let who = Borrower::of(principal)?;
@@ -276,9 +284,7 @@ impl LendingModule {
             Some(who)
         };
         let loan = self.loan(ctx, request.loan_id).await?;
-        if who.is_some_and(|who| who.id().to_string() != loan.borrower) {
-            return Err(Fault::not_found());
-        }
+        let other = who.is_none_or(|who| who.id().to_string() != loan.borrower);
         open_for_payment(&loan)?;
         let (rate, terms, product) = self.rate(&loan).await?;
         // The lender keeps the loan and only it can quote it (LND-069).
@@ -293,7 +299,9 @@ impl LendingModule {
             if asked.currency().code() != loan.currency || asked.minor_units() <= 0 {
                 return Err(Fault::invalid("amount"));
             }
-            if asked.minor_units() > settlement {
+            // Another payer learns nothing of the whole debt.
+            let most = if other { due_total } else { settlement };
+            if asked.minor_units() > most {
                 return Err(LendingError::AboveSettlement.into());
             }
             if asked.minor_units() < due_total && !product.partial_repayment {
@@ -306,18 +314,27 @@ impl LendingModule {
             };
             shown = allocate(asked.minor_units(), &owed, &terms.allocation_order).0;
         }
-        let total = shown.total().ok_or(Fault::Damaged)?;
-        if agent {
-            shown = Owed::default();
+        let mut total = shown.total().ok_or(Fault::Damaged)?;
+        let mut borrower_name = None;
+        if other {
+            (shown, total) = (Owed::default(), due_total);
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.PrepareRepayment",
+                "name",
+                Moment::BeforeSending,
+            ));
+            let name = self.outside.parties.name(loan.borrower()?).await;
+            borrower_name = Some(PersonalText::new(masked(&name.ok_or_else(Fault::down)?)));
         }
         Ok(PrepareRepaymentResponse {
-            total: loan.money(if agent { due_total } else { total })?,
+            total: loan.money(total)?,
             principal: loan.money(shown.principal)?,
             interest: loan.money(shown.interest)?,
             penalty: loan.money(shown.penalty)?,
             costs: loan.money(shown.costs)?,
             due_now: Some(loan.money(due_total)?),
             as_of: self.outside.clock.now(),
+            borrower_name,
         })
     }
 
@@ -331,6 +348,10 @@ impl LendingModule {
         let Some(paid) = found.ok_or_else(Fault::down)? else {
             return Ok(());
         };
+        // A lender keeps the loan and books it; there is nothing to divide here (LND-069).
+        if self.terms().await?.connected {
+            return Ok(());
+        }
         let today = self.today()?;
         if paid.amount.minor_units() <= 0 || paid.authorised_on > today {
             return Err(Fault::invalid("movement"));
@@ -347,6 +368,9 @@ impl LendingModule {
             "book",
             Moment::BeforeStoring,
         ));
+        if made.paid.kind == Paid::Cancellation {
+            return self.cancelled(ctx, movement, &made.paid).await;
+        }
         ctx.transaction_boxed(Cause::operation("lending.Repayment"), |tx| {
             let made = Arc::clone(&made);
             Box::pin(async move { book(tx, &made).await })
