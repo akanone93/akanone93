@@ -126,4 +126,9 @@ kit_db::queries! {
     read RegistrationsDue = "queries/registrations_due.sql": (i64,) -> (String, String, String);
     write RegistrationCredited = "queries/registration_credited.sql": (&'a str, &'a str, &'a str, i64, i64, At, i64) -> (bool,);
     read CardFacts = "queries/card_facts.sql": (&'a str,) -> (String,);
+    read FindOutletsNear = "queries/find_outlets.sql": (i64, i64, i64, Option<&'a str>, i64, At, i64) -> (String,);
+    read CheckNumber = "queries/check_outlet.sql": (Option<&'a str>, Option<&'a str>, At, i64) -> (String, Option<String>);
+    write ReportClosed = "queries/report_closed.sql": (&'a str, &'a str, &'a str, At) -> (String,);
+    write ReportsDue = "queries/reports_due.sql": (At, i64) -> (i64,);
+    write RefreshLevels = "queries/refresh_levels.sql": (At, i64, i64, i64) -> (i64,);
 }

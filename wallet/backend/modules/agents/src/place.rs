@@ -23,7 +23,7 @@ pub(crate) fn degrees(text: &str, limit: i64) -> Option<i64> {
 }
 
 /// The cosine of a latitude in millionths, by the formula of Bhaskara (error below 0.2%).
-fn cosine_millionths(latitude: i64) -> Option<i64> {
+pub(crate) fn cosine_millionths(latitude: i64) -> Option<i64> {
     let millis = latitude.checked_div(10_000)?;
     let square = millis.checked_mul(millis)?;
     let right: i64 = 32_400_000_000;

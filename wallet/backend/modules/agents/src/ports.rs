@@ -92,6 +92,13 @@ pub struct Values {
     pub rebalance_lifetime_seconds: i64,
     /// `agent.rebalanceOpenMax`.
     pub rebalance_open_max: u32,
+    /// `agent.cashClassThresholds`, in minor units: below the first the finder says `no`,
+    /// below the second `limited`.
+    pub cash_class_thresholds: (i64, i64),
+    /// `agent.finderMax`.
+    pub finder_max: u32,
+    /// `agent.closedReports`.
+    pub closed_reports: u32,
 }
 
 impl Values {
@@ -126,6 +133,10 @@ impl Values {
             && (500..=50_000).contains(&self.rebalance_radius_metres)
             && (1800..=172_800).contains(&self.rebalance_lifetime_seconds)
             && (1..=10).contains(&self.rebalance_open_max)
+            && self.cash_class_thresholds.0 >= 0
+            && self.cash_class_thresholds.0 < self.cash_class_thresholds.1
+            && (10..=100).contains(&self.finder_max)
+            && (2..=20).contains(&self.closed_reports)
     }
 }
 
@@ -218,6 +229,26 @@ pub enum Notice {
     },
     /// A card was handed out at an outlet (AGT-083, AGT-105).
     CardHandedOut {
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The reference.
+        reference: String,
+    },
+    /// Cash was taken out of the wallet of the customer (AGT-105).
+    CashWithdrawn {
+        /// The amount in minor units.
+        amount_minor: i64,
+        /// The currency.
+        currency: String,
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The public name of the outlet.
+        outlet_name: String,
+        /// The reference.
+        reference: String,
+    },
+    /// A service did not go through: state and reference (AGT-105, AGT-122).
+    ServiceFailed {
         /// The number of the outlet.
         outlet_number: String,
         /// The reference.

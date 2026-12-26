@@ -16,6 +16,7 @@ mod behaviour;
 mod cash_in;
 mod cash_out;
 mod door;
+mod finder;
 mod flow;
 mod interface;
 mod outside;

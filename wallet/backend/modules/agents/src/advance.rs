@@ -240,6 +240,7 @@ impl<O: Outside> AgentModule<O> {
             self.go_on_all(ctx, page).await,
             self.return_deposits(ctx, page).await,
             self.credit_registrations(ctx, &values, page).await,
+            self.public_figures(ctx, &values, page).await,
             self.remind_training(ctx, &values, page).await,
             self.tell_narrowings(ctx, &values, page).await,
             self.errands(ctx, &values, page).await,

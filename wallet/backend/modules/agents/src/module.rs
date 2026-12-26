@@ -94,16 +94,6 @@ macro_rules! operation {
             ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Refusal<AgentError>>> + Send {
-            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
-        }
-    };
     (built_writes $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
         async fn $method(
             &self,
@@ -196,8 +186,8 @@ operations! {
     built_acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse = cancel_request_of;
     built_acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse = print_balance_of;
     built_acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse = card_handout_of;
-    reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse;
-    reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse;
-    writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse;
+    built_reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse = find_outlets_of;
+    built_reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse = check_outlet_of;
+    built_writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse = report_outlet_of;
     built_acts end_payout_account(op::EndPayoutAccount, EndPayoutAccountRequest) -> EndPayoutAccountResponse = end_payout;
 }

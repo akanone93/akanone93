@@ -87,6 +87,7 @@ impl<O: Outside> AgentModule<O> {
                 shift: subject.to_owned(),
             },
             "cash_in" => self.deposited(ctx, subject).await?,
+            "receipt" | "failed" => self.receipt(ctx, kind, subject).await?,
             "paid" | "ask" | "disputed" | "resolved" => {
                 let (amount_minor, _, _, _, _, reference) = self.facts(ctx, subject).await?;
                 match kind {
@@ -99,7 +100,7 @@ impl<O: Outside> AgentModule<O> {
                     _ => Notice::HandoverDecided { reference },
                 }
             }
-            "rb_trace" => {
+            "rb_trace" | "closed_report" => {
                 self.boundaries.step_boundary(Boundary::new(
                     "agent.Tend",
                     "review",
@@ -133,6 +134,26 @@ impl<O: Outside> AgentModule<O> {
             _ => return Err(crate::fault::DAMAGED),
         };
         self.tell_party(read_id(party)?, notice).await
+    }
+
+    /// The receipt of a cash-out, or that a service did not go through (AGT-105).
+    async fn receipt(&self, ctx: &mut Context, kind: &str, quote: &str) -> Result<Notice, Fault> {
+        let (amount_minor, _, currency, outlet_number, outlet_name, reference) =
+            self.facts(ctx, quote).await?;
+        Ok(if kind == "failed" {
+            Notice::ServiceFailed {
+                outlet_number,
+                reference,
+            }
+        } else {
+            Notice::CashWithdrawn {
+                amount_minor,
+                currency,
+                outlet_number,
+                outlet_name,
+                reference,
+            }
+        })
     }
 
     async fn card_outlet(&self, ctx: &mut Context, handout: &str) -> Result<String, Fault> {

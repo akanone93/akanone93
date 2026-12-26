@@ -406,10 +406,10 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-100` | `agent.FindOutlets` **MUST** return `open` outlets ordered by distance with services, hours, accessibility, languages and cash class, at most `agent.finderMax`, without sign-in; the searcher's location **MUST NOT** be stored. The cash class **MUST** be `yes`, `limited` or `no`, from the expected cash of the open shift against `agent.cashClassThresholds` or the agent's own switch; an amount **MUST NOT** appear. | E, S, U | High | SPEC |
-| `AGT-102` | `agent.CheckOutlet` **MUST** return for an entered or scanned number the public name, place and state, and answer `WLT-2064` for unknown, `setup` or `closed` outlets. Each outlet **MUST** have a printable sticker with number and code ([types](../contracts/types.md) §2.1); when staff or the agent replace it with `agent.ReplaceOutletCode`, the old code **MUST** be refused with `WLT-2065`. | E, S | High | SPEC |
-| `AGT-103` | A report that an outlet is closed **MUST** be limited per person and day; `agent.closedReports` distinct reports within 24 h **MUST** mark it in the finder and send an item to `agent_review`. | S, I | Medium | SPEC |
-| `AGT-105` | Every completed service **MUST** give the customer an SMS or inbox receipt, and on request a printed one through a paired Bluetooth printer, always with reference and outlet number; a print failure **MUST NOT** change the movement. | E, F | Medium | SPEC |
+| `AGT-100` | `agent.FindOutlets` **MUST** return `open` outlets ordered by distance with services, hours, accessibility, languages and cash class, at most `agent.finderMax`, without sign-in; the searcher's location **MUST NOT** be stored. The cash class **MUST** be `yes`, `limited` or `no`, from the expected cash of the open shift against `agent.cashClassThresholds` or the agent's own switch; an amount **MUST NOT** appear. | E, S, U | High | WIP |
+| `AGT-102` | `agent.CheckOutlet` **MUST** return for an entered or scanned number the public name, place and state, and answer `WLT-2064` for unknown, `setup` or `closed` outlets. Each outlet **MUST** have a printable sticker with number and code ([types](../contracts/types.md) §2.1); when staff or the agent replace it with `agent.ReplaceOutletCode`, the old code **MUST** be refused with `WLT-2065`. | E, S | High | WIP |
+| `AGT-103` | A report that an outlet is closed **MUST** be limited per person and day; `agent.closedReports` distinct reports within 24 h **MUST** mark it in the finder and send an item to `agent_review`. | S, I | Medium | WIP |
+| `AGT-105` | Every completed service **MUST** give the customer an SMS or inbox receipt, and on request a printed one through a paired Bluetooth printer, always with reference and outlet number; a print failure **MUST NOT** change the movement. | E, F | Medium | WIP |
 
 ### 5.12 Supervision, suspension and closing
 
@@ -642,3 +642,6 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | The balance slip or SMS is made by `messages`; this module never learns the figure | `AGT-084` | Port `send_balance` |
 | A registration earns once for each application and each customer; a customer who is the agent or an assistant, a relative, or has a number of one of them, earns nothing | `AGT-080`, the stricter reading of "own numbers" | — |
 | Money services on USSD, the hand-over included, ask for the registered number; they still need a shift, which is opened in the app | `AGT-025`, `AGT-091` | A shift without a device |
+| The finder's class of cash is renewed at most every 15 minutes and is the worse of the level of the expected cash and the agent's own switch; with no open shift it is `no` | `AGT-100`: asking again and again must not follow the cash | The interval in `agents.refresh_levels` |
+| The finder reaches one degree of latitude around the searcher | Every filter has an index; farther is not nearby | `agents.find_outlets` |
+| A person, or a signed-out device, counts one report for an outlet and three in all a day; a reported outlet is shown in the finder as closed for the time being with cash `no` | `AGT-103`; the interface has no field for the mark | A field `reported` in `AgentPublicOutlet` |

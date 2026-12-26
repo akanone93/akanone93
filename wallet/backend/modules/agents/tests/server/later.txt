@@ -2,6 +2,3 @@ Terminate
 ListAgents
 ListOutlets
 ListVisits
-FindOutlets
-CheckOutlet
-ReportOutlet

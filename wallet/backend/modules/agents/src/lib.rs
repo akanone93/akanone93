@@ -16,6 +16,7 @@ mod commission;
 mod core;
 mod errands;
 mod fault;
+mod finder;
 mod float;
 mod interface;
 mod module;
@@ -87,6 +88,11 @@ pub const MIGRATIONS: &[Migration] = &[
         229,
         "0229_agents_assisted",
         include_str!("../../../migrations/0229_agents_assisted.sql"),
+    ),
+    Migration::new(
+        406,
+        "0406_agents_finder",
+        include_str!("../../../migrations/0406_agents_finder.sql"),
     ),
 ];
 

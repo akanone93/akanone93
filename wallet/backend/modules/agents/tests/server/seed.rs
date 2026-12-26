@@ -79,6 +79,9 @@ pub(crate) fn values() -> Values {
         rebalance_radius_metres: 3000,
         rebalance_lifetime_seconds: 14_400,
         rebalance_open_max: 2,
+        cash_class_thresholds: (1000, 5000),
+        finder_max: 50,
+        closed_reports: 3,
     }
 }
 
