@@ -308,7 +308,9 @@ BEGIN
         WHERE v.order_id = p_order AND NOT v.discarded AND v.seat <> v.party_id
             AND NOT EXISTS (SELECT 1 FROM business.substitution s
                 WHERE s.account_id = target.account_id AND s.from_party = v.seat
-                AND s.to_party = v.party_id AND today BETWEEN s.from_date AND s.to_date);
+                AND s.to_party = v.party_id AND today BETWEEN s.from_date AND s.to_date
+                AND NOT EXISTS (SELECT 1 FROM business.substitution_end e
+                    WHERE e.substitution_id = s.id));
         IF FOUND AND NOT business.met(p_order, target.requirement) THEN
             UPDATE business.orders SET state = 'waiting', remind_at = transaction_timestamp()
             WHERE id = p_order;
@@ -390,6 +392,19 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     open_order record;
 BEGIN
+    -- Whoever is removed stands in for nobody, nobody for the person, and no change that
+    -- waits for the person or names the person in a substitution stays (BUS-003, BUS-008).
+    IF NEW.state = 'removed' AND OLD.state <> 'removed' THEN
+        INSERT INTO business.substitution_end (substitution_id)
+        SELECT s.id FROM business.substitution s WHERE s.account_id = NEW.account_id
+            AND (s.from_party = NEW.party_id OR s.to_party = NEW.party_id)
+        ON CONFLICT (substitution_id) DO NOTHING;
+        UPDATE business.change c SET state = 'withdrawn'
+        WHERE c.account_id = NEW.account_id AND c.state = 'waiting'
+            AND ((c.kind = 'user_change' AND c.item = NEW.party_id)
+                OR (c.kind = 'substitute'
+                    AND NEW.party_id IN (c.payload ->> 'from', c.payload ->> 'to')));
+    END IF;
     IF NEW.state = OLD.state AND NEW.rights = OLD.rights AND NEW.external = OLD.external
         AND NEW.approval_group IS NOT DISTINCT FROM OLD.approval_group THEN
         RETURN NEW;

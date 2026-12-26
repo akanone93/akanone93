@@ -208,7 +208,8 @@ impl BusinessModule {
         Ok(answer)
     }
 
-    /// The own access is given up without a second person, and needs no right but to be a user.
+    /// The own access is given up at once, without a second person, and needs no right but to be
+    /// a user (BUS-003). The database refuses the last administrator and the last owner.
     async fn leave(
         &self,
         tx: &mut Tx<'_>,
@@ -216,6 +217,10 @@ impl BusinessModule {
         request: &RemoveUserRequest,
     ) -> Result<RemoveUserResponse, Fault> {
         let member = member_in(tx, who, true).await?;
+        // Software has no access of a person to give up (BUS-101).
+        if member.technical {
+            return Err(BusinessError::RightMissing.into());
+        }
         let person = who.person.to_string();
         let row = tx.optional::<GiveUp>((&member.account, &person)).await?;
         match row.as_ref().map(|row| row.0.as_str()) {

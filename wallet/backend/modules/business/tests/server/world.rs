@@ -81,6 +81,7 @@ impl World {
             "business.option",
             "business.vote",
             "business.substitution",
+            "business.substitution_end",
             "business.invoice",
             "business.series",
             "business.collection",

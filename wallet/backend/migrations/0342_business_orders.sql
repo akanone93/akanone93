@@ -29,6 +29,14 @@ CREATE INDEX substitution_to ON business.substitution (account_id, to_party, to_
 CREATE INDEX substitution_from ON business.substitution (account_id, from_party, to_date);
 SELECT kit.keep('business.substitution', 'history');
 
+-- A substitution that ended early because one of the two was removed (BUS-003, BUS-008). It
+-- stays ended also when the person returns.
+CREATE TABLE business.substitution_end (
+    substitution_id uuid PRIMARY KEY REFERENCES business.substitution (id),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('business.substitution_end', 'history');
+
 -- The own values of a company (BUS-016); durations in seconds.
 CREATE TABLE business.option (
     account_id text NOT NULL REFERENCES business.account (id),
@@ -258,6 +266,8 @@ BEGIN
     FROM business.substitution s
     JOIN business.member m ON m.account_id = s.account_id AND m.party_id = s.from_party
     WHERE s.account_id = (p_order).account_id AND s.to_party = p_party
+        AND NOT EXISTS (SELECT 1 FROM business.substitution_end e
+            WHERE e.substitution_id = s.id)
         -- The day of the database, not one that a caller names.
         AND (transaction_timestamp() AT TIME ZONE 'UTC')::date BETWEEN s.from_date AND s.to_date
         AND m.party_id <> (p_order).creator_id
@@ -345,7 +355,8 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     FROM business.orders o WHERE o.id = p_order;
 $$;
 
-REVOKE INSERT, UPDATE, DELETE ON business.rule_set, business.substitution, business.option,
+REVOKE INSERT, UPDATE, DELETE ON business.rule_set, business.substitution,
+    business.substitution_end, business.option,
     business.orders, business.vote, business.comment FROM business_write;
 
 GRANT EXECUTE ON FUNCTION
