@@ -913,6 +913,8 @@ message StaffServiceFinishSignInResponse {
   string token = 2;
   // End of the token. Type: instant.
   string token_expires_at = 3;
+  // The own permissions that count at this moment, for display only. Type: code.
+  repeated string rights = 4;
 }
 
 // Request of RenewToken.
@@ -927,6 +929,8 @@ message StaffServiceRenewTokenResponse {
   string token = 1;
   // End of the token. Type: instant.
   string token_expires_at = 2;
+  // The own permissions that count at this moment, for display only. Type: code.
+  repeated string rights = 3;
 }
 
 // Request of EndSession.

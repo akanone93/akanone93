@@ -7,15 +7,16 @@ use kit_contract::{Code, Hash, PersonalText};
 use kit_ids::StaffId;
 use staff::{
     EndAssignmentRequest, GetListsRequest, ListPeopleRequest, ObjectChangeRequest,
-    PrepareChangeRequest, StaffApi as _, StaffChangeClass, StaffChangeEffect, StaffChangeKind,
-    StaffGroup, op,
+    PrepareChangeRequest, RenewTokenRequest, StaffApi as _, StaffChangeClass, StaffChangeEffect,
+    StaffChangeKind, StaffGroup, op,
 };
 
 use crate::flow::{
     CONSOLE, as_module, as_owner, assign, assign_request, content_of, held, newest, open, put_role,
     refused_with, role, role_request, row, sign_at, signed_by, waited,
 };
-use crate::world::{PORTAL, Person, World, base64, change, hex, why};
+use crate::sessions::{answer, begin, finish};
+use crate::world::{Key, PORTAL, Person, World, base64, change, hex, why};
 
 const VIEW: &str = "wallet.staff.view";
 const PREPARE: &str = "wallet.settlement.prepare";
@@ -72,6 +73,20 @@ async fn a_right_counts_only_after_two_signatures_one_in_the_console_and_the_wai
     let given = assigned_now(&world, by, d.id, "viewer").await;
     assert!(held(&world, d.id, VIEW));
 
+    world.without_computers(1, &[]);
+    let begun = begin(&world, &Key::new("browser")).await.unwrap();
+    let signed = finish(&world, answer(&begun, &d.keys[0], PORTAL, 0x05))
+        .await
+        .unwrap();
+    let names = |rights: &[Code]| {
+        rights
+            .iter()
+            .map(|r| r.as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&signed.rights), [VIEW]);
+    let session = signed.session;
+
     // The token names the right; only the signed lists count.
     let list = |who: StaffId| {
         let admitted = world.by::<op::ListPeople>(who, None);
@@ -105,6 +120,18 @@ async fn a_right_counts_only_after_two_signatures_one_in_the_console_and_the_wai
     change!(world, end_assignment, admitted, end).unwrap();
     assert!(!held(&world, d.id, VIEW));
     assert!(format!("{:?}", list(d.id).await.unwrap_err()).contains("STAFF_RIGHT_MISSING"));
+    let renewed = world
+        .module
+        .renew_token(
+            &mut world.context(),
+            &world.by::<op::RenewToken>(d.id, None),
+            RenewTokenRequest {
+                session_id: session.id,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(renewed.rights.is_empty());
     let after = world
         .module
         .get_lists(&mut world.context(), &lists, GetListsRequest {})

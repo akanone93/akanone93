@@ -6,7 +6,7 @@
 use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
-use kit_contract::{Admitted, UuidText};
+use kit_contract::{Admitted, Code, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::{CredentialId, Instant, SessionId, StaffId};
 use proofs::{Hash, PersonKey, Word as _};
@@ -17,8 +17,8 @@ use crate::fault::Fault;
 use crate::module::{Core, asking, id, staff_row, standing, uuid_row};
 use crate::queries::{
     AddCeremony, AddRefusal, AddSession, CountRefusals, EndDead, EndSessions, KeyByCredential,
-    KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, Session, SessionRow, SetState,
-    TouchSession, UseCeremony, UseKey,
+    KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, RightsNow, Session, SessionRow,
+    SetState, TouchSession, UseCeremony, UseKey,
 };
 use crate::settings::Rules;
 use crate::webauthn::{decode, encode, signed, url};
@@ -179,11 +179,24 @@ impl<O: Outside + 'static> Core<O> {
             })
             .await?;
         let (view, token, token_expires_at) = self.tokened(ctx, made?).await?;
+        let rights = self.rights_now(ctx, view.id).await?;
         Ok(FinishSignInResponse {
             session: view,
             token,
             token_expires_at,
+            rights,
         })
+    }
+
+    /// The names of the own rights that count now, for the portal to display. No part decides
+    /// from them (STF-020), and the token does not carry them.
+    async fn rights_now(&self, ctx: &mut Context, session: SessionId) -> Result<Vec<Code>, Fault> {
+        let row = RowId::new(session.to_bytes());
+        let rows = ctx
+            .read_boxed(move |rx| Box::pin(async move { rx.all::<RightsNow>((row,)).await }))
+            .await?;
+        let names = rows.into_iter().map(|(name,)| Code::parse(&name));
+        names.collect::<Result<_, _>>().map_err(|_| Fault::Damaged)
     }
 
     /// Checks one answer to a ceremony and opens the session. The ceremony is used up whatever
@@ -339,10 +352,12 @@ impl<O: Outside + 'static> Core<O> {
                 Box::pin(async move { core.renew(tx, who, row).await })
             })
             .await?;
-        let (_, token, token_expires_at) = self.tokened(ctx, made?).await?;
+        let (view, token, token_expires_at) = self.tokened(ctx, made?).await?;
+        let rights = self.rights_now(ctx, view.id).await?;
         Ok(RenewTokenResponse {
             token,
             token_expires_at,
+            rights,
         })
     }
 
