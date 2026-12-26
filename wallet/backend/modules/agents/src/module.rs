@@ -104,6 +104,17 @@ macro_rules! operation {
             ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
+    (built_writes $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
+        async fn $method(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<AgentError>> {
+            let done = self.$work(tx, admitted, request).await;
+            done.map_err(|fault| Refusal::from(fault))
+        }
+    };
     (built_acts $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
         async fn $method(
             &self,
@@ -158,31 +169,31 @@ operations! {
     built_acts add_assistant(op::AddAssistant, AddAssistantRequest) -> AddAssistantResponse = add_assistant_of;
     built_acts update_assistant(op::UpdateAssistant, UpdateAssistantRequest) -> UpdateAssistantResponse = change_assistant;
     built_acts remove_assistant(op::RemoveAssistant, RemoveAssistantRequest) -> RemoveAssistantResponse = end_assistant;
-    acts open_shift(op::OpenShift, OpenShiftRequest) -> OpenShiftResponse;
-    acts close_shift(op::CloseShift, CloseShiftRequest) -> CloseShiftResponse;
-    acts record_cash_entry(op::RecordCashEntry, RecordCashEntryRequest) -> RecordCashEntryResponse;
-    acts close_day(op::CloseDay, CloseDayRequest) -> CloseDayResponse;
-    reads get_cash_book(op::GetCashBook, GetCashBookRequest) -> GetCashBookResponse;
-    acts prepare_cash_in(op::PrepareCashIn, PrepareCashInRequest) -> PrepareCashInResponse;
-    acts prepare_cash_out(op::PrepareCashOut, PrepareCashOutRequest) -> PrepareCashOutResponse;
-    acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse;
-    acts report_no_cash(op::ReportNoCash, ReportNoCashRequest) -> ReportNoCashResponse;
-    writes set_stranger_deposits(op::SetStrangerDeposits, SetStrangerDepositsRequest) -> SetStrangerDepositsResponse;
+    built_acts open_shift(op::OpenShift, OpenShiftRequest) -> OpenShiftResponse = open_shift_of;
+    built_acts close_shift(op::CloseShift, CloseShiftRequest) -> CloseShiftResponse = close_shift_of;
+    built_acts record_cash_entry(op::RecordCashEntry, RecordCashEntryRequest) -> RecordCashEntryResponse = record_entry_of;
+    built_acts close_day(op::CloseDay, CloseDayRequest) -> CloseDayResponse = close_day_of;
+    built_reads get_cash_book(op::GetCashBook, GetCashBookRequest) -> GetCashBookResponse = cash_book_of;
+    built_acts prepare_cash_in(op::PrepareCashIn, PrepareCashInRequest) -> PrepareCashInResponse = cash_in;
+    built_acts prepare_cash_out(op::PrepareCashOut, PrepareCashOutRequest) -> PrepareCashOutResponse = cash_out;
+    built_acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse = confirm_handover_of;
+    built_acts report_no_cash(op::ReportNoCash, ReportNoCashRequest) -> ReportNoCashResponse = report_no_cash_of;
+    built_writes set_stranger_deposits(op::SetStrangerDeposits, SetStrangerDepositsRequest) -> SetStrangerDepositsResponse = stranger_deposits;
     built_acts prepare_float_transfer(op::PrepareFloatTransfer, PrepareFloatTransferRequest) -> PrepareFloatTransferResponse = float_transfer;
     built_acts prepare_float_withdrawal(op::PrepareFloatWithdrawal, PrepareFloatWithdrawalRequest) -> PrepareFloatWithdrawalResponse = float_withdrawal;
     built_reads get_float(op::GetFloat, GetFloatRequest) -> GetFloatResponse = float_of;
-    reads get_commission(op::GetCommission, GetCommissionRequest) -> GetCommissionResponse;
-    reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse;
+    built_reads get_commission(op::GetCommission, GetCommissionRequest) -> GetCommissionResponse = commission_of;
+    built_reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse = statement_of;
     reads list_agents(op::ListAgents, ListAgentsRequest) -> ListAgentsResponse;
     reads list_outlets(op::ListOutlets, ListOutletsRequest) -> ListOutletsResponse;
     reads list_visits(op::ListVisits, ListVisitsRequest) -> ListVisitsResponse;
-    reads get_hand_over(op::GetHandOver, GetHandOverRequest) -> GetHandOverResponse;
-    acts decide_hand_over(op::DecideHandOver, DecideHandOverRequest) -> DecideHandOverResponse;
-    acts request_float(op::RequestFloat, RequestFloatRequest) -> RequestFloatResponse;
-    acts accept_request(op::AcceptRequest, AcceptRequestRequest) -> AcceptRequestResponse;
-    acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse;
-    acts confirm_cash(op::ConfirmCash, ConfirmCashRequest) -> ConfirmCashResponse;
-    acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse;
+    built_reads get_hand_over(op::GetHandOver, GetHandOverRequest) -> GetHandOverResponse = hand_over_of;
+    built_acts decide_hand_over(op::DecideHandOver, DecideHandOverRequest) -> DecideHandOverResponse = decide_hand_over_of;
+    built_acts request_float(op::RequestFloat, RequestFloatRequest) -> RequestFloatResponse = request_float_of;
+    built_acts accept_request(op::AcceptRequest, AcceptRequestRequest) -> AcceptRequestResponse = accept_request_of;
+    built_acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse = update_request_of;
+    built_acts confirm_cash(op::ConfirmCash, ConfirmCashRequest) -> ConfirmCashResponse = confirm_cash_of;
+    built_acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse = cancel_request_of;
     acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse;
     acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse;
     reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse;

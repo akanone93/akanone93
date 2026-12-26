@@ -8,8 +8,12 @@
 
 mod advance;
 mod application;
+mod cash;
+mod cash_out;
 mod change;
+mod commission;
 mod core;
+mod errands;
 mod fault;
 mod float;
 mod interface;
@@ -21,13 +25,15 @@ mod payout;
 mod place;
 mod ports;
 mod queries;
+mod rebalance;
+mod shifts;
 mod status;
 
 pub use interface::*;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Class, Course, Narrowing, Notice, Outside, Purpose, Quote,
-    QuoteAsk, Relation, Unanswered, Values,
+    Answer, Application, Balance, Class, Course, Customer, CustomerBy, Narrowing, Notice, Outside,
+    Purpose, Quote, QuoteAsk, Relation, Service, Unanswered, Values,
 };
 
 kit_db::module!(
@@ -39,11 +45,38 @@ use kit_db::Migration;
 use kit_errors::codes::agents::Agents as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    220,
-    "0220_agents",
-    include_str!("../../../migrations/0220_agents.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        220,
+        "0220_agents",
+        include_str!("../../../migrations/0220_agents.sql"),
+    ),
+    Migration::new(
+        223,
+        "0223_agents_shifts",
+        include_str!("../../../migrations/0223_agents_shifts.sql"),
+    ),
+    Migration::new(
+        224,
+        "0224_agents_cash_in",
+        include_str!("../../../migrations/0224_agents_cash_in.sql"),
+    ),
+    Migration::new(
+        225,
+        "0225_agents_cash_out",
+        include_str!("../../../migrations/0225_agents_cash_out.sql"),
+    ),
+    Migration::new(
+        226,
+        "0226_agents_commission",
+        include_str!("../../../migrations/0226_agents_commission.sql"),
+    ),
+    Migration::new(
+        227,
+        "0227_agents_rebalance",
+        include_str!("../../../migrations/0227_agents_rebalance.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -14,7 +14,9 @@ use crate::change::change;
 use crate::core::{Need, Outlet, code, money, person, read_id, tell};
 use crate::fault::{DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
-use crate::queries::{Bound, HourFlow, InsertFlow, PayoutRef, SetWarned, Spent, Warned};
+use crate::queries::{
+    Bound, HourFlow, InsertFlow, PayoutRef, RebalanceQuoted, SetWarned, Spent, Warned,
+};
 use crate::{
     AgentError, AgentEvent, AgentFix, AgentFloatLevel, AgentFloatLow, AgentFloatWay,
     AgentLocationSource, AgentModule, AgentQuote, Answer, GetFloatRequest, GetFloatResponse,
@@ -265,7 +267,7 @@ impl<O: Outside> AgentModule<O> {
         }
     }
 
-    async fn serving(
+    pub(crate) async fn serving(
         &self,
         ctx: &mut Context,
         principal: &Principal,
@@ -322,6 +324,11 @@ impl<O: Outside> AgentModule<O> {
             Moment::BeforeSending,
         ));
         let ask = QuoteAsk {
+            service: crate::Service::Float,
+            agent: outlet.agent,
+            outlet: outlet.id,
+            customer: None,
+            payer_code: None,
             from,
             to,
             account,
@@ -388,7 +395,12 @@ impl<O: Outside> AgentModule<O> {
             .quoted(&outlet, principal, r.amount, to, &values)
             .await?;
         let quote = &quote;
+        let (from, into) = (outlet.id.to_string(), receiver.id.to_string());
+        let minor = r.amount.minor_units();
+        let (from, into) = (&*from, &*into);
         change!(self, ctx, once, "agent.PrepareFloatTransfer", tx => {
+            let linked = (from, into, minor, quote.quote_id.as_str());
+            tx.optional::<RebalanceQuoted>(linked).await?;
             PrepareFloatTransferResponse { quote: quote.clone() }
         })
     }

@@ -210,3 +210,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - The new ports and the added fields of product and terms are supplied by test stand-ins only.
 - A failed posting of the day-end run tells nobody yet; it needs a signal for operations.
+
+## Agents, second part (found 2026-12-26)
+
+- The new ports of `agents`, `service_ended` and `movement_reversed` are not wired in a program.
+- Nobody proves yet that what `agents` counts equals the ledger (`AGT-072`), nor the 2 s of `AGT-060`.
+- The payer code is checked by `movement` alone; a test through both modules is missing (`AGT-075`).

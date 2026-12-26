@@ -296,6 +296,98 @@ const FLOWS: &[Flow] = &[
         },
     },
     Flow {
+        name: "Shifts",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&[seed::shift_row(1, ME)]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
+        name: "CashIn",
+        prepare: crate::cash_in::counter,
+        call: |world| {
+            let ask = owner("PrepareCashIn", &[]);
+            send(world, ask, "PrepareCashIn", crate::cash_in::deposit(500))
+        },
+    },
+    Flow {
+        name: "CashInEnded",
+        prepare: |world| {
+            crate::cash_in::counter(world);
+            world.by_hand(&[crate::cash_in::service_row("cash_in")]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let quote = crate::cash_in::QUOTE_ROW;
+                let quote = json!({"quote": {"quoteId": quote}});
+                crate::cash_in::ended(&world, &quote, true).await;
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
+        name: "HandOver",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&crate::stage::completed_cash_out(crate::stage::CUSTOMER));
+            world.by_hand(
+                &["UPDATE agents.errand SET due_at = '2026-12-01T09:00:00Z' \
+                             WHERE kind = 'handover_due'"
+                    .to_owned()],
+            );
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
+        name: "Payout",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&[crate::cash_in::service_row("cash_in")]);
+            world.by_hand(&[
+                "UPDATE agents.cash_service SET business_date = '2026-11-30'".to_owned(),
+            ]);
+            world.by_hand(&[format!(
+                "SELECT agents.movement_ended('{}', '{}', true, '2026-12-01T09:15:04.120Z', 600)",
+                crate::cash_in::QUOTE_ROW,
+                crate::cash_in::MOVEMENT
+            )]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
+        name: "Rebalancing",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&crate::rebalance::request_rows(2, Some(1)));
+            world.by_hand(&["SELECT agents.errand('rb_late', request_id::text, '', \
+                             '2026-12-01T09:00:00Z') FROM agents.rebalance"
+                .to_owned()]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
         name: "WatchFloat",
         prepare: network,
         call: |world| {
@@ -338,7 +430,16 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
          (SELECT count(*) FROM agents.training_attempt), \
          (SELECT count(*) FROM agents.request), \
          (SELECT count(*) FROM agents.class_notice), \
-         (SELECT count(*) FROM agents.kit_outbox))",
+         (SELECT count(*) FROM agents.kit_outbox), \
+         (SELECT string_agg(concat_ws(':', party_id, close_state), ',' ORDER BY party_id) \
+             FROM agents.shift), \
+         (SELECT count(*) || ':' || count(done_at) FROM agents.errand), \
+         (SELECT string_agg(concat_ws(':', kind, state, movement_id, handover, reviewed), ',' ORDER BY quote_id) \
+             FROM agents.cash_service), \
+         (SELECT count(*) FROM agents.cash_entry), \
+         (SELECT string_agg(concat_ws(':', amount_minor, movement_id), ',') \
+             FROM agents.commission_payout), \
+         (SELECT string_agg(state, ',') FROM agents.rebalance))",
     );
     // What is told outside, once each; an ID of this run is left out.
     let calls = world.outside.state().calls.clone();
@@ -346,6 +447,19 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
         .iter()
         .map(|call| {
             let told = call.split(" agt_").next().unwrap_or_default();
+            let told = if told.starts_with("quote ") {
+                "quote"
+            } else {
+                told
+            };
+            let told = if told.starts_with("pay ") {
+                "pay"
+            } else {
+                told
+            };
+            let told = told.split(" { request").next().unwrap_or_default();
+            let told = told.split(" { amount").next().unwrap_or_default();
+            let told = told.split(" { shift").next().unwrap_or_default();
             told.split(" { due").next().unwrap_or_default().to_owned()
         })
         .collect();
