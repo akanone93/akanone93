@@ -13,10 +13,10 @@ WITH judged AS (
         JOIN risk.case_file AS k ON k.id = e.case_id
         WHERE e.reference = d.subject
     ) AS c ON true
-    WHERE d.rules && $1::text[]
+    WHERE d.at > transaction_timestamp() - interval '365 days' AND (d.rules && $1::text[]
         OR d.subject IN (SELECT subject FROM risk.case_file WHERE result = 'confirmed'
             UNION ALL SELECT e.reference FROM risk.evidence AS e
-            JOIN risk.case_file AS k ON k.id = e.case_id WHERE k.result = 'confirmed')
+            JOIN risk.case_file AS k ON k.id = e.case_id WHERE k.result = 'confirmed'))
     GROUP BY d.id
 ), wanted AS (
     SELECT w.rule, ARRAY(SELECT DISTINCT j.kind FROM judged AS j WHERE w.rule = ANY (j.rules)) AS kinds
