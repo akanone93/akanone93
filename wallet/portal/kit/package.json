@@ -15,6 +15,7 @@
     "./act": "./src/act/useOnce.ts",
     "./sign": "./src/sign/SignSheet.tsx",
     "./phone": "./src/phone/PhoneSheet.tsx",
+    "./approval": "./src/phone/approval.ts",
     "./text": "./src/text/Plain.tsx",
     "./work/*": "./src/work/*.tsx",
     "./table": "./src/table/DataTable.tsx",

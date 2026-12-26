@@ -9,8 +9,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - `portal/public/`: program of its own (plain DOM, `kit/src/public`): BP-90, 91, 93, 94 (stop), 95 (state, help).
   BP-92 refuses every code.
 
+- `kit/src/phone/approval.ts` (`Desk`): the course of an approval for point 3; no page uses it yet, so
+  PRT-520 to 526 stay `SPEC`. The content digest comes from the caller.
+
 ## Proven
-`types`, `test` (153), `policy`, `build`; `playwright test public` (5) under the content policy. 12 kB of script.
+`types`, `test` (160), `policy`, `build`; `playwright test public` (5) under the content policy. 12 kB of script.
 
 ## Not built
 - Interfaces lack: `merchant.OpenCheckout` (BP-92), `pricing.GetFeeList`/`GetRates` (BP-95), a code in
