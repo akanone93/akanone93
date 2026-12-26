@@ -71,9 +71,10 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<CompleteSignInResponse, Fault> {
         let session = request.session_id;
         let found = self.find(ctx, session).await?;
-        if found.path == "web" {
+        if matches!(found.path.as_str(), "web" | "external") {
+            let external = found.path == "external";
             return self
-                .finish_web(ctx, request, found.expires_at, browser)
+                .finish_web(ctx, request, (found.expires_at, external), browser)
                 .await;
         }
         if request.passkey.is_some() {

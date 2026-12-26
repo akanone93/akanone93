@@ -3,6 +3,8 @@
 
 //! Sessions on USSD and the PIN for the private pages: what is refused.
 
+use crate::approvals::{request, verify as verified};
+use identity::IdentityConfirmation;
 use identity::{CreatePayerCodeRequest, IdentityPayerCodePurpose};
 use identity::{IdentitySealedPin, IdentityUssdStart, IdentityWay, Settings, SignOutRequest};
 use identity::{StartUssdSessionRequest, StartUssdSessionResponse, VerifyUssdPinRequest, op};
@@ -243,6 +245,16 @@ pub(crate) fn page_for(
 pub(crate) fn answering(
     world: World,
     sealed: &IdentitySealedPin,
+    said: (PinPurpose, PinChannel),
+) -> World {
+    answering_for(world, sealed, "PIN_PURPOSE_VIEW", said)
+}
+
+/// The same, where the PIN service is asked for this purpose.
+fn answering_for(
+    world: World,
+    sealed: &IdentitySealedPin,
+    asked: &str,
     (purpose, channel): (PinPurpose, PinChannel),
 ) -> World {
     let (service, keys): (PhoneKey, Keys) = pin_service();
@@ -264,7 +276,7 @@ pub(crate) fn answering(
     let proof = draft.sign(&signature).unwrap();
     let script = format!(
         r#"[{{ "name": "right", "operation": "CheckPin", "caller": "system",
-        "request": {{"partyId": "{PARTY}", "purpose": "PIN_PURPOSE_VIEW",
+        "request": {{"partyId": "{PARTY}", "purpose": "{asked}",
         "maker": {{"ussdInput": "{}"}},
         "envelope": {{"envelope": "{}", "content": "{}", "shown": "{}"}}}},
         "answer": {{"pinProof": "{}"}}, "varies": ["pinProof"] }}]"#,
@@ -431,4 +443,109 @@ async fn a_stopped_person_or_a_silent_order_list_opens_no_line() {
         assert_eq!(state(&world, "way = 'pin'"), "0");
     }
     assert_eq!(state(&world, "end_reason = 'stop_order'"), "1");
+}
+
+/// The content of a loan as the acting part makes it for USSD, with this much paid out.
+fn payment(world: &World, amount: u64) -> String {
+    let until = (u64::try_from(world.now().unix_millis()).unwrap() / 1000 + 60) * 1000;
+    let binding = Binding {
+        reference: Reference::read("qte_01jv000000e00800000000000b").unwrap(),
+        until: millis(until),
+    };
+    let money = |units| proofs::Money::new(units, Word::read("ETB").unwrap()).unwrap();
+    let facts = proofs::LoanAccept {
+        amount: money(amount),
+        total: money(amount + 10),
+        last_day: Word::read("2030-01-31").unwrap(),
+        contract: proofs::Hash::of(b"contract"),
+    };
+    let content = proofs::content(&facts, &binding, Channel::Ussd).unwrap();
+    content.write().unwrap().clone()
+}
+
+/// The PIN on the last page that the gateway has written for this content, on this line.
+fn last_page(world: &World, content: &str, operator: &str) -> IdentitySealedPin {
+    let mut sealed = page(world, SessionId::parse(OTHER).unwrap(), operator);
+    sealed.content = text(content.as_bytes());
+    sealed
+}
+
+const OTHER: &str = "ses_01jv000000e00800000000000a";
+
+async fn approve(
+    world: &World,
+    operation: &str,
+    content: &str,
+    sealed: &IdentitySealedPin,
+    action: u8,
+) -> Result<(), String> {
+    let confirmation = IdentityConfirmation::SealedPin(sealed.clone());
+    let asked = request(operation, content.as_bytes(), vec![confirmation], action);
+    let answer = verified(world, asked).await;
+    answer.map(drop).map_err(|halt| format!("{halt:?}"))
+}
+
+// Verifies: IDN-113, IDN-111.
+// Example: IDN-113/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pin_on_ussd_approves_only_the_content_of_the_acting_part_on_the_dialled_line() {
+    let world = World::new().await;
+    trusted(&world);
+    let own = payment(&world, 100);
+    let sealed = last_page(&world, &own, LINE);
+    let said = (PinPurpose::Approve, PinChannel::Ussd);
+    let world = answering_for(world, &sealed, "PIN_PURPOSE_APPROVE", said);
+    let refused = |answer: Result<(), String>| {
+        let answer = answer.unwrap_err();
+        assert!(answer.contains("WLT-0012"), "{answer}");
+    };
+    let submit = "movement.Submit";
+    // Nobody has dialled yet.
+    refused(approve(&world, submit, &own, &sealed, 1).await);
+    line(&world, LINE).await;
+    // The page showed a payment to somebody else, or more.
+    refused(approve(&world, submit, &payment(&world, 900), &sealed, 1).await);
+    let mut signed = sealed.clone();
+    signed.signature = Some(text(&[1; 64]));
+    let mut unreleased = sealed.clone();
+    unreleased.shown = text(b"another text");
+    let mut moved = sealed.clone();
+    moved.envelope = text(b"another-envelope");
+    let elsewhere = last_page(&world, &own, "operator-session-9");
+    for wrong in [signed, unreleased, moved, elsewhere] {
+        refused(approve(&world, submit, &own, &wrong, 1).await);
+    }
+    // One PIN is one proof: not enough where two are needed.
+    refused(approve(&world, "movement.Reverse", &own, &sealed, 1).await);
+    assert_eq!(world.db.ask("SELECT count(*) FROM identity.evidence"), "0");
+
+    approve(&world, submit, &own, &sealed, 1).await.unwrap();
+    assert_eq!(state(&world, "way = 'pin'"), "0");
+    let again = approve(&world, submit, &own, &sealed, 2).await;
+    let again = again.unwrap_err();
+    assert!(
+        again.contains("ApprovalUsed") || again.contains("WLT-1391"),
+        "{again}"
+    );
+    assert_eq!(world.db.ask("SELECT count(*) FROM identity.evidence"), "1");
+}
+
+// Verifies: IDN-113.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_word_of_the_pin_service_for_the_app_or_for_viewing_approves_nothing() {
+    for said in [
+        (PinPurpose::View, PinChannel::Ussd),
+        (PinPurpose::Approve, PinChannel::App),
+    ] {
+        let world = World::new().await;
+        trusted(&world);
+        let own = payment(&world, 100);
+        let sealed = last_page(&world, &own, LINE);
+        let world = answering_for(world, &sealed, "PIN_PURPOSE_APPROVE", said);
+        line(&world, LINE).await;
+        let answer = approve(&world, "movement.Submit", &own, &sealed, 1).await;
+        let answer = answer.unwrap_err();
+        assert!(answer.contains("WLT-0012"), "{answer}");
+        assert_eq!(world.db.ask("SELECT count(*) FROM identity.evidence"), "0");
+    }
 }

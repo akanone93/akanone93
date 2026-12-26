@@ -387,7 +387,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let sealed = self
             .seal_for_person(claim.party, id, &proof.bytes)
             .ok_or_else(Fault::damaged)?;
-        let device = proof.device;
+        // Another person answers with a phone only.
+        let device = proof.device.ok_or(Stop::Wrong("method"))?;
         self.boundaries.step_boundary(Boundary::new(
             "identity.verify",
             "keep_answer 1",
@@ -429,13 +430,19 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if proofs.is_empty() {
             return Err(Stop::Wrong("confirmation"));
         }
+        // A proof that waits for a second one is kept with its phone: refused before anything
+        // is written.
+        let waits = proofs.len() <= usize::from(claim.level == IdentityLevel::ApprovePlus);
+        if waits && proofs.iter().any(|proof| proof.device.is_none()) {
+            return Err(Stop::Wrong("method"));
+        }
         let new = ApprovalId::new(&*self.clock, &*self.random);
         let reference = Word::write(&claim.content.binding().reference);
         let person = row(claim.party.to_bytes());
         // Money is never released with a phone that the platform rates below the level.
         let act = Word::write(&claim.content.act());
         let money = request.movement_id.is_some() || kit_contract::PAYMENTS.contains(&act.as_str());
-        let devices: Vec<RowId> = proofs.iter().map(|proof| proof.device).collect();
+        let devices: Vec<RowId> = proofs.iter().filter_map(|proof| proof.device).collect();
         self.boundaries.step_boundary(Boundary::new(
             "identity.verify",
             "use_once 1",
@@ -566,7 +573,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         for proof in proofs.iter().take(1) {
             let sealed = self.seal_for_person(claim.party, id, &proof.bytes);
             let sealed = sealed.ok_or_else(Fault::damaged)?;
-            tx.run::<AddProofOf>((id, proof.device, &sealed)).await?;
+            let device = proof.device.ok_or_else(Fault::damaged)?;
+            tx.run::<AddProofOf>((id, device, &sealed)).await?;
         }
         Ok(())
     }

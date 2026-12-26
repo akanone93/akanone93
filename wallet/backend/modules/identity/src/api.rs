@@ -120,16 +120,6 @@ macro_rules! interface_of {
                 Ok(answer)
             }
 
-            /// Not built: no registration begins (identity.md §14).
-            fn set_pin(
-                &self,
-                _: &mut Context,
-                _: &Admitted<op::SetPin>,
-                _: SetPinRequest,
-            ) -> impl Future<Output = Result<SetPinResponse, Halt<IdentityError>>> + Send {
-                ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
-            }
-
             /// Not built: nothing gives the keys with their next change.
             fn get_monitor(
                 &self,
@@ -158,6 +148,7 @@ interface_of! {
         replace_key(ReplaceKey, ReplaceKeyRequest) -> ReplaceKeyResponse;
         remove_device(RemoveDevice, RemoveDeviceRequest) -> RemoveDeviceResponse;
         end_session(EndSession, EndSessionRequest) -> EndSessionResponse;
+        set_pin(SetPin, SetPinRequest) -> SetPinResponse;
         change_pin(ChangePin, ChangePinRequest) -> ChangePinResponse;
         add_passkey(AddPasskey, AddPasskeyRequest) -> AddPasskeyResponse;
         remove_passkey(RemovePasskey, RemovePasskeyRequest) -> RemovePasskeyResponse;

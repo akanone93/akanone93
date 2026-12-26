@@ -64,7 +64,7 @@ fn key(public: &[u8]) -> Result<PersonKey, Fault> {
     PersonKey::new(public).map_err(|_| WRONG)
 }
 
-fn binding(session: SessionId, until: Instant) -> Result<Binding, Fault> {
+pub(crate) fn binding(session: SessionId, until: Instant) -> Result<Binding, Fault> {
     Ok(Binding {
         reference: Reference::read(&session.to_string()).map_err(|_| Fault::damaged())?,
         until: u64::try_from(until.unix_millis())
@@ -234,7 +234,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         })
     }
 
-    async fn pending(&self, ctx: &mut Context, session: SessionId) -> Result<Pending, Fault> {
+    pub(crate) async fn pending(
+        &self,
+        ctx: &mut Context,
+        session: SessionId,
+    ) -> Result<Pending, Fault> {
         self.pending_of(ctx, session).await?.ok_or(WRONG)
     }
 
@@ -541,7 +545,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
 }
 
 /// The new phone with the keys against which its confirmation is checked.
-fn enrolling(party: PartyId, pending: &Pending) -> Result<(Phone, PhoneAdd), Fault> {
+pub(crate) fn enrolling(party: PartyId, pending: &Pending) -> Result<(Phone, PhoneAdd), Fault> {
     let phone_key = key(&pending.public)?;
     let approval_key = pending.approval.as_deref().map(key).transpose()?;
     let facts = facts(&pending.labels[1], &phone_key, approval_key.as_ref())?;
@@ -560,7 +564,10 @@ fn enrolling(party: PartyId, pending: &Pending) -> Result<(Phone, PhoneAdd), Fau
 }
 
 /// The proofs that the PIN service checks by itself (`IDN-029`).
-fn handed_on(given: &[IdentityProofKind], pending: &Pending) -> Result<Vec<pin::PinProof>, Fault> {
+pub(crate) fn handed_on(
+    given: &[IdentityProofKind],
+    pending: &Pending,
+) -> Result<Vec<pin::PinProof>, Fault> {
     given
         .iter()
         .map(|kind| {

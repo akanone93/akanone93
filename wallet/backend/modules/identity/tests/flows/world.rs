@@ -82,6 +82,10 @@ pub(crate) struct Answers {
     pub(crate) pin_silent: Mutex<bool>,
     /// The evidence that is stored with an approval.
     pub(crate) evidence: Mutex<Option<Vec<u8>>>,
+    /// The bank's own sign-in; `None` where `identity.mode` is `own`.
+    pub(crate) bank: Mutex<Option<Arc<identity_fake::FakeBank>>>,
+    /// While set, the bank answers only after a minute.
+    pub(crate) bank_silent: Mutex<bool>,
     /// What `reach` says to USSD.
     pub(crate) ussd: Mutex<Option<bool>>,
     /// The key of the USSD gateway.
@@ -241,6 +245,14 @@ impl Outside for Double {
         Some(kit_ids::Clock::now(&kit_ids::SystemClock))
     }
 
+    async fn bank_token(&self, code: &str, verifier: &str) -> Option<PersonalText> {
+        if *self.0.bank_silent.lock().unwrap() {
+            tokio::time::sleep(core::time::Duration::from_secs(60)).await;
+        }
+        let bank = self.0.bank.lock().unwrap().clone()?;
+        bank.answer(code, verifier).map(PersonalText::new)
+    }
+
     async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {
         self.0.evidence.lock().unwrap().clone()
     }
@@ -307,6 +319,12 @@ fn build<P>(
         pin_keys,
         releases: vec![release],
         watch_key: watch_public(),
+        bank: answers
+            .bank
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(crate::external::config),
         gateway: Some(identity::Gateway {
             issuer: "ussd".to_owned(),
             keys: proofs::Keys::new(vec![gateway]).unwrap(),

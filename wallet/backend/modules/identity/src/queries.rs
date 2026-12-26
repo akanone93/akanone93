@@ -436,6 +436,36 @@ kit_db::queries! {
     read SignedLists = "queries/signed_lists_from.sql": (i64) -> (Vec<u8>);
     /// Removes the lists that no part needs any more.
     write DropOldLists = "queries/drop_old_lists.sql": () -> ();
+    /// Notes a person who is expected.
+    write AddExpected = "queries/add_expected.sql": (RowId) -> ();
+    /// Whether the person is expected, as a child with a guardian always is.
+    read IsExpected = "queries/is_expected.sql": (RowId) -> (bool,);
+    /// The first PIN that a sign-in has begun.
+    read FindFirstPin = "queries/find_first_pin.sql": (RowId) -> (Vec<u8>, Option<At>);
+    /// The access of a person who has none yet.
+    write AddAccess = "queries/add_access.sql": (RowId) -> ();
+    /// Marks a first PIN before the PIN service is asked.
+    write MarkFirstPin = "queries/mark_first_pin.sql": (RowId, RowId, &'a [u8]) -> (RowId,);
+    /// Takes the mark of a first PIN back, which the PIN service has refused.
+    write DropFirstPin = "queries/drop_first_pin.sql": (RowId) -> ();
+    /// Ends a first PIN.
+    write FinishFirstPin = "queries/finish_first_pin.sql": (RowId, At) -> (RowId,);
+    /// Opens a sign-in in a browser at the bank.
+    write AddExternalSession = "queries/add_external_session.sql": (RowId, i32) -> (At);
+    /// What the sign-in at the bank has to be answered with.
+    write AddExternal = "queries/add_external.sql": (RowId, &'a [u8], &'a [u8], &'a str) -> ();
+    /// A sign-in at the bank.
+    read FindExternal = "queries/find_external.sql":
+        (RowId) -> (Vec<u8>, Vec<u8>, String, Option<RowId>, Option<Vec<u8>>);
+    /// Uses a code of the bank, once, and one for each sign-in.
+    write TakeExternalCode = "queries/take_external_code.sql": (&'a [u8], RowId) -> (RowId,);
+    /// The person who is linked to this subject of the bank.
+    read LinkedPerson = "queries/linked_person.sql": (&'a str, &'a [u8]) -> (RowId,);
+    /// Notes whom the bank has named.
+    write NameExternal = "queries/name_external.sql":
+        (RowId, RowId, &'a [u8], &'a [u8]) -> (RowId,);
+    /// The session on USSD that this person has dialled and that runs.
+    read UssdLine = "queries/ussd_line.sql": (RowId) -> (Option<String>,);
 }
 
 /// A recovery as it is stored.

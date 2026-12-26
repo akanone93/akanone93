@@ -26,7 +26,8 @@ pub(crate) fn pin_purpose(act: ActCode) -> Result<PinPurpose, Fault> {
 
 /// One proof that has passed every check.
 pub(crate) struct Proof {
-    pub(crate) device: RowId,
+    /// The phone; none for a PIN that was typed on USSD.
+    pub(crate) device: Option<RowId>,
     /// The key that signed; none for a PIN, so that two PIN proofs are one proof.
     pub(crate) key: Option<String>,
     pub(crate) method: IdentityMethod,
@@ -52,6 +53,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             IdentityConfirmation::Evidence(evidence) => {
                 let bytes = base64(evidence.as_str()).ok_or(Stop::Wrong("evidence"))?;
                 Sent::read(&bytes).map_err(|_| Stop::Wrong("evidence"))?
+            }
+            IdentityConfirmation::SealedPin(sealed) if sealed.ussd_input.is_some() => {
+                return self.typed(ctx, deadline, claim, sealed).await;
             }
             IdentityConfirmation::SealedPin(sealed) => {
                 self.sealed(ctx, deadline, claim, sealed).await?
@@ -195,7 +199,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Err(Stop::Wrong("method"));
         }
         Ok(Proof {
-            device,
+            device: Some(device),
             key: (!pin).then(|| Word::write(&sent.key)),
             method: if pin {
                 IdentityMethod::Pin
@@ -225,7 +229,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 .ok_or_else(Fault::damaged)?;
             let sent = Sent::read(&bytes)?;
             let mut proof = self.checked(ctx, claim, &sent).await?;
-            if proof.device != device {
+            if proof.device != Some(device) {
                 return Err(Stop::Fault(Fault::damaged()));
             }
             if proof.key.is_some() {

@@ -195,7 +195,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Rest of sign-in (found 2026-12-26)
 
 - `identity.SetPin` is not built, so the first PIN of a child with a guardian stays refused (`IDN-130`).
-- Bank sign-in (`IDN-035`, `IDN-036`) and the content of an approval on USSD (`IDN-113`) are open.
+- Bank sign-in works for a browser only and no operation links a person to the bank's own name; the app's way is open.
 - Flows of `identity`, `onboarding`, `staff`, `risk` and `consent` with several steps that have no stop test: see `notes/people-3.md`.
 
 ## Signed lists and token keys (found 2026-12-26)
@@ -245,3 +245,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `AGT-052` asks for the identity of another payer from a threshold on, `AGT-082` for that of every sender. Built is the stricter: always. A third value of `payer` would let the threshold work again.
 - `AGT-081`, the transfer to a person without a wallet (`AGT-082`) and the score of `AGT-111` are open; the mark of `AGT-103` needs a field.
 - USSD cash services need a shift that was opened in the app; an agent without a smartphone cannot open one.
+
+## Sign-in, stop tests (found 2026-12-26)
+
+- **To correct before release:** ten stops leave another effect than none (`KNOWN` in `modules/identity/tests/flows/kill.rs`), among them a second open approval after `PrepareApproval`, a second event after `ChangePin` and a second code after `SendCode`.
+- Ten samples fail in that test even without a stop (`UNRUN`), and bank sign-in, approvals on USSD and the recovery jobs have no stop test.
+- The PIN service refuses proofs of agents, and has neither a registration nor a first PIN on USSD.

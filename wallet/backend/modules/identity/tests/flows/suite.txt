@@ -37,7 +37,6 @@ identity.CompleteRecovery: two at the same time do not get one answer
 identity.GetChallenge: two at the same time do not get one answer
 identity.GetEvidence: two at the same time do not get one answer
 identity.RedeemPayerCode: two at the same time do not get one answer
-identity.SetPin: two at the same time do not get one answer
 
 # An answer where the sample refuses, with the refusal proven elsewhere: an agent may be entered
 # before the institution lets agents confirm, and is not accepted while it does not (IDN-106;
@@ -58,24 +57,19 @@ too many persons use the phone: an answer instead of WLT-1373
 # proof that VerifyApproval has kept allows.
 the phone confirms and allows: WLT-0012 instead of an answer
 
-# Not built: SetPin, GetMonitor, the envelope number of GetChallenge, the payment of PrepareApproval,
+# Not built: GetMonitor, the envelope number of GetChallenge, the payment of PrepareApproval,
 # the old phone of AddProof, the code to a new number (ChangePhone), sessions of a company.
-a PIN for a sign-in that is not known: refused with WLT-0013 instead of WLT-0004
 a browser asks the phone for a payment: WLT-0002 instead of an answer
 a new number is proved: WLT-1361 instead of an answer
 a number for an envelope: WLT-0002 instead of an answer
 identity.ChangePhone: the bench reports no effect of an answered change
 identity.GetChallenge: the bench reports no effect of an answered change
 identity.GetMonitor: the caller staff: is declared and refused with WLT-0013
-identity.SetPin: the bench reports no effect of an answered change
-identity.SetPin: the caller public: is declared and refused with WLT-0013
 one confirmation is not enough for a new number: refused with WLT-1361 instead of WLT-0012
 sessions for one company: WLT-0002 instead of an answer
 the asked phone does not answer: refused with WLT-1365 instead of WLT-1375
 the asked phone says no: refused with WLT-1365 instead of WLT-1374
 the cooling-off runs: refused with WLT-1361 instead of WLT-1395
-the first PIN is easy to guess: refused with WLT-0013 instead of WLT-1354
-the first PIN is set: WLT-0013 instead of an answer
 the old phone is asked: WLT-1365 instead of an answer
 the person has no PIN: refused with WLT-0002 instead of WLT-1357
 the sessions for one company end: WLT-0002 instead of an answer
@@ -149,9 +143,6 @@ the person stops a recovery: the answer differs from the sample at recovery.proo
 two members of staff lift a block: the answer differs from the sample at access.reasonCode
 what ended in the last minutes: the answer differs from the sample at ended.0.partyId
 
-# Not proven here: ExpectPerson without a guardian changes rows at the PIN service only.
-identity.ExpectPerson: the bench reports no effect of an answered change
-
 # Not proven here: the bench has no second phone or PIN proof for approve+ (tests/flows/approvals.rs).
 a phone that cannot confirm is asked: refused with WLT-0012 instead of WLT-1370
 a way that does not count here: refused with WLT-0012 instead of WLT-1393
@@ -163,9 +154,12 @@ identity.CompleteRecovery: the bench reports no effect of an answered change
 the new PIN finishes a recovery: WLT-1365 instead of an answer
 
 # Not built: the bank's own sign-in.
-the bank's own sign-in knows nobody here: refused with WLT-1365 instead of WLT-1387
 
 # Not proven here: the sample asks for a code or a proof that this sign-in does not take before
 # its recovery has the set for it.
 the first proof does not hold: refused with WLT-1365 instead of WLT-1350
 too many codes: refused with WLT-1365 instead of WLT-0009
+
+# By intention: a sign-in that is not known answers like every cause before the first good proof
+# (identity.md §8), not with WLT-0004.
+a PIN for a sign-in that is not known: refused with WLT-1350 instead of WLT-0004

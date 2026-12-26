@@ -22,13 +22,18 @@ use crate::world::{CELL, PARTY, PhoneKey, World, cell, public, shown};
 const GUARDIAN_PHONE: &str = "dev_01m8qedc00e008000000000009";
 const GUARDIAN_SESSION: &str = "ses_01m8qedc00e008000000000009";
 
-type Doubled = World<crate::recovery_pin::PinDouble>;
+pub(crate) type Doubled = World<crate::recovery_pin::PinDouble>;
 
 /// A child with a trusted phone, and a guardian with another one and a session on it.
 async fn family() -> (Recovering, Phone, Phone) {
     let family = recovering(Settings::default()).await;
-    let world = &family.world;
-    let child = trusted(world);
+    let child = trusted(&family.world);
+    let guardian = guarded(&family.world);
+    (family, child, guardian)
+}
+
+/// The guardian of the person of the tests, with a trusted phone and a session on it.
+pub(crate) fn guarded(world: &Doubled) -> Phone {
     let guardian = Phone {
         phone_key: PhoneKey::new(),
         approval_key: PhoneKey::new(),
@@ -65,7 +70,7 @@ async fn family() -> (Recovering, Phone, Phone) {
         guardian.phone_key.thumbprint(),
         row_id(PARTY)
     ));
-    (family, child, guardian)
+    guardian
 }
 
 async fn questions(world: &Doubled, guardian: &Phone) -> Vec<IdentityQuestion> {
@@ -141,7 +146,7 @@ async fn hand_in(
 }
 
 /// The guardian reads the newest question, signs it and allows. The evidence is returned.
-async fn yes(world: &Doubled, guardian: &Phone) -> Vec<u8> {
+pub(crate) async fn yes(world: &Doubled, guardian: &Phone) -> Vec<u8> {
     let question = questions(world, guardian).await.remove(0);
     let content = decode(question.content.as_str());
     let (evidence, sent) = signed(&guardian.approval_key, GUARDIAN_PHONE, &content);

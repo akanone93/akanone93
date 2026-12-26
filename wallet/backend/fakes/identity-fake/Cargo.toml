@@ -15,6 +15,7 @@ workspace = true
 [dependencies]
 kit-contract = { path = "../../kit/contract", features = ["fake"] }
 identity = { path = "../../modules/identity" }
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 
 [dev-dependencies]
 identity = { path = "../../modules/identity", features = ["suite"] }

@@ -1,32 +1,30 @@
-# Note: identity (orders people-8 and people-9)
+# Note: identity (orders people-8 to people-10)
 
-## State (order people-9)
-Built and committed: parts 1 (IDN-120), 2 (IDN-079, 093, 094), 3 (IDN-020, 028, 043, 050, 059).
-All rows are `WIP`. Stopped at the call limit of the order.
+## State (order people-10)
+Committed: first PIN (`SetPin`, IDN-130 for a child), bank sign-in (IDN-035, 036), PIN of an
+approval on USSD (IDN-113), stop tests (`tests/flows/kill.rs`). Rows `WIP`.
+The risk spread threshold stays the constant `SPREAD` in `limits.rs`; §9 has no place for it.
+
+## Open findings of the stop tests (review first)
+- `KNOWN` in `kill.rs`: 10 stops after which the same request leaves other rows than a clean run,
+  not yet analysed. Check first `SwitchRole` steps 3, 4, `StartUssdSession` step 3, `ChangePin`
+  step 3 (a second event), `PrepareApproval` step 3 (a second open approval).
+- `UNRUN` in `kill.rs`: 10 samples that the harness cannot answer without a stop; not tried.
+- No stop test of the flows without a sample: bank sign-in, USSD approval, recovery jobs.
 
 ## Next (not built)
-- IDN-035, 036: bank sign-in port and stand-in (code flow with PKCE; state, issuer, audience,
-  nonce, signature under pinned algorithms, times, code used once). `sign_in.rs` answers
-  `ExternalSignInFailed` for every external start. Migrations 0404 and 0405 are free.
-- IDN-113: the module computes the content of an approval on USSD itself.
-- Stop tests of flows of identity with several steps: all of them, the guardian's too, and the new
-  ones (held items, PrepareApproval, RegisterDevice with the pair note, token signing).
-- First PIN (`SetPin`), so also that of a child.
+- PIN service (guard/pin): refuses agent proofs, so a first PIN that needs an in-person
+  confirmation is refused; no first PIN at a registration or on USSD; no birth date is passed.
+- No operation links a person to the bank's subject: every external sign-in ends `WLT-1387`.
+- App parts: first PIN, bank sign-in on a phone, IDN-079, 093, 094, screens of IDN-043.
 
-## Left out (app, programs)
+## Left out (programs)
 - No edge program sends the header `wallet-network` yet. It must set it from the connection and
   remove what a caller sent. Without it all unknown addresses share one bucket of attempts.
-- App parts of IDN-079, 093, 094 and the screens with the reason and ways out of IDN-043.
-
-## Outside the owned folders (to review)
-- `kit/contract`: `Call.network` (the field lives there, not in `kit/request`).
-- `kit/request`: `peer::network` and tests in `tests/table.rs`, `tests/pass.rs`.
-- `kit/program`: header `wallet-network`.
-- `docs/modules/identity.md` §7: row `identity.attemptsSpread` (the generator needs it).
+- The program gives no bank keys (`Trust.bank`), so `identity.mode` `external` is not wired.
 
 ## Proven
-`t.sh -f` identity, identity-part, kit-contract, kit-request, kit-program: clean. After part 1
-also identity-fake. `cargo test -p crash --test register`: 3 passed, 1 ignored.
+`t.sh -f identity`, `cargo test -p crash --test register`.
 
 ## Traps
 - A level below `identity.minAssurance` (default AL2) limits the phone; only that sets `limited`,

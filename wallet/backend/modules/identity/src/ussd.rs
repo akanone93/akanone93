@@ -3,7 +3,7 @@
 
 //! USSD (identity.md §4.10, `IDN-110` to `IDN-112`, `PRF-022`): a session begins only with the
 //! statement of the gateway that somebody has dialled, and its private pages open with the PIN
-//! that was typed in that session. An approval on USSD is not accepted here.
+//! that was typed in that session. An approval on USSD is checked in `ussd_approval`.
 
 use kit_contract::{Admitted, Base64, Call, Halt, Module, PersonalText, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
@@ -53,7 +53,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     }
 
     /// What the gateway has signed, if it is a statement of its key that runs now.
-    fn seen(&self, statement: &Base64) -> Result<UssdInput, Fault> {
+    pub(crate) fn seen(&self, statement: &Base64) -> Result<UssdInput, Fault> {
         let gateway = self.gateway()?;
         let text = base64(statement.as_str()).and_then(|bytes| String::from_utf8(bytes).ok());
         let cell = proofs::CellId::read(&self.trust.cell.to_string()).map_err(|_| WRONG)?;

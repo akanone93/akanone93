@@ -51,11 +51,17 @@ fn statement(key: &PhoneKey, request: &CheckPinRequest, at_millis: u64) -> Strin
 /// The new PIN of the two entries.
 pub(crate) fn set(told: &Told, request: SetPinRequest) -> Result<SetPinResponse, Halt<PinError>> {
     let answer = *told.set_answer.lock().unwrap();
+    // A first PIN names no recovery.
+    let first = request.approval_id.is_none();
     told.set.lock().unwrap().push(request);
     ended(answer)?;
     Ok(SetPinResponse {
-        pin_set_at: kit_ids::SystemClock.now(),
-        pin_way: PinWay::Recovered,
+        pin_set_at: kit_ids::Instant::from_unix_millis(1_800_000_000_000).unwrap(),
+        pin_way: if first {
+            PinWay::First
+        } else {
+            PinWay::Recovered
+        },
         pin_proof: None,
     })
 }

@@ -31,7 +31,7 @@ struct Situations {
 
 type Kept = Arc<Situations>;
 
-struct Real {
+pub(crate) struct Real {
     given: String,
     staged: OnceLock<(String, Arc<Staged>)>,
     kept: Kept,
@@ -54,6 +54,16 @@ impl Drop for Real {
 }
 
 impl Real {
+    /// A door to a situation that is ready.
+    pub(crate) fn prepared(given: &str, operation: &str, staged: Arc<Staged>) -> Self {
+        let name = format!("{given}/{operation}");
+        Self {
+            given: given.to_owned(),
+            staged: OnceLock::from((name, staged)),
+            kept: Kept::default(),
+        }
+    }
+
     /// The situation is prepared at the first call, because the operation shapes it.
     fn staged(&self, operation: &str) -> &Arc<Staged> {
         let (_, staged) = self.staged.get_or_init(|| {

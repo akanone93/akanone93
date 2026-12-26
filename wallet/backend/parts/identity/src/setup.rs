@@ -111,6 +111,7 @@ impl Program for Identity {
             watch_key: Vec::new(),
             web: None,
             gateway: None,
+            bank: None,
         };
         let module = Arc::new(SignIn::new(
             (NoPin, NoOutside),

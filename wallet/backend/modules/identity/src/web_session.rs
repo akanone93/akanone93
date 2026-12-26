@@ -41,6 +41,8 @@ struct Shown {
 }
 
 enum Uses {
+    /// What the bank has said; the database holds the session to it.
+    Bank,
     Passkey {
         id: String,
         number: [u8; 32],
@@ -55,6 +57,17 @@ enum Uses {
 
 const FAILED: Fault = Fault::Refused(IdentityError::WebSignInFailed);
 const PASSKEY: Fault = Fault::Refused(IdentityError::PasskeyInvalid);
+
+/// Only the key that began the sign-in ends it.
+fn only_its_key(thumbprint: &str, browser: Option<&kit_contract::Hash>) -> Result<(), Fault> {
+    let begun = proofs::Hash::read(thumbprint).ok();
+    let begun = begun.map(|print| hex(print.as_bytes()));
+    let shown = browser.map(kit_contract::Hash::as_str);
+    if shown.is_none() || begun.as_deref() != shown {
+        return Err(FAILED);
+    }
+    Ok(())
+}
 
 /// Whether the person may have a session in a browser now.
 pub(crate) async fn may_enter(tx: &mut Tx<'_>, person: RowId) -> Result<(), Fault> {
@@ -74,7 +87,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         request: &CompleteSignInRequest,
-        ends: Instant,
+        (ends, external): (Instant, bool),
         browser: Option<&kit_contract::Hash>,
     ) -> Result<CompleteSignInResponse, Fault> {
         if request.confirmation.is_some() || request.replaced_device_id.is_some() {
@@ -92,17 +105,25 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             })
             .await?;
         let (thumbprint, scanner, approval, _, evidence) = web.ok_or(FAILED)?;
+        // A sign-in at the bank ends with what the bank has said, and in no other way.
+        if external && request.passkey.is_some() {
+            return Err(IdentityError::ExternalSignInFailed.into());
+        }
         let shown = match &request.passkey {
             Some(answer) => self.by_passkey(ctx, id, answer).await?,
+            None if external => {
+                only_its_key(&thumbprint, browser)?;
+                let (party, evidence) = self.named_by_bank(ctx, session).await?;
+                Shown {
+                    party,
+                    way: IdentityWay::Code,
+                    evidence,
+                    uses: Uses::Bank,
+                }
+            }
             None => match (scanner, approval, evidence) {
                 (Some(party), Some(approval), Some(evidence)) => {
-                    // Only the key that began the sign-in ends it.
-                    let begun = proofs::Hash::read(&thumbprint).ok();
-                    let begun = begun.map(|print| hex(print.as_bytes()));
-                    let shown = browser.map(kit_contract::Hash::as_str);
-                    if shown.is_none() || begun.as_deref() != shown {
-                        return Err(FAILED);
-                    }
+                    only_its_key(&thumbprint, browser)?;
                     let uses = self.copies(party, approval, &evidence)?;
                     Shown {
                         party,
@@ -264,6 +285,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 may_enter(tx, person).await?;
                 tx.lock::<LockSession>(&[id]).await?;
                 match &shown.uses {
+                    Uses::Bank => {}
                     Uses::Passkey {
                         id: passkey,
                         number,
@@ -308,7 +330,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 )
             })
             .await?;
-        Ok(found.is_some_and(|found| found.3 == "web"))
+        Ok(found.is_some_and(|found| matches!(found.3.as_str(), "web" | "external")))
     }
 
     /// Checks the session of a browser before it asks, or asks after, a confirmation.
