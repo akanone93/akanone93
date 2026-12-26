@@ -10,6 +10,8 @@
     reason = "tests may stop"
 )]
 
+mod bank;
+mod connected;
 mod endings;
 mod estates;
 mod first;
