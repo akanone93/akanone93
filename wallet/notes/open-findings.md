@@ -383,10 +383,12 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Program of the engine (found 2026-12-26)
 
-- **Before any customer pays:** the program counts every customer as `level1`. A person without a checked identity would get limits that `level0` does not have. An unknown level must count as `level0`; the level and the name of the owner have to come from `people`.
-- No movement runs over the wire yet: approvals do not reach the module, and the real `wallet-risk` answers 503 to the engine (cause not found). The movement of the test passes with a screening that always allows.
-- The start check leaves out the queries of `movement`, which do not pass it. The program publishes no events of ledger and wallets. All taxes go to one account `2500`, without a sub-account by name.
-- The question to `risk` is asked inside the transaction for at most 2 s (`ARC-098` wants the step stored before).
+- Level and masked name come from `people`; without an answer a customer counts as `level0`. The residence does not reach the engine: every customer counts as resident of the home country (register `residence_country` for `movement`).
+- The question to `risk` is asked inside the transaction for at most 2 s (`ARC-098` wants the step stored before), and its answer names no movement: only the call and its key bind it.
+- Mandates and `approve_with_pin` do not ask about the owner first, so they are refused.
+- How long a level has held is remembered in memory only: after a restart a risen level counts at once.
+- No movement runs over the wire yet: approvals do not reach the module. Events of ledger, wallets and movement stand in the outbox without a subscriber.
+- The reader of packs refuses the payer `source` and the levy by amount of the pack `xt`.
 
 ## Registration of a phone (found 2026-12-26)
 

@@ -770,6 +770,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The program of `risk` reads the newest release every 4 s and checks both signatures against the lines `staff` of the file `trust` in its folder of keys; a missing or unreadable file trusts nobody | `RSK-032`; a key that two persons share is refused | Settings of the installation |
 | `operations` asks `risk.Decide` as itself, only for the kind `staff_action`; no other module asks that kind, and `operations` calls nothing else without a pass | §4.1 names it as the caller; `risk.Decide` is for `system`, so no pass is handed on | Decision record |
 | The asking module gets no reason, only a decision and a neutral class | A reason in a text, a log or a movement would warn the person concerned | Decision record |
 | All rules are evaluated, also after a refusal | The trial, the quality report and the staff need the whole picture; the cost is small | — |

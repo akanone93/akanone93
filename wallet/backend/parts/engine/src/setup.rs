@@ -7,6 +7,7 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::People;
 use configuration::pack::Pack;
 use configuration::sign::Cell;
 use configuration::{POLL_INTERVAL, Reader};
@@ -105,11 +106,16 @@ impl Program {
         Pack::load_signed((&own.0, &own.1), base, &trust).ok()
     }
 
-    fn asking(&self, address: SocketAddr) -> Result<Asking, StartFault> {
+    fn asking(
+        &self,
+        to: Module,
+        address: SocketAddr,
+        service: &'static str,
+    ) -> Result<Asking, StartFault> {
         let source = self.common.source()?;
         let time = Arc::new(SystemClock);
         let asking = Asking::new(Module::Movement, self.common.home, source, time);
-        Ok(asking.reaching(Module::Risk, address, "wallet.v1.RiskService"))
+        Ok(asking.reaching(to, address, service))
     }
 
     /// The engine over the newest snapshot, with what reaches this program.
@@ -126,7 +132,13 @@ impl Program {
         Seal::read(&keys.join("instruction")).ok_or(StartFault::Keys("the instruction key"))?;
         let risk = match self.risk {
             None => None,
-            Some(address) => Some(self.asking(address)?),
+            Some(address) => Some(self.asking(Module::Risk, address, "wallet.v1.RiskService")?),
+        };
+        let people = match self.common.people {
+            None => None,
+            Some(address) => {
+                Some(self.asking(Module::Parties, address, "wallet.v1.PartyService")?)
+            }
         };
         let unreadable = || StartFault::Keys("the country pack");
         let zone = pack
@@ -145,6 +157,7 @@ impl Program {
         };
         let outside = Outside {
             configuration: Arc::new(Current(reader.clone())),
+            people: Arc::new(People::new(people, Arc::new(SystemClock))),
             screening: Arc::new(Risk(risk)),
             ends: Arc::new(NoEnds),
             pins: Arc::new(NoPin),
@@ -238,8 +251,13 @@ impl Steps for Program {
         let list = trust(&self.common.keys, self.cell())
             .ok_or(StartFault::Keys("the list of trusted keys"))?;
         let database = self.common.database(random.as_ref())?;
-        // The queries of `movement` do not pass this check yet (note frame-16).
-        let queries: Vec<_> = [ledger::QUERIES, wallets::QUERIES, pricing_limits::QUERIES].concat();
+        let queries: Vec<_> = [
+            ledger::QUERIES,
+            wallets::QUERIES,
+            pricing_limits::QUERIES,
+            movement::QUERIES,
+        ]
+        .concat();
         self.common
             .check(movement::Storage, &database, random.as_ref(), &queries)
             .await?;

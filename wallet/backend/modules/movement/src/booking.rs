@@ -16,6 +16,8 @@ use kit_contract::{
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
 use kit_ids::{Instant, MovementId};
+use kit_money::Money;
+use ledger::LedgerSide;
 use wallets::provider::{
     FirstPart, FirstStop, FirstThenBook, PostRequest, ProviderAccount, ProviderApprover,
     ProviderLine, ProviderPlace, ProviderPosting, op as wallet,
@@ -158,7 +160,10 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
             Amount::Received => movement.received,
             Amount::Total => total,
             Amount::Fee => stored.fee,
-            Amount::Tax => stored.tax,
+            Amount::Tax => {
+                lines.extend(tax_lines(stored, posting.side)?);
+                continue;
+            }
             Amount::Margin | Amount::AmountLessMargin => return Err(invalid()),
         };
         if amount.minor_units() == 0 {
@@ -167,12 +172,10 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
         let place = match (posting.party, posting.account) {
             (Party::Source, _) => ProviderPlace::Wallet(stored.source),
             (Party::Destination, _) => ProviderPlace::Wallet(stored.destination),
-            (Party::Institution, account @ ("4000" | "2500")) => {
-                ProviderPlace::Account(ProviderAccount {
-                    account_code: code(account)?,
-                    owner_ref: None,
-                })
-            }
+            (Party::Institution, account @ "4000") => ProviderPlace::Account(ProviderAccount {
+                account_code: code(account)?,
+                owner_ref: None,
+            }),
             (Party::Institution, _) => return Err(invalid()),
         };
         lines.push(ProviderLine {
@@ -180,6 +183,33 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
             side: posting.side,
             amount,
         });
+    }
+    Ok(lines)
+}
+
+/// One line for each tax, on its own account under `2500`. Together they are the tax of the
+/// movement, or nothing is booked.
+fn tax_lines(stored: &Stored, side: LedgerSide) -> Result<Vec<ProviderLine>, Fault> {
+    let mut rest = stored.tax;
+    let mut lines = Vec::new();
+    for (name, units) in &stored.taxes {
+        let amount = Money::new(stored.tax.currency(), *units);
+        rest = rest.checked_sub(amount)?;
+        if *units == 0 {
+            continue;
+        }
+        let account = ProviderAccount {
+            account_code: code(&format!("2500.{name}"))?,
+            owner_ref: None,
+        };
+        lines.push(ProviderLine {
+            place: ProviderPlace::Account(account),
+            side,
+            amount,
+        });
+    }
+    if rest.minor_units() != 0 {
+        return Err(invalid());
     }
     Ok(lines)
 }

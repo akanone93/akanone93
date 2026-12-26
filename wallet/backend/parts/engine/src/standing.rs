@@ -5,10 +5,9 @@
 //! known, never that all is well.
 
 use kit_contract::{Confirmation, Refused};
-use kit_db::{DbError, Tx, Work};
+use kit_db::Work;
 use kit_errors::GeneralError;
 use kit_ids::MandateId;
-use ledger::LedgerEvent;
 use movement::{Ends, EndsPage, MandateGuard, NoAnswer, PinCheck, SealedPin};
 
 /// No sealed PIN is accepted.
@@ -42,25 +41,8 @@ impl Ends for NoEnds {
     }
 }
 
-/// The events of ledger and wallets, which no publisher takes yet.
+/// Legal stops, which this program cannot ask about yet.
 pub struct Silent;
-
-impl ledger::Outbox for Silent {
-    fn write<'t>(&'t self, _: &'t mut Tx<'_>, _: LedgerEvent) -> Work<'t, (), DbError> {
-        Box::pin(async { Ok(()) })
-    }
-}
-
-impl wallets::Outbox for Silent {
-    fn write<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: String,
-        _: wallets::WalletEvent,
-    ) -> Work<'t, (), DbError> {
-        Box::pin(async { Ok(()) })
-    }
-}
 
 impl wallets::Stops for Silent {
     fn holds<'t>(

@@ -6,18 +6,25 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use kit_contract::Module;
+use kit_db::Database;
 use kit_ids::{Random, SystemClock, SystemRandom};
 use kit_program::ask::Asking;
 use kit_program::config::{ConfigFault, Settings};
-use kit_program::part::{COMMON, Common, Offer, module_keys};
+use kit_program::part::{COMMON, Common, Offer, context, module_keys};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
 
+use crate::keys::Signers;
+
 /// The settings of this program alone.
 const OWN: [&str; 2] = ["risk.currency", "risk.homeCountry"];
+
+/// The time between two reads of the releases of rules (`RSK-032`: in use within 10 s).
+const RELOAD: Duration = Duration::from_secs(4);
 
 pub(crate) struct RiskProgram {
     common: Common,
@@ -31,11 +38,16 @@ struct Joined {
     settings: Arc<risk::Settings>,
     parties: Option<Asking>,
     random: Arc<dyn Random>,
+    signers: Signers,
 }
 
 impl risk::Ports for Joined {
     fn settings(&self) -> Arc<risk::Settings> {
         self.settings.clone()
+    }
+
+    fn signed(&self, staff: &str, digest: &[u8], signature: &[u8]) -> bool {
+        self.signers.signed(staff, digest, signature)
     }
 
     fn restrict_party<'a>(&'a self, party: &'a str) -> risk::Later<'a, bool> {
@@ -68,6 +80,21 @@ fn configured(settings: &Settings) -> Result<RiskProgram, ConfigFault> {
         currency: capitals(settings, "risk.currency", 3)?,
         country: capitals(settings, "risk.homeCountry", 2)?,
     })
+}
+
+/// Reads the newest release. One that fails a check is not taken and the one before stays.
+async fn reload(module: &risk::RiskModule, database: &Database, random: &dyn Random) {
+    let Some(mut ctx) = context(database, random, "risk") else {
+        return;
+    };
+    drop(module.reload(&mut ctx).await);
+}
+
+async fn follow(module: Arc<risk::RiskModule>, database: Database, random: Arc<dyn Random>) {
+    loop {
+        tokio::time::sleep(RELOAD).await;
+        reload(&module, &database, random.as_ref()).await;
+    }
 }
 
 impl Program for RiskProgram {
@@ -104,6 +131,7 @@ impl Program for RiskProgram {
             settings: Arc::new(settings),
             parties,
             random: random.clone(),
+            signers: Signers::read(&self.common.keys),
         };
         let module = Arc::new(risk::RiskModule::new(
             Arc::new(SystemClock),
@@ -111,6 +139,9 @@ impl Program for RiskProgram {
             Arc::new(ports),
             &keys.mark,
         ));
+        // Without a release that both signatures carry there is no decision.
+        reload(&module, &database, random.as_ref()).await;
+        let rules = follow(module.clone(), database.clone(), random.clone());
         let offer = Offer {
             database,
             module: risk::Storage,
@@ -118,8 +149,6 @@ impl Program for RiskProgram {
             operations: risk::OPERATIONS,
             door: move |host| risk::DbDoor(module.clone(), host),
         };
-        self.common
-            .serve(offer, random, std::future::pending())
-            .await
+        Box::pin(self.common.serve(offer, random, rules)).await
     }
 }

@@ -33,6 +33,7 @@ mod restrictions;
 mod safeguarding;
 mod statements;
 mod stops;
+mod tell;
 mod unclaimed;
 mod unclaimed_rows;
 
@@ -59,6 +60,7 @@ pub use replacement::{CarryOver, Replacement, ReplacementProof, Rounding};
 pub use restrictions::{Restriction, TwoStaff};
 pub use safeguarding::{Alarm, BankBalance, BankBalances, Banks};
 pub use stops::{About, Stops};
+pub use tell::{EventOutbox, Storage};
 pub use unclaimed::{Booked, OtherClaim};
 
 use kit_db::Migration;

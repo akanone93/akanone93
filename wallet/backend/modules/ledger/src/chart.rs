@@ -111,7 +111,11 @@ impl Chart {
     /// The entry of a code; nothing for a code that is not in the chart.
     #[must_use]
     pub fn get(&self, code: &Code) -> Option<ChartEntry> {
-        self.0.get(code.as_str()).copied()
+        let code = code.as_str();
+        // One account for each tax under the account of taxes, named after the tax.
+        let under_taxes = code.strip_prefix("2500.").filter(|name| !name.is_empty());
+        let code = under_taxes.map_or(code, |_| "2500");
+        self.0.get(code).copied()
     }
 }
 

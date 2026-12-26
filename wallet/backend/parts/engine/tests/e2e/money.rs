@@ -9,80 +9,29 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use aws_lc_rs::digest::{SHA256, digest};
-use configuration::pack::Pack;
-use configuration::sign::Cell;
-use configuration::{Reader, WatchSnapshotsResponse};
-use engine_part::{
-    Compiler, Core, Current, Follower, NoGuard, NoPin, Outside, Risk, Seal, Silent, compose, trust,
-};
 use kit_contract::{
     Admitted, Approved, Assurance, Call, Caller, Channel, Code, Declared, Device, EntityRef, Hash,
-    Module, Principal, Session, Strength, UuidText, Wire,
+    Principal, Session, Strength, UuidText,
 };
-use kit_db::{Cause, Context, Database, DbError, Tx, Work};
+use kit_db::{Cause, Context, Database};
 use kit_ids::{
-    ApprovalId, BusinessDate, BusinessZone, CellId, Clock, ClosingTime, DeviceId, Instant,
-    LedgerAccountId, MovementId, PartyId, SessionId, SystemClock, SystemRandom, WalletId,
+    ApprovalId, BusinessDate, CellId, Clock, DeviceId, Instant, LedgerAccountId, MovementId,
+    PartyId, SessionId, SystemClock, SystemRandom, WalletId,
 };
 use kit_money::{Currency, Money};
-use kit_program::ask::Asking;
-use kit_program::tls::FolderSource;
 use ledger::{LedgerPosting, LedgerSide, ModuleName};
 use movement::{
-    Ends, EndsPage, Engine, Fault, Movement, MovementAmountMode, MovementEndpoint,
-    MovementEndpointKind, MovementQuote, MovementState, NoAnswer, QuoteRequest, Screened,
-    Screening, SubmitRequest, op,
+    Engine, Fault, Movement, MovementAmountMode, MovementEndpoint, MovementEndpointKind,
+    MovementQuote, MovementState, QuoteRequest, SubmitRequest, op,
 };
 use wallets::{CellLevel, Evidence, Line, Opening, Place, Wallets};
 
-use crate::world::{CELL, CURRENCY, INSTITUTION, World, part};
+use crate::composed::{NoStops, engine};
+use crate::persons;
+use crate::world::{CELL, CURRENCY, World};
 
 #[path = "../../../../modules/movement/tests/server/canonical.rs"]
 mod canonical;
-
-/// Nothing has ended; `identity` is not in this test.
-struct NothingEnded;
-
-impl Ends for NothingEnded {
-    fn since<'a>(&'a self, _: Option<&'a str>) -> Work<'a, EndsPage, NoAnswer> {
-        Box::pin(async {
-            Ok(EndsPage {
-                ended: Vec::new(),
-                position: "0".to_owned(),
-                more: false,
-            })
-        })
-    }
-}
-
-/// Stands for `risk` where a movement is to complete: the real program answers no write in
-/// this installation.
-struct Allows;
-
-impl Screening for Allows {
-    fn screen<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: PartyId,
-        _: PartyId,
-        _: Money,
-    ) -> Work<'t, Screened, DbError> {
-        Box::pin(async { Ok(Screened::Clear) })
-    }
-}
-
-/// No wallet of this test is under a legal stop.
-struct NoStops;
-
-impl wallets::Stops for NoStops {
-    fn holds<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: &'t wallets::About,
-    ) -> Work<'t, Option<bool>, DbError> {
-        Box::pin(async { Ok(Some(false)) })
-    }
-}
 
 struct Person {
     party: PartyId,
@@ -109,97 +58,8 @@ fn word(text: &str) -> Code {
     Code::parse(text).unwrap()
 }
 
-fn money(units: i64) -> Money {
+pub(crate) fn money(units: i64) -> Money {
     Money::new(Currency::parse(CURRENCY).unwrap(), units)
-}
-
-async fn engine(world: &World, real: bool) -> (Database, Engine, ledger::Ledger) {
-    let folder = &world.folder;
-    let read = |name: &str| std::fs::read(folder.join(name)).unwrap();
-    let pack = Pack::load(&read("pack.json"), Some(&read("base.json"))).unwrap();
-    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    let cell = CellId::parse(CELL).unwrap();
-    let of_cell = Cell {
-        id: cell,
-        institution: INSTITUTION.to_owned(),
-        environment: "test".to_owned(),
-    };
-    let compiler = Compiler {
-        pack: pack.clone(),
-        clock: clock.clone(),
-        currency: money(0).currency(),
-    };
-    let reader = Arc::new(Reader::empty(
-        pack.clone(),
-        Arc::new(compiler),
-        clock.clone(),
-        Arc::new(trust(&folder.join("keys"), of_cell).unwrap()),
-    ));
-    let own = part(Module::Movement);
-    let source = Arc::new(FolderSource::new(world.certificates(own)));
-    let home = crate::world::home(own);
-    let follower = Follower::new(home, source.clone(), world.config_at).unwrap();
-    // A snapshot with one changed limit under the old signatures is not taken.
-    let mut wire = follower.ask(&reader).await.unwrap().write();
-    let snapshots = wire["snapshots"].as_array_mut().unwrap();
-    for snapshot in snapshots {
-        for document in snapshot["documents"].as_array_mut().unwrap() {
-            if document["kind"] == "fees" {
-                let text = r#"{"code":"std","version":1,"effectiveFrom":"2026-01-01T00:00:00.000Z","rules":[]}"#;
-                document["content"] = base64(text).into();
-            }
-        }
-    }
-    let answer = WatchSnapshotsResponse::accept(wire).unwrap();
-    assert!(reader.follow(&answer).is_err());
-    assert!(!reader.ready());
-    while !reader.ready() {
-        follower.follow(&reader).await;
-    }
-    let asking = Asking::new(Module::Movement, home, source, Arc::new(SystemClock)).reaching(
-        Module::Risk,
-        world.risk_at,
-        "wallet.v1.RiskService",
-    );
-    let database = world.db.open("engine", kit_testdb::LIMITS);
-    let core = Core {
-        cell,
-        country: pricing_limits::Code::parse(&pack.country).unwrap(),
-        currency: money(0).currency(),
-        zone: BusinessZone::parse("America/La_Paz").unwrap(),
-        closing: ClosingTime::parse("00:00").unwrap(),
-    };
-    let outside = Outside {
-        configuration: Arc::new(Current(reader)),
-        screening: if real {
-            Arc::new(Risk(Some(asking)))
-        } else {
-            Arc::new(Allows)
-        },
-        ends: Arc::new(NothingEnded),
-        pins: Arc::new(NoPin),
-        guard: Arc::new(NoGuard),
-        stops: Arc::new(NoStops),
-        chain_key: Arc::new(Seal::read(&folder.join("keys/chain")).unwrap()),
-    };
-    let random = Arc::new(SystemRandom);
-    let (engine, ledger) = compose(core, database.clone(), clock, random, outside);
-    (database, engine, ledger)
-}
-
-fn base64(text: &str) -> String {
-    const SIGNS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for chunk in text.as_bytes().chunks(3) {
-        let mut bytes = [0_u8; 3];
-        bytes[..chunk.len()].copy_from_slice(chunk);
-        let all = u32::from_be_bytes([0, bytes[0], bytes[1], bytes[2]]);
-        for at in 0..4 {
-            let sign = SIGNS[((all >> (18 - 6 * at)) & 63) as usize];
-            out.push(if at <= chunk.len() { sign as char } else { '=' });
-        }
-    }
-    out
 }
 
 impl Bench<'_> {
@@ -212,7 +72,15 @@ impl Bench<'_> {
     }
 
     async fn person(&self, units: i64) -> Person {
-        let party = PartyId::new(&SystemClock, &SystemRandom);
+        self.holder("PARTY_LEVEL_LEVEL1", units).await
+    }
+
+    async fn customer_with_wallet(&self, units: i64) -> Person {
+        self.holder("PARTY_LEVEL_LEVEL0", units).await
+    }
+
+    async fn holder(&self, level: &str, units: i64) -> Person {
+        let party = self.customer(level).await;
         let opening = Opening {
             key: self.next(),
             kind: wallets::WalletKind::Customer,
@@ -244,6 +112,19 @@ impl Bench<'_> {
             device: DeviceId::new(&SystemClock, &SystemRandom),
             wallet,
         }
+    }
+
+    /// A person of `people` with this level.
+    async fn customer(&self, level: &str) -> PartyId {
+        let n = self.keys.fetch_add(1, Ordering::SeqCst);
+        let party = persons::create(&self.world.db, n).await;
+        self.level(party, level).await;
+        persons::activate(&self.world.db, party).await;
+        party
+    }
+
+    async fn level(&self, party: PartyId, level: &str) {
+        persons::set_level(&self.world.db, party, level).await;
     }
 
     async fn fund(&self, wallet: WalletId, units: i64) {
@@ -293,7 +174,6 @@ impl Bench<'_> {
     }
 
     fn admitted<O: Declared>(
-        &self,
         who: &Person,
         approval: Option<(&Hash, &str)>,
         of_key: UuidText,
@@ -339,7 +219,7 @@ impl Bench<'_> {
             relation: None,
             mandate: None,
         };
-        let admitted = self.admitted::<op::Quote>(from, None, self.next());
+        let admitted = Self::admitted::<op::Quote>(from, None, self.next());
         let answer = self
             .engine
             .quote(&mut self.context(), &admitted, request)
@@ -358,7 +238,7 @@ impl Bench<'_> {
         let hex = crate::world::hex(hash.as_ref());
         let hash = Hash::parse(&hex).unwrap();
         let act = content.act.as_str().to_owned();
-        let admitted = self.admitted::<op::Submit>(who, Some((&hash, &act)), of_key);
+        let admitted = Self::admitted::<op::Submit>(who, Some((&hash, &act)), of_key);
         let request = SubmitRequest {
             quote_id: quote.quote_id,
             proofs: Vec::new(),
@@ -379,13 +259,13 @@ impl Bench<'_> {
     }
 
     async fn start(world: &World) -> Bench<'_> {
-        let (database, engine, ledger) = engine(world, false).await;
+        let (database, engine, ledger) = engine(world).await;
         let wallets = Wallets::new(
             ledger.clone(),
             Arc::new(SystemClock),
             Arc::new(SystemRandom),
             Arc::new(wallets::Settings::new(vec![money(0).currency()])),
-            Arc::new(Silent),
+            Arc::new(wallets::EventOutbox),
             Arc::new(NoStops),
         )
         .with_levels(Arc::new(CellLevel::Normal));
@@ -401,7 +281,7 @@ impl Bench<'_> {
             .is_some()
         {}
         let mut opened = Vec::new();
-        for of_account in ["4000", "2500", "1000"] {
+        for of_account in ["4000", "2500.tide_tax", "2500.service_tax", "1000"] {
             let request = ledger::OpenAccountRequest {
                 code: word(of_account),
                 currency: money(0).currency(),
@@ -424,7 +304,7 @@ impl Bench<'_> {
             engine,
             ledger,
             wallets,
-            bank: opened[2],
+            bank: opened[3],
             keys: AtomicU32::new(1),
         }
     }
@@ -432,6 +312,7 @@ impl Bench<'_> {
 
 pub async fn movements(world: &mut World) {
     let risk = world.start_risk();
+    let people = world.start_people();
     let bench = Bench::start(world).await;
     let (payer, payee) = (bench.person(100_000).await, bench.person(0).await);
 
@@ -441,7 +322,17 @@ pub async fn movements(world: &mut World) {
     let done = bench.submit(&payer, &quote, first.clone()).await.unwrap();
     assert_eq!(done.state, MovementState::Completed);
     assert_eq!(bench.available(&payee).await, 10_000);
-    assert_eq!(bench.available(&payer).await, 100_000 - 10_000 - 500 - 60);
+    // Each tax has its own account under `2500`, and together they are what was paid.
+    let tax = |name: &str| {
+        let sum = format!(
+            "SELECT coalesce(sum(l.amount), 0) FROM ledger.line AS l JOIN ledger.account AS a ON a.id = l.account_id WHERE a.code = '2500.{name}'"
+        );
+        world.db.ask(&sum).parse::<i64>().unwrap()
+    };
+    let (tide, service) = (tax("tide_tax"), tax("service_tax"));
+    assert!(tide > 0 && service > 0, "{tide} {service}");
+    let paid = 100_000 - 10_000 - 500 - tide - service;
+    assert_eq!(bench.available(&payer).await, paid);
     let sum = world.db.ask(
         "SELECT sum(CASE side WHEN 'debit' THEN amount ELSE -amount END) || ' ' || count(*) FROM ledger.line",
     );
@@ -455,6 +346,16 @@ pub async fn movements(world: &mut World) {
     assert!(bench.submit(&payer, &other, first).await.is_err());
     assert_eq!(bench.movements(), "1 1");
     assert_eq!(bench.available(&payee).await, 10_000);
+
+    // What happened is in the outbox, in the transaction of the change.
+    for (schema, kind) in [
+        ("ledger", "ledger.journalPosted.v1"),
+        ("wallet", "wallet.opened.v1"),
+        ("movement", "movement.completed.v1"),
+    ] {
+        let sql = format!("SELECT count(*) FROM {schema}.kit_outbox WHERE kind = '{kind}'");
+        assert_ne!(world.db.ask(&sql), "0", "{kind}");
+    }
 
     // Two payments at once from a balance that covers one.
     let (poor, shop) = (bench.person(30_000).await, bench.person(0).await);
@@ -482,7 +383,7 @@ pub async fn movements(world: &mut World) {
     let first_try = bench.submit(&payer, &stopped, of_stop.clone()).await;
     assert!(first_try.is_err());
     bench.engine.stop_at(0);
-    let (database, engine_again, _) = engine(world, false).await;
+    let (database, engine_again, _) = engine(world).await;
     let mut context = kit_testdb::context(&database, "movement");
     let later = SystemClock.now().unix_millis() + 60_000;
     engine_again.resume(&mut context, later, 10).await.unwrap();
@@ -490,20 +391,34 @@ pub async fn movements(world: &mut World) {
     assert_eq!(repeated.state, MovementState::Completed);
     assert_eq!(bench.available(&payee).await, before + 3_000);
 
-    // The real `risk`, which gives no allowing answer here, and then away: refused, nothing
-    // booked.
-    let (_, through_risk, _) = engine(world, true).await;
-    let mut bench = bench;
-    bench.engine = through_risk;
+    // A person without a level pays nothing and is paid nothing.
+    let unknown = bench.customer_with_wallet(50_000).await;
+    assert!(bench.quote(&unknown, &payee, 100).await.is_err());
+    assert!(bench.quote(&payer, &unknown, 100).await.is_err());
+
+    let rich = bench.person(2_000_000).await;
+    let quote = bench.quote(&rich, &payee, 100).await.unwrap();
+    bench.submit(&rich, &quote, bench.next()).await.unwrap();
+
+    // A level that is lowered is refused at the next quote.
+    bench.level(rich.party, "PARTY_LEVEL_LEVEL0").await;
+    assert!(bench.quote(&rich, &payee, 100).await.is_err());
+
+    // `people` away: everybody is unknown.
+    let asked = bench.quote(&payer, &payee, 100).await.unwrap();
+    drop(people);
+    assert!(bench.quote(&payer, &payee, 101).await.is_err());
+    let answer = bench.submit(&payer, &asked, bench.next()).await;
+    assert!(!answer.is_ok_and(|m| m.state == MovementState::Completed));
+    let _people = world.start_people();
+
+    // `risk` away: refused, nothing booked.
+    drop(risk);
     let held = bench.available(&payer).await;
     let lines = world.db.ask("SELECT count(*) FROM ledger.line");
-    let mut risk = Some(risk);
-    for units in [4_000, 4_001] {
-        let asked = bench.quote(&payer, &payee, units).await.unwrap();
-        let answer = bench.submit(&payer, &asked, bench.next()).await;
-        assert!(!answer.is_ok_and(|m| m.state == MovementState::Completed));
-        drop(risk.take());
-    }
+    let asked = bench.quote(&payer, &payee, 4_000).await.unwrap();
+    let answer = bench.submit(&payer, &asked, bench.next()).await;
+    assert!(!answer.is_ok_and(|m| m.state == MovementState::Completed));
     assert_eq!(bench.available(&payer).await, held);
     assert_eq!(world.db.ask("SELECT count(*) FROM ledger.line"), lines);
 }

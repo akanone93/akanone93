@@ -39,8 +39,12 @@ wallets = { path = "../../modules/wallets" }
 [dev-dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-class = { path = "../../kit/class" }
+kit-contract = { path = "../../kit/contract", features = ["database", "suite"] }
 kit-record = { path = "../../kit/record" }
 kit-testdb = { path = "../../kit/testdb" }
 movement = { path = "../../modules/movement", features = ["crash"] }
+consent = { path = "../../modules/consent" }
+parties = { path = "../../modules/parties" }
 risk = { path = "../../modules/risk" }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
 tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }

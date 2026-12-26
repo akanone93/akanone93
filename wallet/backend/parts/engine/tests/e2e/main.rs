@@ -22,7 +22,10 @@
 
 #[path = "../../../../kit/program/tests/all/authority.rs"]
 mod authority;
+mod composed;
 mod money;
+mod persons;
+mod seed;
 mod world;
 
 use kit_contract::Module;
@@ -43,7 +46,7 @@ async fn a_movement_from_quote_to_completed() {
     // A hard stop of the program: it starts again and follows the snapshot anew.
     drop(engine);
     let _engine = world.start_engine();
-    money::movements(&mut world).await;
+    Box::pin(money::movements(&mut world)).await;
 }
 
 // Verifies: ARC-001.

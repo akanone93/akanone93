@@ -473,11 +473,13 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The stored code of a charge that is a tax starts with `tax:`; answers show the name alone. A booking whose taxes by name do not add up to the tax of the movement books nothing | Each tax has its own account, also after the rules have changed since the quote | A column of its own |
 | `movement.Replay` is open to `system` (`movement`): the recovery procedures call it inside the module that holds the movements | Recovery is no module; no other module may replay | Teach the generator the callers of the release line, then name them |
 | `movement.Replay` stays refused until a module can show the two signatures and the reason of the recovery procedure: the request layer of a `system` caller carries no `four-eyes+reason`, and no lighter approval is accepted in its place | Failing closed; a replay without two persons could forge history | Let the request layer hand on the signatures of staff with a call of a module |
 | `risk` without an answer: the movement is refused for safety, as `MOV-014` allows; no outcome is assumed | Refusing is the stricter reading | — |
 | The question to `risk` carries one key made from the movement (`screen_movement`), so a repeat has one effect; it is asked inside the transaction of the movement with a time limit of 2 s | A step stored before the question (`ARC-098`) needs a change of the flow | Store the step before the question |
-| In the program `wallet-engine` a customer counts as `level1` and as resident of the home country, and the number of a wallet stands for the name of its owner | The level and the name do not reach the program; no higher level is assumed | Ask `people` |
+| `wallet-engine` asks `party.GetMasked` about both owners before the transaction of each quote, submission and second decision; an answer counts 5 s; no answer, another person, a state other than `active` or `level0` refuses. A level counts as the lowest one answered within 15 min | `PTY-061` for the age; 15 min is the longest quote life, so no rise lifts the limits of a quote | Keep the level with the quote |
+| In `wallet-engine` every customer counts as resident of the home country | No operation gives `movement` a residence: `party.GetMasked` has none and the register gives `movement` no field of it | Register `residence_country` for `movement` |
 | Without `identity`, the PIN service and the guard the program accepts no PIN and no mandate, and movements wait for what has ended; without a source of legal stops no booking passes a wallet | Unknown stays unknown | Give the program their addresses |
 |
 | A quote is always required, also when there is no fee | One path; the customer always sees what will happen; the approval has something exact to bind to | — |

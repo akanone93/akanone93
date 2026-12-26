@@ -848,6 +848,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "configuration",
+ "consent",
  "kit-class",
  "kit-contract",
  "kit-db",
@@ -862,12 +863,14 @@ dependencies = [
  "kit-testdb",
  "ledger",
  "movement",
+ "parties",
  "pricing-limits",
  "proofs",
  "risk",
  "serde_json",
  "tokio",
  "wallets",
+ "zeroize",
 ]
 
 [[package]]
@@ -1950,6 +1953,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-ids",
  "kit-jobs",
  "kit-money",
@@ -2968,6 +2972,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "kit-contract",
+ "kit-db",
  "kit-flow",
  "kit-ids",
  "kit-program",
