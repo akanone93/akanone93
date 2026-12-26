@@ -3,7 +3,7 @@
 
 //! `risk.Decide` and `risk.GetDecision` (`RSK-001` to `RSK-008`, `RSK-012`, `RSK-013`).
 
-use kit_contract::{Admitted, Code, EntityRef, UuidText, Wire};
+use kit_contract::{Admitted, Code, EntityRef, Module, Principal, UuidText, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
@@ -54,6 +54,7 @@ impl RiskModule {
         admitted: &Admitted<op::Decide>,
         request: DecideRequest,
     ) -> Result<DecideResponse, Fault> {
+        asked_by(admitted.principal(), request.kind)?;
         let settings = self.ports.settings();
         let started = self.clock.now();
         // One version from start to end; without a release there is no decision.
@@ -179,6 +180,16 @@ impl RiskModule {
         let value = serde_json::from_str(&text).map_err(|_| Fault::Damaged)?;
         let record = RiskDecisionRecord::accept(value).map_err(|_| Fault::Damaged)?;
         Ok(GetDecisionResponse { record })
+    }
+}
+
+/// The kind `staff_action` is the question of `operations`, which asks no other (§4.1).
+fn asked_by(principal: &Principal, kind: RiskDecisionKind) -> Result<(), Fault> {
+    let operations = principal.calling_module() == Some(Module::Operations);
+    if operations == (kind == RiskDecisionKind::StaffAction) {
+        Ok(())
+    } else {
+        Err(Fault::General(GeneralError::NotAllowed))
     }
 }
 

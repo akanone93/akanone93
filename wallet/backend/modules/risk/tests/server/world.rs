@@ -9,13 +9,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kit_contract::testing::Ask;
-use kit_contract::{Admitted, Approval, Caller, Declared, UuidText, Value, Wire};
+use kit_contract::{Admitted, Approval, Caller, Declared, Halt, Module, UuidText, Value, Wire};
 use kit_db::{Cause, Context};
 use kit_ids::{Clock, SeededRandom, SystemClock};
 use kit_testdb::TestDb;
 use risk::{
     Basis, Catalog, DecideResponse, Later, Observation, Person, Ports, Release, RiskApi,
-    RiskConfirmation, RiskModule, RiskOutcome, RuleVersion, ScreenAnswer, Settings, Signature, op,
+    RiskConfirmation, RiskError, RiskModule, RiskOutcome, RuleVersion, ScreenAnswer, Settings,
+    Signature, op,
 };
 
 /// A cause, without which the database takes no change.
@@ -437,7 +438,29 @@ impl World {
         .unwrap();
     }
 
+    /// `risk.Decide` as this module asks it.
+    pub(crate) async fn ask(
+        &self,
+        module: Module,
+        key: u32,
+        request: &Value,
+    ) -> Result<DecideResponse, Halt<RiskError>> {
+        let ask = Ask::new(op::Decide::OPERATION, Caller::System).unwrap();
+        let call = ask.from_module(module).call().unwrap();
+        let text = format!("00000000-0000-4000-8000-{key:012}");
+        let call = call.with_key(UuidText::parse(&text).unwrap());
+        let admitted = Admitted::<op::Decide>::check(&call).unwrap();
+        let request = <op::Decide as Declared>::Request::accept(request.clone()).unwrap();
+        let mut ctx = self.context();
+        self.module.decide(&mut ctx, &admitted, request).await
+    }
+
+    /// The question of the module that asks this kind.
     pub(crate) async fn decide(&self, key: u32, request: &Value) -> DecideResponse {
+        let text = serde_json::to_string(request).unwrap();
+        if text.contains("KIND_STAFF_ACTION") {
+            return self.ask(Module::Operations, key, request).await.unwrap();
+        }
         let admitted = admitted::<op::Decide>(Caller::System, key, &[]);
         let request = <op::Decide as Declared>::Request::accept(request.clone()).unwrap();
         let mut ctx = self.context();

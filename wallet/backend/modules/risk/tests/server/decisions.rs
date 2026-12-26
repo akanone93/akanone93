@@ -3,7 +3,7 @@
 
 //! Decisions, rules and the own protection.
 
-use kit_contract::{Caller, Declared, Halt, Value, Wire};
+use kit_contract::{Caller, Declared, Halt, Module, Value, Wire};
 use risk::{
     GetRuleQualityRequest, RiskApi, RiskCustomerClass, RiskError, RiskOutcome, RuleSet, op,
 };
@@ -324,6 +324,13 @@ async fn a_member_of_staff_who_acts_on_a_linked_person_is_refused_and_a_case_ins
         ))
         .unwrap_or_else(|error| panic!("{key}: {error}"))
     };
+    // Only `operations` asks this kind, and it asks no other (§4.1).
+    let other = world.ask(Module::Movement, 4, &act(PARTY, 4)).await;
+    assert!(other.is_err());
+    let other = world
+        .ask(Module::Operations, 5, &payment(5, 100, OTHER))
+        .await;
+    assert!(other.is_err());
     assert_eq!(world.outcome(1, &act(PARTY, 1)).await, RiskOutcome::Allow);
     let cases = "SELECT count(*) FROM risk.case_file WHERE kind = 'insider'";
     assert_eq!(world.db.ask(cases), "0");

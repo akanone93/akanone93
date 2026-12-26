@@ -62,7 +62,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages; for upcoming items also transfers, payments, cards, lending, savings | Categories, budgets, forecasts, credit score view |
 | [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, transfers, support, parties, messages, watch | Security centre, warnings, fraud report, emergency stop |
 | [reach](modules/reach.md) | `RCH` | `reach` | 2450–2499 | parties | Languages, accessibility, light mode, USSD, Islamic finance |
-| [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks | Staff work: search, queues, adjustments, approvals |
+| [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1) | Staff work: search, queues, adjustments, approvals |
 | [reporting](modules/reporting.md) | `RPT` | `report` (part `staff`) | 2550–2599 | every module of the cell, only operations that return totals or rows without names | Regulatory, financial and management reports |
 | [migration](modules/migration.md) | `MIG` | `migration` (part `staff`) | 2600–2649 | parties, identity, wallets, ledger, movement, consent, accounts, transfers, connectors, messages. The program exists in the cell only from the first import to the end of hypercare | Import, linking, parallel use, launch |
 
