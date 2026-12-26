@@ -8,7 +8,19 @@ import { signIn, standIn, URL, visit } from './operations';
 const id = (prefix: string, n = 1) => `${prefix}_01m8qedc00e00800000000000${n}`;
 const lead = () => roles().get('support_lead') ?? new Set<string>();
 const all = () => [...roles().values()].flatMap((set) => [...set]);
-const FILES = ['own-work.md', 'people.md', 'money.md', 'risk.md', 'service.md'];
+const FILES = [
+  'own-work.md',
+  'people.md',
+  'money.md',
+  'risk.md',
+  'service.md',
+  'partners.md',
+  'products.md',
+  'control.md',
+  'setup.md',
+  'system.md',
+  'access.md',
+];
 const BUILT = PAGES.filter((p) => FILES.includes(p.file) && p.id !== 'OP-01');
 
 async function enter(page: Page, state: World) {
@@ -354,4 +366,29 @@ test('an older portal asks to load the new one and after 30 min changes nothing'
     await page.clock.fastForward('04:00');
   }
   await expect(page.getByText('This one changes nothing any more.')).toBeVisible();
+});
+
+const item = (claimedBy: string | null) => ({
+  item: {
+    itemId: 'itm1',
+    kind: 'complaints',
+    subjectId: id('cmp'),
+    state: claimedBy ? 'OPS_ITEM_STATE_CLAIMED' : 'OPS_ITEM_STATE_NEW',
+    ...(claimedBy ? { claimedBy } : {}),
+  },
+});
+
+test('the answers of a case are usable only by the person who has taken it', async ({ page }) => {
+  const state = world(all());
+  state.answers.set('ops.GetItem', item(id('stf', 2)));
+  await enter(page, state);
+  await visit(page, '/work/complaints/itm1');
+  const answer = page.getByRole('button', { name: 'Answer, reject, compensate' });
+  await expect(answer).toBeDisabled();
+  state.answers.set('ops.GetItem', item(id('stf')));
+  await expect(answer).toBeEnabled({ timeout: 10_000 });
+  await answer.click();
+  await expect(page.getByRole('list', { name: 'Steps' })).toContainText('Your signature');
+  await visit(page, '/work/disputes/itm1');
+  await expect(page.getByText('This item is not of this queue.')).toBeVisible();
 });

@@ -1,21 +1,39 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Reads the parts of a described page. A part without its right is left out; each part fails alone. */
+import { ACCESS } from './access-pages';
 import { type Client, operationOf } from './client';
+import { CONTROL } from './control';
 import type { Description, Read } from './describe';
 import { may, PORTAL_PAGES, type Rights } from './guard';
 import { blockOf } from './lists';
 import type { Card } from './model';
 import { MONEY } from './money';
 import { OWN_WORK } from './own-work';
+import { PARTNERS } from './partners';
 import { type Part, partOf } from './parts';
 import { PEOPLE } from './people';
+import { PRODUCTS } from './products';
 import { OPENED_BY } from './rights.gen';
 import { RISK } from './risk';
 import { SERVICE } from './service';
+import { SETUP } from './setup';
+import { SYSTEM } from './system';
 import { fieldsOf, type Record_ } from './wire';
 
-export const DESCRIPTIONS: readonly Description[] = [...OWN_WORK, ...PEOPLE, ...MONEY, ...RISK, ...SERVICE];
+export const DESCRIPTIONS: readonly Description[] = [
+  ...OWN_WORK,
+  ...PEOPLE,
+  ...MONEY,
+  ...RISK,
+  ...SERVICE,
+  ...PARTNERS,
+  ...PRODUCTS,
+  ...CONTROL,
+  ...SETUP,
+  ...SYSTEM,
+  ...ACCESS,
+];
 /** No page asks more than this when it opens (PRT-011); all parts are asked at once. */
 export const MOST_REQUESTS = 12;
 

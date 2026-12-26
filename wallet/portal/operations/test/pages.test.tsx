@@ -11,7 +11,19 @@ import { fieldsOf, fits } from '../src/wire';
 import { answerOf, OPENED_BY, roles, standIn } from './standin';
 
 const key = await newSessionKey();
-const BUILT = ['own-work.md', 'people.md', 'money.md', 'risk.md', 'service.md'];
+const BUILT = [
+  'own-work.md',
+  'people.md',
+  'money.md',
+  'risk.md',
+  'service.md',
+  'partners.md',
+  'products.md',
+  'control.md',
+  'setup.md',
+  'system.md',
+  'access.md',
+];
 
 // Verifies: PRT-001, PRT-011.
 test('every card of the built files has a page, and a page calls only what its card names', () => {

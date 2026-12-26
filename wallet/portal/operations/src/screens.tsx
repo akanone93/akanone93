@@ -14,7 +14,7 @@ import type { Signed } from './session';
 import { ChangeActions } from './signing';
 import { PageView } from './view-page';
 import type { Record_ } from './wire';
-import { KINDS } from './work-kinds';
+import { WorkCase } from './work-case';
 
 /** What the parts show, as one record, to notice a change. */
 const recordOf = (parts: ReadonlyMap<string, Part>): Record_ =>
@@ -25,20 +25,6 @@ const changeOf = (parts: ReadonlyMap<string, Part>): Record_ | null => {
   const change = part?.state === 'ready' ? part.value.change : null;
   return change && typeof change === 'object' && !Array.isArray(change) ? change : null;
 };
-
-function KindCase({ kind }: { kind: string }) {
-  const found = KINDS[kind];
-  if (!found) return <Empty title="This kind of queue is not known." />;
-  return (
-    <Card>
-      <section aria-label="Case">
-        <p>Case: {found.case}.</p>
-        <p>Surroundings: {found.surroundings}.</p>
-        <p>Answers: {found.answers}.</p>
-      </section>
-    </Card>
-  );
-}
 
 /** One button: no field, no name of a person, no hint whether a person is known. */
 export function SignInPage({ notice, onSignIn }: { notice: string; onSignIn: () => Promise<void> }) {
@@ -157,7 +143,15 @@ export function PageSwitch({ signed, page, query, online }: Props) {
           onDone={() => setRound((n) => n + 1)}
         />
       )}
-      {page.params.kind && <KindCase kind={page.params.kind} />}
+      {page.card.id === 'OP-03' && page.params.kind && page.params.item && card && (
+        <WorkCase
+          signed={signed}
+          call={signed.client.forPage(card)}
+          kind={page.params.kind}
+          itemId={page.params.item}
+          online={online}
+        />
+      )}
       {act && card && (
         <ActSheet
           key={act.op}
