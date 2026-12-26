@@ -8,6 +8,12 @@
 -- an ended key of tokens or remove an end. An end is kept for 10 minutes after it was last
 -- told, which is longer than any token lives.
 
+CREATE FUNCTION kit.never_back() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    RAISE EXCEPTION 'a number never goes back' USING ERRCODE = 'check_violation';
+END $$;
+
 CREATE FUNCTION kit.equip_copies(module text) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -51,6 +57,32 @@ BEGIN
         );
         COMMENT ON TABLE %1$I.kit_copy_persons IS 'Persons whom identity has ended.';
         CREATE INDEX kit_copy_persons_seen ON %1$I.kit_copy_persons (seen);
+        -- Stop orders of the watch as this part took them (PRF-010, SAF-033). A kept order is
+        -- never changed or removed, and the named number never goes back.
+        CREATE TABLE %1$I.kit_orders (
+            n bigint PRIMARY KEY CHECK (n > 0),
+            statement text NOT NULL CHECK (length(statement) BETWEEN 1 AND 8000),
+            taken_ms bigint NOT NULL CHECK (taken_ms >= 0),
+            lift_of bigint CHECK (lift_of > 0 AND lift_of < n),
+            first_signer text,
+            first_signature bytea,
+            second_signer text,
+            second_signature bytea,
+            cause_id uuid NOT NULL
+        );
+        COMMENT ON TABLE %1$I.kit_orders IS 'Stop orders of the watch.';
+        CREATE TABLE %1$I.kit_heard (
+            one boolean PRIMARY KEY CHECK (one),
+            named bigint NOT NULL CHECK (named >= 0),
+            cause_id uuid NOT NULL
+        );
+        COMMENT ON TABLE %1$I.kit_heard IS 'The last number that the watch has named.';
+        SELECT kit.keep('%1$I.kit_orders', 'state');
+        SELECT kit.keep('%1$I.kit_heard', 'state');
+        REVOKE UPDATE, DELETE ON %1$I.kit_orders FROM %2$I;
+        REVOKE DELETE ON %1$I.kit_heard FROM %2$I;
+        CREATE TRIGGER kit_heard_rises BEFORE UPDATE ON %1$I.kit_heard
+            FOR EACH ROW WHEN (NEW.named < OLD.named) EXECUTE FUNCTION kit.never_back();
         SELECT kit.keep('%1$I.kit_copy_list', 'state');
         SELECT kit.keep('%1$I.kit_copy_tokens', 'state');
         SELECT kit.keep('%1$I.kit_copy_ended', 'passing');

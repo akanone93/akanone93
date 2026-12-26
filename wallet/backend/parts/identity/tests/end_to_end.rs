@@ -462,6 +462,14 @@ async fn a_session_that_ends_is_refused_by_every_program_within_five_seconds() {
         own: Signer::new(),
     };
     seed(&db, &person.own.public(), &staff_person.own.public());
+    // Every program has had an answer of the watch before: a later start goes on with what it
+    // knows. The first start is tried with the real watch.
+    for schema in ["identity", "staff", "message"] {
+        run(
+            &db,
+            &format!("INSERT INTO {schema}.kit_heard (one, named) VALUES (true, 0)"),
+        );
+    }
     let none = Boundaries::default();
     let mut ctx = kit_testdb::context(&db.open("identity", LIMITS), "stf_1");
     identity::add_token_key(&mut ctx, &none, "token-1", &identity_tokens.public())

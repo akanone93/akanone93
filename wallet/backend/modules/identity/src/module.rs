@@ -8,7 +8,7 @@ use core::time::Duration;
 use kit_flow::Boundaries;
 use std::sync::Arc;
 
-use kit_contract::{Base64, EntityRef, Halt, Halted, PersonalText, Refusal};
+use kit_contract::{EntityRef, Halt, Halted, PersonalText, Refusal, SessionToken};
 use kit_db::{Context, DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId, StaffId};
@@ -301,7 +301,7 @@ pub trait Outside: Send + Sync {
         &self,
         claims: &TokenClaims,
         signer: &str,
-    ) -> impl Future<Output = Option<Base64>> + Send;
+    ) -> impl Future<Output = Option<SessionToken>> + Send;
     /// `guard.RegisterKey`: whether the guard has entered the key.
     fn register_key(
         &self,
@@ -389,7 +389,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         claims: &TokenClaims,
         pace: Pace,
-    ) -> Result<Base64, Fault> {
+    ) -> Result<SessionToken, Fault> {
         let overlap = self.overlap()?;
         let session = row(claims.session.to_bytes());
         let name = ctx

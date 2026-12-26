@@ -519,7 +519,7 @@ fn browser_session(
     party: PartyId,
     way: IdentityWay,
     (created_at, signed_in, expires_at): (Instant, Instant, Instant),
-    token: kit_contract::Base64,
+    token: kit_contract::SessionToken,
     token_ends: Instant,
 ) -> CompleteSignInResponse {
     CompleteSignInResponse {

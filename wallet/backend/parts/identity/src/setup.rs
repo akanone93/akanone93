@@ -16,6 +16,7 @@ use kit_program::lists::{Given, Giver, Source};
 use kit_program::part::{COMMON, Common, Offer, context, hex};
 use kit_program::publish::{ListSigner, PUBLISH_EVERY, watch_keys};
 use kit_program::run::{Program, StartFault};
+use kit_program::signing::TokenKeys;
 use kit_record::Journal;
 use kit_request::{Home, ListOwner, Part};
 use kit_sandbox::Rules;
@@ -114,7 +115,10 @@ impl Program for Identity {
             bank: None,
         };
         let module = Arc::new(SignIn::new(
-            (NoPin, NoOutside),
+            (
+                NoPin,
+                NoOutside(TokenKeys::new(self.common.keys.clone(), home)),
+            ),
             secrets,
             trust,
             Rulings::default(),

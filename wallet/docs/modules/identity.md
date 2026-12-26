@@ -1113,3 +1113,5 @@ What is not named is refused.
 | Sign-in to the business portal | QR code confirmed in the app, or a passkey | PIN or code typed in the browser |
 | Release of payments by a company | Evidence from the approver's app; on USSD the PIN for single payments (`BUS-122`) | The open session, a passkey, an earlier approval |
 | Consent of a guardian | Evidence from the guardian's own app | Confirmation on the phone of the child |
+| Audience of a session token | Every part that serves a module; a part refuses a token that does not name it | A narrower list from the register of calls |
+| A session that ends before the 5 min of its token | No token: `wallet-session` has one length of life | A shorter life in the contract of proofs |

@@ -3,7 +3,8 @@
 
 //! The frame of every program: configuration ([`config`]), certificates and TLS between parts
 //! ([`tls`]), the server and the caller of the interfaces ([`server`], [`client`]), health
-//! ([`health`]) and the one order of start and stop ([`run`]).
+//! ([`health`]), the signing of session tokens ([`signing`]) and the one order of start and
+//! stop ([`run`]).
 
 mod admission;
 pub mod applied;
@@ -14,10 +15,12 @@ pub mod ground;
 pub mod health;
 mod known;
 pub mod lists;
+pub mod orders;
 pub mod part;
 pub mod publish;
 mod purposed;
 pub mod rights;
 pub mod run;
 pub mod server;
+pub mod signing;
 pub mod tls;

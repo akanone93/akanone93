@@ -184,6 +184,7 @@ fn job(db: &TestDb, stop: Arc<crate::attack::Stop>) -> Ground<Vouchers> {
         journal: Journal::new("service", [7; 16], kit_db::Digest::new([9; 32])).unwrap(),
         boundaries: kit_flow::Boundaries::watched(stop),
         persons: None,
+        orders: None,
     }
 }
 

@@ -90,6 +90,7 @@ impl Lists {
             journal: Journal::new("identity", [7; 16], kit_db::Digest::new([9; 32])).unwrap(),
             boundaries: Boundaries::default(),
             persons: None,
+            orders: None,
         };
         Self {
             signer: list_signer(),

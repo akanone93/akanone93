@@ -1362,7 +1362,7 @@ message IdentityProgress {
 
 // A session token.
 message IdentityToken {
-  // The statement wallet-session. Type: base64.
+  // The statement wallet-session. Type: session token.
   string token = 1;
   // End. Type: instant.
   string expires_at = 2;

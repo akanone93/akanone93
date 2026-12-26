@@ -1778,6 +1778,7 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tower",
+ "wallet-receiver",
  "x509-parser",
 ]
 
@@ -3295,6 +3296,8 @@ dependencies = [
 name = "staffing-part"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
+ "configuration",
  "kit-contract",
  "kit-db",
  "kit-flow",
@@ -3303,7 +3306,10 @@ dependencies = [
  "kit-record",
  "kit-request",
  "kit-sandbox",
+ "kit-testdb",
  "proofs",
+ "rustls",
+ "serde_json",
  "staff",
  "tokio",
 ]
@@ -3789,11 +3795,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "wallet-receiver"
+version = "0.0.0"
+dependencies = [
+ "proofs",
+ "wallet-verify",
+]
+
+[[package]]
 name = "wallet-sim"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "serde_json",
+]
+
+[[package]]
+name = "wallet-verify"
+version = "0.0.0"
+dependencies = [
+ "proofs",
 ]
 
 [[package]]

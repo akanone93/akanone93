@@ -7,10 +7,15 @@
 use identity::{
     Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, Sim, StopState, TokenClaims,
 };
-use kit_contract::{Admitted, Base64, EntityRef, Halt, NoStore, PersonalText, Refusal, Store};
+use kit_contract::{
+    Admitted, EntityRef, Halt, NoStore, PersonalText, Refusal, SessionToken, Store,
+};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, StaffId};
+use kit_program::signing::TokenKeys;
 use pin::{PinApi, PinError};
+
+use crate::tokens;
 
 pub(crate) struct NoPin;
 
@@ -112,7 +117,8 @@ impl PinApi for NoPin {
     }
 }
 
-pub(crate) struct NoOutside;
+/// Everything but the signing of tokens, which has its key.
+pub(crate) struct NoOutside(pub(crate) TokenKeys);
 
 #[expect(
     clippy::unused_async_trait_impl,
@@ -151,8 +157,8 @@ impl Outside for NoOutside {
         None
     }
 
-    async fn token(&self, _: &TokenClaims, _: &str) -> Option<Base64> {
-        None
+    async fn token(&self, claims: &TokenClaims, signer: &str) -> Option<SessionToken> {
+        tokens::token(&self.0, claims, signer)
     }
 
     async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {

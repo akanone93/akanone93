@@ -117,6 +117,7 @@ export const OPENED_BY: Readonly<Record<string, string>> = {
   "party.EndRelation": "company.manage",
   "party.GetMasked": "company.user shop.user",
   "party.ListRelations": "company.user shop.user",
+  "pricing.GetRemainingLimits": "company.payments.view shop.owner",
   "reach.GetPreferences": "company.user shop.user",
   "reach.SetPreferences": "company.user shop.user",
   "risk.AnswerInformationRequest": "company.owner shop.owner",

@@ -424,6 +424,9 @@ None.
 | A screen session (`staff.StartDisplay`) stays refused: the token of staff cannot name the four operations, so every part would take the screen for the person | `STF-007` | Request layer and token carry the kind of session |
 | The lists of staff are delivered as those of `identity` ([proofs](../contracts/proofs.md) §2.4); a key for tokens of staff signs only after `identity.keyOverlap`, without an exception | `IDN-054`, `IDN-051` | — |
 | The provider of `STF-050` issues an ID token only, no access token; a code lives 60 seconds and every attempt uses it up; the client proves itself by a signed statement and the token is signed by a key of its own, both ports of the host that refuse by default. The HTTP endpoints are unbuilt | Nothing a part of the cell takes leaves the provider; signing keys are decided by the maintainer | The host fills `ProviderKeys` |
+| The request layer admits `BeginSignIn` and `FinishSignIn` without a pass from the portal only | Their caller is `public`; no other operation is admitted so | — |
+| A stop `key:<x>` names the thumbprint of a browser or security key or the ID of a credential | watch.md names the credential, this module kept thumbprints: both are refused | — |
+| `staff-access` has settings only while the file `settings-unchanged` of its folder exists, by which the installation states that the institution has changed none | The program has no way to read them from `configuration`; without the statement nobody signs in | — |
 
 
 ## 15. Actions of the classes `S3` and `S4`

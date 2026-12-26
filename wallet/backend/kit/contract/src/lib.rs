@@ -78,7 +78,7 @@ pub use store::{CommitWith, NoStore, Store};
 pub use stored::{Host, Undone};
 pub use text::{
     Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, Malformed, Masked,
-    PartContent, PersonalNote, PersonalText, Token, UuidText, WebAddress,
+    PartContent, PersonalNote, PersonalText, SessionToken, Token, UuidText, WebAddress,
 };
 pub use values::ENTITY_IDS;
 pub use wire::{Fields, MAX_ITEMS, Misfit, Object, Reading, Rule, Wire, Writer};

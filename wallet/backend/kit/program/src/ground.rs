@@ -37,6 +37,16 @@ pub struct Ground<M> {
     pub boundaries: Boundaries,
     /// What is needed to check the passes of persons; without it every one is refused.
     pub persons: Option<Persons>,
+    /// The stop orders of the watch; none only where no program serves.
+    pub orders: Option<Held>,
+}
+
+/// The stop orders of this program and who it is.
+pub struct Held {
+    /// What the watch has ordered.
+    pub orders: Arc<crate::orders::Orders>,
+    /// Who this program is.
+    pub home: kit_request::Home,
 }
 
 /// What a program knows to check passes.
@@ -86,6 +96,11 @@ pub trait Audit: Send + Sync + 'static {
         _: Instant,
     ) -> impl Future<Output = Result<Passed, PassFault>> + Send {
         std::future::ready(Err(PassFault::Session))
+    }
+
+    /// What a stop order refuses this operation of this person with, if it does.
+    fn held(&self, _: &'static Operation, _: Option<&str>) -> Option<Class> {
+        None
     }
 
     /// The rights of a person who acts for somebody else; nothing refuses the call.
@@ -209,6 +224,11 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
         let mut context = self.context(asked).ok_or(PassFault::Session)?;
         let (setup, keys) = (&persons.setup, &persons.keys);
         check_with_copies(setup, keys, &mut context, self.module, received, now).await
+    }
+
+    fn held(&self, operation: &'static Operation, party: Option<&str>) -> Option<Class> {
+        let held = self.orders.as_ref()?;
+        held.orders.refusal(held.home, operation, party)
     }
 
     async fn rights(&self, passed: &Passed, operation: &'static Operation) -> Option<Vec<Code>> {

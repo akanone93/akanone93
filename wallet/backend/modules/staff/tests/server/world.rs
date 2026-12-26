@@ -13,8 +13,8 @@ use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair as _};
 use kit_contract::{
-    Admitted, Base64, Call, Channel, Code, Declared, PersonalText, Principal, Refusal, Signed,
-    Token, UuidText,
+    Admitted, Base64, Call, Channel, Code, Declared, PersonalText, Principal, Refusal,
+    SessionToken, Signed, UuidText,
 };
 use kit_db::{Cause, Context, DbError};
 use kit_ids::{CellId, Clock, CredentialId, FixedClock, Instant, SeededRandom, StaffId};
@@ -54,9 +54,13 @@ impl Outside for Around {
         self.0.settings.lock().unwrap().clone()
     }
 
-    fn token(&self, claims: &TokenClaims, _: &str) -> impl Future<Output = Option<Token>> + Send {
+    fn token(
+        &self,
+        claims: &TokenClaims,
+        _: &str,
+    ) -> impl Future<Output = Option<SessionToken>> + Send {
         self.0.claims.lock().unwrap().push(claims.clone());
-        std::future::ready(Token::parse("signed-token").ok())
+        std::future::ready(SessionToken::parse("eyJhbGciOiJFUzI1NiJ9.signed-token.c2ln").ok())
     }
 
     fn attested(&self, attestation: &[u8], _: &[u8; 32]) -> Option<Attested> {
@@ -67,8 +71,9 @@ impl Outside for Around {
         Some(self.0.reports.lock().unwrap().clone())
     }
 
-    fn stopped(&self) -> Option<Vec<[u8; 32]>> {
-        Some(self.0.stopped.lock().unwrap().clone())
+    fn stopped(&self) -> Option<Vec<Vec<u8>>> {
+        let stopped = self.0.stopped.lock().unwrap();
+        Some(stopped.iter().map(|key| key.to_vec()).collect())
     }
 
     fn watched(&self) -> bool {

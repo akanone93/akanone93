@@ -6,6 +6,8 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+use aws_lc_rs::digest::{SHA256, digest};
+
 /// Where migrations stand, seen from this crate. `bootstrap.sql` has no number and is none.
 const FOLDERS: [&str; 4] = [
     "../../migrations",
@@ -31,17 +33,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     found.sort();
-    let mut list = String::from("&[\n");
+    let mut list = String::new();
     for (number, name, path) in found {
-        let path = path.display().to_string();
-        writeln!(list, "({number}, {name:?}, include_str!({path:?})),")?;
+        write!(list, "{number} {name} ")?;
+        for byte in digest(&SHA256, &std::fs::read(path)?).as_ref() {
+            write!(list, "{byte:02x}")?;
+        }
+        list.push('\n');
     }
-    list.push_str("]\n");
     #[expect(
         clippy::disallowed_methods,
         reason = "cargo gives a build script its output folder only this way"
     )]
     let out = std::env::var_os("OUT_DIR").ok_or("no output folder")?;
-    std::fs::write(Path::new(&out).join("migrations.rs"), list)?;
+    std::fs::write(Path::new(&out).join("migrations.txt"), list)?;
     Ok(())
 }

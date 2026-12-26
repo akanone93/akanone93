@@ -16,7 +16,8 @@
     clippy::similar_names,
     clippy::format_collect,
     clippy::type_complexity,
-    clippy::unused_async_trait_impl
+    clippy::unused_async_trait_impl,
+    reason = "attacks and fixtures: a test stops at the first thing that is not as expected"
 )]
 
 mod attack;
@@ -28,4 +29,5 @@ mod lists;
 mod passes;
 mod permits;
 mod rights;
+mod signing;
 mod transaction;

@@ -139,7 +139,6 @@ fn the_identity_of_the_watch_is_in_no_list_of_callers_but_for_its_own_orders() {
             "guard.PutCover",
             "guard.PutStop",
             "staff.GetLists",
-            "staff.PrepareChange",
             "staff.WatchLists",
         ]
     );

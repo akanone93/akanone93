@@ -604,7 +604,7 @@ kit_contract::message! {
     /// A session token.
     pub struct IdentityToken {
         /// The statement wallet-session.
-        token: kit_contract::Base64,
+        token: kit_contract::SessionToken,
         /// End.
         expires_at: kit_ids::Instant,
     }

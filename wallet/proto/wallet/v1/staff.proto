@@ -909,7 +909,7 @@ message StaffServiceFinishSignInRequest {
 message StaffServiceFinishSignInResponse {
   // The session.
   StaffSession session = 1;
-  // Token of the session. Type: token.
+  // Token of the session. Type: session token.
   string token = 2;
   // End of the token. Type: instant.
   string token_expires_at = 3;
@@ -925,7 +925,7 @@ message StaffServiceRenewTokenRequest {
 
 // Answer of RenewToken.
 message StaffServiceRenewTokenResponse {
-  // Token. Type: token.
+  // Token. Type: session token.
   string token = 1;
   // End of the token. Type: instant.
   string token_expires_at = 2;

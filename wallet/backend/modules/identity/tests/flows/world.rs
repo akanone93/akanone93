@@ -10,7 +10,7 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair};
 use identity::{Outside, Secrets, Settings, SignIn, Sim, TokenClaims, Trust, op};
 use kit_contract::testing::admitted;
-use kit_contract::{Admitted, Base64, Caller, Declared, EntityRef, PersonalText};
+use kit_contract::{Admitted, Caller, Declared, EntityRef, PersonalText, SessionToken};
 use kit_db::{Context, Database, DbError};
 use kit_ids::SessionId;
 use kit_ids::{ApprovalId, Clock, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
@@ -173,7 +173,7 @@ impl Outside for Double {
         self.0.risk.lock().unwrap().map(str::to_owned)
     }
 
-    async fn token(&self, claims: &TokenClaims, signer: &str) -> Option<Base64> {
+    async fn token(&self, claims: &TokenClaims, signer: &str) -> Option<SessionToken> {
         signer.clone_into(&mut self.0.signer.lock().unwrap());
         *self.0.claims.lock().unwrap() = Some(claims.clone());
         let held = self.0.held.lock().unwrap().clone();
@@ -185,7 +185,7 @@ impl Outside for Double {
             return None;
         }
         self.0.tokens.fetch_add(1, Ordering::SeqCst);
-        Some(Base64::parse("dG9rZW4=").unwrap())
+        Some(SessionToken::parse("eyJhbGciOiJFUzI1NiJ9.eyJzIjoxfQ.c2ln").unwrap())
     }
 
     async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {

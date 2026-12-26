@@ -126,7 +126,13 @@ where
             |p| {
                 let person = p.party().map(|id| id.to_string());
                 let person = person.or_else(|| p.staff_id().map(|id| id.to_string()));
-                person.unwrap_or_else(|| p.name())
+                // Nobody of the public has a name, and a record needs one.
+                let name = person.unwrap_or_else(|| p.name());
+                if name.is_empty() {
+                    "public".to_owned()
+                } else {
+                    name
+                }
             },
         );
         let scope = principal.map_or_else(String::new, |p| {
@@ -222,7 +228,7 @@ where
             None => Err(Denied::Call(GeneralError::NotAllowed)),
         };
         match admitted {
-            Ok(admission) => Ok(admission),
+            Ok(admission) => self.obeying(&asked, operation, admission).await,
             Err(denied) => Err(self.deny(&asked, operation, denied).await),
         }
     }
@@ -490,3 +496,5 @@ where
 pub fn address(listener: &TcpListener) -> Option<SocketAddr> {
     listener.local_addr().ok()
 }
+#[path = "server_held.rs"]
+mod held;

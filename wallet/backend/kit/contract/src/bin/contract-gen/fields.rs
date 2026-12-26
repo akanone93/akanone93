@@ -9,12 +9,13 @@ use std::collections::BTreeSet;
 use kit_contract::{ENTITY_IDS, Value};
 
 /// Words after `Type:` for texts that are no entity ID, with their Rust types.
-const TEXTS: [(&str, &str); 19] = [
+const TEXTS: [(&str, &str); 20] = [
     ("entity", "kit_contract::EntityRef"),
     ("code", "kit_contract::Code"),
     ("uuid", "kit_contract::UuidText"),
     ("hash", "kit_contract::Hash"),
     ("token", "kit_contract::Token"),
+    ("session token", "kit_contract::SessionToken"),
     ("decimal", "kit_contract::Decimal"),
     ("duration", "kit_contract::Duration"),
     ("country", "kit_contract::Country"),

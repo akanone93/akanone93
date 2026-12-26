@@ -12,7 +12,8 @@
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     clippy::manual_string_new,
-    clippy::map_unwrap_or
+    clippy::map_unwrap_or,
+    reason = "fixtures of a test cell, of which each test file uses its own share"
 )]
 
 use std::collections::BTreeSet;

@@ -52,7 +52,6 @@ impl<O: Outside + 'static> StaffModule<O> {
     pub async fn follow_stops(&self, ctx: &mut Context) -> Result<(), Refusal<StaffError>> {
         let done = async {
             let stopped = self.0.outside.stopped().ok_or_else(Fault::unanswered)?;
-            let stopped: Vec<Vec<u8>> = stopped.into_iter().map(Vec::from).collect();
             self.0.boundaries.step_boundary(Boundary::new(
                 "staff.outside",
                 "follow_stops 1",
