@@ -25,7 +25,10 @@ pub fn trust(folder: &Path, cell: Cell) -> Option<KeyList> {
             ["loosen-wait", seconds] => wait.replace(seconds.parse().ok()?).is_some(),
             ["staff", signer, id, key] => {
                 let of = ((*signer).to_owned(), (*id).to_owned());
-                keys.insert(of, hex(key)?).is_some()
+                let key = hex(key)?;
+                // One key for two persons would let one person sign twice.
+                let shared = keys.values().any(|known| *known == key);
+                keys.insert(of, key).is_some() || shared
             }
             _ => return None,
         };

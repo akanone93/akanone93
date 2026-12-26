@@ -17,10 +17,13 @@ name = "wallet-connector"
 path = "src/main.rs"
 
 [dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 configuration = { path = "../../modules/configuration" }
 connectors = { path = "../../modules/connectors" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-class = { path = "../../kit/class" }
 kit-db = { path = "../../kit/db" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-program = { path = "../../kit/program" }
 kit-request = { path = "../../kit/request" }
@@ -31,7 +34,6 @@ tokio = { version = "~1.54", default-features = false, features = ["macros", "rt
 
 [dev-dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
-kit-flow = { path = "../../kit/flow" }
 kit-record = { path = "../../kit/record" }
 kit-testdb = { path = "../../kit/testdb" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

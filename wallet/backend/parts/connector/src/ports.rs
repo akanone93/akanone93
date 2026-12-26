@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! What stands around the module in this program. What nobody gives yet is absent: no key
-//! proves a release or a statement, and nothing is reached.
+//! proves a statement, and only the connector of the release file is reached.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,6 +14,10 @@ use connectors::{
 };
 use kit_db::{Context, Database, Deadline, Digest, Principal, Request, Trace};
 use kit_ids::Random;
+use kit_program::orders::Orders;
+use proofs::{Scope, Word as _};
+
+use crate::remote::Remote;
 
 /// The longest a piece of work that goes on by itself may take.
 const WORK: Duration = Duration::from_secs(10);
@@ -24,6 +28,9 @@ pub(crate) struct Absent {
     pub(crate) principal: Principal,
     pub(crate) signers: Arc<KeyList>,
     pub(crate) trust: Arc<Trust>,
+    /// The connector of the release file and its program.
+    pub(crate) reached: Option<Remote>,
+    pub(crate) orders: Arc<Orders>,
 }
 
 /// A list of keys without a key: nothing is signed by anybody.
@@ -58,8 +65,18 @@ impl Ports for Absent {
         Arc::new(Settings::default())
     }
 
-    fn program(&self, _: &str) -> Option<Arc<dyn Program>> {
-        None
+    // A stop order of the connector closes the way at once, and so does not knowing whether
+    // there is one (`CNX-038`).
+    fn program(&self, connector_id: &str) -> Option<Arc<dyn Program>> {
+        let remote = self
+            .reached
+            .as_ref()
+            .filter(|r| r.connector == connector_id)?;
+        let scope = Scope::Connector(proofs::Text::read(connector_id).ok()?);
+        if self.orders.stopped(&scope) != Some(false) {
+            return None;
+        }
+        Some(Arc::new(remote.clone()))
     }
 
     fn owner(&self, _: &str) -> Option<Arc<dyn Owner>> {

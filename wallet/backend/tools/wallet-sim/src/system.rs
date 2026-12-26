@@ -173,6 +173,9 @@ impl Instance {
         if !table.operations.contains(&op.as_str()) || key.is_empty() {
             return refusal(table.refusal);
         }
+        if op == "GetSimStatus" {
+            return self.sim_status(table, request, &key);
+        }
         // The same request key finds what it did before and does nothing twice.
         if self.payments.contains_key(&key) {
             return self.enquired(&key);
@@ -184,6 +187,51 @@ impl Instance {
         // A transfer that uses a hold ends it in the same step.
         self.holds.remove(&field(request, "hold_ref"));
         self.run(table, request, scenario)
+    }
+
+    /// What the operator knows of a SIM. Nothing is kept: a reading changes nothing. The
+    /// numbers `9921` (changed within a day), `9922` (not in use), `9923` (not known) and
+    /// `9924` (the answer of another request) choose what is said; every other number has not
+    /// changed for long.
+    fn sim_status(&mut self, table: &TypeTable, request: &Value, key: &str) -> Reply {
+        match self.scenario(request) {
+            Scenario::RefuseConnection => return Reply::ConnectionRefused,
+            Scenario::Silent => return Reply::Nothing,
+            Scenario::LoseAnswer => return Reply::Broken,
+            Scenario::Busy => return refusal("BUSY"),
+            Scenario::Refuse => return refusal(table.refusal),
+            Scenario::UnmappedCode => return refusal("ZZ99"),
+            Scenario::Unauthorised => return with_status(401, &json!({})),
+            Scenario::TooMany => return with_status(429, &json!({})),
+            Scenario::Garbled => {
+                return Reply::Answer {
+                    after_ms: 0,
+                    status: 200,
+                    body: b"{".to_vec(),
+                };
+            }
+            _ => {}
+        }
+        let number = field(request, "to");
+        let tail = number
+            .get(number.len().saturating_sub(4)..)
+            .unwrap_or_default();
+        let (state, within) = match tail {
+            "9921" => ("active", Some("1_day")),
+            "9922" => ("inactive", None),
+            "9923" => ("not_known", None),
+            _ => ("active", Some("longer")),
+        };
+        let of = if tail == "9924" {
+            "00000000-0000-7000-8000-000000000000"
+        } else {
+            key
+        };
+        let mut body = json!({"status": "OK", "ref": of, "state": state});
+        if let (Some(within), Some(members)) = (within, body.as_object_mut()) {
+            members.insert("changed_within".to_owned(), json!(within));
+        }
+        answer(&body)
     }
 
     fn reversed(&mut self, key: &str) -> Reply {
