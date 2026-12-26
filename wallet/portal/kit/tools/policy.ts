@@ -19,7 +19,21 @@ const APP_REFUSED: [RegExp, string][] = [
   [/\bstyle\s*[=:{]|\.style\b|createElement\(\s*['"]style/, 'a style of its own'],
   [/#[0-9a-fA-F]{3,8}\b/, 'a colour of its own'],
   [/\b(rgba?|hsla?|oklab|oklch|color-mix)\(/, 'a colour of its own'],
+  [/app\/safety|hatch-band|['"`>]Safety\b/, 'the frame or the name of the safety console'],
+  [/\b(localStorage|sessionStorage|indexedDB)\b|document\.(cookie|title)|dangerouslySetInnerHTML/, 'storage or HTML'],
 ];
+const KIT_REFUSED: [RegExp, string][] = [
+  [/dangerouslySetInnerHTML|\b(inner|outer)HTML\b|insertAdjacentHTML/, 'HTML from data'],
+  [/\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b\s*\(/, 'a call of its own'],
+  [
+    /\b(sessionStorage|indexedDB)\b|document\.(cookie|title)\s*=|history\.(push|replace)State|\bcaches\./,
+    'data kept in the browser',
+  ],
+];
+/** The one file that may keep something in the browser: display settings only. */
+const SETTINGS = 'kit/src/app/settings.ts';
+/** The title of a page is its name and the name of the portal, both fixed texts. */
+const TITLE = 'kit/src/start.tsx';
 const OTHER_PALETTE =
   /\b(bg|text|border|outline|ring|fill|stroke|from|via|to|shadow|accent|caret|decoration|divide)-(slate|gray|zinc|neutral|stone|red|yellow|lime|green|teal|cyan|indigo|purple|fuchsia|pink)-\d+/;
 const NAMED_LOOK = /(?<![-\w[])(shadow-(2xs|xs|sm|md|lg|xl|2xl)|ease-(in|out|in-out|linear)|rounded-4xl|font-serif)\b/;
@@ -42,7 +56,10 @@ export function checkApp({ path, text }: Source): string[] {
 
 /** Faults of a part of the kit that was not taken from a source: its values must be the standard's. */
 export function checkKit({ path, text }: Source, standard: string): string[] {
-  const faults: string[] = [];
+  const faults = KIT_REFUSED.filter(([rule]) =>
+    rule.test(path === TITLE ? text.replace('document.title =', '') : text),
+  ).map(([, what]) => `${path}: ${what}`);
+  if (path !== SETTINGS && /\blocalStorage\b/.test(text)) faults.push(`${path}: data kept in the browser`);
   const allowed = standard.toLowerCase();
   const values = text.match(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklab|oklch)\([^)]*\)/g) ?? [];
   const arbitrary = text.match(/\b(shadow|drop-shadow|rounded(-[a-z]+)?|ease|font)-\[[^\]]*\]/g) ?? [];

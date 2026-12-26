@@ -8,8 +8,9 @@ import type { Send } from '../act/once';
 import { en } from '../messages/en';
 import { Button } from '../ui/primitives';
 import type { Evidence } from './key';
-import { differing, type Signable, signable } from './rows';
+import { differing } from './rows';
 import { type Naming, SignBody } from './SignBody';
+import { useRead } from './useRead';
 import { type Keys, useSigning } from './useSigning';
 
 export type SignSheetProps = Naming & {
@@ -23,8 +24,6 @@ export type SignSheetProps = Naming & {
   keys: Keys;
   send: Send<Evidence>;
 };
-
-type Read = { of: string; signed: Signable | null };
 
 /** The content that was on the sheet when it opened; a later one closes the sheet. */
 function useHeld({ open, statement, content, onClose }: SignSheetProps, sent: boolean) {
@@ -46,19 +45,6 @@ function useHeld({ open, statement, content, onClose }: SignSheetProps, sent: bo
     onClose();
   }, [open, statement, content, sent, onClose]);
   return changed;
-}
-
-function useRead(statement: string, content: string): Signable | null | undefined {
-  const [found, setFound] = useState<Read | null>(null);
-  const of = JSON.stringify([statement, content]);
-  useEffect(() => {
-    let current = true;
-    signable(statement, content).then((signed) => current && setFound({ of, signed }));
-    return () => {
-      current = false;
-    };
-  }, [of, statement, content]);
-  return found?.of === of ? found.signed : undefined;
 }
 
 function Foot({ signing, ready }: { signing: ReturnType<typeof useSigning>; ready: boolean }) {

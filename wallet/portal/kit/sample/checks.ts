@@ -19,16 +19,18 @@ export async function openSample(page: Page, name: string, dir = 'ltr') {
 
 /** The checks that are the same for every part. */
 export function sampleChecks(name: string) {
-  test(`${name}: nothing sticks out on a phone, a tablet and a computer, in both directions`, async ({ page }) => {
+  // Verifies: UIX-003, UIX-063.
+  test(`${name}: nothing sticks out on any width, in both directions`, async ({ page }) => {
     for (const dir of ['ltr', 'rtl']) {
       const faults = await openSample(page, name, dir);
-      for (const width of [360, 768, 1280]) {
+      for (const width of [320, 360, 390, 768, 1024, 1280, 1536, 1800]) {
         await page.setViewportSize({ width, height: 800 });
         const out = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(out, `${dir} ${width}`).toBe(0);
-        if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-${dir}.png`, fullPage: true });
+        if (shots && [360, 1280].includes(width))
+          await page.screenshot({ path: `${shots}/${name}-${width}-${dir}.png`, fullPage: true });
       }
       expect(faults).toEqual([]);
     }
