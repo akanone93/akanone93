@@ -309,6 +309,9 @@ impl Bench for Database {
 /// take, a part that is not built, or a sample that no true answer fits; the list is exact, so
 /// that a new finding and a vanished one both fail.
 const OPEN: &[&str] = &[
+    // The samples ask about a payment, and `operations` asks the kind `staff_action` alone
+    // (risk.md §4.1); that refusal and the other one have their test in `decisions`.
+    "risk.Decide: the module operations: is declared and refused with WLT-0005",
     // The samples name 20 points and no factor that could give them.
     "the rating of a party: the answer differs from the sample at rating.factors",
     "a rating is raised: the answer differs from the sample at rating.factors",

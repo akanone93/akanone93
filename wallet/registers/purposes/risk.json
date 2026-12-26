@@ -34,7 +34,7 @@
     },
     {
       "module": "operations",
-      "only": "every module of the cell, only with the pass of the staff person who asks"
+      "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
     {
       "module": "reporting",
@@ -48,21 +48,20 @@
       "condition": null,
       "connectors": [],
       "modules": [
-        "movement",
-        "identity",
-        "onboarding",
-        "lending",
         "agents",
+        "identity",
+        "lending",
         "merchants",
+        "movement",
+        "onboarding",
+        "operations",
+        "risk",
         "support",
-        "trust",
-        "risk"
+        "trust"
       ],
       "operation": "risk.Decide",
       "purpose": "Decide an act, or preview it for a quote",
-      "readers": [
-        "reporting"
-      ]
+      "readers": []
     },
     {
       "caller": "system",

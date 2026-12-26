@@ -14,7 +14,7 @@
     },
     {
       "module": "operations",
-      "only": "every module of the cell, only with the pass of the staff person who asks"
+      "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
     {
       "module": "reporting",

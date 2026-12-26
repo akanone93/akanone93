@@ -130,7 +130,13 @@ pub(crate) async fn admit<A: Audit>(
     let (principal, passed) = match headers.pass {
         // Staff signatures count only beside the pass of a person of the staff.
         None if headers.signatures.is_some() => return Err(PassFault::Signatures.into()),
-        None => (caller.ok_or(refused)?.1, None),
+        None => {
+            let (module, principal) = caller.ok_or(refused)?;
+            if !asks_as_itself(module, operation.full_name) {
+                return Err(refused.into());
+            }
+            (principal, None)
+        }
         Some(pass) => {
             // Without a module, only a program of the edge brings a person.
             if caller.is_none() && !matches!(peer.part(), kit_request::Part::Edge(_)) {
@@ -184,6 +190,12 @@ pub(crate) async fn admit<A: Audit>(
     })
 }
 
+/// `operations` acts below the pass of a person of the staff. As itself it asks one thing:
+/// the decision of `risk` on such an action (risk.md §4.1).
+fn asks_as_itself(module: Module, operation: &str) -> bool {
+    module != Module::Operations || operation == "risk.Decide"
+}
+
 /// A program of the cell that asks the lists of the module that runs here: the answer is what
 /// the owner has signed, and the handler gives nothing beside it.
 fn follower(peer: Peer, operation: &'static Operation, now: Instant) -> Result<Admission, Denied> {
@@ -224,6 +236,16 @@ mod tests {
     const BY_STAFF: &[Access] = &[Access::new(Caller::Staff, &[Approval::Session])];
     static CONFIRM: Operation = op("identity.ConfirmPerson", Effect::Acts, BY_STAFF);
     static REVIEW: Operation = op("identity.GetEvidence", Effect::Reads, BY_STAFF);
+
+    // Verifies: ARC-004, ARC-087.
+    #[test]
+    fn operations_as_itself_asks_only_the_decision_of_risk() {
+        assert!(asks_as_itself(Module::Operations, "risk.Decide"));
+        for other in ["risk.DecideCase", "risk.GetCase", "wallet.GetWallet"] {
+            assert!(!asks_as_itself(Module::Operations, other), "{other}");
+        }
+        assert!(asks_as_itself(Module::Movement, "risk.DecideCase"));
+    }
 
     // Verifies: ARC-087, PRF-008.
     #[test]

@@ -7,6 +7,7 @@
 
 mod admission;
 pub mod applied;
+pub mod ask;
 pub mod client;
 pub mod config;
 pub mod ground;

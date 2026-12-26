@@ -572,7 +572,7 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `risk.Decide` | `system` | Decide an act, or preview it for a quote | `none` |
+| `risk.Decide` | `system` (`movement`, `identity`, `onboarding`, `lending`, `agents`, `merchants`, `support`, `trust`, `risk`, `operations`) | Decide an act, or preview it for a quote | `none` |
 | `risk.SetProtection` | `system` (`trust`) | Stop, trusted person, choice for first payments; looser only with evidence (`RSK-009`) | `none` |
 | `risk.RecordWarningAnswer` | `system` (`trust`) | Answer to a warning with the pass of the person | `none` |
 | `risk.KeepAmount` | `system` (`trust`) | Keep an amount at a receiver for an open report | `none` |
@@ -770,6 +770,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `operations` asks `risk.Decide` as itself, only for the kind `staff_action`; no other module asks that kind, and `operations` calls nothing else without a pass | §4.1 names it as the caller; `risk.Decide` is for `system`, so no pass is handed on | Decision record |
 | The asking module gets no reason, only a decision and a neutral class | A reason in a text, a log or a movement would warn the person concerned | Decision record |
 | All rules are evaluated, also after a refusal | The trial, the quality report and the staff need the whole picture; the cost is small | — |
 | Windows consist of whole buckets | The value is exact, cheap to read and can be recalculated from the events | New version of the signals |

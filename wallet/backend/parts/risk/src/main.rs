@@ -4,6 +4,7 @@
 //! The program of the part `risk`. Where the other side of a port does not exist yet, the port
 //! refuses.
 
+mod asked;
 mod setup;
 
 use std::process::ExitCode;

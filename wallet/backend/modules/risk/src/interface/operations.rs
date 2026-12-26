@@ -15,7 +15,7 @@ pub(super) const DECIDE: Operation = Operation {
     full_name: "risk.Decide",
     effect: Effect::Acts,
     access: &[
-        Access::modules(&[Module::Agents, Module::Identity, Module::Lending, Module::Merchants, Module::Movement, Module::Onboarding, Module::Risk, Module::Support, Module::Trust], &[Approval::None]),
+        Access::modules(&[Module::Agents, Module::Identity, Module::Lending, Module::Merchants, Module::Movement, Module::Onboarding, Module::Operations, Module::Risk, Module::Support, Module::Trust], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
