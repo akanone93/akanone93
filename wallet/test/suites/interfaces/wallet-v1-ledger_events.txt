@@ -1,0 +1,41 @@
+message wallet.v1.LedgerAccountStatusChanged
+message wallet.v1.LedgerBlockSealed
+message wallet.v1.LedgerDayClosed
+message wallet.v1.LedgerDayOpened
+message wallet.v1.LedgerHoldExpired
+message wallet.v1.LedgerHoldOverdue
+message wallet.v1.LedgerJournalPosted
+message wallet.v1.LedgerProofFailed
+message wallet.v1.LedgerProofSucceeded
+wallet.v1.LedgerAccountStatusChanged.account_id 1 string
+wallet.v1.LedgerAccountStatusChanged.new_status 3 LedgerAccountStatus
+wallet.v1.LedgerAccountStatusChanged.old_status 2 LedgerAccountStatus
+wallet.v1.LedgerAccountStatusChanged.reason_code 4 string
+wallet.v1.LedgerBlockSealed.block_no 1 uint64
+wallet.v1.LedgerBlockSealed.hash 3 string
+wallet.v1.LedgerBlockSealed.last_journal_id 2 string
+wallet.v1.LedgerDayClosed.business_date 1 string
+wallet.v1.LedgerDayClosed.totals 2 repeated LedgerTotal
+wallet.v1.LedgerDayOpened.business_date 1 string
+wallet.v1.LedgerDayOpened.totals 2 repeated LedgerTotal
+wallet.v1.LedgerHoldExpired.hold_id 1 string
+wallet.v1.LedgerHoldExpired.movement_id 2 string
+wallet.v1.LedgerHoldExpired.released 3 Money
+wallet.v1.LedgerHoldOverdue.expires_at 4 string
+wallet.v1.LedgerHoldOverdue.held 3 Money
+wallet.v1.LedgerHoldOverdue.hold_id 1 string
+wallet.v1.LedgerHoldOverdue.movement_id 2 string
+wallet.v1.LedgerJournalPosted.journal_id 1 string
+wallet.v1.LedgerJournalPosted.kind 3 string
+wallet.v1.LedgerJournalPosted.lines 4 repeated LedgerPostingLine
+wallet.v1.LedgerJournalPosted.movement_id 2 string
+wallet.v1.LedgerProofFailed.differences 5 uint32
+wallet.v1.LedgerProofFailed.from_date 3 string
+wallet.v1.LedgerProofFailed.kind 2 LedgerProofKind
+wallet.v1.LedgerProofFailed.number 1 uint64
+wallet.v1.LedgerProofFailed.to_date 4 string
+wallet.v1.LedgerProofSucceeded.differences 5 uint32
+wallet.v1.LedgerProofSucceeded.from_date 3 string
+wallet.v1.LedgerProofSucceeded.kind 2 LedgerProofKind
+wallet.v1.LedgerProofSucceeded.number 1 uint64
+wallet.v1.LedgerProofSucceeded.to_date 4 string

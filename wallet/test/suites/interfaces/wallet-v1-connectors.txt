@@ -1,0 +1,647 @@
+enum wallet.v1.ConnectorAnswerClass
+enum wallet.v1.ConnectorAttemptKind
+enum wallet.v1.ConnectorBreakerState
+enum wallet.v1.ConnectorCallMode
+enum wallet.v1.ConnectorCallState
+enum wallet.v1.ConnectorCloseResult
+enum wallet.v1.ConnectorCredentialAction
+enum wallet.v1.ConnectorCredentialState
+enum wallet.v1.ConnectorDecision
+enum wallet.v1.ConnectorDetail
+enum wallet.v1.ConnectorEnquiryKind
+enum wallet.v1.ConnectorEvidence
+enum wallet.v1.ConnectorFileDirection
+enum wallet.v1.ConnectorFileState
+enum wallet.v1.ConnectorHealthReason
+enum wallet.v1.ConnectorHealthState
+enum wallet.v1.ConnectorItemKind
+enum wallet.v1.ConnectorItemState
+enum wallet.v1.ConnectorPiece
+enum wallet.v1.ConnectorRefusalReason
+enum wallet.v1.ConnectorReportResult
+enum wallet.v1.ConnectorTargetState
+enum wallet.v1.ConnectorTargetWay
+enum wallet.v1.ConnectorUse
+message wallet.v1.ConnectorAttempt
+message wallet.v1.ConnectorBreaker
+message wallet.v1.ConnectorBuildContentRequest
+message wallet.v1.ConnectorBuildContentResponse
+message wallet.v1.ConnectorCall
+message wallet.v1.ConnectorCaseResult
+message wallet.v1.ConnectorCredential
+message wallet.v1.ConnectorFeature
+message wallet.v1.ConnectorFile
+message wallet.v1.ConnectorHandleCallbackRequest
+message wallet.v1.ConnectorHandleCallbackResponse
+message wallet.v1.ConnectorHandleLinesRequest
+message wallet.v1.ConnectorHandleResultRequest
+message wallet.v1.ConnectorHeader
+message wallet.v1.ConnectorInboundAnswer
+message wallet.v1.ConnectorInboundCallback
+message wallet.v1.ConnectorLine
+message wallet.v1.ConnectorLineFault
+message wallet.v1.ConnectorMaskedMessage
+message wallet.v1.ConnectorOpenItem
+message wallet.v1.ConnectorReport
+message wallet.v1.ConnectorRoute
+message wallet.v1.ConnectorRouteOperation
+message wallet.v1.ConnectorServiceAddFileRequest
+message wallet.v1.ConnectorServiceAddFileResponse
+message wallet.v1.ConnectorServiceCallDirectRequest
+message wallet.v1.ConnectorServiceCallDirectResponse
+message wallet.v1.ConnectorServiceCloseCallRequest
+message wallet.v1.ConnectorServiceCloseCallResponse
+message wallet.v1.ConnectorServiceDecideOpenItemRequest
+message wallet.v1.ConnectorServiceDecideOpenItemResponse
+message wallet.v1.ConnectorServiceDeliverRequest
+message wallet.v1.ConnectorServiceDeliverResponse
+message wallet.v1.ConnectorServiceEnquireRequest
+message wallet.v1.ConnectorServiceEnquireResponse
+message wallet.v1.ConnectorServiceGetCallRequest
+message wallet.v1.ConnectorServiceGetCallResponse
+message wallet.v1.ConnectorServiceGetFileRequest
+message wallet.v1.ConnectorServiceGetFileResponse
+message wallet.v1.ConnectorServiceGetHealthRequest
+message wallet.v1.ConnectorServiceGetHealthResponse
+message wallet.v1.ConnectorServiceGetReportRequest
+message wallet.v1.ConnectorServiceGetReportResponse
+message wallet.v1.ConnectorServiceGetTargetRequest
+message wallet.v1.ConnectorServiceGetTargetResponse
+message wallet.v1.ConnectorServiceImportReportRequest
+message wallet.v1.ConnectorServiceImportReportResponse
+message wallet.v1.ConnectorServiceListCallsRequest
+message wallet.v1.ConnectorServiceListCallsResponse
+message wallet.v1.ConnectorServiceListConnectorsRequest
+message wallet.v1.ConnectorServiceListConnectorsResponse
+message wallet.v1.ConnectorServiceListFilesRequest
+message wallet.v1.ConnectorServiceListFilesResponse
+message wallet.v1.ConnectorServiceListOpenItemsRequest
+message wallet.v1.ConnectorServiceListOpenItemsResponse
+message wallet.v1.ConnectorServiceListReportsRequest
+message wallet.v1.ConnectorServiceListReportsResponse
+message wallet.v1.ConnectorServiceListRoutesRequest
+message wallet.v1.ConnectorServiceListRoutesResponse
+message wallet.v1.ConnectorServiceOpenMessageRequest
+message wallet.v1.ConnectorServiceOpenMessageResponse
+message wallet.v1.ConnectorServicePauseRequest
+message wallet.v1.ConnectorServicePauseResponse
+message wallet.v1.ConnectorServicePutTargetRequest
+message wallet.v1.ConnectorServicePutTargetResponse
+message wallet.v1.ConnectorServiceReceiveCallbackRequest
+message wallet.v1.ConnectorServiceReceiveCallbackResponse
+message wallet.v1.ConnectorServiceRemoveTargetRequest
+message wallet.v1.ConnectorServiceRemoveTargetResponse
+message wallet.v1.ConnectorServiceRepeatHandOverRequest
+message wallet.v1.ConnectorServiceRepeatHandOverResponse
+message wallet.v1.ConnectorServiceResumeRequest
+message wallet.v1.ConnectorServiceResumeResponse
+message wallet.v1.ConnectorServiceRotateCredentialRequest
+message wallet.v1.ConnectorServiceRotateCredentialResponse
+message wallet.v1.ConnectorServiceStartConformanceRequest
+message wallet.v1.ConnectorServiceStartConformanceResponse
+message wallet.v1.ConnectorServiceStoreCallRequest
+message wallet.v1.ConnectorServiceStoreCallResponse
+message wallet.v1.ConnectorServiceTestTargetRequest
+message wallet.v1.ConnectorServiceTestTargetResponse
+message wallet.v1.ConnectorStatus
+message wallet.v1.ConnectorTarget
+service wallet.v1.ConnectorService
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_ACCEPTED 3
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_BUSY 6
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_DONE 1
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_NOT_SENT 4
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_REFUSED 2
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_UNKNOWN 5
+wallet.v1.ConnectorAnswerClass.CONNECTOR_ANSWER_CLASS_UNSPECIFIED 0
+wallet.v1.ConnectorAttempt.answer_hash 10 optional string
+wallet.v1.ConnectorAttempt.answered_at 5 optional string
+wallet.v1.ConnectorAttempt.class 6 optional ConnectorAnswerClass
+wallet.v1.ConnectorAttempt.detail 7 optional ConnectorDetail
+wallet.v1.ConnectorAttempt.document_id 12 string
+wallet.v1.ConnectorAttempt.external_code 8 optional string
+wallet.v1.ConnectorAttempt.kind 1 ConnectorAttemptKind
+wallet.v1.ConnectorAttempt.number 2 uint32
+wallet.v1.ConnectorAttempt.purpose 3 optional string
+wallet.v1.ConnectorAttempt.request_hash 9 optional string
+wallet.v1.ConnectorAttempt.sent_at 4 string
+wallet.v1.ConnectorAttempt.trace_id 13 optional string
+wallet.v1.ConnectorAttempt.version 11 string
+wallet.v1.ConnectorAttemptKind.CONNECTOR_ATTEMPT_KIND_ENQUIRY 2
+wallet.v1.ConnectorAttemptKind.CONNECTOR_ATTEMPT_KIND_PROBE 4
+wallet.v1.ConnectorAttemptKind.CONNECTOR_ATTEMPT_KIND_READ 3
+wallet.v1.ConnectorAttemptKind.CONNECTOR_ATTEMPT_KIND_REQUEST 1
+wallet.v1.ConnectorAttemptKind.CONNECTOR_ATTEMPT_KIND_UNSPECIFIED 0
+wallet.v1.ConnectorBreaker.next_probe_at 4 optional string
+wallet.v1.ConnectorBreaker.opened_at 3 optional string
+wallet.v1.ConnectorBreaker.scope 1 string
+wallet.v1.ConnectorBreaker.state 2 ConnectorBreakerState
+wallet.v1.ConnectorBreakerState.CONNECTOR_BREAKER_STATE_BLOCKING 2
+wallet.v1.ConnectorBreakerState.CONNECTOR_BREAKER_STATE_PASSING 1
+wallet.v1.ConnectorBreakerState.CONNECTOR_BREAKER_STATE_PROBING 3
+wallet.v1.ConnectorBreakerState.CONNECTOR_BREAKER_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorBuildContentRequest.call_id 1 string
+wallet.v1.ConnectorBuildContentRequest.movement_id 5 optional string
+wallet.v1.ConnectorBuildContentRequest.operation 2 string
+wallet.v1.ConnectorBuildContentRequest.owner_ref 4 optional string
+wallet.v1.ConnectorBuildContentRequest.request_key 3 string
+wallet.v1.ConnectorBuildContentResponse.content_parts 2 repeated string
+wallet.v1.ConnectorBuildContentResponse.instruction 3 optional string
+wallet.v1.ConnectorBuildContentResponse.no_longer_wanted 1 bool
+wallet.v1.ConnectorBuildContentResponse.permit 4 optional string
+wallet.v1.ConnectorCall.attempts 28 repeated ConnectorAttempt
+wallet.v1.ConnectorCall.class 15 optional ConnectorAnswerClass
+wallet.v1.ConnectorCall.connector_id 2 string
+wallet.v1.ConnectorCall.content_hash 13 string
+wallet.v1.ConnectorCall.detail 16 optional ConnectorDetail
+wallet.v1.ConnectorCall.expected_by 22 optional string
+wallet.v1.ConnectorCall.external_code 18 optional string
+wallet.v1.ConnectorCall.external_ref 17 optional string
+wallet.v1.ConnectorCall.finished_at 25 optional string
+wallet.v1.ConnectorCall.handed_over_at 26 optional string
+wallet.v1.ConnectorCall.id 1 string
+wallet.v1.ConnectorCall.instruction_id 11 optional string
+wallet.v1.ConnectorCall.mode 4 ConnectorCallMode
+wallet.v1.ConnectorCall.movement_id 9 optional string
+wallet.v1.ConnectorCall.next_attempt_at 23 optional string
+wallet.v1.ConnectorCall.next_enquiry_at 24 optional string
+wallet.v1.ConnectorCall.operation 3 string
+wallet.v1.ConnectorCall.owner 7 string
+wallet.v1.ConnectorCall.owner_ref 8 optional string
+wallet.v1.ConnectorCall.permit_id 12 optional string
+wallet.v1.ConnectorCall.reason 19 optional string
+wallet.v1.ConnectorCall.request_key 5 string
+wallet.v1.ConnectorCall.request_number 6 int64
+wallet.v1.ConnectorCall.result_evidence 27 optional ConnectorEvidence
+wallet.v1.ConnectorCall.send_before 21 optional string
+wallet.v1.ConnectorCall.state 14 ConnectorCallState
+wallet.v1.ConnectorCall.statement 20 optional string
+wallet.v1.ConnectorCall.subject 10 optional string
+wallet.v1.ConnectorCallMode.CONNECTOR_CALL_MODE_DIRECT 2
+wallet.v1.ConnectorCallMode.CONNECTOR_CALL_MODE_STORED 1
+wallet.v1.ConnectorCallMode.CONNECTOR_CALL_MODE_UNSPECIFIED 0
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_ACCEPTED 5
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_DONE 3
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_GIVEN_UP 8
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_NOT_EXECUTED 7
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_REFUSED 4
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_SENDING 2
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_UNKNOWN 6
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorCallState.CONNECTOR_CALL_STATE_WAITING 1
+wallet.v1.ConnectorCaseResult.code 1 string
+wallet.v1.ConnectorCaseResult.duration 3 string
+wallet.v1.ConnectorCaseResult.remark 4 optional string
+wallet.v1.ConnectorCaseResult.result 2 ConnectorReportResult
+wallet.v1.ConnectorCloseResult.CONNECTOR_CLOSE_RESULT_DONE 1
+wallet.v1.ConnectorCloseResult.CONNECTOR_CLOSE_RESULT_GIVEN_UP 4
+wallet.v1.ConnectorCloseResult.CONNECTOR_CLOSE_RESULT_NOT_EXECUTED 3
+wallet.v1.ConnectorCloseResult.CONNECTOR_CLOSE_RESULT_REFUSED 2
+wallet.v1.ConnectorCloseResult.CONNECTOR_CLOSE_RESULT_UNSPECIFIED 0
+wallet.v1.ConnectorCredential.change_id 8 optional string
+wallet.v1.ConnectorCredential.expires_at 6 optional string
+wallet.v1.ConnectorCredential.fingerprint 3 string
+wallet.v1.ConnectorCredential.format 2 string
+wallet.v1.ConnectorCredential.name 1 string
+wallet.v1.ConnectorCredential.state 4 ConnectorCredentialState
+wallet.v1.ConnectorCredential.tested_at 7 optional string
+wallet.v1.ConnectorCredential.valid_from 5 optional string
+wallet.v1.ConnectorCredentialAction.CONNECTOR_CREDENTIAL_ACTION_END_NOW 3
+wallet.v1.ConnectorCredentialAction.CONNECTOR_CREDENTIAL_ACTION_ROTATE 1
+wallet.v1.ConnectorCredentialAction.CONNECTOR_CREDENTIAL_ACTION_TAKE_BACK 2
+wallet.v1.ConnectorCredentialAction.CONNECTOR_CREDENTIAL_ACTION_UNSPECIFIED 0
+wallet.v1.ConnectorCredentialState.CONNECTOR_CREDENTIAL_STATE_CURRENT 2
+wallet.v1.ConnectorCredentialState.CONNECTOR_CREDENTIAL_STATE_PREPARED 1
+wallet.v1.ConnectorCredentialState.CONNECTOR_CREDENTIAL_STATE_PREVIOUS 3
+wallet.v1.ConnectorCredentialState.CONNECTOR_CREDENTIAL_STATE_REJECTED 4
+wallet.v1.ConnectorCredentialState.CONNECTOR_CREDENTIAL_STATE_REMOVED 5
+wallet.v1.ConnectorCredentialState.CONNECTOR_CREDENTIAL_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_ACCEPT 12
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_ASK_AGAIN 11
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_DISMISS 2
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_DONE 6
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_GIVEN_UP 8
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_INFORM_OWNER 5
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_KEEP 4
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_MATCH 1
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_REFUSED 7
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_REPEAT 3
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_SKIP 10
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_UNSPECIFIED 0
+wallet.v1.ConnectorDecision.CONNECTOR_DECISION_WAIT 9
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_ANSWER_DIFFERS 21
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_ANSWER_UNREADABLE 20
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_AUTHENTICATION_FAILED 3
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_CONFIG_UNKNOWN 8
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_CONNECTION_LOST 18
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_CONNECT_FAILED 1
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_CONSENT_MISSING 11
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_DEADLINE_TOO_SHORT 14
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_EXTERNAL_BUSY 16
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_GATE_UNAVAILABLE 2
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_NOT_KNOWN 15
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_NOT_KNOWN_YET 22
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_NOT_REGISTERED 5
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_NOT_SUPPORTED 12
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_OUTSIDE_HOURS 13
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_PERMIT_INVALID 4
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_RATE_REACHED 6
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_REQUEST_INVALID 10
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_SERVER_ERROR 19
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_STOPPED 7
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_TIMEOUT 17
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_UNSPECIFIED 0
+wallet.v1.ConnectorDetail.CONNECTOR_DETAIL_WRONG_CONNECTOR 9
+wallet.v1.ConnectorEnquiryKind.CONNECTOR_ENQUIRY_KIND_REVERSAL 2
+wallet.v1.ConnectorEnquiryKind.CONNECTOR_ENQUIRY_KIND_STATEMENT_ONLY 3
+wallet.v1.ConnectorEnquiryKind.CONNECTOR_ENQUIRY_KIND_SUPPORTED 1
+wallet.v1.ConnectorEnquiryKind.CONNECTOR_ENQUIRY_KIND_UNSPECIFIED 0
+wallet.v1.ConnectorEvidence.CONNECTOR_EVIDENCE_ANSWER 1
+wallet.v1.ConnectorEvidence.CONNECTOR_EVIDENCE_CALLBACK 3
+wallet.v1.ConnectorEvidence.CONNECTOR_EVIDENCE_ENQUIRY 2
+wallet.v1.ConnectorEvidence.CONNECTOR_EVIDENCE_FILE 4
+wallet.v1.ConnectorEvidence.CONNECTOR_EVIDENCE_STAFF 5
+wallet.v1.ConnectorEvidence.CONNECTOR_EVIDENCE_UNSPECIFIED 0
+wallet.v1.ConnectorFeature.name 1 string
+wallet.v1.ConnectorFeature.value 2 string
+wallet.v1.ConnectorFile.added_by 20 optional string
+wallet.v1.ConnectorFile.calculated 13 repeated string
+wallet.v1.ConnectorFile.connector_id 2 string
+wallet.v1.ConnectorFile.direction 4 ConnectorFileDirection
+wallet.v1.ConnectorFile.expected_at 17 optional string
+wallet.v1.ConnectorFile.faults 16 repeated ConnectorLineFault
+wallet.v1.ConnectorFile.file_number 8 int64
+wallet.v1.ConnectorFile.id 1 string
+wallet.v1.ConnectorFile.kind 3 string
+wallet.v1.ConnectorFile.line_count 10 int64
+wallet.v1.ConnectorFile.name 5 string
+wallet.v1.ConnectorFile.next_line 15 int64
+wallet.v1.ConnectorFile.previous_number 9 int64
+wallet.v1.ConnectorFile.processed_at 19 optional string
+wallet.v1.ConnectorFile.received_at 18 optional string
+wallet.v1.ConnectorFile.sha256 7 optional string
+wallet.v1.ConnectorFile.size 6 int64
+wallet.v1.ConnectorFile.state 14 ConnectorFileState
+wallet.v1.ConnectorFile.total_credit 12 repeated Money
+wallet.v1.ConnectorFile.total_debit 11 repeated Money
+wallet.v1.ConnectorFileDirection.CONNECTOR_FILE_DIRECTION_IN 1
+wallet.v1.ConnectorFileDirection.CONNECTOR_FILE_DIRECTION_OUT 2
+wallet.v1.ConnectorFileDirection.CONNECTOR_FILE_DIRECTION_UNSPECIFIED 0
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_CHANGED 5
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_DISMISSED 9
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_EXPECTED 1
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_MISSING 2
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_PREPARED 10
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_PROCESSED 7
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_PROCESSING 6
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_RECEIVED 3
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_REFUSED 8
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_SENT 11
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorFileState.CONNECTOR_FILE_STATE_WAITING 4
+wallet.v1.ConnectorHandleCallbackRequest.call_id 3 optional string
+wallet.v1.ConnectorHandleCallbackRequest.callback 2 ConnectorInboundCallback
+wallet.v1.ConnectorHandleCallbackRequest.connector_id 1 string
+wallet.v1.ConnectorHandleCallbackResponse.answer 1 optional ConnectorInboundAnswer
+wallet.v1.ConnectorHandleLinesRequest.connector_id 2 string
+wallet.v1.ConnectorHandleLinesRequest.file_id 1 string
+wallet.v1.ConnectorHandleLinesRequest.kind 3 string
+wallet.v1.ConnectorHandleLinesRequest.lines 4 repeated ConnectorLine
+wallet.v1.ConnectorHandleResultRequest.call 1 ConnectorCall
+wallet.v1.ConnectorHandleResultRequest.content_parts 2 repeated string
+wallet.v1.ConnectorHandleResultRequest.contradiction 3 bool
+wallet.v1.ConnectorHeader.name 1 string
+wallet.v1.ConnectorHeader.value 2 string
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_BREAKER 1
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_CREDENTIAL 6
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_DOWN 2
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_GATE 7
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_HOURS 5
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_LIMITED 3
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_MANIFEST_DIFFERS 8
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_RESTORED 11
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_SLOW 4
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_STAFF 9
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_STOP_ORDER 10
+wallet.v1.ConnectorHealthReason.CONNECTOR_HEALTH_REASON_UNSPECIFIED 0
+wallet.v1.ConnectorHealthState.CONNECTOR_HEALTH_STATE_CLOSED 1
+wallet.v1.ConnectorHealthState.CONNECTOR_HEALTH_STATE_DEGRADED 3
+wallet.v1.ConnectorHealthState.CONNECTOR_HEALTH_STATE_HEALTHY 2
+wallet.v1.ConnectorHealthState.CONNECTOR_HEALTH_STATE_PAUSED 4
+wallet.v1.ConnectorHealthState.CONNECTOR_HEALTH_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorInboundAnswer.callback_ref 1 string
+wallet.v1.ConnectorInboundAnswer.content_parts 2 repeated string
+wallet.v1.ConnectorInboundAnswer.instruction 3 optional string
+wallet.v1.ConnectorInboundAnswer.permit 4 optional string
+wallet.v1.ConnectorInboundCallback.answer_by 8 optional string
+wallet.v1.ConnectorInboundCallback.callback_ref 1 string
+wallet.v1.ConnectorInboundCallback.content_parts 9 repeated string
+wallet.v1.ConnectorInboundCallback.external_message_id 4 optional string
+wallet.v1.ConnectorInboundCallback.external_ref 6 optional string
+wallet.v1.ConnectorInboundCallback.name 2 string
+wallet.v1.ConnectorInboundCallback.occurred_at 7 optional string
+wallet.v1.ConnectorInboundCallback.request_key 5 optional string
+wallet.v1.ConnectorInboundCallback.statement 10 optional string
+wallet.v1.ConnectorInboundCallback.type 3 string
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_CALENDAR_MISSING 10
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_CODE_UNMAPPED 9
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_CONTRADICTION 3
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_FILE_CHANGED 8
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_FILE_GAP 6
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_FILE_MISSING 5
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_FILE_REFUSED 7
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_MESSAGE_UNREADABLE 2
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_OUTCOME_UNKNOWN 4
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_REFERENCE_UNKNOWN 1
+wallet.v1.ConnectorItemKind.CONNECTOR_ITEM_KIND_UNSPECIFIED 0
+wallet.v1.ConnectorItemState.CONNECTOR_ITEM_STATE_DECIDED 2
+wallet.v1.ConnectorItemState.CONNECTOR_ITEM_STATE_OPEN 1
+wallet.v1.ConnectorItemState.CONNECTOR_ITEM_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorLine.content_parts 2 repeated string
+wallet.v1.ConnectorLine.earlier_file_id 4 optional string
+wallet.v1.ConnectorLine.earlier_line 5 optional int64
+wallet.v1.ConnectorLine.line 1 int64
+wallet.v1.ConnectorLine.statement 3 optional string
+wallet.v1.ConnectorLineFault.code 2 string
+wallet.v1.ConnectorLineFault.line 1 int64
+wallet.v1.ConnectorMaskedMessage.at 2 string
+wallet.v1.ConnectorMaskedMessage.body_parts 4 repeated string
+wallet.v1.ConnectorMaskedMessage.direction 1 string
+wallet.v1.ConnectorMaskedMessage.sha256 3 string
+wallet.v1.ConnectorOpenItem.amount 5 optional Money
+wallet.v1.ConnectorOpenItem.change_id 11 optional string
+wallet.v1.ConnectorOpenItem.connector_id 3 string
+wallet.v1.ConnectorOpenItem.decided_at 12 optional string
+wallet.v1.ConnectorOpenItem.decided_by 10 optional string
+wallet.v1.ConnectorOpenItem.decision 8 optional ConnectorDecision
+wallet.v1.ConnectorOpenItem.id 1 string
+wallet.v1.ConnectorOpenItem.kind 2 ConnectorItemKind
+wallet.v1.ConnectorOpenItem.opened_at 7 string
+wallet.v1.ConnectorOpenItem.reason_code 9 optional string
+wallet.v1.ConnectorOpenItem.state 6 ConnectorItemState
+wallet.v1.ConnectorOpenItem.subject_ref 4 string
+wallet.v1.ConnectorPiece.CONNECTOR_PIECE_GATE 2
+wallet.v1.ConnectorPiece.CONNECTOR_PIECE_PROGRAM 1
+wallet.v1.ConnectorPiece.CONNECTOR_PIECE_UNSPECIFIED 0
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_ADDRESS 2
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_CERTIFICATE 3
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_LIMITS 6
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_SIGNATURE 4
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_TIME 5
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_TOO_LARGE 1
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_UNREAD 7
+wallet.v1.ConnectorRefusalReason.CONNECTOR_REFUSAL_REASON_UNSPECIFIED 0
+wallet.v1.ConnectorReport.against 9 string
+wallet.v1.ConnectorReport.behaviour_hash 6 string
+wallet.v1.ConnectorReport.build_id 5 string
+wallet.v1.ConnectorReport.cases 11 repeated ConnectorCaseResult
+wallet.v1.ConnectorReport.connector_name 2 string
+wallet.v1.ConnectorReport.contract_version 8 string
+wallet.v1.ConnectorReport.finished_at 12 string
+wallet.v1.ConnectorReport.id 1 string
+wallet.v1.ConnectorReport.result 10 ConnectorReportResult
+wallet.v1.ConnectorReport.signature 13 string
+wallet.v1.ConnectorReport.suite_version 7 string
+wallet.v1.ConnectorReport.types 3 repeated string
+wallet.v1.ConnectorReport.version 4 string
+wallet.v1.ConnectorReportResult.CONNECTOR_REPORT_RESULT_FAILED 2
+wallet.v1.ConnectorReportResult.CONNECTOR_REPORT_RESULT_PASSED 1
+wallet.v1.ConnectorReportResult.CONNECTOR_REPORT_RESULT_UNSPECIFIED 0
+wallet.v1.ConnectorRoute.available 2 bool
+wallet.v1.ConnectorRoute.connector_id 1 string
+wallet.v1.ConnectorRoute.currencies 4 repeated string
+wallet.v1.ConnectorRoute.features 6 repeated ConnectorFeature
+wallet.v1.ConnectorRoute.largest_amounts 5 repeated Money
+wallet.v1.ConnectorRoute.next_opening 3 optional string
+wallet.v1.ConnectorRoute.operations 7 repeated ConnectorRouteOperation
+wallet.v1.ConnectorRouteOperation.enquiry 2 optional ConnectorEnquiryKind
+wallet.v1.ConnectorRouteOperation.expected_duration 3 string
+wallet.v1.ConnectorRouteOperation.name 1 string
+wallet.v1.ConnectorService rpc AddFile ( ConnectorServiceAddFileRequest ) returns ( ConnectorServiceAddFileResponse )
+wallet.v1.ConnectorService rpc CallDirect ( ConnectorServiceCallDirectRequest ) returns ( ConnectorServiceCallDirectResponse )
+wallet.v1.ConnectorService rpc CloseCall ( ConnectorServiceCloseCallRequest ) returns ( ConnectorServiceCloseCallResponse )
+wallet.v1.ConnectorService rpc DecideOpenItem ( ConnectorServiceDecideOpenItemRequest ) returns ( ConnectorServiceDecideOpenItemResponse )
+wallet.v1.ConnectorService rpc Deliver ( ConnectorServiceDeliverRequest ) returns ( ConnectorServiceDeliverResponse )
+wallet.v1.ConnectorService rpc Enquire ( ConnectorServiceEnquireRequest ) returns ( ConnectorServiceEnquireResponse )
+wallet.v1.ConnectorService rpc GetCall ( ConnectorServiceGetCallRequest ) returns ( ConnectorServiceGetCallResponse )
+wallet.v1.ConnectorService rpc GetFile ( ConnectorServiceGetFileRequest ) returns ( ConnectorServiceGetFileResponse )
+wallet.v1.ConnectorService rpc GetHealth ( ConnectorServiceGetHealthRequest ) returns ( ConnectorServiceGetHealthResponse )
+wallet.v1.ConnectorService rpc GetReport ( ConnectorServiceGetReportRequest ) returns ( ConnectorServiceGetReportResponse )
+wallet.v1.ConnectorService rpc GetTarget ( ConnectorServiceGetTargetRequest ) returns ( ConnectorServiceGetTargetResponse )
+wallet.v1.ConnectorService rpc ImportReport ( ConnectorServiceImportReportRequest ) returns ( ConnectorServiceImportReportResponse )
+wallet.v1.ConnectorService rpc ListCalls ( ConnectorServiceListCallsRequest ) returns ( ConnectorServiceListCallsResponse )
+wallet.v1.ConnectorService rpc ListConnectors ( ConnectorServiceListConnectorsRequest ) returns ( ConnectorServiceListConnectorsResponse )
+wallet.v1.ConnectorService rpc ListFiles ( ConnectorServiceListFilesRequest ) returns ( ConnectorServiceListFilesResponse )
+wallet.v1.ConnectorService rpc ListOpenItems ( ConnectorServiceListOpenItemsRequest ) returns ( ConnectorServiceListOpenItemsResponse )
+wallet.v1.ConnectorService rpc ListReports ( ConnectorServiceListReportsRequest ) returns ( ConnectorServiceListReportsResponse )
+wallet.v1.ConnectorService rpc ListRoutes ( ConnectorServiceListRoutesRequest ) returns ( ConnectorServiceListRoutesResponse )
+wallet.v1.ConnectorService rpc OpenMessage ( ConnectorServiceOpenMessageRequest ) returns ( ConnectorServiceOpenMessageResponse )
+wallet.v1.ConnectorService rpc Pause ( ConnectorServicePauseRequest ) returns ( ConnectorServicePauseResponse )
+wallet.v1.ConnectorService rpc PutTarget ( ConnectorServicePutTargetRequest ) returns ( ConnectorServicePutTargetResponse )
+wallet.v1.ConnectorService rpc ReceiveCallback ( ConnectorServiceReceiveCallbackRequest ) returns ( ConnectorServiceReceiveCallbackResponse )
+wallet.v1.ConnectorService rpc RemoveTarget ( ConnectorServiceRemoveTargetRequest ) returns ( ConnectorServiceRemoveTargetResponse )
+wallet.v1.ConnectorService rpc RepeatHandOver ( ConnectorServiceRepeatHandOverRequest ) returns ( ConnectorServiceRepeatHandOverResponse )
+wallet.v1.ConnectorService rpc Resume ( ConnectorServiceResumeRequest ) returns ( ConnectorServiceResumeResponse )
+wallet.v1.ConnectorService rpc RotateCredential ( ConnectorServiceRotateCredentialRequest ) returns ( ConnectorServiceRotateCredentialResponse )
+wallet.v1.ConnectorService rpc StartConformance ( ConnectorServiceStartConformanceRequest ) returns ( ConnectorServiceStartConformanceResponse )
+wallet.v1.ConnectorService rpc StoreCall ( ConnectorServiceStoreCallRequest ) returns ( ConnectorServiceStoreCallResponse )
+wallet.v1.ConnectorService rpc TestTarget ( ConnectorServiceTestTargetRequest ) returns ( ConnectorServiceTestTargetResponse )
+wallet.v1.ConnectorServiceAddFileRequest.connector_id 1 string
+wallet.v1.ConnectorServiceAddFileRequest.kind 2 string
+wallet.v1.ConnectorServiceAddFileRequest.name 3 string
+wallet.v1.ConnectorServiceAddFileRequest.reason_code 7 string
+wallet.v1.ConnectorServiceAddFileRequest.sealed_parts 6 repeated string
+wallet.v1.ConnectorServiceAddFileRequest.sha256 5 string
+wallet.v1.ConnectorServiceAddFileRequest.size 4 int64
+wallet.v1.ConnectorServiceAddFileResponse.file 1 ConnectorFile
+wallet.v1.ConnectorServiceCallDirectRequest.connector_id 1 string
+wallet.v1.ConnectorServiceCallDirectRequest.consent_id 9 optional string
+wallet.v1.ConnectorServiceCallDirectRequest.content_hash 4 string
+wallet.v1.ConnectorServiceCallDirectRequest.content_parts 10 repeated string
+wallet.v1.ConnectorServiceCallDirectRequest.movement_id 7 optional string
+wallet.v1.ConnectorServiceCallDirectRequest.operation 2 string
+wallet.v1.ConnectorServiceCallDirectRequest.owner_ref 6 optional string
+wallet.v1.ConnectorServiceCallDirectRequest.purpose 5 optional string
+wallet.v1.ConnectorServiceCallDirectRequest.request_key 3 string
+wallet.v1.ConnectorServiceCallDirectRequest.subject 8 optional string
+wallet.v1.ConnectorServiceCallDirectResponse.call 1 optional ConnectorCall
+wallet.v1.ConnectorServiceCallDirectResponse.class 2 ConnectorAnswerClass
+wallet.v1.ConnectorServiceCallDirectResponse.content_parts 4 repeated string
+wallet.v1.ConnectorServiceCallDirectResponse.external_ref 3 optional string
+wallet.v1.ConnectorServiceCloseCallRequest.call_id 1 string
+wallet.v1.ConnectorServiceCloseCallRequest.evidence 3 optional ConnectorEvidence
+wallet.v1.ConnectorServiceCloseCallRequest.evidence_ref 4 optional string
+wallet.v1.ConnectorServiceCloseCallRequest.result 2 ConnectorCloseResult
+wallet.v1.ConnectorServiceCloseCallResponse.call 1 ConnectorCall
+wallet.v1.ConnectorServiceDecideOpenItemRequest.call_id 4 optional string
+wallet.v1.ConnectorServiceDecideOpenItemRequest.decision 2 ConnectorDecision
+wallet.v1.ConnectorServiceDecideOpenItemRequest.evidence_ref 5 optional string
+wallet.v1.ConnectorServiceDecideOpenItemRequest.item_id 1 string
+wallet.v1.ConnectorServiceDecideOpenItemRequest.reason_code 3 string
+wallet.v1.ConnectorServiceDecideOpenItemRequest.wait_until 6 optional string
+wallet.v1.ConnectorServiceDecideOpenItemResponse.item 1 ConnectorOpenItem
+wallet.v1.ConnectorServiceDeliverRequest.callbacks 4 repeated ConnectorInboundCallback
+wallet.v1.ConnectorServiceDeliverRequest.connector_id 1 string
+wallet.v1.ConnectorServiceDeliverRequest.masked_body_parts 3 repeated string
+wallet.v1.ConnectorServiceDeliverRequest.raw_hash 2 string
+wallet.v1.ConnectorServiceDeliverResponse.answers 3 repeated ConnectorInboundAnswer
+wallet.v1.ConnectorServiceDeliverResponse.repeated 2 bool
+wallet.v1.ConnectorServiceDeliverResponse.stored 1 bool
+wallet.v1.ConnectorServiceEnquireRequest.call_id 1 string
+wallet.v1.ConnectorServiceEnquireResponse.call 1 ConnectorCall
+wallet.v1.ConnectorServiceGetCallRequest.call_id 1 string
+wallet.v1.ConnectorServiceGetCallResponse.call 1 ConnectorCall
+wallet.v1.ConnectorServiceGetFileRequest.file_id 1 string
+wallet.v1.ConnectorServiceGetFileResponse.file 1 ConnectorFile
+wallet.v1.ConnectorServiceGetHealthRequest.connector_id 1 string
+wallet.v1.ConnectorServiceGetHealthResponse.connector 1 ConnectorStatus
+wallet.v1.ConnectorServiceGetReportRequest.report_id 1 string
+wallet.v1.ConnectorServiceGetReportResponse.report 1 ConnectorReport
+wallet.v1.ConnectorServiceGetTargetRequest.target_ref 1 string
+wallet.v1.ConnectorServiceGetTargetResponse.target 1 ConnectorTarget
+wallet.v1.ConnectorServiceImportReportRequest.report 1 ConnectorReport
+wallet.v1.ConnectorServiceImportReportResponse.report 1 ConnectorReport
+wallet.v1.ConnectorServiceListCallsRequest.class 3 optional ConnectorAnswerClass
+wallet.v1.ConnectorServiceListCallsRequest.connector_id 1 optional string
+wallet.v1.ConnectorServiceListCallsRequest.from 5 optional string
+wallet.v1.ConnectorServiceListCallsRequest.movement_id 4 optional string
+wallet.v1.ConnectorServiceListCallsRequest.page_size 7 optional uint32
+wallet.v1.ConnectorServiceListCallsRequest.page_token 8 optional string
+wallet.v1.ConnectorServiceListCallsRequest.state 2 optional ConnectorCallState
+wallet.v1.ConnectorServiceListCallsRequest.until 6 optional string
+wallet.v1.ConnectorServiceListCallsResponse.as_of 3 string
+wallet.v1.ConnectorServiceListCallsResponse.calls 1 repeated ConnectorCall
+wallet.v1.ConnectorServiceListCallsResponse.next_page_token 2 optional string
+wallet.v1.ConnectorServiceListConnectorsRequest.page_size 2 optional uint32
+wallet.v1.ConnectorServiceListConnectorsRequest.page_token 3 optional string
+wallet.v1.ConnectorServiceListConnectorsRequest.type 1 optional string
+wallet.v1.ConnectorServiceListConnectorsResponse.as_of 3 string
+wallet.v1.ConnectorServiceListConnectorsResponse.connectors 1 repeated ConnectorStatus
+wallet.v1.ConnectorServiceListConnectorsResponse.next_page_token 2 optional string
+wallet.v1.ConnectorServiceListFilesRequest.connector_id 1 optional string
+wallet.v1.ConnectorServiceListFilesRequest.day 4 optional string
+wallet.v1.ConnectorServiceListFilesRequest.kind 2 optional string
+wallet.v1.ConnectorServiceListFilesRequest.page_size 5 optional uint32
+wallet.v1.ConnectorServiceListFilesRequest.page_token 6 optional string
+wallet.v1.ConnectorServiceListFilesRequest.state 3 optional ConnectorFileState
+wallet.v1.ConnectorServiceListFilesResponse.as_of 3 string
+wallet.v1.ConnectorServiceListFilesResponse.files 1 repeated ConnectorFile
+wallet.v1.ConnectorServiceListFilesResponse.next_page_token 2 optional string
+wallet.v1.ConnectorServiceListOpenItemsRequest.connector_id 1 optional string
+wallet.v1.ConnectorServiceListOpenItemsRequest.kind 2 optional ConnectorItemKind
+wallet.v1.ConnectorServiceListOpenItemsRequest.opened_before 4 optional string
+wallet.v1.ConnectorServiceListOpenItemsRequest.page_size 5 optional uint32
+wallet.v1.ConnectorServiceListOpenItemsRequest.page_token 6 optional string
+wallet.v1.ConnectorServiceListOpenItemsRequest.state 3 optional ConnectorItemState
+wallet.v1.ConnectorServiceListOpenItemsResponse.as_of 3 string
+wallet.v1.ConnectorServiceListOpenItemsResponse.items 1 repeated ConnectorOpenItem
+wallet.v1.ConnectorServiceListOpenItemsResponse.next_page_token 2 optional string
+wallet.v1.ConnectorServiceListReportsRequest.connector_name 1 optional string
+wallet.v1.ConnectorServiceListReportsRequest.page_size 2 optional uint32
+wallet.v1.ConnectorServiceListReportsRequest.page_token 3 optional string
+wallet.v1.ConnectorServiceListReportsResponse.as_of 3 string
+wallet.v1.ConnectorServiceListReportsResponse.next_page_token 2 optional string
+wallet.v1.ConnectorServiceListReportsResponse.reports 1 repeated ConnectorReport
+wallet.v1.ConnectorServiceListRoutesRequest.type 1 string
+wallet.v1.ConnectorServiceListRoutesResponse.routes 1 repeated ConnectorRoute
+wallet.v1.ConnectorServiceOpenMessageRequest.call_id 1 string
+wallet.v1.ConnectorServiceOpenMessageRequest.kind 2 ConnectorAttemptKind
+wallet.v1.ConnectorServiceOpenMessageRequest.number 3 uint32
+wallet.v1.ConnectorServiceOpenMessageRequest.reason_code 4 string
+wallet.v1.ConnectorServiceOpenMessageResponse.messages 1 repeated ConnectorMaskedMessage
+wallet.v1.ConnectorServicePauseRequest.connector_id 1 string
+wallet.v1.ConnectorServicePauseRequest.hold_callbacks 2 bool
+wallet.v1.ConnectorServicePauseRequest.note 4 optional string
+wallet.v1.ConnectorServicePauseRequest.reason_code 3 string
+wallet.v1.ConnectorServicePauseResponse.connector 1 ConnectorStatus
+wallet.v1.ConnectorServicePutTargetRequest.connector_id 2 string
+wallet.v1.ConnectorServicePutTargetRequest.evidence 10 string
+wallet.v1.ConnectorServicePutTargetRequest.host 5 string
+wallet.v1.ConnectorServicePutTargetRequest.host_key_sha256 9 optional string
+wallet.v1.ConnectorServicePutTargetRequest.path 7 optional string
+wallet.v1.ConnectorServicePutTargetRequest.port 6 uint32
+wallet.v1.ConnectorServicePutTargetRequest.sign_in_name 8 optional string
+wallet.v1.ConnectorServicePutTargetRequest.subject 3 optional string
+wallet.v1.ConnectorServicePutTargetRequest.target_ref 1 string
+wallet.v1.ConnectorServicePutTargetRequest.way 4 ConnectorTargetWay
+wallet.v1.ConnectorServicePutTargetResponse.target 1 ConnectorTarget
+wallet.v1.ConnectorServiceReceiveCallbackRequest.callback_path 1 string
+wallet.v1.ConnectorServiceReceiveCallbackRequest.raw_hash 4 string
+wallet.v1.ConnectorServiceReceiveCallbackRequest.received_at 5 string
+wallet.v1.ConnectorServiceReceiveCallbackRequest.sealed_parts 3 repeated string
+wallet.v1.ConnectorServiceReceiveCallbackRequest.sender_address 2 string
+wallet.v1.ConnectorServiceReceiveCallbackResponse.body_parts 3 repeated string
+wallet.v1.ConnectorServiceReceiveCallbackResponse.headers 2 repeated ConnectorHeader
+wallet.v1.ConnectorServiceReceiveCallbackResponse.status 1 uint32
+wallet.v1.ConnectorServiceRemoveTargetRequest.target_ref 1 string
+wallet.v1.ConnectorServiceRemoveTargetResponse.target 1 ConnectorTarget
+wallet.v1.ConnectorServiceRepeatHandOverRequest.call_id 1 optional string
+wallet.v1.ConnectorServiceRepeatHandOverRequest.callback_id 2 optional string
+wallet.v1.ConnectorServiceRepeatHandOverRequest.reason_code 3 string
+wallet.v1.ConnectorServiceRepeatHandOverResponse.queued 1 bool
+wallet.v1.ConnectorServiceResumeRequest.connector_id 1 string
+wallet.v1.ConnectorServiceResumeRequest.reason_code 2 string
+wallet.v1.ConnectorServiceResumeResponse.connector 1 ConnectorStatus
+wallet.v1.ConnectorServiceRotateCredentialRequest.action 3 ConnectorCredentialAction
+wallet.v1.ConnectorServiceRotateCredentialRequest.change_id 5 string
+wallet.v1.ConnectorServiceRotateCredentialRequest.connector_id 1 string
+wallet.v1.ConnectorServiceRotateCredentialRequest.name 2 string
+wallet.v1.ConnectorServiceRotateCredentialRequest.reason_code 4 string
+wallet.v1.ConnectorServiceRotateCredentialResponse.credential 1 ConnectorCredential
+wallet.v1.ConnectorServiceStartConformanceRequest.against 2 string
+wallet.v1.ConnectorServiceStartConformanceRequest.connector_id 1 string
+wallet.v1.ConnectorServiceStartConformanceResponse.report 1 ConnectorReport
+wallet.v1.ConnectorServiceStoreCallRequest.connector_id 1 string
+wallet.v1.ConnectorServiceStoreCallRequest.consent_id 9 optional string
+wallet.v1.ConnectorServiceStoreCallRequest.content_hash 4 string
+wallet.v1.ConnectorServiceStoreCallRequest.movement_id 7 optional string
+wallet.v1.ConnectorServiceStoreCallRequest.operation 2 string
+wallet.v1.ConnectorServiceStoreCallRequest.owner_ref 6 optional string
+wallet.v1.ConnectorServiceStoreCallRequest.purpose 5 optional string
+wallet.v1.ConnectorServiceStoreCallRequest.request_key 3 string
+wallet.v1.ConnectorServiceStoreCallRequest.send_before 10 string
+wallet.v1.ConnectorServiceStoreCallRequest.subject 8 optional string
+wallet.v1.ConnectorServiceStoreCallRequest.target_ref 11 optional string
+wallet.v1.ConnectorServiceStoreCallResponse.call 1 ConnectorCall
+wallet.v1.ConnectorServiceTestTargetRequest.target_ref 1 string
+wallet.v1.ConnectorServiceTestTargetResponse.target 1 ConnectorTarget
+wallet.v1.ConnectorStatus.breakers 10 repeated ConnectorBreaker
+wallet.v1.ConnectorStatus.checked_at 8 optional string
+wallet.v1.ConnectorStatus.connector_id 1 string
+wallet.v1.ConnectorStatus.credentials 14 repeated ConnectorCredential
+wallet.v1.ConnectorStatus.hold_callbacks 9 bool
+wallet.v1.ConnectorStatus.open_calls 13 uint32
+wallet.v1.ConnectorStatus.reason 6 optional ConnectorHealthReason
+wallet.v1.ConnectorStatus.since 7 string
+wallet.v1.ConnectorStatus.slots_total 12 uint32
+wallet.v1.ConnectorStatus.slots_used 11 uint32
+wallet.v1.ConnectorStatus.state 5 ConnectorHealthState
+wallet.v1.ConnectorStatus.types 2 repeated string
+wallet.v1.ConnectorStatus.use 3 ConnectorUse
+wallet.v1.ConnectorStatus.version 4 string
+wallet.v1.ConnectorTarget.connector_id 2 string
+wallet.v1.ConnectorTarget.evidence 12 string
+wallet.v1.ConnectorTarget.host 6 string
+wallet.v1.ConnectorTarget.host_key_sha256 10 optional string
+wallet.v1.ConnectorTarget.last_delivery_at 15 optional string
+wallet.v1.ConnectorTarget.owner 3 string
+wallet.v1.ConnectorTarget.path 8 optional string
+wallet.v1.ConnectorTarget.port 7 uint32
+wallet.v1.ConnectorTarget.public_key 11 optional string
+wallet.v1.ConnectorTarget.sign_in_name 9 optional string
+wallet.v1.ConnectorTarget.state 13 ConnectorTargetState
+wallet.v1.ConnectorTarget.subject 4 optional string
+wallet.v1.ConnectorTarget.target_ref 1 string
+wallet.v1.ConnectorTarget.tested_at 14 optional string
+wallet.v1.ConnectorTarget.way 5 ConnectorTargetWay
+wallet.v1.ConnectorTargetState.CONNECTOR_TARGET_STATE_ACTIVE 2
+wallet.v1.ConnectorTargetState.CONNECTOR_TARGET_STATE_PENDING 1
+wallet.v1.ConnectorTargetState.CONNECTOR_TARGET_STATE_REMOVED 3
+wallet.v1.ConnectorTargetState.CONNECTOR_TARGET_STATE_UNSPECIFIED 0
+wallet.v1.ConnectorTargetWay.CONNECTOR_TARGET_WAY_SFTP 1
+wallet.v1.ConnectorTargetWay.CONNECTOR_TARGET_WAY_UNSPECIFIED 0
+wallet.v1.ConnectorTargetWay.CONNECTOR_TARGET_WAY_WEBHOOK 2
+wallet.v1.ConnectorUse.CONNECTOR_USE_ACTIVE 2
+wallet.v1.ConnectorUse.CONNECTOR_USE_DRAINING 3
+wallet.v1.ConnectorUse.CONNECTOR_USE_PREPARED 1
+wallet.v1.ConnectorUse.CONNECTOR_USE_RETIRED 4
+wallet.v1.ConnectorUse.CONNECTOR_USE_UNSPECIFIED 0

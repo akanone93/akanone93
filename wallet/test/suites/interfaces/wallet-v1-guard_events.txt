@@ -1,0 +1,33 @@
+message wallet.v1.GuardCapReached
+message wallet.v1.GuardDestinationChanged
+message wallet.v1.GuardKeyEnded
+message wallet.v1.GuardKeyRegistered
+message wallet.v1.GuardPermitGranted
+message wallet.v1.GuardPermitRefused
+message wallet.v1.GuardPolicyChanged
+wallet.v1.GuardCapReached.amount 3 GuardCapValue
+wallet.v1.GuardCapReached.cap 1 GuardCapKind
+wallet.v1.GuardCapReached.window 2 GuardWindow
+wallet.v1.GuardDestinationChanged.destination_id 1 string
+wallet.v1.GuardDestinationChanged.exit 3 GuardExit
+wallet.v1.GuardDestinationChanged.owner 2 string
+wallet.v1.GuardDestinationChanged.state 4 GuardDestinationState
+wallet.v1.GuardKeyEnded.party_id 1 string
+wallet.v1.GuardKeyEnded.quiet_until 3 optional string
+wallet.v1.GuardKeyEnded.thumbprint 2 string
+wallet.v1.GuardKeyRegistered.party_id 1 string
+wallet.v1.GuardKeyRegistered.quiet_until 3 string
+wallet.v1.GuardKeyRegistered.thumbprint 2 string
+wallet.v1.GuardPermitGranted.amount 5 Money
+wallet.v1.GuardPermitGranted.class 4 GuardClass
+wallet.v1.GuardPermitGranted.cover_batch 6 optional uint64
+wallet.v1.GuardPermitGranted.exit 3 GuardExit
+wallet.v1.GuardPermitGranted.movement_id 2 string
+wallet.v1.GuardPermitGranted.n 1 uint64
+wallet.v1.GuardPermitRefused.movement_id 2 optional string
+wallet.v1.GuardPermitRefused.n 1 uint64
+wallet.v1.GuardPermitRefused.reason 3 string
+wallet.v1.GuardPolicyChanged.digest 2 string
+wallet.v1.GuardPolicyChanged.effective_at 4 optional string
+wallet.v1.GuardPolicyChanged.signers 3 repeated string
+wallet.v1.GuardPolicyChanged.version 1 uint32

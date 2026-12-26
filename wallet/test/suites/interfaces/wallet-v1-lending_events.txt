@@ -1,0 +1,58 @@
+message wallet.v1.LendingApplicationReceived
+message wallet.v1.LendingCancelled
+message wallet.v1.LendingDisbursed
+message wallet.v1.LendingDisbursementFailed
+message wallet.v1.LendingGuarantorNotice
+message wallet.v1.LendingHardshipDecided
+message wallet.v1.LendingHardshipRequested
+message wallet.v1.LendingInstalmentDue
+message wallet.v1.LendingOfferMade
+message wallet.v1.LendingOverdue
+message wallet.v1.LendingRefused
+message wallet.v1.LendingRepaid
+message wallet.v1.LendingRestructured
+message wallet.v1.LendingWrittenOff
+wallet.v1.LendingApplicationReceived.application_id 1 string
+wallet.v1.LendingApplicationReceived.party_id 2 string
+wallet.v1.LendingApplicationReceived.product_code 3 string
+wallet.v1.LendingCancelled.loan_id 1 string
+wallet.v1.LendingCancelled.party_id 2 string
+wallet.v1.LendingCancelled.reason_code 3 string
+wallet.v1.LendingDisbursed.amount 3 Money
+wallet.v1.LendingDisbursed.loan_id 1 string
+wallet.v1.LendingDisbursed.movement_id 4 string
+wallet.v1.LendingDisbursed.party_id 2 string
+wallet.v1.LendingDisbursementFailed.loan_id 1 string
+wallet.v1.LendingDisbursementFailed.party_id 2 string
+wallet.v1.LendingDisbursementFailed.reason_code 3 string
+wallet.v1.LendingGuarantorNotice.guarantor_party_id 2 string
+wallet.v1.LendingGuarantorNotice.loan_id 1 string
+wallet.v1.LendingGuarantorNotice.notice_code 3 string
+wallet.v1.LendingHardshipDecided.loan_id 1 string
+wallet.v1.LendingHardshipDecided.party_id 2 string
+wallet.v1.LendingHardshipDecided.result_code 3 string
+wallet.v1.LendingHardshipRequested.loan_id 1 string
+wallet.v1.LendingHardshipRequested.party_id 2 string
+wallet.v1.LendingInstalmentDue.amount 3 Money
+wallet.v1.LendingInstalmentDue.date 4 string
+wallet.v1.LendingInstalmentDue.loan_id 1 string
+wallet.v1.LendingInstalmentDue.party_id 2 string
+wallet.v1.LendingOfferMade.amount 3 Money
+wallet.v1.LendingOfferMade.application_id 1 string
+wallet.v1.LendingOfferMade.party_id 2 string
+wallet.v1.LendingOfferMade.valid_until 4 string
+wallet.v1.LendingOverdue.amount 4 Money
+wallet.v1.LendingOverdue.arrears_class 3 string
+wallet.v1.LendingOverdue.loan_id 1 string
+wallet.v1.LendingOverdue.party_id 2 string
+wallet.v1.LendingRefused.application_id 1 string
+wallet.v1.LendingRefused.party_id 2 string
+wallet.v1.LendingRefused.reason_codes 3 repeated string
+wallet.v1.LendingRepaid.loan_id 1 string
+wallet.v1.LendingRepaid.party_id 2 string
+wallet.v1.LendingRestructured.loan_id 1 string
+wallet.v1.LendingRestructured.party_id 2 string
+wallet.v1.LendingRestructured.schedule_version 3 uint32
+wallet.v1.LendingWrittenOff.amount 3 Money
+wallet.v1.LendingWrittenOff.loan_id 1 string
+wallet.v1.LendingWrittenOff.party_id 2 string

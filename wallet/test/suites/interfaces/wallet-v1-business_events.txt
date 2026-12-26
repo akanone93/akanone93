@@ -1,0 +1,77 @@
+message wallet.v1.BusinessAccountClosed
+message wallet.v1.BusinessApprovalNeeded
+message wallet.v1.BusinessBulkChecked
+message wallet.v1.BusinessBulkFinished
+message wallet.v1.BusinessChangeApplied
+message wallet.v1.BusinessChangeNotApplied
+message wallet.v1.BusinessChangeRequested
+message wallet.v1.BusinessDebitShort
+message wallet.v1.BusinessFileNotCovered
+message wallet.v1.BusinessInvoicePaid
+message wallet.v1.BusinessMandatesOutdated
+message wallet.v1.BusinessOrderDecided
+message wallet.v1.BusinessOrderReturned
+message wallet.v1.BusinessPositionWarning
+message wallet.v1.BusinessReviewDue
+message wallet.v1.BusinessSupplierChanged
+message wallet.v1.BusinessUserInvited
+message wallet.v1.BusinessUserRemoved
+wallet.v1.BusinessAccountClosed.company_id 1 string
+wallet.v1.BusinessApprovalNeeded.company_id 1 string
+wallet.v1.BusinessApprovalNeeded.deadline 6 string
+wallet.v1.BusinessApprovalNeeded.eligible_party_ids 3 repeated string
+wallet.v1.BusinessApprovalNeeded.number 5 uint32
+wallet.v1.BusinessApprovalNeeded.order_id 2 string
+wallet.v1.BusinessApprovalNeeded.total 4 optional Money
+wallet.v1.BusinessApprovalNeeded.urgent 7 bool
+wallet.v1.BusinessBulkChecked.faulty_count 4 uint32
+wallet.v1.BusinessBulkChecked.file_id 1 string
+wallet.v1.BusinessBulkChecked.good_count 2 uint32
+wallet.v1.BusinessBulkChecked.warning_count 3 uint32
+wallet.v1.BusinessBulkFinished.file_id 1 string
+wallet.v1.BusinessBulkFinished.sums 2 repeated BusinessStateSum
+wallet.v1.BusinessChangeApplied.change_id 2 string
+wallet.v1.BusinessChangeApplied.company_id 1 string
+wallet.v1.BusinessChangeApplied.effective_at 4 string
+wallet.v1.BusinessChangeApplied.kind 3 BusinessChangeKind
+wallet.v1.BusinessChangeNotApplied.change_id 2 string
+wallet.v1.BusinessChangeNotApplied.company_id 1 string
+wallet.v1.BusinessChangeNotApplied.kind 3 BusinessChangeKind
+wallet.v1.BusinessChangeNotApplied.reason_code 4 string
+wallet.v1.BusinessChangeRequested.change_id 2 string
+wallet.v1.BusinessChangeRequested.company_id 1 string
+wallet.v1.BusinessChangeRequested.effective_at 4 optional string
+wallet.v1.BusinessChangeRequested.kind 3 BusinessChangeKind
+wallet.v1.BusinessDebitShort.company_id 1 string
+wallet.v1.BusinessDebitShort.debt 4 Money
+wallet.v1.BusinessDebitShort.excess 5 Money
+wallet.v1.BusinessDebitShort.file_id 2 string
+wallet.v1.BusinessDebitShort.row 3 uint32
+wallet.v1.BusinessFileNotCovered.file_id 1 string
+wallet.v1.BusinessInvoicePaid.amount 3 Money
+wallet.v1.BusinessInvoicePaid.collection_id 2 optional string
+wallet.v1.BusinessInvoicePaid.invoice_id 1 optional string
+wallet.v1.BusinessInvoicePaid.movement_id 5 string
+wallet.v1.BusinessInvoicePaid.open_amount 4 Money
+wallet.v1.BusinessMandatesOutdated.company_id 1 string
+wallet.v1.BusinessMandatesOutdated.order_ids 2 repeated string
+wallet.v1.BusinessMandatesOutdated.party_ids 3 repeated string
+wallet.v1.BusinessOrderDecided.order_id 1 string
+wallet.v1.BusinessOrderDecided.outcome 2 BusinessOrderState
+wallet.v1.BusinessOrderReturned.company_id 1 string
+wallet.v1.BusinessOrderReturned.order_id 2 string
+wallet.v1.BusinessOrderReturned.party_ids 3 repeated string
+wallet.v1.BusinessPositionWarning.company_id 1 string
+wallet.v1.BusinessPositionWarning.date 3 string
+wallet.v1.BusinessPositionWarning.scenario 4 BusinessScenario
+wallet.v1.BusinessPositionWarning.wallet_id 2 string
+wallet.v1.BusinessReviewDue.company_id 1 string
+wallet.v1.BusinessReviewDue.party_ids 2 repeated string
+wallet.v1.BusinessSupplierChanged.company_id 1 string
+wallet.v1.BusinessSupplierChanged.state 3 BusinessSupplierState
+wallet.v1.BusinessSupplierChanged.supplier_id 2 string
+wallet.v1.BusinessUserInvited.company_id 1 string
+wallet.v1.BusinessUserInvited.party_id 2 string
+wallet.v1.BusinessUserRemoved.company_id 1 string
+wallet.v1.BusinessUserRemoved.party_id 2 string
+wallet.v1.BusinessUserRemoved.reason_code 3 string

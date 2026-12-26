@@ -1,0 +1,303 @@
+enum wallet.v1.LedgerAccountClass
+enum wallet.v1.LedgerAccountPolicy
+enum wallet.v1.LedgerAccountStatus
+enum wallet.v1.LedgerDayState
+enum wallet.v1.LedgerHoldState
+enum wallet.v1.LedgerOrder
+enum wallet.v1.LedgerProofKind
+enum wallet.v1.LedgerProofResult
+enum wallet.v1.LedgerSide
+message wallet.v1.LedgerAccount
+message wallet.v1.LedgerBalance
+message wallet.v1.LedgerChange
+message wallet.v1.LedgerChangeResult
+message wallet.v1.LedgerDay
+message wallet.v1.LedgerDifference
+message wallet.v1.LedgerHold
+message wallet.v1.LedgerHoldCapture
+message wallet.v1.LedgerHoldExtension
+message wallet.v1.LedgerHoldPlacement
+message wallet.v1.LedgerHoldRelease
+message wallet.v1.LedgerJournal
+message wallet.v1.LedgerLine
+message wallet.v1.LedgerMoment
+message wallet.v1.LedgerPastBalance
+message wallet.v1.LedgerPosting
+message wallet.v1.LedgerPostingLine
+message wallet.v1.LedgerProof
+message wallet.v1.LedgerServiceCaptureHoldRequest
+message wallet.v1.LedgerServiceCaptureHoldResponse
+message wallet.v1.LedgerServiceCloseAccountRequest
+message wallet.v1.LedgerServiceCloseAccountResponse
+message wallet.v1.LedgerServiceExportDayRequest
+message wallet.v1.LedgerServiceExportDayResponse
+message wallet.v1.LedgerServiceExtendHoldRequest
+message wallet.v1.LedgerServiceExtendHoldResponse
+message wallet.v1.LedgerServiceGetBalanceAtRequest
+message wallet.v1.LedgerServiceGetBalanceAtResponse
+message wallet.v1.LedgerServiceGetBalanceRequest
+message wallet.v1.LedgerServiceGetBalanceResponse
+message wallet.v1.LedgerServiceGetBalancesRequest
+message wallet.v1.LedgerServiceGetBalancesResponse
+message wallet.v1.LedgerServiceGetDayRequest
+message wallet.v1.LedgerServiceGetDayResponse
+message wallet.v1.LedgerServiceGetJournalRequest
+message wallet.v1.LedgerServiceGetJournalResponse
+message wallet.v1.LedgerServiceGetProofRequest
+message wallet.v1.LedgerServiceGetProofResponse
+message wallet.v1.LedgerServiceListAccountsRequest
+message wallet.v1.LedgerServiceListAccountsResponse
+message wallet.v1.LedgerServiceListDaysRequest
+message wallet.v1.LedgerServiceListDaysResponse
+message wallet.v1.LedgerServiceListLinesRequest
+message wallet.v1.LedgerServiceListLinesResponse
+message wallet.v1.LedgerServiceOpenAccountRequest
+message wallet.v1.LedgerServiceOpenAccountResponse
+message wallet.v1.LedgerServicePlaceHoldRequest
+message wallet.v1.LedgerServicePlaceHoldResponse
+message wallet.v1.LedgerServicePostAllRequest
+message wallet.v1.LedgerServicePostAllResponse
+message wallet.v1.LedgerServicePostRequest
+message wallet.v1.LedgerServicePostResponse
+message wallet.v1.LedgerServiceReleaseHoldRequest
+message wallet.v1.LedgerServiceReleaseHoldResponse
+message wallet.v1.LedgerServiceRunProofRequest
+message wallet.v1.LedgerServiceRunProofResponse
+message wallet.v1.LedgerServiceSetAccountStatusRequest
+message wallet.v1.LedgerServiceSetAccountStatusResponse
+message wallet.v1.LedgerTotal
+service wallet.v1.LedgerService
+wallet.v1.LedgerAccount.busy 9 bool
+wallet.v1.LedgerAccount.class 3 LedgerAccountClass
+wallet.v1.LedgerAccount.closed_at 12 optional string
+wallet.v1.LedgerAccount.code 2 string
+wallet.v1.LedgerAccount.currency 5 string
+wallet.v1.LedgerAccount.id 1 string
+wallet.v1.LedgerAccount.normal_side 4 LedgerSide
+wallet.v1.LedgerAccount.opened_at 11 string
+wallet.v1.LedgerAccount.overdraft_limit 8 optional Money
+wallet.v1.LedgerAccount.owner_ref 6 optional string
+wallet.v1.LedgerAccount.policy 7 LedgerAccountPolicy
+wallet.v1.LedgerAccount.status 10 LedgerAccountStatus
+wallet.v1.LedgerAccountClass.LEDGER_ACCOUNT_CLASS_ASSET 1
+wallet.v1.LedgerAccountClass.LEDGER_ACCOUNT_CLASS_EQUITY 3
+wallet.v1.LedgerAccountClass.LEDGER_ACCOUNT_CLASS_EXPENSE 5
+wallet.v1.LedgerAccountClass.LEDGER_ACCOUNT_CLASS_INCOME 4
+wallet.v1.LedgerAccountClass.LEDGER_ACCOUNT_CLASS_LIABILITY 2
+wallet.v1.LedgerAccountClass.LEDGER_ACCOUNT_CLASS_UNSPECIFIED 0
+wallet.v1.LedgerAccountPolicy.LEDGER_ACCOUNT_POLICY_NO_OVERDRAFT 1
+wallet.v1.LedgerAccountPolicy.LEDGER_ACCOUNT_POLICY_OVERDRAFT 2
+wallet.v1.LedgerAccountPolicy.LEDGER_ACCOUNT_POLICY_UNBOUNDED 3
+wallet.v1.LedgerAccountPolicy.LEDGER_ACCOUNT_POLICY_UNSPECIFIED 0
+wallet.v1.LedgerAccountStatus.LEDGER_ACCOUNT_STATUS_BLOCKED 4
+wallet.v1.LedgerAccountStatus.LEDGER_ACCOUNT_STATUS_CLOSED 5
+wallet.v1.LedgerAccountStatus.LEDGER_ACCOUNT_STATUS_CREDIT_BLOCKED 3
+wallet.v1.LedgerAccountStatus.LEDGER_ACCOUNT_STATUS_DEBIT_BLOCKED 2
+wallet.v1.LedgerAccountStatus.LEDGER_ACCOUNT_STATUS_OPEN 1
+wallet.v1.LedgerAccountStatus.LEDGER_ACCOUNT_STATUS_UNSPECIFIED 0
+wallet.v1.LedgerBalance.account_id 1 string
+wallet.v1.LedgerBalance.as_of 6 string
+wallet.v1.LedgerBalance.available 4 Money
+wallet.v1.LedgerBalance.booked 2 Money
+wallet.v1.LedgerBalance.held 3 Money
+wallet.v1.LedgerBalance.last_seq 5 uint64
+wallet.v1.LedgerChange.extension 4 LedgerHoldExtension oneof
+wallet.v1.LedgerChange.placement 2 LedgerHoldPlacement oneof
+wallet.v1.LedgerChange.posting 1 LedgerPosting oneof
+wallet.v1.LedgerChange.release 3 LedgerHoldRelease oneof
+wallet.v1.LedgerChangeResult.hold 2 LedgerHold oneof
+wallet.v1.LedgerChangeResult.journal 1 LedgerJournal oneof
+wallet.v1.LedgerDay.business_date 1 string
+wallet.v1.LedgerDay.journals 4 uint64
+wallet.v1.LedgerDay.proof_result 5 optional LedgerProofResult
+wallet.v1.LedgerDay.state 2 LedgerDayState
+wallet.v1.LedgerDay.totals 3 repeated LedgerTotal
+wallet.v1.LedgerDayState.LEDGER_DAY_STATE_CLOSED 3
+wallet.v1.LedgerDayState.LEDGER_DAY_STATE_CLOSING 2
+wallet.v1.LedgerDayState.LEDGER_DAY_STATE_OPEN 1
+wallet.v1.LedgerDayState.LEDGER_DAY_STATE_UNSPECIFIED 0
+wallet.v1.LedgerDifference.account_id 2 optional string
+wallet.v1.LedgerDifference.check 1 string
+wallet.v1.LedgerDifference.expected 3 optional Money
+wallet.v1.LedgerDifference.found 4 optional Money
+wallet.v1.LedgerHold.account_id 2 string
+wallet.v1.LedgerHold.amount 3 Money
+wallet.v1.LedgerHold.captured 4 Money
+wallet.v1.LedgerHold.expires_at 8 string
+wallet.v1.LedgerHold.id 1 string
+wallet.v1.LedgerHold.movement_id 7 string
+wallet.v1.LedgerHold.released 5 Money
+wallet.v1.LedgerHold.state 6 LedgerHoldState
+wallet.v1.LedgerHoldCapture.amount 2 Money
+wallet.v1.LedgerHoldCapture.hold_id 1 string
+wallet.v1.LedgerHoldCapture.release_rest 3 bool
+wallet.v1.LedgerHoldExtension.expires_at 2 string
+wallet.v1.LedgerHoldExtension.hold_id 1 string
+wallet.v1.LedgerHoldPlacement.account_id 1 string
+wallet.v1.LedgerHoldPlacement.amount 2 Money
+wallet.v1.LedgerHoldPlacement.expires_at 4 string
+wallet.v1.LedgerHoldPlacement.movement_id 3 string
+wallet.v1.LedgerHoldRelease.amount 2 optional Money
+wallet.v1.LedgerHoldRelease.hold_id 1 string
+wallet.v1.LedgerHoldState.LEDGER_HOLD_STATE_ACTIVE 1
+wallet.v1.LedgerHoldState.LEDGER_HOLD_STATE_CAPTURED 2
+wallet.v1.LedgerHoldState.LEDGER_HOLD_STATE_EXPIRED 4
+wallet.v1.LedgerHoldState.LEDGER_HOLD_STATE_RELEASED 3
+wallet.v1.LedgerHoldState.LEDGER_HOLD_STATE_UNSPECIFIED 0
+wallet.v1.LedgerJournal.block_no 10 optional uint64
+wallet.v1.LedgerJournal.business_date 7 string
+wallet.v1.LedgerJournal.id 1 string
+wallet.v1.LedgerJournal.kind 5 string
+wallet.v1.LedgerJournal.lines 11 repeated LedgerLine
+wallet.v1.LedgerJournal.movement_id 3 string
+wallet.v1.LedgerJournal.posted_at 9 string
+wallet.v1.LedgerJournal.reverses 6 optional string
+wallet.v1.LedgerJournal.rule 4 string
+wallet.v1.LedgerJournal.source_key 2 string
+wallet.v1.LedgerJournal.value_date 8 string
+wallet.v1.LedgerLine.account_id 3 string
+wallet.v1.LedgerLine.account_seq 6 uint64
+wallet.v1.LedgerLine.amount 5 Money
+wallet.v1.LedgerLine.balance_after 7 optional Money
+wallet.v1.LedgerLine.journal_id 1 string
+wallet.v1.LedgerLine.line_no 2 uint32
+wallet.v1.LedgerLine.side 4 LedgerSide
+wallet.v1.LedgerMoment.business_date 1 string oneof
+wallet.v1.LedgerMoment.instant 2 string oneof
+wallet.v1.LedgerOrder.LEDGER_ORDER_NEWEST_FIRST 1
+wallet.v1.LedgerOrder.LEDGER_ORDER_OLDEST_FIRST 2
+wallet.v1.LedgerOrder.LEDGER_ORDER_UNSPECIFIED 0
+wallet.v1.LedgerPastBalance.account_id 1 string
+wallet.v1.LedgerPastBalance.booked 2 Money
+wallet.v1.LedgerPosting.business_date 6 optional string
+wallet.v1.LedgerPosting.captures 9 repeated LedgerHoldCapture
+wallet.v1.LedgerPosting.kind 4 string
+wallet.v1.LedgerPosting.lines 8 repeated LedgerPostingLine
+wallet.v1.LedgerPosting.movement_id 2 string
+wallet.v1.LedgerPosting.reverses 5 optional string
+wallet.v1.LedgerPosting.rule 3 string
+wallet.v1.LedgerPosting.source_key 1 string
+wallet.v1.LedgerPosting.value_date 7 optional string
+wallet.v1.LedgerPostingLine.account_id 1 string
+wallet.v1.LedgerPostingLine.amount 3 Money
+wallet.v1.LedgerPostingLine.side 2 LedgerSide
+wallet.v1.LedgerProof.differences 6 repeated LedgerDifference
+wallet.v1.LedgerProof.finished_at 8 optional string
+wallet.v1.LedgerProof.from_date 3 string
+wallet.v1.LedgerProof.kind 2 LedgerProofKind
+wallet.v1.LedgerProof.number 1 uint64
+wallet.v1.LedgerProof.result 5 LedgerProofResult
+wallet.v1.LedgerProof.started_at 7 string
+wallet.v1.LedgerProof.to_date 4 string
+wallet.v1.LedgerProofKind.LEDGER_PROOF_KIND_FULL 2
+wallet.v1.LedgerProofKind.LEDGER_PROOF_KIND_PARTIAL 1
+wallet.v1.LedgerProofKind.LEDGER_PROOF_KIND_UNSPECIFIED 0
+wallet.v1.LedgerProofResult.LEDGER_PROOF_RESULT_FAILED 3
+wallet.v1.LedgerProofResult.LEDGER_PROOF_RESULT_RUNNING 1
+wallet.v1.LedgerProofResult.LEDGER_PROOF_RESULT_SUCCEEDED 2
+wallet.v1.LedgerProofResult.LEDGER_PROOF_RESULT_UNSPECIFIED 0
+wallet.v1.LedgerService rpc CaptureHold ( LedgerServiceCaptureHoldRequest ) returns ( LedgerServiceCaptureHoldResponse )
+wallet.v1.LedgerService rpc CloseAccount ( LedgerServiceCloseAccountRequest ) returns ( LedgerServiceCloseAccountResponse )
+wallet.v1.LedgerService rpc ExportDay ( LedgerServiceExportDayRequest ) returns ( LedgerServiceExportDayResponse )
+wallet.v1.LedgerService rpc ExtendHold ( LedgerServiceExtendHoldRequest ) returns ( LedgerServiceExtendHoldResponse )
+wallet.v1.LedgerService rpc GetBalance ( LedgerServiceGetBalanceRequest ) returns ( LedgerServiceGetBalanceResponse )
+wallet.v1.LedgerService rpc GetBalanceAt ( LedgerServiceGetBalanceAtRequest ) returns ( LedgerServiceGetBalanceAtResponse )
+wallet.v1.LedgerService rpc GetBalances ( LedgerServiceGetBalancesRequest ) returns ( LedgerServiceGetBalancesResponse )
+wallet.v1.LedgerService rpc GetDay ( LedgerServiceGetDayRequest ) returns ( LedgerServiceGetDayResponse )
+wallet.v1.LedgerService rpc GetJournal ( LedgerServiceGetJournalRequest ) returns ( LedgerServiceGetJournalResponse )
+wallet.v1.LedgerService rpc GetProof ( LedgerServiceGetProofRequest ) returns ( LedgerServiceGetProofResponse )
+wallet.v1.LedgerService rpc ListAccounts ( LedgerServiceListAccountsRequest ) returns ( LedgerServiceListAccountsResponse )
+wallet.v1.LedgerService rpc ListDays ( LedgerServiceListDaysRequest ) returns ( LedgerServiceListDaysResponse )
+wallet.v1.LedgerService rpc ListLines ( LedgerServiceListLinesRequest ) returns ( LedgerServiceListLinesResponse )
+wallet.v1.LedgerService rpc OpenAccount ( LedgerServiceOpenAccountRequest ) returns ( LedgerServiceOpenAccountResponse )
+wallet.v1.LedgerService rpc PlaceHold ( LedgerServicePlaceHoldRequest ) returns ( LedgerServicePlaceHoldResponse )
+wallet.v1.LedgerService rpc Post ( LedgerServicePostRequest ) returns ( LedgerServicePostResponse )
+wallet.v1.LedgerService rpc PostAll ( LedgerServicePostAllRequest ) returns ( LedgerServicePostAllResponse )
+wallet.v1.LedgerService rpc ReleaseHold ( LedgerServiceReleaseHoldRequest ) returns ( LedgerServiceReleaseHoldResponse )
+wallet.v1.LedgerService rpc RunProof ( LedgerServiceRunProofRequest ) returns ( LedgerServiceRunProofResponse )
+wallet.v1.LedgerService rpc SetAccountStatus ( LedgerServiceSetAccountStatusRequest ) returns ( LedgerServiceSetAccountStatusResponse )
+wallet.v1.LedgerServiceCaptureHoldRequest.capture 1 LedgerHoldCapture
+wallet.v1.LedgerServiceCaptureHoldRequest.posting 2 LedgerPosting
+wallet.v1.LedgerServiceCaptureHoldResponse.hold 1 LedgerHold
+wallet.v1.LedgerServiceCaptureHoldResponse.journal 2 LedgerJournal
+wallet.v1.LedgerServiceCloseAccountRequest.account_id 1 string
+wallet.v1.LedgerServiceCloseAccountResponse.account 1 LedgerAccount
+wallet.v1.LedgerServiceExportDayRequest.business_date 1 string
+wallet.v1.LedgerServiceExportDayResponse.business_date 1 string
+wallet.v1.LedgerServiceExportDayResponse.control_sum 3 string
+wallet.v1.LedgerServiceExportDayResponse.totals 2 repeated LedgerTotal
+wallet.v1.LedgerServiceExtendHoldRequest.extension 1 LedgerHoldExtension
+wallet.v1.LedgerServiceExtendHoldResponse.hold 1 LedgerHold
+wallet.v1.LedgerServiceGetBalanceAtRequest.account_ids 1 repeated string
+wallet.v1.LedgerServiceGetBalanceAtRequest.moment 2 LedgerMoment
+wallet.v1.LedgerServiceGetBalanceAtResponse.balances 1 repeated LedgerPastBalance
+wallet.v1.LedgerServiceGetBalanceRequest.account_id 1 string
+wallet.v1.LedgerServiceGetBalanceResponse.balance 1 LedgerBalance
+wallet.v1.LedgerServiceGetBalancesRequest.account_ids 1 repeated string
+wallet.v1.LedgerServiceGetBalancesResponse.balances 1 repeated LedgerBalance
+wallet.v1.LedgerServiceGetDayRequest.business_date 1 string
+wallet.v1.LedgerServiceGetDayResponse.day 1 LedgerDay
+wallet.v1.LedgerServiceGetJournalRequest.journal_id 1 string
+wallet.v1.LedgerServiceGetJournalResponse.journal 1 LedgerJournal
+wallet.v1.LedgerServiceGetProofRequest.number 1 uint64
+wallet.v1.LedgerServiceGetProofResponse.proof 1 LedgerProof
+wallet.v1.LedgerServiceListAccountsRequest.class 2 optional LedgerAccountClass
+wallet.v1.LedgerServiceListAccountsRequest.code 1 optional string
+wallet.v1.LedgerServiceListAccountsRequest.currency 4 optional string
+wallet.v1.LedgerServiceListAccountsRequest.order_by 8 optional LedgerOrder
+wallet.v1.LedgerServiceListAccountsRequest.owner_ref 3 optional string
+wallet.v1.LedgerServiceListAccountsRequest.page_size 6 optional uint32
+wallet.v1.LedgerServiceListAccountsRequest.page_token 7 optional string
+wallet.v1.LedgerServiceListAccountsRequest.status 5 optional LedgerAccountStatus
+wallet.v1.LedgerServiceListAccountsResponse.accounts 1 repeated LedgerAccount
+wallet.v1.LedgerServiceListAccountsResponse.as_of 3 string
+wallet.v1.LedgerServiceListAccountsResponse.next_page_token 2 optional string
+wallet.v1.LedgerServiceListDaysRequest.from_date 1 optional string
+wallet.v1.LedgerServiceListDaysRequest.order_by 5 optional LedgerOrder
+wallet.v1.LedgerServiceListDaysRequest.page_size 3 optional uint32
+wallet.v1.LedgerServiceListDaysRequest.page_token 4 optional string
+wallet.v1.LedgerServiceListDaysRequest.to_date 2 optional string
+wallet.v1.LedgerServiceListDaysResponse.as_of 3 string
+wallet.v1.LedgerServiceListDaysResponse.days 1 repeated LedgerDay
+wallet.v1.LedgerServiceListDaysResponse.next_page_token 2 optional string
+wallet.v1.LedgerServiceListLinesRequest.account_id 1 optional string
+wallet.v1.LedgerServiceListLinesRequest.business_date 4 optional string
+wallet.v1.LedgerServiceListLinesRequest.code 3 optional string
+wallet.v1.LedgerServiceListLinesRequest.movement_id 2 optional string
+wallet.v1.LedgerServiceListLinesRequest.order_by 7 optional LedgerOrder
+wallet.v1.LedgerServiceListLinesRequest.page_size 5 optional uint32
+wallet.v1.LedgerServiceListLinesRequest.page_token 6 optional string
+wallet.v1.LedgerServiceListLinesResponse.as_of 3 string
+wallet.v1.LedgerServiceListLinesResponse.lines 1 repeated LedgerLine
+wallet.v1.LedgerServiceListLinesResponse.next_page_token 2 optional string
+wallet.v1.LedgerServiceOpenAccountRequest.busy 6 bool
+wallet.v1.LedgerServiceOpenAccountRequest.code 1 string
+wallet.v1.LedgerServiceOpenAccountRequest.currency 2 string
+wallet.v1.LedgerServiceOpenAccountRequest.overdraft_limit 5 optional Money
+wallet.v1.LedgerServiceOpenAccountRequest.owner_ref 3 optional string
+wallet.v1.LedgerServiceOpenAccountRequest.policy 4 optional LedgerAccountPolicy
+wallet.v1.LedgerServiceOpenAccountResponse.account 1 LedgerAccount
+wallet.v1.LedgerServicePlaceHoldRequest.placement 1 LedgerHoldPlacement
+wallet.v1.LedgerServicePlaceHoldResponse.balance 2 LedgerBalance
+wallet.v1.LedgerServicePlaceHoldResponse.hold 1 LedgerHold
+wallet.v1.LedgerServicePostAllRequest.changes 1 repeated LedgerChange
+wallet.v1.LedgerServicePostAllResponse.results 1 repeated LedgerChangeResult
+wallet.v1.LedgerServicePostRequest.posting 1 LedgerPosting
+wallet.v1.LedgerServicePostResponse.journal 1 LedgerJournal
+wallet.v1.LedgerServiceReleaseHoldRequest.release 1 LedgerHoldRelease
+wallet.v1.LedgerServiceReleaseHoldResponse.balance 2 LedgerBalance
+wallet.v1.LedgerServiceReleaseHoldResponse.hold 1 LedgerHold
+wallet.v1.LedgerServiceRunProofRequest.from_date 2 optional string
+wallet.v1.LedgerServiceRunProofRequest.kind 1 LedgerProofKind
+wallet.v1.LedgerServiceRunProofRequest.to_date 3 optional string
+wallet.v1.LedgerServiceRunProofResponse.proof 1 LedgerProof
+wallet.v1.LedgerServiceSetAccountStatusRequest.account_id 1 string
+wallet.v1.LedgerServiceSetAccountStatusRequest.reason_code 3 string
+wallet.v1.LedgerServiceSetAccountStatusRequest.status 2 LedgerAccountStatus
+wallet.v1.LedgerServiceSetAccountStatusResponse.account 1 LedgerAccount
+wallet.v1.LedgerSide.LEDGER_SIDE_CREDIT 2
+wallet.v1.LedgerSide.LEDGER_SIDE_DEBIT 1
+wallet.v1.LedgerSide.LEDGER_SIDE_UNSPECIFIED 0
+wallet.v1.LedgerTotal.code 1 string
+wallet.v1.LedgerTotal.credit 3 Money
+wallet.v1.LedgerTotal.debit 2 Money

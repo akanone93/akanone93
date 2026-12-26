@@ -1,0 +1,368 @@
+enum wallet.v1.TrustAlso
+enum wallet.v1.TrustFirstPayment
+enum wallet.v1.TrustHint
+enum wallet.v1.TrustLiftWay
+enum wallet.v1.TrustPointCode
+enum wallet.v1.TrustRelationState
+enum wallet.v1.TrustReportKind
+enum wallet.v1.TrustReportResult
+enum wallet.v1.TrustReportState
+enum wallet.v1.TrustReportStepState
+enum wallet.v1.TrustStep
+enum wallet.v1.TrustStepState
+enum wallet.v1.TrustStopBy
+enum wallet.v1.TrustStopReason
+enum wallet.v1.TrustStopState
+enum wallet.v1.TrustWarningAnswer
+enum wallet.v1.TrustWarningCode
+message wallet.v1.TrustAnswer
+message wallet.v1.TrustNotice
+message wallet.v1.TrustNoticeText
+message wallet.v1.TrustPoint
+message wallet.v1.TrustRelation
+message wallet.v1.TrustReport
+message wallet.v1.TrustReportStep
+message wallet.v1.TrustServiceAddToReportRequest
+message wallet.v1.TrustServiceAddToReportResponse
+message wallet.v1.TrustServiceAnswerInvitationRequest
+message wallet.v1.TrustServiceAnswerInvitationResponse
+message wallet.v1.TrustServiceAnswerWarningRequest
+message wallet.v1.TrustServiceAnswerWarningResponse
+message wallet.v1.TrustServiceCreateStopCodeRequest
+message wallet.v1.TrustServiceCreateStopCodeResponse
+message wallet.v1.TrustServiceEndFraudNoticeRequest
+message wallet.v1.TrustServiceEndFraudNoticeResponse
+message wallet.v1.TrustServiceEndStopCodeRequest
+message wallet.v1.TrustServiceEndStopCodeResponse
+message wallet.v1.TrustServiceGetEmergencyStopRequest
+message wallet.v1.TrustServiceGetEmergencyStopResponse
+message wallet.v1.TrustServiceGetProtectionRequest
+message wallet.v1.TrustServiceGetProtectionResponse
+message wallet.v1.TrustServiceGetReportNoteRequest
+message wallet.v1.TrustServiceGetReportNoteResponse
+message wallet.v1.TrustServiceGetReportRequest
+message wallet.v1.TrustServiceGetReportResponse
+message wallet.v1.TrustServiceGetSecurityOverviewRequest
+message wallet.v1.TrustServiceGetSecurityOverviewResponse
+message wallet.v1.TrustServiceGetWarningReportRequest
+message wallet.v1.TrustServiceGetWarningReportResponse
+message wallet.v1.TrustServiceGetWarningRequest
+message wallet.v1.TrustServiceGetWarningResponse
+message wallet.v1.TrustServiceInviteTrustedPersonRequest
+message wallet.v1.TrustServiceInviteTrustedPersonResponse
+message wallet.v1.TrustServiceKeepStopRequest
+message wallet.v1.TrustServiceKeepStopResponse
+message wallet.v1.TrustServiceLiftEmergencyStopRequest
+message wallet.v1.TrustServiceLiftEmergencyStopResponse
+message wallet.v1.TrustServiceListReportsRequest
+message wallet.v1.TrustServiceListReportsResponse
+message wallet.v1.TrustServicePublishFraudNoticeRequest
+message wallet.v1.TrustServicePublishFraudNoticeResponse
+message wallet.v1.TrustServicePutOffPointRequest
+message wallet.v1.TrustServicePutOffPointResponse
+message wallet.v1.TrustServiceRemoveTrustedPersonRequest
+message wallet.v1.TrustServiceRemoveTrustedPersonResponse
+message wallet.v1.TrustServiceReportForRequest
+message wallet.v1.TrustServiceReportForResponse
+message wallet.v1.TrustServiceReportFraudRequest
+message wallet.v1.TrustServiceReportFraudResponse
+message wallet.v1.TrustServiceResignRequest
+message wallet.v1.TrustServiceResignResponse
+message wallet.v1.TrustServiceSetEmergencyStopRequest
+message wallet.v1.TrustServiceSetEmergencyStopResponse
+message wallet.v1.TrustServiceSetProtectionRequest
+message wallet.v1.TrustServiceSetProtectionResponse
+message wallet.v1.TrustServiceWithdrawReportRequest
+message wallet.v1.TrustServiceWithdrawReportResponse
+message wallet.v1.TrustStop
+message wallet.v1.TrustStopStep
+message wallet.v1.TrustWarningAnswered
+message wallet.v1.TrustWarningEffect
+service wallet.v1.TrustService
+wallet.v1.TrustAlso.TRUST_ALSO_ABROAD 3
+wallet.v1.TrustAlso.TRUST_ALSO_CASH_OUT 2
+wallet.v1.TrustAlso.TRUST_ALSO_FIRST_PAYMENT 1
+wallet.v1.TrustAlso.TRUST_ALSO_UNSPECIFIED 0
+wallet.v1.TrustAnswer.answer 2 string
+wallet.v1.TrustAnswer.question 1 string
+wallet.v1.TrustFirstPayment.TRUST_FIRST_PAYMENT_AT_ONCE 1
+wallet.v1.TrustFirstPayment.TRUST_FIRST_PAYMENT_OFF 3
+wallet.v1.TrustFirstPayment.TRUST_FIRST_PAYMENT_UNSPECIFIED 0
+wallet.v1.TrustFirstPayment.TRUST_FIRST_PAYMENT_WAIT 2
+wallet.v1.TrustHint.TRUST_HINT_NO 2
+wallet.v1.TrustHint.TRUST_HINT_UNKNOWN 3
+wallet.v1.TrustHint.TRUST_HINT_UNSPECIFIED 0
+wallet.v1.TrustHint.TRUST_HINT_YES 1
+wallet.v1.TrustLiftWay.TRUST_LIFT_WAY_BRANCH 4
+wallet.v1.TrustLiftWay.TRUST_LIFT_WAY_OWN_PHONE 2
+wallet.v1.TrustLiftWay.TRUST_LIFT_WAY_OWN_PHONE_FACE 3
+wallet.v1.TrustLiftWay.TRUST_LIFT_WAY_UNDO 1
+wallet.v1.TrustLiftWay.TRUST_LIFT_WAY_UNSPECIFIED 0
+wallet.v1.TrustNotice.notice_id 1 string
+wallet.v1.TrustNotice.texts 2 repeated TrustNoticeText
+wallet.v1.TrustNoticeText.language 1 string
+wallet.v1.TrustNoticeText.text 3 string
+wallet.v1.TrustNoticeText.title 2 string
+wallet.v1.TrustPoint.action 4 string
+wallet.v1.TrustPoint.code 1 TrustPointCode
+wallet.v1.TrustPoint.page 5 string
+wallet.v1.TrustPoint.reference 2 optional string
+wallet.v1.TrustPoint.since 3 optional string
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_BIOMETRY 3
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_LIMITS 12
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_MESSAGE_ADDRESS 8
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_NEW_PHONE_OR_RECOVERY 2
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_NOTIFICATIONS 9
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_OLD_PHONES 6
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_OPEN_REPORT_OR_STOP 1
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_PARTNERS 11
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_PIN 5
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_SECOND_PROOF 4
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_STOP_CODE 7
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_SYSTEM_OUTDATED 10
+wallet.v1.TrustPointCode.TRUST_POINT_CODE_UNSPECIFIED 0
+wallet.v1.TrustRelation.above 4 Money
+wallet.v1.TrustRelation.also 5 repeated TrustAlso
+wallet.v1.TrustRelation.ends_at 7 optional string
+wallet.v1.TrustRelation.party_id 2 string
+wallet.v1.TrustRelation.relation_id 1 string
+wallet.v1.TrustRelation.state 6 TrustRelationState
+wallet.v1.TrustRelation.trusted_party_id 3 string
+wallet.v1.TrustRelationState.TRUST_RELATION_STATE_ACTIVE 2
+wallet.v1.TrustRelationState.TRUST_RELATION_STATE_ENDED 4
+wallet.v1.TrustRelationState.TRUST_RELATION_STATE_INVITED 1
+wallet.v1.TrustRelationState.TRUST_RELATION_STATE_LEAVING 3
+wallet.v1.TrustRelationState.TRUST_RELATION_STATE_UNSPECIFIED 0
+wallet.v1.TrustReport.created_at 8 string
+wallet.v1.TrustReport.decide_by 9 string
+wallet.v1.TrustReport.kind 4 TrustReportKind
+wallet.v1.TrustReport.movement_ids 5 repeated string
+wallet.v1.TrustReport.number 2 string
+wallet.v1.TrustReport.party_id 3 string
+wallet.v1.TrustReport.report_id 1 string
+wallet.v1.TrustReport.result 7 optional TrustReportResult
+wallet.v1.TrustReport.state 6 TrustReportState
+wallet.v1.TrustReport.steps 10 repeated TrustReportStep
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_FALSE_SHOP 6
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_NOT_ME 1
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_OUTLET_OR_STAFF 8
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_PHONE_STOLEN 4
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_REMOTE_ACCESS 5
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_SECRET_TOLD 3
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_SUSPICIOUS_CONTACT 7
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_TRICKED 2
+wallet.v1.TrustReportKind.TRUST_REPORT_KIND_UNSPECIFIED 0
+wallet.v1.TrustReportResult.TRUST_REPORT_RESULT_CONFIRMED 1
+wallet.v1.TrustReportResult.TRUST_REPORT_RESULT_FALSE_REPORT 3
+wallet.v1.TrustReportResult.TRUST_REPORT_RESULT_NOT_CONFIRMED 2
+wallet.v1.TrustReportResult.TRUST_REPORT_RESULT_UNSPECIFIED 0
+wallet.v1.TrustReportState.TRUST_REPORT_STATE_CLOSED 4
+wallet.v1.TrustReportState.TRUST_REPORT_STATE_DECIDED 2
+wallet.v1.TrustReportState.TRUST_REPORT_STATE_OPEN 1
+wallet.v1.TrustReportState.TRUST_REPORT_STATE_UNSPECIFIED 0
+wallet.v1.TrustReportState.TRUST_REPORT_STATE_WITHDRAWN 3
+wallet.v1.TrustReportStep.at 5 string
+wallet.v1.TrustReportStep.reason_code 4 optional string
+wallet.v1.TrustReportStep.state 3 TrustReportStepState
+wallet.v1.TrustReportStep.step 1 string
+wallet.v1.TrustReportStep.target_id 2 optional string
+wallet.v1.TrustReportStepState.TRUST_REPORT_STEP_STATE_DECLINED 3
+wallet.v1.TrustReportStepState.TRUST_REPORT_STEP_STATE_DONE 1
+wallet.v1.TrustReportStepState.TRUST_REPORT_STEP_STATE_NOT_POSSIBLE 5
+wallet.v1.TrustReportStepState.TRUST_REPORT_STEP_STATE_OFFERED 2
+wallet.v1.TrustReportStepState.TRUST_REPORT_STEP_STATE_REPEATING 4
+wallet.v1.TrustReportStepState.TRUST_REPORT_STEP_STATE_UNSPECIFIED 0
+wallet.v1.TrustService rpc AddToReport ( TrustServiceAddToReportRequest ) returns ( TrustServiceAddToReportResponse )
+wallet.v1.TrustService rpc AnswerInvitation ( TrustServiceAnswerInvitationRequest ) returns ( TrustServiceAnswerInvitationResponse )
+wallet.v1.TrustService rpc AnswerWarning ( TrustServiceAnswerWarningRequest ) returns ( TrustServiceAnswerWarningResponse )
+wallet.v1.TrustService rpc CreateStopCode ( TrustServiceCreateStopCodeRequest ) returns ( TrustServiceCreateStopCodeResponse )
+wallet.v1.TrustService rpc EndFraudNotice ( TrustServiceEndFraudNoticeRequest ) returns ( TrustServiceEndFraudNoticeResponse )
+wallet.v1.TrustService rpc EndStopCode ( TrustServiceEndStopCodeRequest ) returns ( TrustServiceEndStopCodeResponse )
+wallet.v1.TrustService rpc GetEmergencyStop ( TrustServiceGetEmergencyStopRequest ) returns ( TrustServiceGetEmergencyStopResponse )
+wallet.v1.TrustService rpc GetProtection ( TrustServiceGetProtectionRequest ) returns ( TrustServiceGetProtectionResponse )
+wallet.v1.TrustService rpc GetReport ( TrustServiceGetReportRequest ) returns ( TrustServiceGetReportResponse )
+wallet.v1.TrustService rpc GetReportNote ( TrustServiceGetReportNoteRequest ) returns ( TrustServiceGetReportNoteResponse )
+wallet.v1.TrustService rpc GetSecurityOverview ( TrustServiceGetSecurityOverviewRequest ) returns ( TrustServiceGetSecurityOverviewResponse )
+wallet.v1.TrustService rpc GetWarning ( TrustServiceGetWarningRequest ) returns ( TrustServiceGetWarningResponse )
+wallet.v1.TrustService rpc GetWarningReport ( TrustServiceGetWarningReportRequest ) returns ( TrustServiceGetWarningReportResponse )
+wallet.v1.TrustService rpc InviteTrustedPerson ( TrustServiceInviteTrustedPersonRequest ) returns ( TrustServiceInviteTrustedPersonResponse )
+wallet.v1.TrustService rpc KeepStop ( TrustServiceKeepStopRequest ) returns ( TrustServiceKeepStopResponse )
+wallet.v1.TrustService rpc LiftEmergencyStop ( TrustServiceLiftEmergencyStopRequest ) returns ( TrustServiceLiftEmergencyStopResponse )
+wallet.v1.TrustService rpc ListReports ( TrustServiceListReportsRequest ) returns ( TrustServiceListReportsResponse )
+wallet.v1.TrustService rpc PublishFraudNotice ( TrustServicePublishFraudNoticeRequest ) returns ( TrustServicePublishFraudNoticeResponse )
+wallet.v1.TrustService rpc PutOffPoint ( TrustServicePutOffPointRequest ) returns ( TrustServicePutOffPointResponse )
+wallet.v1.TrustService rpc RemoveTrustedPerson ( TrustServiceRemoveTrustedPersonRequest ) returns ( TrustServiceRemoveTrustedPersonResponse )
+wallet.v1.TrustService rpc ReportFor ( TrustServiceReportForRequest ) returns ( TrustServiceReportForResponse )
+wallet.v1.TrustService rpc ReportFraud ( TrustServiceReportFraudRequest ) returns ( TrustServiceReportFraudResponse )
+wallet.v1.TrustService rpc Resign ( TrustServiceResignRequest ) returns ( TrustServiceResignResponse )
+wallet.v1.TrustService rpc SetEmergencyStop ( TrustServiceSetEmergencyStopRequest ) returns ( TrustServiceSetEmergencyStopResponse )
+wallet.v1.TrustService rpc SetProtection ( TrustServiceSetProtectionRequest ) returns ( TrustServiceSetProtectionResponse )
+wallet.v1.TrustService rpc WithdrawReport ( TrustServiceWithdrawReportRequest ) returns ( TrustServiceWithdrawReportResponse )
+wallet.v1.TrustServiceAddToReportRequest.answers 3 repeated TrustAnswer
+wallet.v1.TrustServiceAddToReportRequest.keep_amount 5 bool
+wallet.v1.TrustServiceAddToReportRequest.movement_ids 2 repeated string
+wallet.v1.TrustServiceAddToReportRequest.note 4 optional string
+wallet.v1.TrustServiceAddToReportRequest.report_id 1 string
+wallet.v1.TrustServiceAddToReportResponse.report 1 TrustReport
+wallet.v1.TrustServiceAnswerInvitationRequest.accept 2 bool
+wallet.v1.TrustServiceAnswerInvitationRequest.relation_id 1 string
+wallet.v1.TrustServiceAnswerInvitationResponse.relation 1 TrustRelation
+wallet.v1.TrustServiceAnswerWarningRequest.answer 3 optional TrustWarningAnswer
+wallet.v1.TrustServiceAnswerWarningRequest.language 4 string
+wallet.v1.TrustServiceAnswerWarningRequest.quote_id 1 string
+wallet.v1.TrustServiceAnswerWarningRequest.text_version 5 string
+wallet.v1.TrustServiceAnswerWarningRequest.warning 2 TrustWarningCode
+wallet.v1.TrustServiceCreateStopCodeRequest.language 1 optional string
+wallet.v1.TrustServiceCreateStopCodeResponse.created_at 2 string
+wallet.v1.TrustServiceCreateStopCodeResponse.stop_code 1 optional string
+wallet.v1.TrustServiceEndFraudNoticeRequest.notice_id 1 string
+wallet.v1.TrustServiceEndStopCodeRequest.lost 1 bool
+wallet.v1.TrustServiceGetEmergencyStopRequest.party_id 1 optional string
+wallet.v1.TrustServiceGetEmergencyStopResponse.stop 1 TrustStop
+wallet.v1.TrustServiceGetProtectionRequest.party_id 1 optional string
+wallet.v1.TrustServiceGetProtectionResponse.answers 7 repeated TrustWarningAnswered
+wallet.v1.TrustServiceGetProtectionResponse.first_payment 3 TrustFirstPayment
+wallet.v1.TrustServiceGetProtectionResponse.first_payment_wait 4 optional string
+wallet.v1.TrustServiceGetProtectionResponse.pending_first_payment 5 optional TrustFirstPayment
+wallet.v1.TrustServiceGetProtectionResponse.pending_from 6 optional string
+wallet.v1.TrustServiceGetProtectionResponse.stop 1 TrustStop
+wallet.v1.TrustServiceGetProtectionResponse.trusted_persons 2 repeated TrustRelation
+wallet.v1.TrustServiceGetReportNoteRequest.report_id 1 string
+wallet.v1.TrustServiceGetReportNoteResponse.notes 1 repeated string
+wallet.v1.TrustServiceGetReportRequest.report_id 1 string
+wallet.v1.TrustServiceGetReportResponse.report 1 TrustReport
+wallet.v1.TrustServiceGetSecurityOverviewRequest.notifications_off 2 optional bool
+wallet.v1.TrustServiceGetSecurityOverviewRequest.system_outdated 1 optional TrustHint
+wallet.v1.TrustServiceGetSecurityOverviewResponse.incomplete 2 bool
+wallet.v1.TrustServiceGetSecurityOverviewResponse.nothing_needs_attention 3 bool
+wallet.v1.TrustServiceGetSecurityOverviewResponse.points 1 repeated TrustPoint
+wallet.v1.TrustServiceGetWarningReportRequest.from 1 optional string
+wallet.v1.TrustServiceGetWarningReportRequest.until 2 optional string
+wallet.v1.TrustServiceGetWarningReportResponse.rows 1 repeated TrustWarningEffect
+wallet.v1.TrustServiceGetWarningRequest.quote_id 1 string
+wallet.v1.TrustServiceGetWarningResponse.notices 2 repeated TrustNotice
+wallet.v1.TrustServiceGetWarningResponse.warnings 1 repeated TrustWarningCode
+wallet.v1.TrustServiceInviteTrustedPersonRequest.above 2 Money
+wallet.v1.TrustServiceInviteTrustedPersonRequest.also 3 repeated TrustAlso
+wallet.v1.TrustServiceInviteTrustedPersonRequest.relation_id 4 optional string
+wallet.v1.TrustServiceInviteTrustedPersonRequest.trusted_party_id 1 string
+wallet.v1.TrustServiceInviteTrustedPersonResponse.relation 1 TrustRelation
+wallet.v1.TrustServiceKeepStopRequest.party_id 1 optional string
+wallet.v1.TrustServiceKeepStopRequest.undo 2 bool
+wallet.v1.TrustServiceKeepStopResponse.stop 1 TrustStop
+wallet.v1.TrustServiceLiftEmergencyStopRequest.face_check_id 2 optional string
+wallet.v1.TrustServiceLiftEmergencyStopRequest.party_id 1 optional string
+wallet.v1.TrustServiceLiftEmergencyStopResponse.stop 1 TrustStop
+wallet.v1.TrustServiceListReportsRequest.page_token 2 optional string
+wallet.v1.TrustServiceListReportsRequest.party_id 1 optional string
+wallet.v1.TrustServiceListReportsResponse.next_page_token 2 optional string
+wallet.v1.TrustServiceListReportsResponse.reports 1 repeated TrustReport
+wallet.v1.TrustServicePublishFraudNoticeRequest.from 3 string
+wallet.v1.TrustServicePublishFraudNoticeRequest.texts 1 repeated TrustNoticeText
+wallet.v1.TrustServicePublishFraudNoticeRequest.until 4 string
+wallet.v1.TrustServicePublishFraudNoticeRequest.warnings 2 repeated TrustWarningCode
+wallet.v1.TrustServicePublishFraudNoticeResponse.notice_id 1 string
+wallet.v1.TrustServicePutOffPointRequest.point 1 TrustPointCode
+wallet.v1.TrustServicePutOffPointResponse.until 1 string
+wallet.v1.TrustServiceRemoveTrustedPersonRequest.relation_id 1 string
+wallet.v1.TrustServiceRemoveTrustedPersonRequest.withdraw 2 bool
+wallet.v1.TrustServiceRemoveTrustedPersonResponse.relation 1 TrustRelation
+wallet.v1.TrustServiceReportForRequest.answers 4 repeated TrustAnswer
+wallet.v1.TrustServiceReportForRequest.kind 2 TrustReportKind
+wallet.v1.TrustServiceReportForRequest.movement_ids 3 repeated string
+wallet.v1.TrustServiceReportForRequest.note 5 optional string
+wallet.v1.TrustServiceReportForRequest.party_id 1 string
+wallet.v1.TrustServiceReportForResponse.report 1 TrustReport
+wallet.v1.TrustServiceReportFraudRequest.answers 3 repeated TrustAnswer
+wallet.v1.TrustServiceReportFraudRequest.keep_amount 5 bool
+wallet.v1.TrustServiceReportFraudRequest.kind 1 TrustReportKind
+wallet.v1.TrustServiceReportFraudRequest.movement_ids 2 repeated string
+wallet.v1.TrustServiceReportFraudRequest.note 4 optional string
+wallet.v1.TrustServiceReportFraudResponse.report 1 TrustReport
+wallet.v1.TrustServiceResignRequest.relation_id 1 string
+wallet.v1.TrustServiceResignResponse.relation 1 TrustRelation
+wallet.v1.TrustServiceSetEmergencyStopRequest.date_of_birth 5 optional string
+wallet.v1.TrustServiceSetEmergencyStopRequest.document_suffix 6 optional string
+wallet.v1.TrustServiceSetEmergencyStopRequest.party_id 1 optional string
+wallet.v1.TrustServiceSetEmergencyStopRequest.phone_number 3 optional string
+wallet.v1.TrustServiceSetEmergencyStopRequest.reason 2 optional TrustStopReason
+wallet.v1.TrustServiceSetEmergencyStopRequest.stop_code 4 optional string
+wallet.v1.TrustServiceSetEmergencyStopResponse.received 1 bool
+wallet.v1.TrustServiceSetEmergencyStopResponse.stop 2 optional TrustStop
+wallet.v1.TrustServiceSetProtectionRequest.first_payment 2 TrustFirstPayment
+wallet.v1.TrustServiceSetProtectionRequest.first_payment_wait 3 optional string
+wallet.v1.TrustServiceSetProtectionRequest.party_id 1 optional string
+wallet.v1.TrustServiceSetProtectionResponse.first_payment 1 TrustFirstPayment
+wallet.v1.TrustServiceSetProtectionResponse.pending_from 2 optional string
+wallet.v1.TrustServiceWithdrawReportRequest.report_id 1 string
+wallet.v1.TrustServiceWithdrawReportResponse.report 1 TrustReport
+wallet.v1.TrustStep.TRUST_STEP_CARDS 4
+wallet.v1.TrustStep.TRUST_STEP_EXITS 2
+wallet.v1.TrustStep.TRUST_STEP_MESSAGE 6
+wallet.v1.TrustStep.TRUST_STEP_PAYMENTS 1
+wallet.v1.TrustStep.TRUST_STEP_SESSIONS 3
+wallet.v1.TrustStep.TRUST_STEP_UNSPECIFIED 0
+wallet.v1.TrustStep.TRUST_STEP_WAITING 5
+wallet.v1.TrustStepState.TRUST_STEP_STATE_DONE 1
+wallet.v1.TrustStepState.TRUST_STEP_STATE_NOT_NEEDED 3
+wallet.v1.TrustStepState.TRUST_STEP_STATE_REPEATING 2
+wallet.v1.TrustStepState.TRUST_STEP_STATE_UNSPECIFIED 0
+wallet.v1.TrustStop.channel 4 optional string
+wallet.v1.TrustStop.lift_at 9 optional string
+wallet.v1.TrustStop.lift_device_id 10 optional string
+wallet.v1.TrustStop.order 8 optional string
+wallet.v1.TrustStop.order_id 7 optional string
+wallet.v1.TrustStop.party_id 1 string
+wallet.v1.TrustStop.reason 6 optional TrustStopReason
+wallet.v1.TrustStop.state 2 TrustStopState
+wallet.v1.TrustStop.steps 11 repeated TrustStopStep
+wallet.v1.TrustStop.stop_by 3 optional TrustStopBy
+wallet.v1.TrustStop.stopped_at 5 optional string
+wallet.v1.TrustStop.undo_until 12 optional string
+wallet.v1.TrustStopBy.TRUST_STOP_BY_COMPANY 4
+wallet.v1.TrustStopBy.TRUST_STOP_BY_GUARDIAN 3
+wallet.v1.TrustStopBy.TRUST_STOP_BY_HELPER 2
+wallet.v1.TrustStopBy.TRUST_STOP_BY_PERSON 1
+wallet.v1.TrustStopBy.TRUST_STOP_BY_SOFTWARE 6
+wallet.v1.TrustStopBy.TRUST_STOP_BY_STAFF 5
+wallet.v1.TrustStopBy.TRUST_STOP_BY_UNSPECIFIED 0
+wallet.v1.TrustStopReason.TRUST_STOP_REASON_CODE_TOLD 3
+wallet.v1.TrustStopReason.TRUST_STOP_REASON_OTHER 5
+wallet.v1.TrustStopReason.TRUST_STOP_REASON_PAYMENT_UNKNOWN 2
+wallet.v1.TrustStopReason.TRUST_STOP_REASON_PHONE_LOST 1
+wallet.v1.TrustStopReason.TRUST_STOP_REASON_PRESSURE 4
+wallet.v1.TrustStopReason.TRUST_STOP_REASON_UNSPECIFIED 0
+wallet.v1.TrustStopState.TRUST_STOP_STATE_ACTIVE 2
+wallet.v1.TrustStopState.TRUST_STOP_STATE_LIFTING 3
+wallet.v1.TrustStopState.TRUST_STOP_STATE_NONE 1
+wallet.v1.TrustStopState.TRUST_STOP_STATE_UNSPECIFIED 0
+wallet.v1.TrustStopStep.count 4 uint32
+wallet.v1.TrustStopStep.done_at 3 optional string
+wallet.v1.TrustStopStep.state 2 TrustStepState
+wallet.v1.TrustStopStep.step 1 TrustStep
+wallet.v1.TrustWarningAnswer.TRUST_WARNING_ANSWER_GOES_ON 3
+wallet.v1.TrustWarningAnswer.TRUST_WARNING_ANSWER_STOPPED 1
+wallet.v1.TrustWarningAnswer.TRUST_WARNING_ANSWER_TOLD_BY_SOMEONE 2
+wallet.v1.TrustWarningAnswer.TRUST_WARNING_ANSWER_UNSPECIFIED 0
+wallet.v1.TrustWarningAnswered.answer 3 optional TrustWarningAnswer
+wallet.v1.TrustWarningAnswered.quote_id 1 string
+wallet.v1.TrustWarningAnswered.shown_at 4 string
+wallet.v1.TrustWarningAnswered.warning 2 TrustWarningCode
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_FAKE_BANK_EMPLOYEE 1
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_FAKE_POLICE 2
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_FAMILY_EMERGENCY 5
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_INVESTMENT 4
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_JOB_OR_PRIZE 6
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_MARKETPLACE_GOODS 8
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_REMOTE_ACCESS 3
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_ROMANCE 7
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_UNSPECIFIED 0
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_UNUSUAL_PAYMENT 10
+wallet.v1.TrustWarningCode.TRUST_WARNING_CODE_WRONG_TRANSFER 9
+wallet.v1.TrustWarningEffect.goes_on 5 uint64
+wallet.v1.TrustWarningEffect.reported_as_fraud 7 uint64
+wallet.v1.TrustWarningEffect.shown 2 uint64
+wallet.v1.TrustWarningEffect.stopped 3 uint64
+wallet.v1.TrustWarningEffect.told_by_someone 4 uint64
+wallet.v1.TrustWarningEffect.warning 1 TrustWarningCode
+wallet.v1.TrustWarningEffect.week 6 string

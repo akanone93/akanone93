@@ -1,0 +1,14 @@
+message wallet.v1.PricingLimitReached
+message wallet.v1.PricingOwnLimitChanged
+message wallet.v1.PricingRateResumed
+message wallet.v1.PricingRateSuspended
+wallet.v1.PricingLimitReached.limit_code 1 string
+wallet.v1.PricingLimitReached.movement_type 3 string
+wallet.v1.PricingLimitReached.scope_kind 2 string
+wallet.v1.PricingOwnLimitChanged.group 2 string
+wallet.v1.PricingOwnLimitChanged.party_id 1 string
+wallet.v1.PricingOwnLimitChanged.start_time 3 string
+wallet.v1.PricingRateResumed.pair 1 string
+wallet.v1.PricingRateResumed.reason 2 string
+wallet.v1.PricingRateSuspended.pair 1 string
+wallet.v1.PricingRateSuspended.reason 2 string

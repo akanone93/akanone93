@@ -706,7 +706,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | `VER-001` | Every requirement **MUST** be verified by each of its codes with the method of §1.1. The code of a test **MUST** follow from its file name or its marked step, so that one test counts for one code only. | U | Medium | WIP |
 | `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | WIP |
 | `VER-003` | Every test **MUST** create its own persons and data and **MUST** pass alone, beside all others and in any order. | U, I | Medium | SPEC |
-| `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | SPEC |
+| `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | WIP |
 | `VER-005` | Every error code that an operation can return **MUST** be caused by at least one test. A code that no test causes **MUST** fail the check. | U, C | Medium | SPEC |
 
 ### 16.2 `reqcheck`
@@ -723,7 +723,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-020` | The generator **MUST** produce the same bytes from the same version, seed and profile, on every machine. | P, U | Medium | SPEC |
+| `VER-020` | The generator **MUST** produce the same bytes from the same version, seed and profile, on every machine. | P, U | Medium | WIP |
 | `VER-021` | Tests, demonstrations and the environment `test` **MUST** use only data of the generator. Data of real persons, also masked or shortened, **MUST NOT** be used; the only exception is a trial of `migration` under the rules of that module. | S, R | High | SPEC |
 | `VER-022` | The generated data **MUST** contain every form of §4.1, and every end-to-end run **MUST** use at least one person of each script. | U, E | Medium | SPEC |
 | `VER-023` | Every end-to-end run **MUST** plant the marker values of §4.3 and search every place named there. One hit **MUST** fail the run. | S, E | High | SPEC |

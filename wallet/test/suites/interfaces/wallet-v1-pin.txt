@@ -1,0 +1,143 @@
+enum wallet.v1.PinListChange
+enum wallet.v1.PinListKind
+enum wallet.v1.PinProofKind
+enum wallet.v1.PinPurpose
+enum wallet.v1.PinState
+enum wallet.v1.PinWay
+message wallet.v1.PinEntries
+message wallet.v1.PinEnvelope
+message wallet.v1.PinListEntry
+message wallet.v1.PinMaker
+message wallet.v1.PinPhone
+message wallet.v1.PinProof
+message wallet.v1.PinServiceApplyEntriesRequest
+message wallet.v1.PinServiceApplyEntriesResponse
+message wallet.v1.PinServiceCheckPinRequest
+message wallet.v1.PinServiceCheckPinResponse
+message wallet.v1.PinServiceEndPhoneRequest
+message wallet.v1.PinServiceEndPhoneResponse
+message wallet.v1.PinServiceEndPinRequest
+message wallet.v1.PinServiceEndPinResponse
+message wallet.v1.PinServiceExpectPersonRequest
+message wallet.v1.PinServiceExpectPersonResponse
+message wallet.v1.PinServiceGetNumberRequest
+message wallet.v1.PinServiceGetNumberResponse
+message wallet.v1.PinServiceGetStateRequest
+message wallet.v1.PinServiceGetStateResponse
+message wallet.v1.PinServiceOpenRecoveryRequest
+message wallet.v1.PinServiceOpenRecoveryResponse
+message wallet.v1.PinServiceSetPinRequest
+message wallet.v1.PinServiceSetPinResponse
+message wallet.v1.PinServiceStopRecoveryRequest
+message wallet.v1.PinServiceStopRecoveryResponse
+service wallet.v1.PinService
+wallet.v1.PinEntries.first 1 PinEnvelope
+wallet.v1.PinEntries.first_maker 4 PinMaker
+wallet.v1.PinEntries.present 3 optional PinEnvelope
+wallet.v1.PinEntries.present_maker 6 optional PinMaker
+wallet.v1.PinEntries.second 2 PinEnvelope
+wallet.v1.PinEntries.second_maker 5 PinMaker
+wallet.v1.PinEnvelope.content 2 string
+wallet.v1.PinEnvelope.envelope 1 string
+wallet.v1.PinEnvelope.shown 3 string
+wallet.v1.PinListChange.PIN_LIST_CHANGE_ADD 1
+wallet.v1.PinListChange.PIN_LIST_CHANGE_END 2
+wallet.v1.PinListChange.PIN_LIST_CHANGE_UNSPECIFIED 0
+wallet.v1.PinListEntry.change 2 PinListChange
+wallet.v1.PinListEntry.co_signed 5 optional string
+wallet.v1.PinListEntry.content 3 string
+wallet.v1.PinListEntry.list 1 PinListKind
+wallet.v1.PinListEntry.signatures 4 repeated string
+wallet.v1.PinListKind.PIN_LIST_KIND_CONFIRMER 2
+wallet.v1.PinListKind.PIN_LIST_KIND_CONNECTOR_KEY 3
+wallet.v1.PinListKind.PIN_LIST_KIND_SETTING 5
+wallet.v1.PinListKind.PIN_LIST_KIND_STAFF_KEY 1
+wallet.v1.PinListKind.PIN_LIST_KIND_STAFF_KEY_LIST 6
+wallet.v1.PinListKind.PIN_LIST_KIND_STOP 4
+wallet.v1.PinListKind.PIN_LIST_KIND_UNSPECIFIED 0
+wallet.v1.PinMaker.phone 1 PinPhone oneof
+wallet.v1.PinMaker.ussd_input 2 string oneof
+wallet.v1.PinPhone.device_id 1 string
+wallet.v1.PinPhone.phone_key 2 string
+wallet.v1.PinProof.kind 1 PinProofKind
+wallet.v1.PinProof.proof 2 optional string
+wallet.v1.PinProofKind.PIN_PROOF_KIND_AGENT 5
+wallet.v1.PinProofKind.PIN_PROOF_KIND_BRANCH 4
+wallet.v1.PinProofKind.PIN_PROOF_KIND_FACE 7
+wallet.v1.PinProofKind.PIN_PROOF_KIND_GUARDIAN 11
+wallet.v1.PinProofKind.PIN_PROOF_KIND_LINKED 6
+wallet.v1.PinProofKind.PIN_PROOF_KIND_NUMBER 8
+wallet.v1.PinProofKind.PIN_PROOF_KIND_OLD_PHONE 3
+wallet.v1.PinProofKind.PIN_PROOF_KIND_OWN_PHONE 2
+wallet.v1.PinProofKind.PIN_PROOF_KIND_PIN 1
+wallet.v1.PinProofKind.PIN_PROOF_KIND_REVIEW 10
+wallet.v1.PinProofKind.PIN_PROOF_KIND_UNSPECIFIED 0
+wallet.v1.PinProofKind.PIN_PROOF_KIND_WAIT 9
+wallet.v1.PinPurpose.PIN_PURPOSE_APPROVE 1
+wallet.v1.PinPurpose.PIN_PURPOSE_CHANGE 2
+wallet.v1.PinPurpose.PIN_PURPOSE_SIGN_IN 3
+wallet.v1.PinPurpose.PIN_PURPOSE_UNSPECIFIED 0
+wallet.v1.PinPurpose.PIN_PURPOSE_VIEW 4
+wallet.v1.PinService rpc ApplyEntries ( PinServiceApplyEntriesRequest ) returns ( PinServiceApplyEntriesResponse )
+wallet.v1.PinService rpc CheckPin ( PinServiceCheckPinRequest ) returns ( PinServiceCheckPinResponse )
+wallet.v1.PinService rpc EndPhone ( PinServiceEndPhoneRequest ) returns ( PinServiceEndPhoneResponse )
+wallet.v1.PinService rpc EndPin ( PinServiceEndPinRequest ) returns ( PinServiceEndPinResponse )
+wallet.v1.PinService rpc ExpectPerson ( PinServiceExpectPersonRequest ) returns ( PinServiceExpectPersonResponse )
+wallet.v1.PinService rpc GetNumber ( PinServiceGetNumberRequest ) returns ( PinServiceGetNumberResponse )
+wallet.v1.PinService rpc GetState ( PinServiceGetStateRequest ) returns ( PinServiceGetStateResponse )
+wallet.v1.PinService rpc OpenRecovery ( PinServiceOpenRecoveryRequest ) returns ( PinServiceOpenRecoveryResponse )
+wallet.v1.PinService rpc SetPin ( PinServiceSetPinRequest ) returns ( PinServiceSetPinResponse )
+wallet.v1.PinService rpc StopRecovery ( PinServiceStopRecoveryRequest ) returns ( PinServiceStopRecoveryResponse )
+wallet.v1.PinServiceApplyEntriesRequest.entries 1 repeated PinListEntry
+wallet.v1.PinServiceApplyEntriesResponse.applied 1 uint32
+wallet.v1.PinServiceCheckPinRequest.approval_id 5 optional string
+wallet.v1.PinServiceCheckPinRequest.envelope 4 PinEnvelope
+wallet.v1.PinServiceCheckPinRequest.maker 3 PinMaker
+wallet.v1.PinServiceCheckPinRequest.party_id 1 string
+wallet.v1.PinServiceCheckPinRequest.proofs 6 repeated PinProof
+wallet.v1.PinServiceCheckPinRequest.purpose 2 PinPurpose
+wallet.v1.PinServiceCheckPinResponse.pin_proof 1 string
+wallet.v1.PinServiceEndPhoneRequest.party_id 1 string
+wallet.v1.PinServiceEndPhoneRequest.phone_key 2 string
+wallet.v1.PinServiceEndPhoneResponse.phone_key 1 string
+wallet.v1.PinServiceEndPinRequest.party_id 1 string
+wallet.v1.PinServiceEndPinResponse.state 1 PinState
+wallet.v1.PinServiceExpectPersonRequest.guardian_id 2 optional string
+wallet.v1.PinServiceExpectPersonRequest.party_id 1 string
+wallet.v1.PinServiceExpectPersonResponse.party_id 1 string
+wallet.v1.PinServiceGetNumberRequest.party_id 1 optional string
+wallet.v1.PinServiceGetNumberRequest.purpose 2 PinPurpose
+wallet.v1.PinServiceGetNumberRequest.signed_hash 3 string
+wallet.v1.PinServiceGetNumberResponse.expires_at 2 string
+wallet.v1.PinServiceGetNumberResponse.number 1 string
+wallet.v1.PinServiceGetNumberResponse.public_key 3 string
+wallet.v1.PinServiceGetStateRequest.party_id 1 string
+wallet.v1.PinServiceGetStateResponse.attempts_left 2 optional uint32
+wallet.v1.PinServiceGetStateResponse.pin_set_at 4 optional string
+wallet.v1.PinServiceGetStateResponse.pin_way 5 optional PinWay
+wallet.v1.PinServiceGetStateResponse.state 1 PinState
+wallet.v1.PinServiceGetStateResponse.wait_until 3 optional string
+wallet.v1.PinServiceOpenRecoveryRequest.approval_id 1 string
+wallet.v1.PinServiceOpenRecoveryRequest.party_id 2 string
+wallet.v1.PinServiceOpenRecoveryResponse.wait_until 1 string
+wallet.v1.PinServiceSetPinRequest.approval_id 4 optional string
+wallet.v1.PinServiceSetPinRequest.birth_date 6 optional string
+wallet.v1.PinServiceSetPinRequest.entries 3 PinEntries
+wallet.v1.PinServiceSetPinRequest.party_id 1 string
+wallet.v1.PinServiceSetPinRequest.phone 7 optional string
+wallet.v1.PinServiceSetPinRequest.proofs 5 repeated PinProof
+wallet.v1.PinServiceSetPinResponse.pin_proof 3 optional string
+wallet.v1.PinServiceSetPinResponse.pin_set_at 1 string
+wallet.v1.PinServiceSetPinResponse.pin_way 2 PinWay
+wallet.v1.PinServiceStopRecoveryRequest.approval_id 1 string
+wallet.v1.PinServiceStopRecoveryResponse.approval_id 1 string
+wallet.v1.PinState.PIN_STATE_ACTIVE 2
+wallet.v1.PinState.PIN_STATE_ENDED 5
+wallet.v1.PinState.PIN_STATE_LOCKED 4
+wallet.v1.PinState.PIN_STATE_NOT_SET 1
+wallet.v1.PinState.PIN_STATE_UNSPECIFIED 0
+wallet.v1.PinState.PIN_STATE_WAITING 3
+wallet.v1.PinWay.PIN_WAY_CHANGED 2
+wallet.v1.PinWay.PIN_WAY_FIRST 1
+wallet.v1.PinWay.PIN_WAY_RECOVERED 3
+wallet.v1.PinWay.PIN_WAY_UNSPECIFIED 0

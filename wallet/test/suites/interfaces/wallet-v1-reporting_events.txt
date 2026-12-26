@@ -1,0 +1,22 @@
+message wallet.v1.ReportBlocked
+message wallet.v1.ReportFailed
+message wallet.v1.ReportGlDelivered
+message wallet.v1.ReportOverdue
+message wallet.v1.ReportReady
+message wallet.v1.ReportSubmitted
+wallet.v1.ReportBlocked.definition_code 2 string
+wallet.v1.ReportBlocked.reason_code 3 string
+wallet.v1.ReportBlocked.report_id 1 string
+wallet.v1.ReportFailed.definition_code 2 string
+wallet.v1.ReportFailed.reason_code 3 string
+wallet.v1.ReportFailed.report_id 1 string
+wallet.v1.ReportGlDelivered.business_date 1 string
+wallet.v1.ReportGlDelivered.control_sum 2 string
+wallet.v1.ReportOverdue.due_at 2 string
+wallet.v1.ReportOverdue.obligation_code 1 string
+wallet.v1.ReportReady.definition_code 2 string
+wallet.v1.ReportReady.report_id 1 string
+wallet.v1.ReportReady.requester 3 string
+wallet.v1.ReportSubmitted.obligation_code 2 string
+wallet.v1.ReportSubmitted.report_id 1 string
+wallet.v1.ReportSubmitted.time 3 string

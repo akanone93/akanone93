@@ -405,3 +405,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `identity` needs one purpose rule per acting module and operation for `VerifyApproval`.
 - In every program `staff.listAge` (10 min) and `staff.loosenWait` (24 h) are fixed; the wait counts from the signed `not_before`, not from the last signature. `STF-022` and `STF-026` are checked by `staff` alone.
 - The files `site`, `custodians` and `staff-keys` of the folder of keys are not made by the installation yet, and further keys of staff reach no program.
+
+## Rules for the tests (found 2026-12-26)
+
+- 165 error codes stand in no test, some of them are raised nowhere (`wallet/test/suites/untested-errors.json`); 137 numbers in tests look like those of real persons (`real-data.json`). Both lists can only become shorter.
+- A new field in `wallet/proto` or a changed register of a part makes the test `rules` of `reqcheck` fail until it is stored with `WALLET_PICTURE=add`. `make` does not call `wallet/test/suites/run.sh` yet.

@@ -1,0 +1,64 @@
+message wallet.v1.StaffChangeApproved
+message wallet.v1.StaffChangeExpired
+message wallet.v1.StaffChangeObjected
+message wallet.v1.StaffChangePrepared
+message wallet.v1.StaffEmergencyEnded
+message wallet.v1.StaffEmergencyStarted
+message wallet.v1.StaffKeyChanged
+message wallet.v1.StaffPersonChanged
+message wallet.v1.StaffReviewDue
+message wallet.v1.StaffRightEndsSoon
+message wallet.v1.StaffRightsChanged
+message wallet.v1.StaffSessionEnded
+message wallet.v1.StaffSignInRefused
+message wallet.v1.StaffSignedIn
+wallet.v1.StaffChangeApproved.change_class 3 StaffChangeClass
+wallet.v1.StaffChangeApproved.change_id 1 string
+wallet.v1.StaffChangeApproved.digest 4 string
+wallet.v1.StaffChangeApproved.kind 2 StaffChangeKind
+wallet.v1.StaffChangeApproved.person_ids 5 repeated string
+wallet.v1.StaffChangeExpired.change_class 3 StaffChangeClass
+wallet.v1.StaffChangeExpired.change_id 1 string
+wallet.v1.StaffChangeExpired.digest 4 string
+wallet.v1.StaffChangeExpired.kind 2 StaffChangeKind
+wallet.v1.StaffChangeExpired.person_ids 5 repeated string
+wallet.v1.StaffChangeObjected.change_class 3 StaffChangeClass
+wallet.v1.StaffChangeObjected.change_id 1 string
+wallet.v1.StaffChangeObjected.digest 4 string
+wallet.v1.StaffChangeObjected.kind 2 StaffChangeKind
+wallet.v1.StaffChangeObjected.person_ids 5 repeated string
+wallet.v1.StaffChangePrepared.change_class 3 StaffChangeClass
+wallet.v1.StaffChangePrepared.change_id 1 string
+wallet.v1.StaffChangePrepared.digest 4 string
+wallet.v1.StaffChangePrepared.kind 2 StaffChangeKind
+wallet.v1.StaffChangePrepared.person_ids 5 repeated string
+wallet.v1.StaffEmergencyEnded.emergency_id 1 string
+wallet.v1.StaffEmergencyEnded.person_id 2 string
+wallet.v1.StaffEmergencyEnded.procedure 3 string
+wallet.v1.StaffEmergencyStarted.emergency_id 1 string
+wallet.v1.StaffEmergencyStarted.person_id 2 string
+wallet.v1.StaffEmergencyStarted.procedure 3 string
+wallet.v1.StaffKeyChanged.change 3 string
+wallet.v1.StaffKeyChanged.key_id 2 string
+wallet.v1.StaffKeyChanged.person_id 1 string
+wallet.v1.StaffPersonChanged.changed_by 4 string
+wallet.v1.StaffPersonChanged.new_state 3 StaffPersonState
+wallet.v1.StaffPersonChanged.old_state 2 optional StaffPersonState
+wallet.v1.StaffPersonChanged.person_id 1 string
+wallet.v1.StaffReviewDue.count 2 uint32
+wallet.v1.StaffReviewDue.unit 1 string
+wallet.v1.StaffRightEndsSoon.ends_at 3 string
+wallet.v1.StaffRightEndsSoon.person_id 1 string
+wallet.v1.StaffRightEndsSoon.right 2 string
+wallet.v1.StaffRightsChanged.digest 3 string
+wallet.v1.StaffRightsChanged.person_id 1 optional string
+wallet.v1.StaffRightsChanged.role_code 2 optional string
+wallet.v1.StaffSessionEnded.cause_code 2 string
+wallet.v1.StaffSessionEnded.person_id 1 string
+wallet.v1.StaffSignInRefused.key_id 2 optional string
+wallet.v1.StaffSignInRefused.network 3 string
+wallet.v1.StaffSignInRefused.person_id 1 optional string
+wallet.v1.StaffSignInRefused.reason_code 4 string
+wallet.v1.StaffSignedIn.key_id 2 string
+wallet.v1.StaffSignedIn.network 3 string
+wallet.v1.StaffSignedIn.person_id 1 string
