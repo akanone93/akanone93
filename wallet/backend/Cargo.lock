@@ -2389,6 +2389,7 @@ dependencies = [
  "kit-flow",
  "kit-ids",
  "kit-money",
+ "kit-request",
  "kit-testdb",
  "ledger",
  "movement",
