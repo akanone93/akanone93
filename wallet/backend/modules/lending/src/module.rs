@@ -411,6 +411,36 @@ operations! {
             let found = self.loans(ctx, admitted.principal(), &request, now);
             found.await.map_err(refusal)
         }
+
+        async fn write_off(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::WriteOff>,
+            request: WriteOffRequest,
+        ) -> Result<WriteOffResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.write_off_of(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn confirm_fraud(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::ConfirmFraud>,
+            request: ConfirmFraudRequest,
+        ) -> Result<ConfirmFraudResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.confirm_fraud_of(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
     }
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
@@ -420,7 +450,5 @@ operations! {
     acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
     acts decide_hardship(op::DecideHardship, DecideHardshipRequest) -> DecideHardshipResponse;
-    acts write_off(op::WriteOff, WriteOffRequest) -> WriteOffResponse;
-    acts confirm_fraud(op::ConfirmFraud, ConfirmFraudRequest) -> ConfirmFraudResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
 }

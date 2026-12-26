@@ -16,7 +16,7 @@ use crate::offer::date;
 use crate::ports::{Known, Moved, Payment};
 use crate::queries::{
     AllowanceBooked, EndPosting, FreezeLoans, LockBorrower, OpenAllowances, OpenPostings,
-    OpenReminders, ReminderSent,
+    OpenRefunds, OpenReminders, RefundReturned, ReminderSent,
 };
 use crate::{LendingError, LendingModule};
 
@@ -56,7 +56,11 @@ impl LendingModule {
                     let amount = amount.checked_abs().ok_or(Fault::Damaged)?;
                     let payment = Payment {
                         key: key.clone(),
-                        kind: "interest",
+                        kind: if origin == "writeoff" {
+                            "loan_writeoff"
+                        } else {
+                            "interest"
+                        },
                         loan: id,
                         borrower: held.borrower()?,
                         account: format!("{account}{back}"),
@@ -85,6 +89,66 @@ impl LendingModule {
                 Box::pin(async move {
                     tx.run::<EndPosting>((&loan, &origin, number, state))
                         .await?;
+                    Ok::<_, Fault>(())
+                })
+            })
+            .await?;
+        }
+        Ok(())
+    }
+
+    /// Gives back what was paid on a loan that was confirmed as fraud (LND-094), each once.
+    pub(crate) async fn refund(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let open = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<OpenRefunds>((PAGE,)).await?) })
+            })
+            .await?;
+        for (movement, loan, amount, source) in open {
+            let key = format!("{movement}:refund");
+            let id = LoanId::parse(&loan).map_err(|_| Fault::Damaged)?;
+            let held = self.loan(ctx, id).await?;
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.Upkeep",
+                "refund",
+                Moment::BeforeSending,
+            ));
+            let movements = &self.outside.movements;
+            let moved = match movements.enquire(&key).await {
+                Some(Known::Is(moved)) => Some(moved),
+                Some(Known::Absent) => {
+                    let payment = Payment {
+                        key: key.clone(),
+                        kind: "loan_fraud_return",
+                        loan: id,
+                        borrower: held.borrower()?,
+                        account: source,
+                        amount: held.money(amount)?,
+                        fee: held.money(0)?,
+                        floor: held.money(0)?,
+                        mandate: None,
+                    };
+                    self.boundaries.step_boundary(Boundary::new(
+                        "lending.Upkeep",
+                        "refund_submit",
+                        Moment::BeforeSending,
+                    ));
+                    movements.submit(payment).await
+                }
+                None => None,
+            };
+            if !matches!(moved, Some(Moved::Completed { .. })) {
+                continue;
+            }
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.Upkeep",
+                "refunded",
+                Moment::BeforeStoring,
+            ));
+            ctx.transaction_boxed(Cause::operation("lending.Refund"), |tx| {
+                let movement = movement.clone();
+                Box::pin(async move {
+                    tx.run::<RefundReturned>((&movement,)).await?;
                     Ok::<_, Fault>(())
                 })
             })

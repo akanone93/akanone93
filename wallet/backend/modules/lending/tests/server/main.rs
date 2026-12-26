@@ -21,6 +21,7 @@ mod repayment;
 mod stops;
 mod suite;
 mod world;
+mod writeoff;
 
 use kit_db::{check_queries, unused_files};
 use world::World;

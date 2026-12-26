@@ -83,4 +83,8 @@ queries! {
     write ReleaseHeld = "queries/release_held.sql": (&'a str, &'a str, i64, &'a str, &'a str) -> ();
     read AllowanceState = "queries/allowance_state.sql": (&'a str, &'a str, i64, &'a str) -> (String,);
     read LoansOf = "queries/loans_of.sql": (&'a str, &'a str, i64) -> (String,);
+    write InsertWriteoff = "queries/insert_writeoff.sql": (&'a str, i64, &'a str, &'a str, &'a str) -> ();
+    write InsertFraud = "queries/insert_fraud.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    read OpenRefunds = "queries/open_refunds.sql": (i64,) -> (String, String, i64, String);
+    write RefundReturned = "queries/refund_returned.sql": (&'a str,) -> ();
 }

@@ -373,8 +373,8 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 |---|---|---|---|---|
 | `LND-090` | A customer **MUST** be able to ask for help from any loan page; the module **MUST** create a `hardship` queue item with a deadline and pause reminders until the decision. | E | High | SPEC |
 | `LND-092` | An option (lower instalments, pause, longer term) **MUST** be proposed by one staff member, approved by a second and accepted by the customer before the new schedule takes effect, linked to the old one. | S, I, E | High | SPEC |
-| `LND-093` | A write-off **MUST** need two persons, use movement `loan_writeoff`, keep the claim in `claim_remaining`, and record later payments against it as `loan_recovery`. | S, I | High | SPEC |
-| `LND-094` | When staff with two persons confirm that the named borrower did not take the loan, the module **MUST** cancel it, end permissions, return what that person paid and send a removal record to the bureau. | S, I | High | SPEC |
+| `LND-093` | A write-off **MUST** need two persons, use movement `loan_writeoff`, keep the claim in `claim_remaining`, and record later payments against it as `loan_recovery`. | S, I | High | WIP |
+| `LND-094` | When staff with two persons confirm that the named borrower did not take the loan, the module **MUST** cancel it, end permissions, return what that person paid and send a removal record to the bureau. | S, I | High | WIP |
 
 ### 5.11 Cover, merchant advance, guarantor
 
@@ -402,7 +402,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `LND-150` | As `ClosureParticipant`, the module **MUST** list as obligations every loan not `repaid` or `cancelled`, remaining write-off claims and accepted guarantees; at closing it **MUST** withdraw open applications. | I | High | SPEC |
-| `LND-151` | In `connected` mode, the module **MUST** refresh a loan by `GetLoan` and `ListInstalments` when shown and older than `lending.providerCacheAge`, show the age of the data, and on failure show the last copy marked as old. | C, F | Medium | SPEC |
+| `LND-151` | In `connected` mode, the module **MUST** refresh a loan by `GetLoan` and `ListInstalments` when shown and older than `lending.providerCacheAge`, show the age of the data, and on failure show the last copy marked as old. | C, F | Medium | WIP |
 | `LND-152` | If `loan_provider` `CreateLoan` gives no clear answer, then the module **MUST** keep `disbursing`, ask by `GetLoan` with the same key and **MUST NOT** send a second creation. | F, C | High | SPEC |
 
 ## 6. Operations
@@ -630,3 +630,7 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | The first allowance, and any change above the review share of the last booked one, waits | What has no comparison is large | `lending.provisionReview` |
 | A contact has the kind `call`, `visit` or `message` with the borrower; no other kind is recorded | `LND-085` | - |
 | In `connected` mode, while no copy of a loan and no payment through the lender is built, an offer is not accepted and a repayment not quoted (`WLT-1973`), a loan is not shown (`WLT-1972`) and the day-end charges nothing | What the lender has to do is not replaced here | - |
+| A write-off takes the whole claim to the smallest unit; both signers have to be unrelated and within their limit; the database does what follows from the signed row | `LND-093`, `LND-110` | - |
+| A payment on a written off loan is divided like any other and lessens `claim_remaining`; `movement` has booked it as the repayment it was | No way to reclassify a booked payment as `loan_recovery` is defined | Movement definitions |
+| Fraud sends back each payment to its source as `loan_fraud_return` | `movement` names no type for it | Movement definitions |
+| `lending.ReleaseAllowance` answers `booked` when the change is released; the upkeep books it | One movement under its key | - |

@@ -273,6 +273,7 @@ impl World {
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER follow;
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER arrears;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER signed;
              ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER post;
              ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER frozen;
              ALTER TABLE lending.allowance ENABLE ALWAYS TRIGGER guard;

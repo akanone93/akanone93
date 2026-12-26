@@ -74,7 +74,7 @@ pub(crate) fn positions(loan: &Loan, rate: Rate, today: Date) -> Result<(Owed, O
 
 fn open_for_payment(loan: &Loan) -> Result<(), Fault> {
     match loan.state.as_str() {
-        "active" | "overdue" | "restructured" => Ok(()),
+        "active" | "overdue" | "restructured" | "written_off" => Ok(()),
         "repaid" | "cancelled" => Err(LendingError::LoanClosed.into()),
         _ => Err(changed()),
     }
@@ -130,7 +130,10 @@ pub(crate) async fn write_accrual(
 /// (LND-066), as far as it is still owed.
 fn correction(loan: &Loan, rate: Rate, on: Date, principal: i64) -> Result<Option<Step>, Fault> {
     let counted = date(loan.accrued_to.as_deref().ok_or(Fault::Damaged)?)?;
-    let Some((rate, count)) = rate.0.filter(|_| on < counted && principal > 0) else {
+    let Some((rate, count)) = rate
+        .0
+        .filter(|_| on < counted && principal > 0 && loan.state != "written_off")
+    else {
         return Ok(None);
     };
     let days = count.days(on, counted).map_err(|_| Fault::Damaged)?;
@@ -155,6 +158,10 @@ fn correction(loan: &Loan, rate: Rate, on: Date, principal: i64) -> Result<Optio
 /// The state that follows from the balances.
 async fn restate(tx: &mut Tx<'_>, id: &str, today: Date) -> Result<(), Fault> {
     let loan = read_loan(tx, id).await?;
+    // A written off loan stays so; what is paid on it only lessens the claim.
+    if loan.state == "written_off" {
+        return Ok(());
+    }
     let owed = (
         loan.outstanding,
         loan.interest_due,

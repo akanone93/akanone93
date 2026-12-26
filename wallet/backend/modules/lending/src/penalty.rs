@@ -172,7 +172,8 @@ pub(crate) async fn take_back(tx: &mut Tx<'_>, loan: &Loan, on: Date) -> Result<
     let Some(to) = loan.penalty_to.as_deref() else {
         return Ok(());
     };
-    if date(to)? <= on {
+    // What was written off stays as it was signed.
+    if date(to)? <= on || loan.state == "written_off" {
         return Ok(());
     }
     let kept = tx

@@ -115,7 +115,7 @@ pub(crate) fn accrue(loan: &Loan, rate: Rate, to: Date, whole: bool) -> Result<V
     let mut posted = loan.period_posted;
     let mut steps = Vec::new();
     // After a death nothing more arises (LND-087).
-    if loan.frozen {
+    if loan.frozen || loan.state == "written_off" {
         return Ok(steps);
     }
     let mut start = date(loan.disbursed_on.as_deref().ok_or(Fault::Damaged)?)?;
