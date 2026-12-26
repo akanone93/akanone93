@@ -9,7 +9,7 @@ import { Dossier, Search } from './customer';
 import { cardOf, DESCRIPTIONS, load, requestOf } from './engine';
 import type { Match, Opening } from './guard';
 import { ListView } from './list-view';
-import { type Part, sentence } from './parts';
+import { lost, type Part, sentence } from './parts';
 import type { Signed } from './session';
 import { ChangeActions } from './signing';
 import { PageView } from './view-page';
@@ -75,6 +75,10 @@ export function PageSwitch({ signed, page, query, online }: Props) {
   const description = DESCRIPTIONS.find((d) => d.id === page.card.id);
   // As text, so that the same address does not read again on every drawing.
   const fixed = JSON.stringify(page.params);
+  // A lost connection leaves every value with its time; the next read comes by itself (PRT-014).
+  useEffect(() => {
+    if (!online) setParts((all) => new Map([...all].map(([name, part]) => [name, lost(part)])));
+  }, [online]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new round reads again
   useEffect(() => {
     let current = true;

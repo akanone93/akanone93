@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Draws any described page. Every text of a customer is drawn as text, never as markup. */
-import { ActRow } from '@wallet/portal-kit/forms/Fields';
+import { ActRow, PartFrame } from '@wallet/portal-kit/forms/Fields';
 import { Plain } from '@wallet/portal-kit/text';
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { whoSigns } from './action';
 import type { Description } from './describe';
-import { opens } from './engine';
+import { opens, visibleReads } from './engine';
 import { addressOf, type Rights } from './guard';
 import { actionsAllowed, type Part, sentence } from './parts';
 import type { Record_, Value } from './wire';
@@ -72,13 +72,15 @@ function PartBox({ name, part, rights, creates }: { name: string; part: Part; ri
   const value = part.state === 'ready' || part.state === 'stale' ? part.value : null;
   return (
     <Card>
-      <section aria-label={name} data-state={part.state}>
-        <h2>{name}</h2>
-        {part.state === 'loading' || part.state === 'ready' ? null : <Empty title={sentence(part, creates)} />}
-        {value ? shown(value, rights) : null}
-        {value?.change ? <Signers change={value.change} /> : null}
-        {part.state === 'ready' || part.state === 'stale' ? <p>{sentence(part, creates)}</p> : null}
-      </section>
+      <PartFrame label={name}>
+        <div data-state={part.state}>
+          <h2>{name}</h2>
+          {part.state === 'loading' || part.state === 'ready' ? null : <Empty title={sentence(part, creates)} />}
+          {value ? shown(value, rights) : null}
+          {value?.change ? <Signers change={value.change} /> : null}
+          {part.state === 'ready' || part.state === 'stale' ? <p>{sentence(part, creates)}</p> : null}
+        </div>
+      </PartFrame>
     </Card>
   );
 }
@@ -88,12 +90,29 @@ export function PageView({ title, description, rights, parts, online, onAct, lis
   return (
     <>
       <PageTitle title={title} sub={online ? '' : 'The connection is lost.'} />
+      <ActRow>
+        {description.acts
+          .filter((act) => opens(act.op, rights))
+          .map((act) => (
+            <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
+              {act.label}
+            </Button>
+          ))}
+      </ActRow>
       {description.reads
-        .filter((read) => parts.has(read.part))
+        .filter((read) => parts.has(read.part) || visibleReads(description, rights).includes(read))
         .map((read, i) => {
           const part = parts.get(read.part);
           if (i === 0 && list && (part?.state === 'ready' || (part?.state === 'empty' && part.why !== 'area'))) {
-            return <div key={read.part}>{list(part.state === 'ready' ? part.value : {})}</div>;
+            const rows = list(part.state === 'ready' ? part.value : {});
+            // Where other parts stand below, the list keeps the size of a part.
+            return description.reads.length > 1 ? (
+              <PartFrame key={read.part} label={read.part}>
+                {rows}
+              </PartFrame>
+            ) : (
+              <div key={read.part}>{rows}</div>
+            );
           }
           return (
             <PartBox
@@ -106,15 +125,6 @@ export function PageView({ title, description, rights, parts, online, onAct, lis
           );
         })}
       {description.reads.length === 0 ? <Empty title={description.creates} /> : null}
-      <ActRow>
-        {description.acts
-          .filter((act) => opens(act.op, rights))
-          .map((act) => (
-            <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
-              {act.label}
-            </Button>
-          ))}
-      </ActRow>
     </>
   );
 }

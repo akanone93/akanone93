@@ -4,6 +4,9 @@
 import { type FormEvent, type ReactNode, useId } from 'react';
 import { Below, BOX, LABEL } from './field';
 
+const Fault = ({ text }: { text: string | null | undefined }) =>
+  text ? <p className="mt-1.5 text-xs leading-4 text-rose-400">{text}</p> : null;
+
 export function TextField(props: {
   label: string;
   value: string;
@@ -29,7 +32,7 @@ export function TextField(props: {
       ) : (
         <input {...common} type="text" onChange={(e) => props.onChange(e.target.value)} />
       )}
-      <Below error={props.error} />
+      <Fault text={props.error} />
     </div>
   );
 }
@@ -52,7 +55,7 @@ export function ChoiceField(props: {
           </option>
         ))}
       </select>
-      <Below error={props.error} />
+      <Fault text={props.error} />
     </label>
   );
 }
@@ -75,5 +78,15 @@ export function ActRow({ children }: { children: ReactNode }) {
     <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-10 [&>button]:max-w-full [&>button]:whitespace-normal">
       {children}
     </div>
+  );
+}
+
+/** A part keeps its size while it is read and after, so that a late answer moves nothing (PRT-010). */
+export function PartFrame({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a part that scrolls must be reachable by keyboard
+    <section aria-label={label} tabIndex={0} className="h-64 overflow-auto p-4">
+      {children}
+    </section>
   );
 }

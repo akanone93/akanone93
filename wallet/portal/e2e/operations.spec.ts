@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 import { expect, type Page, test } from '@playwright/test';
+import { may, PORTAL_PAGES } from '../operations/src/guard';
 import { PAGES } from '../operations/src/pages.gen';
 import { roles, type World, world } from '../operations/test/standin';
 import { signIn, standIn, URL, visit } from './operations';
@@ -392,3 +393,74 @@ test('the answers of a case are usable only by the person who has taken it', asy
   await visit(page, '/work/disputes/itm1');
   await expect(page.getByText('This item is not of this queue.')).toBeVisible();
 });
+
+// Verifies: PRT-010, PRT-011.
+test('a late answer moves nothing, and no part waits for another', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await enter(page, world(all()));
+  await page.route(`${URL}/wallet.v1.OpsService/GetQueueStats`, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await visit(page, '/changes');
+  await visit(page, '/');
+  const later = page.getByRole('region', { name: 'Changes' });
+  await expect(page.getByRole('region', { name: 'Business day' }).locator('[data-state]')).not.toHaveAttribute(
+    'data-state',
+    'loading',
+    { timeout: 1000 },
+  );
+  const slow = page.getByRole('region', { name: 'Queues' });
+  await expect(slow.locator('[data-state="loading"]')).toHaveCount(1);
+  const before = await later.boundingBox();
+  release();
+  await expect(slow.locator('[data-state="loading"]')).toHaveCount(0);
+  expect(await later.boundingBox()).toEqual(before);
+});
+
+// Verifies: PRT-014.
+test('a lost connection keeps the values with their time, stops actions and reads again', async ({ page, context }) => {
+  const state = world(all());
+  await enter(page, state);
+  await visit(page, '/work');
+  await expect(page.locator('[data-state="ready"]')).toHaveCount(1);
+  await context.setOffline(true);
+  await expect(page.locator('[data-state="stale"]')).toContainText(/Not known, last value \d\d:\d\d:\d\d/);
+  await expect(page.getByRole('button', { name: 'Take the next one' })).toBeDisabled();
+  const reads = state.seen.filter((s) => s.op === 'ops.ListQueue').length;
+  await context.setOffline(false);
+  await expect(page.locator('[data-state="ready"]')).toHaveCount(1);
+  expect(state.seen.filter((s) => s.op === 'ops.ListQueue').length).toBeGreaterThan(reads);
+});
+
+// Verifies: PRT-046.
+test('a field that does not fit its rule is not sent, and the answer of the server decides', async ({ page }) => {
+  const state = world(all());
+  await enter(page, state);
+  await visit(page, '/work');
+  await page.getByRole('button', { name: 'Comment' }).click();
+  await page.getByRole('textbox', { name: 'Item id' }).fill('itm1');
+  await page.getByRole('textbox', { name: 'Comment' }).fill('wrong');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('An ID that starts with nte_ is needed.')).toBeVisible();
+  expect(state.seen.some((s) => s.op === 'ops.CommentItem')).toBe(false);
+});
+
+// Verifies: PRT-070.
+for (const [role, rights] of roles()) {
+  test(`${role}: every page of the portal opens or names its right, as the tables say`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await enter(page, world(rights));
+    const wrong: string[] = [];
+    for (const card of PORTAL_PAGES.filter((c) => c.who !== 'nobody')) {
+      await visit(page, (card.addresses[0] ?? '/').replace(':kind', 'complaints').replace(/:\w+/g, id('pty')));
+      await page.waitForFunction(() => !document.querySelector('[data-state="loading"]'));
+      const refused = (await page.getByText('This page needs the right').count()) > 0;
+      if (refused === may(card, rights)) wrong.push(card.id);
+    }
+    expect(wrong).toEqual([]);
+  });
+}

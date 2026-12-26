@@ -25,6 +25,15 @@ function useSession() {
   const [signed, setSigned] = useState<Signed | null>(null);
   const [notice, setNotice] = useState('');
   const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const at = () => setOnline(navigator.onLine);
+    addEventListener('online', at);
+    addEventListener('offline', at);
+    return () => {
+      removeEventListener('online', at);
+      removeEventListener('offline', at);
+    };
+  }, []);
   const active = useRef(Date.now());
   const busy = useRef(false);
   const end = (why: string) => {
