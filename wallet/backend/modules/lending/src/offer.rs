@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cost::{self, CostMethod};
 use crate::fault::Fault;
-use crate::product::{Product, Terms};
+use crate::product::{GuarantorNeed, Product, Terms};
 use crate::schedule::{Schedule, schedule};
 use crate::{LendingCostMethod, LendingInstalment, LendingOffer};
 
@@ -83,6 +83,7 @@ pub(crate) struct Draft {
     pub(crate) planned_payout: String,
     pub(crate) first_due_days: u16,
     pub(crate) validity_days: u16,
+    pub(crate) needs_guarantor: bool,
 }
 
 /// What an offer is asked for.
@@ -123,6 +124,7 @@ pub(crate) fn draft(
         planned_payout: ask.payout.to_string(),
         first_due_days: days,
         validity_days: terms.offer_days,
+        needs_guarantor: product.guarantor == GuarantorNeed::Required,
     })
 }
 
@@ -149,6 +151,7 @@ pub(crate) struct Offer {
     pub(crate) valid_until: String,
     pub(crate) opened_at: Option<String>,
     pub(crate) accepted_at: Option<String>,
+    pub(crate) needs_guarantor: bool,
     /// Whether its validity has passed, by the time of the database.
     #[serde(skip)]
     pub(crate) lapsed: bool,

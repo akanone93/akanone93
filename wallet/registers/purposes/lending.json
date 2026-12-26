@@ -44,6 +44,7 @@
     "lending.AcceptOffer",
     "lending.RequestReview",
     "lending.InviteGuarantor",
+    "lending.GetGuarantee",
     "lending.AnswerGuarantee",
     "lending.ListLoans",
     "lending.GetLoan",

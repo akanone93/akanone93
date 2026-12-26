@@ -264,6 +264,42 @@
       ]
     },
     {
+      "bounds": "0–7 d",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "lending.guarantorWait"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100%",
+      "change": "Four-eyes",
+      "default": "100% of what the loan costs in total",
+      "keys": [
+        "lending.guaranteeShare"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "at least the guarantee",
+      "change": "Four-eyes",
+      "default": "contract, guarantee",
+      "keys": [
+        "lending.guarantorDocuments"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
       "bounds": "country maximum",
       "change": "Dated",
       "default": "20 d",

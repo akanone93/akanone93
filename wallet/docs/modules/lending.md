@@ -222,7 +222,7 @@ stateDiagram-v2
 | Instalment | `open`, `partly_paid`, `overdue` | `replaced` | New schedule, cancellation or write-off; `paid` and `replaced` are final |
 | Permission | `active` | `ended` | Withdrawn by the customer, loan closed, or source closed; final |
 | Guarantee | `invited` | `accepted`, `declined`, `lapsed` | Guarantor answers or the offer lapses |
-| Guarantee | `accepted` | `released` | Loan `repaid` or `cancelled`, or application ends; `declined`, `lapsed`, `released` are final |
+| Guarantee | `accepted` | `released` | Loan `repaid` or `cancelled`, application or offer ends, the guarantor withdraws before the payout is submitted, or a new schedule ends later or costs more; `declined`, `lapsed`, `released` are final |
 | Hardship | `requested` | `proposed` | Staff propose an option |
 | Hardship | `requested`, `proposed` | `refused`, `lapsed` | Staff refuse, or no answer in `lending.hardshipAnswerTime` |
 | Hardship | `proposed` | `agreed` | Second staff member approves and the customer accepts; `agreed`, `refused`, `lapsed` are final |
@@ -383,8 +383,8 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-100` | Where a `cover` product applies to a payment that lacks funds, `lending.CheckCover` **MUST** return the offer with its total cost as a separate choice; nothing **MUST** be borrowed without its own acceptance and approval, and a cover loan already paid out **MUST** remain cancellable if the payment then fails. | S, E | High | WIP |
 | `LND-102` | For a `merchant_advance`, when `settlement.batchPaid` arrives, the module **MUST** debit the permitted merchant wallet by `advance_share` of the batch, at most what is owed, once per batch. | P, I, F | High | WIP |
 | `LND-103` | If a `merchant_advance` is not repaid after `advance_max_days`, then the rest **MUST** fall due at once and follow the arrears rules. | U | High | WIP |
-| `LND-104` | Where a product needs a guarantor, the applicant **MUST** pass an invitation code; the guarantor **MUST** be a different, `active`, identified party of age, not a minor, see the amount, instalments and liability, and accept with `approve`, else `WLT-1965`. | S, E | High | SPEC |
-| `LND-105` | The module **MUST** inform an accepted guarantor before the offer is accepted, when the loan first becomes `overdue`, at each new arrears class and at closure. | E | High | SPEC |
+| `LND-104` | Where a product needs a guarantor, the applicant **MUST** pass an invitation code; the guarantor **MUST** be a different, `active`, identified party of age, not a minor, see by `lending.GetGuarantee` the masked name of the borrower, amount, currency, instalments with dates, total to pay, yearly cost, the most that can ever be owed, when it is asked for, how to withdraw and the documents of contract and guarantee, and no income, score, reason, other loan, balance or contact, and accept with `approve` the hash of exactly that version after `lending.guarantorWait` and after the required documents were opened, else `WLT-1965`. The first eligible person who opens a code is bound to it; a wrong, used or ended code and a person who cannot be a guarantor get the same answer, and tries are limited for each person and phone. The guarantor **MAY** withdraw until the payout is submitted, and the offer then ends ([W-0025](../adr/w-0025-guarantor-view.md)). | S, E | High | WIP |
+| `LND-105` | The module **MUST** inform an accepted guarantor before the offer is accepted, when the loan first becomes `overdue`, at each new arrears class and at closure. | E | High | WIP |
 
 ### 5.12 Staff, day-end, bureau, USSD
 
@@ -419,7 +419,8 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `lending.AcceptOffer` | `customer`, `merchant`, `business` | Accept the contract | `approve` |
 | `lending.RequestReview` | `customer`, `merchant`, `business` | A person looks at a refusal | `session` |
 | `lending.InviteGuarantor` | `customer` | Invitation code | `session` |
-| `lending.AnswerGuarantee` | `customer` | Accept or decline as guarantor | `approve` |
+| `lending.GetGuarantee` | `customer` | What a guarantor is asked to stand for: with the code, for a guarantee of the own party, or for the own application before a code is made | `session` |
+| `lending.AnswerGuarantee` | `customer` | Accept or decline as guarantor, or withdraw; an acceptance names the hash of the shown version | `approve` |
 | `lending.ListLoans`, `GetLoan` | `customer`, `merchant`, `business`, `staff` | Loans and schedule | `session`, `permission` |
 | `lending.PrepareRepayment` | `customer`, `merchant`, `business`, `agent` | Quote of a repayment | `session` |
 | `lending.SetAutoRepayment` | `customer`, `merchant`, `business` | Give, change or end the permission | `approve` |
@@ -472,7 +473,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `WLT-1961` | `LOAN_CLOSED` | Loan `repaid` or `cancelled` | This loan is already closed |
 | `WLT-1962` | `ABOVE_SETTLEMENT` | More than what settles the loan | The amount that settles the loan |
 | `WLT-1963` | `PARTIAL_NOT_ALLOWED` | Product forbids a part payment | The amount to pay |
-| `WLT-1965` | `GUARANTOR_NOT_ELIGIBLE` | Own code, minor, not identified or not active | This person cannot be a guarantor |
+| `WLT-1965` | `GUARANTOR_NOT_ELIGIBLE` | Own code, minor, not identified or not active | This person cannot be a guarantor. The same for every code that does not serve this person |
 | `WLT-1966` | `OWN_OR_RELATED_CASE` | Staff decide own or related case | — (staff) |
 | `WLT-1967` | `STAFF_LIMIT` | Above the role limit | — (staff) |
 | `WLT-1968` | `HARDSHIP_OPEN` | A request is open | The open request and its date |
@@ -509,6 +510,9 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `lending.provisionReview` | 10% of the allowance of the day before | 1–100% | Institution | Four-eyes |
 | `lending.hardshipAnswerTime` | 5 bd | 1–20 bd | Country, Institution | Four-eyes |
 | `lending.staffLimits` | none | amount per role | Institution | Four-eyes |
+| `lending.guarantorWait` | 24 h | 0–7 d | Country, Institution | Four-eyes |
+| `lending.guaranteeShare` | 100% of what the loan costs in total | 1–100% | Country, Institution | Four-eyes |
+| `lending.guarantorDocuments` | contract, guarantee | at least the guarantee | Country, Institution | Four-eyes |
 | `lending.bureauCorrectionTime` | 20 d | country maximum | Country | Dated |
 | `lending.providerCacheAge` | 15 min | 1 min–24 h | Institution | Live |
 | `lending.ussdMaxAmount` | 0 (off) | up to the product maximum | Institution | Four-eyes |
@@ -637,6 +641,10 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | A cancellation that fits no notice is not booked here and raises `lending.cancellationMismatch`; a repayment after a notice lessens the notice; automatic debits wait while it is open | `LND-071`, `LND-073` | - |
 | An option of hardship has at most as many instalments as the longest term of the product and a first due date within 90 days; it adds no charge; a loan with an agreed option gets no further penalty | `LND-092`; no penalty after hardship | - |
 | The proposer of an option does not approve it; a payment after the proposal voids it | `LND-092` | - |
-| `lending.InviteGuarantor` and `AnswerGuarantee` stay refused: no operation shows a guarantor the amount, instalments and liability before the answer | `LND-104` asks for it | An operation that shows them, in §6 |
+| The borrower previews the guarantor's view with `lending.GetGuarantee` for the own application; `InviteGuarantor` needs that preview, else `WLT-1957` | W-0025: the borrower sees it before the code is made | - |
+| Tries of a code: 5 refused ones a day for each person, 10 for each phone, then every code is refused | `LND-104` asks for a limit | Settings |
+| An acceptance before the waiting time or before the required documents were opened gets `WLT-1957`, another version `WLT-1958`, a withdrawal after the payout is submitted `WLT-0006` | No own code in §8 | Own codes |
+| After the payout a new schedule releases the guarantor only where it ends later or costs more; one that only shortens or lowers keeps the guarantee, never above the shown liability | W-0025 ends an acceptance when the terms change; a part payment of the borrower must not free the guarantor | A maintainer's choice to release on every new schedule |
+| Identified means identification level 1 or higher | `LND-104` says identified | - |
 | Fraud sends back each payment to its source as `loan_fraud_return` | `movement` names no type for it | Movement definitions |
 | `lending.ReleaseAllowance` answers `booked` when the change is released; the upkeep books it | One movement under its key | - |

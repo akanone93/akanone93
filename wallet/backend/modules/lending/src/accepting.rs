@@ -318,6 +318,7 @@ impl LendingModule {
         if offer.opened_at.is_none() {
             return Err(LendingError::OfferNotOpened.into());
         }
+        self.guaranteed(ctx, &id, offer.needs_guarantor).await?;
         let Some(made) = self.still_holds(ctx, admitted, who, &row, &offer).await? else {
             self.void(ctx, &row, offer.version).await?;
             return Err(LendingError::ConditionsChanged.into());

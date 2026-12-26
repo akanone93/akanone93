@@ -32,6 +32,9 @@ const BUILT: &[&str] = &[
     "DecideApplication",
     "RequestReview",
     "OpenOffer",
+    "InviteGuarantor",
+    "GetGuarantee",
+    "AnswerGuarantee",
     "AcceptOffer",
     "PrepareRepayment",
     "SetAutoRepayment",
@@ -96,6 +99,7 @@ pub(crate) async fn dispatch(
         acts StartApplication start_application acts SaveStep save_step
         acts SubmitApplication submit_application acts WithdrawApplication withdraw_application
         acts AcceptOffer accept_offer acts AnswerGuarantee answer_guarantee
+        acts GetGuarantee get_guarantee
         acts SetAutoRepayment set_auto_repayment acts CancelLoan cancel_loan
         acts AcceptHardshipOption accept_hardship_option acts DecideApplication decide_application
         acts DecideHardship decide_hardship acts WriteOff write_off

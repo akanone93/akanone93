@@ -9,19 +9,12 @@
     reason = "the unbuilt operations await nothing"
 )]
 
-use std::sync::Arc;
-
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
-use kit_flow::Boundaries;
-use kit_ids::{Clock, Random};
 
 use crate::fault::{halt, refusal};
-use crate::ports::{
-    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Lender, Movements, Notices,
-    Parties, Reminders, Risk, Signals, Staff, Stores,
-};
+use crate::parts::LendingModule;
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
     AcceptOfferResponse, AnswerGuaranteeRequest, AnswerGuaranteeResponse, CancelLoanRequest,
@@ -29,81 +22,19 @@ use crate::{
     CheckEligibilityResponse, ConfirmFraudRequest, ConfirmFraudResponse, DecideApplicationRequest,
     DecideApplicationResponse, DecideDisputeRequest, DecideDisputeResponse, DecideHardshipRequest,
     DecideHardshipResponse, DisputeRecordRequest, DisputeRecordResponse, GetAllowanceRequest,
-    GetAllowanceResponse, GetApplicationRequest, GetApplicationResponse, GetLoanRequest,
-    GetLoanResponse, InviteGuarantorRequest, InviteGuarantorResponse, LendingApi, LendingError,
-    ListApplicationsRequest, ListApplicationsResponse, ListLoansRequest, ListLoansResponse,
-    ListProductsRequest, ListProductsResponse, OpenOfferRequest, OpenOfferResponse,
-    PrepareRepaymentRequest, PrepareRepaymentResponse, RecordContactRequest, RecordContactResponse,
-    ReleaseAllowanceRequest, ReleaseAllowanceResponse, RequestHardshipRequest,
-    RequestHardshipResponse, RequestReviewRequest, RequestReviewResponse, RunDayEndRequest,
-    RunDayEndResponse, SaveStepRequest, SaveStepResponse, SetAutoRepaymentRequest,
-    SetAutoRepaymentResponse, StartApplicationRequest, StartApplicationResponse,
-    StopPenaltyRequest, StopPenaltyResponse, SubmitApplicationRequest, SubmitApplicationResponse,
-    WithdrawApplicationRequest, WithdrawApplicationResponse, WriteOffRequest, WriteOffResponse, op,
+    GetAllowanceResponse, GetApplicationRequest, GetApplicationResponse, GetGuaranteeRequest,
+    GetGuaranteeResponse, GetLoanRequest, GetLoanResponse, InviteGuarantorRequest,
+    InviteGuarantorResponse, LendingApi, LendingError, ListApplicationsRequest,
+    ListApplicationsResponse, ListLoansRequest, ListLoansResponse, ListProductsRequest,
+    ListProductsResponse, OpenOfferRequest, OpenOfferResponse, PrepareRepaymentRequest,
+    PrepareRepaymentResponse, RecordContactRequest, RecordContactResponse, ReleaseAllowanceRequest,
+    ReleaseAllowanceResponse, RequestHardshipRequest, RequestHardshipResponse,
+    RequestReviewRequest, RequestReviewResponse, RunDayEndRequest, RunDayEndResponse,
+    SaveStepRequest, SaveStepResponse, SetAutoRepaymentRequest, SetAutoRepaymentResponse,
+    StartApplicationRequest, StartApplicationResponse, StopPenaltyRequest, StopPenaltyResponse,
+    SubmitApplicationRequest, SubmitApplicationResponse, WithdrawApplicationRequest,
+    WithdrawApplicationResponse, WriteOffRequest, WriteOffResponse, op,
 };
-
-/// What the module reaches outside its database.
-pub struct Parts {
-    /// Products and settings.
-    pub catalogue: Arc<dyn Catalogue>,
-    /// Parties and their rights.
-    pub parties: Arc<dyn Parties>,
-    /// The app stores of devices.
-    pub stores: Arc<dyn Stores>,
-    /// Consents.
-    pub consent: Arc<dyn Consent>,
-    /// The risk decision.
-    pub risk: Arc<dyn Risk>,
-    /// The credit bureau.
-    pub bureau: Arc<dyn Bureau>,
-    /// Movements of a party.
-    pub history: Arc<dyn History>,
-    /// Messages.
-    pub notices: Arc<dyn Notices>,
-    /// Reminders and messages of arrears.
-    pub reminders: Arc<dyn Reminders>,
-    /// What a decision is made of.
-    pub assess: Arc<dyn Assess>,
-    /// The lender of the `connected` mode.
-    pub lender: Arc<dyn Lender>,
-    /// What a person has to look at.
-    pub signals: Arc<dyn Signals>,
-    /// The staff.
-    pub staff: Arc<dyn Staff>,
-    /// Fact sheets and contracts.
-    pub documents: Arc<dyn Documents>,
-    /// `movement`, which moves the money.
-    pub movements: Arc<dyn Movements>,
-    /// Business days.
-    pub calendar: Arc<dyn Calendar>,
-    /// Random values for IDs.
-    pub random: Arc<dyn Random>,
-    /// The time.
-    pub clock: Arc<dyn Clock>,
-}
-
-/// The module over its database.
-#[derive(Clone)]
-pub struct LendingModule {
-    pub(crate) outside: Arc<Parts>,
-    pub(crate) boundaries: Boundaries,
-}
-
-impl LendingModule {
-    /// The module with what it reaches.
-    #[must_use]
-    pub fn new(parts: Parts) -> Self {
-        Self {
-            outside: Arc::new(parts),
-            boundaries: Boundaries::default(),
-        }
-    }
-
-    /// The same, telling a test of each step boundary.
-    pub fn watched_by(&mut self, boundaries: Boundaries) {
-        self.boundaries = boundaries;
-    }
-}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -401,6 +332,35 @@ operations! {
             let now = self.outside.clock.now();
             self.applications(ctx, &request, now).await.map_err(refusal)
         }
+        async fn invite_guarantor(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::InviteGuarantor>,
+            request: InviteGuarantorRequest,
+        ) -> Result<InviteGuarantorResponse, Refusal<LendingError>> {
+            self.invite(tx, admitted, &request).await.map_err(refusal)
+        }
+
+        async fn get_guarantee(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetGuarantee>,
+            request: GetGuaranteeRequest,
+        ) -> Result<GetGuaranteeResponse, Halt<LendingError>> {
+            let found = self.guarantee_view(ctx, admitted, &request).await;
+            found.map_err(|fault| halt(fault, None))
+        }
+
+        async fn answer_guarantee(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::AnswerGuarantee>,
+            request: AnswerGuaranteeRequest,
+        ) -> Result<AnswerGuaranteeResponse, Halt<LendingError>> {
+            let done = self.answer_invitation(ctx, admitted, &request).await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
         async fn run_day_end(
             &self,
             ctx: &mut Context,
@@ -510,8 +470,6 @@ operations! {
             done.map_err(|fault| halt(fault, None))
         }
     }
-    writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
-    acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
 }

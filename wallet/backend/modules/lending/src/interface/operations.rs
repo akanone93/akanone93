@@ -276,6 +276,25 @@ pub(super) const INVITE_GUARANTOR: Operation = Operation {
     takes_id: true,
 };
 
+/// `lending.GetGuarantee`.
+#[rustfmt::skip]
+pub(super) const GET_GUARANTEE: Operation = Operation {
+    name: "GetGuarantee",
+    full_name: "lending.GetGuarantee",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "lending",
+    assurance: Assurance::Al2,
+    steps: &["get_guarantee"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `lending.AnswerGuarantee`.
 #[rustfmt::skip]
 pub(super) const ANSWER_GUARANTEE: Operation = Operation {

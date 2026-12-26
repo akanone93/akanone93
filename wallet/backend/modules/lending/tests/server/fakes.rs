@@ -64,6 +64,7 @@ pub(crate) fn product(code: &str) -> Product {
         grace_days: 3,
         islamic: false,
         cancellation_days: 14,
+        guarantor: lending::product::GuarantorNeed::None,
         min_age: 18,
         levels: vec![1, 2, 3],
         segments: vec!["retail".to_owned()],
@@ -159,6 +160,9 @@ pub(crate) fn terms() -> Terms {
         cancellation_return_days: 30,
         hardship_answer_days: 5,
         connected: false,
+        guarantor_wait_seconds: 86_400,
+        guarantee_share: ppm(1_000_000),
+        guarantor_reads_contract: true,
     }
 }
 
@@ -435,6 +439,11 @@ impl Staff for Fakes {
 }
 
 impl Documents for Fakes {
+    fn guarantee<'a>(&'a self, _: PartyId, _: &'a str) -> Later<'a, Option<String>> {
+        let written = self.get().documents.then(|| "guarantee-1".to_owned());
+        Box::pin(ready(written))
+    }
+
     fn make<'a>(
         &'a self,
         application: ApplicationId,

@@ -4,6 +4,7 @@
 //! Loan products (`docs/modules/lending.md` §2.1), the checks of a version and the rule of the
 //! app stores (LND-002, LND-004).
 
+pub use crate::fee::{Fee, FeeValue, GuarantorNeed};
 use jiff::Span;
 use jiff::civil::{Date, date};
 use kit_money::{Currency, Money, Ppm};
@@ -33,24 +34,6 @@ const SHORT_DAYS: u32 = 60;
 const LONGEST_CANCELLATION: u32 = 30;
 /// Any day without a leap day in the year that follows it.
 const EXAMPLE_PAYOUT: Date = date(2029, 1, 1);
-
-/// The value of a fee.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FeeValue {
-    /// An amount in the smallest unit.
-    Fixed(i64),
-    /// A share of the amount borrowed.
-    Share(Ppm),
-}
-
-/// A fee of a product.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Fee {
-    /// Its value.
-    pub value: FeeValue,
-    /// Whether it is charged with every instalment; otherwise it is taken at payout.
-    pub with_instalment: bool,
-}
 
 /// One version of a loan product. Amounts are in the smallest unit of its currency.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -127,6 +110,8 @@ pub struct Product {
     pub advance_share: Ppm,
     /// `advance_max_days` after which the rest of an advance falls due.
     pub advance_max_days: u16,
+    /// `guarantor`: whether a loan of the product has one (LND-104).
+    pub guarantor: GuarantorNeed,
 }
 
 /// What the country pack allows.
@@ -202,6 +187,12 @@ pub struct Terms {
     pub hardship_answer_days: u16,
     /// `lending.mode` is `connected`: a lender keeps the loans.
     pub connected: bool,
+    /// `lending.guarantorWait` in seconds, at most seven days.
+    pub guarantor_wait_seconds: u32,
+    /// `lending.guaranteeShare`: the highest liability as a share of the total to pay.
+    pub guarantee_share: Ppm,
+    /// Whether `lending.guarantorDocuments` names the contract besides the guarantee.
+    pub guarantor_reads_contract: bool,
 }
 
 impl Terms {

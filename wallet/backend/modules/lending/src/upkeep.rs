@@ -27,6 +27,8 @@ impl LendingModule {
         self.expire_offers(ctx, "").await.map_err(refusal)?;
         self.decide_waiting(ctx).await.map_err(refusal)?;
         self.send_contracts(ctx).await.map_err(refusal)?;
+        self.inform_guarantors(ctx).await.map_err(refusal)?;
+        self.tell_guarantors(ctx).await.map_err(refusal)?;
         self.follow_payouts(ctx).await.map_err(refusal)?;
         self.return_excess(ctx).await.map_err(refusal)?;
         self.end_mandates(ctx).await.map_err(refusal)?;

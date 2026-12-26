@@ -17,6 +17,7 @@ mod covering;
 mod day_end;
 mod decisions;
 mod fakes;
+mod guarantor;
 mod hardship;
 mod payout;
 mod products;

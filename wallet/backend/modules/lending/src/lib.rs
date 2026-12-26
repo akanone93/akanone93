@@ -11,10 +11,12 @@ mod access;
 pub mod accrual;
 mod advance;
 mod allowance;
+mod answering;
 mod application;
 mod arrears;
 mod auto;
 mod cancelling;
+mod codes;
 mod collecting;
 pub mod cost;
 mod cover;
@@ -23,7 +25,10 @@ mod deciding;
 pub mod decision;
 mod exposure;
 mod fault;
+mod fee;
 mod following;
+mod guarantee;
+mod guarantee_view;
 mod hardship;
 mod interface;
 mod loan;
@@ -32,6 +37,7 @@ pub mod modes;
 mod module;
 mod offer;
 mod once;
+mod parts;
 mod payout;
 mod penalty;
 pub mod ports;
@@ -50,9 +56,10 @@ mod submit;
 mod upkeep;
 mod wide;
 
+pub use codes::CodeKey;
 pub use exposure::Reservation;
 pub use interface::*;
-pub use module::{LendingModule, Parts};
+pub use parts::{LendingModule, Parts};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -118,6 +125,11 @@ pub const MIGRATIONS: &[Migration] = &[
         259,
         "0259_lending_repaying",
         include_str!("../../../migrations/0259_lending_repaying.sql"),
+    ),
+    Migration::new(
+        410,
+        "0410_lending_guarantee",
+        include_str!("../../../migrations/0410_lending_guarantee.sql"),
     ),
 ];
 

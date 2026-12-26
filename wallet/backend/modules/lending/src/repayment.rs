@@ -100,7 +100,7 @@ pub(crate) fn late(loan: &Loan, today: Date) -> Result<bool, Fault> {
 }
 
 /// The first letter of each word of a name, and nothing of its length (LND-067).
-fn masked(name: &str) -> String {
+pub(crate) fn masked(name: &str) -> String {
     let words = name.split_whitespace().take(4);
     let masked = words.filter_map(|word| word.chars().next().map(|first| format!("{first}***")));
     masked.collect::<Vec<_>>().join(" ")

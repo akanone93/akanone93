@@ -194,6 +194,8 @@ pub struct Written {
 
 /// `message`: the fact sheet and the contract.
 pub trait Documents: Send + Sync {
+    /// The guarantee of the figures that a guarantor is shown (JSON); its reference.
+    fn guarantee<'a>(&'a self, borrower: PartyId, figures: &'a str) -> Later<'a, Option<String>>;
     /// Renders both from the content of an offer, in the language of the application.
     fn make<'a>(
         &'a self,
