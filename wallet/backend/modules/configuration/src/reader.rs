@@ -346,29 +346,24 @@ impl Reader {
     ) -> Result<bool, LoadError> {
         let (compile, trust) = (self.compile.as_ref(), self.trust.as_ref());
         let next = load(ctx, held, number, compile, trust).await;
-        self.adopt(held, next)
-    }
-
-    /// Puts a checked snapshot in force, or keeps the one in force.
-    pub(crate) fn adopt(
-        &self,
-        held: &Snapshot,
-        next: Result<Snapshot, LoadError>,
-    ) -> Result<bool, LoadError> {
         // A refused release is no newer snapshot: the one in force stays in force.
         if matches!(next, Err(LoadError::Unsigned { .. })) && held.number > 0 {
             self.fresh();
         }
-        let next = Arc::new(next?);
+        let newer = self.adopt(next?);
+        self.fresh();
+        Ok(newer)
+    }
+
+    /// Puts a checked snapshot in force and says whether it did.
+    pub(crate) fn adopt(&self, next: Snapshot) -> bool {
         let mut current = self.current.write().unwrap_or_else(PoisonError::into_inner);
         // Another call may have been faster; an older one never comes back.
         let newer = next.number > current.number;
         if newer {
-            *current = next;
+            *current = Arc::new(next);
         }
-        drop(current);
-        self.fresh();
-        Ok(newer)
+        newer
     }
 
     /// The compiler of rules of this program.

@@ -123,8 +123,17 @@ impl Reader {
             self.fresh();
             return Ok(false);
         }
-        let next = self.checked(&held, answer);
-        self.adopt(&held, next)
+        // One answer holds a part of what follows, so only an empty one says that this
+        // program has the newest (CFG-011). Until the first such answer it is not ready.
+        match self.checked(&held, answer) {
+            Ok(next) => Ok(self.adopt(next)),
+            Err(refused) => {
+                if matches!(refused, LoadError::Unsigned { .. }) && held.number > 0 {
+                    self.fresh();
+                }
+                Err(refused)
+            }
+        }
     }
 
     fn checked(&self, held: &Snapshot, answer: &[ConfigSnapshot]) -> Result<Snapshot, LoadError> {
