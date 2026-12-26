@@ -315,8 +315,21 @@ impl World {
         staff::add_token_key(&mut context, &none, "staff-1", public)
             .await
             .unwrap();
-        let listed = staff::publish_list(&mut context, &none, &|_, _| true).await;
-        assert_eq!(listed, Ok(true));
+        let home = kit_request::Home {
+            cell: kit_ids::CellId::parse("cel_01m8qedc00e008000000000001").unwrap(),
+            env: proofs::Env::Test,
+            part: kit_request::Part::Own("staff", kit_contract::Module::Staff),
+        };
+        let sign = |_: &[u8]| Some(vec![0; 64]);
+        let listed = staff::publish_list(&mut context, &none, home, &sign).await;
+        assert_eq!(listed, Ok(Some(1)));
+        // The key has been known for longer than identity.keyOverlap (`IDN-051`).
+        let _ = db.ask(
+            "ALTER TABLE staff.token_key DISABLE TRIGGER USER; \
+             UPDATE staff.token_key SET listed_at = listed_at - interval '8 days'; \
+             ALTER TABLE staff.token_key ENABLE TRIGGER USER; \
+             ALTER TABLE staff.token_key ENABLE ALWAYS TRIGGER guard",
+        );
         Self {
             cell,
             releasers: std::sync::OnceLock::new(),

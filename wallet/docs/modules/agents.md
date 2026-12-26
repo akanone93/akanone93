@@ -343,45 +343,45 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-040` | When an outlet asks with `agent.RequestFloat`, the module **MUST** publish `agent.rebalanceRequested` and show it to the super-agent and to outlets within `agent.rebalanceRadius` whose class may provide, without customer data or balances. | I, S | Medium | SPEC |
-| `AGT-041` | If two helpers accept at the same time, then exactly one **MUST** win and the other receives `WLT-2057`. An outlet **MUST** have at most `agent.rebalanceOpenMax` open requests. If a request reaches its expiry or its requester is suspended, then the module **MUST** end it as `expired` or `cancelled`, tell the helper, and move no money. A movement already completed **MUST** keep the request out of these states. | P, I, F | Medium | SPEC |
-| `AGT-042` | The holder of the float **MUST** send it with `agent.PrepareFloatTransfer` and approval; for `need_float` and `excess_cash` this is the helper after receiving the cash, for `need_cash` the requester after receiving it. The request becomes `done` only when the movement completed and both parties confirmed the cash. | E, I | High | SPEC |
-| `AGT-043` | If the cash is confirmed by one side and no completed movement and second confirmation follow within `agent.handoverTimeout`, then the module **MUST** ask both and send an item to the queue `agent_review` after `agent.handoverAnswerLimit`. | F, I | High | SPEC |
+| `AGT-040` | When an outlet asks with `agent.RequestFloat`, the module **MUST** publish `agent.rebalanceRequested` and show it to the super-agent and to outlets within `agent.rebalanceRadius` whose class may provide, without customer data or balances. | I, S | Medium | WIP |
+| `AGT-041` | If two helpers accept at the same time, then exactly one **MUST** win and the other receives `WLT-2057`. An outlet **MUST** have at most `agent.rebalanceOpenMax` open requests. If a request reaches its expiry or its requester is suspended, then the module **MUST** end it as `expired` or `cancelled`, tell the helper, and move no money. A movement already completed **MUST** keep the request out of these states. | P, I, F | Medium | WIP |
+| `AGT-042` | The holder of the float **MUST** send it with `agent.PrepareFloatTransfer` and approval; for `need_float` and `excess_cash` this is the helper after receiving the cash, for `need_cash` the requester after receiving it. The request becomes `done` only when the movement completed and both parties confirmed the cash. | E, I | High | WIP |
+| `AGT-043` | If the cash is confirmed by one side and no completed movement and second confirmation follow within `agent.handoverTimeout`, then the module **MUST** ask both and send an item to the queue `agent_review` after `agent.handoverAnswerLimit`. | F, I | High | WIP |
 
 ### 5.6 Cash-in
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-050` | `agent.PrepareCashIn` **MUST** accept a phone number or the scanned receive code of a customer and return the masked name, which the actor confirms with the customer before the amount is approved. | E, S | High | SPEC |
-| `AGT-051` | If the number has no wallet that can receive, or the wallet is closed or blocked, then the module **MUST** answer with `WLT-2058` with the same text and duration for every cause, and count the look-up; above `agent.lookupsPerHour` it refuses with `WLT-0009`. | S | High | SPEC |
-| `AGT-052` | Where the person paying in is not the customer and the amount is at or above `agent.payerIdThreshold`, the module **MUST** require name, identity document type and number, store them with `party.PutExternalAccount`, and keep only the reference. | U, S | High | SPEC |
-| `AGT-053` | If the customer has switched off deposits by others with `agent.SetStrangerDeposits` and the payer is not the customer, then the module **MUST** refuse with `WLT-2059`. | E | Medium | SPEC |
-| `AGT-054` | The cash-in **MUST** be one `cash_in` movement from the float to the wallet, quoted by `movement.Quote` and submitted with the actor's own approval after the actor confirms that the cash was counted. | E, I | High | SPEC |
-| `AGT-055` | When the cash-in completes, the module **MUST** send the customer with `message.Send` the amount, the fee, the outlet number and public name and the reference. | E | High | SPEC |
-| `AGT-056` | If an actor deposits into a wallet of the actor, or an agent into its own wallet, above `agent.selfDealingLimit`, then the module **MUST** refuse with `WLT-2060` and report it with `risk.OpenCase`. | S, I | High | SPEC |
-| `AGT-123` | A cash-in or cash-out whose amount is no multiple of `money.cashStep` of the currency **MUST** be refused with `WLT-2069`, which names the next smaller and the next larger amount. | U, E | Medium | SPEC |
+| `AGT-050` | `agent.PrepareCashIn` **MUST** accept a phone number or the scanned receive code of a customer and return the masked name, which the actor confirms with the customer before the amount is approved. | E, S | High | WIP |
+| `AGT-051` | If the number has no wallet that can receive, or the wallet is closed or blocked, then the module **MUST** answer with `WLT-2058` with the same text and duration for every cause, and count the look-up; above `agent.lookupsPerHour` it refuses with `WLT-0009`. | S | High | WIP |
+| `AGT-052` | Where the person paying in is not the customer and the amount is at or above `agent.payerIdThreshold`, the module **MUST** require name, identity document type and number, store them with `party.PutExternalAccount`, and keep only the reference. | U, S | High | WIP |
+| `AGT-053` | If the customer has switched off deposits by others with `agent.SetStrangerDeposits` and the payer is not the customer, then the module **MUST** refuse with `WLT-2059`. | E | Medium | WIP |
+| `AGT-054` | The cash-in **MUST** be one `cash_in` movement from the float to the wallet, quoted by `movement.Quote` and submitted with the actor's own approval after the actor confirms that the cash was counted. | E, I | High | WIP |
+| `AGT-055` | When the cash-in completes, the module **MUST** send the customer with `message.Send` the amount, the fee, the outlet number and public name and the reference. | E | High | WIP |
+| `AGT-056` | If an actor deposits into a wallet of the actor, or an agent into its own wallet, above `agent.selfDealingLimit`, then the module **MUST** refuse with `WLT-2060` and report it with `risk.OpenCase`. | S, I | High | WIP |
+| `AGT-123` | A cash-in or cash-out whose amount is no multiple of `money.cashStep` of the currency **MUST** be refused with `WLT-2069`, which names the next smaller and the next larger amount. | U, E | Medium | WIP |
 
 ### 5.7 Cash-out
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-060` | A customer with the app **MUST** be able to scan the outlet code or enter the outlet number, state the amount, see fee and total, and approve on the own phone; the outlet device **MUST** then show the completed request with sound within 2 s. | E, L | High | SPEC |
-| `AGT-061` | For a customer without a smartphone, the actor **MUST** enter the phone number, the amount and the one-time payer code that the customer made with `identity.CreatePayerCode`; the code is the customer's approval up to its ceiling and is used once. Because the code does not name the amount, the actor **MUST** confirm the exact amount with the own approval. The module **MUST NOT** offer any field, page or message that asks a customer to type a PIN on a device of an outlet. | E, S, R | High | SPEC |
-| `AGT-064` | Where the amount is at or above `agent.cashOutIdThreshold`, the module **MUST** require the actor to confirm that an identity document was compared, before cash may be confirmed. Until the movement is `completed`, the screen of the outlet **MUST** show that no cash may be given; `agent.ConfirmHandover` in any other state **MUST** be refused with `WLT-2061`. | E, S | High | SPEC |
-| `AGT-065` | While the hand-over is `awaiting` or `unconfirmed`, the customer **MUST** be able to report that no cash was received; the hand-over becomes `disputed`, an item goes to `agent_review`, and the outlet sees the report. | E, I | High | SPEC |
-| `AGT-066` | If no confirmation arrives within `agent.handoverTimeout`, then the module **MUST** set `unconfirmed` and ask both sides; with no answer within `agent.handoverAnswerLimit` it **MUST** send an item to `agent_review` and publish `agent.cashHandoverQuestioned`. | F, E | High | SPEC |
-| `AGT-067` | A dispute **MUST** be decided with `agent.DecideHandOver` by two staff on evidence of location, times, shift counts, code use and messages. The decision **MUST NOT** move money itself; money goes back only by `movement.Reverse` with two people. The agent and an assistant **MUST NOT** reverse a movement. | S, I | High | SPEC |
-| `AGT-068` | If a cash service is refused or fails, then nothing **MUST** remain reserved for it, the customer and the outlet **MUST** be told the reason at once, and no cash record or commission arises. | F, I | High | SPEC |
+| `AGT-060` | A customer with the app **MUST** be able to scan the outlet code or enter the outlet number, state the amount, see fee and total, and approve on the own phone; the outlet device **MUST** then show the completed request with sound within 2 s. | E, L | High | WIP |
+| `AGT-061` | For a customer without a smartphone, the actor **MUST** enter the phone number, the amount and the one-time payer code that the customer made with `identity.CreatePayerCode`; the code is the customer's approval up to its ceiling and is used once. Because the code does not name the amount, the actor **MUST** confirm the exact amount with the own approval. The module **MUST NOT** offer any field, page or message that asks a customer to type a PIN on a device of an outlet. | E, S, R | High | WIP |
+| `AGT-064` | Where the amount is at or above `agent.cashOutIdThreshold`, the module **MUST** require the actor to confirm that an identity document was compared, before cash may be confirmed. Until the movement is `completed`, the screen of the outlet **MUST** show that no cash may be given; `agent.ConfirmHandover` in any other state **MUST** be refused with `WLT-2061`. | E, S | High | WIP |
+| `AGT-065` | While the hand-over is `awaiting` or `unconfirmed`, the customer **MUST** be able to report that no cash was received; the hand-over becomes `disputed`, an item goes to `agent_review`, and the outlet sees the report. | E, I | High | WIP |
+| `AGT-066` | If no confirmation arrives within `agent.handoverTimeout`, then the module **MUST** set `unconfirmed` and ask both sides; with no answer within `agent.handoverAnswerLimit` it **MUST** send an item to `agent_review` and publish `agent.cashHandoverQuestioned`. | F, E | High | WIP |
+| `AGT-067` | A dispute **MUST** be decided with `agent.DecideHandOver` by two staff on evidence of location, times, shift counts, code use and messages. The decision **MUST NOT** move money itself; money goes back only by `movement.Reverse` with two people. The agent and an assistant **MUST NOT** reverse a movement. | S, I | High | WIP |
+| `AGT-068` | If a cash service is refused or fails, then nothing **MUST** remain reserved for it, the customer and the outlet **MUST** be told the reason at once, and no cash record or commission arises. | F, I | High | WIP |
 
 ### 5.8 Fees, commission and limits
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-070` | Before approval the actor **MUST** see fee, tax and commission of the service, and the customer **MUST** see fee and total but not the commission. | E, S | High | SPEC |
-| `AGT-071` | The module **MUST** pass outlet, agent, actor and customer in every quote so that pricing applies limits per movement, customer, outlet, agent, day and week; splitting to earn commission is handled by `PRL-013`. | I, C | High | SPEC |
-| `AGT-072` | The module **MUST** keep one commission item per movement and receiver from `movement.completed`, and totals per movement, day and month that equal the ledger account `2110` for the agent. If a movement is reversed, then the module **MUST** follow the plan's clawback: mark the item `clawed_back` and set any amount already paid against later items. | P, I | High | SPEC |
-| `AGT-073` | Where the rhythm is `instant`, `daily` or `monthly`, the module **MUST** pay the accrued commission with one `commission_payout` to the float per period, publish `agent.commissionPaid`, and never pay an item twice. | I, F, P | High | SPEC |
-| `AGT-075` | The statement **MUST** list per period each item with gross, tax withheld, net and payout reference, and be a signed PDF made in the part `worker` and shown through `message.GetDocument`. | I | Medium | SPEC |
+| `AGT-070` | Before approval the actor **MUST** see fee, tax and commission of the service, and the customer **MUST** see fee and total but not the commission. | E, S | High | WIP |
+| `AGT-071` | The module **MUST** pass outlet, agent, actor and customer in every quote so that pricing applies limits per movement, customer, outlet, agent, day and week; splitting to earn commission is handled by `PRL-013`. | I, C | High | WIP |
+| `AGT-072` | The module **MUST** keep one commission item per movement and receiver from `movement.completed`, and totals per movement, day and month that equal the ledger account `2110` for the agent. If a movement is reversed, then the module **MUST** follow the plan's clawback: mark the item `clawed_back` and set any amount already paid against later items. | P, I | High | WIP |
+| `AGT-073` | Where the rhythm is `instant`, `daily` or `monthly`, the module **MUST** pay the accrued commission with one `commission_payout` to the float per period, publish `agent.commissionPaid`, and never pay an item twice. | I, F, P | High | WIP |
+| `AGT-075` | The statement **MUST** list per period each item with gross, tax withheld, net and payout reference, and be a signed PDF made in the part `worker` and shown through `message.GetDocument`. | I | Medium | WIP |
 
 ### 5.9 Assisted services
 
@@ -397,10 +397,10 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-090` | An assistant **MUST** sign in as the assistant's own person and act only with the rights, limits and working hours set by the agent; outside them the module **MUST** refuse with `WLT-2062`. The agent **MUST** see all shifts, entries and services of the own outlets; an assistant sees the own shift only. | S, U | High | SPEC |
-| `AGT-091` | A cash service **MUST** need an open shift of the actor at that outlet, opened with a count of cash; one person **MUST** have at most one open shift across all outlets, else `WLT-2063`. | I, P | High | SPEC |
-| `AGT-092` | The cash book **MUST** compute expected cash from the opening count, completed movements and recorded cash entries, and at closing store the counted cash and the difference; a difference above `agent.differenceAlert` **MUST** need a note and is shown to the agent. Where a shift is still open `agent.shiftMax` after opening, the module **MUST** close it without a count, mark it `not counted` and tell the agent. | P, I, F | High | SPEC |
-| `AGT-095` | The daily closing **MUST** give one receipt per outlet and business date with counts, totals per service, commission and differences, and **MUST** be repeatable with the same content. | P, I | Medium | SPEC |
+| `AGT-090` | An assistant **MUST** sign in as the assistant's own person and act only with the rights, limits and working hours set by the agent; outside them the module **MUST** refuse with `WLT-2062`. The agent **MUST** see all shifts, entries and services of the own outlets; an assistant sees the own shift only. | S, U | High | WIP |
+| `AGT-091` | A cash service **MUST** need an open shift of the actor at that outlet, opened with a count of cash; one person **MUST** have at most one open shift across all outlets, else `WLT-2063`. | I, P | High | WIP |
+| `AGT-092` | The cash book **MUST** compute expected cash from the opening count, completed movements and recorded cash entries, and at closing store the counted cash and the difference; a difference above `agent.differenceAlert` **MUST** need a note and is shown to the agent. Where a shift is still open `agent.shiftMax` after opening, the module **MUST** close it without a count, mark it `not counted` and tell the agent. | P, I, F | High | WIP |
+| `AGT-095` | The daily closing **MUST** give one receipt per outlet and business date with counts, totals per service, commission and differences, and **MUST** be repeatable with the same content. | P, I | Medium | WIP |
 
 ### 5.11 Finder, codes and receipts
 
@@ -630,3 +630,11 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | A class narrows for an agent from the date of the change and only `agent.classNotice` after the agent was told | `AGT-013`: shown before it narrows | `agent.classNotice`; the configuration gives the class as before and the dated narrowing |
 | The daily totals of `GetAgent` are what came into and left the float on the UTC day; absent where nothing is recorded | `AGT-012`: unknown stays unknown | — |
 | The float reference is `float:` and the outlet ID | A bare ID with many digits is not a valid code | — |
+| A request with no payer field says that the customer pays in; any payer field says another person does | The request has no flag | Add a field |
+| The identity thresholds (`AGT-052`, `AGT-064`) and the limits of own deals and assistants count the sum of the day, unfinished quotes included | Splitting must not stay below a limit | Count completed services only |
+| A deal with an own wallet earns no commission, also within `agent.selfDealingLimit` | Nobody earns on the own wallet | Change `agents.accrue` |
+| An assistant without working hours is never on duty | Outside the set hours is refused | Set the hours |
+| A closed day takes no new shift; entries of services are never recorded by hand | A closed day must not change | — |
+| A deposit that completes after the shift ended is an entry without a shift | A closed shift stays | — |
+| A request whose cash one side has confirmed does not expire; it goes to `agent_review` | The trace of cash that moved must stay. Differs from `AGT-041`; to be decided | Expire it in `agents.rebalance_end` |
+| Staff decide an unanswered hand-over once it went to review, through `disputed` | The state diagram has no other way to `resolved` | — |

@@ -801,6 +801,8 @@ kit_contract::message! {
     pub struct WatchListsRequest {
         /// Version that the caller holds; 0 if none.
         after_version: u64,
+        /// Number from which on the signed lists are asked. With it the answer holds the lists alone.
+        lists_from: Option<u64>,
     }
     /// Answer of `WatchLists`.
     pub struct WatchListsResponse {
@@ -812,6 +814,8 @@ kit_contract::message! {
         assignments: Vec<super::StaffAssignmentEntry>,
         /// Time of this state.
         as_of: kit_ids::Instant,
+        /// The signed lists from the asked number on, in their order.
+        lists: Vec<kit_contract::Base64>,
     }
     /// Request of `RequestEmergency`.
     pub struct RequestEmergencyRequest {

@@ -14,11 +14,12 @@ use pin::{PinApi, PinProofKind, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, Word};
 
 use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
+use crate::guardian::{Agreed, ChildPhone};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
 use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
-use crate::queries::{GuardianOf, LockDeviceAlone, LockSession, RemovePhone};
+use crate::queries::{LockDeviceAlone, LockSession, RemovePhone};
 use crate::queries::{SetFaceProof, StartCoolingOff};
 use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
@@ -65,7 +66,11 @@ fn binding(session: SessionId, until: Instant) -> Result<Binding, Fault> {
 }
 
 /// The content `phone_add` that names exactly these keys (`IDN-026`).
-fn facts(model: &str, phone: &PersonKey, approval: Option<&PersonKey>) -> Result<PhoneAdd, Fault> {
+pub(crate) fn facts(
+    model: &str,
+    phone: &PersonKey,
+    approval: Option<&PersonKey>,
+) -> Result<PhoneAdd, Fault> {
     Ok(PhoneAdd {
         model: Line::read(model).map_err(|_| Fault::invalid("model"))?,
         phone_key: phone.thumbprint(),
@@ -79,8 +84,8 @@ pub(crate) struct Pending {
     pub(crate) device: DeviceId,
     pub(crate) public: Vec<u8>,
     hardware: Vec<u8>,
-    approval: Option<Vec<u8>>,
-    labels: [String; 3],
+    pub(crate) approval: Option<Vec<u8>>,
+    pub(crate) labels: [String; 3],
     content: String,
     pub(crate) face: Option<Vec<u8>>,
 }
@@ -322,10 +327,23 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if content.write().map_err(|_| WRONG)? != pending.content {
             return Err(WRONG);
         }
+        // A child needs the yes of the guardian first, which the PIN service checks too.
+        let child = ChildPhone {
+            model: &pending.labels[1],
+            public: &pending.public,
+            approval: pending.approval.as_deref(),
+        };
+        let guardian = self
+            .guardian_yes(ctx, (party, child), "identity.CompleteSignIn")
+            .await?;
+        let mut proofs = handed_on(&given, &pending)?;
+        if let Some(guardian) = &guardian {
+            proofs.push(guardian.proof()?);
+        }
         let case = Case {
             content,
             purpose: PinPurpose::Approve,
-            proofs: handed_on(&given, &pending)?,
+            proofs,
             recovery: None,
         };
         let step = (session.to_bytes(), "identity.CompleteSignIn");
@@ -366,7 +384,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         self.may_hand_out(ctx, &claims, Gives::NewMeans).await?;
         let replaced = request.replaced_device_id;
         let times = self
-            .trust_phone(ctx, session, (&confirmed, &pending, &given), replaced)
+            .trust_phone(
+                ctx,
+                session,
+                (&confirmed, &pending, &given),
+                (replaced, guardian),
+            )
             .await?;
         self.hand_over(ctx, (party, phone.device), &confirmed.evidence)
             .await?;
@@ -417,7 +440,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         session: SessionId,
         (confirmed, pending, given): (&Confirmed, &Pending, &[IdentityProofKind]),
-        replaced: Option<DeviceId>,
+        (replaced, guardian): (Option<DeviceId>, Option<Agreed>),
     ) -> Result<(Instant, Instant, Instant), Fault> {
         let id = row(session.to_bytes());
         let replaced = replaced.map(|device| row(device.to_bytes()));
@@ -439,6 +462,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             let basis = basis.clone();
             let platform = platform.clone();
+            let guardian = guardian.clone();
             Box::pin(async move {
                 let person = row(confirmed.party.to_bytes());
                 let access = tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -458,15 +482,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     tx.lock::<LockDeviceAlone>(&[old]).await?;
                     tx.run::<RemovePhone>((old, "replaced")).await?;
                 }
-                // A child gets no phone without the guardian (`WLT-1432`); the database refuses
-                // it too.
-                if tx.optional::<GuardianOf>((person,)).await?.is_some() {
-                    return Err(Fault::Refused(IdentityError::GuardianNeeded));
-                }
                 tx.lock::<LockSession>(&[id]).await?;
                 let had = tx.optional::<HadPhone>((person,)).await?;
                 add_phone(tx, person, confirmed, pending).await?;
                 let phone = row(confirmed.device.to_bytes());
+                // Without the yes the database refuses the trust of a child's phone.
+                if let Some(guardian) = &guardian {
+                    guardian
+                        .use_on(tx, "identity.CompleteSignIn", phone)
+                        .await?;
+                }
                 tx.run::<TrustDevice>((phone, basis)).await?;
                 if let Some(platform) = platform.as_deref() {
                     let bound = tx.optional::<BindPhone>((phone, platform, persons)).await?;

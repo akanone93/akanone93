@@ -23,6 +23,8 @@ use crate::{
     GetListsRequest, GetListsResponse, Outside, StaffAssignmentEntry, WatchListsRequest,
     WatchListsResponse,
 };
+use kit_contract::Base64;
+use kit_request::list_text;
 
 async fn entries(tx: &mut Tx<'_>, after: i64) -> Result<(u64, Vec<StaffAssignmentEntry>), Fault> {
     // The number is read first: a change that happens between is then asked for again.
@@ -106,12 +108,33 @@ impl<O: Outside + 'static> Core<O> {
         _: &kit_contract::Admitted<crate::op::WatchLists>,
         request: WatchListsRequest,
     ) -> Result<WatchListsResponse, Fault> {
+        if let Some(from) = request.lists_from {
+            return self.kept(ctx, from).await;
+        }
         let (version, assignments) = self.lists(ctx, request.after_version).await?;
         Ok(WatchListsResponse {
             version,
             keys: Vec::new(),
             assignments,
             as_of: self.clock.now(),
+            lists: Vec::new(),
+        })
+    }
+
+    /// The signed lists alone, as the job of a part fetches them.
+    async fn kept(&self, ctx: &mut Context, from: u64) -> Result<WatchListsResponse, Fault> {
+        let from = i64::try_from(from).map_err(|_| Fault::invalid("lists_from"))?;
+        let found = crate::end_lists::lists_from(ctx, from).await;
+        let found = found.map_err(|_| Fault::Damaged)?;
+        let lists = found.iter().map(|list| Base64::parse(&list_text(list)));
+        Ok(WatchListsResponse {
+            version: 0,
+            keys: Vec::new(),
+            assignments: Vec::new(),
+            as_of: self.clock.now(),
+            lists: lists
+                .collect::<Result<_, _>>()
+                .map_err(|_| Fault::Damaged)?,
         })
     }
 }

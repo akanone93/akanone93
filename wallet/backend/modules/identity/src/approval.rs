@@ -79,6 +79,13 @@ pub(crate) async fn waiting(
 fn question(found: QuestionRow, asked_for: PartyId) -> Result<IdentityQuestion, Fault> {
     let (approval, about, content, level, state, channel, At(since), At(until), late) = found;
     let id = ApprovalId::from_bytes(*approval.as_bytes()).map_err(|_| Fault::damaged())?;
+    // A question of a guardian is asked for the child that its content names.
+    let named = proofs::Content::read(content.as_bytes()).ok();
+    let named = named.as_ref().and_then(proofs::Content::for_party);
+    let asked_for = match named {
+        Some(named) => PartyId::parse(&Word::write(named)).map_err(|_| Fault::damaged())?,
+        None => asked_for,
+    };
     let kind = if about == "request" {
         "second_device"
     } else {

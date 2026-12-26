@@ -403,7 +403,7 @@ async fn expect(world: &World<PinDouble>, person: &str, guardian: &str) -> Resul
 
 // Verifies: IDN-130.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_child_with_a_guardian_is_refused_until_the_guardian_can_confirm() {
+async fn a_child_gets_no_phone_from_the_database_without_the_guardian() {
     let Recovering { world, told } = recovering(Settings::default()).await;
     let _phone = trusted(&world);
     assert!(expect(&world, PARTY, PARTY).await.is_err());
@@ -412,18 +412,6 @@ async fn a_child_with_a_guardian_is_refused_until_the_guardian_can_confirm() {
     let third = "pty_01jv000000e00800000000000c";
     assert!(expect(&world, PARTY, third).await.is_err());
     assert_eq!(told.expected.lock().unwrap().len(), 2);
-    let by_staff = by_staff(&world, Case::ForgottenPin).await;
-    assert!(
-        matches!(by_staff, Err(Halt::Module(E::GuardianNeeded))),
-        "{by_staff:?}"
-    );
-    let (id, session) = on_new_phone(&world).await;
-    let by_face = add_proof(&world, session, face()).await;
-    assert!(
-        matches!(by_face, Err(Halt::Module(E::GuardianNeeded))),
-        "{by_face:?}"
-    );
-    assert_eq!(look(&world, id).await.state, State::Proving);
     let (party, device) = (row_id(PARTY), "01900000-0000-7000-8000-0000000000d3");
     let registered =
         format!("INSERT INTO identity.device (id, party_id) VALUES ('{device}', '{party}')");

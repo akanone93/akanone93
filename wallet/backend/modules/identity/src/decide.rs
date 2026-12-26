@@ -164,3 +164,34 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         .await
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kit_contract::{Channel, Principal, StaffSigned};
+
+    use super::proof_of_two;
+
+    // Verifies: IDN-101, IDN-102.
+    #[test]
+    fn the_two_signatures_have_the_form_of_the_sample_in_the_proofs_document() {
+        let document = include_str!("../../../../docs/contracts/proofs.md");
+        let sample = document.lines().find(|l| l.starts_with(r#"{"content":"#));
+        let signed = |first: u8| StaffSigned {
+            content: b"sample".to_vec(),
+            digest: [0; 32],
+            nonce: [first.saturating_add(1); 32],
+            credential: vec![first],
+            authenticator_data: vec![first.saturating_add(2)],
+            client_data_json: vec![first.saturating_add(3)],
+            signature: vec![first.saturating_add(4)],
+        };
+        let cell = kit_ids::CellId::parse("cel_01m8qedc00e008000000000001");
+        let both = cell.ok().map(|cell| {
+            let who = Principal::public(cell, Channel::Ops);
+            who.with_staff_signatures([signed(0x01), signed(0x11)])
+        });
+        let written = both.and_then(|who| proof_of_two(&who).ok());
+        assert!(sample.is_some());
+        assert_eq!(written.as_deref(), sample.map(str::as_bytes));
+    }
+}

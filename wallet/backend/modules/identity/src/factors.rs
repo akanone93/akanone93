@@ -122,6 +122,12 @@ pub fn check_factors(words: &[String]) -> Result<Forbidden, &'static str> {
     if !(permits(forbidden, "pin") || permits(forbidden, "device")) {
         return Err("sign_in");
     }
+    // `approve+` needs two different proofs, and the question of a browser and the yes of a
+    // guardian are answered with the approval key alone: without the phone's own key there is
+    // no other way for them.
+    if !permits(forbidden, "device") {
+        return Err("approval");
+    }
     let some = |sets: &[&[Kind]]| sets.iter().any(|set| set_permitted(forbidden, set));
     if !some(&NEW_PHONE) {
         return Err("enrolment");
@@ -148,6 +154,11 @@ mod tests {
         assert_eq!(check_factors(&words(&["sms"])), Err("unknown_way"));
         assert_eq!(check_factors(&words(&["pin", "device"])), Err("sign_in"));
         assert_eq!(check_factors(&words(&["pin"])), Err("enrolment"));
+        assert_eq!(check_factors(&words(&["device"])), Err("approval"));
+        // Each way that may be forbidden alone leaves every purpose a way.
+        for way in ["face", "sms_code", "passkey", "branch"] {
+            assert!(check_factors(&words(&[way])).is_ok(), "{way}");
+        }
         let only = words(&["document", "face"]);
         assert_eq!(check_factors(&only), Err("recovery"));
         for kind in Kind::ALL {

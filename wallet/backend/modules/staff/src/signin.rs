@@ -6,7 +6,7 @@
 use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
-use kit_contract::{Admitted, Token, UuidText};
+use kit_contract::{Admitted, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::{CredentialId, Instant, SessionId, StaffId};
 use proofs::{Hash, PersonKey, Word as _};
@@ -15,7 +15,6 @@ use crate::StaffSignature;
 use crate::changes::{code, person_changed, session_ended, tell};
 use crate::fault::Fault;
 use crate::module::{Core, asking, id, staff_row, standing, uuid_row};
-use crate::queries::SigningKey;
 use crate::queries::{
     AddCeremony, AddRefusal, AddSession, CountRefusals, EndDead, EndSessions, KeyByCredential,
     KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, Session, SessionRow, SetState,
@@ -31,16 +30,16 @@ use crate::{
 };
 
 /// What a request cannot show is written so.
-/// `identity.keyOverlap` at its default, for the keys of the tokens of staff.
-const KEY_OVERLAP: i32 = 7 * 24 * 3600;
 const UNKNOWN: &str = "unknown";
 /// The life of a token in milliseconds (proofs.md §2.4).
-const TOKEN_LIFE: i64 = 5 * 60 * 1000;
+pub(crate) const TOKEN_LIFE: i64 = 5 * 60 * 1000;
 
 /// A session that was made or renewed and still has no token.
-struct Made {
-    view: StaffSession,
-    claims: TokenClaims,
+pub(crate) struct Made {
+    pub(crate) view: StaffSession,
+    pub(crate) claims: TokenClaims,
+    /// `identity.keyOverlap`, in seconds.
+    pub(crate) overlap: u32,
 }
 
 /// What a session may still do, or why it ends.
@@ -296,7 +295,11 @@ impl<O: Outside + 'static> Core<O> {
             browser_key: browser,
             at: self.clock.now(),
         };
-        Ok(Made { view, claims })
+        Ok(Made {
+            view,
+            claims,
+            overlap: rules.set.key_overlap,
+        })
     }
 
     /// The open sessions of a locked person, after those that are over have been ended.
@@ -314,45 +317,6 @@ impl<O: Outside + 'static> Core<O> {
         }
         let still = tx.all::<LiveSessions>((staff_row(who),)).await?;
         Ok(still.into_iter().map(|(session,)| session).collect())
-    }
-
-    /// The token of a session, which is given only if the session is still open afterwards.
-    async fn tokened(
-        &self,
-        ctx: &mut Context,
-        made: Made,
-    ) -> Result<(StaffSession, Token, Instant), Fault> {
-        let row = RowId::new(made.claims.session.to_bytes());
-        let signer = ctx
-            .read_boxed(move |rx| {
-                Box::pin(async move {
-                    let found = rx.optional::<SigningKey>((KEY_OVERLAP, row)).await?;
-                    Ok::<_, Fault>(found)
-                })
-            })
-            .await?;
-        let (signer,) = signer.ok_or_else(Fault::unanswered)?;
-        let token = self.outside.token(&made.claims, &signer).await;
-        self.boundaries.step_boundary(Boundary::new(
-            "staff.signin",
-            "tokened 1",
-            Moment::BeforeChange,
-        ));
-        let open = ctx
-            .transaction_boxed(Cause::operation("staff.FinishSignIn"), move |tx| {
-                Box::pin(async move {
-                    let found = tx.optional::<Session>((row,)).await?;
-                    Ok::<_, Fault>(found.is_some_and(|session| session.8))
-                })
-            })
-            .await?;
-        let token = token.ok_or_else(Fault::unanswered)?;
-        if !open {
-            return Err(StaffError::StaffNotSignedIn.into());
-        }
-        let ends = made.claims.at.unix_millis().saturating_add(TOKEN_LIFE);
-        let ends = Instant::from_unix_millis(ends).map_err(|_| Fault::Damaged)?;
-        Ok((made.view, token, ends))
     }
 
     pub(crate) async fn renew_token(
@@ -424,7 +388,11 @@ impl<O: Outside + 'static> Core<O> {
             browser_key: Hash::read(&url(&browser)).map_err(|_| Fault::Damaged)?,
             at: self.clock.now(),
         };
-        Ok(Ok(Made { view, claims }))
+        Ok(Ok(Made {
+            view,
+            claims,
+            overlap: rules.set.key_overlap,
+        }))
     }
 
     pub(crate) async fn end_session(

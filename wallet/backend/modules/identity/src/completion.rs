@@ -18,10 +18,12 @@ use proofs::{Shown, SignedBytes, Word};
 
 use crate::IdentityConfirmation;
 use crate::advance::Keyed;
+use crate::guardian::{Agreed, ChildPhone};
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::newphone::Pending;
 use crate::op;
-use crate::queries::{LockAccessAlone, LockRecovery, MarkCompleting, UnmarkCompleting};
+use crate::queries::{DeviceView, LockAccessAlone, LockRecovery, MarkCompleting};
+use crate::queries::{UnmarkCompleting, UsableKeys};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
 use crate::secrets::to_base64;
 use crate::{CompleteRecoveryRequest, CompleteRecoveryResponse, IdentityError};
@@ -128,6 +130,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             self.signed_by(entry, &public)?;
         }
         let confirmation = self.confirmed_keys(found, pending.as_ref(), &public, confirmation)?;
+        // Asked only of somebody who holds the phone; without the yes nothing is marked.
+        self.guardian_of_recovery(ctx, found, device).await?;
         let sets = self.sets(ctx, found.id).await?;
         let complete = sets.into_iter().find(|set| set.missing.is_empty());
         let mut kinds = complete.ok_or(NOT_POSSIBLE)?.kinds;
@@ -150,6 +154,31 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             confirmation,
         };
         self.mark(ctx, found, party, &kept).await
+    }
+
+    /// The yes of the guardian for the phone that will hold the PIN of a child (`IDN-130`).
+    async fn guardian_of_recovery(
+        &self,
+        ctx: &mut Context,
+        found: &Recovery,
+        device: DeviceId,
+    ) -> Result<Option<Agreed>, Fault> {
+        let party = found.party.ok_or(NOT_POSSIBLE)?;
+        let waiting = match found.session {
+            Some(session) => self.pending_of(ctx, session).await?,
+            None => None,
+        };
+        let (model, public, approval) = match waiting.filter(|phone| phone.device == device) {
+            Some(phone) => (phone.labels[1].clone(), phone.public, phone.approval),
+            None => registered(ctx, device).await?,
+        };
+        let child = ChildPhone {
+            model: &model,
+            public: &public,
+            approval: approval.as_deref(),
+        };
+        self.guardian_yes(ctx, (party, child), "identity.CompleteRecovery")
+            .await
     }
 
     /// A new phone confirms its keys with the new PIN over the content of the recovery; a
@@ -291,7 +320,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .await?;
         let text = self.secrets.open(id.to_bytes(), sealed);
         let kept = Kept::read(&text.ok_or_else(Fault::damaged)?)?;
-        let request = self.set_request(ctx, &found, &kept).await?;
+        // Checked again at each step: without a standing yes what was begun stands still.
+        let guardian = self.guardian_of_recovery(ctx, &found, kept.device).await?;
+        let mut request = self.set_request(ctx, &found, &kept).await?;
+        if let Some(guardian) = &guardian {
+            request.proofs.push(guardian.proof()?);
+        }
         // The same entries repeat with the same key, other entries never.
         let entries = self.secrets.hash(
             "recovery-entries",
@@ -315,7 +349,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         };
         self.may_give(ctx, (found.party, None), Gives::NewMeans)
             .await?;
-        self.switch_phone(ctx, &found, &kept, enrolment.as_ref())
+        self.switch_phone(ctx, &found, &kept, (enrolment.as_ref(), guardian.as_ref()))
             .await?;
         let found = self.recovery(ctx, id).await?;
         self.after_completion(ctx, &found).await
@@ -482,6 +516,34 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         }
         Ok(proofs)
     }
+}
+
+/// The model and the keys of a registered phone.
+async fn registered(
+    ctx: &mut Context,
+    device: DeviceId,
+) -> Result<(String, Vec<u8>, Option<Vec<u8>>), Fault> {
+    let id = row(device.to_bytes());
+    let (view, keys) = ctx
+        .read_boxed(|rx| {
+            Box::pin(async move {
+                let view = rx.optional::<DeviceView>((id,)).await?;
+                Ok::<_, Fault>((view, rx.all::<UsableKeys>((id,)).await?))
+            })
+        })
+        .await?;
+    let model = view.and_then(|view| view.3);
+    let model = model.filter(|model| !model.is_empty());
+    let key = |wanted: &str| {
+        let found = keys.iter().find(|(kind, ..)| kind == wanted);
+        found.map(|(_, public, _)| public.clone())
+    };
+    let public = key("phone").ok_or(NOT_POSSIBLE)?;
+    Ok((
+        model.unwrap_or_else(|| "-".to_owned()),
+        public,
+        key("approval"),
+    ))
 }
 
 pub(crate) fn thumbprint(public: &[u8]) -> Result<String, Fault> {

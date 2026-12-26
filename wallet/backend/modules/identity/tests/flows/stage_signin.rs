@@ -266,7 +266,7 @@ async fn joined(mut staged: Staged, given: &str) -> Staged {
         let party = row_id(PARTY);
         staged.world.write(&format!(
             "INSERT INTO identity.guardian (party_id, guardian_id)
-             VALUES ('{party}', gen_random_uuid())"
+             VALUES ('{party}', uuidv7())"
         ));
     }
     name(
@@ -452,7 +452,10 @@ fn removed(staged: &mut Staged) {
 
 /// The position of the list of ends, as the watcher holds it.
 async fn position(staged: &mut Staged) {
-    let request = identity::WatchEndedRequest { after: None };
+    let request = identity::WatchEndedRequest {
+        after: None,
+        lists_from: None,
+    };
     let admitted = crate::stage::admitted_module::<op::WatchEnded>();
     let mut context = staged.world.context();
     let sign_in = &staged.world.sign_in;

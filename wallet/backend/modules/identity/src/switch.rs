@@ -10,6 +10,7 @@ use kit_ids::{DeviceId, Instant, PartyId};
 use pin::{PinApi, PinPurpose};
 
 use crate::complete::{Case as PinCase, Confirmed};
+use crate::guardian::Agreed;
 use crate::jobs::end_phone_later;
 use crate::kept::Kept;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
@@ -91,7 +92,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         found: &Recovery,
         kept: &Kept,
-        enrolment: Option<&Enrolment>,
+        (enrolment, guardian): (Option<&Enrolment>, Option<&Agreed>),
     ) -> Result<(), Fault> {
         let party = found.party.ok_or_else(Fault::damaged)?;
         let limits = Limits {
@@ -117,6 +118,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteRecovery"), |tx| {
             let (basis, platform) = (basis.clone(), platform.clone());
+            let guardian = guardian.cloned();
             Box::pin(async move {
                 let person = row(party.to_bytes());
                 let phones = locked(tx, person, key).await?;
@@ -133,7 +135,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 }
                 if let Some(new) = enrolment {
                     let bound = (platform.as_deref(), limits.persons);
-                    trust(tx, (person, phone), new, (basis, bound)).await?;
+                    let agreed = guardian.as_ref();
+                    trust(tx, (person, phone), (new, agreed), (basis, bound)).await?;
+                } else if let Some(guardian) = &guardian {
+                    guardian
+                        .use_on(tx, "identity.CompleteRecovery", phone)
+                        .await?;
                 }
                 if let Some(session) = session {
                     tx.run::<DropPending>((session,)).await?;
@@ -213,10 +220,15 @@ async fn end_keys(tx: &mut Tx<'_>, party: PartyId, phone: RowId) -> Result<(), F
 async fn trust(
     tx: &mut Tx<'_>,
     (person, phone): (RowId, RowId),
-    new: &Enrolment,
+    (new, guardian): (&Enrolment, Option<&Agreed>),
     (basis, (platform, persons)): (Vec<String>, (Option<&str>, i32)),
 ) -> Result<(), Fault> {
     add_phone(tx, person, &new.confirmed, &new.pending).await?;
+    if let Some(guardian) = guardian {
+        guardian
+            .use_on(tx, "identity.CompleteRecovery", phone)
+            .await?;
+    }
     tx.run::<TrustDevice>((phone, basis)).await?;
     if let Some(platform) = platform {
         let bound = tx.optional::<BindPhone>((phone, platform, persons)).await?;

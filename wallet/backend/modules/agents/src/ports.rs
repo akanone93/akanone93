@@ -7,7 +7,7 @@
 use core::future::Future;
 
 use kit_contract::Principal;
-use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
+use kit_ids::{ApplicationId, Instant, OutletId, PartyId, StaffId, WalletId};
 
 use crate::{AgentPayoutRhythm, Kind};
 
@@ -66,6 +66,32 @@ pub struct Values {
     pub narrowings: Vec<Narrowing>,
     /// Whether the institution offers float loans.
     pub float_loans: bool,
+    /// `agent.differenceAlert`, in minor units.
+    pub difference_alert: i64,
+    /// `agent.shiftMax`, in seconds.
+    pub shift_max_seconds: i64,
+    /// What the local time of the country is ahead of UTC.
+    pub utc_offset_seconds: i64,
+    /// `money.cashStep` of the currency, in minor units.
+    pub cash_step_minor: i64,
+    /// `agent.payerIdThreshold`, in minor units.
+    pub payer_id_threshold: i64,
+    /// `agent.cashOutIdThreshold`, in minor units.
+    pub cash_out_id_threshold: i64,
+    /// `agent.lookupsPerHour`.
+    pub lookups_per_hour: u32,
+    /// `agent.selfDealingLimit`, in minor units.
+    pub self_dealing_limit: i64,
+    /// `agent.handoverTimeout`, in seconds.
+    pub handover_timeout_seconds: i64,
+    /// `agent.handoverAnswerLimit`, in seconds.
+    pub handover_answer_seconds: i64,
+    /// `agent.rebalanceRadius`, in metres.
+    pub rebalance_radius_metres: u32,
+    /// `agent.rebalanceLifetime`, in seconds.
+    pub rebalance_lifetime_seconds: i64,
+    /// `agent.rebalanceOpenMax`.
+    pub rebalance_open_max: u32,
 }
 
 impl Values {
@@ -87,6 +113,19 @@ impl Values {
             && (5..=100).contains(&self.float_rearm_percent)
             && (604_800..=7_776_000).contains(&self.training_reminder_seconds)
             && (0..=5_184_000).contains(&self.class_notice_seconds)
+            && self.difference_alert >= 0
+            && (28_800..=86_400).contains(&self.shift_max_seconds)
+            && (-50_400..=50_400).contains(&self.utc_offset_seconds)
+            && self.cash_step_minor > 0
+            && self.payer_id_threshold >= 0
+            && self.cash_out_id_threshold >= 0
+            && (10..=600).contains(&self.lookups_per_hour)
+            && self.self_dealing_limit >= 0
+            && (120..=3600).contains(&self.handover_timeout_seconds)
+            && (3600..=259_200).contains(&self.handover_answer_seconds)
+            && (500..=50_000).contains(&self.rebalance_radius_metres)
+            && (1800..=172_800).contains(&self.rebalance_lifetime_seconds)
+            && (1..=10).contains(&self.rebalance_open_max)
     }
 }
 
@@ -125,6 +164,63 @@ pub struct Narrowing {
 /// What an agent is told ahead of time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
+    /// A rebalancing request that was accepted has ended (AGT-041).
+    RebalanceEnded {
+        /// The request.
+        request: String,
+    },
+    /// Cash was confirmed by one side only (AGT-043).
+    RebalanceAsked {
+        /// The request.
+        request: String,
+    },
+    /// A cash-out was paid; the outlet shows it with a sound (AGT-060).
+    CashOutPaid {
+        /// The amount in minor units.
+        amount_minor: i64,
+        /// The reference.
+        reference: String,
+    },
+    /// Whether the cash was handed over (AGT-066).
+    HandoverAsked {
+        /// The reference.
+        reference: String,
+    },
+    /// The customer reports that no cash was received (AGT-065).
+    HandoverDisputed {
+        /// The reference.
+        reference: String,
+    },
+    /// The staff decided about a hand-over (AGT-067).
+    HandoverDecided {
+        /// The reference.
+        reference: String,
+    },
+    /// Cash was paid into the wallet of the customer (AGT-055).
+    CashDeposited {
+        /// The amount in minor units.
+        amount_minor: i64,
+        /// The fee in minor units.
+        fee_minor: i64,
+        /// The currency.
+        currency: String,
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The public name of the outlet.
+        outlet_name: String,
+        /// The reference.
+        reference: String,
+    },
+    /// The counted cash of a shift differs by more than the setting (AGT-092).
+    CashDifference {
+        /// The shift.
+        shift: String,
+    },
+    /// A shift was ended without a count (AGT-092).
+    ShiftNotCounted {
+        /// The shift.
+        shift: String,
+    },
     /// The training must be passed again by then (AGT-006).
     TrainingDue {
         /// The due date.
@@ -191,6 +287,16 @@ pub enum Relation {
 /// A movement of float that `movement` is asked to quote.
 #[derive(Clone, Debug)]
 pub struct QuoteAsk {
+    /// What the movement is for.
+    pub service: Service,
+    /// The agent of the outlet, for the limits and the commission of pricing (AGT-071).
+    pub agent: PartyId,
+    /// The outlet.
+    pub outlet: OutletId,
+    /// The customer of a cash service.
+    pub customer: Option<PartyId>,
+    /// The customer's payer code, which `movement` checks and uses once (AGT-061).
+    pub payer_code: Option<kit_contract::Token>,
     /// The float that is debited.
     pub from: WalletId,
     /// The float that is credited, or nothing for a withdrawal.
@@ -212,6 +318,43 @@ pub struct Quote {
     pub fee_minor: i64,
     /// The tax in minor units.
     pub tax_minor: i64,
+    /// The commission of the outlet's side, before tax.
+    pub commission_minor: i64,
+    /// The tax withheld from the commission.
+    pub commission_tax_minor: i64,
+}
+
+/// What a quote is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Service {
+    /// Float to float or to the payout account.
+    Float,
+    /// `cash_in`.
+    CashIn,
+    /// `cash_out`.
+    CashOut,
+}
+
+/// How an actor names a customer.
+#[derive(Clone, Copy)]
+pub enum CustomerBy<'a> {
+    /// The phone number.
+    Phone(&'a str),
+    /// The scanned receive code.
+    ReceiveCode(&'a str),
+    /// The signed-in customer.
+    Party(PartyId),
+}
+
+/// A customer with a wallet that can be used now.
+#[derive(Clone, Debug)]
+pub struct Customer {
+    /// The party.
+    pub party: PartyId,
+    /// The wallet.
+    pub wallet: WalletId,
+    /// The name as it is shown to the actor.
+    pub masked: kit_ids::Masked,
 }
 
 /// The other modules. The program connects them; tests have their own.
@@ -301,6 +444,43 @@ pub trait Outside: Send + Sync {
     fn owes(&self, party: PartyId) -> impl Future<Output = Answer<bool>> + Send;
     /// A message of `messages`; the same notice again sends nothing.
     fn notify(&self, party: PartyId, notice: Notice) -> impl Future<Output = Answer<()>> + Send;
+    /// The customer with a wallet that can receive and pay. Nothing for every other cause,
+    /// after the same work, so that the causes cannot be told apart (AGT-051).
+    fn customer(&self, by: CustomerBy<'_>)
+    -> impl Future<Output = Answer<Option<Customer>>> + Send;
+    /// Whether the two parties are declared relatives.
+    fn related(&self, one: PartyId, other: PartyId) -> impl Future<Output = Answer<bool>> + Send;
+    /// `risk.OpenCase` for a deal with an own wallet; the same again opens nothing.
+    fn report_self_dealing(
+        &self,
+        actor: PartyId,
+        customer: PartyId,
+    ) -> impl Future<Output = Answer<()>> + Send;
+    /// The `commission_payout` of `movement` to the float of the agent. The payout ID is the
+    /// key: the same again gives the same movement. Nothing where `movement` refuses.
+    fn pay_commission(
+        &self,
+        payout: &str,
+        agent: PartyId,
+        amount: kit_money::Money,
+    ) -> impl Future<Output = Answer<Option<kit_ids::MovementId>>> + Send;
+    /// The signed statement, made by the part `worker` and shown through
+    /// `message.GetDocument`; gives the document ID.
+    fn statement(
+        &self,
+        agent: PartyId,
+        period: &str,
+        lines: &str,
+    ) -> impl Future<Output = Answer<String>> + Send;
+    /// An item of the queue `agent_review`; the same subject again adds nothing.
+    fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send;
+    /// `party.PutExternalAccount` of a payer; gives the reference.
+    fn keep_payer(
+        &self,
+        name: &kit_contract::PersonalText,
+        document_type: &str,
+        document_number: &kit_contract::PersonalText,
+    ) -> impl Future<Output = Answer<String>> + Send;
     /// `movement.Quote`, or nothing where `movement` refuses.
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send;
 }

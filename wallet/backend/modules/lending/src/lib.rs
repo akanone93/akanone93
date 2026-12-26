@@ -9,20 +9,27 @@
 mod accepting;
 mod access;
 pub mod accrual;
+mod allowance;
 mod application;
+mod arrears;
 mod auto;
+mod collecting;
 pub mod cost;
+mod day_end;
 mod deciding;
 pub mod decision;
 mod exposure;
 mod fault;
+mod following;
 mod interface;
 mod loan;
+mod loans;
 pub mod modes;
 mod module;
 mod offer;
 mod once;
 mod payout;
+mod penalty;
 pub mod ports;
 pub mod product;
 mod products;
@@ -31,6 +38,7 @@ mod reading;
 mod repayment;
 mod row;
 pub mod schedule;
+mod signing_off;
 mod staffing;
 mod submit;
 mod upkeep;
@@ -84,6 +92,16 @@ pub const MIGRATIONS: &[Migration] = &[
         255,
         "0255_lending_repayment",
         include_str!("../../../migrations/0255_lending_repayment.sql"),
+    ),
+    Migration::new(
+        256,
+        "0256_lending_day_end",
+        include_str!("../../../migrations/0256_lending_day_end.sql"),
+    ),
+    Migration::new(
+        257,
+        "0257_lending_writeoff",
+        include_str!("../../../migrations/0257_lending_writeoff.sql"),
     ),
 ];
 

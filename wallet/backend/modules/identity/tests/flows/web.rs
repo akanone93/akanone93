@@ -8,8 +8,10 @@ use identity::{AddProofRequest, AnswerApprovalRequest, CompleteSignInRequest, Id
 use identity::{IdentityBrowserStart, IdentityPasskeyAnswer, IdentityProof, IdentityProofRequest};
 use identity::{IdentityProofSource, IdentitySignInStart, IdentityWay, RenewTokenRequest};
 use identity::{ScanWebCodeRequest, ScanWebCodeResponse, Settings, SignOutRequest, op};
+use kit_contract::Channel;
 use kit_contract::{Admitted, Approved, Assurance, Call, Caller, Code, Device, Hash, Principal};
 use kit_contract::{Session, Strength, Token, UuidText};
+use kit_ids::CellId;
 use kit_ids::{ApprovalId, Instant, PartyId, SessionId};
 
 use crate::passkeys::{Authenticator, add, addition, asking, base64, number};
@@ -51,7 +53,19 @@ async fn finish(
     world: &World,
     request: CompleteSignInRequest,
 ) -> Result<identity::CompleteSignInResponse, String> {
-    let admitted = public::<op::CompleteSignIn>();
+    // What the request layer hands on: the key that signed the pass, if it checked one.
+    let checked = world.answers.browser_key.lock().unwrap().clone();
+    let mut principal = Principal::public(CellId::parse(CELL).unwrap(), Channel::Business);
+    if let Some(key) = checked {
+        let print: proofs::Hash = proofs::Word::read(&key).unwrap();
+        let print = crate::world::hex(print.as_bytes());
+        principal = principal.signed_by_browser(kit_contract::Hash::parse(&print).unwrap());
+    }
+    let soon = kit_ids::Clock::now(&kit_ids::SystemClock).unix_millis() + 10_000;
+    let soon = kit_ids::Instant::from_unix_millis(soon).unwrap();
+    let key = UuidText::parse("01890000-0000-7000-8000-000000000001").unwrap();
+    let call = Call::new(principal, soon).with_key(key);
+    let admitted = Admitted::<op::CompleteSignIn>::check(&call).unwrap();
     let mut ctx = world.context();
     let answer = world
         .sign_in
@@ -114,6 +128,21 @@ mod uuid {
     pub(super) fn of(session: kit_ids::SessionId) -> String {
         crate::world::hex(&session.to_bytes())
     }
+}
+
+// Verifies: ARC-087, IDN-025.
+#[test]
+fn no_other_public_operation_learns_which_browser_key_signed() {
+    let print = kit_contract::Hash::parse(&"ab".repeat(32)).unwrap();
+    let principal = Principal::public(CellId::parse(CELL).unwrap(), Channel::Business)
+        .signed_by_browser(print.clone());
+    let soon = kit_ids::Instant::from_unix_millis(4_000_000_000_000).unwrap();
+    let key = UuidText::parse("01890000-0000-7000-8000-000000000001").unwrap();
+    let call = Call::new(principal, soon).with_key(key);
+    let scanned = Admitted::<op::CompleteSignIn>::check(&call).unwrap();
+    assert_eq!(scanned.principal().browser_key(), Some(&print));
+    let other = Admitted::<op::StartSignIn>::check(&call).unwrap();
+    assert_eq!(other.principal().browser_key(), None);
 }
 
 // Verifies: IDN-025, IDN-092.
@@ -415,7 +444,7 @@ async fn a_scanned_code_needs_the_number_of_the_page_and_the_signature_of_the_ph
         .await
         .unwrap();
     // Without the signature of the browser key nothing opens, nor with that of another key.
-    for checked in [None, Some("another key".to_owned())] {
+    for checked in [None, Some(PhoneKey::new().thumbprint())] {
         *world.answers.browser_key.lock().unwrap() = checked;
         let unsigned = finish(world, with(session, None)).await.unwrap_err();
         assert!(unsigned.contains("WEB_SIGN_IN_FAILED"), "{unsigned}");

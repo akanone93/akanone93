@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use agents::{
-    Answer, Application, Balance, Course, Notice, Outside, Purpose, Quote, QuoteAsk, Relation,
-    Unanswered, Values,
+    Answer, Application, Balance, Course, Customer, CustomerBy, Notice, Outside, Purpose, Quote,
+    QuoteAsk, Relation, Unanswered, Values,
 };
 use kit_contract::Principal;
 use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
@@ -31,6 +31,8 @@ pub(crate) struct State {
     pub(crate) score: u32,
     pub(crate) fee: i64,
     pub(crate) values: Option<Values>,
+    /// The customer every look-up finds, or nobody.
+    pub(crate) customer: Option<PartyId>,
 }
 
 #[derive(Clone, Default)]
@@ -161,12 +163,68 @@ impl Outside for Fake {
     fn notify(&self, party: PartyId, notice: Notice) -> impl Future<Output = Answer<()>> + Send {
         ready(self.told("notify", &format!("{party} {notice:?}")))
     }
+    fn customer(&self, _: CustomerBy<'_>) -> impl Future<Output = Answer<Option<Customer>>> + Send {
+        ready(self.ask("customer", |s| {
+            s.customer.map(|party| Customer {
+                party,
+                wallet: seed::wallet(50),
+                masked: kit_ids::mask_name("Sample Person").unwrap(),
+            })
+        }))
+    }
+    fn related(&self, _: PartyId, _: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("related"))
+    }
+    fn report_self_dealing(
+        &self,
+        a: PartyId,
+        c: PartyId,
+    ) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("report", &format!("{a} {c}")))
+    }
+    fn pay_commission(
+        &self,
+        payout: &str,
+        _: PartyId,
+        amount: kit_money::Money,
+    ) -> impl Future<Output = Answer<Option<kit_ids::MovementId>>> + Send {
+        let told = self.told("pay", &format!("{} {payout}", amount.minor_units()));
+        ready(told.map(|()| kit_ids::MovementId::parse("mov_01m8qedc00e008000000000009").ok()))
+    }
+    fn statement(
+        &self,
+        _: PartyId,
+        _: &str,
+        _: &str,
+    ) -> impl Future<Output = Answer<String>> + Send {
+        ready(self.ask("statement", |_| "agt_01m8qedc00e008000000000001".to_owned()))
+    }
+    fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("review", subject))
+    }
+    fn keep_payer(
+        &self,
+        _: &kit_contract::PersonalText,
+        _: &str,
+        _: &kit_contract::PersonalText,
+    ) -> impl Future<Output = Answer<String>> + Send {
+        ready(
+            self.told("payer", "kept")
+                .map(|()| "xac_01m8qedc00e008000000000009".to_owned()),
+        )
+    }
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send {
         let told = self.told("quote", &format!("{} {}", ask.from, ask.amount_minor));
         ready(told.and_then(|()| {
             self.ask("quote", |s| {
                 Some(Quote {
-                    id: "00000000-0000-4000-8000-000000000077".to_owned(),
+                    id: if ask.service == agents::Service::Float {
+                        "00000000-0000-4000-8000-000000000077".to_owned()
+                    } else {
+                        format!("00000000-0000-4000-8000-{:012}", s.calls.len())
+                    },
+                    commission_minor: 10,
+                    commission_tax_minor: 1,
                     fee_minor: s.fee,
                     tax_minor: 0,
                 })

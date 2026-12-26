@@ -39,6 +39,8 @@ pub struct Settings {
     pub max_persons_per_device: u8,
     /// `identity.approvalLifetime`.
     pub approval_seconds: u32,
+    /// `identity.requestLifetime`: how long a question to a guardian waits and its yes counts.
+    pub request_seconds: u32,
     /// `authentication.factorsForbidden` of the pack, as `check_factors` has accepted it.
     pub factors_forbidden: crate::Forbidden,
     /// `identity.keyOverlap`, in seconds.
@@ -104,6 +106,7 @@ impl Default for Settings {
             max_devices: 3,
             max_persons_per_device: 2,
             approval_seconds: 2 * 60,
+            request_seconds: 86_400,
             factors_forbidden: crate::Forbidden::default(),
             key_overlap_seconds: 7 * 24 * 3600,
             cooling_off_seconds: 24 * 3600,
@@ -257,16 +260,6 @@ pub trait Outside: Send + Sync {
         let _ = session;
         async { None }
     }
-    /// Whether the request layer has checked that this request to finish a sign-in is signed
-    /// with the browser key of this thumbprint (§4.8). Without a clear yes nothing opens.
-    fn signed_by_browser(
-        &self,
-        session: SessionId,
-        thumbprint: &str,
-    ) -> impl Future<Output = Option<bool>> + Send {
-        let _ = (session, thumbprint);
-        async { None }
-    }
     /// The person who uses this number, as `party` knows it.
     fn person_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
     /// Whether the statement of the secure hardware holds for this key.
@@ -373,8 +366,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         claims: &TokenClaims,
     ) -> Result<Base64, Fault> {
-        let days = self.settings.key_overlap_seconds.clamp(86_400, 30 * 86_400);
-        let overlap = i32::try_from(days).map_err(|_| Fault::damaged())?;
+        let overlap = self.overlap()?;
         let session = row(claims.session.to_bytes());
         let name = ctx
             .read_boxed(move |rx| {
