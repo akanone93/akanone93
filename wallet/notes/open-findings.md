@@ -273,3 +273,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - The host of `operations` must answer `Peers::staff_decision` with `risk.Decide` (`staff_action`); until then every sensitive action is refused.
 - The report of `RSK-102` reads all judged acts without a bounded period, and results of disputes are not attached to rules.
 - Nothing calls `CheckedFees::check_notice` yet and customers are not told of a fee increase (`PRL-052`).
+
+## Portal kit (found 2026-12-26)
+
+- `Reveal` asks no reason yet, though §7.3 of the extension and `ops.RevealValue` need one.
+- No picture comparison with the approved reference; some shadows and corners were replaced by standard values.
+- Five parts hold functions over 60 lines; new `biome-ignore` lines (roles, index keys) need a review.

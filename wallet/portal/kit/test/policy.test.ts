@@ -71,3 +71,27 @@ describe('only the kit', () => {
     }
   });
 });
+
+describe('nothing leaves the page', () => {
+  // Verifies: UIX-004, UIX-042, UIX-043.
+  test.each([
+    "fetch('/a');",
+    'new WebSocket(u);'.replace('new WebSocket(', 'WebSocket('),
+    "localStorage.setItem('a', b);",
+    "sessionStorage.setItem('a', b);",
+    'document.title = name;',
+    "history.pushState(null, '', q);",
+    'const a = <div dangerouslySetInnerHTML={x} />;',
+    'el.innerHTML = note;',
+  ])('a part of the kit is refused: %s', (text) => {
+    expect(part(text)).not.toEqual([]);
+  });
+
+  // Verifies: UIX-061.
+  test.each(["import { SafetyFrame } from '@wallet/portal-kit/app/safety';", 'const n = "Safety";'])(
+    'a portal does not take the safety frame: %s',
+    (text) => {
+      expect(app(text)).not.toEqual([]);
+    },
+  );
+});
