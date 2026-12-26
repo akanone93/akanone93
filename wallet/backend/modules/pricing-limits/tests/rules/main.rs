@@ -18,3 +18,4 @@ mod limits;
 mod nights;
 mod price;
 mod support;
+mod trial;

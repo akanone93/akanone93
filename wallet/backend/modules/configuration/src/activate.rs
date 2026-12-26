@@ -69,6 +69,25 @@ pub(crate) fn halt<T>(done: Result<T, Fault>) -> Result<T, Halt<ConfigError>> {
     }
 }
 
+/// Tells customers, through the module of messages, of a price change before its start.
+async fn tell(
+    tx: &mut Tx<'_>,
+    release: RowId,
+    at: &str,
+    documents: Vec<String>,
+) -> Result<(), Fault> {
+    if documents.is_empty() {
+        return Ok(());
+    }
+    let event = crate::PriceChangeScheduled {
+        release_id: id(release)?.to_string(),
+        effective_at: at.to_owned(),
+        documents,
+    };
+    kit_events::write(tx, id(release)?, &event).await?;
+    Ok(())
+}
+
 impl Configuration {
     /// Of two calls with the same tag one takes effect; the other sees a changed release.
     pub(crate) async fn schedule(
@@ -83,7 +102,8 @@ impl Configuration {
         }
         let release = row(request.release_id);
         let tag = etag_number(&request.etag).map_err(Halt::from)?;
-        let (at, seen) = (request.effective_at.to_string(), request.etag);
+        let start = request.effective_at;
+        let (at, seen) = (start.to_string(), request.etag);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Activate"), move |tx| {
                 let (at, seen) = (at.clone(), seen.clone());
@@ -100,14 +120,30 @@ impl Configuration {
                     if !self.may_act_at(tx, release, &at).await? {
                         return Err(Fault::Stopped(ConfigError::VersionState.into()));
                     }
+                    let due = self.price_changes(tx, release, start).await?;
                     if !advance(tx, release, Some(tag), "scheduled", Some(&at)).await? {
                         return Err(Fault::Stopped(GeneralError::ChangedMeanwhile.into()));
                     }
+                    tell(tx, release, &at, due).await?;
                     Ok(self.release_of(tx, release).await?)
                 })
             })
             .await;
         halt(done).map(|release| crate::ActivateResponse { release })
+    }
+
+    /// What of a release needs notice to customers before `start`.
+    async fn price_changes(
+        &self,
+        tx: &mut Tx<'_>,
+        release: RowId,
+        start: kit_ids::Instant,
+    ) -> Result<Vec<String>, Fault> {
+        let assessed = self.assess(tx, release).await;
+        let assessed = assessed.map_err(Fault::Stopped)?;
+        let (before, after) = (&assessed.before, &assessed.after);
+        let due = self.notices_due(tx, release, before, after, start).await;
+        due.map_err(Fault::Stopped)
     }
 
     /// Activates every release whose time is reached, each with all its versions or not at all,

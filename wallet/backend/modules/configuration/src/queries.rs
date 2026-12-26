@@ -29,6 +29,8 @@ kit_db::queries! {
     );
     /// The documents of a release.
     read Members = "queries/members.sql": (RowId) -> (String, String, i64, Vec<u8>, String, RowId);
+    /// The documents of a release with the hashes of their content.
+    read MemberHashes = "queries/member_hashes.sql": (RowId) -> (String, String, String);
     /// The number of the newest snapshot.
     read Newest = "queries/newest.sql": () -> (i64);
     /// The documents of a snapshot.
