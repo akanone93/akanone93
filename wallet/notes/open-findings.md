@@ -251,3 +251,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - **To correct before release:** ten stops leave another effect than none (`KNOWN` in `modules/identity/tests/flows/kill.rs`), among them a second open approval after `PrepareApproval`, a second event after `ChangePin` and a second code after `SendCode`.
 - Ten samples fail in that test even without a stop (`UNRUN`), and bank sign-in, approvals on USSD and the recovery jobs have no stop test.
 - The PIN service refuses proofs of agents, and has neither a registration nor a first PIN on USSD.
+
+## Watch, last part (found 2026-12-26)
+
+- `registers/purposes/staff.json` lets every module, so also `watch`, call `staff.PrepareChange`. That is a write in the cell and against `SAF-061`; `watch` must be taken out of it.
+- `StaffList` (checks the signatures of the staff key list), the pages of the console and the run calls for money from outside, day, decoys, monitoring and USSD are missing; the program `wallet-watch` refuses to start until then.
+- The parts do not send the number of their snapshot yet (`CFG-049`); the 5 s of `SAF-030` are not measured.

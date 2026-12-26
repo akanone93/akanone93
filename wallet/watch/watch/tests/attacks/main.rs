@@ -16,12 +16,15 @@
     missing_docs
 )]
 
+mod console;
 mod money;
 mod parts;
 mod reactions;
 mod records;
 mod report;
+mod run;
 mod second_look;
+mod separation;
 mod signals;
 mod support;
 mod verdicts;

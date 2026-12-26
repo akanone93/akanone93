@@ -160,7 +160,9 @@ impl Record {
         let many = record.number.is_some_and(|n| {
             usize::try_from(n).is_ok_and(|n| n > MOST_SUBJECTS) && record.subjects.is_empty()
         });
-        let numbered = record.number.is_none() || many;
+        // A record of configuration without subjects says the snapshot that the part uses (CFG-049).
+        let snapshot = record.kind == "config" && record.subjects.is_empty();
+        let numbered = record.number.is_none() || many || snapshot;
         if record.cause.is_some() != (record.kind == "change") || !numbered {
             return Err(Fault::Form);
         }

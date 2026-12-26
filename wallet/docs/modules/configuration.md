@@ -250,7 +250,7 @@ sequenceDiagram
 | `CFG-046` | If `staff` is not reachable, then changes that need signatures **MUST** be refused with `WLT-0010`. Switching a feature off **MUST** still work. | F | High | WIP |
 | `CFG-047` | Every part **MUST** check content hashes, signatures, class and number of a release itself before it uses one value of it. A release that fails **MUST** be refused with `WLT-1569`, the earlier one **MUST** stay in force, and the watch **MUST** get a signal. | S, U, P | High | WIP |
 | `CFG-048` | Whether a release loosens **MUST** be computed from the `direction` of each key, by this module and again by each part. A key without a direction, a new document without an older one, and a removed bound **MUST** count as loosening. | U, P, S | High | WIP |
-| `CFG-049` | The watch **MUST** compare the snapshot number of every part with the approved releases. A release that a part does not use 10 min after its time, or a snapshot that belongs to no approved release, **MUST** be a finding. | F, S | High | SPEC |
+| `CFG-049` | The watch **MUST** compare the snapshot number of every part with the approved releases. A release that a part does not use 10 min after its time, or a snapshot that belongs to no approved release, **MUST** be a finding. | F, S | High | WIP |
 
 ### 5.6 Promotion, export and differences
 

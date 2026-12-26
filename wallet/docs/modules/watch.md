@@ -243,7 +243,7 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-030` | From the decision to stop until the last part concerned acts, at most 5 s **MUST** pass at p99, also when parts are overloaded. | F, L | High | SPEC |
+| `SAF-030` | From the decision to stop until the last part concerned acts, at most 5 s **MUST** pass at p99, also when parts are overloaded. | F, L | High | WIP |
 | `SAF-031` | A part that does not confirm within `watch.stopAck` **MUST** be cut off at the network and lose its certificate, without its own help. | F, S | High | WIP |
 | `SAF-032` | The watch **MUST** carry out the reactions of §15 without a person. Each **MUST** be tested with the real order and a planted intruder. | S, E | High | WIP |
 | `SAF-033` | Lifting a stop or choosing a wider service level **MUST** need the signatures of two different staff with the right `wallet.watch.lift` over the same content, and **MUST** wait `watch.liftWait` when the finding was confirmed. Every part **MUST** check both signatures itself. | S, U | High | WIP |
@@ -277,12 +277,12 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SAF-060` | The watch **MUST** run in an account, network and place of its own, with administrators who have no right in the cells, the guard or the release line. | S, R | High | SPEC |
-| `SAF-061` | The watch **MUST NOT** have a credential with which money can be moved or data of a cell changed. A test **MUST** try every operation of the cell with the identity of the watch. | S | High | SPEC |
-| `SAF-062` | If the watch stops completely, the cell **MUST** continue with the reduced caps of [guard](guard.md) §4.5 and later at the level `safe`. | F, E | High | SPEC |
-| `SAF-063` | The watch **MUST** hold no name, phone number, document or other personal value in clear form. | S | High | SPEC |
-| `SAF-064` | Everybody **MUST** sign in to the console with a security key against the watch's own copy of the staff key list. The console **MUST** work while the cell, its staff module and its portal are down. | F, S | High | SPEC |
-| `SAF-065` | The watch and the guard **MUST** accept their copies of the lists of keys and assignments of the group `safety` at any age, because `staff` may be stopped for days. From an age of 24 h the console **MUST** show the age. A key or person that was stopped or ended **MUST NOT** return with another copy. | F, S | High | SPEC |
-| `SAF-066` | The console **MUST** open all pages to the group `safety`; policy, exits and second look to the group `guard`; and only the second look to any other person who holds a right that approves an operation of class `S3` or `S4`. The second look **MUST** show such a person only changes that this person may sign. Everybody else **MUST** be refused. From the staff network nothing but these pages **MUST** answer. | S, E | High | SPEC |
+| `SAF-061` | The watch **MUST NOT** have a credential with which money can be moved or data of a cell changed. A test **MUST** try every operation of the cell with the identity of the watch. | S | High | WIP |
+| `SAF-062` | If the watch stops completely, the cell **MUST** continue with the reduced caps of [guard](guard.md) §4.5 and later at the level `safe`. | F, E | High | WIP |
+| `SAF-063` | The watch **MUST** hold no name, phone number, document or other personal value in clear form. | S | High | WIP |
+| `SAF-064` | Everybody **MUST** sign in to the console with a security key against the watch's own copy of the staff key list. The console **MUST** work while the cell, its staff module and its portal are down. | F, S | High | WIP |
+| `SAF-065` | The watch and the guard **MUST** accept their copies of the lists of keys and assignments of the group `safety` at any age, because `staff` may be stopped for days. From an age of 24 h the console **MUST** show the age. A key or person that was stopped or ended **MUST NOT** return with another copy. | F, S | High | WIP |
+| `SAF-066` | The console **MUST** open all pages to the group `safety`; policy, exits and second look to the group `guard`; and only the second look to any other person who holds a right that approves an operation of class `S3` or `S4`. The second look **MUST** show such a person only changes that this person may sign. Everybody else **MUST** be refused. From the staff network nothing but these pages **MUST** answer. | S, E | High | WIP |
 
 ## 6. Operations
 
@@ -454,7 +454,11 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | A change is read from `staff.change` (`id`, `class`, `content`, `complete`, `prepared_by`): `content` is the staff content of [proofs](../contracts/proofs.md) §4, `complete` the canonical object whose hash is its digest, with the same `amount`, `currency` and `to`; every member is shown, `old_x` beside `new_x` | The documents name no form of a complete content; what is signed and what is shown must not differ | `staff` |
 | A value with a control character or a change of direction is not shown and not signed | It could look like another value | — |
 | An approval is a signature over the content, an objection over `object ` and the content | One must not count as the other | Contract of the staff signature |
-| The safety console page, the sign-in and whether the old value is the one in force are not built | No console program; the watch has no copy of the configuration | — |
+| The safety console page and whether the old value is the one in force are not built; the sign-in and the rights stand as functions of the watch | No console program; the watch has no copy of the configuration | — |
+| A challenge lives 2 min and is spent by the first answer; a session lives 15 min and is not prolonged; key and rights are read again at every call | No document gives the times; an end must act on an open session | `SAF-064` |
+| The entries of the staff key list reach the copy only through `StaffList`, whose implementation has checked their signatures; none is in this build | The format of the entries after the ceremony is not shared in `proofs` | `SAF-065` |
+| A key is refused while a stop order `key:<credential in base64url>` stands, and a person who has touched a decoy | A stopped key must not sign in | `SAF-065` |
+| A record of kind `config` without subjects says in `number` the snapshot that the part uses; approved releases come through `Surroundings` | No record field and no shared form of a release exist | `CFG-049` |
 | The report covers a part, instance, build, key, person of staff or range; changes are known by part only, so for the others they are `possible`; a silence of more than 1 h is named as a period without records | What is not known is said, not left out | — |
 | Everybody whom the watch knows and who was not read is `possible` wherever a part is concerned; the class of data is the purpose of the read | The watch holds no rights on tables of personal data: too many to inform is the safe side | Table of classes by purpose |
 | The minute up to which all fits lies before the first finding, the first movement not proven and the first database that fell behind, and not after the last root; without a root there is none | What nobody witnessed is not believed | `SAF-051` |

@@ -7,8 +7,10 @@
 //! It uses `proofs` and no code of any module that it watches (SAF-060). Keys, the archive,
 //! staff keys and the network stand behind traits.
 
+mod assertion;
 mod books;
 mod compare;
+mod console;
 mod cover;
 mod decoys;
 mod exits;
@@ -21,6 +23,7 @@ mod proof;
 mod reactions;
 mod report;
 mod reversal;
+mod run;
 mod second_look;
 mod sessions;
 mod signal;
@@ -29,10 +32,13 @@ mod told;
 mod verdict;
 mod verdicts;
 
+pub use assertion::{Assertion, Site};
+pub use console::{Page, SignedIn, StaffList, Staffed};
 pub use decoys::Planter;
 pub use monitor::MonitoringTarget;
 pub use reactions::Hands;
 pub use report::{About, Certainty, Line, Report, Section};
+pub use run::{Approved, Surroundings};
 pub use second_look::{Field, Given, ShownChange};
 pub use sessions::Sessions;
 pub use stops::{By, Network, StaffSigned};
@@ -59,6 +65,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0007_monitoring.sql"),
     include_str!("../migrations/0008_second_look.sql"),
     include_str!("../migrations/0009_report.sql"),
+    include_str!("../migrations/0010_console.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.
