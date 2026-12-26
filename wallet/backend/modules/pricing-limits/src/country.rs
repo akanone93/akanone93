@@ -99,6 +99,17 @@ fn percent(text: &str) -> Option<Ppm> {
     Ppm::new(parts.try_into().ok()?).ok()
 }
 
+fn due(on_purchases: bool) -> Read<Condition> {
+    if !on_purchases {
+        return Ok(Condition::always());
+    }
+    let types = group("purchases", Some(Counted::Merchant))?.movement_types;
+    Ok(Condition::Is(
+        CodeField::MovementType,
+        types.unwrap_or_default(),
+    ))
+}
+
 fn tax(entry: &Value) -> Read<Tax> {
     let at = "taxes.list";
     let members = entry.as_object().ok_or_else(|| unread(at))?;
@@ -108,6 +119,7 @@ fn tax(entry: &Value) -> Read<Tax> {
     }
     let base = match word(entry, "base")? {
         "fee" => TaxBase::Fee,
+        // A net price is the price of goods: the tax is due on purchases from a merchant alone.
         "amount" | "net_price" => TaxBase::Amount,
         _ => return Err(unread(at)),
     };
@@ -128,7 +140,7 @@ fn tax(entry: &Value) -> Read<Tax> {
     Ok(Tax {
         code: code(word(entry, "name")?)?,
         place,
-        when: Condition::always(),
+        when: due(word(entry, "base")? == "net_price")?,
         base,
         value: TaxValue::Share(percent(word(entry, "rate")?).ok_or_else(|| unread(at))?),
         threshold: Vec::new(),
@@ -377,14 +389,16 @@ fn window(nth: usize, entry: &Value, currency: Currency) -> Read<(PlaceMark, Lim
 }
 
 /// `fees.max`: a largest fee for each movement type, one or two bands of amounts.
-fn fee_maximum(pack: &dyn CountryValues) -> Read<Vec<FeeMaximum>> {
+fn fee_maximum(pack: &dyn CountryValues, currencies: &[Currency]) -> Read<Vec<FeeMaximum>> {
     let at = "fees.max";
-    let (table, currency) = need(pack, at)?;
+    let (table, unit) = need(pack, at)?;
     let table = match &table {
         Value::String(word) if word == "none" => return Ok(Vec::new()),
         Value::Object(table) => table,
         _ => return Err(unread(at)),
     };
+    // A table without a unit is in the currency of the institution.
+    let currency = unit.or_else(|| currencies.first().copied());
     let currency = currency.ok_or_else(|| unread(at))?;
     let mut all = Vec::new();
     for (kind, entry) in table {
@@ -431,11 +445,15 @@ pub fn place_rules(
     currencies: &[Currency],
 ) -> Result<PlaceRules, Unread> {
     let zone = need(pack, "calendar.timeZone")?.0;
-    let zone = zone.as_str().and_then(|name| LocalZone::named(name).ok());
+    let zone = zone.as_str().and_then(|name| {
+        let named = LocalZone::named(name);
+        named.or_else(|_| LocalZone::with_rule(name)).ok()
+    });
     let mut limits = limits(pack, currencies)?;
     let windows = entries(pack, "limits.windows")?;
     if !windows.is_empty() {
-        let currency = need(pack, "limits.windows")?.1;
+        // The list names no unit: its amounts are in the currency of the institution.
+        let currency = currencies.first().copied();
         let currency = currency.ok_or_else(|| unread("limits.windows"))?;
         for (nth, entry) in windows.iter().enumerate() {
             limits.push(window(nth, entry, currency)?);
@@ -448,7 +466,7 @@ pub fn place_rules(
             .map(tax)
             .collect::<Read<_>>()?,
         limits,
-        fees_max: fee_maximum(pack)?,
+        fees_max: fee_maximum(pack, currencies)?,
         fees_not_above: not_above(pack)?,
         increase_notice_days: number(pack, "fees.increaseNoticeDays")?,
         raise_delay_hours: number(pack, "devices.limitRaiseDelayMinimum")?,

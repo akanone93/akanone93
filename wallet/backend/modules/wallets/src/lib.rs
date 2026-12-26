@@ -14,6 +14,7 @@ mod connected;
 mod dormancy;
 mod endings;
 mod estates;
+mod facts;
 mod interface;
 mod leaving;
 mod levels;
@@ -44,6 +45,7 @@ pub use connected::{
 };
 pub use dormancy::Identities;
 pub use endings::Uses;
+pub use facts::CustomerFacts;
 pub use interface::*;
 pub use levels::{CellLevel, Levels};
 pub use mode::{ModalProvider, WalletMode};
