@@ -360,12 +360,12 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-050` | After each `ledger.dayClosed` the module **MUST** make the proof of §4.3 for each currency within `wallet.proofDeadline`, from the stored closing balances. The same inputs **MUST** give the same result. | P, I, F | High | SPEC |
+| `WAL-050` | After each `ledger.dayClosed` the module **MUST** make the proof of §4.3 for each currency within `wallet.proofDeadline`, from the stored closing balances. The same inputs **MUST** give the same result. | P, I, F | High | WIP |
 | `WAL-051` | If the result is `short` or `differs`, then the module **MUST** alert finance at once, name the missing or unexplained amount, and report no own money as free, so that none is taken out before a proof is `covered`. | I, E | High | WIP |
-| `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | SPEC |
+| `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | WIP |
 | `WAL-053` | If the statement of an account is missing, then the result **MUST** be `incomplete` and name the account. A statement that arrives or is corrected later **MUST** lead to a new version; the earlier one stays. | I, F | High | WIP |
 | `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | WIP |
-| `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | SPEC |
+| `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | WIP |
 
 ### 5.6 Unused wallets and unclaimed money
 
@@ -384,7 +384,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | SPEC |
+| `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | WIP |
 | `WAL-071` | An estate **MUST** be paid only after documents and shares were entered and a second person has signed. If the shares do not add up to the whole, then the module **MUST** refuse with `WLT-1063`. | S, P | High | WIP |
 | `WAL-072` | If the payment of a share fails, then its money **MUST** stay in `2600` without effect on the other shares. Another receiver **MUST** need new signatures. | F, S | High | WIP |
 | `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | WIP |
@@ -397,7 +397,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. Own limits of customers and running mandates **MUST** be converted at the same rate. | P, F, E | High | SPEC |
+| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. Own limits of customers and running mandates **MUST** be converted at the same rate. | P, F, E | High | WIP |
 | `WAL-092` | During the period that the pack names, every balance, quote and receipt **MUST** carry the amount in both currencies, and only the one in force **MUST** be payable. | U, C, E | Medium | SPEC |
 
 ## 6. Operations

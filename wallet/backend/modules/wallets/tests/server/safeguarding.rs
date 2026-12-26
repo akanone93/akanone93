@@ -365,7 +365,7 @@ pub(crate) async fn now(world: &World, deadline: bool) -> Result<WalletSafeguard
         .await
 }
 
-// Verifies: WAL-051, WAL-055.
+// Verifies: WAL-051, WAL-052, WAL-055.
 #[tokio::test(flavor = "multi_thread")]
 async fn present_balances_are_covered_only_when_every_bank_answers_for_itself() {
     use WalletProofResult::{Covered, Differs, Incomplete};
