@@ -261,11 +261,34 @@ impl Pack {
                 .filter(|key| !pack.states(key))
                 .map(|key| format!("pack.{key}: missing")),
         );
+        faults.extend(pack.proofs_left().err());
         if faults.is_empty() {
             Ok(pack)
         } else {
             Err(faults)
         }
+    }
+
+    /// `IDN-131`: with every way of proof that the country, its base or one of its places
+    /// forbids, each purpose keeps a permitted way; otherwise the pack is refused here.
+    fn proofs_left(&self) -> Result<(), String> {
+        const KEY: &str = "authentication.factorsForbidden";
+        let base = self.base.as_ref().map(|base| &base.values);
+        let held = [Some(&self.values), base].into_iter().flatten();
+        let forbidden: BTreeSet<String> = held
+            .chain(self.places.values())
+            .filter_map(|values| values.get(KEY))
+            .flatten()
+            .filter_map(|held| match &held.value {
+                Setting::List(words) => Some(words.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        let forbidden: Vec<String> = forbidden.into_iter().collect();
+        identity::check_factors(&forbidden)
+            .map(drop)
+            .map_err(|purpose| format!("pack.{KEY}: no way left: {purpose}"))
     }
 
     fn states(&self, key: &str) -> bool {
