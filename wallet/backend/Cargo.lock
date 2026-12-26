@@ -2190,6 +2190,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "moneymodel"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "movement"
 version = "0.0.0"
 dependencies = [
