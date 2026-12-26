@@ -58,6 +58,8 @@ async fn a_part_checks_every_release_of_an_answer_itself() {
     assert!(matches!(reader.follow(&of(&[])), Err(LoadError::Missing)));
     assert!(!reader.ready());
     assert!(reader.follow(&of(&found[..1])).unwrap());
+    assert!(!reader.ready(), "more may follow");
+    assert!(!reader.follow(&of(&[])).unwrap());
     assert!(reader.ready());
 
     // One value changed, the signatures as they were.
