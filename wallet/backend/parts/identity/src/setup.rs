@@ -27,10 +27,12 @@ use proofs::{Keys, Word as _};
 use crate::absent::Ports;
 use crate::releases;
 use crate::remote::{Addresses, Peers, RemotePin};
+use crate::sms::SendKeys;
 
 /// The settings of this program alone: where the programs that it asks listen, and the signed
 /// file of approved releases.
-const OWN: [&str; 4] = [
+const OWN: [&str; 5] = [
+    "messages.address",
     "pin.address",
     "guard.address",
     "people.address",
@@ -152,6 +154,7 @@ impl Program for Identity {
             pin: address(&settings, "pin.address")?,
             guard: address(&settings, "guard.address")?,
             people: address(&settings, "people.address")?,
+            messages: address(&settings, "messages.address")?,
         };
         let releases = match settings.text("releases.file") {
             Ok(_) => Some(settings.path("releases.file")?),
@@ -168,7 +171,13 @@ impl Program for Identity {
         let files: Vec<PathBuf> = self.releases.iter().cloned().collect();
         let signatures = self.releases.iter().map(|file| releases::signature(file));
         let files: Vec<PathBuf> = files.into_iter().chain(signatures).collect();
-        self.common.rules(&files)
+        let mut rules = self.common.rules(&files);
+        if let Some(network) = rules.network.as_mut() {
+            let a = self.addresses;
+            let asked = [a.pin, a.guard, a.people, a.messages].into_iter().flatten();
+            network.connect.extend(asked.map(|address| address.port()));
+        }
+        rules
     }
 
     async fn serve(self) -> Result<(), StartFault> {
@@ -204,6 +213,8 @@ impl Program for Identity {
                     TokenKeys::new(self.common.keys.clone(), home),
                     self.common.orders.clone(),
                     peers,
+                    SendKeys::load(&self.common.keys)
+                        .ok_or(StartFault::Keys("the keys of the module"))?,
                 ),
             ),
             secrets,

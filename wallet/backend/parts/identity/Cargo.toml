@@ -29,6 +29,7 @@ proofs = { path = "../../../proofs" }
 tokio = { version = "~1.54", default-features = false, features = ["rt-multi-thread", "time"] }
 identity = { path = "../../modules/identity" }
 pin = { path = "../../modules/pin" }
+messages = { path = "../../modules/messages" }
 kit-errors = { path = "../../kit/errors" }
 kit-class = { path = "../../kit/class" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
@@ -41,6 +42,5 @@ consent = { path = "../../modules/consent" }
 zeroize = { version = "1.9.2", default-features = false, features = ["alloc"] }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-testdb = { path = "../../kit/testdb" }
-messages = { path = "../../modules/messages" }
 staff = { path = "../../modules/staff" }
 tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }

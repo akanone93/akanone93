@@ -143,7 +143,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Moment::BeforeSending,
         ));
         self.outside
-            .send_code(phone, &code)
+            .send_code(phone, &code, IdentityCodePurpose::PhoneChange)
             .await
             .ok_or_else(unanswered)?;
         Ok(SendCodeResponse { expires_at })
@@ -195,7 +195,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Moment::BeforeSending,
         ));
         self.outside
-            .send_code(&phone, &code)
+            .send_code(&phone, &code, IdentityCodePurpose::SignIn)
             .await
             .ok_or_else(unanswered)?;
         Ok(SendCodeResponse { expires_at })

@@ -10,6 +10,7 @@ mod absent;
 mod releases;
 mod remote;
 mod setup;
+mod sms;
 #[cfg(test)]
 mod token_tests;
 mod tokens;

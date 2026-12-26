@@ -288,11 +288,12 @@ pub trait Outside: Send + Sync {
     fn pin_state(&self, party: PartyId) -> impl Future<Output = Option<IdentityPinState>> + Send;
     /// `sim_status`.
     fn sim(&self, phone: &PersonalText) -> impl Future<Output = Option<Sim>> + Send;
-    /// Sends a code by SMS.
+    /// Sends a code by SMS, which says what it is for (`MSG-023`).
     fn send_code(
         &self,
         phone: &PersonalText,
         code: &str,
+        purpose: crate::IdentityCodePurpose,
     ) -> impl Future<Output = Option<()>> + Send;
     /// `risk.Decide`: its word `allow`, `challenge`, `hold` or `refuse`.
     fn decide(&self, question: &RiskQuestion) -> impl Future<Output = Option<String>> + Send;
