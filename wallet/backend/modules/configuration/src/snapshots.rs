@@ -12,10 +12,17 @@ use crate::module::{Configuration, Stop, code, damaged, database, id};
 use crate::queries::{ChainIds, Newest, Sealed, SealedMembers, Signatures};
 use crate::sealed::{Release, SignatureRow, releases};
 use crate::sign::hash_hex;
-use crate::{ConfigDocument, ConfigReleaseEvidence, ConfigSignature, ConfigSnapshot, base64};
+use crate::{
+    ConfigDocument, ConfigReleaseEvidence, ConfigReleaseMember, ConfigSignature, ConfigSnapshot,
+    base64,
+};
 
 /// Snapshots in one answer of a watcher.
 const WATCHED: i64 = 20;
+
+fn staff(text: &str) -> Result<kit_ids::StaffId, Stop> {
+    kit_ids::StaffId::parse(text).map_err(damaged)
+}
 
 pub(crate) fn signature(row: SignatureRow) -> Result<(RowId, ConfigSignature), Stop> {
     let (release, signer, key_id, bytes, at) = row;
@@ -70,6 +77,20 @@ impl Configuration {
             content_hashes: hashes.collect::<Result<_, _>>()?,
             effective_at: release.effective_at.ok_or_else(|| damaged(()))?,
             effect: release.effect,
+            not_before: release.not_before.ok_or_else(|| damaged(()))?,
+            preparer_id: staff(&release.preparer)?,
+            members: release
+                .members
+                .iter()
+                .map(|m| {
+                    Ok(ConfigReleaseMember {
+                        kind: code(&m.kind)?,
+                        name: code(&m.name)?,
+                        number: u64::try_from(m.number).map_err(damaged)?,
+                        author_id: staff(&m.author)?,
+                    })
+                })
+                .collect::<Result<_, Stop>>()?,
         })
     }
 

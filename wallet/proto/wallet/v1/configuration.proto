@@ -654,6 +654,24 @@ message ConfigReleaseEvidence {
   string effective_at = 6;
   // Whether it loosens.
   ConfigEffect effect = 7;
+  // Earliest time that was signed. Type: instant.
+  string not_before = 8;
+  // Who prepared the release; signs none of it. Type: stf_.
+  string preparer_id = 9;
+  // Its documents, as the digest of the signatures names them.
+  repeated ConfigReleaseMember members = 10;
+}
+
+// One document of a release.
+message ConfigReleaseMember {
+  // Kind of the document. Type: code.
+  string kind = 1;
+  // Name of the document. Type: code.
+  string name = 2;
+  // Its version number.
+  uint64 number = 3;
+  // Who wrote it; signs none of the release. Type: stf_.
+  string author_id = 4;
 }
 
 // All active versions under one number.

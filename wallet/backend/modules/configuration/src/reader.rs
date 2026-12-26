@@ -129,7 +129,11 @@ async fn chain(ctx: &mut Context, after: i64, to: i64) -> Result<Vec<Release>, D
 }
 
 /// The documents after the releases that follow `held`, each taken only after its own checks.
-fn apply(held: &Snapshot, found: &[Release], trust: &dyn Trust) -> Result<Snapshot, LoadError> {
+pub(crate) fn apply(
+    held: &Snapshot,
+    found: &[Release],
+    trust: &dyn Trust,
+) -> Result<Snapshot, LoadError> {
     let mut documents = held.documents.clone();
     let mut versions = held.versions.clone();
     let mut number = held.number;
@@ -182,10 +186,15 @@ async fn load(
         return Err(invalid("package", "release.cell".to_owned()));
     }
     let found = chain(ctx, held.number, number).await?;
-    let mut next = apply(held, &found, trust)?;
+    let next = apply(held, &found, trust)?;
     if next.number != number {
         return Err(invalid("package", "release.number".to_owned()));
     }
+    finish(next, compile)
+}
+
+/// The checks of a whole set of documents and its rules of movements.
+pub(crate) fn finish(mut next: Snapshot, compile: &dyn Compile) -> Result<Snapshot, LoadError> {
     if let Some(finding) = checks::unusable(&next.documents) {
         return Err(invalid(finding.code, finding.place));
     }
@@ -248,7 +257,7 @@ impl Reader {
         }
     }
 
-    fn fresh(&self) {
+    pub(crate) fn fresh(&self) {
         let mut loaded = self.loaded.write().unwrap_or_else(PoisonError::into_inner);
         *loaded = Some(self.clock.now());
     }
@@ -337,6 +346,15 @@ impl Reader {
     ) -> Result<bool, LoadError> {
         let (compile, trust) = (self.compile.as_ref(), self.trust.as_ref());
         let next = load(ctx, held, number, compile, trust).await;
+        self.adopt(held, next)
+    }
+
+    /// Puts a checked snapshot in force, or keeps the one in force.
+    pub(crate) fn adopt(
+        &self,
+        held: &Snapshot,
+        next: Result<Snapshot, LoadError>,
+    ) -> Result<bool, LoadError> {
         // A refused release is no newer snapshot: the one in force stays in force.
         if matches!(next, Err(LoadError::Unsigned { .. })) && held.number > 0 {
             self.fresh();
@@ -351,6 +369,11 @@ impl Reader {
         drop(current);
         self.fresh();
         Ok(newer)
+    }
+
+    /// The compiler of rules of this program.
+    pub(crate) fn compiler(&self) -> &dyn Compile {
+        self.compile.as_ref()
     }
 
     /// Whether the emergency switch holds a feature off.

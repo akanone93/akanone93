@@ -349,6 +349,23 @@ kit_contract::message! {
         effective_at: kit_ids::Instant,
         /// Whether it loosens.
         effect: super::ConfigEffect,
+        /// Earliest time that was signed.
+        not_before: kit_ids::Instant,
+        /// Who prepared the release; signs none of it.
+        preparer_id: kit_ids::StaffId,
+        /// Its documents, as the digest of the signatures names them.
+        members: Vec<super::ConfigReleaseMember>,
+    }
+    /// One document of a release.
+    pub struct ConfigReleaseMember {
+        /// Kind of the document.
+        kind: kit_contract::Code,
+        /// Name of the document.
+        name: kit_contract::Code,
+        /// Its version number.
+        number: u64,
+        /// Who wrote it; signs none of the release.
+        author_id: kit_ids::StaffId,
     }
     /// All active versions under one number.
     pub struct ConfigSnapshot {

@@ -45,6 +45,7 @@ mod switched;
 mod transfer;
 mod validate;
 pub mod values;
+mod wire;
 
 pub use interface::*;
 pub use module::Configuration;
