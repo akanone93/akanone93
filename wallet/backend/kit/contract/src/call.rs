@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use kit_ids::{CellId, DeviceId, Instant, PartyId, StaffId};
+use kit_ids::{ApprovalId, CellId, DeviceId, Instant, PartyId, StaffId};
 
 use crate::evidence::{KeptApproval, Signed, distinct_of_one_content};
 use crate::handed::Handed;
@@ -390,6 +390,7 @@ pub struct Call {
     key: Option<UuidText>,
     features: BTreeSet<String>,
     network: Option<Hash>,
+    approval: Option<ApprovalId>,
 }
 
 impl Call {
@@ -402,6 +403,7 @@ impl Call {
             key: None,
             features: BTreeSet::new(),
             network: None,
+            approval: None,
         }
     }
 
@@ -425,6 +427,20 @@ impl Call {
     pub fn with_network(mut self, network: Hash) -> Self {
         self.network = Some(network);
         self
+    }
+
+    /// The same call with the approval that the request names. It is no evidence: it counts
+    /// only after `identity` has checked it against the content of the acting part.
+    #[must_use]
+    pub fn with_approval(mut self, approval: ApprovalId) -> Self {
+        self.approval = Some(approval);
+        self
+    }
+
+    /// The approval that the request names.
+    #[must_use]
+    pub const fn approval(&self) -> Option<ApprovalId> {
+        self.approval
     }
 
     /// The keyed hash of the network address, if the program at the edge gave one.

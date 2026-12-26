@@ -8,6 +8,7 @@
 
 mod admission;
 pub mod applied;
+pub mod approved;
 pub mod ask;
 pub mod client;
 pub mod config;
