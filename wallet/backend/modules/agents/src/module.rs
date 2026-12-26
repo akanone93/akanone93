@@ -104,6 +104,17 @@ macro_rules! operation {
             ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
+    (built_writes $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
+        async fn $method(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<AgentError>> {
+            let done = self.$work(tx, admitted, request).await;
+            done.map_err(|fault| Refusal::from(fault))
+        }
+    };
     (built_acts $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
         async fn $method(
             &self,
@@ -163,11 +174,11 @@ operations! {
     built_acts record_cash_entry(op::RecordCashEntry, RecordCashEntryRequest) -> RecordCashEntryResponse = record_entry_of;
     built_acts close_day(op::CloseDay, CloseDayRequest) -> CloseDayResponse = close_day_of;
     built_reads get_cash_book(op::GetCashBook, GetCashBookRequest) -> GetCashBookResponse = cash_book_of;
-    acts prepare_cash_in(op::PrepareCashIn, PrepareCashInRequest) -> PrepareCashInResponse;
+    built_acts prepare_cash_in(op::PrepareCashIn, PrepareCashInRequest) -> PrepareCashInResponse = cash_in;
     acts prepare_cash_out(op::PrepareCashOut, PrepareCashOutRequest) -> PrepareCashOutResponse;
     acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse;
     acts report_no_cash(op::ReportNoCash, ReportNoCashRequest) -> ReportNoCashResponse;
-    writes set_stranger_deposits(op::SetStrangerDeposits, SetStrangerDepositsRequest) -> SetStrangerDepositsResponse;
+    built_writes set_stranger_deposits(op::SetStrangerDeposits, SetStrangerDepositsRequest) -> SetStrangerDepositsResponse = stranger_deposits;
     built_acts prepare_float_transfer(op::PrepareFloatTransfer, PrepareFloatTransferRequest) -> PrepareFloatTransferResponse = float_transfer;
     built_acts prepare_float_withdrawal(op::PrepareFloatWithdrawal, PrepareFloatWithdrawalRequest) -> PrepareFloatWithdrawalResponse = float_withdrawal;
     built_reads get_float(op::GetFloat, GetFloatRequest) -> GetFloatResponse = float_of;

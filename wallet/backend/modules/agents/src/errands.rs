@@ -10,7 +10,7 @@ use kit_ids::PartyId;
 
 use crate::core::read_id;
 use crate::fault::Fault;
-use crate::queries::{CloseOverdue, DueErrands, ErrandDone};
+use crate::queries::{CloseOverdue, DueErrands, ErrandDone, ServiceFacts};
 use crate::{AgentModule, Notice, Outside, Values};
 
 impl<O: Outside> AgentModule<O> {
@@ -69,7 +69,7 @@ impl<O: Outside> AgentModule<O> {
 
     async fn errand(
         &self,
-        _ctx: &mut Context,
+        ctx: &mut Context,
         kind: &str,
         subject: &str,
         party: &str,
@@ -81,9 +81,30 @@ impl<O: Outside> AgentModule<O> {
             "not_counted" => Notice::ShiftNotCounted {
                 shift: subject.to_owned(),
             },
+            "cash_in" => self.deposited(ctx, subject).await?,
             _ => return Err(crate::fault::DAMAGED),
         };
         self.tell_party(read_id(party)?, notice).await
+    }
+
+    async fn deposited(&self, ctx: &mut Context, quote: &str) -> Result<Notice, Fault> {
+        let found = ctx
+            .read_boxed(|tx| {
+                Box::pin(
+                    async move { Ok::<_, Fault>(tx.optional::<ServiceFacts>((quote,)).await?) },
+                )
+            })
+            .await?;
+        let (amount_minor, fee_minor, currency, outlet_number, outlet_name, reference) =
+            found.ok_or(crate::fault::DAMAGED)?;
+        Ok(Notice::CashDeposited {
+            amount_minor,
+            fee_minor,
+            currency,
+            outlet_number,
+            outlet_name,
+            reference,
+        })
     }
 
     pub(crate) async fn tell_party(&self, party: PartyId, notice: Notice) -> Result<(), Fault> {

@@ -89,4 +89,12 @@ kit_db::queries! {
     write CloseOverdue = "queries/close_overdue.sql": (At, At, i64) -> (i64,);
     read DueErrands = "queries/due_errands.sql": (At, i64) -> (i64, String, String, String);
     write ErrandDone = "queries/errand_done.sql": (i64, At) -> ();
+    read Offers = "queries/offers.sql": (&'a str, &'a str) -> (bool,);
+    read OpenShiftAt = "queries/open_shift_at.sql": (&'a str, &'a str) -> (bool,);
+    write CountLookup = "queries/count_lookup.sql": (&'a str, At, i64) -> (bool,);
+    read DayOfCustomer = "queries/day_of_customer.sql": (&'a str, &'a str, At, i64) -> (i64,);
+    write PrepareService = "queries/prepare_service.sql": (&'a str, At) -> (String,);
+    write ServiceEnded = "queries/service_ended.sql": (&'a str, &'a str, bool, At) -> (bool,);
+    write SetStranger = "queries/set_stranger.sql": (&'a str, bool) -> ();
+    read ServiceFacts = "queries/service_facts.sql": (&'a str,) -> (i64, i64, String, String, String, String);
 }

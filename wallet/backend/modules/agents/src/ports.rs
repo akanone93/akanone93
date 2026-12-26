@@ -7,7 +7,7 @@
 use core::future::Future;
 
 use kit_contract::Principal;
-use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
+use kit_ids::{ApplicationId, Instant, OutletId, PartyId, StaffId, WalletId};
 
 use crate::{AgentPayoutRhythm, Kind};
 
@@ -164,6 +164,21 @@ pub struct Narrowing {
 /// What an agent is told ahead of time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
+    /// Cash was paid into the wallet of the customer (AGT-055).
+    CashDeposited {
+        /// The amount in minor units.
+        amount_minor: i64,
+        /// The fee in minor units.
+        fee_minor: i64,
+        /// The currency.
+        currency: String,
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The public name of the outlet.
+        outlet_name: String,
+        /// The reference.
+        reference: String,
+    },
     /// The counted cash of a shift differs by more than the setting (AGT-092).
     CashDifference {
         /// The shift.
@@ -240,6 +255,16 @@ pub enum Relation {
 /// A movement of float that `movement` is asked to quote.
 #[derive(Clone, Debug)]
 pub struct QuoteAsk {
+    /// What the movement is for.
+    pub service: Service,
+    /// The agent of the outlet, for the limits and the commission of pricing (AGT-071).
+    pub agent: PartyId,
+    /// The outlet.
+    pub outlet: OutletId,
+    /// The customer of a cash service.
+    pub customer: Option<PartyId>,
+    /// The customer's payer code, which `movement` checks and uses once (AGT-061).
+    pub payer_code: Option<kit_contract::Token>,
     /// The float that is debited.
     pub from: WalletId,
     /// The float that is credited, or nothing for a withdrawal.
@@ -261,6 +286,41 @@ pub struct Quote {
     pub fee_minor: i64,
     /// The tax in minor units.
     pub tax_minor: i64,
+    /// The commission of the outlet's side, before tax.
+    pub commission_minor: i64,
+    /// The tax withheld from the commission.
+    pub commission_tax_minor: i64,
+}
+
+/// What a quote is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Service {
+    /// Float to float or to the payout account.
+    Float,
+    /// `cash_in`.
+    CashIn,
+    /// `cash_out`.
+    CashOut,
+}
+
+/// How an actor names a customer.
+#[derive(Clone, Copy)]
+pub enum CustomerBy<'a> {
+    /// The phone number.
+    Phone(&'a str),
+    /// The scanned receive code.
+    ReceiveCode(&'a str),
+}
+
+/// A customer with a wallet that can be used now.
+#[derive(Clone, Debug)]
+pub struct Customer {
+    /// The party.
+    pub party: PartyId,
+    /// The wallet.
+    pub wallet: WalletId,
+    /// The name as it is shown to the actor.
+    pub masked: kit_ids::Masked,
 }
 
 /// The other modules. The program connects them; tests have their own.
@@ -350,6 +410,25 @@ pub trait Outside: Send + Sync {
     fn owes(&self, party: PartyId) -> impl Future<Output = Answer<bool>> + Send;
     /// A message of `messages`; the same notice again sends nothing.
     fn notify(&self, party: PartyId, notice: Notice) -> impl Future<Output = Answer<()>> + Send;
+    /// The customer with a wallet that can receive and pay. Nothing for every other cause,
+    /// after the same work, so that the causes cannot be told apart (AGT-051).
+    fn customer(&self, by: CustomerBy<'_>)
+    -> impl Future<Output = Answer<Option<Customer>>> + Send;
+    /// Whether the two parties are declared relatives.
+    fn related(&self, one: PartyId, other: PartyId) -> impl Future<Output = Answer<bool>> + Send;
+    /// `risk.OpenCase` for a deal with an own wallet; the same again opens nothing.
+    fn report_self_dealing(
+        &self,
+        actor: PartyId,
+        customer: PartyId,
+    ) -> impl Future<Output = Answer<()>> + Send;
+    /// `party.PutExternalAccount` of a payer; gives the reference.
+    fn keep_payer(
+        &self,
+        name: &kit_contract::PersonalText,
+        document_type: &str,
+        document_number: &kit_contract::PersonalText,
+    ) -> impl Future<Output = Answer<String>> + Send;
     /// `movement.Quote`, or nothing where `movement` refuses.
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send;
 }

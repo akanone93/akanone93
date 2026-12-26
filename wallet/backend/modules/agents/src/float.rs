@@ -322,6 +322,11 @@ impl<O: Outside> AgentModule<O> {
             Moment::BeforeSending,
         ));
         let ask = QuoteAsk {
+            service: crate::Service::Float,
+            agent: outlet.agent,
+            outlet: outlet.id,
+            customer: None,
+            payer_code: None,
             from,
             to,
             account,

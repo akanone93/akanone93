@@ -12,6 +12,7 @@
 
 mod attacks;
 mod behaviour;
+mod cash_in;
 mod door;
 mod flow;
 mod interface;

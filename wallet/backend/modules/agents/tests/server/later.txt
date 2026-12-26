@@ -1,9 +1,7 @@
 Terminate
-PrepareCashIn
 PrepareCashOut
 ConfirmHandover
 ReportNoCash
-SetStrangerDeposits
 GetCommission
 GetStatement
 ListAgents

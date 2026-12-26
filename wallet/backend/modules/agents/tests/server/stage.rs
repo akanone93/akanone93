@@ -11,6 +11,8 @@ use crate::world::{ME, World};
 
 /// The agent whose suitability record waits for a decision.
 const WAITING: &str = "pty_01jv000000e00800000000000q";
+/// A customer who is nobody of an outlet.
+pub(crate) const CUSTOMER: &str = "pty_01jv000000e00800000000000t";
 /// The agent whose contract waits for approval.
 const PREPARED: &str = "pty_01jv000000e00800000000000r";
 
@@ -23,6 +25,16 @@ pub(crate) async fn stage(given: String) -> World {
             open_agent_application: true,
         });
         outside.score = 90;
+        outside.customer = match given.as_str() {
+            "WLT-2058" => None,
+            "WLT-2060" => Some(PartyId::parse(ME).unwrap()),
+            _ => Some(PartyId::parse(CUSTOMER).unwrap()),
+        };
+        if given == "WLT-2069" {
+            let mut values = seed::values();
+            values.cash_step_minor = 3000;
+            outside.values = Some(values);
+        }
         for number in 1..=2 {
             let balance = if given == "WLT-2056" { 0 } else { 1_000_000 };
             outside
@@ -59,6 +71,16 @@ pub(crate) async fn stage(given: String) -> World {
                      VALUES ('{}', '{ME}', '{{cash}}', 100, 200, 'ETB', '[]', true)",
                     seed::outlet(2)
                 )]),
+                "WLT-2058" | "WLT-2060" | "WLT-2069" => {
+                    world.by_hand(&[seed::shift_row(1, ME)]);
+                }
+                "WLT-2059" => world.by_hand(&[
+                    seed::shift_row(1, ME),
+                    format!(
+                        "INSERT INTO agents.stranger_deposit (party_id, allowed) VALUES \
+                             ('{CUSTOMER}', false)"
+                    ),
+                ]),
                 "WLT-2063" => world.by_hand(&[seed::shift_row(3, ME)]),
                 _ => {}
             }

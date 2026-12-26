@@ -8,6 +8,7 @@
 
 mod advance;
 mod application;
+mod cash;
 mod change;
 mod core;
 mod errands;
@@ -28,8 +29,8 @@ mod status;
 pub use interface::*;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Class, Course, Narrowing, Notice, Outside, Purpose, Quote,
-    QuoteAsk, Relation, Unanswered, Values,
+    Answer, Application, Balance, Class, Course, Customer, CustomerBy, Narrowing, Notice, Outside,
+    Purpose, Quote, QuoteAsk, Relation, Service, Unanswered, Values,
 };
 
 kit_db::module!(
@@ -51,6 +52,11 @@ pub const MIGRATIONS: &[Migration] = &[
         223,
         "0223_agents_shifts",
         include_str!("../../../migrations/0223_agents_shifts.sql"),
+    ),
+    Migration::new(
+        224,
+        "0224_agents_cash_in",
+        include_str!("../../../migrations/0224_agents_cash_in.sql"),
     ),
 ];
 
