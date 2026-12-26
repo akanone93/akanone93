@@ -13,6 +13,8 @@ use std::time::Duration;
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 use proofs::{Algorithm, CellId, Env, Keys, Text, Word as _};
+use tokio::task::JoinHandle;
+use tokio_postgres::Client;
 use wallet_verify::roots::{Signer, Stamp};
 use wallet_verify::{Fault, Folder};
 use wallet_watch::{Keyring, Network, Outside, Settings, StaffKeys, Unseal, Watch};
@@ -103,71 +105,94 @@ fn settings(path: &PathBuf) -> Option<BTreeMap<String, String>> {
     Some(all)
 }
 
-/// Reads the settings and serves until the database or the listener ends.
-pub(crate) async fn start() -> Result<(), &'static str> {
-    let path: PathBuf = std::env::args_os().nth(1).ok_or("no settings file")?.into();
-    let all = settings(&path).ok_or("the settings file")?;
-    let text = |name: &str| all.get(name).ok_or("a setting is missing");
-    let cell = CellId::read(text("cell.id")?).map_err(|_| "cell.id")?;
-    let env = match text("cell.environment")?.as_str() {
-        "test" => Env::Test,
-        "live" => Env::Live,
-        _ => return Err("cell.environment"),
-    };
-    let listen: SocketAddr = text("server.listen")?
-        .parse()
-        .map_err(|_| "server.listen")?;
-    let database: SocketAddr = text("database.address")?
-        .parse()
-        .map_err(|_| "database.address")?;
-    if !database.ip().is_loopback() {
-        return Err("database.address is not local");
-    }
-    let keys = PathBuf::from(text("keys.folder")?);
-    let document = std::fs::read(keys.join("signing")).map_err(|_| "the signing key")?;
+fn key(folder: &std::path::Path) -> Result<Key, &'static str> {
+    let document = std::fs::read(folder.join("signing")).map_err(|_| "the signing key")?;
     let pair = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &document);
-    let kid = std::fs::read_to_string(keys.join("signing.kid")).map_err(|_| "its name")?;
-    let key = Key {
+    let kid = std::fs::read_to_string(folder.join("signing.kid")).map_err(|_| "its name")?;
+    Ok(Key {
         kid: Text::read(kid.trim_end()).map_err(|_| "its name")?,
         pair: pair.map_err(|_| "the signing key")?,
-    };
-    let prefix = format!("spiffe://{}.{}/", cell.write(), env.write());
-    let own = Text::read(&format!("{prefix}watch")).map_err(|_| "cell.id")?;
-    let stamp = Stamp {
-        issuer: own.clone(),
-        audience: own,
-        cell: cell.clone(),
-        env,
-    };
+    })
+}
+
+/// The keys of others: none has a source, so nothing that others sign is believed.
+fn keyring(stamp: &Stamp) -> Result<Keyring, &'static str> {
     let none = || Keys::new(Vec::new()).map_err(|_| "no keys");
-    let ring = Keyring {
-        cell,
+    Ok(Keyring {
+        cell: stamp.cell.clone(),
         connectors: (stamp.clone(), none()?),
         delivery: (stamp.clone(), none()?),
         pins: (stamp.clone(), none()?),
         engine: (stamp.clone(), none()?),
         guard: (stamp.clone(), none()?),
         staff: Arc::new(NoStaffKeys),
+    })
+}
+
+/// Who the watch of this cell is, and the start of every name of the cell.
+fn identity(cell: &str, environment: &str) -> Result<(Stamp, String), &'static str> {
+    let cell = CellId::read(cell).map_err(|_| "cell.id")?;
+    let env = match environment {
+        "test" => Env::Test,
+        "live" => Env::Live,
+        _ => return Err("cell.environment"),
     };
+    let prefix = format!("spiffe://{}.{}/", cell.write(), env.write());
+    let own = Text::read(&format!("{prefix}watch")).map_err(|_| "cell.id")?;
+    let stamp = Stamp {
+        issuer: own.clone(),
+        audience: own,
+        cell,
+        env,
+    };
+    Ok((stamp, prefix))
+}
+
+/// The connection to the own database, which is local, and the task that runs it.
+async fn database(
+    address: &str,
+    name: &str,
+    user: &str,
+) -> Result<(Client, JoinHandle<Result<(), tokio_postgres::Error>>), &'static str> {
+    let at: SocketAddr = address.parse().map_err(|_| "database.address")?;
+    if !at.ip().is_loopback() {
+        return Err("database.address is not local");
+    }
     let mut config = tokio_postgres::Config::new();
     config
-        .host(database.ip().to_string())
-        .port(database.port())
-        .dbname(text("database.name")?)
-        .user(
-            all.get("database.user")
-                .map_or("wallet_watch", String::as_str),
-        );
+        .host(at.ip().to_string())
+        .port(at.port())
+        .dbname(name)
+        .user(user);
     let connected = config.connect(tokio_postgres::NoTls).await;
     let (client, connection) = connected.map_err(|_| "the database")?;
     #[expect(
         clippy::disallowed_methods,
         reason = "the connection runs as long as the program"
     )]
-    let connection = tokio::spawn(connection);
+    let running = tokio::spawn(connection);
+    Ok((client, running))
+}
+
+/// Reads the settings and serves until the database or the listener ends.
+pub(crate) async fn start() -> Result<(), &'static str> {
+    let path: PathBuf = std::env::args_os().nth(1).ok_or("no settings file")?.into();
+    let all = settings(&path).ok_or("the settings file")?;
+    let text = |name: &str| all.get(name).ok_or("a setting is missing");
+    let listen: SocketAddr = text("server.listen")?
+        .parse()
+        .map_err(|_| "server.listen")?;
+    let (stamp, prefix) = identity(text("cell.id")?, text("cell.environment")?)?;
+    let ring = keyring(&stamp)?;
+    let signer = key(&PathBuf::from(text("keys.folder")?))?;
+    let user = all
+        .get("database.user")
+        .map_or("wallet_watch", String::as_str);
+    let (client, connection) =
+        database(text("database.address")?, text("database.name")?, user).await?;
     let outside = Outside {
         archive: Folder(PathBuf::from(text("archive.folder")?)),
-        signer: key,
+        signer,
         unseal: NoProofKey,
         stamp,
         keys: ring,
