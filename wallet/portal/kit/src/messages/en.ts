@@ -129,7 +129,7 @@ export const en = {
       'A single payment can also be approved with the short code.',
     ],
   },
-  reveal: { show: (l: string) => `Show ${l}`, hide: 'Hide', failed: 'Not shown.' },
+  reveal: { show: (l: string) => `Show ${l}`, hide: 'Hide', failed: 'Not shown.', why: 'Reason', cancel: 'Cancel' },
   session: { ended: 'The session has ended', again: 'Sign in again to go on.' },
   text: { hidden: 'hidden direction sign' },
   action: { review: 'Look and sign' },

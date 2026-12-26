@@ -9,10 +9,11 @@
   ],
   "scripts": {
     "take": "bun kit/tools/take.ts",
-    "policy": "bun kit/tools/take.ts --check && bun kit/tools/policy.ts",
+    "gen": "bun kit/tools/pages.ts",
+    "policy": "bun kit/tools/take.ts --check && bun kit/tools/pages.ts --check && bun kit/tools/policy.ts",
     "lint": "biome check .",
     "types": "tsc -p .",
-    "test": "bun test kit",
+    "test": "bun test kit operations/",
     "build": "bun kit/tools/words.ts && bun run --filter @wallet/portal-operations build && bun run --filter @wallet/portal-business build",
     "e2e": "playwright test --trace off && playwright test --trace off -c kit/sample/playwright.config.ts"
   },

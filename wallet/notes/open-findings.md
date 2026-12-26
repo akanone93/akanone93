@@ -300,3 +300,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - Served by real programs: messages, operations, reporting, configuration, trust, support, reach, insights, risk. Their ports to other modules are still refused, `risk` and `insights` take currency and country from their settings, and there are no events or jobs yet.
 - The edge program that calls `api::set_network` does not exist yet.
+
+## Operations portal (found 2026-12-26)
+
+- A signature beside a call (S1) states the effect `loosens` and a life of 5 min; the module `staff` builds other statements (a key: `neutral`, whole days), so such a signature is refused until both use one table of kind, effect and life for each operation, with vectors made by the module.
+- All tests run against the stand-in, which refuses by `registers/rights`; none against the modules.
+- Many columns and filters are generic, and a queue case shows the fields of its item, not the full case.
+- Reasons (`PRT-041`): no interface gives the codes of reasons yet.

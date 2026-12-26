@@ -24,7 +24,8 @@
     "./charts/*": "./src/charts/*.tsx",
     "./frame/*": "./src/frame/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
-    "./vite": "./vite.ts"
+    "./vite": "./vite.ts",
+    "./canonical": "./src/sign/canonical.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
