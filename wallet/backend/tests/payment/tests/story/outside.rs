@@ -14,7 +14,7 @@ use identity::{
     StopState, TokenClaims,
 };
 use kit_contract::testing::admitted;
-use kit_contract::{Base64, Caller, Code, Confirmation, EntityRef, PersonalText, Refused};
+use kit_contract::{Caller, Code, Confirmation, EntityRef, PersonalText, Refused, SessionToken};
 use kit_db::{Database, DbError, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, DeviceId, Instant, MandateId, PartyId, StaffId};
@@ -123,8 +123,8 @@ impl Outside for Around {
         None
     }
 
-    async fn token(&self, _: &TokenClaims, _: &str) -> Option<Base64> {
-        Base64::parse("dG9rZW4=").ok()
+    async fn token(&self, _: &TokenClaims, _: &str) -> Option<SessionToken> {
+        SessionToken::parse("eyJhbGciOiJFUzI1NiJ9.eyJzIjoxfQ.c2ln").ok()
     }
 
     async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
