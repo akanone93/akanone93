@@ -10,6 +10,7 @@ test('work: a revealed value leaves the page after its time', async ({ page }) =
   await openSample(page, 'work');
   expect(await page.content()).not.toContain('91 000 4471');
   await page.getByRole('button', { name: 'Show Phone number' }).click();
+  await page.getByRole('button', { name: 'Phone call' }).click();
   await expect(page.locator('[data-part="revealed"]')).toHaveText('+251 91 000 4471');
   await expect(page.locator('[data-part="revealed"]')).toHaveCount(0, { timeout: 4000 });
   expect(await page.content()).not.toContain('91 000 4471');
@@ -25,6 +26,7 @@ test('work: a session that ends takes the case from every tab; texts stay texts'
   await expect(list.locator('img, a')).toHaveCount(0);
   await expect(list.getByRole('button')).toHaveText(['Open']);
   await page.getByRole('button', { name: 'Show Phone number' }).click();
+  await page.getByRole('button', { name: 'Phone call' }).click();
   await page.getByRole('button', { name: 'End the session' }).click();
   for (const tab of [page, other]) {
     await expect(tab.locator('[data-part="ended"]')).toBeVisible({ timeout: 1000 });
