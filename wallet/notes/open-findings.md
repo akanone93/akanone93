@@ -197,3 +197,11 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `identity.SetPin` is not built, so the first PIN of a child with a guardian stays refused (`IDN-130`).
 - The question of a browser names neither browser nor place yet (`IDN-079`, `IDN-093`, `IDN-094`); held phones and changes of W-0022 P1 10 to 12 are open.
 - Flows of `identity`, `onboarding`, `staff`, `risk` and `consent` with several steps that have no stop test: see `notes/people-3.md`.
+
+## Signed lists and token keys (found 2026-12-26)
+
+- The real-program test seeds the session and signs the token itself; no program offers sign-in yet.
+- The lists of `registers/parts` (`ARC-001`) have none for the programs `identity` and `staff-access`.
+- A missing token key raises `key_refused`; it needs a signal of its own in `security.md`.
+- Lists are fetched on the certificate of the part alone, without a purpose rule (`IDN-054`). Read this again in the independent review.
+- The PIN service does not read the proofs `branch` and `review` yet.
