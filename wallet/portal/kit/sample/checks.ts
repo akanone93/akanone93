@@ -59,7 +59,9 @@ export function sampleChecks(name: string) {
           window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: Violation[] }> } }
         ).axe.run;
         const result = await run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] });
-        return result.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`);
+        return result.violations.map(
+          (v) => `${v.id} ${v.nodes[0]?.target.join(' ')} ${(v.nodes[0] as { html?: string }).html}`,
+        );
       });
       expect(found, `${width}`).toEqual([]);
     }

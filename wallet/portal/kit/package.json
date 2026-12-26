@@ -16,6 +16,7 @@
     "./work/*": "./src/work/*.tsx",
     "./table": "./src/table/DataTable.tsx",
     "./account-tree": "./src/table/AccountTree.tsx",
+    "./forms/*": "./src/forms/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },

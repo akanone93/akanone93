@@ -184,4 +184,19 @@ export const en = {
     open: (name: string) => `Open ${name}`,
     close: (name: string) => `Close ${name}`,
   },
+  forms: {
+    amount: (c: string, d: number) =>
+      `An amount in ${c} has digits and ${d ? `at most ${d} decimals` : 'no decimals'}.`,
+    over: (n: number) => `${n} too many`,
+    count: (n: number, max: number) => `${n} of ${max}`,
+    clear: 'Clear',
+    openList: 'Open the list',
+    nothing: 'Nothing with this name.',
+    choose: 'Choose a file or drop it here',
+    remove: 'Remove the file',
+    sending: (p: number) => `Sending, ${p}%`,
+    checking: (n: number, of: number) => `Checking line ${n.toLocaleString('en-GB')} of ${of.toLocaleString('en-GB')}`,
+    lines: (n: number, errors: number, warnings: number) =>
+      `${n.toLocaleString('en-GB')} lines: ${errors ? `${errors} with errors` : 'no errors'}${warnings ? `, ${warnings} to look at` : ''}`,
+  },
 } as const;
