@@ -2883,8 +2883,10 @@ dependencies = [
  "kit-request",
  "kit-sandbox",
  "kit-testdb",
+ "parties",
  "proofs",
  "risk",
+ "serde_json",
  "tokio",
 ]
 

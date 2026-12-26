@@ -23,8 +23,10 @@ kit-program = { path = "../../kit/program" }
 kit-request = { path = "../../kit/request" }
 kit-sandbox = { path = "../../kit/sandbox" }
 risk = { path = "../../modules/risk" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 
 [dev-dependencies]
+parties = { path = "../../modules/parties" }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 proofs = { path = "../../../proofs" }
 kit-flow = { path = "../../kit/flow" }

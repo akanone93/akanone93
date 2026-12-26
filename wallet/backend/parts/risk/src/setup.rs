@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use kit_contract::Module;
 use kit_ids::{Random, SystemClock, SystemRandom};
+use kit_program::ask::Asking;
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::{COMMON, Common, Offer, module_keys};
 use kit_program::run::{Program, StartFault};
@@ -24,12 +25,30 @@ pub(crate) struct RiskProgram {
     country: String,
 }
 
-/// Every port that `risk` leaves to its default answers that it does not know.
-struct Absent(Arc<risk::Settings>);
+/// The ports of `risk`: a person is restricted through `parties` where the program knows its
+/// address; every other port answers that it does not know.
+struct Joined {
+    settings: Arc<risk::Settings>,
+    parties: Option<Asking>,
+    random: Arc<dyn Random>,
+}
 
-impl risk::Ports for Absent {
+impl risk::Ports for Joined {
     fn settings(&self) -> Arc<risk::Settings> {
-        self.0.clone()
+        self.settings.clone()
+    }
+
+    fn restrict_party<'a>(&'a self, party: &'a str) -> risk::Later<'a, bool> {
+        Box::pin(async move {
+            let Some(parties) = &self.parties else {
+                return false;
+            };
+            // Each attempt is one intention: a restriction that was lifted is set again.
+            let mut once = [0; 16];
+            self.random.fill(&mut once);
+            let once = format!("{:032x}", u128::from_be_bytes(once));
+            crate::asked::restrict(parties, party, &once).await
+        })
     }
 }
 
@@ -72,10 +91,24 @@ impl Program for RiskProgram {
             .check(risk::Storage, &database, random.as_ref(), risk::QUERIES)
             .await?;
         let settings = risk::Settings::new(&self.currency, &self.country);
+        let parties = match self.common.people {
+            None => None,
+            Some(address) => {
+                let source = self.common.source()?;
+                let time = Arc::new(SystemClock);
+                let asking = Asking::new(Module::Risk, self.common.home, source, time);
+                Some(asking.reaching(Module::Parties, address, "wallet.v1.PartyService"))
+            }
+        };
+        let ports = Joined {
+            settings: Arc::new(settings),
+            parties,
+            random: random.clone(),
+        };
         let module = Arc::new(risk::RiskModule::new(
             Arc::new(SystemClock),
             random.clone(),
-            Arc::new(Absent(Arc::new(settings))),
+            Arc::new(ports),
             &keys.mark,
         ));
         let offer = Offer {

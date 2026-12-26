@@ -9,9 +9,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kit_contract::{
-    Access, Approval, Assurance, Body, Call, Caller, Door, Effect, Halted, Module, Operation,
+    Access, Approval, Assurance, Body, Call, Caller, Door, Effect, Halted, Misfit, Module,
+    Operation, Reading, Rule, Wire,
 };
 use kit_ids::{CellId, SystemClock, SystemRandom};
+use kit_program::ask::{Asking, NoAnswer, PassOn, Question, intention};
 use kit_program::client::{self, CallFault, Request, Target};
 use kit_program::ground::{Asked, Audit, Told};
 use kit_program::health::{self, Health};
@@ -408,4 +410,78 @@ async fn health_tells_each_dependency_and_only_this_machine() {
     let everywhere = TcpListener::bind("0.0.0.0:0").await.unwrap();
     let ended = tokio::time::timeout(Duration::from_secs(1), health::serve(health, everywhere));
     assert!(ended.await.is_ok());
+}
+
+struct Echo;
+
+#[derive(Debug, PartialEq, Eq)]
+struct Note(String);
+
+impl Wire for Note {
+    fn decode(value: kit_contract::Value, _: Reading) -> Result<Self, Misfit> {
+        let note = value.get("note").and_then(|note| note.as_str());
+        let form = Misfit {
+            field: "note",
+            rule: Rule::Form,
+        };
+        note.map(|note| Self(note.to_owned())).ok_or(form)
+    }
+
+    fn write(&self) -> kit_contract::Value {
+        serde_json::json!({ "note": self.0 })
+    }
+}
+
+impl kit_contract::Declared for Echo {
+    const OPERATION: &'static Operation = &OPERATIONS[0];
+    type Request = Note;
+    type Answer = Note;
+}
+
+// Verifies: ARC-004, ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_typed_call_takes_only_an_answer_of_its_operation_and_sends_nothing_it_may_not() {
+    let world = World::new("typed", Duration::from_millis(300), Duration::from_secs(1)).await;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let silent = listener.local_addr().unwrap();
+    let source = world.caller("typed-asks", &world.reporting());
+    let asking = |module, address| {
+        let time: kit_program::tls::Time = Arc::new(SystemClock);
+        Asking::new(module, home(REPORTING), source.clone(), time).reaching(
+            Module::Configuration,
+            address,
+            SERVICE,
+        )
+    };
+    let text = Note("a".to_owned());
+    let question = |time| Question {
+        purpose: PURPOSE,
+        key: None,
+        pass: None,
+        time,
+    };
+    let long = question(Duration::from_secs(5));
+    let good = asking(Module::Reporting, world.target.address);
+    let answer = good.ask::<Echo>(Module::Configuration, &text, long).await;
+    assert_eq!(answer, Ok(Note("a".to_owned())));
+    let short = question(Duration::from_millis(50));
+    let late = good.ask::<Echo>(Module::Configuration, &text, short).await;
+    assert_eq!(late, Err(NoAnswer::Unknown));
+    let none = asking(Module::Reporting, silent);
+    let none = none.ask::<Echo>(Module::Configuration, &text, short).await;
+    assert_eq!(none, Err(NoAnswer::Unknown));
+    let nobody = good.ask::<Echo>(Module::Risk, &text, long).await;
+    assert_eq!(nobody, Err(NoAnswer::NotSent));
+    let pass = PassOn {
+        pass: "x",
+        operation: "report.RequestReport",
+    };
+    let handed = Question {
+        pass: Some(pass),
+        ..long
+    };
+    let handed = good.ask::<Echo>(Module::Configuration, &text, handed).await;
+    assert_eq!(handed, Err(NoAnswer::NotSent));
+    assert_eq!(intention(&["a", "bc"]), intention(&["a", "bc"]));
+    assert_ne!(intention(&["a", "bc"]), intention(&["ab", "c"]));
 }
