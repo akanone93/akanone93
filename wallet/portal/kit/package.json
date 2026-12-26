@@ -8,10 +8,14 @@
     "./app/*": "./src/app/*.tsx",
     "./ui/*": "./src/ui/*.tsx",
     "./money": "./src/money/index.ts",
+    "./money-text": "./src/money/format.ts",
+    "./public": "./src/public/dom.ts",
+    "./public.css": "./src/public/page.css",
     "./states": "./src/states/index.ts",
     "./act": "./src/act/useOnce.ts",
     "./sign": "./src/sign/SignSheet.tsx",
     "./phone": "./src/phone/PhoneSheet.tsx",
+    "./approval": "./src/phone/approval.ts",
     "./text": "./src/text/Plain.tsx",
     "./work/*": "./src/work/*.tsx",
     "./table": "./src/table/DataTable.tsx",
@@ -25,6 +29,8 @@
     "./frame/*": "./src/frame/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts",
+    "./engine/*": "./src/engine/*.ts",
+    "./pages/*": "./src/pages/*.tsx",
     "./canonical": "./src/sign/canonical.ts"
   },
   "dependencies": {

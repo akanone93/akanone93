@@ -38,8 +38,8 @@ export function PortalFrame(props: {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 flex min-h-12 flex-wrap items-center gap-2 border-b border-ink-750 bg-ink-900 px-4">
-        <span className="text-[15px] font-semibold text-mist-100">{props.name}</span>
-        <div className="ms-auto flex items-center gap-2">{props.right}</div>
+        <span className="min-w-0 break-words text-[15px] font-semibold text-mist-100">{props.name}</span>
+        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">{props.right}</div>
       </header>
       <div className="grid grid-cols-1 lg:grid-cols-[264px_minmax(0,1fr)]">
         <aside className="min-w-0 border-ink-750 bg-ink-900 lg:border-e">

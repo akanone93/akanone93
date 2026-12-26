@@ -23,6 +23,8 @@
       "dependencies": {
         "@wallet/portal-kit": "workspace:*",
         "lucide-react": "1.94.0",
+        "react": "19.3.1",
+        "react-router": "7.18.8",
       },
     },
     "kit": {
@@ -46,6 +48,12 @@
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "react-router": "7.18.8",
+      },
+    },
+    "public": {
+      "name": "@wallet/portal-public",
+      "dependencies": {
+        "@wallet/portal-kit": "workspace:*",
       },
     },
   },
@@ -225,6 +233,8 @@
     "@wallet/portal-kit": ["@wallet/portal-kit@workspace:kit"],
 
     "@wallet/portal-operations": ["@wallet/portal-operations@workspace:operations"],
+
+    "@wallet/portal-public": ["@wallet/portal-public@workspace:public"],
 
     "axe-core": ["axe-core@4.14.1", "", {}, "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="],
 

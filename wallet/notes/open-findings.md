@@ -325,3 +325,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `pricing-limits` has no interface in `wallet/proto`, so the pages for fees and own limits say that the service is not offered.
 - No page has run on a phone. Arabic texts are drafts. The labels of rows of a confirmation are not checked yet.
 - `make -f mk/wallet-plugins.mk wallet-plugins-check` is not in the list of the root `Makefile`, which is outside `wallet/`.
+
+## Business portal (found 2026-12-26)
+
+- `identity.md` §4.7 says that a page repeats its request with the approval ID, but the request layer has no place for it and no operation withdraws a question. Until then every marked action of the business portal is refused before a question is asked.
+- Many pages show lists and parts, but not yet the sections, sentences and figures of their card. All pages that need `merchant`, `transfer`, `payment` or `pricing` refuse, because their interfaces are missing (M2, M3, pricing).
+- The number after a scan (sign-in by QR code) has no interface; the portal signs in with a passkey alone.
+- BP-94: the stop page takes no stop code, because `PRT-561` refuses every code. The card and the requirement contradict each other.

@@ -1,74 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
-/** Which page an address is, who may open it, what the navigation shows and what an ID opens. */
+/** The pages of the operations portal and their place in its navigation. */
+
+import type { Entry } from '@wallet/portal-kit/engine/guard';
+import { entry, guardOf } from '@wallet/portal-kit/engine/guard';
 import type { Card } from './model';
 import { PAGES } from './pages.gen';
 
-export type Rights = ReadonlySet<string>;
+export type { Entry, Match, Opening, Rights } from '@wallet/portal-kit/engine/guard';
+export { may } from '@wallet/portal-kit/engine/guard';
 
 export const PORTAL_PAGES: readonly Card[] = PAGES.filter((page) => page.id.startsWith('OP-'));
-
-/** Whether the rights open the page. Nothing that is unknown opens anything. */
-export function may(card: Card, rights: Rights | null): boolean {
-  if (card.who === 'nobody') return true;
-  if (rights === null) return false;
-  if (card.who === 'signedIn') return true;
-  if (card.rights.length === 0) return false;
-  return card.all ? card.rights.every((r) => rights.has(r)) : card.rights.some((r) => rights.has(r));
-}
-
-export type Match = { card: Card; params: Record<string, string> };
-
-function fit(pattern: string, parts: readonly string[]): Record<string, string> | null {
-  const wanted = pattern.split('/');
-  if (wanted.length !== parts.length) return null;
-  const params: Record<string, string> = {};
-  for (const [i, want] of wanted.entries()) {
-    const part = parts[i] ?? '';
-    if (want.startsWith(':') && /^[\w-]{1,80}$/.test(part)) params[want.slice(1)] = part;
-    else if (want !== part) return null;
-  }
-  return params;
-}
-
-/** The page of an address; a written word wins over a parameter. */
-export function match(path: string, pages: readonly Card[] = PORTAL_PAGES): Match | null {
-  const parts = path.split(/[?#]/)[0]?.split('/') ?? [];
-  let best: (Match & { loose: number }) | null = null;
-  for (const card of pages) {
-    for (const address of card.addresses) {
-      const params = fit(address, parts);
-      if (!params) continue;
-      const loose = Object.keys(params).length;
-      if (!best || loose < best.loose) best = { card, params, loose };
-    }
-  }
-  return best && { card: best.card, params: best.params };
-}
-
-export type Opening =
-  | { kind: 'page'; match: Match }
-  /** Says the right and nothing of the record. `probe` is read so that the module refuses and records it. */
-  | { kind: 'refused'; need: readonly string[]; probe: string | null }
-  | { kind: 'nothing' };
-
-export function open(path: string, rights: Rights | null): Opening {
-  const found = match(path);
-  if (!found) return { kind: 'nothing' };
-  if (may(found.card, rights)) return { kind: 'page', match: found };
-  const probe = found.card.calls.find((call) => /\.(Get|List)/.test(call.op))?.op ?? null;
-  return { kind: 'refused', need: found.card.rights, probe };
-}
-
-export type Entry = { group: string; label: string; page: string; tabs: readonly [string, string][] };
-
-const entry = (group: string, label: string, page: string, tabs: string = ''): Entry => ({
-  group,
-  label,
-  page,
-  tabs:
-    tabs === '' ? [] : tabs.split(';').map((t) => [t.slice(t.lastIndexOf(' ') + 1), t.slice(0, t.lastIndexOf(' '))]),
-});
 
 /** The groups and the order of operations-portal.md §3. */
 export const NAVIGATION: readonly Entry[] = [
@@ -124,16 +66,6 @@ export const NAVIGATION: readonly Entry[] = [
   entry('Access', 'Emergency access', 'OP-140'),
 ];
 
-/** The entries and tabs that the person can open; an entry with nothing to open is not shown. */
-export function navigation(rights: Rights | null): Entry[] {
-  const opens = (id: string) => PORTAL_PAGES.some((card) => card.id === id && may(card, rights));
-  return NAVIGATION.flatMap((item) => {
-    const tabs = item.tabs.filter(([id]) => opens(id));
-    const page = opens(item.page) ? item.page : tabs[0]?.[0];
-    return page ? [{ ...item, page, tabs }] : [];
-  });
-}
-
 /** Counts stand at these entries only, and a count older than 15 s is not shown. */
 export const COUNTED = ['Work', 'Changes', 'Applications', 'Differences', 'Risk'];
 export function countOf(label: string, count: { value: number; at: number } | undefined, now: number): number | null {
@@ -182,14 +114,8 @@ const OPENS: Readonly<Record<string, string>> = {
   stf: 'OP-136',
 };
 
-export function addressOf(id: string, rights: Rights | null): string | null {
-  const [, prefix = ''] = id.match(/^([a-z]{3})_[0-9a-z]{26}$/) ?? [];
-  const card = PORTAL_PAGES.find((page) => page.id === OPENS[prefix]);
-  const address = card?.addresses.find((a) => a.includes(':'));
-  if (!card || !address || !may(card, rights)) return null;
-  return address.replace(/:\w+/, id).replace(/\/:\w+/g, '');
-}
-
-/** The first address of a page without a part that has to be chosen. */
-export const addressOfPage = (id: string): string =>
-  PORTAL_PAGES.find((page) => page.id === id)?.addresses.find((a) => !a.includes(':')) ?? '/';
+export const { open, navigation, addressOf, addressOfPage, match } = guardOf({
+  pages: PORTAL_PAGES,
+  navigation: NAVIGATION,
+  opensId: OPENS,
+});

@@ -9,7 +9,7 @@ import { join, relative, resolve } from 'node:path';
 import { APPENDIX_PATHS } from './take.ts';
 
 const PORTAL = resolve(import.meta.dir, '../..');
-export const APPS = ['operations', 'business'];
+export const APPS = ['operations', 'business', 'public'];
 
 const APP_IMPORTS = /^(react|react-dom\/client|react-router|lucide-react|@wallet\/portal-kit(\/.+)?|\.\/.+)$/;
 const KIT_IMPORTS =

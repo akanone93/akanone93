@@ -1,0 +1,55 @@
+/* SPDX-FileCopyrightText: 2026 Plux contributors */
+/* SPDX-License-Identifier: LicenseRef-Wallet-Proprietary */
+body {
+  margin: 0;
+  background: #161616;
+  color: #f4f4f4;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+main {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+a {
+  color: #78a9ff;
+}
+dt {
+  color: #c6c6c6;
+}
+dd {
+  margin: 0 0 0.5rem;
+}
+label {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  background: #262626;
+  color: #f4f4f4;
+  border: 1px solid #c6c6c6;
+  font: inherit;
+}
+button {
+  min-height: 2.5rem;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0 1rem;
+  background: #393939;
+  color: #f4f4f4;
+  border: 1px solid #4589ff;
+  font: inherit;
+}
+bdi {
+  white-space: pre-wrap;
+}
+[data-part="warning"] {
+  border-inline-start: 4px solid #4589ff;
+  padding-inline-start: 0.75rem;
+  font-size: 1.25rem;
+}

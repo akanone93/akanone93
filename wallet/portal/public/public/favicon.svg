@@ -1,0 +1,9 @@
+<!-- SPDX-FileCopyrightText: 2026 Plux contributors -->
+<!-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Mark</title>
+  <rect width="32" height="32" fill="#0f62fe" />
+  <path d="M5 21.5h22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+  <circle cx="10.5" cy="14" r="3.6" fill="none" stroke="#ffffff" stroke-width="2.6" />
+  <circle cx="21.5" cy="14" r="4.6" fill="#ffffff" />
+</svg>

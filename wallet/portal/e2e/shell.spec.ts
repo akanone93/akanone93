@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { expect, type Page, test } from '@playwright/test';
 import { en } from '../kit/src/messages/en';
 import { roles, world } from '../operations/test/standin';
+import { ALL, enter as enterBusiness, open as openBusiness } from './business';
 import { signIn, standIn } from './operations';
 
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -11,8 +12,20 @@ const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1536, 1800];
 const shots = process.env.PORTAL_SHOTS;
 
 const PORTALS = [
-  { app: 'operations', url: 'http://localhost:4611', name: en.operations.name, page: en.operations.today },
-  { app: 'business', url: 'http://localhost:4612', name: en.business.name, page: en.business.overview },
+  {
+    app: 'operations',
+    url: 'http://localhost:4611',
+    name: en.operations.name,
+    header: en.operations.name,
+    page: en.operations.today,
+  },
+  {
+    app: 'business',
+    url: 'http://localhost:4612',
+    name: en.business.name,
+    header: 'Sample Trading PLC',
+    page: en.business.overview,
+  },
 ];
 
 /** Opens a portal and records every error and every request that leaves its own origin. */
@@ -21,11 +34,16 @@ async function open(page: Page, url: string) {
   page.on('pageerror', (e) => faults.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && faults.push(m.text()));
   page.on('request', (r) => !r.url().startsWith(url) && faults.push(`request to ${r.url()}`));
-  // The operations portal shows its frame only to a signed-in person.
+  // A portal shows its frame only to a signed-in person.
   const operations = url === PORTALS[0]?.url;
   if (operations) await standIn(page, world(roles().get('support_lead') ?? []));
-  await page.goto(url);
-  if (operations) await signIn(page);
+  if (operations) {
+    await page.goto(url);
+    await signIn(page);
+  } else {
+    await openBusiness(page, ALL);
+    await enterBusiness(page);
+  }
   await page.getByRole('heading', { level: 1 }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   return faults;
@@ -38,7 +56,7 @@ for (const portal of PORTALS) {
   // Verifies: UIX-001.
   test(`${portal.app}: header, navigation, page and theme from its own origin`, async ({ page }) => {
     const faults = await open(page, portal.url);
-    await expect(page.locator('header')).toContainText(portal.name);
+    await expect(page.locator('header')).toContainText(portal.header);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(portal.page.title);
     await expect(page.locator('a[aria-current="page"]:visible').last()).toHaveText(portal.page.nav);
     const look = await page.evaluate(() => {

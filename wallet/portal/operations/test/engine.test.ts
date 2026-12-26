@@ -178,3 +178,11 @@ test('only the same person returns to the last address, once, and not after anot
   expect(resume.back('stf_b')).toBe('/');
   expect(resume.back('stf_a')).toBe('/');
 });
+
+// Verifies: PRT-062.
+test('every page without a part to choose is in the navigation, two keys away from Today', () => {
+  // OP-09 is a command of the find box.
+  const listed = new Set(['OP-09', ...NAVIGATION.flatMap((e) => [e.page, ...e.tabs.map(([id]) => id)])]);
+  const open = PORTAL_PAGES.filter((p) => p.addresses.some((a) => !a.includes(':')));
+  expect(open.filter((p) => !listed.has(p.id) && p.who === 'right').map((p) => p.id)).toEqual([]);
+});

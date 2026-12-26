@@ -17,5 +17,5 @@ export default defineConfig({
   workers: 1,
   reporter: 'line',
   use: { launchOptions: existsSync(local) ? { executablePath: local } : {} },
-  webServer: [serve('operations', 4611), serve('business', 4612)],
+  webServer: [serve('operations', 4611), serve('business', 4612), serve('public', 4613)],
 });

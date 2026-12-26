@@ -37,7 +37,7 @@ function opening(line: string): Pick<Card, 'addresses' | 'layout' | 'who' | 'rig
   const [where, layout, ...rest] = line.split(' · ');
   if (!where || !layout || rest.length === 0) return null;
   const need = rest.join(' · ');
-  const rights = ticked(need).filter((right) => right.startsWith('wallet.'));
+  const rights = ticked(need).filter((right) => /^(wallet|company|shop)\./.test(right));
   const who = rights.length > 0 ? 'right' : /^nobody/.test(need) ? 'nobody' : 'signedIn';
   const all = / and /.test(need);
   return { addresses: ticked(where).filter((a) => a.startsWith('/')), layout: layout.trim(), who, rights, all };
@@ -46,7 +46,7 @@ function opening(line: string): Pick<Card, 'addresses' | 'layout' | 'who' | 'rig
 /** The calls that a card names: `module.Operation`, with the class that stands behind it. */
 export function callsOf(body: string, modules: Set<string>): Call[] {
   const found = new Map<string, Call>();
-  for (const [, module, name, cls] of body.matchAll(/`([a-z]+)\.([A-Z]\w*)`(?:\s*\(`(S\d)`)?/g)) {
+  for (const [, module, name, cls] of body.matchAll(/`([a-z]+)\.([A-Z]\w*)`(?:\s*\(`(S\d|phone\+?)`)?/g)) {
     if (!module || !name || !modules.has(module)) continue;
     const op = `${module}.${name}`;
     const before = found.get(op)?.cls;

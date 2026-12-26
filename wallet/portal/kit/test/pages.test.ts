@@ -37,7 +37,7 @@ test('the register is made from the cards, without a page of the console', async
   const { files, faults } = generate();
   expect(faults).toEqual([]);
   for (const [name, text] of Object.entries(files)) {
-    expect(await Bun.file(`${import.meta.dir}/../../operations/src/${name}`).text()).toBe(text);
+    expect(await Bun.file(`${import.meta.dir}/../../${name}`).text()).toBe(text);
   }
   const { cards } = load();
   expect(cards.filter((card) => card.file === 'console.md')).toEqual([]);

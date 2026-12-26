@@ -108,6 +108,8 @@ export function App() {
   const { rights } = signed;
   const entries = navigation(rights);
   const address = addressOfPage;
+  // The wall stands in no group; the find box is its way from every page (PRT-062).
+  const wall = open(address('OP-09'), rights).kind === 'page' ? [{ page: 'OP-09', label: 'Wall' }] : [];
   const opening = open(pathname === '/sign-in' ? '/' : pathname, rights);
   const page = opening.kind === 'page' ? opening.match : null;
   const here = entries.find((e) => [e.page, ...e.tabs.map(([id]) => id)].includes(page?.card.id ?? ''));
@@ -133,7 +135,7 @@ export function App() {
         open={finding}
         onOpenChange={setFinding}
         onFind={find}
-        commands={entries.map((e) => ({
+        commands={[...entries, ...wall].map((e) => ({
           key: e.page,
           group: 'go',
           right: true,

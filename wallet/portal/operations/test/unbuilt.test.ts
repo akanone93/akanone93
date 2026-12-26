@@ -6,7 +6,7 @@ import { PAGES } from '../src/pages.gen';
 import { UNBUILT } from './unbuilt';
 
 /** Lowered with the list; never raised. */
-const MOST = 77;
+const MOST = 0;
 
 // Verifies: PRT-001.
 test('every card has a page or stands in the list of those not built, which only gets shorter', () => {
