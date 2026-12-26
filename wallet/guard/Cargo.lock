@@ -1410,6 +1410,7 @@ dependencies = [
  "rustls-webpki",
  "tokio",
  "tokio-rustls",
+ "wallet-door",
  "x509-parser",
 ]
 

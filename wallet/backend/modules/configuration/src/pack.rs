@@ -297,6 +297,13 @@ impl Pack {
             || self.base.as_ref().is_some_and(|b| b.states(key))
     }
 
+    /// Whether the pack, or its base where the pack is silent, says `none` for this key.
+    #[must_use]
+    pub fn unlimited(&self, key: &str) -> bool {
+        let inherited = || self.base.as_ref().is_some_and(|base| base.unlimited(key));
+        self.none.contains(key) || (!self.values.contains_key(key) && inherited())
+    }
+
     /// The value of the country that applies on a day.
     #[must_use]
     pub fn on(&self, key: &str, day: &str) -> Option<&PackValue> {

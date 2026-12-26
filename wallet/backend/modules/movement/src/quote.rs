@@ -162,10 +162,13 @@ impl Engine {
             to,
             false,
         )?;
+        // A limit on the largest balance of the receiver needs what it holds now.
+        let destination = wallet_of(&request.destination, "destination")?;
+        let balance = self.parts.wallets.balance(tx, destination).await?.booked;
         let verdict = self
             .parts
             .pricing
-            .check_limits(tx, &rules.limits, &rules.rates, &limits, None)
+            .check_limits(tx, &rules.limits, &rules.rates, &limits, Some(balance))
             .await?;
         if let Some(refusal) = verdict.refusal {
             return Err(

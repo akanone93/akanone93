@@ -380,3 +380,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - `identity` asks the PIN service, the guard and the people over the wire, but no test has run it against the real PIN service and guard. `register_key`, `check_right`, the change of a number and the code by SMS still get no answer.
 - A refused counter of a security key at a change is not recorded; the release of a setting and signatures beside a pass do not count it.
+
+## Program of the engine (found 2026-12-26)
+
+- **Before any customer pays:** the program counts every customer as `level1`. A person without a checked identity would get limits that `level0` does not have. An unknown level must count as `level0`; the level and the name of the owner have to come from `people`.
+- No movement runs over the wire yet: approvals do not reach the module, and the real `wallet-risk` answers 503 to the engine (cause not found). The movement of the test passes with a screening that always allows.
+- The start check leaves out the queries of `movement`, which do not pass it. The program publishes no events of ledger and wallets. All taxes go to one account `2500`, without a sub-account by name.
+- The question to `risk` is asked inside the transaction for at most 2 s (`ARC-098` wants the step stored before).

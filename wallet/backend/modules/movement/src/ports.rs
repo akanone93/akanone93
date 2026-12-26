@@ -145,4 +145,15 @@ pub trait Screening: Send + Sync {
         destination: PartyId,
         amount: Money,
     ) -> Work<'t, Screened, DbError>;
+
+    /// As [`Screening::screen`], for this movement: a repeat asks under the same key.
+    fn screen_movement<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        _movement: kit_ids::MovementId,
+        parties: (PartyId, PartyId),
+        amount: Money,
+    ) -> Work<'t, Screened, DbError> {
+        self.screen(tx, parties.0, parties.1, amount)
+    }
 }

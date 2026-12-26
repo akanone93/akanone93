@@ -366,10 +366,10 @@ impl Engine {
         let answer = self
             .parts
             .screening
-            .screen(
+            .screen_movement(
                 tx,
-                stored.party,
-                stored.destination_party,
+                stored.movement.movement_id,
+                (stored.party, stored.destination_party),
                 stored.movement.amount,
             )
             .await?;

@@ -14,6 +14,8 @@ mod claim;
 mod code;
 mod commission;
 mod condition;
+mod counted;
+mod country;
 mod curve;
 mod document;
 mod error;
@@ -53,6 +55,8 @@ pub use commission::{
     Withholding, take_back,
 };
 pub use condition::{Condition, Truth};
+pub use counted::{Counted, KINDS, Kind};
+pub use country::{CountryValues, Stated, Unread, place_rules};
 pub use document::{Unreadable, commission, fees, limits, rates};
 pub use error::{LimitRefusal, PricingFault, PricingRefusal, Reached};
 pub use exchange::{CheckedMargins, ExchangeQuote, MarginRule, MarginSet, MidRate, exchange};
