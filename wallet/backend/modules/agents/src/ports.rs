@@ -57,6 +57,15 @@ pub struct Values {
     pub float_rearm_percent: u32,
     /// The currency of the float.
     pub currency: String,
+    /// `agent.trainingReminder`, in seconds.
+    pub training_reminder_seconds: i64,
+    /// `agent.classNotice`, in seconds.
+    pub class_notice_seconds: i64,
+    /// The dated changes by which a class loses services. `classes` names what the class
+    /// offered before them.
+    pub narrowings: Vec<Narrowing>,
+    /// Whether the institution offers float loans.
+    pub float_loans: bool,
 }
 
 impl Values {
@@ -76,6 +85,8 @@ impl Values {
             && (1..=50).contains(&self.float_low_tenths)
             && self.float_low_minimum >= 0
             && (5..=100).contains(&self.float_rearm_percent)
+            && (604_800..=7_776_000).contains(&self.training_reminder_seconds)
+            && (0..=5_184_000).contains(&self.class_notice_seconds)
     }
 }
 
@@ -98,6 +109,32 @@ pub struct Class {
     pub max_outlets: u32,
     /// The most assistants.
     pub max_assistants: u32,
+}
+
+/// A dated change of a class that takes services away (AGT-013).
+#[derive(Clone, Debug)]
+pub struct Narrowing {
+    /// The class.
+    pub class_code: String,
+    /// The services that end.
+    pub services: Vec<Kind>,
+    /// The date of the change.
+    pub from: Instant,
+}
+
+/// What an agent is told ahead of time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Notice {
+    /// The training must be passed again by then (AGT-006).
+    TrainingDue {
+        /// The due date.
+        due: Instant,
+    },
+    /// The class offers less from then on (AGT-013).
+    ClassNarrows {
+        /// The date of the change.
+        from: Instant,
+    },
 }
 
 /// An application of `onboarding`.
@@ -259,6 +296,11 @@ pub trait Outside: Send + Sync {
         pass: &Principal,
         destination: &str,
     ) -> impl Future<Output = Answer<Option<Instant>>> + Send;
+    /// Whether money of this party is still open: a movement, a dispute or an exception of
+    /// `settlement`.
+    fn owes(&self, party: PartyId) -> impl Future<Output = Answer<bool>> + Send;
+    /// A message of `messages`; the same notice again sends nothing.
+    fn notify(&self, party: PartyId, notice: Notice) -> impl Future<Output = Answer<()>> + Send;
     /// `movement.Quote`, or nothing where `movement` refuses.
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send;
 }

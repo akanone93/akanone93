@@ -56,6 +56,10 @@ pub(crate) fn values() -> Values {
         float_low_minimum: 100_000,
         float_rearm_percent: 20,
         currency: "ETB".to_owned(),
+        training_reminder_seconds: 2_592_000,
+        class_notice_seconds: 604_800,
+        narrowings: Vec::new(),
+        float_loans: false,
     }
 }
 

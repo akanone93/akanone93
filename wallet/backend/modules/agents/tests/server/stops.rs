@@ -268,6 +268,25 @@ const FLOWS: &[Flow] = &[
                 "UPDATE agents.outlet SET float_restricted = true WHERE outlet_id = '{}'",
                 seed::outlet(2)
             )]);
+            world.by_hand(&[
+                format!(
+                    "UPDATE agents.agent SET training_due_at = now() + interval '1 day' \
+                     WHERE party_id = '{ME}'"
+                ),
+                "UPDATE agents.agent SET state = 'approved' WHERE party_id LIKE '%r'".to_owned(),
+                format!(
+                    "UPDATE agents.agent SET state = 'terminating', deposit_wallet_id = '{}' \
+                     WHERE party_id LIKE '%r'",
+                    seed::wallet(9)
+                ),
+            ]);
+            let mut values = seed::values();
+            values.narrowings = vec![agents::Narrowing {
+                class_code: "retail".to_owned(),
+                services: vec![agents::Kind::CashOut],
+                from: seed::now(),
+            }];
+            world.outside.state().values = Some(values);
         },
         call: |world| {
             Box::pin(async move {
@@ -306,7 +325,8 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
     let database = world.db.ask(
         "SELECT concat_ws(' | ', \
          (SELECT string_agg(concat_ws(':', party_id, state, payout_account_ref IS NULL, \
-             training_passed_at IS NOT NULL, deposit_wallet_id, cardinality(contract_approved_by)), \
+             training_passed_at IS NOT NULL, deposit_wallet_id, cardinality(contract_approved_by), \
+             deposit_returned_at IS NOT NULL, training_reminded_for IS NOT NULL), \
              ',' ORDER BY party_id) FROM agents.agent), \
          (SELECT string_agg(concat_ws(':', agent_id, state, float_wallet_id, float_restricted, \
              float_warned), ',' ORDER BY number) FROM agents.outlet), \
@@ -317,13 +337,17 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
              FROM agents.assistant), \
          (SELECT count(*) FROM agents.training_attempt), \
          (SELECT count(*) FROM agents.request), \
+         (SELECT count(*) FROM agents.class_notice), \
          (SELECT count(*) FROM agents.kit_outbox))",
     );
     // What is told outside, once each; an ID of this run is left out.
     let calls = world.outside.state().calls.clone();
     let told = calls
         .iter()
-        .map(|call| call.split(" agt_").next().unwrap_or_default().to_owned())
+        .map(|call| {
+            let told = call.split(" agt_").next().unwrap_or_default();
+            told.split(" { due").next().unwrap_or_default().to_owned()
+        })
         .collect();
     (database, told)
 }

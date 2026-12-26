@@ -62,7 +62,8 @@ impl<O: Outside> AgentModule<O> {
             return Err(AgentError::OutletNotAvailable.into());
         }
         let values = self.values().await?;
-        Self::class_services(&values, &agent.class, &request.services)?;
+        self.class_services(ctx, &values, agent.row, &agent.class, &request.services)
+            .await?;
         let most = i64::from(crate::application::class_of(&values, &agent.class)?.max_outlets);
         let row = agent.row;
         let count = ctx
@@ -135,7 +136,9 @@ impl<O: Outside> AgentModule<O> {
         if let Some(found) = once.known(ctx).await? {
             return Ok(found);
         }
-        Self::class_services(&self.values().await?, &outlet.class, &request.services)?;
+        let values = self.values().await?;
+        self.class_services(ctx, &values, outlet.row, &outlet.class, &request.services)
+            .await?;
         let services = (!request.services.is_empty())
             .then(|| words(request.services.iter().map(|s| s.code())));
         let hours = (!request.hours.is_empty()).then(|| {

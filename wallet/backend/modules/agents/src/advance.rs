@@ -4,7 +4,7 @@
 //! What goes on by itself: the deposit, the float wallets, activation, restrictions and
 //! deadlines (AGT-005, AGT-008, AGT-009, AGT-026, AGT-113). Each may run again.
 
-use kit_db::{Cause, Context};
+use kit_db::{At, Cause, Context};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, PartyId, WalletId};
 
@@ -12,7 +12,7 @@ use crate::application::class_of;
 use crate::core::{Agent, changed_state, code, read_id, tell};
 use crate::fault::{DAMAGED, Fault};
 use crate::queries::{
-    CanGoOn, DepositOf, LockAgent, OpenReady, OutletsOf, ResumeDue, SetDepositWallet,
+    CanGoOn, DepositOf, LockAgent, Narrowed, OpenReady, OutletsOf, ResumeDue, SetDepositWallet,
     SetFloatWallet, SetRestricted, SetState, TrainingDone, Unactivated, UnbindEverywhere,
     Unrestricted,
 };
@@ -215,7 +215,8 @@ impl<O: Outside> AgentModule<O> {
     }
 
     async fn tend_once(&self, ctx: &mut Context, page: i64) -> Result<(), Fault> {
-        let deadline = self.values().await?.activation_deadline_seconds;
+        let values = self.values().await?;
+        let deadline = values.activation_deadline_seconds;
         self.boundaries.step_boundary(Boundary::new(
             "agent.Tend",
             "deadlines",
@@ -233,8 +234,16 @@ impl<O: Outside> AgentModule<O> {
             })
         })
         .await?;
-        self.restrictions(ctx, page).await?;
-        self.go_on_all(ctx, page).await
+        // Every part runs; a part without an answer does not hold back the next.
+        [
+            self.restrictions(ctx, page).await,
+            self.go_on_all(ctx, page).await,
+            self.return_deposits(ctx, page).await,
+            self.remind_training(ctx, &values, page).await,
+            self.tell_narrowings(ctx, &values, page).await,
+        ]
+        .into_iter()
+        .collect()
     }
 
     /// Takes up what a stopped run or an answer from outside has left (AGT-005, AGT-008). One
@@ -290,13 +299,36 @@ impl<O: Outside> AgentModule<O> {
         Ok(())
     }
 
-    pub(crate) fn class_services(
+    /// The services of the class, without what a change has taken away: from its date, and
+    /// never before the agent had `agent.classNotice` to see it (AGT-013).
+    pub(crate) async fn class_services(
+        &self,
+        ctx: &mut Context,
         values: &crate::Values,
+        row: i64,
         class: &str,
         services: &[crate::Kind],
     ) -> Result<(), Fault> {
         let class = class_of(values, class)?;
-        if services.iter().all(|s| class.services.contains(s)) {
+        let notice = values.class_notice_seconds;
+        let narrowed = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.all::<Narrowed>((row, notice)).await?) })
+            })
+            .await?;
+        let ended = |service: &crate::Kind| {
+            values.narrowings.iter().any(|n| {
+                n.class_code == class.code
+                    && n.services.contains(service)
+                    && narrowed
+                        .iter()
+                        .any(|(code, At(from))| *code == n.class_code && *from == n.from)
+            })
+        };
+        if services
+            .iter()
+            .all(|s| class.services.contains(s) && !ended(s))
+        {
             Ok(())
         } else {
             Err(crate::AgentError::ServiceNotInClass.into())

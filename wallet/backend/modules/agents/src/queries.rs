@@ -18,6 +18,14 @@ kit_db::queries! {
     write SetState = "queries/set_state.sql": (i64, &'a str, &'a str, Option<&'a str>) -> (i64,);
     write RecordCheck = "queries/record_check.sql": (i64, &'a str, bool, &'a str) -> ();
     read CanGoOn = "queries/can_go_on.sql": (i64, i64) -> (i64, String);
+    read HeldDeposits = "queries/held_deposits.sql": (i64, i64) -> (i64, String, String);
+    write DepositReturned = "queries/deposit_returned.sql": (i64,) -> ();
+    read TrainingDue = "queries/training_due.sql": (i64, i64, i64) -> (i64, String, At);
+    write Reminded = "queries/reminded.sql": (&'a str, &'a str) -> ();
+    read ToTell = "queries/to_tell.sql": (&'a str, &'a str, i64, i64) -> (i64, String, String, At);
+    write Told = "queries/told.sql": (&'a str, &'a str, &'a str) -> ();
+    read Narrowed = "queries/narrowed.sql": (i64, i64) -> (String, At);
+    read DayTotals = "queries/day_totals.sql": (i64,) -> (String, i64, i64);
     write AddPreparer = "queries/add_preparer.sql": (i64, &'a str) -> ();
     write SetPrepared = "queries/set_prepared.sql": (i64, &'a str) -> ();
     read ApprovalFacts = "queries/approval_facts.sql": (i64, Option<&'a str>) -> (bool, bool, bool, bool);

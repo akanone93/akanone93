@@ -10,11 +10,13 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, OutletId};
 
 use crate::change::change;
-use crate::core::{changed_state, person, prepared, preparer, read_id, record, signers, staff};
+use crate::core::{
+    changed_state, money, person, prepared, preparer, read_id, record, signers, staff,
+};
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
 use crate::queries::{
-    AcceptContract, AgentByApplication, ApprovalFacts, Approve, CloseOutlets, Failures,
+    AcceptContract, AgentByApplication, ApprovalFacts, Approve, CloseOutlets, DayTotals, Failures,
     InsertAgent, InsertAttempt, InsertOutlet, LockAgent, LockAttempts, PassTraining, PreparedBy,
     RecordCheck, RecordJson, SetPrepared, SetState, TrainingDone,
 };
@@ -166,8 +168,16 @@ impl<O: Outside> AgentModule<O> {
             });
         }
         let outlets = self.outlets(ctx, row).await?;
+        let totals = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.all::<DayTotals>((row,)).await?) })
+            })
+            .await?;
+        let currency = self.values().await?.currency;
         let mut seen = Vec::new();
         for (outlet, state, wallet, _) in outlets {
+            // Only what is recorded for today; nothing recorded is not said to be nothing.
+            let day = totals.iter().find(|total| total.0 == outlet);
             seen.push(AgentSupervisedOutlet {
                 outlet_id: read_id(&outlet)?,
                 state: crate::core::outlet_state(&state)?,
@@ -175,8 +185,8 @@ impl<O: Outside> AgentModule<O> {
                     Some(wallet) => self.level(ctx, &outlet, read_id(&wallet)?).await?,
                     None => AgentFloatLevel::Unknown,
                 },
-                day_in: None,
-                day_out: None,
+                day_in: day.map(|d| money(&currency, d.1)).transpose()?,
+                day_out: day.map(|d| money(&currency, d.2)).transpose()?,
             });
         }
         let supervised = AgentSupervised {

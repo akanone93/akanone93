@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use agents::{
-    Answer, Application, Balance, Course, Outside, Purpose, Quote, QuoteAsk, Relation, Unanswered,
-    Values,
+    Answer, Application, Balance, Course, Notice, Outside, Purpose, Quote, QuoteAsk, Relation,
+    Unanswered, Values,
 };
 use kit_contract::Principal;
 use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
@@ -154,6 +154,12 @@ impl Outside for Fake {
     ) -> impl Future<Output = Answer<Option<Instant>>> + Send {
         let what = format!("{} {destination}", pass.name());
         ready(self.told("settlement", &what).map(|()| Some(seed::now())))
+    }
+    fn owes(&self, _: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("owes"))
+    }
+    fn notify(&self, party: PartyId, notice: Notice) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("notify", &format!("{party} {notice:?}")))
     }
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send {
         let told = self.told("quote", &format!("{} {}", ask.from, ask.amount_minor));

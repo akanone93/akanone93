@@ -14,6 +14,7 @@ mod fault;
 mod float;
 mod interface;
 mod module;
+mod notices;
 mod once;
 mod outlets;
 mod payout;
@@ -25,8 +26,8 @@ mod status;
 pub use interface::*;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Class, Course, Outside, Purpose, Quote, QuoteAsk, Relation,
-    Unanswered, Values,
+    Answer, Application, Balance, Class, Course, Narrowing, Notice, Outside, Purpose, Quote,
+    QuoteAsk, Relation, Unanswered, Values,
 };
 
 kit_db::module!(

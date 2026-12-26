@@ -46,6 +46,9 @@ CREATE TABLE agents.agent (
     deposit_currency text CHECK (deposit_currency ~ '^[A-Z]{3}$'),
     training_passed_at timestamptz,
     training_due_at timestamptz,
+    -- The due date that was reminded of, and the one release of the deposit (AGT-006, AGT-009).
+    training_reminded_for timestamptz,
+    deposit_returned_at timestamptz,
     lifted_by text[],
     etag bigint NOT NULL DEFAULT 1,
     CHECK (super_agent_id IS DISTINCT FROM party_id),
@@ -60,6 +63,10 @@ CREATE TABLE agents.agent (
 );
 CREATE UNIQUE INDEX agent_one_record ON agents.agent (party_id) WHERE state <> 'terminated';
 CREATE INDEX agent_by_party ON agents.agent (party_id, row_id);
+CREATE INDEX agent_by_class ON agents.agent (class_code, row_id);
+CREATE INDEX agent_by_due ON agents.agent (training_due_at) WHERE training_due_at IS NOT NULL;
+CREATE INDEX agent_deposit_held ON agents.agent (row_id) WHERE state = 'terminating'
+    AND deposit_wallet_id IS NOT NULL AND deposit_returned_at IS NULL;
 CREATE INDEX agent_by_state ON agents.agent (state, approved_at);
 CREATE INDEX agent_by_super ON agents.agent (super_agent_id) WHERE super_agent_id IS NOT NULL;
 
@@ -93,6 +100,11 @@ BEGIN
         OR EXISTS (SELECT FROM agents.suitability_check AS c
             WHERE c.agent_row = NEW.row_id AND c.staff_id = ANY (NEW.contract_approved_by))) THEN
         RAISE EXCEPTION 'nobody approves the own preparation' USING ERRCODE = 'WC003';
+    END IF;
+    -- A deposit is released once, and only for a record that ends.
+    IF TG_OP = 'UPDATE' AND NEW.deposit_returned_at IS DISTINCT FROM OLD.deposit_returned_at
+        AND (OLD.deposit_returned_at IS NOT NULL OR NEW.state <> 'terminating') THEN
+        RAISE EXCEPTION 'a deposit is released once, at the end' USING ERRCODE = 'WC003';
     END IF;
     -- Each suspension needs its own two persons.
     IF TG_OP = 'UPDATE' AND NEW.state = 'suspended' AND OLD.state <> 'suspended' THEN
@@ -182,6 +194,46 @@ END $$;
 CREATE TRIGGER guard_binding BEFORE UPDATE ON agents.outlet_device
     FOR EACH ROW EXECUTE FUNCTION agents.guard_binding();
 SELECT kit.keep('agents.outlet_device', 'state');
+
+CREATE TABLE agents.shift (
+    cause_id uuid NOT NULL,
+    shift_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    outlet_id text NOT NULL REFERENCES agents.outlet,
+    party_id text NOT NULL CHECK (party_id ~ '^pty_[0-9a-z]{26}$'),
+    device_id text NOT NULL CHECK (device_id ~ '^dev_[0-9a-z]{26}$'),
+    opened_at timestamptz NOT NULL DEFAULT date_trunc('milliseconds', clock_timestamp()),
+    closed_at timestamptz,
+    close_state text CHECK (close_state IN ('counted', 'unconfirmed')),
+    CHECK ((closed_at IS NULL) = (close_state IS NULL))
+);
+-- One open shift for each person.
+CREATE UNIQUE INDEX shift_one_open ON agents.shift (party_id) WHERE closed_at IS NULL;
+CREATE INDEX shift_open_by_device ON agents.shift (device_id, outlet_id) WHERE closed_at IS NULL;
+
+CREATE FUNCTION agents.guard_shift() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF OLD.closed_at IS NOT NULL OR NEW.outlet_id <> OLD.outlet_id
+        OR NEW.party_id <> OLD.party_id OR NEW.device_id <> OLD.device_id THEN
+        RAISE EXCEPTION 'a closed shift stays' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER guard_shift BEFORE UPDATE ON agents.shift
+    FOR EACH ROW EXECUTE FUNCTION agents.guard_shift();
+SELECT kit.keep('agents.shift', 'state');
+
+-- Whoever unbinds a device, its open shift waits for counting from then on (AGT-026).
+CREATE FUNCTION agents.close_shifts() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE agents.shift SET closed_at = NEW.unbound_at, close_state = 'unconfirmed'
+    WHERE device_id = NEW.device_id AND outlet_id = NEW.outlet_id AND closed_at IS NULL;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER close_shifts AFTER UPDATE ON agents.outlet_device
+    FOR EACH ROW WHEN (OLD.unbound_at IS NULL AND NEW.unbound_at IS NOT NULL)
+    EXECUTE FUNCTION agents.close_shifts();
 
 CREATE TABLE agents.outlet_code (
     cause_id uuid NOT NULL,
@@ -312,6 +364,17 @@ CREATE TABLE agents.training_attempt (
 );
 CREATE INDEX attempt_by_party ON agents.training_attempt (party_id, attempt_id);
 SELECT kit.keep('agents.training_attempt', 'history');
+
+-- When an agent was first told that its class narrows (AGT-013).
+CREATE TABLE agents.class_notice (
+    cause_id uuid NOT NULL,
+    agent_row bigint NOT NULL REFERENCES agents.agent,
+    class_code text NOT NULL,
+    from_at timestamptz NOT NULL,
+    shown_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    PRIMARY KEY (agent_row, class_code, from_at)
+);
+SELECT kit.keep('agents.class_notice', 'history');
 
 -- The change of the float by each movement, once (AGT-030, AGT-031).
 CREATE TABLE agents.float_flow (
