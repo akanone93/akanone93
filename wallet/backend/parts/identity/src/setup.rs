@@ -117,7 +117,10 @@ impl Program for Identity {
         let module = Arc::new(SignIn::new(
             (
                 NoPin,
-                NoOutside(TokenKeys::new(self.common.keys.clone(), home)),
+                NoOutside {
+                    tokens: TokenKeys::new(self.common.keys.clone(), home),
+                    orders: self.common.orders.clone(),
+                },
             ),
             secrets,
             trust,
