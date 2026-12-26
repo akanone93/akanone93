@@ -307,3 +307,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - All tests run against the stand-in, which refuses by `registers/rights`; none against the modules.
 - Many columns and filters are generic, and a queue case shows the fields of its item, not the full case.
 - Reasons (`PRT-041`): no interface gives the codes of reasons yet.
+
+## USSD through the platform (found 2026-12-26)
+
+- The platform now writes `channel` and `factors` for a session of a text channel. `api` refuses such an assertion; the way of USSD into the cell (W7-04) has to check them by its own rules. The pin in `platform.lock` is older than this change.

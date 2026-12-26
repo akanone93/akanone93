@@ -43,7 +43,9 @@ fn one_file_pins_the_platform_and_api_reads_it_as_the_platform_writes_it() {
     let source = read(&wallet().join("../backend/internal/gateway/assertion.go"));
     assert!(source.contains(&format!("\"{ASSERTION_HEADER}\"")));
     assert!(source.contains(&format!("\"{ASSERTION_TYPE}\"")));
-    // Every claim that the platform writes is one that `api` knows.
+    // Every claim that the platform writes for a phone is one that `api` knows. The two of a text
+    // channel are refused here (`assertion.rs`): USSD has its own way into the cell.
+    let of_text_channels = ["channel", "factors"];
     let wire = source.split("type wireAssertion struct {").nth(1).unwrap();
     let wire = wire.split("\n}").next().unwrap();
     let known = [
@@ -53,6 +55,7 @@ fn one_file_pins_the_platform_and_api_reads_it_as_the_platform_writes_it() {
         .split("json:\"")
         .skip(1)
         .map(|tag| tag.split(['"', ',']).next().unwrap())
+        .filter(|name| !of_text_channels.contains(name))
         .collect();
     assert_eq!(written.len(), known.len(), "{written:?}");
     assert!(
