@@ -28,6 +28,9 @@ pub(crate) async fn sign_in(mut staged: Staged, given: &str, operation: &str) ->
         Some((operation, _)) => (operation, true),
         None => (operation, false),
     };
+    if operation == "SetPin" {
+        return first_pin(staged, given).await;
+    }
     if recovering {
         if given == "nobody has this number" {
             staged.world.answers.person.lock().unwrap().clear();
@@ -67,6 +70,61 @@ pub(crate) async fn sign_in(mut staged: Staged, given: &str, operation: &str) ->
         let key = encoded(&PhoneKey::new().public());
         staged.swaps.push((text("YmsgMQ=="), key));
     }
+    staged
+}
+
+/// A sign-in by number with its phone, the code and the face check, of a person without a PIN
+/// and without a phone, and the PIN service that knows its two entries.
+async fn first_pin(mut staged: Staged, given: &str) -> Staged {
+    let person = "pty_01jv000000e00800000000000b";
+    person.clone_into(&mut staged.world.answers.person.lock().unwrap());
+    *staged.world.answers.pin_says.lock().unwrap() = Some(IdentityPinState::NotSet);
+    let (session, until) = start_by_number(&staged.world, NUMBER).await;
+    name(&mut staged, &sample_id("ses", 2), &session.to_string());
+    let (phone, registered) = register(&mut staged, session).await;
+    let code = send(&staged.world, session).await.unwrap();
+    let code = IdentityProof::SmsCode(kit_contract::Token::parse(&code).unwrap());
+    add_proof(&staged.world, session, code).await.unwrap();
+    face_of(&staged.world, session).await;
+
+    let binding = proofs::Binding {
+        reference: proofs::Word::read(&session.to_string()).unwrap(),
+        until: proofs::Instant::from_millis(u64::try_from(until.unix_millis()).unwrap()).unwrap(),
+    };
+    let first = proofs::Hash::of(b"pin_new");
+    let entries = [
+        ("pin_new", "pin_new", proofs::Entry::PinNew),
+        ("phone_add", "pin_again", proofs::Entry::PinAgain(first)),
+    ];
+    let mut envelopes = Vec::new();
+    for (sample, label, entry) in entries {
+        let content = proofs::content(&entry, &binding, proofs::Channel::App);
+        let content = content.unwrap().write().unwrap();
+        let real = real_sealed(&phone, label, content.as_bytes());
+        staged.swaps.push((sample_sealed(sample), real));
+        envelopes.push(format!(
+            r#"{{"envelope": "{}", "content": "{}", "shown": "{}"}}"#,
+            base64(label.as_bytes()),
+            base64(content.as_bytes()),
+            base64(shown().as_bytes()),
+        ));
+    }
+    let maker = format!(
+        r#"{{"phone": {{"deviceId": "{}", "phoneKey": "{}"}}}}"#,
+        registered.device_id,
+        phone.thumbprint()
+    );
+    let request = format!(
+        r#"{{"partyId": "{person}", "phone": "{NUMBER}", "entries": {{"first": {},
+        "second": {}, "firstMaker": {maker}, "secondMaker": {maker}}}}}"#,
+        envelopes[0], envelopes[1]
+    );
+    let end = if given == "the chosen PIN is one repeated digit" {
+        r#""refusal": {"code": "WLT-1354"}"#
+    } else {
+        r#""answer": {"pinSetAt": "2026-12-01T09:15:04.120Z", "pinWay": "PIN_WAY_FIRST"}"#
+    };
+    staged.world = with_pins(staged.world, &[pin_case("SetPin", &request, end)]);
     staged
 }
 

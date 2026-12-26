@@ -23,6 +23,7 @@ mod devices;
 mod errors;
 mod evidence;
 mod factors;
+mod first_pin;
 mod guardian;
 mod held;
 mod history;
@@ -114,6 +115,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(401, "0401_identity_browser"),
     migration!(402, "0402_identity_held"),
     migration!(403, "0403_identity_token_rate"),
+    migration!(404, "0404_identity_first_pin"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

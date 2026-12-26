@@ -20,6 +20,7 @@ mod code_owner;
 mod codes;
 mod events;
 mod factors;
+mod first_pin;
 mod guardian;
 mod handed;
 mod held;

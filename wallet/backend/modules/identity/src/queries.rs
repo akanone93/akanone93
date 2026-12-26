@@ -436,6 +436,20 @@ kit_db::queries! {
     read SignedLists = "queries/signed_lists_from.sql": (i64) -> (Vec<u8>);
     /// Removes the lists that no part needs any more.
     write DropOldLists = "queries/drop_old_lists.sql": () -> ();
+    /// Notes a person who is expected.
+    write AddExpected = "queries/add_expected.sql": (RowId) -> ();
+    /// Whether the person is expected, as a child with a guardian always is.
+    read IsExpected = "queries/is_expected.sql": (RowId) -> (bool,);
+    /// The first PIN that a sign-in has begun.
+    read FindFirstPin = "queries/find_first_pin.sql": (RowId) -> (Vec<u8>, Option<At>);
+    /// The access of a person who has none yet.
+    write AddAccess = "queries/add_access.sql": (RowId) -> ();
+    /// Marks a first PIN before the PIN service is asked.
+    write MarkFirstPin = "queries/mark_first_pin.sql": (RowId, RowId, &'a [u8]) -> (RowId,);
+    /// Takes the mark of a first PIN back, which the PIN service has refused.
+    write DropFirstPin = "queries/drop_first_pin.sql": (RowId) -> ();
+    /// Ends a first PIN.
+    write FinishFirstPin = "queries/finish_first_pin.sql": (RowId, At) -> (RowId,);
 }
 
 /// A recovery as it is stored.

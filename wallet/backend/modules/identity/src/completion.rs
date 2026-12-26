@@ -245,7 +245,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         proofs::CellId::read(&self.trust.cell.to_string()).map_err(|_| Fault::damaged())
     }
 
-    fn signed_by(&self, entry: &Entry, public: &[u8]) -> Result<(), Fault> {
+    pub(crate) fn signed_by(&self, entry: &Entry, public: &[u8]) -> Result<(), Fault> {
         let shown = Shown::read(entry.shown.as_bytes()).map_err(|_| WRONG)?;
         let approved = self.trust.releases.iter().any(|release| {
             release.digest == shown.release && release.languages.contains(&shown.language)

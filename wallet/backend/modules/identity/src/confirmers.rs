@@ -15,7 +15,7 @@ use crate::advance::Keyed;
 use crate::decide::two;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{
-    AddGuardian, EndConfirmer, FindAccess, GuardianOf, SetConfirmerRow, ViewConfirmer,
+    AddExpected, AddGuardian, EndConfirmer, FindAccess, GuardianOf, SetConfirmerRow, ViewConfirmer,
 };
 use crate::recovery::UNKNOWN;
 use crate::stops::Gives;
@@ -138,9 +138,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         party: PartyId,
         guardian: Option<PartyId>,
     ) -> Result<(), Fault> {
-        let Some(guardian) = guardian.map(|guardian| row(guardian.to_bytes())) else {
-            return Ok(());
-        };
+        let guardian = guardian.map(|guardian| row(guardian.to_bytes()));
         let person = row(party.to_bytes());
         self.boundaries.step_boundary(Boundary::new(
             "identity.confirmers",
@@ -149,6 +147,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ));
         ctx.transaction_boxed(Cause::operation("identity.ExpectPerson"), |tx| {
             Box::pin(async move {
+                tx.run::<AddExpected>((person,)).await?;
+                let Some(guardian) = guardian else {
+                    return Ok(());
+                };
                 tx.run::<AddGuardian>((person, guardian)).await?;
                 let stored = tx.optional::<GuardianOf>((person,)).await?;
                 if stored != Some((guardian,)) {
