@@ -10,6 +10,8 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod attacks;
+mod behaviour;
 mod door;
 mod flow;
 mod interface;

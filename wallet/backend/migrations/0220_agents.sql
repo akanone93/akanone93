@@ -94,6 +94,10 @@ BEGIN
             WHERE c.agent_row = NEW.row_id AND c.staff_id = ANY (NEW.contract_approved_by))) THEN
         RAISE EXCEPTION 'nobody approves the own preparation' USING ERRCODE = 'WC003';
     END IF;
+    -- Each suspension needs its own two persons.
+    IF TG_OP = 'UPDATE' AND NEW.state = 'suspended' AND OLD.state <> 'suspended' THEN
+        NEW.lifted_by := NULL;
+    END IF;
     RETURN NEW;
 END $$;
 CREATE TRIGGER guard_agent BEFORE INSERT OR UPDATE ON agents.agent
@@ -287,6 +291,9 @@ BEGIN
         AND EXISTS (SELECT FROM agents.visit AS v
             WHERE v.outlet_id = NEW.outlet_id AND v.result = 'passed')) THEN
         RAISE EXCEPTION 'the outlet is not ready' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'suspended' AND OLD.state <> 'suspended' THEN
+        NEW.lifted_by := NULL;
     END IF;
     RETURN NEW;
 END $$;
