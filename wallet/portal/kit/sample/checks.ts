@@ -51,6 +51,7 @@ export function sampleChecks(name: string) {
     }
   });
 
+  // Verifies: RCH-033.
   test(`${name}: reduced motion ends every animation`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSample(page, name);
@@ -88,6 +89,7 @@ export function sampleChecks(name: string) {
     expect(faults.filter((f) => /Content Security Policy|Trusted/.test(f))).toEqual([]);
   });
 
+  // Verifies: RCH-030.
   test(`${name}: accessibility rules hold`, async ({ page }) => {
     await openSample(page, name);
     await page.addScriptTag({ path: axe });
