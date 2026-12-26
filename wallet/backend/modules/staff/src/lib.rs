@@ -9,6 +9,7 @@
 mod ceremony;
 mod changes;
 mod common;
+mod delivered;
 mod drafts;
 mod emergency;
 mod end_lists;
@@ -35,6 +36,7 @@ mod views;
 mod webauthn;
 
 pub use ceremony::Ceremony;
+pub use delivered::delivered_roles;
 pub use end_lists::{ListRefusal, Sign, add_token_key, end_token_key, lists_from, publish_list};
 pub use interface::*;
 pub use module::StaffModule;

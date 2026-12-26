@@ -3,6 +3,8 @@
 
 //! What the database itself refuses, asked as the role of the module.
 
+use kit_contract::Code;
+
 use crate::world::World;
 
 const CAUSE: &str = "SELECT kit.open_cause('by-hand', sha256('a'), 'staff.SuspendPerson', \
@@ -257,4 +259,32 @@ async fn a_code_of_the_provider_works_once_for_its_client_address_and_verifier()
     write(&world, &state("suspended")).unwrap();
     assert_eq!(ask(redeem(&held, CLIENT, address, VERIFIER)), "0");
     assert_eq!(new(), "none");
+}
+
+// Verifies: OPS-002, STF-022, STF-026.
+#[tokio::test]
+async fn every_delivered_role_holds_known_rights_of_one_group_without_a_conflict() {
+    let world = World::new().await;
+    let roles = staff::delivered_roles().unwrap();
+    assert!(roles.len() >= 20, "{}", roles.len());
+    for (role, rights) in &roles {
+        assert!((1..=100).contains(&rights.len()), "{}", role.as_str());
+        let names: Vec<String> = rights.iter().map(|r| format!("'{}'", r.as_str())).collect();
+        let list = names.join(",");
+        let known = world.db.ask(&format!(
+            "SELECT count(*) FROM staff.known_right WHERE name IN ({list})"
+        ));
+        assert_eq!(known, rights.len().to_string(), "{}", role.as_str());
+        let conflicts = world.db.ask(&format!(
+            "SELECT count(*) FROM staff.conflict WHERE first IN ({list}) AND second IN ({list})"
+        ));
+        assert_eq!(conflicts, "0", "{}", role.as_str());
+    }
+    let admin = roles.iter().find(|(r, _)| r.as_str() == "access_admin");
+    let admin = admin.unwrap().1.iter();
+    assert!(
+        admin
+            .map(Code::as_str)
+            .all(|r| r.starts_with("wallet.staff."))
+    );
 }
