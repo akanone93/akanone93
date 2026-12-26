@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use kit_contract::Module;
 use kit_ids::{Random, SystemRandom};
+use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::{COMMON, Common, module_keys};
 use kit_program::run::{Program, StartFault};
@@ -23,11 +24,13 @@ enum Served {
     Trust,
     Support,
     Reach,
+    Insights,
 }
 
 pub(crate) struct Service {
     common: Common,
     served: Served,
+    currency: Option<Currency>,
 }
 
 fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
@@ -38,14 +41,27 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
         "trust" => (Served::Trust, Module::Trust, "trust"),
         "support" => (Served::Support, Module::Support, "support"),
         "reach" => (Served::Reach, Module::Reach, "reach"),
+        "insights" => (Served::Insights, Module::Insights, "insight"),
         _ => {
-            let expected = "`messages`, `operations`, `reporting`, `trust`, `support` or `reach`";
+            let expected =
+                "`messages`, `operations`, `reporting`, `trust`, `support`, `reach` or `insights`";
             return Err(ConfigFault::Invalid("module", expected));
         }
     };
     let invalid = ConfigFault::Invalid("module", "a module with a part");
     let part = Part::home(module).ok_or(invalid)?;
+    // The snapshots of `configuration` do not reach the program yet, and `insights` does not
+    // start without the currency of the institution.
+    let currency = match served {
+        Served::Insights => {
+            let invalid = ConfigFault::Invalid("currency", "the code of a currency");
+            let code = settings.text("currency")?;
+            Some(Currency::parse(code).map_err(|_| invalid)?)
+        }
+        _ => None,
+    };
     Ok(Service {
+        currency,
         common: Common::read(settings, part, user)?,
         served,
     })
@@ -54,7 +70,11 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
 impl Program for Service {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
-        let known: Vec<&'static str> = COMMON.iter().copied().chain(["module"]).collect();
+        let known: Vec<&'static str> = COMMON
+            .iter()
+            .copied()
+            .chain(["module", "currency"])
+            .collect();
         let settings = Settings::load(&path, &known)?;
         Ok(configured(&settings)?)
     }
@@ -91,6 +111,17 @@ impl Program for Service {
                 Box::pin(crate::joined::support(self.common, database, &keys, random)).await
             }
             Served::Reach => Box::pin(crate::joined::reach(self.common, database, random)).await,
+            Served::Insights => {
+                let currency = self.currency.ok_or(ConfigFault::Missing("currency"))?;
+                Box::pin(crate::joined::insights(
+                    self.common,
+                    database,
+                    currency,
+                    &keys,
+                    random,
+                ))
+                .await
+            }
         }
     }
 }

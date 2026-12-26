@@ -60,6 +60,7 @@ icu_locale_core
 icu_normalizer
 icu_normalizer_data
 icu_provider
+insights
 itoa
 jiff
 jiff_core

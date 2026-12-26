@@ -3063,6 +3063,7 @@ name = "service-part"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "insights",
  "kit-contract",
  "kit-db",
  "kit-flow",

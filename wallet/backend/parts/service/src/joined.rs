@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The modules `trust`, `support` and `reach`. No other part is reachable yet: trust and
+//! The modules `trust`, `support`, `reach` and `insights`. No other part is reachable yet: trust and
 //! support are not joined, and reach is told neither a setting nor a product, so every
 //! operation that needs an answer is refused.
 
@@ -12,7 +12,7 @@ use std::sync::Arc;
 use kit_contract::Code;
 use kit_db::{Database, Tx};
 use kit_ids::{PartyId, Random, SystemClock};
-use kit_money::Money;
+use kit_money::{Currency, Money};
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use reach::window::{Asked, Portfolio};
@@ -133,6 +133,39 @@ pub(crate) async fn reach(
         service: "wallet.v1.ReachService",
         operations: reach::OPERATIONS,
         door: move |host| reach::DbDoor(module.clone(), host),
+    };
+    common.serve(offer, random, std::future::pending()).await
+}
+
+pub(crate) async fn insights(
+    common: Common,
+    database: Database,
+    currency: Currency,
+    keys: &ModuleKeys,
+    random: Arc<dyn Random>,
+) -> Result<(), StartFault> {
+    common
+        .check(
+            insights::Storage,
+            &database,
+            random.as_ref(),
+            insights::QUERIES,
+        )
+        .await?;
+    let module = insights::InsightModule::new(
+        Arc::new(SystemClock),
+        insights::Settings::new(currency),
+        Arc::new(insights::Unjoined),
+        &keys.mark,
+    )
+    .map_err(|_| StartFault::Serve("the settings of insights"))?;
+    let module = Arc::new(module);
+    let offer = Offer {
+        database,
+        module: insights::Storage,
+        service: "wallet.v1.InsightService",
+        operations: insights::OPERATIONS,
+        door: move |host| insights::DbDoor(module.clone(), host),
     };
     common.serve(offer, random, std::future::pending()).await
 }

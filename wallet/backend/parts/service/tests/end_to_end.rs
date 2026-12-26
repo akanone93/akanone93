@@ -39,6 +39,7 @@ async fn database(module: Module, schema: &str) -> TestDb {
         Module::Trust => trust::MIGRATIONS,
         Module::Support => support::MIGRATIONS,
         Module::Reach => reach::MIGRATIONS,
+        Module::Insights => insights::MIGRATIONS,
         _ => reporting::MIGRATIONS,
     };
     let kit = [
@@ -160,6 +161,19 @@ async fn trust_support_and_reach_run_and_refuse_who_is_not_allowed() {
         assert_eq!(still.status, 401, "{operation}");
         assert_eq!(denied(&db, schema), "3", "{operation}");
     }
+}
+
+// Verifies: ARC-004, ARC-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn insights_needs_its_currency_and_refuses_who_is_not_allowed() {
+    let db = database(Module::Insights, "insight").await;
+    let installation = Installation::new(&db, Module::Insights, BINARY, "currency = EUR\n");
+    let _child = installation.start();
+    let at = ("wallet.v1.InsightService", "GetOverview");
+    let app = Part::Edge(EdgePart::Api);
+    let nobody = installation.ask(app, None, at, &[]).await.unwrap();
+    assert_eq!(nobody.status, 403);
+    assert_eq!(denied(&db, "insight"), "1");
 }
 
 // Verifies: ARC-004.

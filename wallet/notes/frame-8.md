@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary -->
 # Frame part 8: modules in their programs (W0-09, ARC-001)
 
-State: NOT complete. Served: `risk` (program `risk-program`), `trust`, `support`, `reach` (part
-`service`), beside what part 7 served. Shared: `kit_program::part::module_keys`.
+State: NOT complete. Served: `risk` (program `risk-program`), `trust`, `support`, `reach`, `insights`
+(part `service`; `insights` takes `currency` from its settings), beside what part 7 served. Shared: `kit_program::part::module_keys`.
 
 ## Proven (`../scripts/orders/t.sh -f` of service-part, risk-part, kit-program, `api --test network`)
 
@@ -16,14 +16,16 @@ State: NOT complete. Served: `risk` (program `risk-program`), `trust`, `support`
 
 - All outside ports of `trust`, `support`, `reach`, `risk`. No client over kit-request, no events, no
   jobs, no snapshots of `configuration` (risk takes currency and country from its settings).
-- `Peers::staff_decision`: `operations` may call `risk.Decide` only with the pass of the staff person,
-  but the port gets a `Principal` without it, and `registers/purposes/risk.json` has no `operations`
-  in the line of `risk.Decide`. Both need the maintainer; it stays `Down`.
+- `Peers::staff_decision`: stays `Down`. Below the pass of a person of staff the request layer takes a
+  module only with a line of the register and both staff signatures (`kit/program/src/admission.rs`),
+  and most sensitive actions carry none; `risk.Decide` declares no staff caller, and the port gets no
+  pass. A line in the register alone would open nothing, so none was added. Needed: a decision of the
+  maintainer on that rule, not a weaker check here.
 - Sign-in: `identity` and `staff-access` have no PIN service, token signing, settings or attestation.
 
 ## Open
 
-- Not in a program: parties, consent, insights, onboarding, wallets, pricing-limits, cards, lending,
+- Not in a program: parties, consent, onboarding, wallets, pricing-limits, cards, lending,
   savings, agents, marketplace, business, connectors (9 to 40 port methods each to refuse or join).
 - No edge program calls `set_network` yet. No test of a job cut off or an event delivered twice.
 - The good call of an allowed caller ends in a refusal of its empty body, not in an effect.
