@@ -42,3 +42,21 @@ export function timeLeft(view: View, now: number): number | null {
 
 export const customerSees = (view: View): string =>
   `The customer will see: support, ${view.openedAt.slice(0, 16).replace('T', ' ')}, reason: ${view.reason}`;
+
+/**
+ * What survives the end of a session, in memory only: the address with its filter codes, for the same
+ * person. No value, reason, form or view is part of it.
+ */
+export class Resume {
+  private last: { person: string; address: string } | null = null;
+
+  leave(person: string, address: string): void {
+    this.last = { person, address };
+  }
+
+  back(person: string): string {
+    const found = this.last?.person === person ? this.last.address : '/';
+    this.last = null;
+    return found;
+  }
+}

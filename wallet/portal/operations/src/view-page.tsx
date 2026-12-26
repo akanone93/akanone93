@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+/** Draws any described page. Every text of a customer is drawn as text, never as markup. */
+import { Plain } from '@wallet/portal-kit/text';
+import { PageTitle } from '@wallet/portal-kit/ui/patterns';
+import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
+import type { ReactNode } from 'react';
+import type { Description } from './describe';
+import { addressOf, type Rights } from './guard';
+import { actionsAllowed, type Part, sentence } from './parts';
+import type { Value } from './wire';
+
+export type PageProps = {
+  title: string;
+  description: Description;
+  rights: Rights;
+  parts: ReadonlyMap<string, Part>;
+  online: boolean;
+  onAct: (op: string) => void;
+};
+
+function shown(value: Value, rights: Rights): ReactNode {
+  if (value === null) return 'Not known';
+  if (Array.isArray(value)) {
+    return (
+      <ol>
+        {value.map((item) => (
+          <li key={JSON.stringify(item)}>{shown(item, rights)}</li>
+        ))}
+      </ol>
+    );
+  }
+  if (typeof value === 'object') {
+    return (
+      <dl>
+        {Object.entries(value).map(([name, member]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{shown(member, rights)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  const text = String(value);
+  const to = addressOf(text, rights);
+  return to ? (
+    <a href={to}>
+      <Plain text={text} />
+    </a>
+  ) : (
+    <Plain text={text} />
+  );
+}
+
+function PartBox({ name, part, rights, creates }: { name: string; part: Part; rights: Rights; creates: string }) {
+  const value = part.state === 'ready' || part.state === 'stale' ? part.value : null;
+  return (
+    <Card>
+      <section aria-label={name} data-state={part.state}>
+        <h2>{name}</h2>
+        {part.state === 'loading' || part.state === 'ready' ? null : <Empty title={sentence(part, creates)} />}
+        {value ? shown(value, rights) : null}
+        {part.state === 'ready' || part.state === 'stale' ? <p>{sentence(part, creates)}</p> : null}
+      </section>
+    </Card>
+  );
+}
+
+export function PageView({ title, description, rights, parts, online, onAct }: PageProps) {
+  const ready = [...parts.values()].every((part) => actionsAllowed(online, part));
+  return (
+    <>
+      <PageTitle title={title} sub={online ? '' : 'The connection is lost.'} />
+      {description.reads
+        .filter((read) => parts.has(read.part))
+        .map((read) => (
+          <PartBox
+            key={read.part}
+            name={read.part}
+            part={parts.get(read.part) ?? { state: 'loading' }}
+            rights={rights}
+            creates={description.creates}
+          />
+        ))}
+      {description.reads.length === 0 ? <Empty title={description.creates} /> : null}
+      {description.acts.map((act) => (
+        <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
+          {act.label}
+        </Button>
+      ))}
+    </>
+  );
+}

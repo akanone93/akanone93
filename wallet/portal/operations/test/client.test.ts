@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 import { expect, test } from 'bun:test';
+import { Once } from '../../kit/src/act/once';
 import { Client, newSessionKey, passOf, type Transport } from '../src/client';
 import { MESSAGES } from '../src/client.gen';
 import { PAGES } from '../src/pages.gen';
@@ -84,4 +85,26 @@ test('a call that the card of the page does not name does not leave the browser'
   if (!card) throw new Error('OP-10');
   expect((await client.forPage(card)('party.Get', {})).kind).toBe('refused');
   expect(sent).toBe(0);
+});
+
+// Verifies: PRT-040, PRT-044.
+test('a double press and a lost answer make one request with one key', async () => {
+  const keys: string[] = [];
+  const client = new Client(key, async (_path, init) => {
+    keys.push(init.headers['idempotency-key'] ?? '');
+    if (keys.length === 1) throw new Error('lost');
+    return new Response('{"value":"x"}');
+  });
+  const once = new Once<typeof view>(
+    () => async (body, id) => {
+      const found = await client.call('ops.RevealValue', body, id);
+      if (found.kind === 'unknown') throw new Error('not known yet');
+      return { ok: found.kind === 'ok', text: found.kind };
+    },
+    { patience: 1000, pauses: [1] },
+  );
+  const first = once.start(view);
+  expect(await once.start(view)).toBeNull();
+  expect((await first)?.ok).toBe(true);
+  expect(keys).toEqual([keys[0] ?? '', keys[0] ?? '']);
 });

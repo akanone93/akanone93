@@ -26,7 +26,7 @@ import {
   sentence,
   toAddress,
 } from '../src/parts';
-import { customerSees, timeLeft, Views } from '../src/view';
+import { customerSees, Resume, timeLeft, Views } from '../src/view';
 
 const card = (id: string) => {
   const found = PORTAL_PAGES.find((page) => page.id === id);
@@ -165,4 +165,16 @@ test('reasons, rules, unsent forms, versions and bulk limits', () => {
   expect(versionState('1', '2', now, now)).toBe('asks');
   expect(versionState('1', '2', now - 30 * 60_000, now)).toBe('refuses');
   expect([bulkAllowed(true, 50), bulkAllowed(true, 51), bulkAllowed(false, 2)]).toEqual([true, false, false]);
+});
+
+// Verifies: PRT-004.
+test('only the same person returns to the last address, once, and not after another', () => {
+  const resume = new Resume();
+  resume.leave('stf_a', '/applications?state=X');
+  expect(resume.back('stf_a')).toBe('/applications?state=X');
+  expect(resume.back('stf_a')).toBe('/');
+  // Another person in between forgets it.
+  resume.leave('stf_a', '/applications?state=X');
+  expect(resume.back('stf_b')).toBe('/');
+  expect(resume.back('stf_a')).toBe('/');
 });
