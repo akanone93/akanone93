@@ -402,6 +402,7 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 | A stop keeps the answer of a call under way and queues nothing after it; a paused or stopped campaign never hands over again by itself what has an unknown outcome, which is recorded `failed` with `unclear`. A claimed delivery whose program died before it wrote an answer expires | Unknown stays unknown | `MSG-063`, `0126_messages_stop.sql` |
 | The place `{card}` of the type masked account is filled by `messages` itself: once for each event about a card it asks `card.GetMasked` through its port `Cards`, waits 1 s, and keeps four digits behind four dots in the message only. What the publisher says of the card does not count | No event holds digits of a card ([ADR W-0021](../adr/w-0021-accesses-and-event-content.md) point 4) | `MSG-005`, `MSG-013` |
 | Without an answer, for an unknown card or any other form than four digits, the place takes the text `card_word` of the inbox channel, at most 20 characters; a text pack without it is refused | A message never has an empty place and is never held back for the digits | The text pack |
+| Lists load in blocks of 20 with a "More" button; a document is not saved or shared | A list of fixed height cuts off large text; sharing needs a function of the platform | Build the element from the platform's widget and test it on a device |
 
 ## 15. Delivered rules
 

@@ -132,7 +132,7 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 | `RCH-044` | Where `reach.lightMode` is on, pages **MUST** show no pictures or animation, be smaller, and update plugins only on Wi-Fi or when an update is needed for safety; the data used per month **MUST** be shown. | E, L | Medium | SPEC |
 | `RCH-045` | When the connection is slower than `reach.slowSpeed` or metered and light mode is `auto`, the app **MUST** switch it on with a notice and a way to refuse; after a refusal it **MUST NOT** switch it on again for 30 days. | E, F | Low | SPEC |
 | `RCH-046` | Every page **MUST** work on 2 GB of memory, from 320 dp width, on the oldest supported system version, within the budgets `QLT-006` to `QLT-008`, tested on the reference phone for each release. | L, E | Medium | SPEC |
-| `RCH-047` | A first-time customer **MUST** be offered a guided first payment with test money and pictures that moves no money, creates no movement and is marked "practice" on every screen. | E, S | Medium | SPEC |
+| `RCH-047` | A first-time customer **MUST** be offered a guided first payment with test money and pictures that moves no money, creates no movement and is marked "practice" on every screen. | E, S | Medium | WIP |
 
 ### 5.6 USSD
 
@@ -316,6 +316,7 @@ Languages, releases of the plugins with their text packs and length preview, Isl
 | Words for interest are matched at the start of a word, in other scripts anywhere; a language without a list is a fault | A false refusal is cheaper than the word on a contract | `RCH-070` |
 | A group of fewer than 10 tries on a day is left out of the measures; the daily check reads the last 30 days and compares a group with all others of the task | Small counts name a person | `RCH-080`, `RCH-081` |
 | A customer is counted as the task `visit`; channels and tasks are fixed words | No ID and no free text fits into a count | `RCH-080` |
+| `home` shows a service only when `config.GetCapabilities` names `cards`, `loans`, `save`, `insights`, `inbox`, `security`, `migration` or `window`; practice is text without pictures | No document lists all feature names; an unnamed service stays hidden | Name the features in the configuration module |
 
 ## 15. USSD pages
 

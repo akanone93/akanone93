@@ -651,3 +651,4 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | Identified means identification level 1 or higher | `LND-104` says identified | - |
 | Fraud sends back each payment to its source as `loan_fraud_return` | `movement` names no type for it | Movement definitions |
 | `lending.ReleaseAllowance` answers `booked` when the change is released; the upkeep books it | One movement under its key | - |
+| The loan pages show schedules as lists, have no calculator, and an application starts only on the person's tap | The phone computes nothing; a page that opens must create nothing | Add an operation that quotes a loan, then the calculator |

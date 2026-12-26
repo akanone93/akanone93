@@ -553,6 +553,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | A dispute past its longest time gets one new date, the same time from the old one or from now | `SUP-075` names no length | A setting |
 | The expected time of `WLT-2323` comes from `movement`: the refusal has no field for it | The interface has none | A field of the error |
 | Colours of queue items (green, amber, red) are shown by the portal from the deadline each item carries | `SUP-085`: the module hands the date | — |
+| No file or voice upload; the article for an error code (`SUP-002`) is not offered yet | Upload and the page context need functions of the platform | Build the element from the platform's widget and test it on a device |
 
 ## 15. Dispute kinds
 

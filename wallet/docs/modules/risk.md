@@ -825,6 +825,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | The report per rule reads the acts of the last 365 days | The report stays bounded as volumes grow | A setting for the period |
 | The recheck recomputes the rules on the stored facts: matched rules must be the stored ones and a hold or refusal of them must stand; a decision of another rule version is reported; challenges, lists and protections are not recomputed; the watch is told through the port `decisions_differ` | A challenge that was met ends in `allow`; what is not recomputed is not claimed | — |
 | A confirmed case `fraud` or `customer_report` gets its report time; without `incidents.fraudReportHours` it is due at once. `reporting` ends the alert with `fraud_report_sent`, naming the case, because its events name no case | Unknown is never later | An event of `reporting` that names the case |
+| The information request has no file upload and names no payment amount | Upload needs a function of the platform | Build the element from the platform's widget and test it on a device |
 
 ## 15. Fields
 
