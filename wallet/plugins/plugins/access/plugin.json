@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "plugin",
-  "id": "01d0c450-6c00-7000-9000-000000001352",
+  "id": "01d0c450-6c00-7000-9000-000000001353",
   "key": "access",
   "name": "Access",
   "team": "wallet",
@@ -39,7 +39,7 @@
   "x-interfaceVersion": "1.0",
   "dataSources": [
     {
-      "id": "01d0c450-6c00-7000-9000-00000000134c",
+      "id": "01d0c450-6c00-7000-9000-00000000134d",
       "name": "devices",
       "kind": "rest",
       "type": "AccessDevices",
@@ -81,7 +81,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000134d",
+      "id": "01d0c450-6c00-7000-9000-00000000134e",
       "name": "questions",
       "kind": "rest",
       "type": "AccessQuestions",
@@ -116,7 +116,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000134e",
+      "id": "01d0c450-6c00-7000-9000-00000000134f",
       "name": "relations",
       "kind": "rest",
       "type": "AccessRelations",
@@ -146,7 +146,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000134f",
+      "id": "01d0c450-6c00-7000-9000-000000001350",
       "name": "recovery",
       "kind": "rest",
       "type": "AccessRecovery",
@@ -174,7 +174,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001350",
+      "id": "01d0c450-6c00-7000-9000-000000001351",
       "name": "masked",
       "kind": "rest",
       "type": "AccessMasked",
@@ -201,7 +201,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001351",
+      "id": "01d0c450-6c00-7000-9000-000000001352",
       "name": "identity",
       "kind": "rest",
       "type": "AccessIdentityAddProofOut",
@@ -548,7 +548,8 @@
       "fields": [
         {
           "name": "answer",
-          "type": "string?"
+          "type": "string?",
+          "sensitive": true
         },
         {
           "name": "approvalId",
@@ -708,7 +709,8 @@
       "fields": [
         {
           "name": "code",
-          "type": "string?"
+          "type": "string?",
+          "sensitive": true
         }
       ]
     },

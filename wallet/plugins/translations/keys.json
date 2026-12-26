@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "translationKeys",
-  "id": "01d0c450-6c00-7000-9000-00000000135e",
+  "id": "01d0c450-6c00-7000-9000-00000000135f",
   "keys": [
     {
       "id": "01d0c450-6c00-7000-9000-000000001001",
@@ -456,117 +456,117 @@
       "description": "Sign-in history"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001298",
+      "id": "01d0c450-6c00-7000-9000-000000001299",
       "key": "title.methods",
       "description": "Ways to sign in"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000129a",
+      "id": "01d0c450-6c00-7000-9000-00000000129b",
       "key": "security.change-pin",
       "description": "Change PIN"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000129f",
+      "id": "01d0c450-6c00-7000-9000-0000000012a0",
       "key": "security.remove-passkey",
       "description": "Remove passkey"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012b7",
+      "id": "01d0c450-6c00-7000-9000-0000000012b8",
       "key": "title.limits",
       "description": "Limits"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012b8",
+      "id": "01d0c450-6c00-7000-9000-0000000012b9",
       "key": "common.not-offered",
       "description": "The cell does not offer this yet."
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012cb",
+      "id": "01d0c450-6c00-7000-9000-0000000012cc",
       "key": "title.safety",
       "description": "Protection after changes"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012cc",
+      "id": "01d0c450-6c00-7000-9000-0000000012cd",
       "key": "security.quiet",
       "description": "After a new phone, key or PIN, payments are limited for a short time. A visit to a branch can shorten it."
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012e3",
+      "id": "01d0c450-6c00-7000-9000-0000000012e4",
       "key": "title.fees",
       "description": "Fees and rates"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012f6",
+      "id": "01d0c450-6c00-7000-9000-0000000012f7",
       "key": "home.send",
       "description": "Send"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012f7",
+      "id": "01d0c450-6c00-7000-9000-0000000012f8",
       "key": "home.pay",
       "description": "Pay"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012f8",
+      "id": "01d0c450-6c00-7000-9000-0000000012f9",
       "key": "home.cash",
       "description": "Cash"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012f9",
+      "id": "01d0c450-6c00-7000-9000-0000000012fa",
       "key": "home.balance",
       "description": "Balance"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-0000000012fa",
+      "id": "01d0c450-6c00-7000-9000-0000000012fb",
       "key": "title.home",
       "description": "Home"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001306",
+      "id": "01d0c450-6c00-7000-9000-000000001307",
       "key": "home.simple",
       "description": "Simple view"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001309",
+      "id": "01d0c450-6c00-7000-9000-00000000130a",
       "key": "home.latest",
       "description": "Latest movements"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001323",
+      "id": "01d0c450-6c00-7000-9000-000000001324",
       "key": "title.simple",
       "description": "Simple view"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001330",
+      "id": "01d0c450-6c00-7000-9000-000000001331",
       "key": "home.standard",
       "description": "Back to the full view"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001346",
+      "id": "01d0c450-6c00-7000-9000-000000001347",
       "key": "confirm.sign-in",
       "description": "Sign in"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001347",
+      "id": "01d0c450-6c00-7000-9000-000000001348",
       "key": "confirm.view",
       "description": "Open the app"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001348",
+      "id": "01d0c450-6c00-7000-9000-000000001349",
       "key": "confirm.payer-code",
       "description": "Make a payment code"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-000000001349",
+      "id": "01d0c450-6c00-7000-9000-00000000134a",
       "key": "confirm.phone-add",
       "description": "Add a phone"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000134a",
+      "id": "01d0c450-6c00-7000-9000-00000000134b",
       "key": "confirm.change.identity-recovery.code",
       "description": "Recover access"
     },
     {
-      "id": "01d0c450-6c00-7000-9000-00000000134b",
+      "id": "01d0c450-6c00-7000-9000-00000000134c",
       "key": "confirm.change.identity-phone.phone",
       "description": "Change your phone number"
     }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "page",
-  "id": "01d0c450-6c00-7000-9000-000000001297",
+  "id": "01d0c450-6c00-7000-9000-000000001298",
   "key": "devices",
   "route": "devices",
   "pageKind": "screen",
@@ -29,15 +29,15 @@
     }
   ],
   "root": {
-    "id": "01d0c450-6c00-7000-9000-000000001296",
+    "id": "01d0c450-6c00-7000-9000-000000001297",
     "type": "Scaffold",
     "slots": {
       "appBar": {
-        "id": "01d0c450-6c00-7000-9000-000000001293",
+        "id": "01d0c450-6c00-7000-9000-000000001294",
         "type": "AppBar",
         "slots": {
           "title": {
-            "id": "01d0c450-6c00-7000-9000-000000001292",
+            "id": "01d0c450-6c00-7000-9000-000000001293",
             "type": "Text",
             "props": {
               "data": {
@@ -48,11 +48,11 @@
         }
       },
       "body": {
-        "id": "01d0c450-6c00-7000-9000-000000001295",
+        "id": "01d0c450-6c00-7000-9000-000000001296",
         "type": "SingleChildScrollView",
         "slots": {
           "child": {
-            "id": "01d0c450-6c00-7000-9000-000000001294",
+            "id": "01d0c450-6c00-7000-9000-000000001295",
             "type": "Padding",
             "props": {
               "padding": {
@@ -68,7 +68,7 @@
                 },
                 "children": [
                   {
-                    "id": "01d0c450-6c00-7000-9000-00000000128a",
+                    "id": "01d0c450-6c00-7000-9000-00000000128b",
                     "type": "OfflineBanner",
                     "props": {
                       "message": {
@@ -81,7 +81,7 @@
                     "testId": "state-offline"
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-00000000128b",
+                    "id": "01d0c450-6c00-7000-9000-00000000128c",
                     "type": "OfflineBanner",
                     "props": {
                       "message": {
@@ -99,7 +99,7 @@
                     "testId": "state-offline-at"
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-00000000128c",
+                    "id": "01d0c450-6c00-7000-9000-00000000128d",
                     "type": "Text",
                     "props": {
                       "data": {
@@ -112,7 +112,7 @@
                     }
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-00000000128d",
+                    "id": "01d0c450-6c00-7000-9000-00000000128e",
                     "type": "SkeletonLoader",
                     "props": {
                       "lines": 3
@@ -128,7 +128,7 @@
                     }
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-00000000128e",
+                    "id": "01d0c450-6c00-7000-9000-00000000128f",
                     "type": "EmptyState",
                     "props": {
                       "title": {
@@ -141,7 +141,7 @@
                     }
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-00000000128f",
+                    "id": "01d0c450-6c00-7000-9000-000000001290",
                     "type": "ErrorState",
                     "props": {
                       "title": {
@@ -178,7 +178,7 @@
                     }
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-000000001290",
+                    "id": "01d0c450-6c00-7000-9000-000000001291",
                     "type": "EmptyState",
                     "props": {
                       "title": {
@@ -194,7 +194,25 @@
                     }
                   },
                   {
-                    "id": "01d0c450-6c00-7000-9000-000000001291",
+                    "id": "01d0c450-6c00-7000-9000-000000001289",
+                    "type": "OfflineBanner",
+                    "props": {
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-000000001008",
+                        "args": {
+                          "time": {
+                            "$expr": "data.events.value?.asOf != null ? string(data.events.value?.asOf) : \"\""
+                          }
+                        }
+                      },
+                      "visible": {
+                        "$expr": "data.events.error != null && data.events.error.kind == \"network\" && data.events.value?.asOf != null"
+                      }
+                    },
+                    "testId": "state-offline-at-events"
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-000000001292",
                     "type": "SizedBox",
                     "props": {
                       "height": 12.0

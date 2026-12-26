@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "app",
-  "id": "01d0c450-6c00-7000-9000-00000000135d",
+  "id": "01d0c450-6c00-7000-9000-00000000135e",
   "key": "wallet",
   "name": "Wallet",
   "icon": {
@@ -15,7 +15,7 @@
     "en",
     "ar"
   ],
-  "theme": "01d0c450-6c00-7000-9000-00000000135c",
+  "theme": "01d0c450-6c00-7000-9000-00000000135d",
   "entryRoute": "start",
   "plugins": [
     "access",
