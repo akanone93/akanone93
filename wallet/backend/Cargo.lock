@@ -3081,6 +3081,8 @@ dependencies = [
  "proofs",
  "reach",
  "reporting",
+ "risk",
+ "serde_json",
  "support",
  "tokio",
  "trust",

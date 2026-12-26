@@ -30,10 +30,12 @@ messages = { path = "../../modules/messages" }
 reach = { path = "../../modules/reach" }
 operations = { path = "../../modules/operations" }
 reporting = { path = "../../modules/reporting" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 support = { path = "../../modules/support" }
 trust = { path = "../../modules/trust" }
 
 [dev-dependencies]
+risk = { path = "../../modules/risk" }
 proofs = { path = "../../../proofs" }
 kit-flow = { path = "../../kit/flow" }
 kit-record = { path = "../../kit/record" }

@@ -3,6 +3,7 @@
 
 //! The steps of the start of this program.
 
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -31,6 +32,8 @@ pub(crate) struct Service {
     common: Common,
     served: Served,
     currency: Option<Currency>,
+    /// Where `risk` listens, for `operations`.
+    risk: Option<SocketAddr>,
 }
 
 fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
@@ -60,7 +63,14 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
         }
         _ => None,
     };
+    let risk = match served {
+        Served::Operations if settings.text("risk.address").is_ok() => {
+            Some(settings.address("risk.address")?)
+        }
+        _ => None,
+    };
     Ok(Service {
+        risk,
         currency,
         common: Common::read(settings, part, user)?,
         served,
@@ -73,14 +83,18 @@ impl Program for Service {
         let known: Vec<&'static str> = COMMON
             .iter()
             .copied()
-            .chain(["module", "currency"])
+            .chain(["module", "currency", "risk.address"])
             .collect();
         let settings = Settings::load(&path, &known)?;
         Ok(configured(&settings)?)
     }
 
     fn rules(&self) -> Rules {
-        self.common.rules(&[])
+        let mut rules = self.common.rules(&[]);
+        if let (Some(network), Some(risk)) = (rules.network.as_mut(), self.risk) {
+            network.connect.push(risk.port());
+        }
+        rules
     }
 
     async fn serve(self) -> Result<(), StartFault> {
@@ -98,6 +112,7 @@ impl Program for Service {
                     database,
                     &keys,
                     random,
+                    self.risk,
                 ))
                 .await
             }

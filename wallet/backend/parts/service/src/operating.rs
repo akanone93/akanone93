@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `operations`. The other modules, the watch and the alarms are not reachable
-//! yet: every port answers that it is down, limits are zero, and whatever needs a second
-//! person or a person present still does.
+//! The module `operations`. Of the other modules it asks `risk` alone, about an action of a
+//! member of staff; every other port, the watch and the alarms answer that they are down,
+//! limits are zero, and whatever needs a second person or a person present still does.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
 use aws_lc_rs::{digest, hmac};
+use kit_contract::Module;
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{Code, EntityRef, PersonalText, Principal, Token};
 use kit_db::Database;
@@ -17,18 +19,21 @@ use kit_ids::{
     SystemClock,
 };
 use kit_money::Currency;
+use kit_program::ask::Asking;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use operations::{
     Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, Daily, DecisionCall,
     Down, Files, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, Sheet,
-    System, SystemValue, Visibility, Watch,
+    StaffAct, StaffOutcome, System, SystemValue, Visibility, Watch,
 };
 
 struct Absent {
     mark: hmac::Key,
     seal: RandomizedNonceKey,
     started: BusinessDate,
+    /// `risk`, where the program knows its address.
+    asking: Option<Asking>,
 }
 
 fn down<T>() -> Result<T, Down> {
@@ -244,6 +249,15 @@ impl Alarms for Absent {
     reason = "a refusing port awaits nothing"
 )]
 impl Peers for Absent {
+    async fn staff_decision(
+        &self,
+        principal: &Principal,
+        act: StaffAct<'_>,
+    ) -> Result<StaffOutcome, Down> {
+        let asking = self.asking.as_ref().ok_or(Down)?;
+        crate::asked::decide(asking, principal, act).await
+    }
+
     async fn find(&self, _: &Principal, _: Criterion<'_>) -> Result<Vec<OpsMatch>, Down> {
         down()
     }
@@ -340,6 +354,7 @@ pub(crate) async fn serve(
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
+    risk: Option<SocketAddr>,
 ) -> Result<(), StartFault> {
     common
         .check(
@@ -351,7 +366,17 @@ pub(crate) async fn serve(
         .await?;
     let now = SystemClock.now().to_string();
     let started = now.get(..10).and_then(|day| BusinessDate::parse(day).ok());
+    let asking = match risk {
+        None => None,
+        Some(address) => {
+            let time = Arc::new(SystemClock);
+            let source = common.source()?;
+            let asking = Asking::new(Module::Operations, common.home, source, time);
+            Some(asking.reaching(Module::Risk, address, "wallet.v1.RiskService"))
+        }
+    };
     let peers = Absent {
+        asking,
         mark: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
         seal: RandomizedNonceKey::new(&AES_256_GCM, &keys.seal)
             .map_err(|_| StartFault::Keys("the keys of the module"))?,
