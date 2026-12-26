@@ -20,6 +20,9 @@ enum Served {
     Messages,
     Operations,
     Reporting,
+    Trust,
+    Support,
+    Reach,
 }
 
 pub(crate) struct Service {
@@ -55,8 +58,11 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
         "messages" => (Served::Messages, Module::Messages, "message"),
         "operations" => (Served::Operations, Module::Operations, "operations"),
         "reporting" => (Served::Reporting, Module::Reporting, "report"),
+        "trust" => (Served::Trust, Module::Trust, "trust"),
+        "support" => (Served::Support, Module::Support, "support"),
+        "reach" => (Served::Reach, Module::Reach, "reach"),
         _ => {
-            let expected = "`messages`, `operations` or `reporting`";
+            let expected = "`messages`, `operations`, `reporting`, `trust`, `support` or `reach`";
             return Err(ConfigFault::Invalid("module", expected));
         }
     };
@@ -101,6 +107,13 @@ impl Program for Service {
             Served::Reporting => {
                 Box::pin(crate::reports::serve(self.common, database, &keys, random)).await
             }
+            Served::Trust => {
+                Box::pin(crate::joined::trust(self.common, database, &keys, random)).await
+            }
+            Served::Support => {
+                Box::pin(crate::joined::support(self.common, database, &keys, random)).await
+            }
+            Served::Reach => Box::pin(crate::joined::reach(self.common, database, random)).await,
         }
     }
 }

@@ -89,7 +89,8 @@ struct Installation {
 impl Installation {
     fn new(db: &TestDb, module: Module) -> Self {
         let server = Part::home(module).unwrap();
-        let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(module.name());
+        let own_folder = format!("{}-{}", module.name(), db.ask("SELECT current_database()"));
+        let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(own_folder);
         let authority = Authority::new();
         let own = authority.issue(&[&home(server).identity(server)], NOW);
         authority.folder(&folder.join("certificates"), &own);
@@ -191,6 +192,9 @@ async fn database(module: Module, schema: &str) -> TestDb {
     let own: &[_] = match module {
         Module::Messages => messages::MIGRATIONS,
         Module::Operations => operations::MIGRATIONS,
+        Module::Trust => trust::MIGRATIONS,
+        Module::Support => support::MIGRATIONS,
+        Module::Reach => reach::MIGRATIONS,
         _ => reporting::MIGRATIONS,
     };
     let kit = [
@@ -268,6 +272,78 @@ async fn operations_and_reporting_run_and_refuse_persons_without_keys() {
         let person = installation.ask(portal, None, at, &pass).await.unwrap();
         assert_eq!(person.status, 401, "{operation}");
         assert_eq!(denied(&db, schema), "2", "{operation}");
+    }
+}
+
+// Verifies: ARC-004, ARC-036, ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn trust_support_and_reach_run_and_refuse_who_is_not_allowed() {
+    let cases = [
+        (
+            Module::Trust,
+            "trust",
+            "wallet.v1.TrustService",
+            "GetSecurityOverview",
+        ),
+        (
+            Module::Support,
+            "support",
+            "wallet.v1.SupportService",
+            "SearchHelp",
+        ),
+        (
+            Module::Reach,
+            "reach",
+            "wallet.v1.ReachService",
+            "GetPreferences",
+        ),
+    ];
+    for (module, schema, service, operation) in cases {
+        let db = database(module, schema).await;
+        let installation = Installation::new(&db, module);
+        let child = installation.start();
+        let app = Part::Edge(EdgePart::Api);
+        let at = (service, operation);
+        let nobody = installation.ask(app, None, at, &[]).await.unwrap();
+        assert_eq!(nobody.status, 403, "{operation}");
+        let pass = [("wallet-pass", "{}")];
+        let person = installation.ask(app, None, at, &pass).await.unwrap();
+        assert_eq!(person.status, 401, "{operation}");
+        // Stopped hard and started again: it serves and refuses as before.
+        drop(child);
+        let _again = installation.start();
+        let still = installation.ask(app, None, at, &pass).await.unwrap();
+        assert_eq!(still.status, 401, "{operation}");
+        assert_eq!(denied(&db, schema), "3", "{operation}");
+    }
+}
+
+// Verifies: ARC-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_program_with_the_user_of_another_module_or_an_unknown_module_does_not_start() {
+    let db = database(Module::Trust, "trust").await;
+    let installation = Installation::new(&db, Module::Trust);
+    let file = installation.folder.join("service.conf");
+    let good = std::fs::read_to_string(&file).unwrap();
+    for wrong in [
+        format!("{good}database.user = message\n"),
+        good.replace("module = trust", "module = nothing"),
+    ] {
+        std::fs::write(&file, wrong).unwrap();
+        let log = installation.folder.join("log");
+        let out = std::fs::File::create(&log).unwrap();
+        let mut child = installation.command();
+        child.stdout(Stdio::null()).stderr(Stdio::from(out));
+        let mut child = child.spawn().map(Running).unwrap();
+        let mut ended = None;
+        for _ in 0..600 {
+            ended = child.0.try_wait().unwrap();
+            if ended.is_some() || installation.ready() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(ended.is_some_and(|status| !status.success()));
     }
 }
 

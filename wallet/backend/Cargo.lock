@@ -3058,8 +3058,11 @@ dependencies = [
  "messages",
  "operations",
  "proofs",
+ "reach",
  "reporting",
+ "support",
  "tokio",
+ "trust",
 ]
 
 [[package]]
