@@ -499,3 +499,7 @@ impl<M: Owner> Reader<M> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "orders_tests.rs"]
+mod tests;
