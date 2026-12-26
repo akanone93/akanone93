@@ -262,32 +262,43 @@ impl<S: Surroundings> PriceOwner<S> {
         known_at: Instant,
     ) -> Result<PriceNotice, Stop> {
         let key = (draft.kind.to_owned(), draft.name.to_owned());
-        let (Some(after), Some(before), "fees") =
-            (draft.after.get(&key), draft.before.get(&key), draft.kind)
-        else {
+        let (Some(after), Some(before)) = (draft.after.get(&key), draft.before.get(&key)) else {
             return Ok(PriceNotice::None);
         };
-        let packs = self.surroundings.packs(draft.after).ok_or(Stop::Unknown)?;
-        if packs.increase_notice_days() == 0 {
+        if !matches!(draft.kind, "fees" | "rates") {
             return Ok(PriceNotice::None);
         }
-        let allowed = self
-            .surroundings
-            .allowed(draft.after)
-            .ok_or(Stop::Unknown)?;
-        let mut schedule = document::fees(after)?;
-        schedule.effective_from = start;
-        let new = CheckedFees::check(schedule, &allowed, &packs)?;
-        let old = self.fees(before, draft.before)?;
-        match new.check_notice(&old, &packs, known_at.max(self.clock.now())) {
-            Err(Finding::NoticeTooShort { .. }) => Ok(PriceNotice::TooShort),
-            Err(found) => Err(Stop::Faulty(named(&found))),
-            Ok(()) => Ok(match new.first_increase(&old) {
-                Ok(None) => PriceNotice::None,
-                Ok(Some(_)) => PriceNotice::Due,
-                Err(found) => return Err(Stop::Faulty(named(&found))),
-            }),
+        let packs = self.surroundings.packs(draft.after).ok_or(Stop::Unknown)?;
+        let days = packs.increase_notice_days();
+        if days == 0 {
+            return Ok(PriceNotice::None);
         }
+        let known_at = known_at.max(self.clock.now());
+        let allowed = self.surroundings.allowed(draft.after);
+        let allowed = allowed.ok_or(Stop::Unknown)?;
+        let found = |finding: Finding| Stop::Faulty(named(&finding));
+        let rises = if draft.kind == "rates" {
+            let new = self.margins(after, draft.after)?;
+            let old = self.margins(before, draft.before)?;
+            new.rises(&old, &allowed).map_err(found)?
+        } else {
+            let mut schedule = document::fees(after)?;
+            schedule.effective_from = start;
+            let new = CheckedFees::check(schedule, &allowed, &packs)?;
+            let old = self.fees(before, draft.before)?;
+            new.first_increase(&old).map_err(found)?.is_some()
+                || new.first_charge_rise(&old).map_err(found)?.is_some()
+        };
+        if !rises {
+            return Ok(PriceNotice::None);
+        }
+        let notice = i64::from(days).saturating_mul(86_400_000);
+        let in_time = start.unix_millis() >= known_at.unix_millis().saturating_add(notice);
+        Ok(if in_time {
+            PriceNotice::Due
+        } else {
+            PriceNotice::TooShort
+        })
     }
 }
 

@@ -136,3 +136,22 @@ proptest! {
         }
     }
 }
+
+// Verifies: PRL-052.
+#[test]
+fn a_higher_margin_is_a_rise_and_a_lower_one_is_not() {
+    let mut exchange = crate::support::allowed("p2p_transfer", "XOF", (1, 1_000_000));
+    exchange.received_currency = Some(crate::support::currency("KWD"));
+    let allowed = [exchange];
+    let with = |margin: u32| {
+        let document = serde_json::json!({
+            "code": "standard", "version": 1, "effectiveFrom": "2027-01-01T00:00:00.000Z",
+            "rules": [{"code": "a", "from": "XOF", "to": "KWD", "when": [], "margin": margin}],
+        });
+        let set = pricing_limits::rates(&document).unwrap();
+        pricing_limits::CheckedMargins::check(set, &allowed).unwrap()
+    };
+    assert_eq!(with(11).rises(&with(10), &allowed), Ok(true));
+    assert_eq!(with(10).rises(&with(10), &allowed), Ok(false));
+    assert_eq!(with(9).rises(&with(10), &allowed), Ok(false));
+}

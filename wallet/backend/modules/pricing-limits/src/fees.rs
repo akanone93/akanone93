@@ -125,7 +125,7 @@ pub struct FeeSchedule {
 pub struct CheckedFees {
     schedule: FeeSchedule,
     order: Vec<usize>,
-    allowed: Vec<Allowed>,
+    pub(crate) allowed: Vec<Allowed>,
 }
 
 impl PartialEq for CheckedFees {
@@ -240,7 +240,7 @@ impl CheckedFees {
         pick(&self.schedule.rules, &self.order, (currency, None), facts)?.ok_or_else(none)
     }
 
-    fn ordered(&self, market: Market) -> Vec<&FeeRule> {
+    pub(crate) fn ordered(&self, market: Market) -> Vec<&FeeRule> {
         let ordered = self
             .order
             .iter()
@@ -297,7 +297,8 @@ impl CheckedFees {
         if start >= known_at.unix_millis().saturating_add(notice) {
             return Ok(());
         }
-        match self.first_increase(before)? {
+        let total = self.first_increase(before)?;
+        match total.map_or_else(|| self.first_charge_rise(before), |found| Ok(Some(found)))? {
             Some(example) => Err(Finding::NoticeTooShort { example, days }),
             None => Ok(()),
         }

@@ -398,3 +398,30 @@ fn a_fee_increase_without_the_notice_of_every_place_is_refused() {
         Ok(())
     );
 }
+
+// Verifies: PRL-052.
+#[test]
+fn a_charge_moved_to_another_payer_or_a_new_one_is_a_rise() {
+    let packs = packs(testland());
+    let with = |charges| {
+        let mut fees = testland_fees();
+        fees.rules[1].charges = charges;
+        CheckedFees::check(fees, &testland_products(), &packs).unwrap()
+    };
+    let at_merchant = |units| fee("merchant_fee", Tariff::fixed(units), Payer::Receiver);
+    let before = with(vec![at_merchant(100)]);
+    // The total is the same or lower, but somebody pays something that he did not pay.
+    for after in [
+        vec![fee("merchant_fee", Tariff::fixed(100), Payer::Source)],
+        vec![
+            at_merchant(50),
+            fee("new_fee", Tariff::fixed(10), Payer::Receiver),
+        ],
+    ] {
+        assert!(with(after).first_charge_rise(&before).unwrap().is_some());
+    }
+    assert_eq!(
+        with(vec![at_merchant(99)]).first_charge_rise(&before),
+        Ok(None)
+    );
+}

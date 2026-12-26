@@ -35,6 +35,7 @@ mod queries;
 mod refusals;
 mod region;
 mod request;
+mod rise;
 mod serve;
 mod shown;
 mod store;

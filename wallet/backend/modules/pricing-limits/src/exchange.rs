@@ -225,8 +225,8 @@ pub struct MarginSet {
 /// Margins that have passed their check.
 #[derive(Debug, Clone)]
 pub struct CheckedMargins {
-    set: MarginSet,
-    order: Vec<usize>,
+    pub(crate) set: MarginSet,
+    pub(crate) order: Vec<usize>,
 }
 
 impl CheckedMargins {
