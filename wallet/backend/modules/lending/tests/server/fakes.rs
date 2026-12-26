@@ -195,7 +195,6 @@ pub(crate) struct State {
     pub(crate) today: Date,
     pub(crate) minute: u16,
     pub(crate) deceased: Option<bool>,
-    /// The key and template of each reminder.
     pub(crate) reminders: Vec<(String, &'static str)>,
     /// The key and change of each provision movement.
     pub(crate) provisions: Vec<(String, i64)>,
