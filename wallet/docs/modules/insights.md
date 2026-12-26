@@ -166,7 +166,7 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 | `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | WIP |
 | `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | WIP |
 | `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | WIP |
-| `INS-062` | Texts of views, alerts and tips **MUST** state facts and **MUST NOT** judge the customer or the way money is spent. | R | Medium | SPEC |
+| `INS-062` | Texts of views, alerts and tips **MUST** state facts and **MUST NOT** judge the customer or the way money is spent. | R | Medium | WIP |
 
 ### 5.7 Operation
 
@@ -299,7 +299,7 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | The refusal of one budget too many names the largest number only, not the existing budget | A list shows the budgets | — |
 | A budget counts from the period in which it was made; at most 24 past periods are computed again | Older figures are history of the account, not of the budget | — |
 | A score factor is one of five codes (§16); a report with any other factor is not usable and the month's view stays free | `INS-062`: a closed list; the bureau is another part and names none | Add a code here, in `FACTOR_CODES` and in the database |
-| `INS-062` stays `SPEC`: the module gives only codes, but no catalogue of their texts exists in `wallet/` to check | The requirement is about the texts | Add the texts and a test over every language |
+| `INS-062`: `modules/insights/tests/texts.rs` checks every text of the insights pages in every language against `modules/insights/judging.tsv`; a language without words fails | The requirement is about the texts | A review by a person who reads the language |
 | Figures stand as lists, not as charts; export waits | The answer has no chart series and a file needs a function of the platform | Build the element from the platform's widget and test it on a device |
 
 
