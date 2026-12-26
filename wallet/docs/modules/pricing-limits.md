@@ -153,7 +153,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 |---|---|---|---|---|
 | `PRL-050` | Before a version can become `checked`, it **MUST** pass a trial run over the movements of the last 30 days, or over the reference data if there are fewer, and show: number of movements affected, change in income and commission, and new refusals. | I | Medium | SPEC |
 | `PRL-051` | The module **MUST** calculate only with versions that `config` reports as active, and **MUST** switch from one version to the next at the exact time of activation. A quote made before keeps its version. | I, F | High | SPEC |
-| `PRL-052` | Where the country pack asks for notice of fee increases, the start date **MUST** respect it, and customers **MUST** be informed before it. | U, E | High | SPEC |
+| `PRL-052` | Where the country pack asks for notice of fee increases, the start date **MUST** respect it, and customers **MUST** be informed before it. | U, E | High | WIP |
 | `PRL-053` | Going back to an earlier version **MUST** be a new version with the old content. | U | Medium | SPEC |
 
 ## 6. Operations
@@ -252,6 +252,7 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | A quote does not reserve a limit | Otherwise open quotes would block other payments | — |
 | Two changes of an own limit at once leave the lower value in force; a higher one that waits beside it can be cancelled | The stricter reading of a race | — |
 | Hours that are longer hold at once, shorter ones wait | The stricter reading of "a wider choice" in `PRL-054` | — |
+| Notice of a fee increase is the longest of all served places, in days of 24 hours, counted from when customers can be informed | The stricter reading of `PRL-052` for a schedule that serves several places | A notice per place in the schedule |
 | A grant of staff is of two people other than the customer; the newest running grant of a limit holds | One exception per limit, never two added up | — |
 | A rate entered or confirmed by two people also lifts a suspension; one person can suspend | Refusing needs less than allowing | — |
 | A movement that is given back in part keeps counting for its pair | Never more commission after a partial return | — |

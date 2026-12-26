@@ -364,3 +364,37 @@ proptest! {
         }
     }
 }
+
+// Verifies: PRL-052.
+#[test]
+fn a_fee_increase_without_the_notice_of_every_place_is_refused() {
+    let mut asking = testland();
+    asking.increase_notice_days = 30;
+    let packs = packs(asking);
+    let day = 86_400_000;
+    let with = |share, start: i64| {
+        let mut fees = testland_fees();
+        fees.effective_from = kit_ids::Instant::from_unix_millis(start).unwrap();
+        fees.rules[1].charges = vec![fee(
+            "merchant_fee",
+            Tariff::share(ppm(share)),
+            Payer::Receiver,
+        )];
+        CheckedFees::check(fees, &testland_products(), &packs).unwrap()
+    };
+    let known = kit_ids::Instant::from_unix_millis(100 * day).unwrap();
+    let before = with(10_000, 0);
+    let early = with(10_001, 130 * day - 1).check_notice(&before, &packs, known);
+    assert!(
+        matches!(early, Err(Finding::NoticeTooShort { days: 30, .. })),
+        "{early:?}"
+    );
+    assert_eq!(
+        with(10_001, 130 * day).check_notice(&before, &packs, known),
+        Ok(())
+    );
+    assert_eq!(
+        with(9_999, 101 * day).check_notice(&before, &packs, known),
+        Ok(())
+    );
+}

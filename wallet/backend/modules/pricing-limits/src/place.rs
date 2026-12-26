@@ -186,6 +186,12 @@ pub struct Packs {
 }
 
 impl Packs {
+    /// The longest notice of a fee increase that any served place asks for, in days.
+    pub(crate) fn increase_notice_days(&self) -> u16 {
+        let days = self.places.values().map(|place| place.increase_notice_days);
+        days.max().unwrap_or(0)
+    }
+
     /// Joins the packs. Refuses a home without a pack, and a tax that two packs give to
     /// different places, because one movement could then pay it twice.
     ///
