@@ -114,9 +114,9 @@ kit_contract::message! {
     }
     /// A rate that the public may read.
     pub struct PricingPublicRate {
-        ///
+        /// The base.
         base: kit_money::Currency,
-        ///
+        /// The quote.
         quote: kit_money::Currency,
         /// The mid rate.
         mid: kit_contract::Decimal,
@@ -125,17 +125,17 @@ kit_contract::message! {
     }
     /// A rate as staff see it.
     pub struct PricingStoredRate {
-        ///
+        /// The rate id.
         rate_id: kit_contract::UuidText,
-        ///
+        /// The mid.
         mid: kit_contract::Decimal,
-        ///
+        /// The source.
         source: kit_contract::Code,
         /// Whether it waits.
         waiting: bool,
-        ///
+        /// The read at.
         read_at: kit_ids::Instant,
-        ///
+        /// The ends at.
         ends_at: kit_ids::Instant,
     }
     /// Request of Calculate.

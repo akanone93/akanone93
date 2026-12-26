@@ -310,9 +310,9 @@ message PricingFeeList {
 
 // A rate that the public may read.
 message PricingPublicRate {
-  // Type: currency.
+  // The base. Type: currency.
   string base = 1;
-  // Type: currency.
+  // The quote. Type: currency.
   string quote = 2;
   // The mid rate. Type: decimal.
   string mid = 3;
@@ -322,17 +322,17 @@ message PricingPublicRate {
 
 // A rate as staff see it.
 message PricingStoredRate {
-  // Type: uuid.
+  // The rate id. Type: uuid.
   string rate_id = 1;
-  // Type: decimal.
+  // The mid. Type: decimal.
   string mid = 2;
-  // Type: code.
+  // The source. Type: code.
   string source = 3;
   // Whether it waits.
   bool waiting = 4;
-  // Type: instant.
+  // The read at. Type: instant.
   string read_at = 5;
-  // Type: instant.
+  // The ends at. Type: instant.
   string ends_at = 6;
 }
 

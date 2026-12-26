@@ -15,7 +15,7 @@ use kit_db::Cause;
 use kit_ids::{ConfigVersionId, Instant};
 
 use crate::release::{FUTURE, PAST, approve, put};
-use crate::{World, admitted, serving};
+use crate::{World, admitted, draft, serving};
 
 /// A document that passes the schema; the owner of the test judges it.
 const PRICE: &str =
@@ -192,4 +192,152 @@ async fn a_price_version_switches_once_at_its_time() {
     assert_eq!(module.activate_due(&mut world.ctx).await.unwrap(), 0);
     assert!(reader.refresh(&mut world.ctx).await.unwrap());
     assert!(reader.snapshot().documents.contains_key(&key));
+}
+
+mod real {
+    //! The owner of `pricing-limits` itself, with surroundings of the test.
+
+    use std::collections::BTreeSet;
+
+    use configuration::Prices;
+    use kit_ids::FixedClock;
+    use kit_money::{Currency, Money};
+    use pricing_limits::{
+        Allowed, Calendar, Code as Name, Documents, Facts, History, LocalZone, Packs, PastMovement,
+        PlaceRules, Places, PriceOwner, Surroundings,
+    };
+
+    use super::*;
+
+    struct Around;
+
+    fn name(text: &str) -> Name {
+        Name::parse(text).unwrap()
+    }
+
+    fn zone() -> LocalZone {
+        LocalZone::named("Etc/UTC").unwrap()
+    }
+
+    impl Surroundings for Around {
+        fn allowed(&self, _: &Documents) -> Option<Vec<Allowed>> {
+            let of = |text: &str| BTreeSet::from([name(text)]);
+            Some(vec![Allowed {
+                movement_type: name("p2p_transfer"),
+                currency: Currency::parse("XOF").ok()?,
+                received_currency: Currency::parse("KWD").ok(),
+                channels: of("app"),
+                roles: of("customer"),
+                levels: of("level1"),
+                amounts: (1, 1_000_000),
+            }])
+        }
+
+        fn packs(&self, _: &Documents) -> Option<Packs> {
+            let home = PlaceRules {
+                zone: zone(),
+                taxes: Vec::new(),
+                limits: Vec::new(),
+                fees_max: Vec::new(),
+                fees_not_above: Vec::new(),
+                increase_notice_days: 30,
+                raise_delay_hours: 24,
+            };
+            Packs::new(name("XT"), [(name("XT"), home)].into()).ok()
+        }
+
+        fn calendar(&self, _: &Documents) -> Option<Calendar> {
+            Calendar::new(zone(), 1).ok()
+        }
+
+        fn history(&self) -> Option<History> {
+            let currency = Currency::parse("XOF").ok()?;
+            Some(History {
+                reference: vec![PastMovement {
+                    amount: Money::new(currency, 1_000).require_positive().ok()?,
+                    charges: Money::new(currency, 0),
+                    received: Currency::parse("KWD").ok(),
+                    facts: Facts::default(),
+                    places: Places::default(),
+                    limit: None,
+                }],
+                ..History::default()
+            })
+        }
+    }
+
+    fn margin(version: u32, margin: u32) -> String {
+        format!(
+            r#"{{"code":"standard","version":{version},"effectiveFrom":"2027-01-01T00:00:00.000Z","rules":[{{"code":"a","from":"XOF","to":"KWD","when":[],"margin":{margin}}}]}}"#
+        )
+    }
+
+    // Verifies: CFG-031, PRL-050, PRL-051, PRL-052.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_price_goes_from_draft_to_active_and_a_rise_waits_for_its_notice() {
+        let (mut world, reader, module) = serving().await;
+        let clock = Arc::new(FixedClock::new(
+            Instant::parse("2027-01-10T12:00:00.000Z").unwrap(),
+        ));
+        let owner = PriceOwner::new(Arc::new(Around), clock);
+        let module = module.with_owner(Arc::new(Prices(Arc::new(owner))));
+        let first = put(
+            &mut world,
+            &module,
+            "price",
+            "rates",
+            "standard",
+            &margin(1, 10),
+        )
+        .await;
+        validate(&mut world, &module, first).await;
+        assert_eq!(state(&world), "checked");
+        approve(&world, "price");
+        assert!(schedule(&mut world, &module, first, PAST).await);
+        assert_eq!(module.activate_due(&mut world.ctx).await.unwrap(), 1);
+        assert!(reader.refresh(&mut world.ctx).await.unwrap());
+        let key = ("rates".to_owned(), "standard".to_owned());
+        assert!(reader.snapshot().documents.contains_key(&key));
+        // The rise is built on the version that is active.
+        let seen = world.db.ask(
+            "SELECT replace(id::text, '-', '') FROM config.document_version WHERE kind = 'rates'",
+        );
+        let seen = u128::from_str_radix(&seen, 16).unwrap().to_be_bytes();
+        let mut request = draft("rates", "standard", &margin(2, 20));
+        request.title = Some(kit_contract::PersonalText::new("rise".to_owned()));
+        request.base_version = Some(ConfigVersionId::from_bytes(seen).unwrap());
+        let rise = world.put(&module, request).await.unwrap().release.id;
+        validate(&mut world, &module, rise).await;
+        assert_eq!(of_rise(&world, "state"), "checked");
+        approve(&world, "rise");
+        assert!(!start(&mut world, &module, rise, PAST).await);
+        assert_eq!(told(&world), "0");
+        assert!(start(&mut world, &module, rise, FUTURE).await);
+        assert_eq!(
+            (of_rise(&world, "state").as_str(), told(&world).as_str()),
+            ("scheduled", "1")
+        );
+    }
+
+    fn of_rise(world: &World, column: &str) -> String {
+        let query = format!("SELECT {column} FROM config.release WHERE title = 'rise'");
+        world.db.ask(&query)
+    }
+
+    async fn start(
+        world: &mut World,
+        module: &Configuration,
+        release: ConfigVersionId,
+        at: &str,
+    ) -> bool {
+        let etag = of_rise(world, "'v' || etag");
+        let request = ActivateRequest {
+            release_id: release,
+            etag: kit_contract::Token::parse(&etag).unwrap(),
+            effective_at: kit_ids::Instant::parse(at).unwrap(),
+        };
+        let allowed = admitted::<op::Activate>();
+        let done = module.activate(&mut world.ctx, &allowed, request).await;
+        done.is_ok()
+    }
 }

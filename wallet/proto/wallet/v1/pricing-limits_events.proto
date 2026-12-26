@@ -11,9 +11,9 @@ package wallet.v1;
 message PricingLimitReached {
   // The limit. Type: code.
   string limit_code = 1;
-  // Type: code.
+  // The scope kind. Type: code.
   string scope_kind = 2;
-  // Type: code.
+  // The movement type. Type: code.
   string movement_type = 3;
 }
 
@@ -21,9 +21,9 @@ message PricingLimitReached {
 message PricingOwnLimitChanged {
   // The customer. Type: pty_.
   string party_id = 1;
-  // Type: code.
+  // The group. Type: code.
   string group = 2;
-  // Type: instant.
+  // The start time. Type: instant.
   string start_time = 3;
 }
 
@@ -31,7 +31,7 @@ message PricingOwnLimitChanged {
 message PricingRateSuspended {
   // The two currencies, as USD_XOF. Type: code.
   string pair = 1;
-  // Type: code.
+  // The reason. Type: code.
   string reason = 2;
 }
 
@@ -39,6 +39,6 @@ message PricingRateSuspended {
 message PricingRateResumed {
   // The two currencies, as USD_XOF. Type: code.
   string pair = 1;
-  // Type: code.
+  // The reason. Type: code.
   string reason = 2;
 }

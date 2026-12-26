@@ -4,19 +4,22 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 -->
 # pricing-3
 
-State: step 1 committed (interface, .proto, samples, fake, registers). Step 2 in part: module over
-the stored part with ports `Cell` and `Outbox`, migration 0425 for repeat keys. Rows stay WIP.
+State: interface, module over the stored part, its tests on a database, notice for every rise a
+customer pays, and one test with the real price owner from draft to active. Rows stay WIP.
 
-Proven: suite of the fake; earlier tests of `pricing-limits`; crash register.
-Not proven: no test runs `PricingModule`; its refusals, repeats, races and events are untested.
+Proven: `t.sh` of `pricing-limits`, `pricing-limits-fake`, `configuration`; crash register;
+`make wallet-registers-check`. Not run: whole workspace.
 
-Next, in this order:
-- Tests of `PricingModule` on a database: own person only, raise waits also after cancel and new
-  request, two parallel raises, two persons for a rate, end of a temporary limit.
-- `Cell` from the snapshot of `configuration` and reference data; register `configuration::Prices`;
-  one test from draft to active with notice. Not started.
-- Exchange margin and any new or higher customer charge as fee increase (PRL-052). Not started.
-- `TrialRules` answers FeatureDisabled. `pricing.limitReached` and rate events are not written.
+Missing, so that prices come from the snapshot (nothing implements `Surroundings` or `Cell`
+outside tests, and the host registers no `configuration::Prices`):
+- `products` documents say no movement types, channels, roles or amounts: `Allowed` cannot be
+  read from them. The maintainer decides their form.
+- Country packs give setting values only; no format for taxes, limits and largest fees of `Packs`.
+- No source of the movements of the last 30 days or of reference data for the trial.
+- The host that builds `configuration` and `PricingModule` is in `parts`.
+
+Also open: `TrialRules` answers FeatureDisabled; `pricing.limitReached` and rate events are not
+written; a rise in a first version of a document, with no version before, asks for no notice.
 
 Parked:
 - speed: fee list and rates are computed on each call.

@@ -10,32 +10,32 @@ kit_contract::message! {
     pub struct PricingLimitReached {
         /// The limit.
         limit_code: kit_contract::Code,
-        ///
+        /// The scope kind.
         scope_kind: kit_contract::Code,
-        ///
+        /// The movement type.
         movement_type: kit_contract::Code,
     }
     /// `pricing.ownLimitChanged`: a limit changed or a raise was asked for.
     pub struct PricingOwnLimitChanged {
         /// The customer.
         party_id: kit_ids::PartyId,
-        ///
+        /// The group.
         group: kit_contract::Code,
-        ///
+        /// The start time.
         start_time: kit_ids::Instant,
     }
     /// `pricing.rateSuspended`: a pair was stopped.
     pub struct PricingRateSuspended {
         /// The two currencies, as `USD_XOF`.
         pair: kit_contract::Code,
-        ///
+        /// The reason.
         reason: kit_contract::Code,
     }
     /// `pricing.rateResumed`: a pair was restored.
     pub struct PricingRateResumed {
         /// The two currencies, as `USD_XOF`.
         pair: kit_contract::Code,
-        ///
+        /// The reason.
         reason: kit_contract::Code,
     }
 }
