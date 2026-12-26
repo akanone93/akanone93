@@ -48,6 +48,12 @@
         "react-router": "7.18.8",
       },
     },
+    "public": {
+      "name": "@wallet/portal-public",
+      "dependencies": {
+        "@wallet/portal-kit": "workspace:*",
+      },
+    },
   },
   "packages": {
     "@babel/runtime": ["@babel/runtime@8.1.8", "", {}, "sha512-Ic76uDp4SBqEaSlti7RZxkC7ncrBzYlSVU3ZuSvvDqk2VKMjYBvFPuAYVLC8gXcky9Y4EBK6bLye4chPwLIyWQ=="],
@@ -225,6 +231,8 @@
     "@wallet/portal-kit": ["@wallet/portal-kit@workspace:kit"],
 
     "@wallet/portal-operations": ["@wallet/portal-operations@workspace:operations"],
+
+    "@wallet/portal-public": ["@wallet/portal-public@workspace:public"],
 
     "axe-core": ["axe-core@4.14.1", "", {}, "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ=="],
 

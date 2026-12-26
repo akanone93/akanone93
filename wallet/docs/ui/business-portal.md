@@ -362,11 +362,11 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-560` | The pages without a sign-in **MUST** be a program of their own at an origin of their own. They **MUST NOT** use a session, a cookie or a store of the browser, and **MUST NOT** load anything from another origin. | S, C | High | SPEC |
-| `PRT-561` | They **MUST NOT** ask for a PIN, a password, a code or a card number. The only personal fields **MUST** be those of the page that stops an account (BP-94), and they **MUST** be emptied after sending. | S, E | High | SPEC |
-| `PRT-562` | For an unknown, an ended and a foreign code the answer **MUST** be the same in words, status and time. Tries **MUST** be limited for each network address and each code space. | S, L | High | SPEC |
-| `PRT-563` | They **MUST** show nothing about a person or company beyond what stands on the document, invoice or link itself, **MUST** forbid search engines to list them, and **MUST** send no referrer to another page. | S, E | High | SPEC |
-| `PRT-564` | They **MUST NOT** start a payment. "Pay in the app" **MUST** only open the app with fields filled in (`SCR-062`), and "Back to the shop" **MUST** lead only to the registered address of the shop. | S, E | High | SPEC |
+| `PRT-560` | The pages without a sign-in **MUST** be a program of their own at an origin of their own. They **MUST NOT** use a session, a cookie or a store of the browser, and **MUST NOT** load anything from another origin. | S, C | High | WIP |
+| `PRT-561` | They **MUST NOT** ask for a PIN, a password, a code or a card number. The only personal fields **MUST** be those of the page that stops an account (BP-94), and they **MUST** be emptied after sending. | S, E | High | WIP |
+| `PRT-562` | For an unknown, an ended and a foreign code the answer **MUST** be the same in words, status and time. Tries **MUST** be limited for each network address and each code space. | S, L | High | WIP |
+| `PRT-563` | They **MUST** show nothing about a person or company beyond what stands on the document, invoice or link itself, **MUST** forbid search engines to list them, and **MUST** send no referrer to another page. | S, E | High | WIP |
+| `PRT-564` | They **MUST NOT** start a payment. "Pay in the app" **MUST** only open the app with fields filled in (`SCR-062`), and "Back to the shop" **MUST** lead only to the registered address of the shop. | S, E | High | WIP |
 | `PRT-565` | Each of them **MUST** transfer at most 150 KB and show its main content within 5 s on a connection of 400 kbit/s with 400 ms delay. | L, A | Medium | SPEC |
 
 ### 8.8 Rights and rules in words
@@ -418,3 +418,6 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | Companies, shops and partners share one portal | Many are two or three of them at once; one sign-in, one team, one record of actions | §3 |
 | Pages without a sign-in are a separate program | What anybody can open must not carry code or memory of a session | `PRT-560` |
 | The portal says what it never does | People recognise an imitation by what it asks for | §2.6 |
+| The stop page offers no way with a stop code | `PRT-561` and the order of the pages refuse every code; the card BP-94 names one, so the stricter reading holds | Say in `PRT-561` that the stop code is the exception |
+| A public request carries no pass, and a stop is called received only where the server says so or answers `WLT-2405` | There is no session; an unknown outcome stays unknown | `PRT-560`, `TRS-015` |
+| A typed code of up to 16 characters is a short code, a longer one the token | BP-90 has one address for both | Two addresses on the card |
