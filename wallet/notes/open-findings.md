@@ -230,5 +230,5 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Rest of business banking, marketplace and insights (found 2026-12-26)
 
-- The answers of W-0024 are not built yet where they differ from `notes/ready-p3.md`, among them no. 4, 9 (default 0), 13, 22, 25, 26, 29, 30, 36, 37, 43 and 44.
+- `notes/ready-p3.md` does not name W-0024. Compare each of its answers with the code; no. 9 (default 0), 43 and 44 are certainly not built.
 - Nothing of the three modules is joined to the real modules yet; a debt from a returned debit blocks the closing until no. 44 is built.
