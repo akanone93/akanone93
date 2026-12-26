@@ -45,7 +45,7 @@ async fn a_cover_shows_its_whole_cost_and_borrows_nothing() {
 }
 
 /// A loan of an advance that owes 100000 with a permission on a wallet.
-async fn advance() -> World {
+pub(crate) async fn advance() -> World {
     let world = World::staged("a loan").await;
     world.outside.change_terms(|terms| {
         terms.products[0].kind = LendingProductKind::MerchantAdvance;

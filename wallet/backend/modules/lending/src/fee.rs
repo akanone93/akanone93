@@ -33,3 +33,14 @@ pub struct Fee {
     /// Whether it is charged with every instalment; otherwise it is taken at payout.
     pub with_instalment: bool,
 }
+
+/// A condition of `lending.appStoreRules`: what the app of one store may not offer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoreRule {
+    /// The store.
+    pub store: String,
+    /// Refused above this yearly cost.
+    pub cost_above: Option<Ppm>,
+    /// Refused where the whole amount can fall due within these days.
+    pub repaid_within_days: Option<u32>,
+}

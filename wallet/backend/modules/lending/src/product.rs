@@ -4,7 +4,7 @@
 //! Loan products (`docs/modules/lending.md` §2.1), the checks of a version and the rule of the
 //! app stores (LND-002, LND-004).
 
-pub use crate::fee::{Fee, FeeValue, GuarantorNeed};
+pub use crate::fee::{Fee, FeeValue, GuarantorNeed, StoreRule};
 use jiff::Span;
 use jiff::civil::{Date, date};
 use kit_money::{Currency, Money, Ppm};
@@ -131,17 +131,6 @@ pub struct Caps {
     pub interest_on_penalty: bool,
 }
 
-/// A condition of `lending.appStoreRules`: what the app of one store may not offer.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StoreRule {
-    /// The store.
-    pub store: String,
-    /// Refused above this yearly cost.
-    pub cost_above: Option<Ppm>,
-    /// Refused where the whole amount can fall due within these days.
-    pub repaid_within_days: Option<u32>,
-}
-
 /// The settings and products that count at one moment.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Terms {
@@ -193,7 +182,7 @@ pub struct Terms {
     pub correction_days: u16,
     /// `lending.ussdMaxAmount`; zero is off.
     pub ussd_max_amount: i64,
-    /// `lending.guarantorWait` in seconds.
+    /// `lending.guarantorWait`, seconds.
     pub guarantor_wait_seconds: u32,
     /// `lending.guaranteeShare`: the highest liability as a share of the total to pay.
     pub guarantee_share: Ppm,

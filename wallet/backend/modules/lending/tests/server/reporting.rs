@@ -82,20 +82,24 @@ async fn a_record_goes_once_with_consent_and_a_dispute_is_decided_and_corrected(
 }
 
 /// A call of the person of the samples over USSD.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test builder has no USSD channel; a test proves the session itself"
+)]
 async fn on_ussd(world: &World, name: &str, request: Value) -> Answer {
-    let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
-    let session = SessionId::parse("ses_01m8qedc00e008000000000001").unwrap();
+    let place = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
+    let named = SessionId::parse("ses_01m8qedc00e008000000000001").unwrap();
     let proof = Hash::parse(&"a".repeat(64)).unwrap();
-    let session = Session::proven(session, PartyId::parse(PERSON).unwrap(), proof);
-    let principal = Principal::person(cell, Channel::Ussd, Caller::Customer, session, None);
+    let session = Session::proven(named, PartyId::parse(PERSON).unwrap(), proof);
+    let principal = Principal::person(place, Channel::Ussd, Caller::Customer, session, None);
     let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
     let key = UuidText::parse("01890000-0000-7000-8000-00000000abcd").unwrap();
     // The assurance that the gateway proves with the PIN.
-    let device = Device {
+    let phone = Device {
         id: DeviceId::parse("dev_01m8qedc00e008000000000001").unwrap(),
         assurance: Assurance::Al3,
     };
-    let call = Call::new(principal.unwrap().on_device(device), deadline)
+    let call = Call::new(principal.unwrap().on_device(phone), deadline)
         .with_features(["lending"])
         .with_key(key);
     let done = dispatch(world, &call, name, Body::new(request)).await;
@@ -159,9 +163,9 @@ const LOANS: u32 = 2_000;
 // Measures LND-121 on the machine of the run; the requirement names the reference installation.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "a load test: run by name with --ignored"]
+#[expect(clippy::disallowed_methods, reason = "a measurement of time")]
 async fn the_day_end_keeps_the_rate_of_a_million_loans_in_half_an_hour() {
     let world = World::staged("a loan").await;
-    let number = "lpad(n::text, 12, '0')";
     let many = format!("generate_series(1000, {}) AS n", LOANS + 999);
     let made = "'app_01m8qedc00e008' || lpad(n::text, 12, '0')";
     for (table, key, row) in [

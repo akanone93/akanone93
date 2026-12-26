@@ -145,6 +145,11 @@ impl World {
                     ));
                 }
             }
+            "an option proposed" => {
+                world.loan();
+                world.help("proposed", 2);
+                world.by_the_owner("UPDATE lending.hardship SET approved_by = NULL");
+            }
             "not a guarantor" => {
                 world.invited("invite-1");
                 world.outside.change_facts(PERSON, |f| f.age = Some(17));
@@ -401,6 +406,8 @@ impl World {
             "guarantee_view",
             "guarantee",
             "bureau_record",
+            "guarantee_notice",
+            "sheet",
         ];
         let each = |to: &str| {
             tables
@@ -526,6 +533,12 @@ impl World {
         };
         let call = keyed(ask.call().unwrap(), key);
         self.run(call, name, request).await
+    }
+
+    /// One call of somebody under the key of this number.
+    pub(crate) async fn keyed_as(&self, key: u32, ask: Ask, name: &str, request: Value) -> Answer {
+        self.run(keyed(ask.call().unwrap(), key), name, request)
+            .await
     }
 
     async fn run(&self, call: Call, name: &str, request: Value) -> Answer {
