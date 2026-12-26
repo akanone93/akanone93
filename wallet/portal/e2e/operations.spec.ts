@@ -406,6 +406,8 @@ test('a late answer moves nothing, and no part waits for another', async ({ page
     await route.fallback();
   });
   await visit(page, '/changes');
+  // The second visit counts only when the first has been drawn; else no part is read anew.
+  await expect(page.getByRole('heading', { level: 1, name: 'Changes' })).toBeVisible();
   await visit(page, '/');
   const later = page.getByRole('region', { name: 'Changes' });
   await expect(page.getByRole('region', { name: 'Business day' }).locator('[data-state]')).not.toHaveAttribute(

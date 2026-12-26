@@ -10,7 +10,6 @@ import { type Card, emptyProto, type Field, type Proto, readCards, readProto } f
 
 const PORTAL = resolve(import.meta.dir, '../..');
 const WALLET = resolve(PORTAL, '..');
-const OUT = join(PORTAL, 'operations/src');
 /** The pages of the console are in no portal (PRT-080). */
 const CONSOLE = 'console.md';
 const HEAD = `// SPDX-FileCopyrightText: 2026 Plux contributors
@@ -71,7 +70,7 @@ function reachable(proto: Proto, ops: readonly string[]): { messages: string[]; 
 
 function register(cards: readonly Card[]): string {
   const rows = [...cards].sort((a, b) => a.id.localeCompare(b.id)).map((card) => `  ${lit(card)},`);
-  return `${HEAD}import type { Card } from './model';\n\nexport const PAGES: readonly Card[] = [\n${rows.join('\n')}\n];\n`;
+  return `${HEAD}import type { Card } from '@wallet/portal-kit/engine/model';\n\nexport const PAGES: readonly Card[] = [\n${rows.join('\n')}\n];\n`;
 }
 
 /** One line per field, `name type marks rule`, so that the tables stay small. */
@@ -115,13 +114,15 @@ function types(proto: Proto, ops: readonly string[]): string {
   return `${HEAD}${out.join('\n')}\n`;
 }
 
-/** Code, name and the text for staff of every error that the catalogue and the modules list. */
-function errors(): string {
+/** Code, name and the text of every error: `column` 3 is for staff, 4 is what a customer sees. */
+function errors(column: 3 | 4): string {
   const docs = join(WALLET, 'docs');
   const found = new Map<string, readonly [string, string]>();
   for (const file of ['contracts/errors.md', ...sorted(docs, 'modules/*.md')]) {
     const table = read(join(docs, file));
-    for (const [, code = '', name = '', text = ''] of table.matchAll(/^\| `(WLT-\d{4})` \| `(\w+)` \| ([^|]+) \|/gm)) {
+    const skipped = column === 4 ? '[^|]+\\|' : '';
+    const row = new RegExp(`^\\| \`(WLT-\\d{4})\` \\| \`(\\w+)\` \\|${skipped} ([^|]+) \\|`, 'gm');
+    for (const [, code = '', name = '', text = ''] of table.matchAll(row)) {
       found.set(code, [name, text.trim().replaceAll('`', '')]);
     }
   }
@@ -130,7 +131,7 @@ function errors(): string {
 }
 
 /** Operation to the permissions of staff that open it, from the permission tables (STF-027). */
-function openedBy(ops: readonly string[]): string {
+function staffRights(): Map<string, Set<string>> {
   const folder = join(WALLET, 'registers/rights');
   const found = new Map<string, Set<string>>();
   for (const name of sorted(folder, '*.json')) {
@@ -139,6 +140,31 @@ function openedBy(ops: readonly string[]): string {
       for (const op of permission.operations) found.set(op, (found.get(op) ?? new Set()).add(permission.name));
     }
   }
+  return found;
+}
+
+/** Rights inside a company and a merchant, from the tables of §10.2. A bare name continues the module. */
+export function companyRights(): Map<string, Set<string>> {
+  const found = new Map<string, Set<string>>();
+  for (const file of ['docs/modules/business.md', 'docs/modules/merchants.md']) {
+    const table =
+      read(join(WALLET, file))
+        .split(/^### 10\.2 /m)[1]
+        ?.split(/^##/m)[0] ?? '';
+    for (const [, right = '', cell = ''] of table.matchAll(/^\| `((?:company|shop)\.[\w.]+)` \|[^|]*\| (.+) \|$/gm)) {
+      let module = '';
+      for (const [, name = ''] of cell.matchAll(/`([\w.]+)`/g)) {
+        const [head = '', tail] = name.split('.');
+        if (tail) module = head;
+        const op = tail ? name : `${module}.${name}`;
+        if (/^[a-z_]+\.[A-Z]\w*$/.test(op)) found.set(op, (found.get(op) ?? new Set()).add(right));
+      }
+    }
+  }
+  return found;
+}
+
+function openedBy(ops: readonly string[], found: ReadonlyMap<string, ReadonlySet<string>>): string {
   const rows = ops
     .filter((op) => found.has(op))
     .map((op) => `  ${lit(op)}: ${lit([...(found.get(op) ?? [])].join(' '))},`);
@@ -146,17 +172,30 @@ function openedBy(ops: readonly string[]): string {
   return text.replace(/\bimport(?=")/g, 'impor\\u0074');
 }
 
-export function generate(): { files: Record<string, string>; faults: string[] } {
-  const { proto, cards, faults } = load();
+/** The pages without a sign-in are a program of their own and are in no table of a portal. */
+const PUBLIC = 'biz-public.md';
+
+function tables(out: string, proto: Proto, cards: readonly Card[]): [Record<string, string>, string[]] {
   const ops = [...new Set(cards.flatMap((card) => card.calls.map((call) => call.op)))]
     .filter((op) => proto.operations.has(op))
     .sort();
+  return [{ [`${out}/pages.gen.ts`]: register(cards), [`${out}/client.gen.ts`]: client(proto, ops) }, ops];
+}
+
+export function generate(): { files: Record<string, string>; faults: string[] } {
+  const { proto, cards, faults } = load();
+  const staff = cards.filter((card) => card.id.startsWith('OP-'));
+  const company = cards.filter((card) => card.id.startsWith('BP-') && card.file !== PUBLIC);
+  const [operations, staffOps] = tables('operations/src', proto, staff);
+  const [business, companyOps] = tables('business/src', proto, company);
   const files = {
-    'pages.gen.ts': register(cards),
-    'client.gen.ts': client(proto, ops),
-    'types.gen.ts': types(proto, ops),
-    'errors.gen.ts': errors(),
-    'rights.gen.ts': openedBy(ops),
+    ...operations,
+    'operations/src/types.gen.ts': types(proto, staffOps),
+    'operations/src/errors.gen.ts': errors(3),
+    'operations/src/rights.gen.ts': openedBy(staffOps, staffRights()),
+    ...business,
+    'business/src/errors.gen.ts': errors(4),
+    'business/src/rights.gen.ts': openedBy(companyOps, companyRights()),
   };
   return { files, faults };
 }
@@ -165,7 +204,7 @@ if (import.meta.main) {
   const check = process.argv.includes('--check');
   const { files, faults } = generate();
   for (const [name, text] of Object.entries(files)) {
-    const path = join(OUT, name);
+    const path = join(PORTAL, name);
     if (!check) writeFileSync(path, text);
     else if (!existsSync(path) || read(path) !== text)
       faults.push(`${name}: differs from its sources; run bun run gen`);

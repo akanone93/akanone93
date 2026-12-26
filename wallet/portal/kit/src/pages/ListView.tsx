@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import type { Client } from '../engine/client';
 import type { Rights } from '../engine/guard';
 import { blockRead, type Filter, places } from '../engine/lists';
+import { cellOf } from '../engine/show';
 import type { Record_ } from '../engine/wire';
 import { wordsOf } from '../engine/words';
 import { ChoiceField } from '../forms/Fields';
@@ -40,11 +41,7 @@ function columnsOf(names: readonly string[], rows: readonly Record_[]): Column<R
     // Only two columns and the state on a narrow table (PRT-010: nothing sticks out).
     role: i === 0 ? 'title' : name === 'state' ? 'state' : i === 1 ? 'detail' : 'wide',
     from: 960,
-    cell: (row) => {
-      const value = row[name];
-      if (value === undefined) return 'Not known';
-      return <Plain text={typeof value === 'object' ? JSON.stringify(value) : String(value)} />;
-    },
+    cell: (row) => <Plain text={cellOf(row[name])} />,
   }));
 }
 

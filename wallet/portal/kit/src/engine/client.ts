@@ -27,6 +27,22 @@ export function base64url(bytes: Uint8Array): string {
     .replaceAll('=', '');
 }
 
+/** Whether a text holds a private key: by the header of a PEM or OpenSSH file, or a private JWK member. */
+export function holdsPrivateKey(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return /PRIVATE KEY(-| BLOCK)|"d"\s*:\s*"[\w-]{40,}|^PuTTY-User-Key-File/m.test(value) || encodedKey(value);
+  }
+  return typeof value === 'object' && value !== null && Object.values(value).some(holdsPrivateKey);
+}
+
+/** The same header where a field holds bytes in base64. */
+function encodedKey(text: string): boolean {
+  if (text.length < 24 || text.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return false;
+  return /-----BEGIN [A-Z ]*PRIVATE KEY/.test(atob(text));
+}
+
+export const REPLACE_KEY = 'This is a private key. It was not sent. Replace this key, because it was copied.';
+
 /** The row of an operation in a generated table. */
 export function operationIn(table: Readonly<Record<string, string>>, name: string): Operation | null {
   const row = table[name];
@@ -109,6 +125,10 @@ export class Client {
     const { operationOf, fits, errors } = this.tables;
     const found = operationOf(op);
     if (!found || !fits(found.input, request)) return refusal(errors, op, 'WLT-0002', '');
+    if (holdsPrivateKey(request)) {
+      const refused = { code: '', text: REPLACE_KEY, operation: op, at: new Date().toISOString(), reference: '' };
+      return { kind: 'refused', refusal: refused };
+    }
     const acts = found.effect !== 'READS';
     // One key for one intention: a change without one is a fault of the page and is not sent.
     if (acts && !this.tables.signIn.has(op) && !idempotency) return refusal(errors, op, 'WLT-0002', '');

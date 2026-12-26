@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import type { Description, Read } from '../engine/describe';
 import type { Rights } from '../engine/guard';
 import { actionsAllowed, type Part, sentence } from '../engine/parts';
+import { amountOf, MOST_SHOWN, openChangeOf } from '../engine/show';
 import type { Record_, Value } from '../engine/wire';
 import { ActRow, PartFrame } from '../forms/Fields';
 import { Plain } from '../text/Plain';
@@ -41,12 +42,15 @@ function shown(value: Value, rights: Rights, looks: Looks): ReactNode {
   if (Array.isArray(value)) {
     return (
       <ol>
-        {value.map((item) => (
+        {value.slice(0, MOST_SHOWN).map((item) => (
           <li key={JSON.stringify(item)}>{shown(item, rights, looks)}</li>
         ))}
+        {value.length > MOST_SHOWN ? <li>{`${value.length - MOST_SHOWN} more are not drawn here.`}</li> : null}
       </ol>
     );
   }
+  const amount = amountOf(value);
+  if (amount !== null) return <Plain text={amount} />;
   if (typeof value === 'object') {
     return (
       <dl>
@@ -59,7 +63,7 @@ function shown(value: Value, rights: Rights, looks: Looks): ReactNode {
       </dl>
     );
   }
-  const text = String(value);
+  const text = String(value).slice(0, 2000);
   const to = looks.addressOf(text, rights);
   return to ? (
     <Link to={to}>
@@ -72,6 +76,10 @@ function shown(value: Value, rights: Rights, looks: Looks): ReactNode {
 
 type BoxProps = { name: string; part: Part; rights: Rights; creates: string; looks: Looks };
 
+/** Each part says in its own words why it is empty (PRT-012). */
+const wordsFor = (name: string, part: Part, creates: string, ask: string): string =>
+  sentence(part, part.state === 'empty' && part.why === 'nothing' ? `${name}: none. ${creates}` : creates, ask);
+
 function PartBox({ name, part, rights, creates, looks }: BoxProps) {
   const value = part.state === 'ready' || part.state === 'stale' ? part.value : null;
   return (
@@ -80,7 +88,7 @@ function PartBox({ name, part, rights, creates, looks }: BoxProps) {
         <div data-state={part.state}>
           <h2>{name}</h2>
           {part.state === 'loading' || part.state === 'ready' ? null : (
-            <Empty title={sentence(part, creates, looks.ask)} />
+            <Empty title={wordsFor(name, part, creates, looks.ask)} />
           )}
           {value ? shown(value, rights, looks) : null}
           {value ? looks.below?.(value) : null}
@@ -93,17 +101,23 @@ function PartBox({ name, part, rights, creates, looks }: BoxProps) {
 
 export function PageView({ title, description, rights, parts, online, onAct, list, looks }: PageProps) {
   const ready = [...parts.values()].every((part) => actionsAllowed(online, part));
+  const values = [...parts.values()].flatMap((part) => (part.state === 'ready' ? [part.value] : []));
   return (
     <>
       <PageTitle title={title} sub={online ? '' : 'The connection is lost.'} />
       <ActRow>
         {description.acts
           .filter((act) => looks.opens(act.op, rights))
-          .map((act) => (
-            <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
-              {act.label}
-            </Button>
-          ))}
+          .map((act) => {
+            const open = openChangeOf(values, act.op);
+            return open ? (
+              <p key={act.label}>{`${act.label}: ${open}`}</p>
+            ) : (
+              <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
+                {act.label}
+              </Button>
+            );
+          })}
       </ActRow>
       {description.reads
         .filter((read) => parts.has(read.part) || looks.visibleReads(description, rights).includes(read))
