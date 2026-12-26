@@ -18,6 +18,7 @@ WALLET_PLUGOUT ?= $(CURDIR)/wallet/backend/target/plugins
 
 wallet-plugins-check: ## Check the service plugins with the platform's tool and the wallet rules (PLT-030)
 	cd wallet/scripts/plugins && python3 -B -m unittest -q
+	python3 -B wallet/scripts/plugins/make/run.py --compare wallet/plugins
 	python3 -B wallet/scripts/plugins/check.py wallet/plugins --tool "$(PLUX)"
 
 wallet-plugins-build: ## Build the service plugins; WALLET_ENV=live refuses waiting functions
