@@ -456,9 +456,12 @@ BEGIN
     WITH added AS (
         INSERT INTO business.notice (kind, invoice_id, day)
         SELECT 'reminder', i.id, business.today() FROM business.invoice i
+        LEFT JOIN business.option v ON v.account_id = i.account_id
+            AND v.key = 'business.reminderPlan'
+        CROSS JOIN LATERAL (SELECT coalesce(business.plan_days(v.value), p_plan) AS days) AS p
         WHERE i.state = 'overdue' AND i.reminder_plan IS DISTINCT FROM 'none'
-            AND i.registration <> 'waiting' AND i.reminders_sent < cardinality(p_plan)
-            AND business.today() >= i.due_date + p_plan[i.reminders_sent + 1]
+            AND i.registration <> 'waiting' AND i.reminders_sent < cardinality(p.days)
+            AND business.today() >= i.due_date + p.days[i.reminders_sent + 1]
         ON CONFLICT DO NOTHING RETURNING invoice_id
     )
     UPDATE business.invoice SET reminders_sent = reminders_sent + 1
@@ -468,9 +471,12 @@ BEGIN
         INSERT INTO business.notice (kind, collection_id, line, day)
         SELECT 'reminder', l.collection_id, l.line, business.today() FROM business.collection c
         JOIN business.line l ON l.collection_id = c.id
+        LEFT JOIN business.option v ON v.account_id = c.account_id
+            AND v.key = 'business.reminderPlan'
+        CROSS JOIN LATERAL (SELECT coalesce(business.plan_days(v.value), p_plan) AS days) AS p
         WHERE c.state = 'open' AND NOT l.removed AND l.paid < l.amount
-            AND l.reminders_sent < cardinality(p_plan)
-            AND business.today() >= c.due_date + p_plan[l.reminders_sent + 1]
+            AND l.reminders_sent < cardinality(p.days)
+            AND business.today() >= c.due_date + p.days[l.reminders_sent + 1]
         ON CONFLICT DO NOTHING RETURNING collection_id, line
     )
     UPDATE business.line SET reminders_sent = reminders_sent + 1
@@ -575,7 +581,7 @@ CREATE INDEX debit_money ON business.debit (reserve_until, file_id, row_no)
 CREATE INDEX debit_owing ON business.debit (account_id) WHERE settled_on IS NOT NULL;
 SELECT kit.keep('business.debit', 'state');
 CREATE INDEX file_debits ON business.file (execute_on, id)
-    WHERE kind = 'collections' AND state IN ('approved', 'scheduled', 'executing');
+    WHERE kind = 'collections' AND state IN ('approved', 'scheduled', 'executing', 'stopped');
 
 -- A mandate is fixed: it can only end.
 CREATE FUNCTION business.guard_mandate() RETURNS trigger
@@ -895,7 +901,11 @@ END $$;
 CREATE FUNCTION business.debit_files(p_limit integer) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     SELECT coalesce(jsonb_agg(x.id), '[]')::text FROM (SELECT f.id FROM business.file f
-        WHERE f.kind = 'collections' AND f.state IN ('approved', 'scheduled', 'executing')
+        WHERE f.kind = 'collections' AND f.state IN ('approved', 'scheduled', 'executing',
+            'stopped')
+        -- What left before a stop still ends one way or the other.
+        AND (f.state <> 'stopped' OR EXISTS (SELECT 1 FROM business.file_line l
+            WHERE l.file_id = f.id AND l.state IN ('sending', 'pending')))
         ORDER BY f.execute_on, f.id LIMIT p_limit) AS x;
 $$;
 

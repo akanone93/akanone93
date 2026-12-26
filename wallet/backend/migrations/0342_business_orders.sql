@@ -37,12 +37,28 @@ CREATE TABLE business.substitution_end (
 );
 SELECT kit.keep('business.substitution_end', 'history');
 
+-- The days after the due date of an own reminder plan, kept as one number with three digits
+-- for each reminder, the first lowest. Nothing where the number is no plan: at most five
+-- days from 1 to 365, each later than the one before (business.md §9).
+CREATE FUNCTION business.plan_days(p_plan bigint) RETURNS integer[]
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+    WITH d AS (SELECT i, ((p_plan / (1000::numeric ^ i)::bigint) % 1000)::integer AS day
+        FROM generate_series(0, 4) AS i)
+    SELECT CASE WHEN p_plan >= 0 AND p_plan < 1000000000000000
+        AND NOT EXISTS (SELECT 1 FROM d WHERE d.day > 365)
+        AND NOT EXISTS (SELECT 1 FROM d a JOIN d b ON b.i = a.i + 1
+            WHERE b.day <> 0 AND (a.day = 0 OR b.day <= a.day))
+        THEN ARRAY(SELECT d.day FROM d WHERE d.day > 0 ORDER BY d.i) END;
+$$;
+
 -- The own values of a company (BUS-016); durations in seconds.
 CREATE TABLE business.option (
     account_id text NOT NULL REFERENCES business.account (id),
     key text NOT NULL CHECK (key ~ '^business\.[A-Za-z]{1,60}$'),
     value bigint NOT NULL CHECK (value >= 0),
     cause_id uuid NOT NULL,
+    CONSTRAINT option_plan CHECK (key <> 'business.reminderPlan'
+        OR business.plan_days(value) IS NOT NULL),
     PRIMARY KEY (account_id, key)
 );
 SELECT kit.keep('business.option', 'state');

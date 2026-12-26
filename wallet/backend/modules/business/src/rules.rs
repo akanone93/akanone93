@@ -58,6 +58,39 @@ fn checked(member: &Member, rules: &[BusinessRule]) -> Result<Value, Fault> {
     Ok(Value::Array(rules.iter().map(Wire::write).collect()))
 }
 
+const PLAN: &str = "business.reminderPlan";
+
+/// A reminder plan as the database keeps it: `none`, or up to five days after the due date
+/// from 1 to 365, rising, joined by `-`; three digits for each, the first lowest.
+fn packed(text: &str) -> Option<u64> {
+    if text == "none" {
+        return Some(0);
+    }
+    let (mut all, mut place, mut last) = (0_u64, 1_u64, 0_u64);
+    for (at, day) in text.split('-').enumerate() {
+        let day: u64 = day.parse().ok()?;
+        if at >= 5 || day <= last || day > 365 {
+            return None;
+        }
+        all = all.checked_add(day.checked_mul(place)?)?;
+        place = place.checked_mul(1000)?;
+        last = day;
+    }
+    Some(all)
+}
+
+fn plan_text(mut plan: u64) -> String {
+    let mut days = Vec::new();
+    while plan > 0 {
+        days.push((plan % 1000).to_string());
+        plan /= 1000;
+    }
+    if days.is_empty() {
+        return "none".to_owned();
+    }
+    days.join("-")
+}
+
 fn waits(asked: Asked) -> SetRulesResponse {
     SetRulesResponse {
         change_id: asked.id,
@@ -202,13 +235,21 @@ impl BusinessModule {
         let mut values = BTreeMap::new();
         for option in options {
             let key = option.key.as_str();
-            let (low, high, _) = self.base(key).ok_or(Fault::invalid("options"))?;
-            let value: u64 = option
-                .value
-                .as_str()
-                .parse()
-                .map_err(|_| Fault::invalid("options"))?;
-            if !(low..=high).contains(&value) || values.insert(key.to_owned(), value).is_some() {
+            let value = if key == PLAN {
+                packed(option.value.as_str()).ok_or(Fault::invalid("options"))?
+            } else {
+                let (low, high, _) = self.base(key).ok_or(Fault::invalid("options"))?;
+                let value: u64 = option
+                    .value
+                    .as_str()
+                    .parse()
+                    .map_err(|_| Fault::invalid("options"))?;
+                if !(low..=high).contains(&value) {
+                    return Err(Fault::invalid("options"));
+                }
+                value
+            };
+            if values.insert(key.to_owned(), value).is_some() {
                 return Err(Fault::invalid("options"));
             }
         }
@@ -234,7 +275,12 @@ impl BusinessModule {
             .map(|(key, value)| {
                 Ok(BusinessOption {
                     key: Code::parse(key).map_err(damaged)?,
-                    value: Token::parse(&value.to_string()).map_err(damaged)?,
+                    value: Token::parse(&if key == PLAN {
+                        plan_text(*value)
+                    } else {
+                        value.to_string()
+                    })
+                    .map_err(damaged)?,
                 })
             })
             .collect()

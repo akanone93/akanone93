@@ -586,3 +586,31 @@ async fn the_reserve_is_rounded_up() {
     reports(&world, &file, 2, DebitOutcome::Settled(movement(2))).await;
     assert_eq!(debit(&world, &file, 2, "reserve_minor"), "11");
 }
+
+// Verifies: BUS-084.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopped_charge_sends_nothing_more_and_still_hears_what_left() {
+    let (world, _, network) = charging().await;
+    let lines = three(&world);
+    let file = checked(&world, 1, &lines, 1).await.unwrap();
+    approved(&world, 10, &file).await;
+    arrives(&world, &file, 1);
+    network.said().off = true;
+    run(&world).await;
+    network.said().off = false;
+    let stop = json!({ "fileId": file });
+    world.does("StopFile", 20, stop).await.unwrap();
+    run(&world).await;
+    assert_eq!(network.said().collected, Vec::<String>::new());
+    assert_eq!(world.lines(&file), "cancelled,cancelled,cancelled");
+
+    let (world, _, network) = charging().await;
+    let file = sent(&world).await;
+    world.seed(&format!(
+        "UPDATE business.file SET state = 'stopped' WHERE id = '{file}';"
+    ));
+    let settled = DebitOutcome::Settled(movement(2));
+    network.said().outcomes.insert(format!("{file}.2"), settled);
+    run(&world).await;
+    assert_eq!(world.lines(&file), "completed,pending,pending");
+}

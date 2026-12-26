@@ -793,12 +793,13 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | An order whose evidence has gone to `movement` is neither withdrawn nor changed, also without an answer | What may have been carried out is not taken back | Change the guard of the table |
 | A user whose rights or group change loses all votes on orders that are not yet carried out; an `approved` order then waits again | `BUS-003`, `BUS-008` | Change `business.member_lost` |
 | `PreparePayment` does not know the type of the movement: every rule with types counts, and two are asked unless a rule without types matches | The stricter reading | `BUS-010` |
-| An own value above that of the institution is refused; `business.technicalDailyLimit` can only be zero and `business.reminderPlan` cannot be set | The limit of the country and the form of a plan are not known here | Question to the lead |
+| An own value above that of the institution is refused; `business.technicalDailyLimit` can only be zero while `BUS-102` is not built | The limit of the country is not known here; `BUS-016` stays `SPEC` | `BUS-102` |
+| An own `business.reminderPlan` is `none` or up to five rising days from 1 to 365 joined by `-`, applies at once and is bounded by §9 alone, not by the plan of the institution; it holds for invoices and collections of the company | The maintainer decided the bounds of §9; `BUS-016` names it as no loosening | Question to the lead: must it be stricter than the institution? |
 | An invoice and a collection belong to the first account that the right of the person covers | No field of the interface names an account; scope and ceiling need one | A field `wallet_id` in the request |
 | A sent invoice of a cancelled or paid state stays open through its link for 90 days; only a replaced link ends at once | `BUS-076` says so | Decision record |
 | The link secret follows from a key of the module and the key of the request; only its keyed hash is stored | A repeat gives the same link and nothing secret is kept | `BUS-076` |
 | The module gives payment references; a given one on a new line is refused | A chosen reference could claim another item | `BUS-080` |
-| A reminder plan other than `none` means `business.reminderPlan`; due dates and ages are counted in UTC | No own plans and no business zone are built | `business.SetOptions` |
+| A reminder plan of an invoice other than `none` means `business.reminderPlan` of the company; due dates and ages are counted in UTC | No plan for one invoice and no business zone are built | `business.SetOptions` |
 | A delivery target is a change of kind `delivery` that needs a second administrator | It sends the statements outside | `BUS-015` |
 | A statement is delivered for every calendar day; after a failure nothing later of that account and target goes | No day is passed over | `BUS-091` |
 | An export covers at most 367 days; the position line is over the accounts in the currency of the first | An answer has one currency per point and a bounded size | `BUS-090`, `BUS-093` |
