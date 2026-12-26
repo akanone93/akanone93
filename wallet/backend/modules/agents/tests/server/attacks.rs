@@ -164,3 +164,21 @@ async fn the_database_refuses_the_module_what_no_operation_may_do() {
         assert!(world.as_module(&statement).is_err(), "{statement}");
     }
 }
+
+// Verifies: AGT-002.
+// Example: AGT-002/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_applicant_bound_elsewhere_gets_no_record() {
+    let world = World::new().await;
+    world.outside.state().application = Some(agents::Application {
+        party: kit_ids::PartyId::parse(ME).unwrap(),
+        open_agent_application: true,
+    });
+    world.outside.state().yes.insert("elsewhere");
+    let request = json!({"applicationId": "app_01m8qedc00e008000000000001",
+        "classCode": "retail", "payoutAccountRef": "xac_01m8qedc00e008000000000001"});
+    let ask = World::ask("Apply", Caller::Agent, &[]);
+    let refused = world.send(ask, "Apply", 1, request).await;
+    assert_eq!(refused.unwrap_err(), "WLT-2050");
+    assert_eq!(world.db.ask("SELECT count(*) FROM agents.agent"), "0");
+}

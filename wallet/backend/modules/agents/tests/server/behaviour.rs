@@ -135,7 +135,7 @@ async fn a_removed_device_serves_nothing_from_then_on() {
     assert_eq!(refused.unwrap_err(), "WLT-2053");
 }
 
-// Verifies: AGT-021, AGT-022, AGT-023, AGT-025.
+// Verifies: AGT-021, AGT-022, AGT-023.
 // Example: AGT-021/a.
 // Example: AGT-022/a.
 #[tokio::test(flavor = "multi_thread")]
