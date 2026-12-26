@@ -238,8 +238,9 @@ fn civil(days: u64) -> Option<(u64, u64, u64)> {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
+    #![allow(clippy::unwrap_used, reason = "a failed step stops the test")]
+
     use super::*;
 
     // Verifies: SCR-121.

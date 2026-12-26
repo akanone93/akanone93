@@ -11,11 +11,14 @@ export type RevealProps = {
   label: string;
   masked: string | null;
   seconds: number;
-  /** Asks the server, which records the look. Null when it refuses. */
-  onReveal: () => Promise<string | null>;
+  /** The codes of the reasons that the operation accepts, with their words. */
+  reasons: readonly { code: string; label: string }[];
+  /** Asks the server with the chosen reason, which records the look. Null when it refuses. */
+  onReveal: (reason: string) => Promise<string | null>;
 };
 
-export function Reveal({ label, masked, seconds, onReveal }: RevealProps) {
+export function Reveal({ label, masked, seconds, reasons, onReveal }: RevealProps) {
+  const [asking, setAsking] = useState(false);
   const [value, setValue] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const busy = useRef(false);
@@ -38,10 +41,11 @@ export function Reveal({ label, masked, seconds, onReveal }: RevealProps) {
       document.removeEventListener('visibilitychange', check);
     };
   }, [value, seconds]);
-  const show = async () => {
+  const show = async (reason: string) => {
     if (busy.current) return;
     busy.current = true;
-    const found = await onReveal().catch(() => null);
+    setAsking(false);
+    const found = await onReveal(reason).catch(() => null);
     busy.current = false;
     if (!live.current) return;
     setFailed(found === null);
@@ -56,9 +60,23 @@ export function Reveal({ label, masked, seconds, onReveal }: RevealProps) {
           <Plain text={value} />
         </span>
       )}
-      <Button variant="ghost" onClick={value === null ? show : () => setValue(null)}>
-        {value === null ? en.reveal.show(label) : en.reveal.hide}
-      </Button>
+      {asking ? (
+        <fieldset aria-label={en.reveal.why} className="inline-flex flex-wrap items-center gap-1">
+          <span className="text-sm text-mist-300">{en.reveal.why}</span>
+          {reasons.map((reason) => (
+            <Button key={reason.code} variant="soft" onClick={() => show(reason.code)}>
+              {reason.label}
+            </Button>
+          ))}
+          <Button variant="ghost" onClick={() => setAsking(false)}>
+            {en.reveal.cancel}
+          </Button>
+        </fieldset>
+      ) : (
+        <Button variant="ghost" onClick={value === null ? () => setAsking(true) : () => setValue(null)}>
+          {value === null ? en.reveal.show(label) : en.reveal.hide}
+        </Button>
+      )}
       {failed && <span role="alert">{en.reveal.failed}</span>}
     </span>
   );

@@ -96,8 +96,10 @@ fn head(kind: u8, number: usize) -> Option<u8> {
 }
 
 #[cfg(test)]
-#[allow(clippy::indexing_slicing)]
 mod tests {
+    #![allow(clippy::indexing_slicing,
+    reason = "the test knows the shape of its data")]
+
     use super::{Reader, texts};
     use proptest::prelude::*;
 

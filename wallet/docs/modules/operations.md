@@ -194,7 +194,7 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `OPS-001` | The module **MUST** serve a staff request only with a valid pass of a staff session and a right that its own copy of the signed lists gives (`STF-020`). It **MUST** hand the same pass to every module it calls and **MUST NOT** call one without it, except to receive queue items and audit entries. | S, F | High | WIP |
-| `OPS-002` | The roles of §14 **MUST** be delivered as content that two access administrators sign at the first start, and an institution **MUST** be able to define further roles from the same rights with a change of class `S4`. | I, C | Medium | SPEC |
+| `OPS-002` | The roles of §14 **MUST** be delivered as content that two access administrators sign at the first start, and an institution **MUST** be able to define further roles from the same rights with a change of class `S4`. | I, C | Medium | WIP |
 | `OPS-003` | Conflicts of rights are refused. Replaced by `STF-022` with the list of §15. | S, U | High | WITHDRAWN |
 | `OPS-004` | A fresh confirmation with a security key. Replaced by a signature over the content (`STF-030`). | S, E | High | WITHDRAWN |
 | `OPS-005` | The preparer does not approve. Replaced by `STF-031`. | S, I | High | WITHDRAWN |
@@ -700,3 +700,4 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | A bulk action is offered only for actions that have an approver; its change signs the hash of the file and the number of rows; whoever resumes it is checked against every line again | Stricter reading | The bulk action |
 | `risk` is asked as `staff_action` before every action above class `S0`, every queue decision and every approval; only `allow` lets it run | `RSK-100`; a further confirmation cannot be asked for here, so `challenge` counts as refused; class `S0` only stops and stays free of risk (`OPS-036`) | A port that asks for the confirmation |
 | A filter code, name or page with four digits not parted by a letter, or with @, is refused; the database says the same | `OPS-111`: the stricter reading of a personal value | A closed list of codes per page |
+| The delivered roles are `staff/roles.json`, each signed by two with `staff.PutRole`; `release_engineer` has no right of the wallet system and is not in it. A step that offers them at the first start is unbuilt | A role is content until it is signed | `OPS-002` |

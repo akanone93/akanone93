@@ -176,8 +176,10 @@ fn waits(value: &[String]) -> Result<Vec<(u32, u64)>, OutOfBounds> {
 }
 
 #[cfg(test)]
-#[allow(clippy::type_complexity)]
 mod tests {
+    #![allow(clippy::type_complexity,
+    reason = "the table of cases is written in place")]
+
     use super::{OutOfBounds, Settings};
 
     fn set(name: &str, value: &[&str]) -> Result<Settings, OutOfBounds> {

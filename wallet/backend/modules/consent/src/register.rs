@@ -14,8 +14,7 @@ use crate::reads::{page, token};
 use crate::{ConsentError, GetRegisterRequest, GetRegisterResponse, op};
 
 /// Made by `build.rs` from the definitions and `register.tsv`.
-const FIELDS: &[(&str, &str, &str, &str, &str)] =
-    include!(concat!(env!("OUT_DIR"), "/register.rs"));
+const FIELDS: &str = include_str!(concat!(env!("OUT_DIR"), "/register.tsv"));
 
 /// One processing of data by a partner or connector.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,13 +60,16 @@ impl ConsentModule {
             })
             .await?;
         let locations = self.ports.data_locations();
-        let own = FIELDS.iter().map(|(source, category, purpose, basis, to)| {
+        let own = FIELDS.lines().map(|line| {
+            let mut columns = line.split('\t');
+            let mut next = || columns.next().unwrap_or_default();
+            let (source, category, purpose, basis, to) = (next(), next(), next(), next(), next());
             let receivers = to.split(',').filter(|r| !r.is_empty());
             Processing {
-                source: (*source).to_owned(),
-                category: (*category).to_owned(),
-                purpose: (*purpose).to_owned(),
-                legal_basis: (*basis).to_owned(),
+                source: source.to_owned(),
+                category: category.to_owned(),
+                purpose: purpose.to_owned(),
+                legal_basis: basis.to_owned(),
                 receivers: receivers.map(str::to_owned).collect(),
                 locations: locations.clone(),
             }

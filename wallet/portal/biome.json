@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/dist",
       "!**/test-results",
+      "!**/*.gen.ts",
       "!kit/src/ui/index.css",
       "!kit/src/ui/extensions.css",
       "!kit/src/ui/primitives.tsx",

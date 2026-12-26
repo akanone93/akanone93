@@ -3,7 +3,12 @@
 
 //! The archive only adds, and an entry continues exactly one chain.
 
-#![allow(clippy::unwrap_used, clippy::indexing_slicing, missing_docs)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    missing_docs,
+    reason = "a failed step stops the test; the test knows the shape of its data; test programs have no public interface"
+)]
 
 use wallet_verify::{Archive, Entry, Fault, Folder, start};
 

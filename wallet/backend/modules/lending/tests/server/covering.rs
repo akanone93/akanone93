@@ -3,6 +3,10 @@
 
 //! The cover of a payment and the merchant advance.
 
+#[path = "../fixed/mod.rs"]
+mod fixed;
+
+use fixed::{ONE, power, root};
 use jiff::civil::date;
 use kit_ids::{LoanId, MovementId, PartyId};
 use kit_money::Money;
@@ -31,10 +35,11 @@ async fn a_cover_shows_its_whole_cost_and_borrows_nothing() {
     assert_eq!(cover["total"]["minorUnits"], "52500");
     assert_eq!(cover["fee"]["minorUnits"], "2500", "{cover}");
     // A second calculation: 500 lent, 525 back after 30 days; 81.05 % when shown.
-    let second = (1.05_f64.powf(365.0 / 30.0) - 1.0) * 1_000_000.0;
-    let value = cover["yearlyCost"]["value"].as_f64().unwrap();
-    assert!((value - second).abs() <= 1.0, "{value} {second}");
-    assert_eq!(format!("{:.2}", value / 10_000.0), "81.05");
+    let value = i128::from(cover["yearlyCost"]["value"].as_i64().unwrap());
+    let day = root(ONE + ONE / 20, 30);
+    let second = (power(day, 365) - ONE) / (ONE / 1_000_000);
+    assert!((value - second).abs() <= 1, "{value} {second}");
+    assert_eq!((value + 50) / 100, 8_105);
     for outside in ["9999", "100001"] {
         assert_eq!(ask(outside).await.unwrap().get("total"), None, "{outside}");
     }

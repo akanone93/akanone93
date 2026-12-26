@@ -15,7 +15,8 @@
     clippy::disallowed_methods,
     clippy::disallowed_types,
     clippy::similar_names,
-    clippy::format_collect
+    clippy::format_collect,
+    reason = "helpers shared between test files; a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; the values are small and fixed; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; the names follow the terms of the documents; short test texts are built"
 )]
 
 #[path = "../../../kit/program/tests/all/authority.rs"]

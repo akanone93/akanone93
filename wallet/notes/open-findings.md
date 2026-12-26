@@ -300,3 +300,21 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - Served by real programs: messages, operations, reporting, configuration, trust, support, reach, insights, risk. Their ports to other modules are still refused, `risk` and `insights` take currency and country from their settings, and there are no events or jobs yet.
 - The edge program that calls `api::set_network` does not exist yet.
+
+## Operations portal (found 2026-12-26)
+
+- A signature beside a call (S1) states the effect `loosens` and a life of 5 min; the module `staff` builds other statements (a key: `neutral`, whole days), so such a signature is refused until both use one table of kind, effect and life for each operation, with vectors made by the module.
+- All tests run against the stand-in, which refuses by `registers/rights`; none against the modules.
+- Many columns and filters are generic, and a queue case shows the fields of its item, not the full case.
+- Reasons (`PRT-041`): no interface gives the codes of reasons yet.
+
+## USSD through the platform (found 2026-12-26)
+
+- The platform now writes `channel` and `factors` for a session of a text channel. `api` refuses such an assertion; the way of USSD into the cell (W7-04) has to check them by its own rules. The pin in `platform.lock` is older than this change.
+
+## Prices, provider and roles (found 2026-12-26)
+
+- No program implements `pricing_limits::Surroundings` or registers `configuration::Prices`, so a price stays unchecked. A higher exchange margin gives no notice yet; the stricter reading of `PRL-052` is to treat it as a fee increase.
+- The provider for tools of staff (`STF-050`) has no endpoints over HTTP and no key; both ports refuse. `STF-051` is not started.
+- The delivered roles are content; the step that offers them at the first start is missing.
+- `AGT-081`, `AGT-082`: the transfer of an agent for a sender without a wallet waits for the kind `claim_transfer` of `movement` (M2).

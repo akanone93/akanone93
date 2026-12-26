@@ -30,6 +30,7 @@ mod owner;
 pub mod pack;
 mod package;
 mod preview;
+mod prices;
 mod queries;
 mod reader;
 mod released;
@@ -47,7 +48,8 @@ pub mod values;
 
 pub use interface::*;
 pub use module::Configuration;
-pub use owner::{Answer, Draft, Notice, Owner, PriceChangeScheduled, Word};
+pub use owner::{Answer, Draft, Notice, Owner, Word};
+pub use prices::Prices;
 pub use reader::{
     Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, STALE_AFTER, Snapshot, Stored,
 };
@@ -57,7 +59,9 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "config"
 );
-kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = []);
+kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = [
+    "messages" => ["config.priceChangeScheduled.v1"],
+]);
 
 use kit_db::Migration;
 

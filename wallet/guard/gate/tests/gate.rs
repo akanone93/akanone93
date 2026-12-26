@@ -18,7 +18,8 @@
     clippy::missing_panics_doc,
     clippy::needless_raw_string_hashes,
     clippy::unused_self,
-    clippy::unused_async_trait_impl
+    clippy::unused_async_trait_impl,
+    reason = "test programs have no public interface; helpers shared between test files; a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; one case is told in one place; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; test helpers; test helpers stop the test; texts are written as sent; helpers keep the form of the fixture; the test double answers at once"
 )]
 
 mod forms;

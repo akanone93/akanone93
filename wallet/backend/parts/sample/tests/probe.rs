@@ -6,7 +6,8 @@
 #![allow(
     clippy::unwrap_used,
     clippy::arithmetic_side_effects,
-    clippy::disallowed_types
+    clippy::disallowed_types,
+    reason = "a failed step stops the test; small fixed numbers, and an overflow stops the test; the test starts programs and keeps its own state"
 )]
 
 use std::net::TcpListener;

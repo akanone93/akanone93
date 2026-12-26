@@ -4,11 +4,6 @@
 //! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves the
 //! list when its function is written.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
-
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_ids::{MovementId, OfferId, PartnerId};

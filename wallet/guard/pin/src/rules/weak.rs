@@ -119,8 +119,10 @@ fn shows(digits: &[u8], Day { year, month, day }: Day) -> bool {
 }
 
 #[cfg(test)]
-#[allow(clippy::arithmetic_side_effects)]
 mod tests {
+    #![allow(clippy::arithmetic_side_effects,
+    reason = "small fixed numbers, and an overflow stops the test")]
+
     use super::{OF_THE_RELEASE, Personal, is_weak};
     use crate::Pin;
     use crate::settings::Settings;

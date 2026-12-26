@@ -28,7 +28,8 @@ export default function WorkSample() {
               label="Phone number"
               masked="+251 •• ••• 4471"
               seconds={2}
-              onReveal={async () => '+251 91 000 4471'}
+              reasons={[{ code: 'call', label: 'Phone call' }]}
+              onReveal={async (reason) => (reason === 'call' ? '+251 91 000 4471' : null)}
             />
             <ChangeList
               changes={[{ id: 'a', kind: 'policy', subject: NOTE, at: '14:10' }]}

@@ -13,7 +13,8 @@
     clippy::disallowed_types,
     clippy::format_collect,
     clippy::too_many_lines,
-    missing_docs
+    missing_docs,
+    reason = "a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; the values are small and fixed; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; short test texts are built; one case is told in one place; test programs have no public interface"
 )]
 
 mod console;

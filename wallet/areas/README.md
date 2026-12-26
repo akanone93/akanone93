@@ -9,6 +9,11 @@ The maintainer split the work on 2026-12-24 between two sessions under different
 one area, one branch and one list of orders: [money.md](money.md) on `feat/wallet-money`,
 [people.md](people.md) on `feat/wallet-people`. They meet only in the repository.
 
+## Drafts
+
+Everything under `drafts/` is no part of the product: no gate compiles, tests or ships it, and its
+manifests end in `.draft` so that none takes it for a crate.
+
 ## Start (once)
 
 1. Read `AGENTS.md`, `wallet/AGENTS.md`, this file and the file of your area. Nothing else in full.

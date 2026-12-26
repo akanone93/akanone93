@@ -93,8 +93,10 @@ impl Count {
 }
 
 #[cfg(test)]
-#[allow(clippy::arithmetic_side_effects)]
 mod tests {
+    #![allow(clippy::arithmetic_side_effects,
+    reason = "small fixed numbers, and an overflow stops the test")]
+
     use super::{Barred, Count, State};
     use crate::settings::Settings;
     use proofs::Instant;

@@ -17,6 +17,10 @@ use kit_ids::{ConfigVersionId, Instant};
 use crate::release::{FUTURE, PAST, approve, put};
 use crate::{World, admitted, serving};
 
+/// A document that passes the schema; the owner of the test judges it.
+const PRICE: &str =
+    r#"{"code":"standard","version":1,"effectiveFrom":"2027-01-01T00:00:00.000Z","rules":[]}"#;
+
 #[derive(Clone, Copy, PartialEq)]
 enum Mood {
     Silent,
@@ -135,7 +139,7 @@ async fn without_the_owners_word_a_price_version_neither_passes_nor_starts() {
     let (mut world, _, module) = serving().await;
     let owner = Arc::new(Fees(Mutex::new(Mood::Silent)));
     let module = module.with_owner(owner.clone());
-    let release = put(&mut world, &module, "price", "fees", "standard", "{}").await;
+    let release = put(&mut world, &module, "price", "fees", "standard", PRICE).await;
     for mood in [
         Mood::Silent,
         Mood::OtherVersion,
@@ -177,7 +181,7 @@ async fn a_price_version_switches_once_at_its_time() {
     let (mut world, reader, module) = serving().await;
     let owner = Arc::new(Fees(Mutex::new(Mood::Agrees(Notice::None))));
     let module = module.with_owner(owner);
-    let release = put(&mut world, &module, "price", "fees", "standard", "{}").await;
+    let release = put(&mut world, &module, "price", "fees", "standard", PRICE).await;
     validate(&mut world, &module, release).await;
     approve(&world, "price");
     assert!(schedule(&mut world, &module, release, PAST).await);

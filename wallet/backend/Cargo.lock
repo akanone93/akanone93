@@ -493,6 +493,7 @@ dependencies = [
  "kit-money",
  "kit-testdb",
  "movement",
+ "pricing-limits",
  "serde",
  "serde_json",
  "thiserror",
@@ -1854,6 +1855,7 @@ version = "0.0.0"
 dependencies = [
  "kit-db",
  "tokio",
+ "tokio-postgres",
 ]
 
 [[package]]
@@ -2622,6 +2624,7 @@ dependencies = [
  "kit-ids",
  "kit-money",
  "proptest",
+ "serde_json",
  "thiserror",
  "tokio",
 ]

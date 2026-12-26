@@ -221,7 +221,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-050` | The OpenID Connect provider **MUST** use the code flow with PKCE, exact redirect addresses, tokens bound to the client, and a different person ID for each client. It **MUST NOT** hand out a token that a part of the wallet system accepts. | S, C | High | SPEC |
+| `STF-050` | The OpenID Connect provider **MUST** use the code flow with PKCE, exact redirect addresses, tokens bound to the client, and a different person ID for each client. It **MUST NOT** hand out a token that a part of the wallet system accepts. | S, C | High | WIP |
 | `STF-051` | An assistant **MUST** act with the rights of the person who uses it, limited to reading, and every read **MUST** be recorded for that person. | S | High | SPEC |
 | `STF-052` | An assistant or program **MUST NOT** be able to hold a staff credential. A signature without a check of the person by the authenticator **MUST** be refused. | S | High | WIP |
 
@@ -423,6 +423,7 @@ None.
 | Taking a list enters no person and no right: who holds the first assignments is not decided | The list names no right | Maintainer: how the first two are set up |
 | A screen session (`staff.StartDisplay`) stays refused: the token of staff cannot name the four operations, so every part would take the screen for the person | `STF-007` | Request layer and token carry the kind of session |
 | The lists of staff are delivered as those of `identity` ([proofs](../contracts/proofs.md) §2.4); a key for tokens of staff signs only after `identity.keyOverlap`, without an exception | `IDN-054`, `IDN-051` | — |
+| The provider of `STF-050` issues an ID token only, no access token; a code lives 60 seconds and every attempt uses it up; the client proves itself by a signed statement and the token is signed by a key of its own, both ports of the host that refuse by default. The HTTP endpoints are unbuilt | Nothing a part of the cell takes leaves the provider; signing keys are decided by the maintainer | The host fills `ProviderKeys` |
 
 
 ## 15. Actions of the classes `S3` and `S4`

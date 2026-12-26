@@ -345,6 +345,7 @@ sequenceDiagram
 
 | Event | When | Content |
 |---|---|---|
+| `config.priceChangeScheduled` | A start with a fee increase was scheduled | Release ID, start, documents |
 | `config.versionActivated` | A release became active | Release ID, snapshot number, kinds and names, version IDs |
 | `config.activationFailed` | A scheduled release failed its checks | Release ID, check codes |
 | `config.featureChanged` | A feature changed, including emergency switch | Feature name, on or off, emergency flag |
@@ -489,7 +490,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | Tables of a pack (fees, taxes, deadlines by category) are compared only for equality | A lower level cannot show that another table is stricter | [country packs](../countries/README.md) §2 |
 | A place that states `none` borrows from the home country only a bound (`max`, `min`) | A value that a country lacks is not replaced by that of another | `CFG-063` |
 | An owner of a kind is asked at every check and again at activation; silence, another content hash, a fault or an empty trial leave the release unchecked | Unknown is not a pass | — |
-| A start with a fee increase writes `config.priceChangeScheduled` (release, start, documents) in the transaction of the schedule; the event is to be added to the table of events and to the `.proto` file | Customers are told before the start (`PRL-052`) | The table of events |
+| The documents of `fees`, `commission`, `limits` and `rates` have a schema here; pricing-limits reads them, and an adapter here carries its word to the hook, because pricing-limits may not depend on this module (cycle through `movement`) | One owner of each rule | - |
 
 ## 15. Kinds of documents
 

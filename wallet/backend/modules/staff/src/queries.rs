@@ -213,6 +213,10 @@ kit_db::queries! {
     read ListReviewsPage = "queries/list_reviews.sql": (&'a str, RowId, i64) ->
         (RowId, RowId, RowId, String, String, At, Option<RowId>, Option<String>, Option<At>);
     write Decide = "queries/decide_review.sql": (RowId, RowId, &'a str) -> (String);
+    write OidcIssue = "queries/oidc_issue.sql":
+        (RowId, RowId, &'a str, &'a [u8], &'a str, &'a str) -> (Option<String>);
+    write OidcRedeem = "queries/oidc_redeem.sql":
+        (&'a str, RowId, &'a str, &'a str) -> (RowId, String);
     read ClientText = "queries/client_text.sql":
         (RowId, &'a str, &'a [&'a str], &'a [&'a str], &'a [u8]) -> (String);
     write PutClientNow = "queries/put_client.sql":

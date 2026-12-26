@@ -3,6 +3,8 @@
 import { createRequire } from 'node:module';
 import { expect, type Page, test } from '@playwright/test';
 import { en } from '../kit/src/messages/en';
+import { roles, world } from '../operations/test/standin';
+import { signIn, standIn } from './operations';
 
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1536, 1800];
@@ -19,7 +21,11 @@ async function open(page: Page, url: string) {
   page.on('pageerror', (e) => faults.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && faults.push(m.text()));
   page.on('request', (r) => !r.url().startsWith(url) && faults.push(`request to ${r.url()}`));
+  // The operations portal shows its frame only to a signed-in person.
+  const operations = url === PORTALS[0]?.url;
+  if (operations) await standIn(page, world(roles().get('support_lead') ?? []));
   await page.goto(url);
+  if (operations) await signIn(page);
   await page.getByRole('heading', { level: 1 }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   return faults;
@@ -44,7 +50,7 @@ for (const portal of PORTALS) {
     expect(look.scheme).toBe('dark');
     expect(await page.evaluate(() => document.fonts.check('400 28px "IBM Plex Sans"'))).toBe(true);
     await expect(page).toHaveTitle(`${portal.page.title} · ${portal.name}`);
-    expect(faults).toEqual([]);
+    expect(faults, faults.join(' | ')).toEqual([]);
   });
 
   test(`${portal.app}: nothing sticks out, in both directions`, async ({ page }) => {

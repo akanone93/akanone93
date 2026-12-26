@@ -35,7 +35,7 @@ async fn an_assertion_with_one_wrong_claim_is_refused() {
     let stage = Stage::new();
     assert_eq!(changed(&stage, 1, |_| {}).await, Ok(()));
     let seconds = NOW / 1000;
-    let cases: [(&str, serde_json::Value); 13] = [
+    let cases: [(&str, serde_json::Value); 15] = [
         ("iss", json!("https://other.test")),
         ("aud", json!("another-cell")),
         ("org", json!("org-2")),
@@ -46,6 +46,9 @@ async fn an_assertion_with_one_wrong_claim_is_refused() {
         ("jti", json!("")),
         ("rh", json!("another-request")),
         ("extra", json!("x")),
+        // A session of a text channel is no phone.
+        ("channel", json!("ussd")),
+        ("factors", json!(["pin"])),
         ("exp", json!(seconds + 61)),
         ("iat", json!(seconds + 31)),
         ("exp", json!(seconds - 31)),

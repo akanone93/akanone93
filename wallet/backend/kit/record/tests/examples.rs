@@ -7,7 +7,8 @@
 #![allow(
     clippy::unwrap_used,
     clippy::disallowed_methods,
-    clippy::arithmetic_side_effects
+    clippy::arithmetic_side_effects,
+    reason = "a failed step stops the test; the test reads its surroundings and starts programs; small fixed numbers, and an overflow stops the test"
 )]
 
 mod support;

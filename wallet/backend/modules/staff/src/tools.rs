@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Tools that use the sign-in (STF-050) and the quarterly confirmation of rights (STF-024).
-//! The provider itself is not built: it would sign tokens.
+//! The provider itself is in `provider.rs`.
 
 use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
