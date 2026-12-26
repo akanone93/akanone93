@@ -356,3 +356,28 @@ async fn a_rejected_file_is_deleted_and_the_sender_told() {
         SupportError::FileUnsafe,
     );
 }
+
+// Verifies: SUP-002.
+#[tokio::test]
+async fn a_shown_error_code_is_answered_with_its_article_or_the_search() {
+    let world = World::new().await;
+    let ask = |code: &str| json!({"language": "en", "errorCode": code});
+    let mut context = world.context();
+    for (code, expected) in [("WLT-1001", vec!["transfer_limits"]), ("WLT-9999", vec![])] {
+        let body = ask(code);
+        let admitted = admit::<op::SearchHelp>((Caller::Customer, false), 1);
+        let answer = world
+            .module
+            .search_help(&mut context, &admitted, request::<op::SearchHelp>(&body))
+            .await
+            .unwrap();
+        let found: Vec<&str> = answer.articles.iter().map(|a| a.code.as_str()).collect();
+        if expected.is_empty() {
+            // No article links it: the search of the page, here the kept articles.
+            assert_eq!(found, ["transfer_limits"]);
+        } else {
+            assert!(found.contains(&"transfer_limits"), "{found:?}");
+            assert!(!found.contains(&"float"), "not public: {found:?}");
+        }
+    }
+}
