@@ -120,11 +120,6 @@ impl Outside for Double {
         })
     }
 
-    async fn signed_by_browser(&self, _: SessionId, thumbprint: &str) -> Option<bool> {
-        let checked = self.0.browser_key.lock().unwrap().clone();
-        checked.map(|key| key == thumbprint)
-    }
-
     async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
         self.0.lookups.fetch_add(1, Ordering::SeqCst);
         let person = self.0.person.lock().unwrap().clone();

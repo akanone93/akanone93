@@ -74,6 +74,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         request: &CompleteSignInRequest,
         ends: Instant,
+        browser: Option<&kit_contract::Hash>,
     ) -> Result<CompleteSignInResponse, Fault> {
         if request.confirmation.is_some() || request.replaced_device_id.is_some() {
             return Err(Fault::invalid("confirmation"));
@@ -94,8 +95,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Some(answer) => self.by_passkey(ctx, id, answer).await?,
             None => match (scanner, approval, evidence) {
                 (Some(party), Some(approval), Some(evidence)) => {
-                    let signed = self.outside.signed_by_browser(session, &thumbprint).await;
-                    if signed != Some(true) {
+                    // Only the key that began the sign-in ends it.
+                    let begun = proofs::Hash::read(&thumbprint).ok();
+                    let begun = begun.map(|print| hex(print.as_bytes()));
+                    let shown = browser.map(kit_contract::Hash::as_str);
+                    if shown.is_none() || begun.as_deref() != shown {
                         return Err(FAILED);
                     }
                     let uses = self.copies(party, approval, &evidence)?;

@@ -25,6 +25,9 @@ const LONGEST: usize = 8192;
 /// The one operation for which a pass without a token is taken: blocking the own access has to
 /// work without sign-in (W-0022).
 pub const WITHOUT_TOKEN: &str = "identity.BlockAccess";
+/// The one operation for which a browser key alone makes a pass: a sign-in by scanned code ends
+/// before there is a token (W-0022 no. 2).
+const BROWSER_WITHOUT_TOKEN: &str = "identity.CompleteSignIn";
 /// Keeps a signature for a pass from counting for anything else.
 const DOMAIN: &[u8] = b"wallet pass 1\0";
 
@@ -248,16 +251,22 @@ impl Checker<'_> {
         ))
     }
 
-    /// A pass signed by a phone key alone, which names no person.
+    /// A pass signed by a phone or browser key alone, which names no person.
     fn without_token(
         &self,
         received: &Received<'_>,
         members: &Members,
         made: i64,
     ) -> Result<Passed, PassFault> {
-        let elsewhere = received.edge.is_some_and(|edge| edge != Channel::App);
-        let block = members.op == WITHOUT_TOKEN && received.operation.full_name == WITHOUT_TOKEN;
-        if !block || elsewhere {
+        let browser = members.op == BROWSER_WITHOUT_TOKEN;
+        let channel = if browser {
+            Channel::Business
+        } else {
+            Channel::App
+        };
+        let elsewhere = received.edge.is_some_and(|edge| edge != channel);
+        let known = browser || members.op == WITHOUT_TOKEN;
+        if !known || members.op != received.operation.full_name || elsewhere {
             return Err(PassFault::Token);
         }
         if proofs::Hash::of(received.content) != members.content {
@@ -273,6 +282,7 @@ impl Checker<'_> {
             members.content,
             members.nonce,
             made,
+            channel,
         ))
     }
 

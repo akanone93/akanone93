@@ -68,7 +68,10 @@ impl<O: Declared> Admitted<O> {
         let operation = O::OPERATION;
         let access = access(operation, call.principal())?;
         let call = if access.caller == Caller::Public {
-            call.clone().anonymous()
+            // The scanned-code sign-in alone learns which browser key signed, as checked
+            // by the request layer.
+            let scanned = operation.full_name == "identity.CompleteSignIn";
+            call.clone().anonymous(scanned)
         } else {
             call.clone()
         };

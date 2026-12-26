@@ -436,8 +436,13 @@ impl Call {
     }
 
     /// The same call without anything that tells who asks.
-    pub(crate) fn anonymous(mut self) -> Self {
+    pub(crate) fn anonymous(mut self, keeps_browser_key: bool) -> Self {
+        let key = self.principal.browser_key().filter(|_| keeps_browser_key);
+        let key = key.cloned();
         self.principal = Principal::public(self.principal.cell, self.principal.channel);
+        if let Some(key) = key {
+            self.principal = self.principal.signed_by_browser(key);
+        }
         self
     }
 
