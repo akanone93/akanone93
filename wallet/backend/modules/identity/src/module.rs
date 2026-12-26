@@ -39,6 +39,8 @@ pub struct Settings {
     pub max_persons_per_device: u8,
     /// `identity.approvalLifetime`.
     pub approval_seconds: u32,
+    /// `identity.requestLifetime`: how long a question to a guardian waits and its yes counts.
+    pub request_seconds: u32,
     /// `authentication.factorsForbidden` of the pack, as `check_factors` has accepted it.
     pub factors_forbidden: crate::Forbidden,
     /// `identity.keyOverlap`, in seconds.
@@ -104,6 +106,7 @@ impl Default for Settings {
             max_devices: 3,
             max_persons_per_device: 2,
             approval_seconds: 2 * 60,
+            request_seconds: 86_400,
             factors_forbidden: crate::Forbidden::default(),
             key_overlap_seconds: 7 * 24 * 3600,
             cooling_off_seconds: 24 * 3600,

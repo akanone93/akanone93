@@ -23,6 +23,7 @@ mod devices;
 mod errors;
 mod evidence;
 mod factors;
+mod guardian;
 mod held;
 mod history;
 mod interface;
@@ -105,6 +106,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(382, "0382_identity_code_view"),
     migration!(385, "0385_identity_signed_lists"),
     migration!(387, "0387_identity_staff_evidence"),
+    migration!(399, "0399_identity_guardian"),
 ];
 
 /// Every query of the module, for the check against the migrated database.
