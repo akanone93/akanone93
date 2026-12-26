@@ -7,6 +7,9 @@
 
 mod absent;
 mod setup;
+#[cfg(test)]
+mod token_tests;
+mod tokens;
 
 use std::process::ExitCode;
 

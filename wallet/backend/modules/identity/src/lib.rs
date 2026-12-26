@@ -76,7 +76,7 @@ pub use module::{
     Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
 };
 pub use risk::{RiskFallback, RiskFallbacks, RiskMoment, RiskQuestion};
-pub use secrets::Secrets;
+pub use secrets::{Secrets, to_base64};
 pub use signed_lists::{Sign, add_token_key, end_token_key, lists_from, publish_list};
 pub use stops::{ServiceLevel, StopState};
 

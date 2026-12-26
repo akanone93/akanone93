@@ -113,7 +113,8 @@ pub(crate) fn new_code(random: &dyn Random) -> String {
 }
 
 /// Base64 with padding.
-pub(crate) fn to_base64(bytes: &[u8]) -> Option<Base64> {
+#[must_use]
+pub fn to_base64(bytes: &[u8]) -> Option<Base64> {
     const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in bytes.chunks(3) {

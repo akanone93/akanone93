@@ -28,4 +28,5 @@ mod lists;
 mod passes;
 mod permits;
 mod rights;
+mod signing;
 mod transaction;
