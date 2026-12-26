@@ -179,7 +179,7 @@ pub struct BureauReport {
     pub scale: u32,
     /// The state of the data.
     pub as_of: CalendarDate,
-    /// The codes of the main factors.
+    /// The codes of the main factors, of [`crate::FACTOR_CODES`].
     pub factors: Vec<String>,
 }
 

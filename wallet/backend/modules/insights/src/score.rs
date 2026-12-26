@@ -27,6 +27,16 @@ use crate::{
 };
 
 const FLOW: &str = "insight.GetCreditScore";
+/// The factors that a view names (`INS-051`, `INS-062`); the database keeps the same list. A
+/// report with another factor is not shown.
+pub const FACTOR_CODES: [&str; 5] = [
+    "history",
+    "payment_record",
+    "amounts_owed",
+    "new_requests",
+    "kinds_of_credit",
+];
+
 /// The highest scale that a report may name.
 const HIGHEST_SCALE: u32 = 100_000;
 
@@ -73,13 +83,16 @@ fn view(
 }
 
 /// The report in its stored form, or nothing where it is not usable: about somebody else,
-/// beyond its scale or with words that are no codes.
+/// beyond its scale or with a factor outside [`FACTOR_CODES`].
 fn usable(report: &BureauReport, party: PartyId) -> Option<(i32, i32, String, String)> {
     let fits = report.party == party
         && (1..=HIGHEST_SCALE).contains(&report.scale)
         && report.score <= report.scale
         && report.factors.len() <= 20
-        && report.factors.iter().all(|code| Code::parse(code).is_ok());
+        && report
+            .factors
+            .iter()
+            .all(|code| FACTOR_CODES.contains(&code.as_str()));
     if !fits {
         return None;
     }

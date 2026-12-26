@@ -27,7 +27,7 @@ const C1: &str = "019b0000-0000-7000-8000-0000000000c1";
     clippy::panic,
     reason = "a test stops at an operation without a word on consent"
 )]
-fn request(name: &str) -> (Caller, Value) {
+pub(crate) fn request(name: &str) -> (Caller, Value) {
     let body = match name {
         "GetOverview" | "GetSpending" | "ListBudgets" | "ListRecurring" | "GetQuality" => json!({}),
         "SetCategory" => json!({ "entryId": E1, "category": "food.drinks", "etag": "1" }),

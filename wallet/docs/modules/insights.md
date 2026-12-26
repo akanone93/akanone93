@@ -298,6 +298,9 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | `GetOverview` answers without consent; its amounts are marked as examples | It is the explanation of `INS-001` | — |
 | The refusal of one budget too many names the largest number only, not the existing budget | A list shows the budgets | — |
 | A budget counts from the period in which it was made; at most 24 past periods are computed again | Older figures are history of the account, not of the budget | — |
+| A score factor is one of five codes (§16); a report with any other factor is not usable and the month's view stays free | `INS-062`: a closed list; the bureau is another part and names none | Add a code here, in `FACTOR_CODES` and in the database |
+| `INS-062` stays `SPEC`: the module gives only codes, but no catalogue of their texts exists in `wallet/` to check | The requirement is about the texts | Add the texts and a test over every language |
+
 
 ## 15. Category tree
 
@@ -342,3 +345,20 @@ A code is written as main and sub with a point, for example `food.groceries`. `i
 | `SetBudget` and `DeleteBudget` answer `WLT-2351` until the history is read to its end, and thresholds are judged only then | Their answer has no field that says a sum is partial (`INS-031`) | Add such a field |
 | Staff figures count only analyses that are building or ready, from counts that the database keeps for each person | An ended consent is read by nobody (`INS-004`); no page reads every entry | — |
 | The answers of consent, age and history are awaited no longer than other parts; after accounts are asked, consent is asked again before anything is answered | Silence is no yes, and a consent may end meanwhile (`INS-001`) | — |
+
+## 16. Codes of texts
+
+The module gives out codes and numbers, never free text (`INS-062`). Every text of an answer or event is one of these codes, a category of §15, an identifier, a day or time, or a receiver: the party ID that the customer paid, or a keyed hash for an outside receiver. The export file holds the same and the words `in`, `out`, `pending`, `completed`, `failed`, `plain`, `cash`, `own`, `undo`.
+
+| Field | Codes | Neutral fact that the text states |
+|---|---|---|
+| `category` | §15 | The name of the category |
+| `calculated` | `categories`, `spending_views`, `budgets` | Entries are sorted into categories; sums by month, category and receiver are shown; sums are set against limits that the customer chooses |
+| `data_used` | `account_history` | The entries of the own accounts are read |
+| `consent_purpose` | `insights` | The purpose to consent to |
+| `missing` | `balance`, `schedules`, `bills`, `lending` | The balance, or the named source of coming payments, could not be read |
+| `factor_codes` | `history`, `payment_record`, `amounts_owed`, `new_requests`, `kinds_of_credit` | The score takes in: the length of the record; whether payments were on time; the amounts owed; recent requests for credit; the kinds of credit used |
+| `tip_codes`, `tip_code` | The codes of `insight.tipRules` | For a budget rule: the category is at least the named share of the spending of three months and has no budget. For a recurring rule: at least the named number of payments repeat |
+| `kind`, `media_type` of the export | `insight_export`, `text/csv` | — |
+
+A text for a code states its fact and no more. It does not judge the customer or the way money is spent: no words like "too much", "waste", "bad", "good", "should", "careless", "irresponsible", "excessive", "unnecessary" or "well done", and no comparison with other people.

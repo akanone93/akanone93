@@ -26,6 +26,7 @@ mod others;
 mod privacy;
 mod score;
 mod stops;
+mod texts;
 mod views;
 mod world;
 mod year;

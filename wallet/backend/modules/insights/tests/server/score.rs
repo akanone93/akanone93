@@ -121,6 +121,14 @@ async fn an_answer_that_is_late_never_or_about_somebody_else_shows_and_costs_not
                 ..report()
             },
         ),
+        // Formed like a code, but not of the closed list.
+        (
+            8,
+            BureauReport {
+                factors: vec!["history".to_owned(), "you_waste_money".to_owned()],
+                ..report()
+            },
+        ),
     ] {
         world.others.said().report = Some(wrong);
         assert_eq!(view(&world, key, true).await, refused("WLT-2357"), "{key}");
@@ -128,7 +136,22 @@ async fn an_answer_that_is_late_never_or_about_somebody_else_shows_and_costs_not
     assert_eq!(view(&world, 6, false).await, refused("WLT-0004"));
     world.others.said().report = Some(report());
     view(&world, 7, true).await.unwrap();
-    assert_eq!(asked(&world), 6);
+    assert_eq!(asked(&world), 7);
+    // The database keeps the same list against the role of the module.
+    let written = |factors: &str| {
+        world.as_module(&format!(
+            "INSERT INTO insight.score_view (caller, key, content, party_id, consent_no, month,
+                 state, asked_at, allowed)
+             SELECT 'other', gen_random_uuid()::text, repeat('a', 64), party_id, consent_no,
+                 '2027-03-01', 'asked', now(), 12
+             FROM insight.status WHERE party_id = '{PERSON}';
+             UPDATE insight.score_view SET state = 'shown', score = 1, scale = 2,
+                 as_of = '2027-03-01', factor_codes = '{factors}' WHERE caller = 'other'"
+        ))
+    };
+    let said = written("history you_waste_money").unwrap_err();
+    assert!(said.contains("violates check constraint"), "{said}");
+    written("history payment_record").unwrap();
 }
 
 // Verifies: INS-006, INS-050.
