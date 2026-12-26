@@ -3773,6 +3773,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "wallet-door"
+version = "0.0.0"
+dependencies = [
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "proofs",
+ "rustls",
+ "rustls-webpki",
+ "tokio",
+ "tokio-rustls",
+ "x509-parser",
+]
+
+[[package]]
 name = "wallet-pin"
 version = "0.0.0"
 dependencies = [
@@ -3782,6 +3798,7 @@ dependencies = [
  "subtle",
  "tokio",
  "tokio-postgres",
+ "wallet-door",
  "zeroize",
 ]
 

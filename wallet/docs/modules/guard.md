@@ -314,7 +314,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-040` | The guard **MUST** be written and reviewed by sessions that did not work on `movement`, `ledger` or `connectors`, from this file and [proofs](../contracts/proofs.md) alone. | R | High | SPEC |
 | `GRD-041` | The guard **MUST** run on machines, with a database, a key partition and administrators that no other part except the PIN service uses. | S, R | High | SPEC |
-| `GRD-042` | The guard **MUST** accept connections only from `engine`, `identity`, `business`, `staff`, the watch and the PIN service, for the operations named for each in §6, and **MUST NOT** open a connection except to its database, its key partition and the collector of the watch. | S | High | SPEC |
+| `GRD-042` | The guard **MUST** accept connections only from `engine`, `identity`, `business`, `staff`, the watch and the PIN service, for the operations named for each in §6, and **MUST NOT** open a connection except to its database, its key partition and the collector of the watch. | S | High | WIP |
 | `GRD-043` | The key for permits **MUST** live in the guard's partition of the key service, usable only by a proven instance of the guard, with at most `guard.signRate` signatures per minute. | S | High | WIP |
 | `GRD-044` | The program **MUST** stay below 8,000 lines of own code without tests, so that one person can read it in two days. A larger change needs a decision record. | U, R | Medium | SPEC |
 
@@ -323,7 +323,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `GRD-050` | A decision **MUST** take at most 15 ms at p95 and 40 ms at p99 at 1,500 instructions per second, without the time of waiting for cover. | L | High | SPEC |
-| `GRD-051` | At least two instances **MUST** work at the same time on one database with a synchronous replica. The loss of one instance, machine or zone **MUST NOT** give a permit twice or lose one. | F, P | High | SPEC |
+| `GRD-051` | At least two instances **MUST** work at the same time on one database with a synchronous replica. The loss of one instance, machine or zone **MUST NOT** give a permit twice or lose one. | F, P | High | WIP |
 | `GRD-052` | While the guard is not available, the engine **MUST NOT** release money in any other way. Movements inside the system **MUST** continue. | F, S | High | SPEC |
 | `GRD-053` | After a restore of its database, the guard **MUST** learn all uses and permits since then from the records of the watch before it gives the first permit. | F, S | High | SPEC |
 | `GRD-054` | A formal model of steps 5 to 9 with two instances, repeats, crashes and a dishonest engine **MUST** show that `GRD-005`, `GRD-006` and `GRD-021` always hold. | M, R | High | SPEC |
@@ -527,3 +527,8 @@ They are part of the signed policy of the guard, not of the configuration of the
 | Every stop order with a restriction holds (except `tighten` to level `normal` of the cell); an order for a key, release or module holds the permits made before it; a lift lifts nothing at the gate | The gate cannot tell what such a scope covers and cannot check the proofs of a lift | `GRD-075` |
 | A permit taken and not finished is never sent again (outcome unknown); a redirect or a reply without the status field is `no_answer`; a reply that holds the credential is not passed on or kept | Unknown stays unknown | `GRD-072`, `GRD-074` |
 | The result pages of `send` and `pay` show state and reference; the table of §8 is one general sentence | The refusal words are not in the answer | Add the codes and words of §8 |
+| The programs read the JSON of `guard.proto` and `pin.proto` with own code; no code is generated | The allowed libraries hold no JSON reader without the backend's generator stack, and the definitions are ahead of the libraries | Generate the messages in this workspace when the libraries follow the definitions |
+| Not served: `guard.RegisterMandate`, `RegisterDestination`, `RegisterCompanyRule`, `EndCompanyApprover`, `ListDestinations`, `GetPolicy`, `GetState`, `ListRefusals` | The library has no operation or needs members that the message does not have | Bring library and definition into agreement, then add the row of the table |
+| On the wire `GetPermit` takes the signed instruction, `ReportPinSet` takes `party_id`, `set_at`, `pin_way`, `ProposePolicy.content` is the exact text that staff sign, answers hold less than the definition | The library checks or needs exactly this; nothing that it cannot check is filled in | Change the definition or the library |
+| `ReportPhoneChange` does not judge the evidence; `ApplyReleases` reads and ignores `plugin` and `text_pack_digest` | The report only makes a person quiet; neither member is in what staff sign here | Check them in the library |
+| `proof` of a PIN set and each `signatures` item of a list entry are Base64 of JSON with the members of the evidence of the library | `pin.proto` names no form | Name the form in `pin.proto` |

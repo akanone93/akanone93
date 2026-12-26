@@ -350,3 +350,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - A stop of a person refuses every operation of this person at the door, also those that `trust.md` §4.3 leaves open (seeing the state, lifting the own stop). To be put right before customers sign in.
 - `identity` still refuses its port `stops`. A counter of a security key that goes back is not refused. A sign-in whose token cannot be signed leaves an open session.
 - The scopes `key`, `account` and `release` of a stop order have no caller at the door.
+
+## Programs of the PIN service and the guard (found 2026-12-26)
+
+- The guard serves no `RegisterMandate`, `RegisterDestination`, `RegisterCompanyRule`, `EndCompanyApprover`, `ListDestinations`, `GetPolicy`, `GetState`, `ListRefusals`; `GetPermit`, `ReportPinSet` and `ProposePolicy` differ from `guard.proto`. Bring the library and the definition into agreement (`guard.md` §14).
+- `ReportPhoneChange` does not judge its evidence, `ApplyReleases` ignores two members, and the same permit after a hard stop is proven only inside the process, not through the program.
+- Both programs read their keys from private files, not from a key service (`GRD-043`), and reach the database only on their own machine. The reader of JSON is own code and needs the independent review.
+- `GRD-044`: the guard with its program has 8,021 lines, 21 more than allowed.

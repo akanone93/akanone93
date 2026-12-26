@@ -11,6 +11,7 @@ members = [
     "guard",
     "pin",
     "gate",
+    "door",
 ]
 
 [workspace.package]

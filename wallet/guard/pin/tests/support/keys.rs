@@ -100,6 +100,15 @@ impl TestKeys {
     }
 }
 
+impl TestKeys {
+    /// The private scalar of the envelope key, for a program that reads it from a file.
+    pub fn envelope_secret(&self) -> Vec<u8> {
+        use aws_lc_rs::encoding::{AsBigEndian as _, EcPrivateKeyBin};
+        let bytes: EcPrivateKeyBin<'_> = self.0.envelope.as_be_bytes().unwrap();
+        bytes.as_ref().to_vec()
+    }
+}
+
 /// A new signing key on P-256.
 pub fn signer() -> EcdsaKeyPair {
     EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap()
