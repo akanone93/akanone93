@@ -20,6 +20,7 @@ mod entry;
 mod export;
 mod fault;
 mod files;
+mod filters;
 mod foreign;
 mod interface;
 mod module;
@@ -111,6 +112,11 @@ pub const MIGRATIONS: &[Migration] = &[
         289,
         "0289_operations_work",
         include_str!("../../../migrations/0289_operations_work.sql"),
+    ),
+    Migration::new(
+        422,
+        "0422_operations_filters",
+        include_str!("../../../migrations/0422_operations_filters.sql"),
     ),
 ];
 

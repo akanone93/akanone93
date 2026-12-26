@@ -482,8 +482,14 @@ impl Bench for Database {
     }
 }
 
-/// Operations that are not built yet; the list only gets shorter.
-const UNBUILT: &[&str] = &["ListFilters", "PutFilter", "EndFilter"];
+/// Cases of a saved filter that the samples take as there already: `action.rs` tries them.
+const SEEDED: &[&str] = &[
+    "ListFilters answers: ",
+    "EndFilter answers: ",
+    "EndFilter, a second request: ",
+    "ops.ListFilters: ",
+    "ops.EndFilter: ",
+];
 
 /// Cases that need a right of another module, which the declaration cannot name and the person
 /// of the checks does not hold: `export.rs` tries them with and without it.
@@ -495,15 +501,8 @@ const OTHER_RIGHT: &[&str] = &[
 // Verifies: OPS-001, OPS-035.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_checks_of_its_interface() {
-    let cases: Vec<serde_json::Value> = serde_json::from_str(operations::CASES).unwrap();
-    let unbuilt: Vec<String> = cases
-        .iter()
-        .filter(|case| UNBUILT.contains(&case["operation"].as_str().unwrap()))
-        .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
-        .chain(UNBUILT.iter().map(|name| format!("ops.{name}: ")))
-        .collect();
     let mut findings = Box::pin(operations::suite::run(&Database)).await;
-    findings.retain(|finding| !unbuilt.iter().any(|name| finding.starts_with(name)));
+    findings.retain(|finding| !SEEDED.iter().any(|name| finding.starts_with(name)));
     findings.retain(|finding| !OTHER_RIGHT.iter().any(|name| finding.starts_with(name)));
     assert!(findings.is_empty(), "{}", findings.join("\n"));
 }

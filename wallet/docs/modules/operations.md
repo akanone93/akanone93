@@ -309,7 +309,7 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `OPS-110` | Every queue and search action **MUST** be usable by keyboard alone, with a command palette and saved filters. | E, A | Low | SPEC |
-| `OPS-111` | The address of a portal page **MUST NOT** contain personal values; it contains only IDs and filter codes. | S | High | SPEC |
+| `OPS-111` | The address of a portal page **MUST NOT** contain personal values; it contains only IDs and filter codes. | S | High | WIP |
 
 ## 6. Operations
 
@@ -699,3 +699,4 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | Refused downloads are written to the audit log by the next round of own work and are lost by a restart before it | The refusing transaction rolls back | Let a write operation keep its refusal |
 | A bulk action is offered only for actions that have an approver; its change signs the hash of the file and the number of rows; whoever resumes it is checked against every line again | Stricter reading | The bulk action |
 | `risk` is asked as `staff_action` before every action above class `S0`, every queue decision and every approval; only `allow` lets it run | `RSK-100`; a further confirmation cannot be asked for here, so `challenge` counts as refused; class `S0` only stops and stays free of risk (`OPS-036`) | A port that asks for the confirmation |
+| A filter code, name or page with four digits not parted by a letter, or with @, is refused; the database says the same | `OPS-111`: the stricter reading of a personal value | A closed list of codes per page |

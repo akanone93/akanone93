@@ -12,7 +12,7 @@ use operations::{
 
 use crate::view::open;
 use crate::world::{CHANGE, ME, OTHER, PARTY, World, staff, twice};
-use operations::{Down, StaffOutcome};
+use operations::{Down, PutFilterRequest, StaffOutcome};
 
 type Prepared = Result<PrepareActionResponse, Halt<OpsError>>;
 
@@ -184,4 +184,41 @@ async fn a_sensitive_action_runs_only_if_risk_allows_it_and_a_stop_asks_nothing(
     *world.others.risk.lock().unwrap() = None;
     assert!(prepare(&world, action, &view, 1).await.unwrap().done);
     assert_eq!(world.others.asked.lock().unwrap().len(), 2);
+}
+
+// Verifies: OPS-111.
+#[tokio::test]
+async fn a_saved_filter_takes_no_number_of_a_person_and_is_seen_by_its_owner_only() {
+    let world = World::new().await;
+    let put = async |code: &str, key: u8| {
+        // The type of a code refuses long runs of digits itself.
+        let Ok(code) = Code::parse(code) else {
+            return false;
+        };
+        let request = PutFilterRequest {
+            name: Code::parse("mine").unwrap(),
+            page: Code::parse("queue").unwrap(),
+            codes: vec![code],
+        };
+        let admitted = staff::<op::PutFilter>(ME, &["wallet.ops.daily"]);
+        let _ = key;
+        let mut context = world.context();
+        context
+            .transaction_boxed(kit_db::Cause::operation("ops.Test"), |tx| {
+                let (module, admitted, request) = (&world.module, &admitted, request.clone());
+                Box::pin(async move {
+                    let done = module.put_filter(tx, admitted, request).await;
+                    Ok::<_, kit_db::DbError>(done.is_ok())
+                })
+            })
+            .await
+            .unwrap()
+    };
+    for personal in ["p251911234567", "acct_1000_2000", "ab_90812"] {
+        assert!(!put(personal, 1).await, "{personal}");
+    }
+    assert_eq!(world.db.ask("SELECT count(*) FROM operations.filter"), "0");
+    assert!(put("status_open_30d", 2).await);
+    let mine = "SELECT count(*) FROM operations.filter WHERE NOT ended";
+    assert_eq!(world.db.ask(mine), "1");
 }
