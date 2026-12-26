@@ -14,21 +14,12 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - A page is a description in `wallet/scripts/plugins/make/desc/`, one file for each plugin.
   `python3 wallet/scripts/plugins/make/run.py wallet/plugins` writes; `--compare` is part of the check.
 
-## Proven
+## Proven, and not
 
-- `wallet-plugins-check`: platform validation without faults, rules with wrong examples, byte compare.
-
-## Not proven, weak
-
-- No page has run on a device. Many pages take codes and references as typed text (ids of requests,
-  products, votes) where a tap on a list row should pass them.
-- Most codes are shown as the module sends them; words exist for card states only.
-- Lists on detail pages that come from one call have no "more". Arabic texts are drafts.
-- What waits for the platform stands under "Decisions taken here" of each module document.
-
-## Next
-
-- Pass ids by navigation instead of text fields; words for codes; `StatusTimeline`, charts, uploads.
+- `wallet-plugins-check` green: platform validation, rules with wrong examples, byte compare.
+  Commits before the last are not green on their own (shared texts come at the end).
+- No page has run on a device. Many pages take ids as typed text where a tap should pass them.
+  Codes are shown as sent (card states have words). Arabic texts are drafts.
 
 ## Parked
 
@@ -38,6 +29,8 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - `business_tools`: no file upload, no new supplier, order or team rights, no signed confirmation field.
 - `agent_tools`: no outlet picker from the role; assistant rights and working hours are not set.
 - Finer sections of each row (tabs, timelines, sheets) and plain words for codes.
+
+- Pass ids by navigation; words for codes; `StatusTimeline`, charts, uploads.
 
 ## Traps
 
