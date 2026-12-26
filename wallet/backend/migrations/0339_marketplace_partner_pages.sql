@@ -379,3 +379,186 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION market.levels_missed(text, bigint) TO market_write, market_read;
 GRANT EXECUTE ON FUNCTION market.levels_alert(text, bigint) TO market_write;
+
+-- Paid places and the order of the list (MKT-060). One place for each mini app and list, so
+-- that no two overlap. Only market.put_paid_place writes it, with two of the staff.
+CREATE TABLE market.paid_place (
+    mini_app_id text NOT NULL REFERENCES market.mini_app (id),
+    -- Empty for the list without a category.
+    category text NOT NULL CHECK (category = '' OR category ~ '^[A-Za-z0-9_.:/-]{1,100}$'),
+    starts_at timestamptz NOT NULL,
+    ends_at timestamptz NOT NULL,
+    etag integer NOT NULL CHECK (etag > 0),
+    set_by text NOT NULL,
+    set_second text NOT NULL,
+    reason_code text NOT NULL CHECK (reason_code ~ '^[A-Za-z0-9_.:/-]{1,100}$'),
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (mini_app_id, category),
+    CONSTRAINT paid_place_two CHECK (market.two_staff(set_by, set_second)),
+    CONSTRAINT paid_place_period CHECK (ends_at >= starts_at)
+);
+CREATE INDEX paid_place_running ON market.paid_place (category, ends_at);
+CREATE INDEX version_categories ON market.version USING gin (categories) WHERE state = 'live';
+SELECT kit.keep('market.paid_place', 'state');
+REVOKE INSERT, UPDATE ON market.paid_place FROM market_write;
+
+-- DONE, NO_APP, CHANGED, BAD_START, BAD_END, BAD_CATEGORY, STOPPED or NOT_LIVE. Ending is
+-- always possible; setting needs a live mini app of an active partner that nobody stopped.
+CREATE FUNCTION market.put_paid_place(p_app text, p_category text, p_starts timestamptz,
+    p_ends timestamptz, p_end_now boolean, p_etag bigint, p_first text, p_second text,
+    p_reason text,
+    OUT outcome text, OUT new_etag integer, OUT new_starts timestamptz, OUT new_ends timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    now_ms timestamptz := date_trunc('milliseconds', transaction_timestamp());
+    found market.paid_place;
+    partner_now text;
+    stopped boolean;
+    live_categories text[];
+    running boolean;
+BEGIN
+    IF num_nulls(p_app, p_category, p_end_now, p_etag, p_reason) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
+    IF NOT market.two_staff(p_first, p_second) THEN
+        RAISE EXCEPTION 'needs two staff members' USING ERRCODE = 'WC003';
+    END IF;
+    SELECT g.partner_state, g.stopped INTO partner_now, stopped FROM market.gate(p_app) AS g;
+    IF partner_now IS NULL THEN
+        outcome := 'NO_APP';
+        RETURN;
+    END IF;
+    SELECT x.* INTO found FROM market.paid_place AS x
+    WHERE x.mini_app_id = p_app AND x.category = p_category FOR UPDATE;
+    IF coalesce(found.etag, 0) <> p_etag THEN
+        outcome := 'CHANGED';
+        RETURN;
+    END IF;
+    running := coalesce(found.starts_at <= now_ms AND found.ends_at > now_ms, false);
+    IF p_end_now THEN
+        IF num_nonnulls(p_starts, p_ends) > 0 THEN
+            outcome := 'BAD_END';
+            RETURN;
+        END IF;
+        IF found.etag IS NULL OR found.ends_at <= now_ms THEN
+            outcome := 'CHANGED';
+            RETURN;
+        END IF;
+        new_starts := least(found.starts_at, now_ms);
+        new_ends := now_ms;
+    ELSE
+        new_starts := coalesce(date_trunc('milliseconds', p_starts),
+            CASE WHEN running THEN found.starts_at ELSE now_ms END);
+        new_ends := date_trunc('milliseconds', p_ends);
+        IF new_starts < now_ms AND NOT (running AND new_starts = found.starts_at) THEN
+            outcome := 'BAD_START';
+            RETURN;
+        END IF;
+        IF new_ends IS NULL OR new_ends <= now_ms OR new_ends <= new_starts THEN
+            outcome := 'BAD_END';
+            RETURN;
+        END IF;
+        IF stopped OR partner_now <> 'active' THEN
+            outcome := 'STOPPED';
+            RETURN;
+        END IF;
+        SELECT v.categories INTO live_categories FROM market.version AS v
+        WHERE v.mini_app_id = p_app AND v.state = 'live';
+        IF live_categories IS NULL THEN
+            outcome := 'NOT_LIVE';
+            RETURN;
+        END IF;
+        IF p_category <> '' AND NOT live_categories @> ARRAY[p_category] THEN
+            outcome := 'BAD_CATEGORY';
+            RETURN;
+        END IF;
+    END IF;
+    new_etag := p_etag + 1;
+    -- Two first places at the same time: the second meets the primary key.
+    IF found.etag IS NULL THEN
+        INSERT INTO market.paid_place (mini_app_id, category, starts_at, ends_at, etag,
+            set_by, set_second, reason_code)
+        VALUES (p_app, p_category, new_starts, new_ends, new_etag, p_first, p_second, p_reason);
+    ELSE
+        UPDATE market.paid_place AS x SET starts_at = new_starts, ends_at = new_ends,
+            etag = new_etag, set_by = p_first, set_second = p_second, reason_code = p_reason
+        WHERE x.mini_app_id = p_app AND x.category = p_category;
+    END IF;
+    outcome := 'DONE';
+END;
+$$;
+
+-- Where the running place of this rank (from 0, of p_count) stands in this turn; below the
+-- bound it is shown. Over p_count turns each is shown equally often.
+CREATE FUNCTION market.turn_place(p_rank bigint, p_count bigint, p_max bigint, p_turn bigint)
+RETURNS bigint LANGUAGE sql IMMUTABLE AS $$
+    SELECT (p_rank - (p_turn * p_max) % p_count + p_count) % p_count;
+$$;
+
+-- The list: on the first page (p_after is null) the paid places of this list that take this
+-- turn, then the other entries in the order of the rule (p_first, p_second: 'newest',
+-- 'youngest' or ''), without p_shown, which the first page showed as paid. The mark is made
+-- here and nowhere else. The person decides only what is offered (age), never the order.
+-- Without SECURITY DEFINER and SET, so that the planner sees through it.
+CREATE FUNCTION market.listing(p_category text, p_age bigint, p_first text, p_second text,
+    p_after_first bigint, p_after_second bigint, p_after text, p_shown text[], p_max bigint,
+    p_limit bigint)
+RETURNS TABLE (paid boolean, place bigint, key_first bigint, key_second bigint, id text,
+    party_id text, entry text)
+LANGUAGE sql STABLE AS $$
+WITH listed AS NOT MATERIALIZED (
+    SELECT a.id, p.party_id,
+        CASE p_first WHEN 'newest' THEN -(extract(epoch FROM a.created_at) * 1000)::bigint
+            WHEN 'youngest' THEN v.age_limit::bigint ELSE 0 END AS key_first,
+        CASE p_second WHEN 'newest' THEN -(extract(epoch FROM a.created_at) * 1000)::bigint
+            WHEN 'youngest' THEN v.age_limit::bigint ELSE 0 END AS key_second,
+        jsonb_strip_nulls(jsonb_build_object('miniAppId', a.id, 'partnerId', p.id,
+            'partnerName', '-', 'ageLimit', v.age_limit,
+            'openingHours', v.opening_hours::jsonb, 'link', v.link,
+            'categories', v.categories, 'contactRef', p.contact_ref,
+            'complaintChannelRef', p.complaint_channel_ref)) AS entry
+    FROM market.mini_app AS a
+    JOIN market.partner AS p ON p.id = a.partner_id AND p.state = 'active'
+    JOIN market.version AS v ON v.mini_app_id = a.id AND v.state = 'live'
+    WHERE cardinality(a.stoppers) = 0
+        AND (p_category IS NULL OR v.categories @> ARRAY[p_category])
+        AND (p_age IS NULL OR v.age_limit <= p_age)
+), running AS (
+    SELECT l.id, row_number() OVER (ORDER BY l.id) - 1 AS rank, count(*) OVER () AS total
+    FROM market.paid_place AS x JOIN listed AS l ON l.id = x.mini_app_id
+    WHERE p_after IS NULL AND p_max > 0 AND x.category = coalesce(p_category, '')
+        AND x.starts_at <= transaction_timestamp() AND x.ends_at > transaction_timestamp()
+), taking AS MATERIALIZED (
+    SELECT t.id, t.place FROM (
+        SELECT r.id, market.turn_place(r.rank, r.total, least(p_max, 3),
+            floor(extract(epoch FROM transaction_timestamp()) / 3600)::bigint) AS place
+        FROM running AS r) AS t
+    WHERE t.place < least(p_max, 3)
+)
+SELECT u.paid, u.place, u.key_first, u.key_second, u.id, u.party_id, u.entry FROM (
+    SELECT true AS paid, t.place, l.key_first, l.key_second, l.id, l.party_id,
+        (l.entry || '{"paid": true}')::text AS entry
+    FROM taking AS t JOIN listed AS l ON l.id = t.id
+    UNION ALL
+    (SELECT false, 0::bigint, l.key_first, l.key_second, l.id, l.party_id,
+        (l.entry || '{"paid": false}')::text
+    FROM listed AS l
+    WHERE (p_after IS NULL
+            OR (l.key_first, l.key_second, l.id) > (p_after_first, p_after_second, p_after))
+        -- Said once more where the order is that of the IDs, so that the index serves it.
+        AND (p_after IS NULL OR p_first <> '' OR l.id > p_after)
+        AND l.id <> ALL (coalesce(p_shown, '{}'))
+        AND NOT EXISTS (SELECT 1 FROM taking AS t WHERE t.id = l.id)
+    ORDER BY l.key_first, l.key_second, l.id
+    LIMIT greatest(p_limit - (SELECT count(*) FROM taking), 0))
+) AS u
+ORDER BY u.paid DESC, u.place, u.key_first, u.key_second, u.id
+$$;
+
+GRANT EXECUTE ON FUNCTION
+    market.put_paid_place(text, text, timestamptz, timestamptz, boolean, bigint, text, text,
+        text)
+    TO market_write;
+GRANT EXECUTE ON FUNCTION market.turn_place(bigint, bigint, bigint, bigint),
+    market.listing(text, bigint, text, text, bigint, bigint, text, text[], bigint, bigint)
+    TO market_read, market_write;

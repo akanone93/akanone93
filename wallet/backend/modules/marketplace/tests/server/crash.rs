@@ -106,6 +106,15 @@ async fn an_opening_and_a_restart_survive_a_crash_at_every_step() {
     survives(start, "ResumeMiniApp", request, effects).await;
 }
 
+// Verifies: MKT-060.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_paid_place_survives_a_crash_at_every_step() {
+    let request = json!({ "miniAppId": id("mna", "0a"), "endsAt": "2099-01-01T00:00:00.000Z",
+        "etag": 0, "reasonCode": "sold" });
+    let effects = "SELECT sum(etag) FROM market.paid_place";
+    survives(World::new, "PutPaidPlace", request, effects).await;
+}
+
 // Verifies: MKT-002.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_decision_survives_a_crash_at_every_step() {

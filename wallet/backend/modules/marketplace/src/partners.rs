@@ -375,13 +375,14 @@ impl MarketModule {
         request: &GetPartnerRequest,
     ) -> Result<GetPartnerResponse, Fault> {
         let id = request.partner_id.to_string();
-        if !crate::module::is_staff(admitted) {
+        let staff = crate::module::is_staff(admitted);
+        if !staff {
             let (organisation, _) = self.acting(admitted, "company.partner.view").await?;
             self.own_record(ctx, &id, organisation).await?;
         }
         let id = &id;
         let rows = ctx
-            .read_boxed(|rx| Box::pin(async move { rx.all::<PartnerRecord>((id,)).await }))
+            .read_boxed(|rx| Box::pin(async move { rx.all::<PartnerRecord>((id, staff)).await }))
             .await?;
         let json = one_row(rows).ok_or(MarketError::PartnerNotFound)?;
         read_answer(&json)

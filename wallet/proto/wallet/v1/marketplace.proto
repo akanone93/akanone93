@@ -181,6 +181,17 @@ service MarketService {
       ]
     };
   }
+  // Sets or ends a paid place of one live mini app.
+  rpc PutPaidPlace(MarketServicePutPaidPlaceRequest) returns (MarketServicePutPaidPlaceResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.partner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["put_paid_place"]
+    };
+  }
   // Listing and index of live mini apps.
   rpc ListMiniApps(MarketServiceListMiniAppsRequest) returns (MarketServiceListMiniAppsResponse) {
     option (declaration) = {
@@ -1000,6 +1011,8 @@ message MarketServiceGetPartnerRequest {
 message MarketServiceGetPartnerResponse {
   // The record.
   MarketPartner partner = 1;
+  // Paid places of its mini apps, only for the staff. At most 1000.
+  repeated MarketPaidPlace paid_places = 2;
 }
 
 // Request of PutContacts.
@@ -1236,6 +1249,48 @@ message MarketServiceResumeMiniAppResponse {
   string resumed_at = 1;
 }
 
+// Request of PutPaidPlace.
+message MarketServicePutPaidPlaceRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // The category of the list; absent for the whole list. Type: code.
+  optional string category = 2;
+  // When the place begins; absent for now, or for the start of the running place. Type: instant.
+  optional string starts_at = 3;
+  // When the place ends; required unless it ends now. Type: instant.
+  optional string ends_at = 4;
+  // Ends the place now; no time is given with it.
+  bool end_now = 5;
+  // Of the place that is changed; zero where there is none yet.
+  uint32 etag = 6;
+  // Why. Type: code.
+  string reason_code = 7;
+}
+
+// Answer of PutPaidPlace.
+message MarketServicePutPaidPlaceResponse {
+  // Of the place as it is now.
+  uint32 etag = 1;
+  // When it begins. Type: instant.
+  string starts_at = 2;
+  // When it ends. Type: instant.
+  string ends_at = 3;
+}
+
+// A paid place of a mini app.
+message MarketPaidPlace {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // The category of the list; absent for the whole list. Type: code.
+  optional string category = 2;
+  // When it begins. Type: instant.
+  string starts_at = 3;
+  // When it ends. Type: instant.
+  string ends_at = 4;
+  // What a change of it names.
+  uint32 etag = 5;
+}
+
 // Request of ListMiniApps.
 message MarketServiceListMiniAppsRequest {
   // Only this category. Type: code.
@@ -1256,6 +1311,8 @@ message MarketServiceListMiniAppsResponse {
   string as_of = 3;
   // Categories that have an entry. At most 200. Type: code.
   repeated string categories = 4;
+  // The rule by which the list is ordered. Type: code.
+  string ranking_rule = 5;
 }
 
 // Request of OpenMiniApp.

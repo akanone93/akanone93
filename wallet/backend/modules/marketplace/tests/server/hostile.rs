@@ -10,6 +10,9 @@ use crate::world::{World, id};
 
 /// Every function of the schema that a role of the module may execute.
 const FUNCTIONS: &[(&str, &str)] = &[
+    ("listing", "reads; the only source of the paid mark"),
+    ("put_paid_place", "two staff, etag, no time in the past"),
+    ("turn_place", "reads nothing"),
     (
         "account_closable",
         "reads; true only after the refund time with nothing open",

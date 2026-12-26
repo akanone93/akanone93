@@ -41,6 +41,7 @@
     "market.ReviewVersion",
     "market.StopMiniApp",
     "market.ResumeMiniApp",
+    "market.PutPaidPlace",
     "market.ListMiniApps",
     "market.OpenMiniApp",
     "market.RequestScopes",

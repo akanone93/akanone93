@@ -25,9 +25,10 @@
       "operations": [
         "market.DecidePartner",
         "market.RotateKey",
-        "market.EndMandate"
+        "market.EndMandate",
+        "market.PutPaidPlace"
       ],
-      "text": "`market.DecidePartner`, `RotateKey`, `EndMandate`"
+      "text": "`market.DecidePartner`, `RotateKey`, `EndMandate`, `PutPaidPlace`"
     },
     {
       "allows": "Prepare or approve the review of a version",
