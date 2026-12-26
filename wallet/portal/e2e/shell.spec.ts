@@ -103,6 +103,7 @@ for (const portal of PORTALS) {
     if (shots) await page.screenshot({ path: `${shots}/${portal.app}-print.png` });
   });
 
+  // Verifies: VER-100.
   test(`${portal.app}: accessibility rules hold on a computer and a phone`, async ({ page }) => {
     await open(page, portal.url);
     await page.addScriptTag({ path: axe });

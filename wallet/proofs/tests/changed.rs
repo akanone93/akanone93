@@ -149,6 +149,7 @@ fn different(samples: Vec<Sample>) -> Vec<Sample> {
 }
 
 // Verifies: PRF-001, PRF-003. Each member gets the value of each other member of the statement.
+// Verifies: VER-091.
 #[test]
 fn a_value_in_the_place_of_another_is_never_misread() {
     let mut contents = 0_usize;

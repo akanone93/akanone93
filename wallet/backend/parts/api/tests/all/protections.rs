@@ -107,6 +107,7 @@ async fn each(
 }
 
 // Verifies: PLT-005, PLT-082.
+// Verifies: VER-090.
 // Example: PLT-082/a.
 #[tokio::test(start_paused = true)]
 async fn api_refuses_every_declared_operation_without_one_of_its_protections() {

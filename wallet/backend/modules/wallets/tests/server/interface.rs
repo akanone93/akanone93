@@ -430,6 +430,7 @@ pub(crate) fn unexpected(
 }
 
 // Verifies: WAL-020, WAL-021.
+// Verifies: VER-111.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_wallets_pass_the_checks_of_their_interface() {
     let findings = Box::pin(wallets::suite::run(&Database::default())).await;

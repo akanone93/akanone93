@@ -786,8 +786,8 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-090` | The access matrix of §10.1 **MUST** be produced from the declarations and be tried completely at every change. An operation without an expected result for a principal, calling part or case **MUST** fail the build. | S | High | SPEC |
-| `VER-091` | Every kind of signed, sealed or confirmed message **MUST** be tested with the attacks of §10.2. Each attack **MUST** be refused without effect. | S | High | SPEC |
+| `VER-090` | The access matrix of §10.1 **MUST** be produced from the declarations and be tried completely at every change. An operation without an expected result for a principal, calling part or case **MUST** fail the build. | S | High | WIP |
+| `VER-091` | Every kind of signed, sealed or confirmed message **MUST** be tested with the attacks of §10.2. Each attack **MUST** be refused without effect. | S | High | WIP |
 | `VER-092` | Every reader of §10.3 **MUST** be fuzzed for 10 min each night and for 1 h before a release. A crash, an endless run or memory above the limit **MUST** become a permanent test. | S, P | High | SPEC |
 | `VER-093` | The scans of §10.4 **MUST** run at the times named there. A new critical or high finding **MUST** stop the merge. | S | High | SPEC |
 | `VER-094` | A finding of the nightly scan of portals and partner interface **MUST** be judged within 5 bd. A finding **MUST** be set aside only with a reason and the approval of the maintainer. | S, R | High | SPEC |
@@ -801,7 +801,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-100` | Every page **MUST** pass the automated rules of §11.1 in each of its states, at every merge. | A | High | SPEC |
+| `VER-100` | Every page **MUST** pass the automated rules of §11.1 in each of its states, at every merge. | A | High | WIP |
 | `VER-101` | Before every release a person **MUST** complete each journey marked ◆ with every screen reader of §11.3. Every obstacle **MUST** be recorded, and one that prevents a step **MUST** stop the release. | A, R | High | SPEC |
 | `VER-102` | Every page **MUST** be compared with its approved picture in all variants of §11.2. A larger difference than permitted **MUST** stop the merge until the new picture is approved. | E | Medium | SPEC |
 | `VER-103` | Before every release of the app the journeys named in §11.3 **MUST** pass on each device of the list. | E | Medium | SPEC |
@@ -811,7 +811,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `VER-110` | A connector **MUST** be opened in `live` only with a passed and signed report for exactly its version, contract and image. | C, S | High | WIP |
-| `VER-111` | Native and connected mode **MUST** pass one and the same suite for `WalletProvider` at every change. | C | High | SPEC |
+| `VER-111` | Native and connected mode **MUST** pass one and the same suite for `WalletProvider` at every change. | C | High | WIP |
 | `VER-112` | The platform contract suite **MUST** give the same results against the pinned platform and against the simulator of the gateway. | C | High | WIP |
 | `VER-113` | Every simulator **MUST** pass the conformance suite of its contract, before it may be used in another suite. | C | High | SPEC |
 
@@ -829,7 +829,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-130` | A failed test **MUST NOT** be repeated automatically. The first result counts. | U | Medium | SPEC |
+| `VER-130` | A failed test **MUST NOT** be repeated automatically. The first result counts. | U | Medium | WIP |
 | `VER-131` | A test whose result changes without a change of the code **MUST** be repaired or put into quarantine with an issue on the day it is found. After 7 d in quarantine it **MUST** fail the suite. | U | Medium | SPEC |
 | `VER-132` | A test that proves a requirement on money, identity or access **MUST NOT** be put into quarantine. Until it is repaired, changes to its module **MUST NOT** be merged, except the repair. | U | High | SPEC |
 | `VER-133` | A suite **MUST** end within the limit of §2; one that exceeds it **MUST** fail. A test **MUST NOT** be removed or shortened for that reason. | U, R | Medium | SPEC |
