@@ -27,6 +27,7 @@ mod rights;
 mod secrets;
 mod settings;
 mod signin;
+mod token;
 mod tools;
 mod upkeep;
 mod views;

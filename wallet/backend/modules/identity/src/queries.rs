@@ -391,6 +391,7 @@ kit_db::queries! {
     write EndTokenKey = "queries/end_token_key.sql": (&'a str, bool) -> ();
     /// The keys that sign tokens.
     read TokenKeys = "queries/token_keys.sql": () -> (String, Vec<u8>, bool);
+    read ReadyKeys = "queries/ready_keys.sql": (i32) -> (i64);
     /// Marks the keys that a published list has held.
     write KeysListed = "queries/keys_listed.sql": (&'a str) -> ();
     /// The name of the key that signs a token now.

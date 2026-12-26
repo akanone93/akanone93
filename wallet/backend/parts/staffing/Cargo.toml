@@ -22,6 +22,7 @@ kit-db = { path = "../../kit/db" }
 kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-program = { path = "../../kit/program" }
+kit-record = { path = "../../kit/record" }
 kit-request = { path = "../../kit/request" }
 kit-sandbox = { path = "../../kit/sandbox" }
 proofs = { path = "../../../proofs" }

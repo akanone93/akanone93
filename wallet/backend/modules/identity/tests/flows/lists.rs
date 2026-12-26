@@ -18,7 +18,7 @@ use kit_request::{check_with_copies, signed_bytes};
 use kit_testdb::TestDb;
 use proofs::{Algorithm, Channel, Common, Draft, Env, PersonKey, Role, Session, SignInWay, Word};
 
-use crate::phone::{Phone, trusted};
+use crate::phone::{Phone, begin, complete, finger, trusted};
 use crate::sessions::{asked, sign_in};
 use crate::world::{CELL, PARTY, PhoneKey, World};
 
@@ -371,8 +371,45 @@ fn age(world: &World, name: &str, days: u32) {
     let _ = world.db.ask(&format!(
         "ALTER TABLE identity.token_key DISABLE TRIGGER USER; \
          UPDATE identity.token_key SET listed_at = now() - interval '{days} days' \
-         WHERE name = '{name}'; ALTER TABLE identity.token_key ENABLE ALWAYS TRIGGER guard"
+         WHERE name = '{name}'; ALTER TABLE identity.token_key ENABLE TRIGGER USER; \
+         ALTER TABLE identity.token_key ENABLE ALWAYS TRIGGER guard"
     ));
+}
+
+// Verifies: IDN-051.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_key_signs_before_its_overlap_also_where_no_other_can() {
+    let world = World::new().await;
+    let none = Boundaries::default();
+    let mut context = world.context();
+    let lists = Lists::new().await;
+    let program = lists.program(&world);
+    let phone = trusted(&world);
+    let signed = async || {
+        let (session, until) = begin(&world).await;
+        let evidence = finger(&phone.approval_key, session, until);
+        complete(&world, session, evidence).await.is_ok()
+    };
+    let ready = async || world.sign_in.ready_keys(&mut world.context()).await;
+    assert_eq!(ready().await, Some(1), "no reserve");
+
+    // A key that is entered and listed is not used at once, not even as the only one.
+    age(&world, "token-1", 0);
+    assert_eq!(ready().await, Some(0));
+    assert!(!signed().await);
+    age(&world, "token-1", 8);
+
+    // A break-in without a reserve: nothing signs until the next key has been known long enough.
+    let second = PhoneKey::new().public();
+    let added = identity::add_token_key(&mut context, &none, "token-2", &second).await;
+    assert!(added.is_ok());
+    assert!(program.publish().await);
+    let ended = identity::end_token_key(&mut context, &none, "token-1", true).await;
+    assert!(ended.is_ok());
+    assert!(!signed().await);
+    age(&world, "token-2", 8);
+    assert!(signed().await);
+    assert_eq!(world.answers.signer.lock().unwrap().clone(), "token-2");
 }
 
 // Verifies: IDN-051.

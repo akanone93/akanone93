@@ -14,8 +14,9 @@ use kit_ids::{Random, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::lists::{Given, Giver, Source};
 use kit_program::part::{COMMON, Common, Offer, context, hex};
-use kit_program::publish::{ListSigner, PUBLISH_EVERY};
+use kit_program::publish::{ListSigner, PUBLISH_EVERY, watch_keys};
 use kit_program::run::{Program, StartFault};
+use kit_record::Journal;
 use kit_request::{Home, ListOwner, Part};
 use kit_sandbox::Rules;
 use proofs::Keys;
@@ -54,12 +55,20 @@ impl Giver for Own {
 
 /// Makes the next list again and again. A list that cannot be made changes nothing; every part
 /// refuses once its last one is 5 s old.
-async fn publish(database: Database, home: Home, signer: ListSigner) {
+async fn publish(
+    database: Database,
+    (home, signer): (Home, ListSigner),
+    (module, journal): (Arc<SignIn<NoPin, NoOutside>>, Journal),
+) {
     let boundaries = Boundaries::default();
+    let mut told = None;
     loop {
         if let Some(mut ctx) = context(&database, &SystemRandom, "program") {
             let sign = |bytes: &[u8]| signer.sign(bytes);
             drop(identity::publish_list(&mut ctx, &boundaries, home, &sign).await);
+            if let Some(ready) = module.ready_keys(&mut ctx).await {
+                watch_keys((&journal, Storage, &boundaries), &mut ctx, ready, &mut told).await;
+            }
         }
         tokio::time::sleep(PUBLISH_EVERY).await;
     }
@@ -112,7 +121,11 @@ impl Program for Identity {
             owner: ListOwner::Identity,
             giver: Arc::new(Own(database.clone())),
         }];
-        let work = publish(database.clone(), home, signer);
+        let work = publish(
+            database.clone(),
+            (home, signer),
+            (module.clone(), self.common.journal(random.as_ref())?),
+        );
         let offer = Offer {
             database,
             module: Storage,

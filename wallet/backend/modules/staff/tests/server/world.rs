@@ -323,6 +323,13 @@ impl World {
         let sign = |_: &[u8]| Some(vec![0; 64]);
         let listed = staff::publish_list(&mut context, &none, home, &sign).await;
         assert_eq!(listed, Ok(Some(1)));
+        // The key has been known for longer than identity.keyOverlap (`IDN-051`).
+        let _ = db.ask(
+            "ALTER TABLE staff.token_key DISABLE TRIGGER USER; \
+             UPDATE staff.token_key SET listed_at = listed_at - interval '8 days'; \
+             ALTER TABLE staff.token_key ENABLE TRIGGER USER; \
+             ALTER TABLE staff.token_key ENABLE ALWAYS TRIGGER guard",
+        );
         Self {
             cell,
             releasers: std::sync::OnceLock::new(),

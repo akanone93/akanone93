@@ -373,8 +373,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         claims: &TokenClaims,
     ) -> Result<Base64, Fault> {
-        let days = self.settings.key_overlap_seconds.clamp(86_400, 30 * 86_400);
-        let overlap = i32::try_from(days).map_err(|_| Fault::damaged())?;
+        let overlap = self.overlap()?;
         let session = row(claims.session.to_bytes());
         let name = ctx
             .read_boxed(move |rx| {

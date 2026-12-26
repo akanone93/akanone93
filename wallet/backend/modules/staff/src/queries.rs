@@ -235,6 +235,7 @@ kit_db::queries! {
     read SameTokenKey = "queries/same_token_key.sql": (&'a str, &'a [u8]) -> (bool);
     write EndTokenKey = "queries/end_token_key.sql": (&'a str, bool) -> ();
     read TokenKeys = "queries/token_keys.sql": () -> (String, Vec<u8>, bool);
+    read ReadyKeys = "queries/ready_keys.sql": (i32) -> (i64);
     write KeysListed = "queries/keys_listed.sql": (&'a str) -> ();
     read SigningKey = "queries/signing_key.sql": (i32, RowId) -> (String);
     write RaiseListTime = "queries/raise_list_time.sql": () -> ();

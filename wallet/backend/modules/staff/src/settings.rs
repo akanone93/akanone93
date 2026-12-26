@@ -31,7 +31,9 @@ const OWN_WORK: [&str; 9] = [
 ];
 
 /// Each number with its bounds; times in seconds, the waiting time in hours.
-const NUMBERS: [(&str, u32, u32); 13] = [
+const NUMBERS: [(&str, u32, u32); 14] = [
+    // Set for the installation; the keys of the tokens of staff follow it too.
+    ("identity.keyOverlap", 86_400, 2_592_000),
     ("staff.sessionLife", 3600, 43_200),
     ("staff.idleLife", 300, 1800),
     ("staff.displayLife", 3600, 86_400),
@@ -55,6 +57,7 @@ pub(crate) struct Settings {
     pub(crate) sessions_max: u32,
     pub(crate) refusals_max: u32,
     pub(crate) list_age: u32,
+    pub(crate) key_overlap: u32,
     pub(crate) change_life: u32,
     pub(crate) assignment_life: u32,
     pub(crate) unused_life: u32,
@@ -127,6 +130,7 @@ pub(crate) fn read(values: &BTreeMap<&str, &str>, trust: &Trust) -> Option<Setti
         sessions_max: 2,
         refusals_max: 5,
         list_age: 600,
+        key_overlap: 604_800,
         change_life: 259_200,
         assignment_life: 12,
         unused_life: 90,
@@ -156,6 +160,7 @@ fn take(set: &mut Settings, (key, value): (&str, &str), trust: &Trust) -> Option
             "staff.sessionsMax" => set.sessions_max = number,
             "staff.refusalsMax" => set.refusals_max = number,
             "staff.listAge" => set.list_age = number,
+            "identity.keyOverlap" => set.key_overlap = number,
             "staff.changeLife" => set.change_life = number,
             "staff.assignmentLife" => set.assignment_life = number,
             "staff.unusedLife" => set.unused_life = number,

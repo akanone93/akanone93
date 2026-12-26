@@ -7,16 +7,20 @@
 //! time in one transaction, and parts fetch the kept lists with [`lists_from`]. Publications of
 //! all programs happen one after the other, numbers have no gap and no time goes back.
 
+use std::sync::Arc;
+
 use kit_db::{At, Cause, Context, DbError, Tx};
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::SessionId;
 use kit_request::{Home, ListItem, ListOwner, make_list};
 use proofs::PersonKey;
 
+use crate::Outside;
 use crate::fault::Fault;
+use crate::module::StaffModule;
 use crate::queries::{AddSignedList, DropOldLists, ListTold, SignedLists};
 use crate::queries::{AddTokenKey, EndTokenKey, KeysListed, ListEnds, LockListState};
-use crate::queries::{RaiseListTime, SameTokenKey, TokenKeys};
+use crate::queries::{RaiseListTime, ReadyKeys, SameTokenKey, TokenKeys};
 
 const CAUSE: Cause = Cause::operation("staff.GetLists");
 /// The most ended sessions of 10 minutes; with more no list is made, and every part refuses.
@@ -174,4 +178,23 @@ pub async fn lists_from(ctx: &mut Context, from: i64) -> Result<Vec<Vec<u8>>, Li
         })
         .await?;
     Ok(rows.into_iter().map(|(list,)| list).collect())
+}
+
+impl<O: Outside> StaffModule<O> {
+    /// How many keys can sign a token of staff now, counted up to two: one for the work and one
+    /// in reserve (`IDN-051`). Nothing if that cannot be read.
+    pub async fn ready_keys(&self, ctx: &mut Context) -> Option<i64> {
+        let core = Arc::clone(&self.0);
+        let boundary = Boundary::new("staff.Lists", "ready 1", Moment::BeforeChange);
+        core.boundaries.step_boundary(boundary);
+        let found = ctx.transaction_boxed(Cause::operation("staff.Lists"), move |tx| {
+            let core = Arc::clone(&core);
+            Box::pin(async move {
+                let rules = core.rules(tx).await?;
+                let overlap = i32::try_from(rules.set.key_overlap).map_err(|_| Fault::Damaged)?;
+                Ok::<_, Fault>(tx.optional::<ReadyKeys>((overlap,)).await?)
+            })
+        });
+        found.await.ok()?.map(|(ready,)| ready)
+    }
 }

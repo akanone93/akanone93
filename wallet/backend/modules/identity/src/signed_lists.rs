@@ -15,10 +15,10 @@ use kit_request::{Home, ListItem, ListOwner, make_list};
 use proofs::{PersonKey, Word as _};
 
 use crate::IdentityError;
-use crate::module::Fault;
+use crate::module::{Fault, Outside, SignIn};
 use crate::queries::{AddSignedList, DropOldLists, SignedLists};
 use crate::queries::{AddTokenKey, EndTokenKey, KeysListed, ListEnds, ListTold, LockListState};
-use crate::queries::{PersonsBack, RaiseListTime, SameTokenKey, TokenKeys};
+use crate::queries::{PersonsBack, RaiseListTime, ReadyKeys, SameTokenKey, TokenKeys};
 
 const CAUSE: Cause = Cause::operation("identity.WatchEnded");
 /// The most ends that one list reads; the rest follows with the next.
@@ -29,8 +29,8 @@ const KEPT_MILLIS: i64 = 600_000;
 /// Signs bytes with the key of the lists of `identity`; nothing if it cannot.
 pub type Sign<'a> = dyn Fn(&[u8]) -> Option<Vec<u8>> + Send + Sync + 'a;
 
-/// Enters a key that signs session tokens. It signs only once a list has told it, and
-/// `identity.keyOverlap` later where another key can still sign.
+/// Enters a key that signs session tokens. It signs only once a list has held it for
+/// `identity.keyOverlap`.
 ///
 /// # Errors
 /// `WLT-0001` for what is no key or for a name that has another key.
@@ -222,4 +222,25 @@ pub async fn lists_from(
     from: i64,
 ) -> Result<Vec<Vec<u8>>, Refusal<IdentityError>> {
     kept(ctx, from).await.map_err(Fault::refusal)
+}
+
+impl<P: Send + Sync, O: Outside> SignIn<P, O> {
+    /// `identity.keyOverlap` in seconds, never outside its bounds.
+    pub(crate) fn overlap(&self) -> Result<i32, Fault> {
+        let seconds = self.settings.key_overlap_seconds.clamp(86_400, 30 * 86_400);
+        i32::try_from(seconds).map_err(|_| Fault::damaged())
+    }
+
+    /// How many keys can sign a token now, counted up to two: one for the work and one in
+    /// reserve (`IDN-051`). Nothing if that cannot be read.
+    pub async fn ready_keys(&self, ctx: &mut Context) -> Option<i64> {
+        let overlap = self.overlap().ok()?;
+        let found = ctx.read_boxed(move |rx| {
+            Box::pin(async move {
+                let found = rx.optional::<ReadyKeys>((overlap,)).await?;
+                Ok::<_, Fault>(found)
+            })
+        });
+        found.await.ok()?.map(|(ready,)| ready)
+    }
 }
