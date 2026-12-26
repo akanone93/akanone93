@@ -332,6 +332,45 @@ operations! {
             done.map_err(|fault| halt(fault, None))
         }
 
+        async fn request_hardship(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::RequestHardship>,
+            request: RequestHardshipRequest,
+        ) -> Result<RequestHardshipResponse, Refusal<LendingError>> {
+            self.ask_help(tx, admitted, &request).await.map_err(refusal)
+        }
+
+        async fn decide_hardship(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::DecideHardship>,
+            request: DecideHardshipRequest,
+        ) -> Result<DecideHardshipResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.decide_help(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn accept_hardship_option(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::AcceptHardshipOption>,
+            request: AcceptHardshipOptionRequest,
+        ) -> Result<AcceptHardshipOptionResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.accept_help(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
         async fn get_application(
             &self,
             ctx: &mut Context,
@@ -464,9 +503,6 @@ operations! {
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
-    writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
-    acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
-    acts decide_hardship(op::DecideHardship, DecideHardshipRequest) -> DecideHardshipResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
 }

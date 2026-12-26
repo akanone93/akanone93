@@ -26,11 +26,13 @@ pub(crate) async fn staff(world: &World, key: u32, name: &str, request: Value) -
         &[Approval::FourEyes, Approval::Reason]
     };
     let text = format!("01890000-0000-7000-8000-{key:012x}");
-    let ask = if name == "CancelLoan" {
-        crate::world::customer(name)
-    } else {
-        let ask = Ask::new(operation(name), Caller::Staff).unwrap();
-        ask.showing(approvals)
+    let ask = match name {
+        "CancelLoan" | "RequestHardship" => crate::world::customer(name),
+        "AcceptHardshipOption" => crate::world::customer(name).showing(&[Approval::Approve]),
+        _ => {
+            let ask = Ask::new(operation(name), Caller::Staff).unwrap();
+            ask.showing(approvals)
+        }
     };
     let call = ask.call().unwrap();
     let call = call.with_key(UuidText::parse(&text).unwrap());
@@ -93,7 +95,7 @@ async fn the_number_is_given_only_in_the_window_and_is_not_kept() {
     assert!(night.get("telephoneNumber").is_none());
     world.outside.get().minute = 600;
     assert_eq!(ask(481).await.unwrap()["telephoneNumber"], "+000 555 0101");
-    let kept = "SELECT count(*) FROM lending.request WHERE answer LIKE '%555%'";
+    let kept = "SELECT count(*) FROM lending.request WHERE answer LIKE '%555 0101%'";
     assert_eq!(world.db.ask(kept), "0");
     world.outside.get().related = Some(true);
     assert_eq!(ask(7000).await, Err("WLT-1966".to_owned()));

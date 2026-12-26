@@ -155,6 +155,7 @@ pub(crate) fn terms() -> Terms {
         reminder_plan: vec![-3, 0, 1, 3, 7, 15, 30, 60, 90],
         reminder_window: (480, 1_200),
         cancellation_return_days: 30,
+        hardship_answer_days: 5,
         connected: false,
     }
 }

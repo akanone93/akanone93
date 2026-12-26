@@ -101,5 +101,14 @@ queries! {
     write AnswerProvider = "queries/answer_provider.sql": (&'a str, &'a str) -> ();
     write ProviderReported = "queries/provider_reported.sql": (&'a str,) -> ();
     read OpenProvider = "queries/open_provider.sql": (i64,) -> (String,);
+    write InsertHardship = "queries/insert_hardship.sql": (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    read OpenHardship = "queries/open_hardship.sql": (&'a str,) -> (bool,);
+    read ReadHardship = "queries/read_hardship.sql": (&'a str, &'a str) -> (String, String, String);
+    read Reschedules = "queries/reschedules.sql": (&'a str,) -> (i64,);
+    write ProposeHardship = "queries/propose_hardship.sql": (&'a str, &'a str, i32, i64, &'a str, &'a str, &'a str) -> ();
+    write ApproveHardship = "queries/approve_hardship.sql": (&'a str, &'a str, &'a str) -> ();
+    write RefuseHardship = "queries/refuse_hardship.sql": (&'a str,) -> ();
+    write AcceptHardship = "queries/accept_hardship.sql": (&'a str, &'a str, i32) -> ();
+    write LapseHardship = "queries/lapse_hardship.sql": (&'a str,) -> ();
     write RemovalSent = "queries/removal_sent.sql": (&'a str,) -> ();
 }

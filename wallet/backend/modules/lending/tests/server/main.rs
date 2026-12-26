@@ -16,6 +16,7 @@ mod cancelling;
 mod day_end;
 mod decisions;
 mod fakes;
+mod hardship;
 mod payout;
 mod products;
 mod repayment;

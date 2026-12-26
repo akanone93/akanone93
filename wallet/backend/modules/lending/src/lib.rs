@@ -22,6 +22,7 @@ pub mod decision;
 mod exposure;
 mod fault;
 mod following;
+mod hardship;
 mod interface;
 mod loan;
 mod loans;

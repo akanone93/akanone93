@@ -194,6 +194,8 @@ pub struct Terms {
     pub reminder_window: (u16, u16),
     /// `lending.cancellationReturnTime` in days.
     pub cancellation_return_days: u16,
+    /// `lending.hardshipAnswerTime` in business days.
+    pub hardship_answer_days: u16,
     /// `lending.mode` is `connected`: a lender keeps the loans.
     pub connected: bool,
 }

@@ -45,6 +45,9 @@ const BUILT: &[&str] = &[
     "WriteOff",
     "ConfirmFraud",
     "CancelLoan",
+    "RequestHardship",
+    "DecideHardship",
+    "AcceptHardshipOption",
 ];
 
 macro_rules! doors {

@@ -249,3 +249,119 @@ $$;
 CREATE TRIGGER guard BEFORE UPDATE ON lending.provider_repayment
     FOR EACH ROW EXECUTE FUNCTION lending.guard_provider_repayment();
 ALTER TABLE lending.provider_repayment ENABLE ALWAYS TRIGGER guard;
+
+-- Help with a loan (LND-090, 092): one open request a loan; an option is proposed by one
+-- person, approved by a second and accepted by the customer.
+CREATE TABLE lending.hardship (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    loan_id text NOT NULL REFERENCES lending.loan (id),
+    reason_code text NOT NULL CHECK (char_length(reason_code) <= 128),
+    note_ref text CHECK (char_length(note_ref) <= 128),
+    state text NOT NULL DEFAULT 'requested'
+        CHECK (state IN ('requested', 'proposed', 'agreed', 'refused', 'lapsed')),
+    answer_by date NOT NULL,
+    option_code text CHECK (option_code IN ('lower_instalments', 'pause', 'longer_term')),
+    version integer CHECK (version > 1),
+    outstanding bigint CHECK (outstanding > 0),
+    rows jsonb,
+    proposed_by text CHECK (proposed_by ~ '^stf_'),
+    approved_by text CHECK (approved_by ~ '^stf_'),
+    cause_id uuid NOT NULL,
+    CHECK (approved_by <> proposed_by),
+    CHECK (state <> 'proposed' OR (rows IS NOT NULL AND proposed_by IS NOT NULL
+        AND option_code IS NOT NULL AND version IS NOT NULL AND outstanding IS NOT NULL)),
+    CHECK (state <> 'agreed' OR approved_by IS NOT NULL)
+);
+CREATE UNIQUE INDEX hardship_open ON lending.hardship (loan_id)
+    WHERE state IN ('requested', 'proposed');
+CREATE INDEX hardship_deadline ON lending.hardship (answer_by)
+    WHERE state IN ('requested', 'proposed');
+SELECT kit.keep('lending.hardship', 'state');
+
+CREATE FUNCTION lending.guard_hardship() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'requested' OR NEW.rows IS NOT NULL OR NEW.proposed_by IS NOT NULL
+            OR NEW.approved_by IS NOT NULL THEN
+            RAISE EXCEPTION 'help is first asked' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF (NEW.id, NEW.loan_id) IS DISTINCT FROM (OLD.id, OLD.loan_id)
+        OR (NEW.state <> OLD.state AND (OLD.state, NEW.state) NOT IN (
+            ('requested', 'proposed'), ('requested', 'refused'), ('requested', 'lapsed'),
+            ('proposed', 'agreed'), ('proposed', 'refused'), ('proposed', 'lapsed')))
+        -- What was proposed is what is approved and accepted.
+        OR (OLD.state <> 'requested' AND (NEW.rows, NEW.proposed_by, NEW.version,
+                NEW.outstanding, NEW.option_code)
+            IS DISTINCT FROM (OLD.rows, OLD.proposed_by, OLD.version, OLD.outstanding,
+                OLD.option_code))
+        OR (OLD.approved_by IS NOT NULL AND NEW.approved_by IS DISTINCT FROM OLD.approved_by)
+        -- Accepted only after the second person approved, in a step of its own.
+        OR (NEW.state = 'agreed' AND OLD.approved_by IS NULL) THEN
+        RAISE EXCEPTION 'no such step of help' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON lending.hardship
+    FOR EACH ROW EXECUTE FUNCTION lending.guard_hardship();
+ALTER TABLE lending.hardship ENABLE ALWAYS TRIGGER guard;
+
+-- The agreed schedule replaces the old one, which is kept beside it; no further penalty.
+CREATE FUNCTION lending.follow_hardship() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    held lending.loan;
+BEGIN
+    IF NEW.state = 'agreed' AND OLD.state <> 'agreed' THEN
+        SELECT l.* INTO held FROM lending.loan AS l WHERE l.id = NEW.loan_id FOR UPDATE;
+        -- A payment since the proposal makes it another loan than the one approved.
+        IF held.outstanding <> NEW.outstanding OR held.frozen THEN
+            RAISE EXCEPTION 'the option no longer fits' USING ERRCODE = 'WC003';
+        END IF;
+        INSERT INTO lending.reschedule (loan_id, cause, rows)
+        VALUES (NEW.loan_id, 'hardship', NEW.rows);
+        UPDATE lending.loan SET state = 'restructured', penalty_stopped = true,
+            review_reason = NULL WHERE id = NEW.loan_id;
+    ELSIF NEW.state IN ('refused', 'lapsed') AND OLD.state <> NEW.state THEN
+        UPDATE lending.loan SET review_reason = NULL
+        WHERE id = NEW.loan_id AND review_reason = 'hardship';
+    ELSE
+        UPDATE lending.loan SET review_reason = 'hardship'
+        WHERE id = NEW.loan_id AND review_reason IS NULL;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER follow AFTER UPDATE ON lending.hardship
+    FOR EACH ROW EXECUTE FUNCTION lending.follow_hardship();
+ALTER TABLE lending.hardship ENABLE ALWAYS TRIGGER follow;
+
+CREATE FUNCTION lending.queue_hardship() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE lending.loan SET review_reason = 'hardship'
+    WHERE id = NEW.loan_id AND review_reason IS NULL;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER queue AFTER INSERT ON lending.hardship
+    FOR EACH ROW EXECUTE FUNCTION lending.queue_hardship();
+ALTER TABLE lending.hardship ENABLE ALWAYS TRIGGER queue;
+
+-- A schedule after hardship stands only on an agreed request with these rows.
+CREATE FUNCTION lending.guard_agreed_schedule() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.cause = 'hardship' AND NOT EXISTS (SELECT 1 FROM lending.hardship AS h
+        WHERE h.loan_id = NEW.loan_id AND h.state = 'agreed' AND h.rows = NEW.rows) THEN
+        RAISE EXCEPTION 'three agree to a new schedule' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER agreed BEFORE INSERT ON lending.reschedule
+    FOR EACH ROW EXECUTE FUNCTION lending.guard_agreed_schedule();
+ALTER TABLE lending.reschedule ENABLE ALWAYS TRIGGER agreed;

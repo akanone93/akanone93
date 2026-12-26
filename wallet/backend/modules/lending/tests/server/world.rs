@@ -145,11 +145,47 @@ impl World {
         world
     }
 
+    /// A request for help with the first loan, as earlier work would have left it.
+    pub(crate) fn help(&self, state: &str, version: u8) {
+        let option = if state == "proposed" {
+            "'longer_term', {version}, 100000, (SELECT schedule FROM lending.loan LIMIT 1), \
+             'stf_2', 'stf_3'"
+        } else {
+            "NULL, NULL, NULL, NULL, NULL, NULL"
+        };
+        let option = option.replace("{version}", &version.to_string());
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.hardship VALUES ('01920000-0000-7000-8000-000000000001', \
+             'lon_01m8qedc00e008000000000001', 'income_lost', NULL, '{state}', '2026-12-08', \
+             {option}, gen_random_uuid())"
+        ));
+    }
+
     /// The situations that begin with a loan.
     fn stage_loan(&self, given: &str) {
         let world = self;
         match given {
             "a loan" => world.loan(),
+            "a request is open" => {
+                world.loan();
+                world.help("requested", 2);
+            }
+            "an option approved" => {
+                world.loan();
+                world.help("proposed", 2);
+            }
+            "a later option approved" => {
+                world.loan();
+                world.by_the_owner(
+                    "INSERT INTO lending.reschedule SELECT id, 2, 'prepayment', schedule, \
+                     schedule, gen_random_uuid() FROM lending.loan",
+                );
+                world.help("proposed", 3);
+            }
+            "the lender does this" => {
+                world.loan();
+                world.outside.change_terms(|terms| terms.connected = true);
+            }
             "two loans" => {
                 world.loan();
                 world.seed(3, PERSON);
@@ -285,6 +321,8 @@ impl World {
             "offer",
             "loan",
             "removal",
+            "hardship",
+            "reschedule",
             "cancellation",
         ];
         let each = |to: &str| {
