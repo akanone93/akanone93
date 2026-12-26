@@ -385,14 +385,14 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-010` | A still line of light **MUST** be shown only when the server has confirmed the proof it stands for, and **MUST** disappear when the proof is older than its interval or has failed. | E, U | High | SPEC |
-| `UIX-011` | Money that is held, expected or of unknown outcome **MUST** be hatched and named wherever it is shown beside available money. | E | High | SPEC |
-| `UIX-012` | A sign of §2 **MUST** have a word or an amount beside it that says the same, also for a screen reader. | A, R | Medium | SPEC |
-| `UIX-013` | Every state **MUST** be shown with the word and colour of `states.ts`. A state without an entry **MUST** fail the build and **MUST** be shown as "Not known" at run time. | U, C | Medium | SPEC |
-| `UIX-014` | An amount **MUST** be passed as whole minor units with its currency and be shown with all decimals of the currency. A shortened figure **MUST** open the exact one. | U, P | High | SPEC |
-| `UIX-015` | A value that is missing or could not be read **MUST** be shown as "Not known" with the time of the last value, and never as zero, as empty or as healthy. | U, F | High | SPEC |
-| `UIX-016` | Every figure **MUST** say what it counts and as of when, and **MUST** open the records behind it if the person has the right. | E | Medium | SPEC |
-| `UIX-017` | Money in and money out **MUST NOT** be told apart by green and red. | R | Low | SPEC |
+| `UIX-010` | A still line of light **MUST** be shown only when the server has confirmed the proof it stands for, and **MUST** disappear when the proof is older than its interval or has failed. | E, U | High | WIP |
+| `UIX-011` | Money that is held, expected or of unknown outcome **MUST** be hatched and named wherever it is shown beside available money. | E | High | WIP |
+| `UIX-012` | A sign of §2 **MUST** have a word or an amount beside it that says the same, also for a screen reader. | A, R | Medium | WIP |
+| `UIX-013` | Every state **MUST** be shown with the word and colour of `states.ts`. A state without an entry **MUST** fail the build and **MUST** be shown as "Not known" at run time. | U, C | Medium | WIP |
+| `UIX-014` | An amount **MUST** be passed as whole minor units with its currency and be shown with all decimals of the currency. A shortened figure **MUST** open the exact one. | U, P | High | WIP |
+| `UIX-015` | A value that is missing or could not be read **MUST** be shown as "Not known" with the time of the last value, and never as zero, as empty or as healthy. | U, F | High | WIP |
+| `UIX-016` | Every figure **MUST** say what it counts and as of when, and **MUST** open the records behind it if the person has the right. | E | Medium | WIP |
+| `UIX-017` | Money in and money out **MUST NOT** be told apart by green and red. | R | Low | WIP |
 
 ### 17.3 Decisions and signing
 

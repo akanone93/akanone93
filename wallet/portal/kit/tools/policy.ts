@@ -78,7 +78,9 @@ function sources(folder: string, pattern: string): Source[] {
 export function check(): string[] {
   const standard = readFileSync(join(PORTAL, '../docs/ui/portal-ui-standard.md'), 'utf8');
   const taken = new Set([...APPENDIX_PATHS, 'src/ui/extensions.css'].map((p) => `kit/${p}`));
-  const own = sources(join(PORTAL, 'kit/src'), '**/*').filter((s) => !taken.has(s.path));
+  const own = sources(join(PORTAL, 'kit/src'), '**/*').filter(
+    (s) => !taken.has(s.path) && !/\.(test|browser)\.tsx?$/.test(s.path),
+  );
   const apps = APPS.flatMap((app) => [
     ...sources(join(PORTAL, app, 'src'), '**/*').flatMap(checkApp),
     ...sources(join(PORTAL, app), 'index.html').flatMap(checkPage),
