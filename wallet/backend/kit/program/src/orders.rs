@@ -111,7 +111,8 @@ impl Orders {
                 audience: Text::read(&home.identity(home.part)).ok()?,
                 cell: proofs::CellId::read(&home.cell.to_string()).ok()?,
                 env: home.env,
-                keys: watch_key(keys, home)?,
+                // Without the key no statement is believed, and a kept one stays missing.
+                keys: watch_key(keys, home).or_else(|| Keys::new(Vec::new()).ok())?,
             })
         };
         let state = trusted().zip(trusted()).map(|(own, trusted)| {
@@ -338,7 +339,8 @@ pub(crate) struct Reader<M> {
     pub(crate) database: Database,
     pub(crate) home: Home,
     pub(crate) source: Arc<dyn CertificateSource>,
-    pub(crate) watch: SocketAddr,
+    /// Without it, only what was kept is obeyed.
+    pub(crate) watch: Option<SocketAddr>,
     pub(crate) boundaries: Boundaries,
 }
 
@@ -360,13 +362,18 @@ impl<M: Owner> Reader<M> {
             })
             .await
             .ok()?;
+        // A kept order that is not obeyed again is missing, and then everything is held.
+        let highest = rows
+            .iter()
+            .filter_map(|row| u64::try_from(row.0).ok())
+            .max();
         for row in rows {
             let (served, at) = kept(row)?;
             self.orders.obey(&served, at);
         }
         if let Some((named,)) = named {
             let start = Instant::from_millis(0).ok()?;
-            let named = u64::try_from(named).ok()?;
+            let named = u64::try_from(named).ok()?.max(highest.unwrap_or(0));
             self.orders.heard(named, start, false);
         }
         Some(())
@@ -375,7 +382,7 @@ impl<M: Owner> Reader<M> {
     async fn post(&self, operation: &str, body: &str) -> Option<Vec<u8>> {
         let target = Target {
             part: Part::Shared("watch"),
-            address: self.watch,
+            address: self.watch?,
             service: SERVICE,
             boundaries: self.boundaries.clone(),
         };

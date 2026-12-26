@@ -337,21 +337,16 @@ impl Common {
         ground: &Arc<Ground<M>>,
         source: Arc<FolderSource>,
     ) -> impl Future<Output = ()> + use<M> {
-        let reader = self.watch.map(|watch| Reader {
+        let reader = Reader {
             orders: self.orders.clone(),
             module: std::marker::PhantomData::<M>,
             database: ground.database.clone(),
             home: self.home,
             source,
-            watch,
+            watch: self.watch,
             boundaries: ground.boundaries.clone(),
-        });
-        async move {
-            match reader {
-                Some(reader) => reader.follow().await,
-                None => std::future::pending().await,
-            }
-        }
+        };
+        reader.follow()
     }
 
     fn probes(database: Database, source: Arc<FolderSource>) -> Vec<(&'static str, Probe)> {
