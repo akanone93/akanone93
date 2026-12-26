@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-f0751a703d62",
+  "key": "agent-tools",
+  "name": "Agent tools",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "AG",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-8b35c04b5862",
+  "pages": [
+    "01d0c450-6c00-7000-9000-8b35c04b5862"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-6bbacbc7a1e0",
+      "name": "onboarding",
+      "kind": "rest",
+      "type": "AgentToolsOnboardingStartOut",
+      "mock": {
+        "applicationId": "mock",
+        "nextStep": "mock"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.OnboardingService/Start",
+        "operations": {
+          "start": {
+            "auth": true,
+            "input": "AgentToolsOnboardingStartIn",
+            "output": "AgentToolsOnboardingStartOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/Start"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "AgentToolsOnboardingStartIn",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsOnboardingStartOut",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string"
+        },
+        {
+          "name": "nextStep",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}
