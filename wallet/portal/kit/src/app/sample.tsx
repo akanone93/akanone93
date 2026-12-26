@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+import { Eye } from 'lucide-react';
 import { useState } from 'react';
+import { BrowserRouter } from 'react-router';
 import { Chart } from '../viz/Chart';
 import { PageKeys } from './keys';
+import { LevelScale } from './levels';
 import { SafetyFrame } from './safety';
 import { EnvMark, FindBox, LevelBar, PartBoundary, PastView, Watermarked } from './workspace';
 
@@ -15,7 +18,7 @@ function Fragile() {
 /** A blank page of a document, made here so that the sample loads nothing from elsewhere. */
 const PAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="white"/></svg>')}`;
 
-export default function AppSample() {
+function Parts() {
   const [log, setLog] = useState<string[]>([]);
   const [round, setRound] = useState(0);
   const add = (line: string) => setLog((all) => [...all, line]);
@@ -25,6 +28,7 @@ export default function AppSample() {
         {log.join(';')}
       </output>
       <EnvMark env="test" />
+      <LevelScale value="safe" />
       <LevelBar level="safe" stopped="payments to outside" since="14:02" why="set by the watch" />
       <FindBox
         entries={[
@@ -74,6 +78,9 @@ export default function AppSample() {
         ]}
       />
       <SafetyFrame
+        institution="Sample institution"
+        person="A person"
+        items={[{ to: '/', label: 'Overview', icon: Eye }]}
         targets={[{ id: 'payouts', label: 'Payments to outside' }]}
         send={async (body) => {
           add(`stop ${body.target} ${body.reason}`);
@@ -83,5 +90,13 @@ export default function AppSample() {
         <p className="p-4 text-sm text-mist-300">A page of the console.</p>
       </SafetyFrame>
     </div>
+  );
+}
+
+export default function AppSample() {
+  return (
+    <BrowserRouter>
+      <Parts />
+    </BrowserRouter>
   );
 }

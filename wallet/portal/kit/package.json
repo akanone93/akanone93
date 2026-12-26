@@ -22,6 +22,7 @@
     "./evidence/*": "./src/evidence/*.tsx",
     "./case/*": "./src/case/*.tsx",
     "./charts/*": "./src/charts/*.tsx",
+    "./frame/*": "./src/frame/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },

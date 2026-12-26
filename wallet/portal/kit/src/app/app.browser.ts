@@ -10,7 +10,7 @@ const log = '[data-sample="log"]';
 // Verifies: UIX-050, UIX-051, UIX-044, UIX-045, UIX-066.
 test('app: level, environment, watermark, past day and chart say what they must', async ({ page }) => {
   await openSample(page, 'app');
-  await expect(page.locator('[data-part="level"]')).toContainText('Safe, only payments inside');
+  await expect(page.locator('[data-part="level"]')).toContainText('Safe');
   await expect(page.locator('[data-part="level"]')).toContainText('Since 14:02');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('[data-part="env"]')).toBeVisible();

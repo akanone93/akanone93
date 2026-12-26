@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** The frame of the safety console: its own name and band, and Stop on every page. */
 import { Dialog } from '@base-ui/react/dialog';
+import { type LucideIcon, OctagonX } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
+import { NavLink } from 'react-router';
 import type { Send } from '../act/once';
 import { useOnce } from '../act/useOnce';
 import { en } from '../messages/en';
-import { Button } from '../ui/primitives';
+import { Button, cx } from '../ui/primitives';
 
 export type Stoppable = { id: string; label: string };
 export type StopRequest = { target: string; reason: string };
@@ -19,8 +21,9 @@ export function Stop({ targets, send }: { targets: readonly Stoppable[]; send: S
   const field = useRef<HTMLTextAreaElement>(null);
   return (
     <Dialog.Root onOpenChange={(open) => !open && once.clear()}>
-      <Dialog.Trigger className="min-h-10 bg-rose-500 px-4 text-sm font-semibold text-ink-900">
+      <Dialog.Trigger className="flex h-8 cursor-pointer items-center gap-3 border border-white px-4 text-sm text-white outline-none hover:bg-mist-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
         {en.safety.stop}
+        <OctagonX size={15} aria-hidden />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 bg-black/60" />
@@ -70,23 +73,67 @@ export function Stop({ targets, send }: { targets: readonly Stoppable[]; send: S
   );
 }
 
-export function SafetyFrame({
-  targets,
-  send,
-  children,
-}: {
+export type SafetyItem = { to: string; label: string; icon: LucideIcon; count?: number; end?: boolean };
+
+const ROW =
+  'relative flex shrink-0 items-center gap-3 text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
+const HERE =
+  'font-semibold text-mist-100 after:absolute after:inset-x-4 after:bottom-0 after:h-[3px] after:bg-accent lg:bg-ink-750 lg:after:hidden lg:before:absolute lg:before:inset-y-0 lg:before:start-0 lg:before:w-[3px] lg:before:bg-accent';
+
+function Pages({ items }: { items: readonly SafetyItem[] }) {
+  return (
+    <nav
+      aria-label={en.safety.name}
+      className="no-bar sticky top-12 z-20 flex overflow-x-auto border-b border-ink-750 bg-ink-900 lg:h-[calc(100dvh-48px)] lg:flex-col lg:border-b-0 lg:border-e lg:py-2"
+    >
+      {items.map((i) => (
+        <NavLink
+          key={i.to}
+          to={i.to}
+          end={i.end}
+          className={({ isActive }) =>
+            cx(ROW, 'h-11 px-4 lg:h-10', isActive ? HERE : 'text-mist-300 hover:bg-ink-800 hover:text-mist-100')
+          }
+        >
+          <i.icon size={16} strokeWidth={1.75} aria-hidden />
+          <span className="lg:flex-1">{i.label}</span>
+          {!!i.count && <span className="tnum text-xs text-mist-400">{i.count}</span>}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+type FrameProps = {
+  institution: string;
+  person: string;
+  items: readonly SafetyItem[];
   targets: readonly Stoppable[];
   send: Send<StopRequest>;
   children: ReactNode;
-}) {
+};
+
+/** One list of pages and one action in the middle that is always there: stop. No find box. */
+export function SafetyFrame({ institution, person, items, targets, send, children }: FrameProps) {
   return (
     <div data-part="safety">
-      <div aria-hidden data-part="band" className="hatch h-2 bg-ink-750" />
-      <div className="flex h-12 items-center justify-between border-b border-ink-750 px-4">
-        <span className="text-base font-semibold text-mist-100">{en.safety.name}</span>
-        <Stop targets={targets} send={send} />
+      <header className="sticky top-0 z-40 border-b border-ink-750 bg-ink-900">
+        <div aria-hidden data-part="band" className="hatch h-[5px] [--hatch:#c6c6c6]" />
+        <div className="grid h-[43px] grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center">
+          <div className="flex items-baseline gap-3 ps-4 text-sm">
+            <span className="font-semibold text-mist-100">{en.safety.name}</span>
+            <span className="hidden text-mist-400 sm:inline">{institution}</span>
+          </div>
+          <Stop targets={targets} send={send} />
+          <div className="truncate pe-4 text-end text-xs text-mist-400">
+            <span className="hidden md:inline">{person}</span>
+          </div>
+        </div>
+      </header>
+      <div className="grid min-h-[calc(100dvh-48px)] grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)]">
+        <Pages items={items} />
+        <div className="min-w-0 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-6">{children}</div>
       </div>
-      {children}
     </div>
   );
 }

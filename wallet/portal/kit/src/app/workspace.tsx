@@ -5,19 +5,24 @@ import { Component, type ReactNode, useState } from 'react';
 import { en } from '../messages/en';
 import { Plain } from '../text/Plain';
 import { Button } from '../ui/primitives';
+import { LEVELS } from './levels';
 
-export type Level = { level: string; stopped: string; since: string; why: string };
+export type LevelState = { level: string; stopped: string; since: string; why: string };
 
-/** While the service is not normal, every page says what does not work, since when and why. */
-export function LevelBar({ level, stopped, since, why }: Level) {
+/** While the level is not normal, every page says what does not work, since when and why. It cannot be closed. */
+export function LevelBar({ level, stopped, since, why }: LevelState) {
   if (level === 'normal') return null;
-  const known = level === 'safe' || level === 'readonly' || level === 'stopped' ? level : 'unknown';
+  const known = LEVELS.find((l) => l === level);
   return (
-    <div role="status" data-part="level" className="hatch bg-ink-750 px-4 py-2 text-sm text-mist-100">
-      <p className="bg-ink-750 px-2">
-        <strong>{en.level[known]}</strong>. {en.level.stoppedWhat(stopped)}. {en.level.since(since)}.{' '}
-        {en.level.why(why)}
-      </p>
+    <div role="status" data-part="level" className="sticky top-12 z-30 flex border-b border-ink-750 bg-ink-850">
+      <span aria-hidden className="hatch w-4 shrink-0 bg-ink-750 [--hatch:#f1c21b]" />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+        <span className="font-semibold text-mist-100">{known ? en.level.name[known] : en.signs.notKnown}</span>
+        <span className="text-mist-300">{en.level.stoppedWhat(stopped)}</span>
+        <span className="tnum text-xs text-mist-400">
+          {en.level.since(since)}. {en.level.why(why)}
+        </span>
+      </div>
     </div>
   );
 }
