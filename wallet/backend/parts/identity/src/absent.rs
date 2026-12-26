@@ -5,19 +5,15 @@
 //! does not know, so whatever needs one of them is refused.
 
 use identity::{
-    Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, ServiceLevel, Sim,
-    StopState, TokenClaims,
+    Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, Sim, StopState, TokenClaims,
 };
 use kit_contract::{
     Admitted, EntityRef, Halt, NoStore, PersonalText, Refusal, SessionToken, Store,
 };
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, StaffId};
-use kit_program::orders::Orders;
 use kit_program::signing::TokenKeys;
 use pin::{PinApi, PinError};
-use proofs::{Scope, Word as _};
-use std::sync::Arc;
 
 use crate::tokens;
 
@@ -122,35 +118,15 @@ impl PinApi for NoPin {
 }
 
 /// Everything but the signing of tokens, which has its key.
-pub(crate) struct NoOutside {
-    /// Signs the session tokens.
-    pub(crate) tokens: TokenKeys,
-    /// The stop orders of the watch.
-    pub(crate) orders: Arc<Orders>,
-}
+pub(crate) struct NoOutside(pub(crate) TokenKeys);
 
 #[expect(
     clippy::unused_async_trait_impl,
     reason = "a refusing port awaits nothing"
 )]
 impl Outside for NoOutside {
-    async fn stops(&self, party: Option<PartyId>, key: Option<&str>) -> Option<StopState> {
-        let level = match self.orders.level()? {
-            proofs::ServiceLevel::Normal => ServiceLevel::Normal,
-            proofs::ServiceLevel::Tightened => ServiceLevel::Tightened,
-            proofs::ServiceLevel::Safe => ServiceLevel::Safe,
-            proofs::ServiceLevel::ReadOnly => ServiceLevel::ReadOnly,
-            proofs::ServiceLevel::Closed => ServiceLevel::Closed,
-        };
-        let mut scopes = vec!["module:identity".to_owned()];
-        scopes.extend(party.map(|party| format!("party:{party}")));
-        scopes.extend(key.map(|key| format!("key:{key}")));
-        let mut stopped = false;
-        for scope in scopes {
-            // A scope that cannot be written is not known to be free.
-            stopped |= self.orders.stopped(&Scope::read(&scope).ok()?)?;
-        }
-        Some(StopState { stopped, level })
+    async fn stops(&self, _: Option<PartyId>, _: Option<&str>) -> Option<StopState> {
+        None
     }
 
     async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
@@ -182,7 +158,7 @@ impl Outside for NoOutside {
     }
 
     async fn token(&self, claims: &TokenClaims, signer: &str) -> Option<SessionToken> {
-        tokens::token(&self.tokens, claims, signer)
+        tokens::token(&self.0, claims, signer)
     }
 
     async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
