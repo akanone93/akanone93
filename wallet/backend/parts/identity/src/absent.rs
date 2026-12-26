@@ -143,7 +143,6 @@ impl Outside for Ports {
 }
 
 #[cfg(test)]
-#[expect(clippy::unwrap_used, reason = "a failed step stops the test")]
 mod tests {
     use super::*;
 
