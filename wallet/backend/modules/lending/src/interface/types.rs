@@ -757,6 +757,8 @@ kit_contract::message! {
     pub struct RecordContactResponse {
         /// The contact.
         contact_id: kit_contract::UuidText,
+        /// The number to call, only within the window of contacts.
+        telephone_number: Option<kit_contract::PersonalText>,
     }
     /// Request of `lending.WriteOff`.
     pub struct WriteOffRequest {

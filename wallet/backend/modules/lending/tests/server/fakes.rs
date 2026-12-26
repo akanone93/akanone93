@@ -18,8 +18,8 @@ use lending::decision::{Assessment, Policy, Rule, Score};
 use lending::ports::Received;
 use lending::ports::{
     Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known, Later, Moved,
-    Movements, Notices, Parties, Payment, Reminders, Right, Risk, RiskAnswer, RiskAsk, Staff,
-    Stores, Written,
+    Movements, Notices, Parties, Payment, Reminders, Right, Risk, RiskAnswer, RiskAsk, Signals,
+    Staff, Stores, Written,
 };
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
@@ -196,6 +196,9 @@ pub(crate) struct State {
     pub(crate) minute: u16,
     pub(crate) deceased: Option<bool>,
     pub(crate) reminders: Vec<(String, &'static str)>,
+    pub(crate) telephone: Option<String>,
+    pub(crate) signals: Vec<(&'static str, String)>,
+    pub(crate) removals: Vec<LoanId>,
     /// The key and change of each provision movement.
     pub(crate) provisions: Vec<(String, i64)>,
     /// Every movement that was sent.
@@ -254,6 +257,9 @@ impl Default for Fakes {
             deceased: Some(false),
             reminders: Vec::new(),
             provisions: Vec::new(),
+            telephone: Some("+000 555 0101".to_owned()),
+            signals: Vec::new(),
+            removals: Vec::new(),
         })))
     }
 }
@@ -282,6 +288,9 @@ impl Catalogue for Fakes {
 impl Parties for Fakes {
     fn deceased(&self, _: PartyId) -> Later<'_, Option<bool>> {
         Box::pin(ready(self.get().deceased))
+    }
+    fn telephone(&self, _: PartyId) -> Later<'_, Option<String>> {
+        Box::pin(ready(self.get().telephone.clone()))
     }
     fn facts(&self, party: PartyId) -> Later<'_, Option<Facts>> {
         let found = self.get().facts.get(&party.to_string()).cloned();
@@ -330,6 +339,18 @@ impl Bureau for Fakes {
         let mut state = self.get();
         state.reports.push(application);
         Box::pin(ready(state.bureau))
+    }
+
+    fn remove_record(&self, loan: LoanId, _: PartyId) -> Later<'_, Option<()>> {
+        let mut state = self.get();
+        state.removals.push(loan);
+        Box::pin(ready(state.bureau))
+    }
+}
+
+impl Signals for Fakes {
+    fn raise(&self, code: &'static str, about: &str) {
+        self.get().signals.push((code, about.to_owned()));
     }
 }
 

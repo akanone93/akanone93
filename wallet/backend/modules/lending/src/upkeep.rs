@@ -7,10 +7,10 @@
 use kit_contract::Refusal;
 use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{ApplicationId, PartyId};
+use kit_ids::{ApplicationId, LoanId, PartyId};
 
 use crate::fault::{Fault, refusal};
-use crate::queries::{NoticeSent, OpenNotices, SweepExpired};
+use crate::queries::{NoticeSent, OpenNotices, OpenRemovals, RemovalSent, SweepExpired};
 use crate::{LendingError, LendingModule};
 
 /// How many are handled in one call.
@@ -32,6 +32,7 @@ impl LendingModule {
         self.end_mandates(ctx).await.map_err(refusal)?;
         self.post_charges(ctx).await.map_err(refusal)?;
         self.refund(ctx).await.map_err(refusal)?;
+        self.remove_records(ctx).await.map_err(refusal)?;
         self.post_allowance(ctx).await.map_err(refusal)?;
         self.send_reminders(ctx).await.map_err(refusal)?;
         self.send_notices(ctx, "").await.map_err(refusal)
@@ -50,6 +51,48 @@ impl LendingModule {
             })
         })
         .await
+    }
+
+    /// Asks the bureau to take away the record of a loan confirmed as fraud (LND-094), until
+    /// it has answered.
+    async fn remove_records(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let open = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<OpenRemovals>((PAGE,)).await?) })
+            })
+            .await?;
+        for (loan, borrower) in open {
+            let id = LoanId::parse(&loan).map_err(|_| Fault::Damaged)?;
+            let borrower = PartyId::parse(&borrower).map_err(|_| Fault::Damaged)?;
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.Upkeep",
+                "removal",
+                Moment::BeforeSending,
+            ));
+            if self
+                .outside
+                .bureau
+                .remove_record(id, borrower)
+                .await
+                .is_none()
+            {
+                continue;
+            }
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.Upkeep",
+                "removed",
+                Moment::BeforeStoring,
+            ));
+            ctx.transaction_boxed(Cause::operation("lending.Removal"), |tx| {
+                let loan = loan.clone();
+                Box::pin(async move {
+                    tx.run::<RemovalSent>((&loan,)).await?;
+                    Ok::<_, Fault>(())
+                })
+            })
+            .await?;
+        }
+        Ok(())
     }
 
     /// One message for each time documents are waited for. A message that is not taken stays

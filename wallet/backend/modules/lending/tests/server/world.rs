@@ -70,6 +70,7 @@ impl World {
             notices: Arc::new(outside.clone()),
             reminders: Arc::new(outside.clone()),
             assess: Arc::new(outside.clone()),
+            signals: Arc::new(outside.clone()),
             staff: Arc::new(outside.clone()),
             documents: Arc::new(outside.clone()),
             movements: Arc::new(outside.clone()),
@@ -260,6 +261,7 @@ impl World {
             "decision",
             "offer",
             "loan",
+            "removal",
         ];
         let each = |to: &str| {
             tables

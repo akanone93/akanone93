@@ -234,7 +234,7 @@ async fn book(tx: &mut Tx<'_>, made: &Booking) -> Result<(), Fault> {
         "movement_id": movement, "loan_id": id, "currency": loan.currency, "amount": amount,
         "costs": paid.costs, "penalty": paid.penalty, "interest": paid.interest,
         "principal": paid.principal, "excess": excess, "effective_date": on.to_string(),
-        "source_ref": made.paid.source,
+        "source_ref": made.paid.source, "recovery": made.paid.recovery,
     })
     .to_string();
     tx.run::<InsertAllocation>((&row,)).await?;

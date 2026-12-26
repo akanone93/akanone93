@@ -34,6 +34,7 @@ fn received(world: &World, number: u8, amount: i64, on: Date) -> MovementId {
         amount: Money::new(xaf(), amount),
         authorised_on: on,
         source: WALLET.to_owned(),
+        recovery: false,
     };
     world
         .outside

@@ -18,6 +18,7 @@ mod fakes;
 mod payout;
 mod products;
 mod repayment;
+mod staff_stops;
 mod stops;
 mod suite;
 mod world;

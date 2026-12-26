@@ -20,7 +20,7 @@ use kit_ids::{Clock, Random};
 use crate::fault::{halt, refusal};
 use crate::ports::{
     Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Movements, Notices, Parties,
-    Reminders, Risk, Staff, Stores,
+    Reminders, Risk, Signals, Staff, Stores,
 };
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
@@ -64,6 +64,8 @@ pub struct Parts {
     pub reminders: Arc<dyn Reminders>,
     /// What a decision is made of.
     pub assess: Arc<dyn Assess>,
+    /// What a person has to look at.
+    pub signals: Arc<dyn Signals>,
     /// The staff.
     pub staff: Arc<dyn Staff>,
     /// Fact sheets and contracts.

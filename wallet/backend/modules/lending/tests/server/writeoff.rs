@@ -40,6 +40,7 @@ async fn repay(world: &World, number: u8, amount: i64) {
         amount: Money::new(xaf(), amount),
         authorised_on: date(2026, 12, 1),
         source: WALLET.to_owned(),
+        recovery: false,
     };
     world.outside.get().repayments.insert(movement, paid);
     let mut context = world.context();
@@ -115,10 +116,16 @@ async fn later_payments_lessen_the_claim_and_fraud_gives_them_back() {
         .iter()
         .map(|p| (p.kind, p.amount.minor_units()))
         .collect();
+    // The repayment after the write-off takes that part of it back; fraud returns it.
     assert_eq!(
         sent,
-        [("loan_writeoff", 100_000), ("loan_fraud_return", 30_000)]
+        [
+            ("loan_writeoff", 100_000),
+            ("loan_writeoff", 30_000),
+            ("loan_fraud_return", 30_000)
+        ]
     );
+    assert!(outside.sent[1].account.ends_with("_back"));
 }
 
 // Verifies: LND-093, LND-094.
@@ -160,4 +167,82 @@ async fn a_stop_at_any_step_of_signing_off_leaves_one_effect_after_the_repeat() 
             }
         }
     }
+}
+
+// Verifies: LND-093.
+#[tokio::test]
+async fn a_later_payment_on_a_written_off_loan_is_a_recovery_in_the_books() {
+    let world = World::staged("a loan").await;
+    let done = world
+        .call_as(signing("WriteOff"), "WriteOff", off("100000"))
+        .await;
+    assert!(done.is_ok(), "{done:?}");
+    // Booked by `movement` as a repayment: that part of the write-off is taken back, once.
+    repay(&world, 1, 30_000).await;
+    repay(&world, 1, 30_000).await;
+    assert_eq!(read(&world, STANDS), "written_off 70000 70000");
+    // Booked as a recovery: nothing more to post.
+    let movement = MovementId::parse("mov_01m8qedc00e008000000000002").unwrap();
+    let paid = Received {
+        loan: LoanId::parse(LOAN).unwrap(),
+        amount: Money::new(xaf(), 10_000),
+        authorised_on: date(2026, 12, 1),
+        source: WALLET.to_owned(),
+        recovery: true,
+    };
+    world.outside.get().repayments.insert(movement, paid);
+    let mut context = world.context();
+    let module = &world.module;
+    let booked = module.follow_repayment(&mut context, movement);
+    booked.await.unwrap();
+    assert_eq!(read(&world, STANDS), "written_off 60000 60000");
+    let postings = world.db.ask(
+        "SELECT string_agg(amount::text, ',' ORDER BY number) FROM lending.posting \
+         WHERE origin = 'writeoff'",
+    );
+    assert_eq!(postings, "100000,-30000");
+    let row = "INSERT INTO lending.removal VALUES ('lon_01m8qedc00e008000000000001')";
+    assert!(
+        !world.by_the_module(row).is_empty(),
+        "no removal without fraud"
+    );
+}
+
+// Verifies: LND-094.
+#[tokio::test]
+async fn fraud_asks_the_bureau_to_take_the_record_away_until_it_answers() {
+    let world = World::staged("a loan").await;
+    let fraud = json!({"loanId": LOAN, "reasonCode": "stolen_identity"});
+    world.outside.get().bureau = None;
+    let done = world
+        .call_as(signing("ConfirmFraud"), "ConfirmFraud", fraud)
+        .await;
+    assert!(done.is_ok(), "{done:?}");
+    tidy(&world).await;
+    let open = "SELECT sent::text FROM lending.removal";
+    assert_eq!(world.db.ask(open), "false");
+    world.outside.get().bureau = Some(());
+    tidy(&world).await;
+    tidy(&world).await;
+    assert_eq!(world.db.ask(open), "true");
+    assert_eq!(world.outside.get().removals.len(), 2);
+    let back = "UPDATE lending.removal SET sent = false";
+    assert!(world.by_the_module(back).contains("a removal stays"));
+}
+
+// Verifies: LND-093.
+#[tokio::test]
+async fn a_failed_posting_raises_a_signal() {
+    let world = World::staged("a loan").await;
+    world.outside.get().next = lending::ports::Moved::Ended("failed");
+    let done = world
+        .call_as(signing("WriteOff"), "WriteOff", off("100000"))
+        .await;
+    assert!(done.is_ok(), "{done:?}");
+    tidy(&world).await;
+    let signals = world.outside.get().signals.clone();
+    assert_eq!(
+        signals,
+        [("lending.postingFailed", format!("{LOAN}:writeoff:1"))]
+    );
 }

@@ -1185,6 +1185,8 @@ message LendingServiceRecordContactRequest {
 message LendingServiceRecordContactResponse {
   // The contact. Type: uuid.
   string contact_id = 1;
+  // The number to call, only within the window of contacts. Type: personal.
+  optional string telephone_number = 2;
 }
 
 // Request of lending.WriteOff.

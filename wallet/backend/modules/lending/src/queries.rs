@@ -87,4 +87,6 @@ queries! {
     write InsertFraud = "queries/insert_fraud.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
     read OpenRefunds = "queries/open_refunds.sql": (i64,) -> (String, String, i64, String);
     write RefundReturned = "queries/refund_returned.sql": (&'a str,) -> ();
+    read OpenRemovals = "queries/open_removals.sql": (i64,) -> (String, String);
+    write RemovalSent = "queries/removal_sent.sql": (&'a str,) -> ();
 }
