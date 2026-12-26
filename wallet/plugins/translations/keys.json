@@ -3656,6 +3656,491 @@
       "description": "Register a customer"
     },
     {
+      "id": "01d0c450-6c00-7000-9000-25d25f055cc5",
+      "key": "agent-tools.outlet",
+      "description": "Outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-98e47992e6a1",
+      "key": "agent-tools.float-balance",
+      "description": "Float balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e4a203e729db",
+      "key": "agent-tools.low-below",
+      "description": "Low below"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-918d6b85bc83",
+      "key": "agent-tools.as-of",
+      "description": "As of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-13671de2b4ac",
+      "key": "agent-tools.show-float",
+      "description": "Show float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5e5f62be7299",
+      "key": "agent-tools.take-cash",
+      "description": "Take cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d8b82dcdd0fa",
+      "key": "agent-tools.pay-out-cash",
+      "description": "Pay out cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7edacb2e22bd",
+      "key": "agent-tools.help-a-customer",
+      "description": "Help a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d8df6228334e",
+      "key": "agent-tools.float",
+      "description": "Float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-44a0790b86ba",
+      "key": "agent-tools.commission",
+      "description": "Commission"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cb2192573aa8",
+      "key": "agent-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d760b9e70888",
+      "key": "agent-tools.become-an-agent",
+      "description": "Become an agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-909c9f585e35",
+      "key": "agent-tools.shift",
+      "description": "Shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-75b1beafbaa3",
+      "key": "title.agent-tools.home",
+      "description": "Agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c57fdab22799",
+      "key": "agent-tools.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88be212ca49a",
+      "key": "agent-tools.do-not-give-or-take-cash-before-the-phone-says-the-payment-i",
+      "description": "Do not give or take cash before the phone says the payment is done."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63cd1f1bd588",
+      "key": "agent-tools.the-position-of-the-phone-is-needed-without-it-this-is-refus",
+      "description": "The position of the phone is needed. Without it this is refused."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0379179f05aa",
+      "key": "agent-tools.check-the-deposit",
+      "description": "Check the deposit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5f6df78e90d5",
+      "key": "title.agent-tools.cash-in",
+      "description": "Take cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-73b1aa2eb465",
+      "key": "agent-tools.code-of-the-customer",
+      "description": "Code of the customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aadfc3f60dec",
+      "key": "agent-tools.wait-for-the-customer-if-the-result-is-unknown-or-disputed-k",
+      "description": "Wait for the customer. If the result is unknown or disputed, keep the cash."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-08270094018a",
+      "key": "agent-tools.payment",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-755219522b9b",
+      "key": "agent-tools.i-compared-the-identity",
+      "description": "I compared the identity"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c07e81dec3e5",
+      "key": "agent-tools.confirm-hand-over",
+      "description": "Confirm hand-over"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ca2ccd044a39",
+      "key": "agent-tools.check-the-withdrawal",
+      "description": "Check the withdrawal"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e9809b1c136d",
+      "key": "title.agent-tools.cash-out",
+      "description": "Pay out cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ddcdadaa0fb5",
+      "key": "agent-tools.envelope-number",
+      "description": "Envelope number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e4dd8a8207a0",
+      "key": "agent-tools.hand-out-a-card",
+      "description": "Hand out a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-170546695df8",
+      "key": "confirm.outlet-id",
+      "description": "Outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4da28f5502b8",
+      "key": "confirm.envelope-number",
+      "description": "Envelope number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-82edd82189d3",
+      "key": "confirm.customer-phone",
+      "description": "Customer phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-932581a6ecbb",
+      "key": "confirm.change.agent-card-handout.code",
+      "description": "Hand out a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d569856bdbed",
+      "key": "agent-tools.register-a-customer",
+      "description": "Register a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5891b205974d",
+      "key": "agent-tools.send-balance-to-customer",
+      "description": "Send balance to customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-69f6a9d58573",
+      "key": "confirm.change.agent-balance-print.phone",
+      "description": "Send a balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60cec28f31f6",
+      "key": "title.agent-tools.assist",
+      "description": "Help a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1d67af32ebb2",
+      "key": "agent-tools.kind-of-request",
+      "description": "Kind of request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-20f579443082",
+      "key": "agent-tools.other-outlet",
+      "description": "Other outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fcb4c88f26cf",
+      "key": "agent-tools.request",
+      "description": "Request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e79201978784",
+      "key": "agent-tools.move-float",
+      "description": "Move float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1e8f13f225bc",
+      "key": "agent-tools.take-float-out",
+      "description": "Take float out"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b709bc459c5e",
+      "key": "agent-tools.accept-request",
+      "description": "Accept request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ea9ebbbda4aa",
+      "key": "agent-tools.cash-received",
+      "description": "Cash received"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-91fd4ae25084",
+      "key": "agent-tools.cancel-request",
+      "description": "Cancel request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d554410996ae",
+      "key": "agent-tools.ask-for-float",
+      "description": "Ask for float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f90ef4c0012",
+      "key": "title.agent-tools.float",
+      "description": "Float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c2cd6e2a19c4",
+      "key": "agent-tools.agent",
+      "description": "Agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-37af186a34b1",
+      "key": "agent-tools.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-34fcd1e6df76",
+      "key": "agent-tools.show",
+      "description": "Show"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04a50cc990fe",
+      "key": "agent-tools.month",
+      "description": "Month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6073b01c5af7",
+      "key": "agent-tools.get-statement",
+      "description": "Get statement"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-395ca25d9429",
+      "key": "title.agent-tools.commission",
+      "description": "Commission"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a105bbf5fc95",
+      "key": "agent-tools.cash-at-the-start",
+      "description": "Cash at the start"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1507f034fcab",
+      "key": "agent-tools.cash-at-the-end",
+      "description": "Cash at the end"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-836655fd2576",
+      "key": "agent-tools.day",
+      "description": "Day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5e90f2e0c309",
+      "key": "agent-tools.close-shift",
+      "description": "Close shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60c304ccbea4",
+      "key": "agent-tools.close-the-day",
+      "description": "Close the day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d2d84ee2ac38",
+      "key": "agent-tools.open-shift",
+      "description": "Open shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0cb1aa078d3e",
+      "key": "title.agent-tools.shift",
+      "description": "Shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7669e7d3a886",
+      "key": "agent-tools.person",
+      "description": "Person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-39dc62d7d389",
+      "key": "agent-tools.limit-per-service",
+      "description": "Limit per service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0078040e372e",
+      "key": "agent-tools.limit-per-day",
+      "description": "Limit per day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-984bd9942a52",
+      "key": "agent-tools.remove-helper",
+      "description": "Remove helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd33e8cadcc9",
+      "key": "confirm.change.agent-assistant-end.code",
+      "description": "Remove a helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5b80865491c6",
+      "key": "agent-tools.add-helper",
+      "description": "Add helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c921660687c3",
+      "key": "confirm.limit-per-service",
+      "description": "Limit per service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cf6fd8fc75cd",
+      "key": "confirm.limit-per-day",
+      "description": "Limit per day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-752e07eea970",
+      "key": "confirm.change.agent-assistant.code",
+      "description": "Set a helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dc308a50d7e1",
+      "key": "title.agent-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd868dabc02c",
+      "key": "agent-tools.kind-of-agent",
+      "description": "Kind of agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-90fec138b523",
+      "key": "agent-tools.i-also-serve-another-institution",
+      "description": "I also serve another institution"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e5fc05a7284b",
+      "key": "agent-tools.your-application-is-checked-the-training-must-be-passed-befo",
+      "description": "Your application is checked. The training must be passed before you work."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1795facf3071",
+      "key": "agent-tools.course",
+      "description": "Course"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e9441fb15bd0",
+      "key": "agent-tools.passed",
+      "description": "Passed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b327d90d9055",
+      "key": "agent-tools.show-training",
+      "description": "Show training"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-625e2d0cb131",
+      "key": "agent-tools.apply",
+      "description": "Apply"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ba3f15114ba",
+      "key": "title.agent-tools.apply",
+      "description": "Become an agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fba2b595ab89",
+      "key": "home.outlet-number",
+      "description": "Outlet number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3eda558b5b6c",
+      "key": "home.code-on-the-sign",
+      "description": "Code on the sign"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eaae19a935bd",
+      "key": "home.what-is-wrong",
+      "description": "What is wrong?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0f5d39174b07",
+      "key": "home.name",
+      "description": "Name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb905a822c6e",
+      "key": "home.address",
+      "description": "Address"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-83d4bfd0e666",
+      "key": "home.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53a933970580",
+      "key": "home.check-this-outlet",
+      "description": "Check this outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-740c6092de08",
+      "key": "home.report-a-problem",
+      "description": "Report a problem"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a8f98a66f29c",
+      "key": "title.home.agents",
+      "description": "Find an agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-83f9c6c3257e",
+      "key": "home.show-your-payment-code-to-the-agent-take-the-cash-before-you",
+      "description": "Show your payment code to the agent. Take the cash before you leave."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-45969ecb12c6",
+      "key": "home.payment",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a35e794bad2a",
+      "key": "home.let-other-people-pay-in-for-me",
+      "description": "Let other people pay in for me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-995776104720",
+      "key": "home.i-got-no-cash",
+      "description": "I got no cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1bca91b00b0d",
+      "key": "home.save",
+      "description": "Save"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3dc3ee7f472",
+      "key": "home.make-a-payment-code",
+      "description": "Make a payment code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04072198d63b",
+      "key": "title.home.cash-out",
+      "description": "Take out cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fa7d88038ed1",
+      "key": "starter.look-for-the-sign-with-the-code-you-can-check-an-outlet-afte",
+      "description": "Look for the sign with the code. You can check an outlet after you sign in."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c7039419e429",
+      "key": "starter.the-list-of-agents-near-you-needs-the-position-of-the-phone",
+      "description": "The list of agents near you needs the position of the phone, which this page cannot read yet."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d7a5bbb85402",
+      "key": "starter.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3315f4c3f359",
+      "key": "title.starter.agents",
+      "description": "Agents near you"
+    },
+    {
       "id": "01d0c450-6c00-7000-9000-a4773a02f7fa",
       "key": "send.state",
       "description": "State"
@@ -3714,6 +4199,391 @@
       "id": "01d0c450-6c00-7000-9000-540a08a6fc93",
       "key": "title.pay.result",
       "description": "Result"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1a9e0b8b81df",
+      "key": "business-tools.warn-below",
+      "description": "Warn below"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a6e1301c817",
+      "key": "business-tools.as-of",
+      "description": "As of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2175047ccc3c",
+      "key": "business-tools.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85760b54a2fc",
+      "key": "business-tools.new-warning-amount",
+      "description": "New warning amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1e73db147ebf",
+      "key": "business-tools.save",
+      "description": "Save"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b0c6bafcfed7",
+      "key": "business-tools.files",
+      "description": "Files"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5f3734f137c6",
+      "key": "business-tools.invoices",
+      "description": "Invoices"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3a4fd1a2726f",
+      "key": "business-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b15a21296f0a",
+      "key": "business-tools.approvals",
+      "description": "Approvals"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b642e359eedf",
+      "key": "business-tools.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-da441bd90557",
+      "key": "title.business-tools.home",
+      "description": "Business"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ac82e3c115d2",
+      "key": "business-tools.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-15af7e13f835",
+      "key": "title.business-tools.approvals",
+      "description": "Waiting for you"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a6b6d8684bf3",
+      "key": "business-tools.kind",
+      "description": "Kind"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85dfe62700b5",
+      "key": "business-tools.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9d5e4b3d847e",
+      "key": "business-tools.version",
+      "description": "Version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-648809b7892f",
+      "key": "business-tools.content-mark",
+      "description": "Content mark"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e650fe04ccf6",
+      "key": "business-tools.refuse",
+      "description": "Refuse"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9178a4c1bde9",
+      "key": "confirm.payment",
+      "description": "Make a payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3f39b6a466fe",
+      "key": "confirm.payment-file",
+      "description": "Send a payment file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-185c6ed9ae49",
+      "key": "business-tools.withdraw",
+      "description": "Withdraw"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-754396adfa5b",
+      "key": "business-tools.approve",
+      "description": "Approve"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f6975e144b4f",
+      "key": "title.business-tools.order",
+      "description": "Order"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-03c06f42b508",
+      "key": "business-tools.account",
+      "description": "Account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0055ef1ee55a",
+      "key": "business-tools.show-files",
+      "description": "Show files"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-488072243c0f",
+      "key": "business-tools.file",
+      "description": "File"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-17bd9eee7a18",
+      "key": "business-tools.add-a-file",
+      "description": "Add a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-984cc00c52a5",
+      "key": "business-tools.stop-file",
+      "description": "Stop file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0261c9c52273",
+      "key": "business-tools.repeat-failed-lines",
+      "description": "Repeat failed lines"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f00acff46331",
+      "key": "business-tools.send-file",
+      "description": "Send file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4b7513a8eb8e",
+      "key": "confirm.file-id",
+      "description": "File"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff2853b3b0af",
+      "key": "title.business-tools.files",
+      "description": "Payment files"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-73dd7e3d1ad4",
+      "key": "business-tools.invoice",
+      "description": "Invoice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a99c140596b4",
+      "key": "business-tools.send-as-a-message",
+      "description": "Send as a message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-17f22c6c436c",
+      "key": "business-tools.cancel-invoice",
+      "description": "Cancel invoice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7b1edda9b39e",
+      "key": "business-tools.send-invoice",
+      "description": "Send invoice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f3645071785a",
+      "key": "title.business-tools.invoices",
+      "description": "Invoices"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6b2075738bcb",
+      "key": "business-tools.show-team",
+      "description": "Show team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a4ba3dead960",
+      "key": "business-tools.person",
+      "description": "Person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dec2275e4336",
+      "key": "business-tools.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e8c0ec0143bf",
+      "key": "business-tools.suspend",
+      "description": "Suspend"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-769a0c07ff8f",
+      "key": "confirm.change.business-suspend-user.code",
+      "description": "Suspend a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-848931bc5a7a",
+      "key": "business-tools.remove-person",
+      "description": "Remove person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-de673654a879",
+      "key": "confirm.change.business-remove-user.code",
+      "description": "Remove a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-933bb570542b",
+      "key": "title.business-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2a1de8b0987b",
+      "key": "market.paid-places-are-marked-a-service-of-a-partner-is-not-a-servi",
+      "description": "Paid places are marked. A service of a partner is not a service of the bank."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-febe8a28342c",
+      "key": "market.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a9ac06a7443f",
+      "key": "market.paid-place",
+      "description": "Paid place"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-daaede26b3d1",
+      "key": "market.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-779a4450643b",
+      "key": "market.offers",
+      "description": "Offers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2c3e5d2826e0",
+      "key": "market.points",
+      "description": "Points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4a788cc1eb18",
+      "key": "market.partner-access",
+      "description": "Partner access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c3903b9863d1",
+      "key": "market.invite-a-friend",
+      "description": "Invite a friend"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d4607c4c81db",
+      "key": "title.market.home",
+      "description": "Market"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6b62d9d97fb8",
+      "key": "market.partner",
+      "description": "Partner"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d969609ad8dc",
+      "key": "market.this-service-cannot-run-here-yet-never-give-a-partner-your-p",
+      "description": "This service cannot run here yet. Never give a partner your PIN or a code."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-975e9f69f5bf",
+      "key": "market.see-partner-access",
+      "description": "See partner access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a2ab94596ba6",
+      "key": "title.market.mini-app",
+      "description": "Partner service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4aeec876dba3",
+      "key": "title.market.offers",
+      "description": "Offers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b3db4a89b64a",
+      "key": "market.your-points",
+      "description": "Your points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7b40045d94cb",
+      "key": "market.waiting",
+      "description": "Waiting"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7ae0a9daf4ed",
+      "key": "market.points-to-use",
+      "description": "Points to use"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a3d34f11d00e",
+      "key": "market.my-wallet",
+      "description": "My wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-729d80555c28",
+      "key": "market.use-them-for",
+      "description": "Use them for"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4e538c61dc13",
+      "key": "market.use-points",
+      "description": "Use points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3f54c937240",
+      "key": "confirm.points",
+      "description": "Points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2524d5134dfc",
+      "key": "confirm.target",
+      "description": "Use for"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f06f5b710c5b",
+      "key": "confirm.points-redeem",
+      "description": "Use points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0417bd750ed8",
+      "key": "market.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-449109cb9f41",
+      "key": "title.market.points",
+      "description": "Points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4517cc39a4a8",
+      "key": "market.permission-to-charge",
+      "description": "Permission to charge"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-725d86118c0e",
+      "key": "market.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ff9c3666fe8",
+      "key": "market.stop-the-permission",
+      "description": "Stop the permission"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cc18d6e943f2",
+      "key": "title.market.partner-access",
+      "description": "Partner access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7abde07358c1",
+      "key": "market.a-reward-comes-only-after-the-friend-meets-the-rules-it-is-n",
+      "description": "A reward comes only after the friend meets the rules. It is not certain."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-333685ad6bcb",
+      "key": "market.make-a-link",
+      "description": "Make a link"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6db1dd2576fd",
+      "key": "title.market.refer",
+      "description": "Invite a friend"
     }
   ]
 }

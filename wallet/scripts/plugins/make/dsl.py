@@ -168,11 +168,11 @@ def ref(value, item='item'):
 
 
 # ---- reads ----
-def listing(op, items, title, sub=None, money=None, to=None):
+def listing(op, items, title, sub=None, money=None, to=None, mark=None):
     """A list in blocks: the platform keeps the cursor, the button asks for the next block."""
     mod, rpc = op.split('.')
     name = mod + rpc
-    want = ' '.join('%s.%s' % (items, f) for f in [title, sub, money, *(to[1].values() if to else [])]
+    want = ' '.join('%s.%s' % (items, f) for f in [title, sub, money, mark and mark[0], *(to[1].values() if to else [])]
                     if f and f[0] not in '$@')
     OUT[op] = ' '.join(dict.fromkeys((OUT.get(op, '') + ' ' + want).split()))
     paged = 'nextPageToken' in MESSAGES[operation(op).response]
@@ -180,7 +180,10 @@ def listing(op, items, title, sub=None, money=None, to=None):
     CTX['source'] = name
     CTX['islist'] = '*'
     more = [step('refreshData', 'more', {'source': name, 'more': True})]
-    lst = node('ForEach', {'items': x('data.%s.value ?? []' % name)}, slots={'item': tile('item', title, sub, money, to)})
+    row = tile('item', title, sub, money, to)
+    if mark:
+        row['slots']['subtitle'] = node('Text', {'data': words(mark[1], mark[2])}, visible=x('item.' + mark[0]))
+    lst = node('ForEach', {'items': x('data.%s.value ?? []' % name)}, slots={'item': row})
     children = [lst]
     if paged:
         children.append(button(words('More', 'المزيد'), more, 'TextButton', test='more-' + name.lower(),
@@ -247,7 +250,7 @@ def inputs(send):
         for part in path:
             cur = cur.setdefault(part, {})
         if str(value)[:1] in ('$', '@'):
-            cur[last] = x('[%s]' % ref(value) if last in ('messageIds', 'movementIds') else ref(value))
+            cur[last] = x('[%s]' % ref(value) if last in ('messageIds', 'movementIds', 'openingCount', 'closingCount') else ref(value))
         else:
             cur[last] = value
     return out
@@ -364,3 +367,13 @@ def pause(seconds):
 def after(node_, condition):
     node_.setdefault('props', {})['enabled'] = x('%s && page.failureKind != "unknown"' % condition)
     return node_
+
+
+def count(name, en, ar):
+    """A count of cash that must be typed: nothing is sent as zero before it was."""
+    var(name, 'money', {'amount': '0.00', 'currency': 'EUR'})
+    var(name + 'Typed', 'bool', False)
+    steps = [step('setState', 'write', {'path': 'page.' + name, 'value': x('event')}, next='typed'),
+             step('setState', 'typed', {'path': 'page.%sTyped' % name, 'value': True})]
+    return node('AmountInput', {'label': words(en, ar), 'currency': 'EUR'}, testId=name,
+                events={'onChanged': {'steps': steps}})

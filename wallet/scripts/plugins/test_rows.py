@@ -8,7 +8,7 @@ import unittest
 import check
 from test_check import Case, NEW_ID, TRUTH
 
-OPEN_AT_MOST = 59
+OPEN_AT_MOST = 35
 LOAN = "plugins/loans/pages/loan.page.json"
 CARD = "plugins/cards/pages/card.page.json"
 CONVERSATION = "plugins/inbox/pages/conversation.page.json"
@@ -57,6 +57,13 @@ class Rows(Case):
         self.assertTrue(services)
         for node in services:
             self.assertIn("data.capabilities.value?.features", node["visible"]["$expr"])
+
+
+class Roles(Case):
+    def test_refuses_an_operation_of_an_agent_in_a_plugin_of_customers(self):
+        path = "/wallet.v1.AgentService/OpenShift"
+        self.edit("plugins/home/plugin.json", lambda d: d["dataSources"][0]["config"].update(path=path))
+        self.refuses("operation", "agent.OpenShift")
 
 
 class Attacks(Case):

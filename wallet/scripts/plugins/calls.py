@@ -10,6 +10,8 @@ SEALED = {"function": "sealed-calls", "transport": "sealed"}
 PATH = re.compile(r"/wallet\.v1\.(\w+Service)/(\w+)")
 CONFIG = {"auth", "baseUrl", "path", "operations", "cache", "select", "pagination"}
 CUSTOMER = {"customer", "public"}
+# The plugins of a role may call what the document gives to that role, and nothing else gains it.
+ROLES = {"agent-tools": {"agent"}, "business-tools": {"business"}}
 
 
 def lower_first(name):
@@ -72,7 +74,7 @@ def check_answer(truth, types, where, source, response, faults):
     check_type(truth, types, where, kind, message, faults)
 
 
-def check_path(truth, where, path, faults):
+def check_path(truth, where, path, faults, role=frozenset()):
     found = PATH.fullmatch(path or "")
     operation = truth.operations.get((found[1], found[2])) if found else None
     if operation is None:
@@ -80,7 +82,7 @@ def check_path(truth, where, path, faults):
         return None, None
     name = f"{module_of(found[1])}.{found[2]}"
     name = name.replace("accounts.", "account.").replace("parties.", "party.")
-    if not truth.callers.get(name, set()) & CUSTOMER:
+    if not truth.callers.get(name, set()) & (CUSTOMER | role):
         faults.append(("operation", f"{where}: {name} is not an operation of a customer or of the public"))
     return name, operation
 
@@ -88,6 +90,7 @@ def check_path(truth, where, path, faults):
 def check_plugin_sources(truth, plugin, faults):
     """Returns `source.operation` to (name, operation) for the calls that a page can make."""
     where = f"plugins/{plugin.key}/plugin.json"
+    role = ROLES.get(plugin.key, frozenset())
     types = {t["name"]: t for t in plugin.document.get("types", [])}
     calls, sources = {}, {}
     for source in plugin.document.get("dataSources", []):
@@ -95,11 +98,11 @@ def check_plugin_sources(truth, plugin, faults):
         config = source.get("config", {})
         sources[source.get("name")] = source
         if "operations" not in config:
-            name, operation = check_path(truth, where, config.get("path"), faults)
+            name, operation = check_path(truth, where, config.get("path"), faults, role)
             if operation:
                 check_answer(truth, types, where, source, operation.response, faults)
         for key, declared in config.get("operations", {}).items():
-            name, operation = check_path(truth, where, declared.get("path"), faults)
+            name, operation = check_path(truth, where, declared.get("path"), faults, role)
             if operation is None:
                 continue
             if key != lower_first(declared["path"].rsplit("/", 1)[1]):

@@ -14,9 +14,10 @@ sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE / 'desc')]
 
 PLUGINS = (('access', 'Access'), ('security', 'Security'), ('starter', 'Starter'), ('home', 'Home'),
            ('cards', 'Cards'), ('loans', 'Loans'), ('save', 'Savings'), ('insights', 'Insights'), ('inbox', 'Inbox'),
-           ('onboarding', 'Join'), ('agent-tools', 'Agent tools'), ('send', 'Send'), ('pay', 'Pay'))
+           ('onboarding', 'Join'), ('agent-tools', 'Agent tools'), ('send', 'Send'), ('pay', 'Pay'),
+           ('business-tools', 'Business'), ('market', 'Market'))
 ORDER = ('access', 'security', 'starter', 'home', 'words', 'cards', 'loans', 'save', 'insights', 'inbox',
-         'onboarding', 'agent_tools', 'send', 'pay')
+         'onboarding', 'agent_tools', 'send', 'pay', 'business_tools', 'market')
 
 
 def generate(root):

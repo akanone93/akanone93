@@ -3,6 +3,10 @@
 """Words of the confirmation: the acts, and the rows of the content that a person reads."""
 
 ROWS = {
+    'byMessage': ('Send as a message', 'إرسال كرسالة'), 'closingCount': ('Cash at the end', 'النقد في النهاية'),
+    'customerPhone': ('Customer phone', 'هاتف العميل'), 'envelopeNumber': ('Envelope number', 'رقم المظروف'),
+    'limitPerDay': ('Limit per day', 'حد اليوم'), 'limitPerService': ('Limit per service', 'حد كل خدمة'),
+    'fileId': ('File', 'الملف'), 'points': ('Points', 'النقاط'), 'target': ('Use for', 'لأجل'), 'outletId': ('Outlet', 'المنفذ'),
     'amount': ('Amount', 'المبلغ'), 'above': ('Above this amount', 'فوق هذا المبلغ'), 'abroad': ('Abroad', 'خارج البلاد'),
     'accept': ('I accept', 'أقبل'), 'allOfReceiver': ('All of this receiver', 'كل ما لهذا المستلم'), 'approve': ('I approve', 'أوافق'),
     'cashMachine': ('Cash machines', 'أجهزة الصرف'), 'confirmed': ('It is me', 'هذا أنا'), 'contactless': ('Contactless', 'دون تلامس'),
@@ -55,4 +59,13 @@ ACTS = {
     'change:trust_stop_undo:code': ('Keep the stop', 'إبقاء الإيقاف'),
     'change:trust_trusted_person:code': ('Invite a trusted person', 'دعوة شخص موثوق'),
     'change:trust_trusted_removal:code': ('Remove a trusted person', 'إزالة شخص موثوق'),
+    'change:agent_assistant:code': ('Set a helper', 'ضبط مساعد'),
+    'change:agent_assistant_end:code': ('Remove a helper', 'إزالة مساعد'),
+    'change:agent_balance_print:phone': ('Send a balance', 'إرسال الرصيد'),
+    'change:agent_card_handout:code': ('Hand out a card', 'تسليم بطاقة'),
+    'change:business_remove_user:code': ('Remove a person', 'إزالة شخص'),
+    'change:business_suspend_user:code': ('Suspend a person', 'إيقاف شخص مؤقتاً'),
+    'payment': ('Make a payment', 'إجراء دفعة'),
+    'payment_file': ('Send a payment file', 'إرسال ملف دفع'),
+    'points_redeem': ('Use points', 'استخدام النقاط'),
 }

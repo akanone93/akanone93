@@ -9,7 +9,8 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 - Every row of "App pages" of cards, lending, savings, insights, messages, support, trust,
   consent, onboarding (incl. `agent_tools`/`register`), guard, risk, reach and migration has a page,
-  except `security`/`staff_views`. Open rows: `wallet/scripts/plugins/open_rows.txt`.
+  except `security`/`staff_views`; so have `agent_tools`, `business_tools`, `market` and the agent
+  pages of `home` and `starter`. Open rows: `wallet/scripts/plugins/open_rows.txt`.
 - A page is a description in `wallet/scripts/plugins/make/desc/`, one file for each plugin.
   `python3 wallet/scripts/plugins/make/run.py wallet/plugins` writes; `--compare` is part of the check.
 
@@ -28,6 +29,15 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 ## Next
 
 - Pass ids by navigation instead of text fields; words for codes; `StatusTimeline`, charts, uploads.
+
+## Parked
+
+- Agent pages send no position of the phone (`fix`): the platform step is missing, the cell refuses.
+- `starter/agents` lists no agent near the person: the position cannot be read.
+- `market/mini_app` cannot open a mini app; `market/refer` shows no QR code of the link.
+- `business_tools`: no file upload, no new supplier, order or team rights, no signed confirmation field.
+- `agent_tools`: no outlet picker from the role; assistant rights and working hours are not set.
+- Finer sections of each row (tabs, timelines, sheets) and plain words for codes.
 
 ## Traps
 

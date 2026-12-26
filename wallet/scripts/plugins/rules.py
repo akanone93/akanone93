@@ -15,15 +15,17 @@ WIDGETS = set(
 ACTIONS = {"setState", "navigate", "apiCall", "showSnackbar", "refreshData", "stop", "delay"}
 EXTENSIONS = {"x-transport", "x-secretInput", "x-confirm", "x-faceCapture", "x-noContract", "x-movesMoney", "x-interfaceVersion", "x-plux-marked"}
 INPUTS = {
-    "PhoneInput": {"phone", "newPhone"},
-    "OtpInput": {"smsCode", "phoneCode"},
-    "AmountInput": set("ceiling amount above contribution limitPayment limitDay limitMonth".split()),
+    "PhoneInput": {"phone", "newPhone", "customerPhone"},
+    "OtpInput": {"smsCode", "phoneCode", "payerCode"},
+    "AmountInput": set("ceiling amount above contribution limitPayment limitDay limitMonth "
+        "openingCount openingCountTyped closingCount closingCountTyped limitPerService limitPerDay floor".split()),
     "TextField": set(
         "answersRef category code currency deliveryBranchCode designCode details disclosureVersion entryId eventDate "
         "firstPaymentWait groupId hardshipId kind lastFour messageId movementIds nameForm nameRef note partyId "
         "policyId preferredName productCode purpose query quoteRef reasonCode recordId recurringId relationId "
         "requestId search sourceRef terms textId textVersion tipCode topic trustedPartyId voteId walletId windowCode "
-        "budgetId quoteId".split()
+        "budgetId quoteId agentId accountId businessDate classCode codeId envelopeNumber fileId invoiceId "
+        "mandateId movementId points outletId outletNumber period requestId shiftId target toOutletId".split()
     ),
 }
 SECRET_NAME = re.compile(r"(?i)pin(?!State|SetAt)([A-Z_]|$)|passw|passcode|secret|cvv|cvc|card_?number|fullNumber|\bpan\b")

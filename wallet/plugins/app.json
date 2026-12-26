@@ -30,7 +30,9 @@
     "onboarding",
     "agent-tools",
     "send",
-    "pay"
+    "pay",
+    "business-tools",
+    "market"
   ],
   "securityProfile": "maximum",
   "minRuntimeVersion": "0.6.0",
