@@ -7,7 +7,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 State (all WIP): `PRL-050`, `051`, `053`, caller of `PRL-052`, `RSK-104`, `110`, bounded
 period of the `RSK-102` report, own `rights` in `staff.FinishSignIn` and `RenewToken`.
 Proven: `t.sh -f` of `configuration`, `pricing-limits`, `risk`, `staff`.
-Not run: `cargo test -p crash --test register`, `make wallet-gen-check`, whole workspace.
+`cargo test -p crash --test register` passes. Not run: `make wallet-gen-check`, whole workspace.
 
 Next, all still SPEC, not started except where said:
 - `STF-007`: blocked; the session token and `kit-request` must carry the kind of session, and
