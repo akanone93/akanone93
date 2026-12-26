@@ -12,6 +12,7 @@
 
 mod acceptance;
 mod applications;
+mod day_end;
 mod decisions;
 mod fakes;
 mod payout;

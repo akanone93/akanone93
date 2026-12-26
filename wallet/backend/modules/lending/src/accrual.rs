@@ -79,7 +79,10 @@ pub(crate) struct Step {
 /// How the interest of a loan arises; none for a fee, a mark-up or flat interest, whose share
 /// is posted at its due date only.
 #[derive(Clone, Copy)]
-pub(crate) struct Rate(pub(crate) Option<(Ppm, DayCount)>);
+pub(crate) struct Rate(
+    pub(crate) Option<(Ppm, DayCount)>,
+    pub(crate) crate::penalty::Penalty,
+);
 
 fn interest(rate: (Ppm, DayCount), base: i64, from: Date, to: Date) -> Result<u128, Fault> {
     let days = rate.1.days(from, to).map_err(|_| Fault::Damaged)?;
@@ -111,6 +114,10 @@ pub(crate) fn accrue(loan: &Loan, rate: Rate, to: Date, whole: bool) -> Result<V
     let mut fraction = number(&loan.period_fraction)?;
     let mut posted = loan.period_posted;
     let mut steps = Vec::new();
+    // After a death nothing more arises (LND-087).
+    if loan.frozen {
+        return Ok(steps);
+    }
     let mut start = date(loan.disbursed_on.as_deref().ok_or(Fault::Damaged)?)?;
     let post = |total: u128, posted: i64| to_post(total, posted).map_err(|_| Fault::Damaged);
     for line in &loan.schedule {

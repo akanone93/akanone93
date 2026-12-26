@@ -20,7 +20,7 @@ use kit_ids::{Clock, Random};
 use crate::fault::{halt, refusal};
 use crate::ports::{
     Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Movements, Notices, Parties,
-    Risk, Staff, Stores,
+    Reminders, Risk, Staff, Stores,
 };
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
@@ -60,6 +60,8 @@ pub struct Parts {
     pub history: Arc<dyn History>,
     /// Messages.
     pub notices: Arc<dyn Notices>,
+    /// Reminders and messages of arrears.
+    pub reminders: Arc<dyn Reminders>,
     /// What a decision is made of.
     pub assess: Arc<dyn Assess>,
     /// The staff.
@@ -331,6 +333,62 @@ operations! {
             let now = self.outside.clock.now();
             self.applications(ctx, &request, now).await.map_err(refusal)
         }
+        async fn run_day_end(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::RunDayEnd>,
+            request: RunDayEndRequest,
+        ) -> Result<RunDayEndResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.run_day(ctx, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn stop_penalty(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::StopPenalty>,
+            request: StopPenaltyRequest,
+        ) -> Result<StopPenaltyResponse, Refusal<LendingError>> {
+            self.stop(tx, admitted, &request).await.map_err(refusal)
+        }
+
+        async fn record_contact(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::RecordContact>,
+            request: RecordContactRequest,
+        ) -> Result<RecordContactResponse, Refusal<LendingError>> {
+            self.contact(tx, admitted, &request).await.map_err(refusal)
+        }
+
+        async fn get_allowance(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::GetAllowance>,
+            request: GetAllowanceRequest,
+        ) -> Result<GetAllowanceResponse, Refusal<LendingError>> {
+            self.allowance_of(ctx, &request).await.map_err(refusal)
+        }
+
+        async fn release_allowance(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::ReleaseAllowance>,
+            request: ReleaseAllowanceRequest,
+        ) -> Result<ReleaseAllowanceResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.release(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
     }
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
@@ -342,12 +400,7 @@ operations! {
     acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
     acts decide_hardship(op::DecideHardship, DecideHardshipRequest) -> DecideHardshipResponse;
-    writes stop_penalty(op::StopPenalty, StopPenaltyRequest) -> StopPenaltyResponse;
-    writes record_contact(op::RecordContact, RecordContactRequest) -> RecordContactResponse;
     acts write_off(op::WriteOff, WriteOffRequest) -> WriteOffResponse;
     acts confirm_fraud(op::ConfirmFraud, ConfirmFraudRequest) -> ConfirmFraudResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
-    reads get_allowance(op::GetAllowance, GetAllowanceRequest) -> GetAllowanceResponse;
-    acts release_allowance(op::ReleaseAllowance, ReleaseAllowanceRequest) -> ReleaseAllowanceResponse;
-    acts run_day_end(op::RunDayEnd, RunDayEndRequest) -> RunDayEndResponse;
 }

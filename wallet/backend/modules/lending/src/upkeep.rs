@@ -30,6 +30,9 @@ impl LendingModule {
         self.follow_payouts(ctx).await.map_err(refusal)?;
         self.return_excess(ctx).await.map_err(refusal)?;
         self.end_mandates(ctx).await.map_err(refusal)?;
+        self.post_charges(ctx).await.map_err(refusal)?;
+        self.post_allowance(ctx).await.map_err(refusal)?;
+        self.send_reminders(ctx).await.map_err(refusal)?;
         self.send_notices(ctx, "").await.map_err(refusal)
     }
 

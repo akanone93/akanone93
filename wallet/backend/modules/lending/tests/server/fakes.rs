@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use jiff::civil::{Date, Weekday, date};
 use kit_ids::{ApplicationId, DeviceId, PartyId};
 use kit_ids::{Instant, LoanId, MovementId, StaffId};
+use kit_money::Money;
 use kit_money::{Currency, Ppm};
 use lending::accrual::Part;
 use lending::cost::CostMethod;
@@ -17,7 +18,8 @@ use lending::decision::{Assessment, Policy, Rule, Score};
 use lending::ports::Received;
 use lending::ports::{
     Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known, Later, Moved,
-    Movements, Notices, Parties, Payment, Right, Risk, RiskAnswer, RiskAsk, Staff, Stores, Written,
+    Movements, Notices, Parties, Payment, Reminders, Right, Risk, RiskAnswer, RiskAsk, Staff,
+    Stores, Written,
 };
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
@@ -59,6 +61,8 @@ pub(crate) fn product(code: &str) -> Product {
         fees: Vec::new(),
         penalty_daily: ppm(1_000),
         penalty_cap: ppm(100_000),
+        grace_days: 3,
+        islamic: false,
         cancellation_days: 14,
         min_age: 18,
         levels: vec![1, 2, 3],
@@ -140,6 +144,16 @@ pub(crate) fn terms() -> Terms {
         review_days: 30,
         allocation_order: [Part::Costs, Part::Penalty, Part::Interest, Part::Principal],
         protected: vec![(xaf(), 500)],
+        provision_rates: [
+            ppm(10_000),
+            ppm(50_000),
+            ppm(250_000),
+            ppm(500_000),
+            ppm(1_000_000),
+        ],
+        provision_review: ppm(100_000),
+        reminder_plan: vec![-3, 0, 1, 3, 7, 15, 30, 60, 90],
+        reminder_window: (480, 1_200),
     }
 }
 
@@ -178,6 +192,12 @@ pub(crate) struct State {
     pub(crate) documents: bool,
     pub(crate) delivered: Vec<String>,
     pub(crate) today: Date,
+    pub(crate) minute: u16,
+    pub(crate) deceased: Option<bool>,
+    /// The key and template of each reminder.
+    pub(crate) reminders: Vec<(String, &'static str)>,
+    /// The key and change of each provision movement.
+    pub(crate) provisions: Vec<(String, i64)>,
     /// Every movement that was sent.
     pub(crate) sent: Vec<Payment>,
     /// What `movement` holds by key.
@@ -230,6 +250,10 @@ impl Default for Fakes {
             available: Some(1_000_000),
             mandates: Vec::new(),
             ended: Vec::new(),
+            minute: 600,
+            deceased: Some(false),
+            reminders: Vec::new(),
+            provisions: Vec::new(),
         })))
     }
 }
@@ -256,6 +280,9 @@ impl Catalogue for Fakes {
 }
 
 impl Parties for Fakes {
+    fn deceased(&self, _: PartyId) -> Later<'_, Option<bool>> {
+        Box::pin(ready(self.get().deceased))
+    }
     fn facts(&self, party: PartyId) -> Later<'_, Option<Facts>> {
         let found = self.get().facts.get(&party.to_string()).cloned();
         Box::pin(ready(found))
@@ -384,7 +411,18 @@ impl Documents for Fakes {
     }
 }
 
+impl Reminders for Fakes {
+    fn remind<'a>(&'a self, key: &'a str, _: PartyId, template: &'static str) -> Later<'a, bool> {
+        let mut state = self.get();
+        state.reminders.push((key.to_owned(), template));
+        Box::pin(ready(state.takes_messages))
+    }
+}
+
 impl Calendar for Fakes {
+    fn minute_of_day(&self, _: Instant) -> Option<u16> {
+        Some(self.get().minute)
+    }
     fn date_of(&self, _: Instant) -> Option<Date> {
         Some(self.get().today)
     }
@@ -420,6 +458,16 @@ impl Movements for Fakes {
             .get(key)
             .map_or(Known::Absent, |moved| Known::Is(moved.clone()));
         Box::pin(ready(state.answers.then_some(known)))
+    }
+
+    fn provision<'a>(&'a self, key: &'a str, change: Money) -> Later<'a, Option<Moved>> {
+        let mut state = self.get();
+        let moved = state.next.clone();
+        state.movements.insert(key.to_owned(), moved.clone());
+        state
+            .provisions
+            .push((key.to_owned(), change.minor_units()));
+        Box::pin(ready(state.answers.then_some(moved)))
     }
 
     fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>> {

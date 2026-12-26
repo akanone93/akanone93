@@ -68,6 +68,7 @@ impl World {
             bureau: Arc::new(outside.clone()),
             history: Arc::new(outside.clone()),
             notices: Arc::new(outside.clone()),
+            reminders: Arc::new(outside.clone()),
             assess: Arc::new(outside.clone()),
             staff: Arc::new(outside.clone()),
             documents: Arc::new(outside.clone()),
@@ -132,6 +133,22 @@ impl World {
                 world.by_the_owner("UPDATE lending.offer SET contract_hash = repeat('1', 64)");
             }
             "a loan" => world.loan(),
+            "a loan in arrears" => {
+                world.loan();
+                world.by_the_owner("UPDATE lending.loan SET state = 'overdue'");
+            }
+            "an allowance" | "a held allowance" => {
+                let state = if given == "a held allowance" {
+                    "held"
+                } else {
+                    "booked"
+                };
+                world.by_the_owner(&format!(
+                    "INSERT INTO lending.allowance VALUES ('2026-12-01', 'XAF', 100, \
+                     CASE '{state}' WHEN 'held' THEN 100 ELSE 0 END, \
+                     '[[\"current\",100,0]]', '{state}', NULL, NULL, gen_random_uuid())"
+                ));
+            }
             "a closed loan" => {
                 world.loan();
                 world.by_the_owner(
@@ -234,6 +251,7 @@ impl World {
         let tables = [
             "application",
             "exposure",
+            "allowance",
             "notice",
             "decision",
             "offer",
@@ -250,6 +268,10 @@ impl World {
              ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER follow;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER arrears;
+             ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER post;
+             ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER frozen;
+             ALTER TABLE lending.allowance ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER apply;
              ALTER TABLE lending.allocation ENABLE ALWAYS TRIGGER apply;
              ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",

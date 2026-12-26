@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! `lending.RunDayEnd` (LND-080..083, LND-120): each loan once for each business date, under
+//! the lock of its borrower. A run that stops is run again and goes on.
+
+use std::sync::Arc;
+
+use jiff::civil::Date;
+use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
+
+use crate::arrears::settle_day;
+use crate::fault::Fault;
+use crate::loan::read_loan;
+use crate::offer::date;
+use crate::once::Once;
+use crate::penalty::penalise;
+use crate::product::Terms;
+use crate::queries::{DueLoans, LockBorrower};
+use crate::repayment::{rate_of, write_accrual};
+use crate::{LendingError, LendingModule, RunDayEndRequest, RunDayEndResponse};
+
+const PAGE: i64 = 100;
+
+impl LendingModule {
+    async fn day_of(
+        &self,
+        ctx: &mut Context,
+        id: &str,
+        on: Date,
+        terms: &Arc<Terms>,
+    ) -> Result<bool, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "lending.RunDayEnd",
+            "loan",
+            Moment::BeforeStoring,
+        ));
+        ctx.transaction_boxed(Cause::operation("lending.RunDayEnd"), |tx| {
+            let (id, terms) = (id.to_owned(), Arc::clone(terms));
+            Box::pin(async move {
+                let borrower = read_loan(tx, &id).await?.borrower;
+                tx.optional::<LockBorrower>((&borrower,)).await?;
+                let loan = read_loan(tx, &id).await?;
+                let done = loan.day_done.as_deref().map(date).transpose()?;
+                let running = matches!(loan.state.as_str(), "active" | "overdue" | "restructured");
+                if !running || done.is_some_and(|done| done >= on) {
+                    return Ok::<_, Fault>(false);
+                }
+                let product = terms.version(&loan.product_code, loan.product_version);
+                let product = product.ok_or(LendingError::ProductNotAvailable)?;
+                let rate = rate_of(product);
+                for step in crate::accrual::accrue(&loan, rate, on, false)? {
+                    write_accrual(tx, &id, &step, false).await?;
+                }
+                let loan = read_loan(tx, &id).await?;
+                penalise(tx, &loan, rate.1, on).await?;
+                settle_day(tx, &id, on, &terms).await?;
+                Ok(true)
+            })
+        })
+        .await
+    }
+
+    /// Every loan that has not had this date, then the allowance. A loan that cannot be
+    /// handled does not hold back the others; the run then fails and is run again.
+    async fn day_end(&self, ctx: &mut Context, on: Date) -> Result<u32, Fault> {
+        if on > self.today()? {
+            return Err(Fault::invalid("businessDate"));
+        }
+        let terms = self.terms().await?;
+        let (mut after, mut loans, mut failed) = (String::new(), 0_u32, None);
+        loop {
+            let page = ctx
+                .read_boxed(|rx| {
+                    let (on, after) = (on.to_string(), after.clone());
+                    Box::pin(async move {
+                        Ok::<_, Fault>(rx.all::<DueLoans>((&on, &after, PAGE)).await?)
+                    })
+                })
+                .await?;
+            let Some((last,)) = page.last() else { break };
+            after.clone_from(last);
+            for (id,) in &page {
+                match self.day_of(ctx, id, on, &terms).await {
+                    Ok(true) => loans = loans.saturating_add(1),
+                    Ok(false) => {}
+                    Err(fault) => failed = Some(fault),
+                }
+            }
+        }
+        if let Some(fault) = failed {
+            return Err(fault);
+        }
+        self.allow(ctx, on, &terms).await?;
+        Ok(loans)
+    }
+
+    pub(crate) async fn run_day(
+        &self,
+        ctx: &mut Context,
+        request: &RunDayEndRequest,
+        once: &Once,
+    ) -> Result<RunDayEndResponse, Fault> {
+        let on = date(&request.business_date.to_string())?;
+        let loans = self.day_end(ctx, on).await?;
+        self.boundaries.step_boundary(Boundary::new(
+            "lending.RunDayEnd",
+            "keep",
+            Moment::BeforeStoring,
+        ));
+        let answer = ctx
+            .transaction_boxed(Cause::operation("lending.RunDayEnd"), |tx| {
+                let once = once.clone();
+                Box::pin(async move {
+                    if let Some(first) = once.first(tx).await? {
+                        return Ok::<_, Fault>(first);
+                    }
+                    let answer = RunDayEndResponse { loans };
+                    once.keep(tx, &answer).await?;
+                    Ok(answer)
+                })
+            })
+            .await?;
+        Ok(answer)
+    }
+}

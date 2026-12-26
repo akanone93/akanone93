@@ -105,8 +105,14 @@ async fn a_repayment_books_once_and_too_much_goes_back() {
     world.module.tidy(&mut world.context()).await.unwrap();
     world.module.tidy(&mut world.context()).await.unwrap();
     let outside = world.outside.get();
-    assert_eq!(outside.sent.len(), 1);
-    assert_eq!(outside.sent[0].amount.minor_units(), 9_342);
+    // The accrued interest is posted once, and the excess goes back once.
+    let of = |kind: &str| {
+        let sent = outside.sent.iter().filter(|p| p.kind == kind);
+        sent.map(|p| p.amount.minor_units()).collect::<Vec<_>>()
+    };
+    assert_eq!(of("loan_excess_return"), [9_342]);
+    assert_eq!(of("interest").len(), 1);
+    assert_eq!(outside.sent.len(), 2);
     drop(outside);
     for statement in [
         "UPDATE lending.loan SET outstanding = 5",

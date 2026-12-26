@@ -54,6 +54,8 @@ pub trait Parties: Send + Sync {
     fn facts(&self, party: PartyId) -> Later<'_, Option<Facts>>;
     /// `party.CheckRight`: whether the person may act for the other party with this right.
     fn check_right(&self, person: PartyId, whom: PartyId, right: &'static str) -> Later<'_, Right>;
+    /// Whether `party` shows the party as `deceased`; nothing where no answer comes.
+    fn deceased(&self, party: PartyId) -> Later<'_, Option<bool>>;
     /// Whether the borrower may have a payout to this wallet, account or merchant.
     fn owns_target<'a>(&'a self, borrower: PartyId, target: &'a str) -> Later<'a, Option<bool>>;
     /// The documents that the product still needs, or cannot read, by code; `refs` are those
@@ -137,6 +139,18 @@ pub trait Notices: Send + Sync {
     ) -> Later<'a, bool>;
 }
 
+/// Messages of arrears and reminders, to the borrower only (LND-083, LND-084).
+pub trait Reminders: Send + Sync {
+    /// Sends the message of a template that states facts and ways to get help. The key makes a
+    /// repeat add nothing. Whether it was taken.
+    fn remind<'a>(
+        &'a self,
+        key: &'a str,
+        borrower: PartyId,
+        template: &'static str,
+    ) -> Later<'a, bool>;
+}
+
 /// What the decision is made of: income and spending, the bureau report, rating and score.
 pub trait Assess: Send + Sync {
     /// Gathers them. The application and its version are the key of the one `RequestDecision`
@@ -183,6 +197,8 @@ pub trait Documents: Send + Sync {
 pub trait Calendar: Send + Sync {
     /// The business date of a moment; none where it is not known.
     fn date_of(&self, at: Instant) -> Option<Date>;
+    /// The minute of the institution's day; none where it is not known.
+    fn minute_of_day(&self, at: Instant) -> Option<u16>;
     /// Whether the date is a business day.
     fn business(&self, date: Date) -> bool;
 }
@@ -241,6 +257,9 @@ pub trait Movements: Send + Sync {
     fn submit(&self, payment: Payment) -> Later<'_, Option<Moved>>;
     /// `movement.GetByReference` by the key; nothing where no answer comes.
     fn enquire<'a>(&'a self, key: &'a str) -> Later<'a, Option<Known>>;
+    /// `movement.Submit` of a `loan_provision`, positive into the allowance. The key makes
+    /// one movement of it.
+    fn provision<'a>(&'a self, key: &'a str, change: Money) -> Later<'a, Option<Moved>>;
     /// A `loan_repayment` by its ID: inner nothing where it is not completed.
     fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
     /// What a wallet has available.
