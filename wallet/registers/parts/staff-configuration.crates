@@ -61,6 +61,7 @@ icu_locale_core
 icu_normalizer
 icu_normalizer_data
 icu_provider
+identity
 itoa
 jiff
 jiff_core
@@ -104,6 +105,7 @@ parking_lot_core
 percent_encoding
 phf
 phf_shared
+pin
 pin_project
 pin_project_internal
 pin_project_lite

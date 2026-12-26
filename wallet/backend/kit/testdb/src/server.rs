@@ -217,6 +217,7 @@ fn asked(config: &Config, statements: &[&str]) -> Result<String, String> {
                 match client.simple_query(statement).await {
                     Ok(answers) => lines.extend(answers.iter().filter_map(line)),
                     Err(error) => {
+                        meant(&error, statement);
                         outcome = Err(fault(&error));
                         break;
                     }
@@ -228,6 +229,19 @@ fn asked(config: &Config, statements: &[&str]) -> Result<String, String> {
         let ((lines, outcome), _) = tokio::join!(work, connection);
         outcome.map(|()| lines.join("\n").trim().to_owned())
     })
+}
+
+/// A statement that the server cannot even read proves no refusal, so the test must not pass:
+/// syntax, table, column, function, object or schema that does not exist, a value of a wrong type.
+fn meant(error: &PgError, statement: &str) {
+    const UNREADABLE: [&str; 8] = [
+        "42601", "42P01", "42703", "42883", "42704", "3F000", "42804", "42P02",
+    ];
+    let code = error.code().map_or("", |code| code.code());
+    assert!(
+        !UNREADABLE.contains(&code),
+        "the statement of the test is wrong, not refused: {error:?}: {statement}"
+    );
 }
 
 fn line(answer: &SimpleQueryMessage) -> Option<String> {
