@@ -32,22 +32,15 @@ const transport = (path: string, init: { headers: Record<string, string>; body: 
 type State = { person: Person | null; signed: Signed | null; notice: string; other: string | null };
 const OUT: State = { person: null, signed: null, notice: '', other: null };
 
-function useSession() {
-  const [state, setState] = useState<State>(OUT);
-  const [left, setLeft] = useState<number | null>(null);
-  const [online, setOnline] = useState(true);
+type Watch = {
+  end: (next: Partial<State>) => void;
+  setLeft: (left: number | null) => void;
+  setOnline: (online: boolean) => void;
+};
+
+/** Idle end, renewal and the word of other tabs, for as long as one session lasts. */
+function useWatch(signed: Signed | null, live: { current: Signed | null }, { end, setLeft, setOnline }: Watch) {
   const used = useRef(Date.now());
-  const live = useRef<Signed | null>(null);
-  live.current = state.signed;
-  const { signed, person } = state;
-  /** Nothing of the session stays on the page or in memory (PRT-512, PRT-514). */
-  const end = (next: Partial<State>) => {
-    (live.current ?? person)?.client.forget();
-    live.current = null;
-    places.clear();
-    setLeft(null);
-    setState({ ...OUT, ...next });
-  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: `end` reads only refs and this session
   useEffect(() => {
     if (!signed) return;
@@ -80,6 +73,24 @@ function useSession() {
       for (const event of events) removeEventListener(event, use);
     };
   }, [signed]);
+}
+
+function useSession() {
+  const [state, setState] = useState<State>(OUT);
+  const [left, setLeft] = useState<number | null>(null);
+  const [online, setOnline] = useState(true);
+  const live = useRef<Signed | null>(null);
+  live.current = state.signed;
+  const { signed, person } = state;
+  /** Nothing of the session stays on the page or in memory (PRT-512, PRT-514). */
+  const end = (next: Partial<State>) => {
+    (live.current ?? person)?.client.forget();
+    live.current = null;
+    places.clear();
+    setLeft(null);
+    setState({ ...OUT, ...next });
+  };
+  useWatch(signed, live, { end, setLeft, setOnline });
   const enter = async () => {
     const found = await signIn(transport, securityKey);
     if ('fault' in found) setState({ ...OUT, notice: found.fault });
@@ -97,17 +108,10 @@ function useSession() {
   return { ...state, left, online, enter, act, change, current };
 }
 
-function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof useSession> }) {
-  const [finding, setFinding] = useState(false);
-  const { pathname, search } = useLocation();
+/** Every page that opens without a choice is found here, so that the keyboard reaches it (PRT-062). */
+function useCommands(rights: ReadonlySet<string>) {
   const go = useNavigate();
-  const { rights, name } = signed.organisation;
-  const entries = guard.navigation(rights);
-  const opening = guard.open(pathname === '/sign-in' || pathname === '/choose' ? '/' : pathname, rights);
-  const page = opening.kind === 'page' ? opening.match : null;
-  const here = entries.find((e) => [e.page, ...e.tabs.map(([id]) => id)].includes(page?.card.id ?? ''));
-  // Every page that opens without a choice is found here, so that the keyboard reaches it (PRT-062).
-  const open = PAGES.filter((p) => p.addresses.some((a) => !a.includes(':')))
+  return PAGES.filter((p) => p.addresses.some((a) => !a.includes(':')))
     .filter((p) => guard.open(guard.addressOfPage(p.id), rights).kind === 'page')
     .map((p) => ({
       key: p.id,
@@ -117,27 +121,56 @@ function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof
       icon: Search,
       run: () => go(guard.addressOfPage(p.id)),
     }));
+}
+
+function Tools({ stop, find, change }: { stop: boolean; find: () => void; change: () => void }) {
+  const go = useNavigate();
+  return (
+    <>
+      {stop && (
+        <Button variant="primary" onClick={() => go('/protection')}>
+          Stop
+        </Button>
+      )}
+      <Button variant="ghost" onClick={find}>
+        <Search size={16} aria-hidden="true" /> Find
+      </Button>
+      <Button variant="ghost" onClick={change}>
+        Change company
+      </Button>
+    </>
+  );
+}
+
+function Refused({ need }: { need: readonly string[] | null }) {
+  const right = need?.map((name) => RIGHT_WORDS[name] ?? name);
+  const title = right
+    ? sentence({ state: 'missing', right }, '', 'An administrator of the company gives it.')
+    : 'This address leads to no page.';
+  return (
+    <Card>
+      <Empty title={title} />
+    </Card>
+  );
+}
+
+function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof useSession> }) {
+  const [finding, setFinding] = useState(false);
+  const { pathname, search } = useLocation();
+  const go = useNavigate();
+  const { rights, name } = signed.organisation;
+  const entries = guard.navigation(rights);
+  const opening = guard.open(pathname === '/sign-in' || pathname === '/choose' ? '/' : pathname, rights);
+  const page = opening.kind === 'page' ? opening.match : null;
+  const here = entries.find((e) => [e.page, ...e.tabs.map(([id]) => id)].includes(page?.card.id ?? ''));
+  const commands = useCommands(rights);
   return (
     <PortalFrame
       name={name}
       label="Sections"
       entries={entries.map((e) => ({ group: e.group, label: e.label, to: guard.addressOfPage(e.page), count: null }))}
       tabs={(here?.tabs ?? []).map(([id, label]) => ({ to: guard.addressOfPage(id), label }))}
-      right={
-        <>
-          {rights.has('company.manage') && (
-            <Button variant="primary" onClick={() => go('/protection')}>
-              Stop
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => setFinding(true)}>
-            <Search size={16} aria-hidden="true" /> Find
-          </Button>
-          <Button variant="ghost" onClick={session.change}>
-            Change company
-          </Button>
-        </>
-      }
+      right={<Tools stop={rights.has('company.manage')} find={() => setFinding(true)} change={session.change} />}
     >
       <CommandPalette
         open={finding}
@@ -146,7 +179,7 @@ function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof
           const to = guard.addressOf(text.trim(), rights);
           if (to) go(to);
         }}
-        commands={open}
+        commands={commands}
       />
       <title>{`${page?.card.title ?? 'Not open'} · Business`}</title>
       {session.left !== null && (
@@ -163,19 +196,7 @@ function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof
           onNotMe={() => go('/help/fraud')}
         />
       ) : (
-        <Card>
-          <Empty
-            title={
-              opening.kind === 'refused'
-                ? sentence(
-                    { state: 'missing', right: opening.need.map((right) => RIGHT_WORDS[right] ?? right) },
-                    '',
-                    'An administrator of the company gives it.',
-                  )
-                : 'This address leads to no page.'
-            }
-          />
-        </Card>
+        <Refused need={opening.kind === 'refused' ? opening.need : null} />
       )}
     </PortalFrame>
   );
