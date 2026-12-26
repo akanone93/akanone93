@@ -371,7 +371,7 @@ impl Peers {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "a failed step stops the test")]
+#[expect(clippy::unwrap_used, reason = "a failed step stops the test")]
 mod refusals {
     use super::*;
 
