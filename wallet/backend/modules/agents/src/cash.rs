@@ -20,7 +20,7 @@ use crate::queries::{
     SetStranger,
 };
 use crate::{
-    AgentError, AgentModule, AgentQuote, Answer, Customer, CustomerBy, Outside,
+    AgentError, AgentModule, AgentPayer, AgentQuote, Answer, Customer, CustomerBy, Outside,
     PrepareCashInRequest, PrepareCashInResponse, Quote, QuoteAsk, Service,
     SetStrangerDepositsRequest, SetStrangerDepositsResponse, Unanswered, Values, op,
 };
@@ -87,8 +87,16 @@ pub(crate) fn cash_amount(amount: Money, values: &Values) -> Result<i64, Fault> 
     if amount.currency().code() != values.currency || minor <= 0 {
         return Err(GeneralError::InvalidRequest { field: "amount" }.into());
     }
-    if minor.checked_rem(values.cash_step_minor) != Some(0) {
-        return Err(AgentError::NotPayableInCash.into());
+    let rest = minor.checked_rem(values.cash_step_minor).ok_or(DAMAGED)?;
+    if rest != 0 {
+        let smaller = minor.checked_sub(rest).ok_or(DAMAGED)?;
+        let larger = smaller.checked_add(values.cash_step_minor).ok_or(DAMAGED)?;
+        let named = |minor| money(&values.currency, minor);
+        return Err(AgentError::NotPayableInCash {
+            smaller: named(smaller)?,
+            larger: named(larger)?,
+        }
+        .into());
     }
     Ok(minor)
 }
@@ -261,10 +269,19 @@ impl<O: Outside> AgentModule<O> {
         Ok(day.saturating_add(amount) >= threshold)
     }
 
-    /// The reference of the payer's identity, where the law asks for it (AGT-052).
-    async fn payer(&self, r: &PrepareCashInRequest, needed: bool) -> Result<Option<String>, Fault> {
-        if !needed {
-            return Ok(None);
+    /// The reference of the identity of another person who pays in (AGT-052, AGT-082). What the
+    /// request says about the payer is never guessed: the customer comes with no identity, and
+    /// another person with all of it.
+    async fn payer(&self, r: &PrepareCashInRequest) -> Result<Option<String>, Fault> {
+        if r.payer == AgentPayer::Customer {
+            let given = r.payer_name.is_some()
+                || r.payer_document_type.is_some()
+                || r.payer_document_number.is_some();
+            return if given {
+                Err(GeneralError::InvalidRequest { field: "payer" }.into())
+            } else {
+                Ok(None)
+            };
         }
         let missing = |field| GeneralError::InvalidRequest { field };
         let name = r.payer_name.as_ref().ok_or(missing("payerName"))?;
@@ -337,23 +354,10 @@ impl<O: Outside> AgentModule<O> {
             self.not_self_dealing(actor, customer.party, amount, &values)
                 .await?;
         }
-        let stranger = r.payer_name.is_some()
-            || r.payer_document_type.is_some()
-            || r.payer_document_number.is_some();
+        let stranger = r.payer == AgentPayer::Other;
         let offset = values.utc_offset_seconds;
         let who = customer.party.to_string();
-        let needed = stranger
-            && self
-                .reaches(
-                    ctx,
-                    &who,
-                    "cash_in",
-                    amount,
-                    values.payer_id_threshold,
-                    offset,
-                )
-                .await?;
-        let payer = self.payer(&r, needed).await?;
+        let payer = self.payer(&r).await?;
         let float = outlet.float.ok_or(AgentError::FloatTooLow)?;
         let ask = QuoteAsk {
             service: Service::CashIn,

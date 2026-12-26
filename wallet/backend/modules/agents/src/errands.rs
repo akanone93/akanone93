@@ -99,6 +99,14 @@ impl<O: Outside> AgentModule<O> {
                     _ => Notice::HandoverDecided { reference },
                 }
             }
+            "rb_trace" => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Tend",
+                    "review",
+                    Moment::BeforeSending,
+                ));
+                return Ok(self.outside.review(subject).await?);
+            }
             "review" => {
                 let (.., reference) = self.facts(ctx, subject).await?;
                 self.boundaries.step_boundary(Boundary::new(

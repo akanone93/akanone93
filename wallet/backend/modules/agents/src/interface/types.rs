@@ -163,6 +163,13 @@ kit_contract::codes! {
         /// Failed.
         Failed = "AGENT_VISIT_RESULT_FAILED", "failed";
     }
+    /// Who pays cash in.
+    pub enum AgentPayer {
+        /// The customer.
+        Customer = "AGENT_PAYER_CUSTOMER", "customer";
+        /// Another person.
+        Other = "AGENT_PAYER_OTHER", "other";
+    }
     /// Decision.
     pub enum AgentDecision {
         /// Approve.
@@ -1000,6 +1007,8 @@ kit_contract::message! {
         payer_document_type: Option<kit_contract::Code>,
         /// Payer document number.
         payer_document_number: Option<kit_contract::PersonalText>,
+        /// Payer. Who pays in; a missing value is refused.
+        payer: super::AgentPayer,
     }
     /// Answer of `PrepareCashIn`.
     pub struct PrepareCashInResponse {

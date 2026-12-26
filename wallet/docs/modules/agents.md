@@ -630,11 +630,11 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | A class narrows for an agent from the date of the change and only `agent.classNotice` after the agent was told | `AGT-013`: shown before it narrows | `agent.classNotice`; the configuration gives the class as before and the dated narrowing |
 | The daily totals of `GetAgent` are what came into and left the float on the UTC day; absent where nothing is recorded | `AGT-012`: unknown stays unknown | — |
 | The float reference is `float:` and the outlet ID | A bare ID with many digits is not a valid code | — |
-| A request with no payer field says that the customer pays in; any payer field says another person does | The request has no flag | Add a field |
 | The identity thresholds (`AGT-052`, `AGT-064`) and the limits of own deals and assistants count the sum of the day, unfinished quotes included | Splitting must not stay below a limit | Count completed services only |
 | A deal with an own wallet earns no commission, also within `agent.selfDealingLimit` | Nobody earns on the own wallet | Change `agents.accrue` |
 | An assistant without working hours is never on duty | Outside the set hours is refused | Set the hours |
 | A closed day takes no new shift; entries of services are never recorded by hand | A closed day must not change | — |
 | A deposit that completes after the shift ended is an entry without a shift | A closed shift stays | — |
-| A request whose cash one side has confirmed does not expire; it goes to `agent_review` | The trace of cash that moved must stay. Differs from `AGT-041`; to be decided | Expire it in `agents.rebalance_end` |
+| A request that reaches its expiry becomes `expired` also after one side confirmed cash or with a transfer prepared; who confirmed what goes to `agent_review`, also where a transfer completes after the end | `AGT-041` as written; the trace of cash that moved stays | — |
+| Cash-in says who pays in (`payer`); the customer comes with no payer data, another person with all of it at any amount | Nothing rests on a field left out; `AGT-082` asks for the sender always and no request tells a sender from another depositor, so `agent.payerIdThreshold` decides nothing on cash-in | Add a third value to `payer` for a sender and use the threshold for the others |
 | Staff decide an unanswered hand-over once it went to review, through `disputed` | The state diagram has no other way to `resolved` | — |

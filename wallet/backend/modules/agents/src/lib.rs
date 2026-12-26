@@ -76,6 +76,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0227_agents_rebalance",
         include_str!("../../../migrations/0227_agents_rebalance.sql"),
     ),
+    Migration::new(
+        228,
+        "0228_agents_expiry",
+        include_str!("../../../migrations/0228_agents_expiry.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -126,7 +131,8 @@ kit_contract::module_errors! {
         /// Too many open requests.
         RebalanceLimit = REBALANCE_LIMIT, FailedPrecondition, No;
         /// The amount is no multiple of the smallest amount in cash.
-        NotPayableInCash = NOT_PAYABLE_IN_CASH, FailedPrecondition, No;
+        NotPayableInCash { smaller: kit_money::Money, larger: kit_money::Money } =
+            NOT_PAYABLE_IN_CASH, FailedPrecondition, No;
     }
 }
 
