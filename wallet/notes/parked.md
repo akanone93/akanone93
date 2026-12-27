@@ -40,7 +40,8 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Return before its original is completed, in another currency, with two originals under one reference; blocked and screened source wallet; hostile `Arrivals` (original_ref on another type).
 - A return decided `credit`, then blocked before booking: the sum row is given free again; a role call of `decide_incoming` that takes a counted return back.
 ## payments
-- Adapter to movement: hostile quote and state answers, a repeated key, a vault that answers for another person.
+
+- `People`: hostile answers of `parties` and `wallets` (other party, other wallet, other note kind).- Adapter to movement: hostile quote and state answers, a repeated key, a vault that answers for another person.
 - A closing of the party while a debit mandate is being confirmed.
 - Hostile answers of the calendar (`notice_until`) and of the debit ports.
 - transfers: a `movement` that gives a customer a `commission` or a second person in a quote is passed on unchecked.

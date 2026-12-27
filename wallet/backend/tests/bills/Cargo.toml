@@ -13,15 +13,34 @@ publish = false
 workspace = true
 
 [dependencies]
+kit-class = { path = "../../kit/class" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 movement = { path = "../../modules/movement" }
+parties = { path = "../../modules/parties" }
 payments = { path = "../../modules/payments" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+wallets = { path = "../../modules/wallets" }
 
 [dev-dependencies]
+aws-lc-rs = { version = "~1.20", default-features = false, features = ["aws-lc-sys"] }
+configuration = { path = "../../modules/configuration" }
+identity = { path = "../../modules/identity" }
+kit-contract = { path = "../../kit/contract", features = ["suite"] }
+kit-events = { path = "../../kit/events" }
+kit-testdb = { path = "../../kit/testdb" }
+ledger = { path = "../../modules/ledger" }
+movement = { path = "../../modules/movement", features = ["crash"] }
+payment = { path = "../payment" }
+pin = { path = "../../modules/pin" }
+pricing-limits = { path = "../../modules/pricing-limits" }
 proofs = { path = "../../../proofs" }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
+tokio-postgres = { version = "~0.7", default-features = false, features = ["runtime"] }
+wallet-pin = { path = "../../../guard/pin" }
+zeroize = { version = "~1.9", default-features = false, features = ["alloc"] }

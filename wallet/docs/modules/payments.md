@@ -548,3 +548,5 @@ Billers, their state and service level, catalogue documents, purchases and token
 | The mandate number of the network is that of the first announcement and stays; names of payees are compared by their letters and digits only | `PMT-081`, `PMT-083`: another number or another spelling is not let through | Specify a change of the number |
 | Adapter: merchant payments, tips, shop, till and code are refused | `movement.Quote` has no field for them | Add the fields to `movement`, then carry them |
 | Adapter: an unknown outcome of a movement is read as started | Unknown stays unknown | None |
+| Adapter: a text for `party.PutNote` is stored as a note of the kind `label`; a note of another kind is no answer | The port names no kind; a text of another purpose is never shown | A kind in the port |
+| Adapter: phone numbers, values behind `xac_` references and linked accounts as a source are refused | `parties` gives no module a full number or has no such kind; whose a linked account is, is not known | Operations in `parties` and `accounts` |
