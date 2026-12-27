@@ -452,3 +452,73 @@ pub(crate) async fn judge(tx: &mut kit_db::Tx<'_>, plan: &Plan) -> Result<(), Fa
         _ => Err(Fault::Damaged("bill_state")),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+
+    mod prop {
+        use kit_money::{Currency, Money};
+        use proptest::prelude::*;
+        use serde_json::json;
+
+        use super::super::allowed;
+        use crate::PaymentError;
+        use crate::biller::{Biller, view};
+        use crate::fault::Fault;
+
+        fn biller(partial: bool, overpay: bool, bounds: (Option<i64>, Option<i64>)) -> Biller {
+            let id = "bil_01m8qedc00e008000000000001";
+            let details = json!({
+                "billerId": id, "source": "PAYMENT_BILLER_SOURCE_CONNECTOR",
+                "state": "PAYMENT_BILLER_STATE_ACTIVE", "kind": "PAYMENT_KIND_BILL",
+                "category": "water", "region": "north", "names": [], "fields": [],
+                "amountRule": {"kind": "PAYMENT_AMOUNT_RULE_KIND_RANGE",
+                    "partialAllowed": partial, "overpayAllowed": overpay}, "readsBill": true,
+                "returnsToken": false, "returnsOfficialReceipt": false, "nameCheck": false,
+            });
+            let shown = view(id, &details.to_string(), "connector", "active");
+            Biller {
+                shown: shown.map_err(|_| "view").unwrap(),
+                external_code: "a".to_owned(),
+                version: 1,
+                currency: "ETB".to_owned(),
+                minimum: bounds.0,
+                maximum: bounds.1,
+                partial,
+                overpay,
+            }
+        }
+
+        proptest! {
+            #![proptest_config(ProptestConfig {
+                failure_persistence: None, ..ProptestConfig::default()
+            })]
+            // Verifies: PMT-021.
+            #[test]
+            fn an_amount_passes_only_within_the_rule_of_the_biller(
+                (partial, overpay) in (any::<bool>(), any::<bool>()),
+                bounds in (prop::option::of(1..60_i64), prop::option::of(40..99_i64)),
+                due in prop::option::of(1..99_i64),
+                units in -5..120_i64,
+            ) {
+                let etb = Currency::parse("ETB").unwrap();
+                let biller = biller(partial, overpay, bounds);
+                let done = allowed(&biller, etb, due, Money::new(etb, units));
+                let wanted = units > 0
+                    && bounds.0.is_none_or(|low| units >= low)
+                    && bounds.1.is_none_or(|high| units <= high)
+                    && due.is_none_or(|due| (partial || units >= due) && (overpay || units <= due));
+                prop_assert_eq!(done.is_ok(), wanted);
+                if let Err(Fault::Own(PaymentError::AmountNotAllowed { minimum, maximum })) = done {
+                    // The range that is told lets through exactly what the rule lets through.
+                    let low = minimum.is_none_or(|m| units >= m.minor_units());
+                    let high = maximum.is_none_or(|m| units <= m.minor_units());
+                    prop_assert!(!(low && high && units > 0));
+                }
+                let other = Currency::parse("USD").unwrap();
+                prop_assert!(allowed(&biller, etb, due, Money::new(other, units)).is_err());
+            }
+        }
+    }
+}

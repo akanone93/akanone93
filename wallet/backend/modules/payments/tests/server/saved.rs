@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::bills::{bill, check, refused, set_bill, world};
 use crate::world::World;
 
-async fn save(world: &World, biller: &str, account: &str) -> SaveBillerResponse {
+pub(crate) async fn save(world: &World, biller: &str, account: &str) -> SaveBillerResponse {
     let mut ctx = world.context();
     let admitted = world.call::<op::SaveBiller>(Caller::Customer);
     let value = json!({"billerId": biller, "values": [{"key": "account", "value": account}],
@@ -53,7 +53,7 @@ async fn listed(world: &World, another: bool) -> (usize, usize) {
     (answer.billers.len(), answer.favourites.len())
 }
 
-async fn remove_saved(world: &World, another: bool, id: &str) -> bool {
+pub(crate) async fn remove_saved(world: &World, another: bool, id: &str) -> bool {
     let mut ctx = world.context();
     let admitted = if another {
         world.other::<op::RemoveBiller>()

@@ -18,7 +18,7 @@ use crate::world::World;
 const WALLET: &str = "wal_01m8qedc00e008000000000001";
 
 /// Reads the bill of an account, which is due over `amount`; the ID of the check.
-async fn looked(world: &World, biller: &str, account: &str, amount: i64) -> String {
+pub(crate) async fn looked(world: &World, biller: &str, account: &str, amount: i64) -> String {
     let number = format!("n{account}");
     let due = bill(account, Some(&number), amount);
     set_bill(world, account, BillFound::Due(due));
@@ -27,7 +27,7 @@ async fn looked(world: &World, biller: &str, account: &str, amount: i64) -> Stri
 }
 
 /// The same for another person.
-async fn looked_by_another(world: &World, biller: &str, account: &str) -> String {
+pub(crate) async fn looked_by_another(world: &World, biller: &str, account: &str) -> String {
     let mut ctx = world.context();
     let admitted = world.other::<op::GetBill>();
     let asked = request(biller, account);
@@ -35,7 +35,7 @@ async fn looked_by_another(world: &World, biller: &str, account: &str) -> String
     found.unwrap().bill.lookup_id.as_str().to_owned()
 }
 
-fn wanted(lookup: &str, amount: Option<i64>, source: &str) -> PrepareBillRequest {
+pub(crate) fn wanted(lookup: &str, amount: Option<i64>, source: &str) -> PrepareBillRequest {
     let mut value = json!({"lookupId": lookup, "source": {"walletId": source}});
     if let Some(amount) = amount {
         value["amount"] = money(amount).write();
@@ -43,7 +43,7 @@ fn wanted(lookup: &str, amount: Option<i64>, source: &str) -> PrepareBillRequest
     PrepareBillRequest::accept(value).unwrap()
 }
 
-async fn send(
+pub(crate) async fn send(
     world: &World,
     admitted: &kit_contract::Admitted<op::PrepareBill>,
     request: PrepareBillRequest,
@@ -65,11 +65,16 @@ fn state(world: &World, purchase: &str) -> String {
     ))
 }
 
-fn movement(n: u8) -> String {
+pub(crate) fn movement(n: u8) -> String {
     format!("mov_01m8qedc00e0080000000000{n:02}")
 }
 
-fn seen(prepared: &PrepareBillResponse, n: u8, amount: i64, news: MovementNews) -> MovementSeen {
+pub(crate) fn seen(
+    prepared: &PrepareBillResponse,
+    n: u8,
+    amount: i64,
+    news: MovementNews,
+) -> MovementSeen {
     MovementSeen {
         quote_id: prepared.quote.quote_id,
         movement_id: MovementId::parse(&movement(n)).unwrap(),
@@ -80,7 +85,7 @@ fn seen(prepared: &PrepareBillResponse, n: u8, amount: i64, news: MovementNews) 
     }
 }
 
-async fn told(world: &World, seen: MovementSeen) {
+pub(crate) async fn told(world: &World, seen: MovementSeen) {
     let mut ctx = world.context();
     world.module.movement_event(&mut ctx, seen).await.unwrap();
 }

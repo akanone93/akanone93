@@ -20,7 +20,7 @@ use crate::world::World;
 
 const WALLET: &str = "wal_01m8qedc00e008000000000001";
 
-fn shop(single_use: bool, fixed: Option<i64>) -> Shop {
+pub(crate) fn shop(single_use: bool, fixed: Option<i64>) -> Shop {
     Shop {
         merchant_id: "mer_01m8qedc00e008000000000001".to_owned(),
         place: ShopRef {
@@ -41,12 +41,12 @@ fn shop(single_use: bool, fixed: Option<i64>) -> Shop {
     }
 }
 
-fn leads(world: &World, code: &str, to: Shop) {
+pub(crate) fn leads(world: &World, code: &str, to: Shop) {
     let found = Resolved::Shop(Box::new(to));
     world.stub.set(|s| s.codes.insert(code.to_owned(), found));
 }
 
-fn asked(code: &str, more: &Value) -> PrepareMerchantRequest {
+pub(crate) fn asked(code: &str, more: &Value) -> PrepareMerchantRequest {
     let mut value = json!({"code": code, "source": {"walletId": WALLET}, "nameConfirmed": true});
     for (key, part) in more.as_object().into_iter().flatten() {
         value[key.as_str()] = part.clone();
@@ -54,7 +54,7 @@ fn asked(code: &str, more: &Value) -> PrepareMerchantRequest {
     PrepareMerchantRequest::accept(value).unwrap()
 }
 
-async fn send(
+pub(crate) async fn send(
     world: &World,
     admitted: &Admitted<op::PrepareMerchant>,
     request: PrepareMerchantRequest,

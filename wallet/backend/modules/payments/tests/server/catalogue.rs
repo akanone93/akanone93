@@ -119,7 +119,7 @@ async fn a_faulty_or_missing_list_keeps_the_version() {
     assert_eq!(world.stub.set(|s| s.alerts.len()), 5);
 }
 
-// Verifies: PMT-003 (I).
+// Verifies: PMT-003 (U).
 #[test]
 fn a_document_has_every_language_and_known_rules() {
     let languages = ["en".to_owned(), "am".to_owned()];

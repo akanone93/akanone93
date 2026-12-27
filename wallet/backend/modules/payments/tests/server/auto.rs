@@ -45,7 +45,7 @@ async fn set(world: &World, approval: u32, saved: &str, limit: i64) -> Result<St
 }
 
 /// A world with a saved biller, a bill of 500 due on 2026-12-04 and a limit of 1,000.
-async fn set_up() -> (World, String, String) {
+pub(crate) async fn set_up() -> (World, String, String) {
     let (world, biller) = world().await;
     let saved = save(&world, &biller, ACCOUNT).await;
     set_bill(
@@ -57,7 +57,7 @@ async fn set_up() -> (World, String, String) {
     (world, biller, saved)
 }
 
-fn at(world: &World, day: &str, minute: u32) {
+pub(crate) fn at(world: &World, day: &str, minute: u32) {
     let mut rules = world.stub.rules.lock().unwrap();
     day.clone_into(&mut rules.today);
     rules.minute_of_day = minute;
@@ -93,12 +93,12 @@ fn events(world: &World, name: &str) -> String {
     world.db.ask(&asked)
 }
 
-fn sends(world: &World) -> usize {
+pub(crate) fn sends(world: &World) -> usize {
     world.stub.set(|s| s.sends.len())
 }
 
 /// Movement says this about every sending so far.
-fn movement_says(world: &World, news: MovementNews) {
+pub(crate) fn movement_says(world: &World, news: MovementNews) {
     world.stub.set(|s| {
         for standing in s.standing.values_mut() {
             if let Some((_, known)) = standing.movement.as_mut() {

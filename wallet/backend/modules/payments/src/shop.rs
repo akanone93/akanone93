@@ -405,3 +405,164 @@ impl Held<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+
+    use std::time::Duration;
+
+    use kit_contract::Wire;
+    use kit_money::{Currency, Money};
+    use serde_json::{Value, json};
+
+    use super::{sum, supported, warnings};
+    use crate::ports::{Rules, Shop, ShopRef};
+    use crate::{PaymentShopWarning, PrepareMerchantRequest};
+
+    fn money(units: i64) -> Money {
+        Money::new(Currency::parse("ETB").unwrap(), units)
+    }
+
+    const fn seconds(n: u64) -> Duration {
+        Duration::from_secs(n)
+    }
+
+    fn rules() -> Rules {
+        Rules {
+            catalogue_refresh: seconds(86_400),
+            debits_allowed: true,
+            debits_without_confirmation: false,
+            debit_refund_days: 56,
+            debit_unauthorised_months: 13,
+            debit_max: 100_000,
+            debit_notice_days: 1,
+            catalogue_max_removal: 10,
+            lookup_timeout: seconds(2),
+            lookups_per_hour: 30,
+            bill_lifetime: seconds(900),
+            failure_share: 20,
+            minimum_sample: 20,
+            biller_window: seconds(3_600),
+            token_retries: vec![seconds(5), seconds(30), seconds(120), seconds(600)],
+            token_then: seconds(1_800),
+            token_alert_age: seconds(1_800),
+            token_retention: seconds(730 * 86_400),
+            resends_per_day: 5,
+            reminder_lead_days: 3,
+            favourites_max: 20,
+            new_merchant_age_days: 30,
+            tip_max_percent: 30,
+            auto_pay_notice_days: 2,
+            auto_pay_minute: 360,
+            auto_pay_retry_minutes: vec![720, 1_080],
+            auto_pay_pause_after: 3,
+            minute_of_day: 600,
+            saved_list_max: 500,
+            favourite_list_max: 100,
+            token_missing_retry: seconds(86_400),
+            today: "2026-12-01".to_owned(),
+            languages: vec!["en".to_owned()],
+        }
+    }
+
+    fn shop(fixed: Option<i64>) -> Shop {
+        Shop {
+            merchant_id: "mer_01m8qedc00e008000000000001".to_owned(),
+            place: ShopRef {
+                shop_id: "sto_01m8qedc00e008000000000001".to_owned(),
+                till_id: None,
+                code_id: "qrc_01m8qedc00e008000000000001".to_owned(),
+            },
+            name: "Alpha Bakery".to_owned(),
+            name_in_code: None,
+            category: "food".to_owned(),
+            shop_name: None,
+            verified: true,
+            age_days: 30,
+            currency: Currency::parse("ETB").unwrap(),
+            fixed: fixed.map(money),
+            single_use: false,
+            tips: true,
+        }
+    }
+
+    fn asked(amount: Option<i64>, tip: Option<i64>) -> PrepareMerchantRequest {
+        let mut value = json!({"code": "a", "nameConfirmed": true,
+            "source": {"walletId": "wal_01m8qedc00e008000000000001"}});
+        let mut put = |key: &str, units: Option<i64>| {
+            if let (Some(units), Value::Object(all)) = (units, &mut value) {
+                all.insert(key.to_owned(), money(units).write());
+            }
+        };
+        put("amount", amount);
+        put("tip", tip);
+        PrepareMerchantRequest::accept(value).unwrap()
+    }
+
+    // Verifies: PMT-065, PMT-066.
+    #[test]
+    fn a_fixed_price_stays_and_a_tip_is_asked_for_and_bounded() {
+        let rules = rules();
+        let total = |shop: &Shop, amount, tip| {
+            let done = sum(&rules, shop, &asked(amount, tip)).ok()?;
+            Some((done.total.minor_units(), done.tip.map(Money::minor_units)))
+        };
+        let (fixed, open) = (shop(Some(1_000)), shop(None));
+        assert_eq!(total(&fixed, None, None), Some((1_000, None)));
+        assert_eq!(total(&fixed, Some(1_000), None), Some((1_000, None)));
+        assert_eq!(total(&fixed, Some(999), None), None);
+        assert_eq!(total(&open, None, None), None);
+        // Thirty in a hundred at most, shown apart from the price.
+        assert_eq!(
+            total(&open, Some(1_000), Some(300)),
+            Some((1_300, Some(300)))
+        );
+        assert_eq!(total(&open, Some(1_000), Some(301)), None);
+        assert_eq!(total(&open, Some(i64::MAX), Some(1)), None);
+        let no_tips = Shop {
+            tips: false,
+            ..open
+        };
+        assert_eq!(total(&no_tips, Some(1_000), Some(1)), None);
+        assert_eq!(total(&no_tips, Some(1_000), Some(0)), Some((1_000, None)));
+    }
+
+    // Verifies: PMT-064.
+    #[test]
+    fn a_code_with_an_address_or_a_scheme_of_its_own_is_not_read() {
+        for bad in [
+            "",
+            "https://a.example/x",
+            "HTTP:a",
+            "www.a.example",
+            "x WWW.a",
+            "tel:123",
+            "a.b+c-1:x",
+            "0002\u{0}",
+            "javascript:x",
+        ] {
+            assert!(supported(bad).is_err(), "{bad}");
+        }
+        assert!(supported(&"1".repeat(513)).is_err());
+        for good in ["000201", "123456", "till 7: north", "1:2"] {
+            assert!(supported(good).is_ok(), "{good}");
+        }
+    }
+
+    // Verifies: PMT-062.
+    #[test]
+    fn a_young_unverified_or_differently_named_merchant_is_warned_of() {
+        use PaymentShopWarning::{CodeNameDiffers, EnteredNameDiffers, NewMerchant, Unverified};
+        let rules = rules();
+        assert_eq!(warnings(&rules, &shop(None), Some("ALPHA  bakery!")), []);
+        let other = Shop {
+            age_days: 29,
+            verified: false,
+            name_in_code: Some("Beta Bakery".to_owned()),
+            ..shop(None)
+        };
+        let all = [NewMerchant, Unverified, CodeNameDiffers, EnteredNameDiffers];
+        assert_eq!(warnings(&rules, &other, Some("Gamma")), all);
+    }
+}

@@ -1319,6 +1319,7 @@ dependencies = [
  "kit-money",
  "kit-testdb",
  "payments",
+ "proptest",
  "serde_json",
  "thiserror",
  "tokio",
