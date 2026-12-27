@@ -185,7 +185,7 @@ async fn parties_serves_those_with_a_purpose_also_after_a_hard_stop() {
         200
     );
 
-    watch::stop(&db, "part:people");
+    watch::stop(&db, 1, "part:people", "lost");
     assert_eq!(
         within(403, async || ask(identity, &read).await.0).await,
         403

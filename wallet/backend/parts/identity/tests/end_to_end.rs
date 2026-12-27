@@ -24,8 +24,13 @@
     reason = "helpers shared between test files; a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; the values are small and fixed; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; the names follow the terms of the documents; one case is told in one place; short test texts are built"
 )]
 
-#[path = "../../../kit/program/tests/all/authority.rs"]
-mod authority;
+// The harness of `people` and its watch; this test starts its programs itself.
+#[expect(dead_code, reason = "the harness of another part, not used in full")]
+#[path = "../../people/tests/harness/mod.rs"]
+mod harness;
+#[expect(dead_code, reason = "the start for the harness of `people` is not used")]
+#[path = "../../people/tests/harness/watch.rs"]
+mod watch;
 
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -35,7 +40,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant as Timer};
 
-use authority::{Authority, NOW};
+use harness::{Authority, NOW};
+
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
 use kit_contract::Module;
@@ -207,6 +213,22 @@ impl Cell {
         name: &str,
         pass: &str,
     ) -> u16 {
+        let body: &[u8] = match name {
+            "EndSession" => br#"{"sessionId":"ses_01jv000000e00800000000000e"}"#,
+            _ => b"{}",
+        };
+        self.send(to, service, name, pass, body).await.0
+    }
+
+    /// [`Cell::call`] with this content.
+    async fn send(
+        &self,
+        to: (&Running, Part),
+        service: &'static str,
+        name: &str,
+        pass: &str,
+        body: &[u8],
+    ) -> (u16, String) {
         static KEYS: AtomicU32 = AtomicU32::new(1);
         // Staff reach their module through the portal; the app through `api`.
         let edge = if to.1 == part(Module::Staff) {
@@ -229,10 +251,6 @@ impl Cell {
             "01890000-0000-7000-8000-{:012}",
             KEYS.fetch_add(1, Ordering::SeqCst)
         );
-        let body: &[u8] = match name {
-            "EndSession" => br#"{"sessionId":"ses_01jv000000e00800000000000e"}"#,
-            _ => b"{}",
-        };
         let headers = [("wallet-pass", pass), ("wallet-key", key.as_str())];
         let request = Request {
             operation: name,
@@ -243,7 +261,9 @@ impl Cell {
             headers: &headers,
         };
         let answer = client::call(source, home(api), &target, request, Arc::new(SystemClock));
-        answer.await.unwrap().status
+        let answer = answer.await.unwrap();
+        let text = String::from_utf8_lossy(&answer.body).into_owned();
+        (answer.status, text)
     }
 }
 
@@ -266,7 +286,7 @@ impl Person<'_> {
         } else {
             Module::Identity
         });
-        let audience = [owner, part(Module::Messages)];
+        let audience = [owner, part(Module::Messages), part(Module::Parties)];
         let common = Common {
             iss: word(&home(owner).identity(owner)),
             aud: audience.map(|to| word(&home(to).identity(to))).to_vec(),
@@ -588,4 +608,132 @@ async fn a_session_that_ends_is_refused_by_every_program_within_five_seconds() {
     assert_eq!(cell.call(to, STAFF_SERVICE, "EndSession", &pass).await, 200);
     assert_eq!(within(401, campaigns).await, 401);
     assert_eq!(within(401, own).await, 401);
+}
+
+const PARTIES: &str = "wallet.v1.PartyService";
+
+// Verifies: IDN-124, TRS-012.
+// Example: IDN-124/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_reason_of_a_stop_decides_whether_the_person_can_still_read() {
+    let kit = [
+        PASS_MIGRATION,
+        RECORD_MIGRATION,
+        COPIES_MIGRATION,
+        APPLIED_MIGRATION,
+    ];
+    let own = [identity::MIGRATIONS, parties::MIGRATIONS, consent::MIGRATIONS];
+    // The staff and the messages are seeded beside the person.
+    let others = [staff::MIGRATIONS, messages::MIGRATIONS];
+    let own = own.concat().into_iter().chain(others.concat());
+    let migrations: Vec<_> = kit.into_iter().chain(own).collect();
+    let db = TestDb::new(&migrations).await;
+    for schema in ["party", "consent"] {
+        let limit = format!("SELECT kit.set_record_limit('{schema}', 1000, 2000)");
+        run(&db, &limit);
+    }
+    let [identity_lists, identity_tokens] = std::array::from_fn(|_| Signer::new());
+    let person = Person {
+        token_key: &identity_tokens,
+        own: Signer::new(),
+    };
+    seed(&db, &person.own.public(), &Signer::new().public());
+    run(
+        &db,
+        "INSERT INTO identity.kit_heard (one, named) VALUES (true, 0)",
+    );
+    let none = Boundaries::default();
+    let mut ctx = kit_testdb::context(&db.open("identity", LIMITS), "stf_1");
+    identity::add_token_key(&mut ctx, &none, "token-1", &identity_tokens.public())
+        .await
+        .unwrap();
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-stop");
+    drop(std::fs::remove_dir_all(&folder));
+    let cell = Cell {
+        database: harness::database_address(),
+        folder,
+        db,
+        authority: Authority::new(),
+    };
+    let lists = format!("identity {}\n", hex(&identity_lists.public()));
+    let secret = "07".repeat(32);
+    let identity_part = part(Module::Identity);
+    let identity = cell.start(
+        Path::new(env!("CARGO_BIN_EXE_identity")),
+        identity_part,
+        &[
+            (
+                "module",
+                format!("hash {secret}\nseal {secret}\n").into_bytes(),
+            ),
+            ("list-key", identity_lists.document.clone()),
+            ("lists", lists.clone().into_bytes()),
+        ],
+        "",
+    );
+    let folder = cell.folder.join("watch");
+    let (_watch, watch_at, watch_key) = watch::serve(&cell.db, &folder, &cell.authority);
+    let people_part = part(Module::Parties);
+    let more = format!(
+        "identity.address = {}\nwatch.address = {watch_at}\n\
+         consent.listen = {}\nconsent.health = {}\n",
+        identity.1,
+        free_port(),
+        free_port()
+    );
+    let people = cell.start(
+        &built("people-part", "people"),
+        people_part,
+        &[
+            (
+                "module",
+                format!("mark {secret}\nseal {secret}\n").into_bytes(),
+            ),
+            ("persons", format!("1 {}\n", "09".repeat(32)).into_bytes()),
+            ("lists", lists.into_bytes()),
+            ("watch", watch_key.into_bytes()),
+        ],
+        &more,
+    );
+    let (cell, person, people) = (&cell, &person, (&people, people_part));
+    let ask = async |name: &str, body: String| {
+        let op = format!("party.{name}");
+        let pass = person.pass(false, &op, body.as_bytes());
+        cell.send(people, PARTIES, name, &pass, body.as_bytes())
+            .await
+    };
+    let body = format!(r#"{{"partyId":"{PERSON}","purpose":"sign_in"}}"#);
+    let read = async || ask("Get", body.clone()).await;
+    let body = format!(r#"{{"partyId":"{PERSON}","language":"am"}}"#);
+    let change = async || ask("Update", body.clone()).await;
+    // Without a stop both reach the module: the person is not known there, and the change
+    // asks for a level that no part tells yet (`WLT-0015`).
+    let free = read().await;
+    println!("{free:?}");
+    assert!(![401, 403, 503].contains(&free.0), "{free:?}");
+    let free = change().await;
+    assert!(free.1.contains("WLT-0015"), "{free:?}");
+
+    // The door refuses with no code of its own: an empty message.
+    let held = |answer: &(u16, String)| answer.0 == 403 && !answer.1.contains("WLT-");
+    let scope = format!("party:{PERSON}");
+    watch::stop(&cell.db, 1, &scope, "own_stop");
+    let from = Timer::now();
+    while !held(&change().await) && from.elapsed() < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let changed = change().await;
+    assert!(held(&changed), "{changed:?}");
+    let answer = read().await;
+    assert!(![401, 403, 503].contains(&answer.0), "{answer:?}");
+
+    watch::stop(&cell.db, 2, &scope, "fraud");
+    let from = Timer::now();
+    while !held(&read().await) && from.elapsed() < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let answer = read().await;
+    assert!(held(&answer), "{answer:?}");
+    let changed = change().await;
+    assert!(held(&changed), "{changed:?}");
 }

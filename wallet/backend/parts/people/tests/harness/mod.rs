@@ -13,8 +13,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
-use authority::Authority;
-pub use authority::NOW;
+pub use authority::{Authority, NOW};
 use kit_contract::Module;
 use kit_ids::{CellId, SystemClock};
 use kit_program::client::{self, Answer, CallFault, Request, Target};
