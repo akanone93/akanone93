@@ -2197,6 +2197,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "moneyrun"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "ledger",
+ "moneymodel",
+ "movement",
+ "pin-fake",
+ "pricing-limits",
+ "tokio",
+ "wallets",
+]
+
+[[package]]
 name = "movement"
 version = "0.0.0"
 dependencies = [
