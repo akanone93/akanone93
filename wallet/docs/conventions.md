@@ -160,7 +160,14 @@ One file per module in `docs/modules/`, always with these sections in this order
 
 **A package is done when** all its steps are done: no fake is left, its journeys pass from end to end, and the intruder in its part stays within its row (`DLV-015`).
 
-## 7. Changing the specification
+## 7. Questions and changes to the specification
+
+**Search first, ask last.** The documents answer almost every question. Before anything is asked, or recorded as open:
+
+- Search all documents, not only the file of the module: the wallet documents with contracts and decision records, `docs/` of the plugin platform for everything that belongs to the phone, the plugins or the way of a call, and the requests in `coordination/`. Look also at how the other side has built it already.
+- If one place is general and another names the exact case, the exact one holds. If a document gives a job to one side, the other side does not do it again.
+- If the documents answer, then follow them, write the place beside the decision, and do not ask.
+- Only what remains is asked: the question in one plain sentence, the places that were read, what is missing or contradicts, the options, and a recommendation. A recommendation against a document says so.
 
 1. If the code cannot or should not follow the text, work stops and the difference is described: the text, the need, option A (change the text), option B (change the code), a recommendation.
 2. The maintainer decides. The text and the code change in the same pull request.

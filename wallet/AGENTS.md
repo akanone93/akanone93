@@ -13,6 +13,7 @@ After a context compaction, start again at point 1 and continue from the note of
 
 ## 2. While working
 
+- Search first, ask last: before a question is asked or noted as open, search all documents of the wallet system, those of the plugin platform and the requests in `coordination/` ([docs/conventions.md](docs/conventions.md) §7). A question names the places that were read and what is missing there.
 - The specification decides. If it is wrong, unclear or cannot be followed, stop and use the procedure in [docs/conventions.md](docs/conventions.md) §7. Nothing is decided silently.
 - Ask for every change: *what could somebody do who has taken this part?* If the answer grows, the row of the breach analysis changes in the same pull request, or the change is not made.
 - Tests come first for every refusal, time-out and repeat. Each test names the requirement it proves.

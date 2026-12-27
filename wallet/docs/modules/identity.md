@@ -436,7 +436,7 @@ sequenceDiagram
   participant G as guard
   N->>I: StartSignIn (phone number)
   I-->>N: the same answer for every number
-  N->>I: RegisterDevice (both public keys, hardware proof)
+  N->>I: RegisterDevice (both public keys; the assertion of the platform names them as proven)
   I-->>N: content phone_add with both thumbprints
   alt old phone at hand
     I->>O: the same content, with model, place and time
@@ -574,6 +574,7 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|
 | `identity.BlockAccess`, "This was not me", end of a session, phone or relation | The row changes, keys end at guard and PIN service, and every part refuses within 5 s through `identity.WatchEnded` |
 | Stop order for a person, a key or a wider scope | Every part obeys by itself within 1 s (`WLT-0018`); `identity` also ends the sessions. Only the watch lifts it: until then nothing here opens the access again |
+| Stop order for a person with the reason `own_stop` | Money and changes are refused as above. Reading, reports, sign-in and the lift stay open as [trust](trust.md) §4.1 and §4.3 say; the session that set the stop goes on ([W-0026](../adr/w-0026-answers-from-the-documents.md)) |
 | Service level `safe`, `read_only` or `closed` | No new phone, new PIN or higher limit (`WLT-0017`) |
 | `identity` is missing | Open sessions go on until their token ends, at most 5 min. Sign-in and confirmations wait |
 | PIN service is missing | Sign-in and confirmation with finger or face go on. PIN, USSD actions and new phones: `WLT-1359`, and no attempt is counted |
@@ -612,9 +613,9 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-023` | Before a code by SMS is sent or counted, and before a recovery goes on, `sim_status` **MUST** be asked. If SIM or operator changed within `identity.simChangeWindow`, or if there is no answer and `identity.simCheckMissing` is `stronger`, then `number` **MUST** be refused with `WLT-1362`. | S, E, F | High | WIP |
 | `IDN-024` | A face check **MUST** run only with the consent `biometric_check` and against the reference of the registration. Only the signed result **MUST** be kept, never an image. | S, E | High | SPEC |
 | `IDN-025` | A passkey **MUST** be added only with an approval, belong to the web origin of the institution, check its owner at each use and only open a session of the portal (`WLT-1364`). | C, S | High | WIP |
-| `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, a valid hardware proof of the phone key, and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | WIP |
+| `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, an assertion of the platform that names the thumbprints of exactly these keys as proven by hardware ([W-0026](../adr/w-0026-answers-from-the-documents.md)), and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | WIP |
 | `IDN-027` | Every key **MUST** be handed to the guard with its enrolment and **MUST NOT** count for a confirmation before the guard has entered it (`WLT-2660`). If the guard refuses, then the phone **MUST** be removed and the watch told. | I, S, F | High | WIP |
-| `IDN-028` | The assertion of the platform **MUST** only be able to take something away (`IDN-043`). A level, a device ID or a mark "confirmed" in it **MUST NOT** replace a key, a proof or a confirmation. | S, C | High | WIP |
+| `IDN-028` | The assertion of the platform **MUST** only be able to take something away (`IDN-043`). A level, a device ID, a proven key or a mark "confirmed" in it **MUST NOT** replace a key, a PIN proof or a confirmation: it is a condition and never enough. | S, C | High | WIP |
 | `IDN-029` | For a person who has a PIN or is `expected`, the PIN service **MUST** sign over a content of the act `phone_add` only together with the other proofs of a set of §4.6, checked by itself. | S, M | High | WIP |
 
 ### 5.3 Sign-in and phones
@@ -955,7 +956,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | `IDN-114/a` | A taken-over `identity` knows the PIN of a person and a running USSD session | It seals this PIN itself for the content of a payment of ETB 100.00 | `WLT-1356`: the statement of the USSD gateway is missing; no PIN proof, no movement |
 | `IDN-115/a` | A person changes the PIN in the app | A taken-over `identity` hands the genuine envelope with the present PIN to the PIN service, with an envelope of its own for the new one | `WLT-1356`; the present PIN stays valid |
 | `IDN-115/b` | A person chooses `738291` and types `738219` the second time | The PIN service opens both envelopes | `WLT-1366`; no PIN is set, no attempt is counted |
-| `IDN-124/a` | A stop order `party:` for a customer with a running session | It arrives at 09:00:00 | From 09:00:01 every request receives `WLT-0018`; `identity.UnblockAccess` does not open the access |
+| `IDN-124/a` | A stop order `party:` with another reason than `own_stop`, for a customer with a running session | It arrives at 09:00:00 | From 09:00:01 every request receives `WLT-0018`; `identity.UnblockAccess` does not open the access |
 | `IDN-125/a` | The PIN service stops for 10 min | One customer confirms with a finger, one with the PIN | The first payment goes; the second gets `WLT-1359` and loses no attempt |
 | `IDN-125/b` | `identity` stops at 12:00:00 | A signed-in customer reads the balance and sends ETB 100.00 | The balance is shown until the token ends, at most until 12:05:00; no movement exists |
 
@@ -976,8 +977,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A recovery is an approval, and a payer code belongs to the approval that made it | One place for evidence, no further kind of ID | — |
 | Steps held by `risk` wait in `recovery_review`, also when they are no recovery | One queue and one training for everything that concerns access | New queue in `operations` |
 | The target time of a sign-in is set here | [Quality](../quality.md) names none | Move `IDN-030` there |
-| A key of the ceremony list holds `wallet.staff.administer` and no other right in the PIN service; the list names at least four persons | The list names no right (proofs §4), and without one no further key could ever be entered; `STF-061` renews it for missing access administrators | ADR |
-| The PIN service refuses a lift that a person proves with own evidence; the stop stays until two staff persons lift it | What this person signs there is not specified | proofs §4 |
+| A key of the ceremony list holds `wallet.staff.administer` and no other right in the PIN service; the list names at least four persons | The list names no right (proofs §4), and without one no further key could ever be entered; `STF-061` renews it for missing access administrators | [W-0026](../adr/w-0026-answers-from-the-documents.md) |
+| The PIN service refuses a lift that a person proves with own evidence; the stop stays until two staff persons lift it | Not built yet: the person signs the act `change` (proofs §2.1) | [W-0026](../adr/w-0026-answers-from-the-documents.md) |
 | A lift of the whole cell leaves the service level that it names | Otherwise a lift to `safe` would open the cell completely | guard module |
 | For an unknown person, a waiting time and a lock the service carries out the Argon2id work of a comparison | The time of the answer must not say which it is | ADR |
 | The database lets no phone become trusted without a phone key that has its hardware proof and enrolment, also after a registration | A module that skips the check must not get a trusted phone | Migration of the module |
@@ -1081,7 +1082,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | No operation of the document enters a link, so in a running system every person is without one (`WLT-1387`) until one is named. | Who links a person decides who can sign in as that person | An operation in §6 that links a person |
 | A PIN typed on USSD is taken by `VerifyApproval` as a sealed PIN with the statement of the gateway and no signature: for the content that the acting part has sent, on the session that the person has dialled, asked of the PIN service with `approve`. Acts that proofs §2.1 keeps off USSD are refused, and so is `AnswerApproval`. | The gateway writes the page, the acting part the content; only the same bytes pass | — |
 | Under `approve+` a PIN typed on USSD counts only together with a second proof that is already there or comes in the same request; alone it is refused with `WLT-0012`, not kept. | A proof that waits is kept with its phone, and USSD has none | A column that lets a waiting proof stand without a phone |
-| The program of `identity` asks the watch orders for `party:` and `key:` (the key as the module names it) and the level; a key whose scope cannot be written gives no answer. For a person under a stop it refuses all access, as `IDN-124/a` says, also where `trust` §4.3 wants the own phone to lift | Stricter reading of two documents that differ | Maintainer: one rule for both |
+| The program of `identity` asks the watch orders for `party:` and `key:` (the key as the module names it) and the level; a key whose scope cannot be written gives no answer. For a person under a stop it refuses all access, as `IDN-124/a` says, also where `trust` §4.3 wants the own phone to lift | Stricter than the documents, until the program knows the reason of a stop | [W-0026](../adr/w-0026-answers-from-the-documents.md) point 2 |
 
 
 ## 15. Signals to risk and the watch

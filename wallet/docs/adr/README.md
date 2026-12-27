@@ -31,6 +31,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0023](w-0023-ending-a-saving-rule.md) | Ending a saving rule needs the PIN, pausing does not | Accepted |
 | [W-0024](w-0024-answers-business.md) | Answers to the open questions of business banking, marketplace and insights | Accepted |
 | [W-0025](w-0025-guarantor-view.md) | What a guarantor sees before the answer | Accepted |
+| [W-0026](w-0026-answers-from-the-documents.md) | Four questions that the documents answer; search before asking | Accepted |
 
 ## Form
 

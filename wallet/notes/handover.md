@@ -13,23 +13,25 @@ on stands in the repository. Read this file, then [open-findings.md](open-findin
 | Question | Answer |
 |---|---|
 | Rows built (`WIP`), with area money | 1,989 of 2,512 (79 %). No row is `DONE`: the independent reviews are parked |
-| Leading branch | `claude/cool-cerf-suik3f` holds all joined work. On 2026-12-27 the tests of every crate that changed are green, also guard, PIN service and watch; only the list of libraries is red (question 1) |
-| Central branch `plux3_cld` | Stands at `ac8195c1e` (2026-12-26). It gets the leading branch as soon as question 1 of §2 is answered and the check of the libraries is green |
+| Leading branch | `claude/cool-cerf-suik3f` holds all joined work. On 2026-12-27 the tests of every crate that changed are green, also guard, PIN service and watch; only the list of libraries is red (§2, no. 1) |
+| Central branch `plux3_cld` | Stands at `ac8195c1e` (2026-12-26). It gets the leading branch as soon as guard and watch work without `x509-parser` and the check of the libraries is green |
 | Area money | Task M2 on `feat/m2-services`, moving again: `6294cdc48` on 2026-12-27. Not joined, not reviewed |
 | Area people | Task M3 on `feat/m3-merchants`. Nothing uploaded when this was written; the session goes on by itself |
 | What runs as real programs together | Watch, guard, PIN service, people, identity, services, staff, risk, connector, engine. A transfer between two wallets completes with the real fraud check and the real level of the customer, called inside the program of the engine, not yet over the network |
 | What does not work yet from end to end | No customer signs in through the real programs; no approval reaches the engine; no phone can be registered |
 
-## 2. Questions that only the maintainer answers
+## 2. The four questions are answered
 
-None of them is carried out. Each has a recommendation of the leading session.
+The documents answered all four ([W-0026](../docs/adr/w-0026-answers-from-the-documents.md)). The
+documents are changed; the code is not yet. What has to follow in the code:
+[open-findings.md](open-findings.md), "Code after W-0026".
 
-| # | Question | Recommendation | What to change after a yes |
-|---|---|---|---|
-| 1 | May the library `x509-parser`, already approved and checked for the backend, be used in guard, PIN service and watch? | Yes. They read the names in certificates; an own reader would be more risk | ADR W-0013 §5 "Shorter lists" for `guard/door` and `watch/watch`; `python3 -B wallet/supply-chain/check.py` must be green |
-| 2 | What may a customer still do after "Stop everything"? `identity.md` (example `IDN-124/a`) refuses everything, `trust.md` §4.3 lets the own phone lift the stop | Read, report and lift, only from a phone registered before the stop; lifting keeps its strong approval and waiting time; money stays blocked | `IDN-124/a`, `parts/identity` |
-| 3 | Who are the first access administrators of a new institution? | The signed list of the key ceremony names them: at least two persons of different groups, signed by two custodians, with the right to manage access only, for a limited time | `proofs.md` §4, `staff.md`, module `staff`, `kit/program/src/staffed` |
-| 4 | Who checks the hardware proof of a phone key (`IDN-026`)? | `identity` itself, against the roots of Apple and Google; the word of the platform is not enough. Phones without such a proof cannot become trusted | `identity.md`, port `attested` of `identity` |
+| # | Question | Answer |
+|---|---|---|
+| 1 | `x509-parser` in guard, PIN service and watch? | No. The short list forbids it, and `rustls-webpki`, already on it, reads the same |
+| 2 | What stays open after "Stop everything"? | For the person's own stop what `trust.md` §4 says; for every other stop nothing |
+| 3 | First access administrators? | The persons on the signed list of the key ceremony, until two others hold the right |
+| 4 | Who checks the hardware proof of a phone? | The platform's server; the wallet takes its signed result as a condition (CR-0013) |
 
 ## 3. Unfinished work
 
@@ -48,8 +50,9 @@ into it.
 
 ## 4. The next steps, in this order
 
-1. After the answer to question 1: correct the ADR, run `check.sh` (§5), push to `plux3_cld`.
-2. Finish `frame-22`, then the registration of a phone (question 4), PIN and guard: a customer signs
+1. Guard and watch without `x509-parser` (a session on the side of the guard), run `check.sh` (§5),
+   push to `plux3_cld`. Then the other points of "Code after W-0026".
+2. Finish `frame-22`, then the registration of a phone (§2, no. 4), PIN and guard: a customer signs
    in through the real programs.
 3. Approvals over the network: a line for `identity.VerifyApproval` in the register of calls, so that
    `identity` sees the session; then the first operation that declares its content (`Marked`).

@@ -347,9 +347,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Stop orders and sign-in of staff (found 2026-12-26)
 
 - Staff sign in through the real programs, but the test writes the first person and key by SQL: the first signed list gives keys, not persons. No program holds the rights of staff yet, so a signed-in person reads nothing (403).
-- A stop of a person now leaves reading, reporting and lifting open at the door of every program, but `identity` still refuses everything, as `IDN-124/a` says. `trust.md` §4.3 needs the own phone for the lift. The maintainer decides which of the two holds.
+- A stop of a person now leaves reading, reporting and lifting open at the door of every program, but `identity` still refuses everything, as `IDN-124/a` says. `trust.md` §4.3 needs the own phone for the lift. Settled by W-0026 point 2; the code follows below.
 - The counter of a security key is checked at the sign-in, not yet at approvals of changes. A sign-in whose token cannot be signed leaves an open session.
-- No path makes the first access administrators of a new cell (`staff.md`, decisions; proofs §4: the list of the ceremony names no right).
+- No path makes the first access administrators of a new cell (`staff.md`, decisions; proofs §4: the list of the ceremony names no right). Settled by W-0026 point 3; the code follows below.
 - The header `wallet-approval` reaches the call, but no part declares its content yet and `Confirming` has no connection to `identity`, so an approval of another phone does not count anywhere yet. `identity.md` names no operation that withdraws a question.
 - The scopes `key`, `account` and `release` of a stop order have no caller at the door.
 
@@ -394,7 +394,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - `identity` hands the guard the keys and the confirmed enrolment, but its ports for attestation, SIM, face and the code by SMS have nobody behind them, the approved releases are empty, and `messages` has no book of rules. So no phone can be registered through the programs.
 - From reading: the guard would refuse a second enrolment that names a phone key it already holds, so `identity.ReplaceKey` would fail there. `guard.md` has to say which of the two is right.
-- Nothing says yet who checks the hardware proof of a phone key (`IDN-026`): the connector contract has no operation for it and the platform treats its level as a hint. Until this is decided no phone counts as proven. A stopped release takes effect only at the next start of `wallet-identity`.
+- Nothing says yet who checks the hardware proof of a phone key (`IDN-026`): the connector contract has no operation for it and the platform treats its level as a hint. Settled by W-0026 point 4; until CR-0013 is delivered no phone counts as proven. A stopped release takes effect only at the next start of `wallet-identity`.
 - `wallet-connector` reaches one connector program (one SIM question, the sending of an SMS) from one signed release file. Not there: more than one connector, callbacks, files, credentials, owners of calls, and a real gate; the simulator plays its own gate.
 - A stop order for a connector was obeyed up to 1.1 s after its row in the watch (`CNX-038` asks 1 s from arrival), and program and gate are not told of it.
 - The file `trust` is read in four programs by four readers (`staff`, `risk`, `engine`, `connector`); one shared reader in the kit is safer.
@@ -410,3 +410,14 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - 165 error codes stand in no test, some of them are raised nowhere (`wallet/test/suites/untested-errors.json`); 137 numbers in tests look like those of real persons (`real-data.json`). Both lists can only become shorter.
 - A new field in `wallet/proto` or a changed register of a part makes the test `rules` of `reqcheck` fail until it is stored with `WALLET_PICTURE=add`. `make` does not call `wallet/test/suites/run.sh` yet.
+
+## Code after W-0026 (2026-12-27)
+
+The documents are changed, the code is not.
+
+1. `guard/door/src/tls.rs` and `watch/watch/src/server.rs` read certificates with `x509-parser`, which their list forbids: the check of the libraries is red. Use `rustls-webpki`: `valid_uri_names` (exactly one, and no DNS name), and the two ends of the lifetime from `Error::CertNotValidYet` (checked at time 0) and `Error::CertExpired` (checked at the largest time). That these values come before the signature is checked was read in version 0.103.17, not tried. The full check at the present time stays. Side of the guard.
+2. `kit/program/src/orders.rs` and `stopped.rs` open reading, reports and lift under every stop of a person. Only the reason `own_stop` may do this; under any other or an unknown reason every request is refused.
+3. `parts/identity` refuses everything under an own stop. It has to follow the reason too, so that a phone from before the stop can sign in and lift.
+4. Guard, PIN service and watch refuse the lift of a person; it is the act `change` with the subject `trust_stop_lift` (`GRD-018`). Side of the guard.
+5. `staff` and the shared check of the parts do not know the persons of the ceremony list as first access administrators; the guard does (`guard/guard/src/staff/mod.rs`, `has`).
+6. `identity`: the port `attested` takes the proven keys of the platform's assertion in place of a proof of its own, and `phone_key_proof` of `identity.proto` is no longer read (a published field stays, `DLV-005`). The simulator of the platform signs such an assertion. Waits for CR-0013 only in `live`.

@@ -14,7 +14,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 | Item | Value |
 |---|---|
 | Stage | Waves 0 to 6 in work. The leading session stopped on 2026-12-27; **start with [notes/handover.md](notes/handover.md)** |
-| Next | The answers of the maintainer to the four questions there, then a customer who signs in and pays through the real programs. Areas money (M2) and people (M3) go on in their own sessions |
+| Next | The code after [W-0026](docs/adr/w-0026-answers-from-the-documents.md), then a customer who signs in and pays through the real programs. Areas money (M2) and people (M3) go on in their own sessions |
 | Built | 1,989 of 2,512 rows are `WIP` (79 %, with area money), none is `DONE` |
 
 ## Packages in work
@@ -27,6 +27,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Date | Decision | Consequence |
 |---|---|---|
+| 2026-12-27 | Every session searches all documents before it asks, and asks only what they leave open; the platform's server checks the hardware proof of a phone | [Conventions](docs/conventions.md) §7, [W-0026](docs/adr/w-0026-answers-from-the-documents.md), CR-0013 |
 | 2026-12-25 | Four open accesses are decided by the leading session after an analysis | [W-0021](docs/adr/w-0021-four-open-accesses.md) |
 | 2026-12-23 | The list of libraries is approved, but only safe ones may be used | Safety check of each library before its first use, [ADR W-0013](docs/adr/w-0013-dependencies.md) §7 |
 | 2026-12-23 | Steps are merged into `plux3_cld` after checks and a separate review; the maintainer approves at the merge into `main` | `SCR-104`, [build plan](docs/build-plan.md) §3.4, §3.7 |
@@ -81,8 +82,7 @@ Small gaps and contradictions of the documents that the leading session has clos
 | 2 | Give each running platform session the text of [START](../coordination/START.md) once | [Coordination](../coordination/README.md) | Every request to the platform |
 | 3 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
 | 4 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
-| 5 | Four questions of the leading session: a library in guard, PIN service and watch; what stays open after "Stop everything"; the first access administrators; who checks the hardware proof of a phone | [Handover](notes/handover.md) §2 | 1: the way to `plux3_cld`; the others: sign-in and start of an institution |
-| 6 | The host reports 11 known weaknesses, one critical, on the default branch; the leading session cannot read that list | Security page of the repository | Release |
+| 5 | The host reports 11 known weaknesses, one critical, on the default branch; the leading session cannot read that list | Security page of the repository | Release |
 
 ## Closed waves
 
@@ -92,6 +92,11 @@ Small gaps and contradictions of the documents that the leading session has clos
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-27 — Four questions answered from the documents
+
+- The four questions of the handover are answered by the documents themselves: W-0026. Changed with it: identity, staff, proofs, types, platform integration, breach analysis, conventions §7, `AGENTS.md` §2. New request to the platform: CR-0013.
+- Only documents were changed. The code that has to follow stands in [open findings](notes/open-findings.md) under "Code after W-0026"; its first point holds up `plux3_cld`.
 
 ### 2026-12-27 — Leading session stops, handover written
 

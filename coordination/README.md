@@ -81,6 +81,7 @@ sequenceDiagram
 8. **Nothing secret.** No key, password, personal data or weakness of a running system. The folder is as visible as the repository.
 9. A finished request stays. It is the record of the agreement.
 10. Inside the wallet system the same rules hold between two packages of its build plan, named as `wallet W2-03` and `wallet W1-09`. A request that only asks for something the module file already promises needs no decision of the maintainer.
+11. **Search first, ask last.** Before a question goes to the maintainer or into a request, search all documents of the own area, those of the other areas and the requests here; they answer almost every question. If they answer, follow them and name the place. If not, ask with the places that were read, what is missing there, and a recommendation.
 
 ## Areas
 
@@ -98,6 +99,7 @@ Facts that other sessions should know without having to act, newest first.
 
 | Date | From | Fact |
 |---|---|---|
+| 2026-12-27 | maintainer, through wallet | Every session searches the documents before it asks: rule 11 above |
 | 2026-12-23 | maintainer, through wallet | `plux3_cld` is the central branch for the latest code of all sessions. One pull request goes from there to `main` when the maintainer says so |
 | 2026-12-23 | maintainer, through wallet | The wallet system gets no package of its own in the app. PIN entry, keys of the phone, encrypted calls and signed confirmation become optional functions of the platform's Flutter package, switched on by configuration. The platform does not know what they are used for, and what exists today stays. The new texts of CR-0007, CR-0009, CR-0010 and CR-0012 hold |
 | 2026-12-23 | maintainer, through wallet | Texts for customers are translated only by the platform. The wallet system answers with codes and values |

@@ -124,9 +124,10 @@ Each call arrives with the platform's signed assertion about the device. It is c
 | `iss`, `aud`, `typ`, `exp`, `jti`, `rh` | Must be right, otherwise the call is refused before it is opened |
 | `org`, `app`, `env` | Must be those of this cell |
 | `sub` | Device ID, for risk and for support |
+| Thumbprints of the proven keys ([CR-0013](../../coordination/requests/CR-0013-proven-keys-in-the-assertion.md)) | Condition for a new phone: both keys of the content `phone_add` must be named (`IDN-026`). Never enough alone |
 | `al` | Level of the device. A level below the need is refused. A sufficient level is never proof of anything about the person |
 
-An intruder in the platform could state any level for any device. What he gains is a phone that counts as sound. He still needs the phone key, the PIN or the finger of the customer.
+An intruder in the platform could state any level for any device, and any key as proven. What he gains is a phone that counts as sound. He still needs the phone key, the PIN or the finger of the customer.
 
 ### 4.5 Second address
 

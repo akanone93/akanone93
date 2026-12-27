@@ -229,7 +229,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-060` | The first staff key list of a cell **MUST** be made in the key ceremony, name at least four persons in at least two groups, and be signed by two custodians. No built-in account **MUST** exist. | S, R | High | WIP |
+| `STF-060` | The first staff key list of a cell **MUST** be made in the key ceremony, name at least four persons in at least two groups, and be signed by two custodians. No built-in account **MUST** exist. The persons on it **MUST** be able to administer persons and rights, and nothing else, until two persons hold this right by signed assignments. | S, R | High | WIP |
 | `STF-061` | If fewer than two access administrators remain, then the list **MUST** be renewed by two of the three custodians in a ceremony. | F, R | High | WIP |
 
 ## 6. Operations
@@ -397,7 +397,7 @@ None.
 | The certificate of the maker, the signed stop orders and the token are checked or made behind `Outside`; a stop names a browser key or a security key by its thumbprint (`key:` scope) | No library for certificates is added; the module holds no private key | — |
 | A directory report that suspends an invited person ends the person | §3 draws no suspension of an invited person | — |
 | 45 days without sign-in suspend at the next attempt and by the job `follow_time` | §3; also a person who never tries again | — |
-| The module checks a right against its own assignments; the permission in the request does not count. The first `access_admin` assignments have no path: none is built, so in a new cell nobody can act | STF-020; STF-060 names persons and no rights | Maintainer: how the first two are set up |
+| The module checks a right against its own assignments; the permission in the request does not count. The first `access_admin` assignments have no path: none is built, so in a new cell nobody can act | Not built yet | `STF-060`, [W-0026](../adr/w-0026-answers-from-the-documents.md) point 3 |
 | A role, an assignment and a sign-in client are proposed by the first request and act when the same request is sent again after the signatures and the wait; an assignment has the ID of its change | The requests carry no signatures | Interface change |
 | An assignment with units or places counts only where the unit can be checked (reviews), not for signing or for operations of staff; an amount step is checked against the amount of the change | Stricter reading | — |
 | Signatures are given until the change expires; it is applied before its expiry plus the time it had to wait | STF-034, STF-036 | Decision record |
@@ -420,7 +420,7 @@ None.
 | A declared relative closes the record from the declaration on, not only once confirmed; no operation takes a declaration back | It only takes away (`STF-015`) | Operation with `four-eyes` |
 | `STF-015` is held for changes of this module. Searches, queues and exports of other modules are not closed: no interface asks this module for the relatives of a person | No module takes it over yet | Interface between the modules |
 | The list of a key ceremony is taken by the program function `take_ceremony_list`; the groups of the persons come from the record of the ceremony, because the signed form names none; every person has two keys; a renewal is refused while two access administrators remain | `STF-060`, `STF-061`, proofs §4 | Group in the signed form |
-| Taking a list enters no person and no right: who holds the first assignments is not decided | The list names no right | Maintainer: how the first two are set up |
+| Taking a list enters no person and no right: the persons of the list cannot act yet | Not built yet | `STF-060`, [W-0026](../adr/w-0026-answers-from-the-documents.md) point 3 |
 | A screen session (`staff.StartDisplay`) stays refused: the token of staff cannot name the four operations, so every part would take the screen for the person | `STF-007` | Request layer and token carry the kind of session |
 | The lists of staff are delivered as those of `identity` ([proofs](../contracts/proofs.md) §2.4); a key for tokens of staff signs only after `identity.keyOverlap`, without an exception | `IDN-054`, `IDN-051` | — |
 | The provider of `STF-050` issues an ID token only, no access token; a code lives 60 seconds and every attempt uses it up; the client proves itself by a signed statement and the token is signed by a key of its own, both ports of the host that refuse by default. The HTTP endpoints are unbuilt | Nothing a part of the cell takes leaves the provider; signing keys are decided by the maintainer | The host fills `ProviderKeys` |
@@ -431,7 +431,7 @@ None.
 | A part takes keys only from the list of a key ceremony, given to it as the files `custodians` and `staff-keys`; a key entry of `staff.WatchLists` only ends a key | No request carries the signature of an administrator for a further key | Maintainer: signed form of a further key |
 | A part takes an assignment only with exactly two signatures of two access administrators (`wallet.staff.rights`, taken before), not the subject, one from the safety console, over the text made again from the entry, and 24 h after `not_before`; an assignment from which a right has ended is taken by no part that did not have it | Proofs §4; the time of the last signature is not signed and the setting does not reach the parts | Signed time of approval; `staff.loosenWait` to the parts |
 | An assignment with units or places gives a part no permission; lists older than 10 min allow only operations that read | `STF-025`, stricter: stopping waits too | `staff.listAge` and the stopping operations to the parts |
-| The first access administrators of a cell have no path: a part knows only what passes the check or stands in its own table; tests write the first assignment there | Not decided by any document | Maintainer |
+| The first access administrators of a cell have no path: a part knows only what passes the check or stands in its own table; tests write the first assignment there | Not built yet | `STF-060`, [W-0026](../adr/w-0026-answers-from-the-documents.md) point 3 |
 
 
 ## 15. Actions of the classes `S3` and `S4`

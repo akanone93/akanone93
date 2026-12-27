@@ -150,7 +150,7 @@ Every request is handled for one principal. Each part builds it itself from sour
 | `acting_for` | Party or outlet for which the person acts: a company, a merchant, an agent outlet, a child account; checked with `party.CheckRight` |
 | `role` | `customer`, `agent`, `merchant`, `business`, `partner`, `staff`, `system` |
 | `phone_key` | Thumbprint in the session token; the pass is signed with this key |
-| `device_id`, `assurance` | Assertion of the platform (`sub`, `al`); a hint, never proof of a person |
+| `device_id`, `assurance` | Assertion of the platform (`sub`, `al`); a hint, never proof of a person. For a new phone also the thumbprints of the keys whose hardware proof the platform has checked |
 | `channel` | `app`, `ussd`, `ops`, `business`, `partner`, `system`; from the part of the edge that received the request |
 | `approval` | Evidence that the person confirmed this exact content ([proofs](proofs.md) §2) |
 | `purpose` | For jobs and events without a person: one of the purposes of the module (`ARC-088`) |

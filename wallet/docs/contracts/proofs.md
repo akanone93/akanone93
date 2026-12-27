@@ -186,7 +186,7 @@ The check needs the public key. It comes from the enrolment of §2.3, never from
 
 A phone has two keys that matter here. Both belong to the runtime of the platform and lie in secure hardware. The **approval key** signs only after finger or face. The **phone key**, which the platform calls request key, needs no prompt and signs every request.
 
-1. The page of the plugin `access` reads the public keys, their thumbprints and hardware proofs from the runtime and sends them with `identity.RegisterDevice`.
+1. The page of the plugin `access` reads the public keys and their thumbprints from the runtime and sends them with `identity.RegisterDevice`. The platform's server has checked the hardware proofs, and its signed assertion with this call names the thumbprints of the proven keys. `identity` goes on only if every key that the page has sent is named ([W-0026](../adr/w-0026-answers-from-the-documents.md)).
 2. `identity` answers with a content of the act `phone_add` with the model of the phone and the thumbprints of both keys. The page compares the thumbprints with those of the runtime. If one differs, then it opens no confirmation.
 3. The runtime shows the content, and the customer enters the PIN. The sealed envelope binds the PIN to the signed bytes and names the thumbprint of the phone key by itself. The PIN service refuses if this thumbprint is not the one in the content, so the PIN proof of §3 names exactly these keys.
 4. `identity` stores public keys, content, `shown` and PIN proof, and passes them to the guard, which checks them itself and enters the keys into its own register.
@@ -371,7 +371,7 @@ The list of a key ceremony is the statement `wallet-staff-keys`. It exists twice
 | `before` | SHA-256 of the payload of the list with the number `n` − 1; absent in the first |
 | `keys` | One text for each key: staff ID, credential ID (base64url), public key (base64url, uncompressed point), first day, last day, joined by `;` |
 
-The list brings only the first keys of a new cell or of a rebuild. It names no right: rights come from roles and assignments, each with its own signatures.
+The list brings only the first keys of a new cell or of a rebuild. It names no right: rights come from roles and assignments, each with its own signatures. One thing follows from the list itself: until two persons hold the right to administer persons and rights by signed assignments, the persons on the list may do this work, and nothing else. Whoever has lost this right does not get it back by the list ([W-0026](../adr/w-0026-answers-from-the-documents.md)).
 
 ## 5. Mandate and container
 
@@ -471,7 +471,7 @@ How much money of an account is proven. The watch computes it from proven moveme
 
 `stop` and `tighten` act as soon as they are read. `lift` and every step to a wider level act only together with two staff signatures of the kind `stop_lift` that the receiving part checks itself.
 
-One exception: a stop with the scope `party:<id>` and the reason `own_stop`, which the person has asked for, is also lifted by the evidence of this person: `approve+` over the content of the lift, given with a phone whose key was active before the stop. The order carries the evidence, and every receiving part checks it itself. The app of the person checks the signature of the order in the same way before it shows a stop as confirmed.
+One exception: a stop with the scope `party:<id>` and the reason `own_stop`, which the person has asked for, is also lifted by the evidence of this person: `approve+` over the content of the lift, given with a phone whose key was active before the stop. The content is of the act `change` (§2.1). The order carries the evidence, and every receiving part checks it itself. The app of the person checks the signature of the order in the same way before it shows a stop as confirmed.
 
 ## 11. Cause and record
 
