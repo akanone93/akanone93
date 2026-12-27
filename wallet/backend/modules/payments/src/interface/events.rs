@@ -40,7 +40,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
         /// Due date.
-        due_date: kit_ids::CalendarDate,
+        due_date: kit_ids::BusinessDate,
     }
     /// `payment.autoPayUpcoming`: a payment is announced.
     pub struct PaymentAutoPayUpcoming {
@@ -51,7 +51,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
         /// Pay date.
-        pay_date: kit_ids::CalendarDate,
+        pay_date: kit_ids::BusinessDate,
     }
     /// `payment.autoPayFailed`: a run did not pay.
     pub struct PaymentAutoPayFailed {
@@ -89,7 +89,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
         /// Day.
-        day: kit_ids::CalendarDate,
+        day: kit_ids::BusinessDate,
         /// Mandate ID, where there is one.
         mandate_id: Option<kit_ids::MandateId>,
         /// Reason.
@@ -106,7 +106,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
         /// Day.
-        day: kit_ids::CalendarDate,
+        day: kit_ids::BusinessDate,
         /// Mandate ID, where there is one.
         mandate_id: Option<kit_ids::MandateId>,
         /// Reason.
@@ -123,7 +123,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
         /// Day.
-        day: kit_ids::CalendarDate,
+        day: kit_ids::BusinessDate,
         /// Mandate ID, where there is one.
         mandate_id: Option<kit_ids::MandateId>,
         /// Reason.

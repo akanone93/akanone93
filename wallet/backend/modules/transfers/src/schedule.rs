@@ -261,7 +261,11 @@ impl<O: Outside> TransferModule<O> {
         mandated: &Mandated,
     ) -> Result<(), Fault> {
         let dates = self.dates_after(ctx, id, None).await?;
-        let first = dates.first().copied();
+        let first = dates.first().map(ToString::to_string);
+        let first = first
+            .map(|day| kit_ids::BusinessDate::parse(&day))
+            .transpose();
+        let first = first.map_err(|_| Fault::Damaged("date"))?;
         let schedule_id = ScheduleId::parse(id).map_err(|_| Fault::Damaged("schedule"))?;
         let party_id = kit_ids::PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?;
         ctx.transaction_boxed(Cause::operation("transfer.CreateSchedule"), |tx| {

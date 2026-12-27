@@ -57,7 +57,7 @@ message TransferScheduleCreated {
   string schedule_id = 1;
   // The party. Type: pty_.
   string party_id = 2;
-  // Next date. Type: calendar date.
+  // Next date. Type: business date.
   string next_date = 3;
 }
 
@@ -65,7 +65,7 @@ message TransferScheduleCreated {
 message TransferScheduleFailed {
   // Schedule ID. Type: sch_.
   string schedule_id = 1;
-  // Due date. Type: calendar date.
+  // Due date. Type: business date.
   string due_date = 2;
   // Amount.
   Money amount = 3;

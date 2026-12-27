@@ -273,11 +273,11 @@ async fn one_reminder_a_day_and_three_in_all() {
              ALTER TABLE transfer.money_request ENABLE TRIGGER USER"
         ));
     };
-    for key in [10, 20, 30] {
+    for (key, soon) in [(10, 11), (20, 21), (30, 31)] {
         assert_eq!(remind(key).await, "", "{key}");
         assert_eq!(remind(key).await, "", "a repeat of the same call");
         hours(23);
-        assert_eq!(remind(key + 1).await, "WLT-1833", "{key}");
+        assert_eq!(remind(soon).await, "WLT-1833", "{key}");
         hours(1);
     }
     assert_eq!(remind(40).await, "WLT-1833", "a fourth");

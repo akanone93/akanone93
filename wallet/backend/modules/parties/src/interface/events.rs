@@ -95,8 +95,6 @@ kit_contract::message! {
         relation_id: kit_ids::RelationId,
         /// The ward.
         ward_id: kit_ids::PartyId,
-        /// Day of majority.
-        ends_on: kit_ids::CalendarDate,
     }
     /// `party.documentExpiring`: an identity document expires soon.
     pub struct PartyDocumentExpiring {

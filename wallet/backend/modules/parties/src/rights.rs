@@ -6,7 +6,7 @@
 use crate::relations::{is_own, is_person, relation_id, relation_of};
 use kit_contract::{Principal, Token};
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_ids::{CalendarDate, Instant, PartyId, RelationId};
+use kit_ids::{Instant, PartyId, RelationId};
 
 use crate::module::{party_of, row};
 use crate::queries::{CheckRightRow, EndDue, EndForParty, GuardianNotices, ListRelationRows};
@@ -37,12 +37,11 @@ impl Parties {
     pub(crate) async fn advance_relations(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
         let now = self.clock.now().to_string();
         let days = i32::from(self.settings.majority_notice_days);
-        for (id, ward, ends_on) in tx.all::<GuardianNotices>((&now, days)).await? {
+        for (id, ward) in tx.all::<GuardianNotices>((&now, days)).await? {
             let ward_id = party_of(ward)?;
             let event = PartyGuardianshipEnding {
                 relation_id: relation_id(id)?,
                 ward_id,
-                ends_on: CalendarDate::parse(&ends_on).map_err(|_| Fault::Damaged("date"))?,
             };
             self.tell(tx, ward_id, PartyEvent::GuardianshipEnding(event))
                 .await?;

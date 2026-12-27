@@ -5,7 +5,7 @@
 //! and none for a bill that was paid here.
 
 use kit_db::{Cause, Context, Digest};
-use kit_ids::{CalendarDate, SavedBillerId};
+use kit_ids::{BusinessDate, SavedBillerId};
 
 use crate::check::{due, within};
 use crate::fault::Fault;
@@ -117,7 +117,7 @@ impl<O: Outside> PaymentModule<O> {
             saved_biller_id: SavedBillerId::parse(&saved.id)
                 .map_err(|_| Fault::Damaged("saved biller"))?,
             amount,
-            due_date: CalendarDate::parse(due_date).map_err(|_| Fault::Damaged("date"))?,
+            due_date: BusinessDate::parse(due_date).map_err(|_| Fault::Damaged("date"))?,
         });
         let lead = i32::try_from(rules.reminder_lead_days).map_err(|_| Fault::Damaged("lead"))?;
         let (event, id, today) = (&event, saved.id.as_str(), rules.today.as_str());

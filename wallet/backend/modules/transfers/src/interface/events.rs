@@ -51,14 +51,14 @@ kit_contract::message! {
         /// The party.
         party_id: kit_ids::PartyId,
         /// Next date.
-        next_date: kit_ids::CalendarDate,
+        next_date: kit_ids::BusinessDate,
     }
     /// `transfer.scheduleFailed`: a run failed.
     pub struct TransferScheduleFailed {
         /// Schedule ID.
         schedule_id: kit_ids::ScheduleId,
         /// Due date.
-        due_date: kit_ids::CalendarDate,
+        due_date: kit_ids::BusinessDate,
         /// Amount.
         amount: kit_money::Money,
         /// Reason code.

@@ -8,8 +8,8 @@ use kit_db::{Cause, DbError, Migration};
 use kit_testdb::TestDb;
 
 const THINGS: &[Migration] = &[Migration::new(
-    2,
-    "0002_things",
+    10,
+    "0010_things",
     "SELECT kit.add_module('things');
      SELECT kit.add_part('maker', '{things}', '{}');
      CREATE TABLE things.things (id uuid PRIMARY KEY, cause_id uuid NOT NULL);

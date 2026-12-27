@@ -333,7 +333,6 @@ fn an_approval_of_any_other_content_pays_nothing() {
 }
 
 // Verifies: MOV-051 (S).
-// Example: MOV-051/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_approval_for_one_payee_does_not_pay_another() {
     let world = World::new().await;

@@ -7,7 +7,7 @@
 
 use kit_contract::Halted;
 use kit_db::{Cause, Context};
-use kit_ids::{CalendarDate, MovementId, QuoteId, ScheduleId};
+use kit_ids::{BusinessDate, MovementId, QuoteId, ScheduleId};
 use kit_money::{Currency, Money};
 
 use crate::fault::{Fault, unbuilt};
@@ -78,7 +78,7 @@ async fn failed(
 ) -> Result<(), Fault> {
     let event = TransferEvent::ScheduleFailed(TransferScheduleFailed {
         schedule_id: ScheduleId::parse(id).map_err(|_| Fault::Damaged("schedule"))?,
-        due_date: CalendarDate::parse(due).map_err(|_| Fault::Damaged("date"))?,
+        due_date: BusinessDate::parse(due).map_err(|_| Fault::Damaged("date"))?,
         amount,
         reason_code: code(reason)?,
     });

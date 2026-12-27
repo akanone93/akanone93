@@ -493,7 +493,7 @@ stateDiagram-v2
 | `party.relationAdded`, `party.relationEnded` | A relation became active or ended | Relation ID, kind, the two IDs, reason code |
 | `party.statusChanged` | State of a party or relation changed | ID, old and new state, reason code |
 | `party.levelChanged` | Level changed | Party ID, old and new level |
-| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID. The receiver asks for the day, because it gives away the date of birth |
+| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID |
 | `party.documentExpiring`, `party.documentExpired` | Before expiry; after the grace period | Party ID, document type code |
 | `party.merged` | Two parties became one | Alias ID, surviving ID |
 | `party.erased` | Data key destroyed | Party ID |
@@ -629,6 +629,7 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | A merge that meets another one of the same party answers `WLT-0006` at once | `PTY-033` | — |
 | The survivor takes the open restrictions and legal hold of the alias; a second verified phone arrives unproven | A merge gives no new access and lifts no block | ADR |
 | A death is recorded by staff with a document through `party.ReportDeath`; an active nominee can only report; `party.CancelDeath` is not built because §3.1 has no way from `deceased` to `restricted` | Conflict between §3.1 and `PTY-093` | Maintainer |
+| `party.guardianshipEnding` carries no day: it gives away the date of birth, so the receiver asks for it | §11 | §11 |
 | A person reads and changes only itself; the masked view also reaches the party it acts for, and a change needs the right `manage` there | Stricter than the operation table | ADR |
 | An update with a verified field, name, organisation or `verified: true` needs evidence, and from staff two persons; of the modules only `onboarding` updates | A register answer arrives there | Module map |
 | Date of birth and gender count as verified from level `level1` or with any verified name; a customer never changes them then | No flag is stored for them | With a flag |

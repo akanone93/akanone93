@@ -7,7 +7,7 @@
 
 use kit_contract::Wire;
 use kit_db::{Cause, Context, Digest, RowId, Tx};
-use kit_ids::{BillerId, CalendarDate, SavedBillerId};
+use kit_ids::{BillerId, BusinessDate, SavedBillerId};
 use kit_money::Money;
 use serde_json::json;
 
@@ -171,7 +171,7 @@ pub(crate) async fn upcoming(
         run_id: run_id(id)?,
         saved_biller_id: SavedBillerId::parse(saved).map_err(|_| Fault::Damaged("saved"))?,
         amount,
-        pay_date: CalendarDate::parse(pay_date).map_err(|_| Fault::Damaged("date"))?,
+        pay_date: BusinessDate::parse(pay_date).map_err(|_| Fault::Damaged("date"))?,
     });
     kit_events::write(tx, run_id(id)?.as_str(), &event).await?;
     Ok(())

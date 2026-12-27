@@ -31,7 +31,21 @@ State of 2026-12-27. The lead alone merges into the shared branch.
 ## Next
 
 1. Review by a separate session, then `DONE` row by row.
-2. `parked.md` empty or agreed; `make wallet-check` of the whole workspace.
+2. `parked.md` empty or agreed; `make wallet-check` of the whole workspace after the merge with the
+   shared branch.
+
+Whole backend workspace, 2026-12-27: clippy clean; 1404 tests passed, 5 failed. None of the 5 is of
+movement, transfers or payments; all stand in code from before this branch:
+
+- `movement-fake`: only `movement.Replay`, refused on purpose until its access is decided (`w0-13-iface.md`).
+- `kit-events`: examples of connectors, configuration and staff without a real subject; texts of consent,
+  guard and risk. The examples are repaired on the shared branch.
+- `reqcheck` (3): exceptions from lints, the drafts of settlement and watch, `kit-testdb`.
+- `wallet/guard/pin` does not compile its tests (`first_envelope`); repaired on the shared branch.
+
+A trial merge with the shared branch has 12 small conflicts: 5 in the code of movement, 2 in tests, 2 in
+documents, `Cargo.lock`, `acts.json` and `scripts/orders/check.sh`. Movement changed there too, so its
+tests must run again after the merge.
 
 ## Decided from the documents
 

@@ -41,6 +41,5 @@ proofs = { path = "../../../proofs" }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
-tokio-postgres = { version = "~0.7", default-features = false, features = ["runtime"] }
 wallet-pin = { path = "../../../guard/pin" }
 zeroize = { version = "~1.9", default-features = false, features = ["alloc"] }

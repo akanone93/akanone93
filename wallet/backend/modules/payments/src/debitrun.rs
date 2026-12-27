@@ -5,7 +5,7 @@
 
 use kit_contract::Wire;
 use kit_db::{Cause, Context, Digest, RowId, Tx};
-use kit_ids::{CalendarDate, MandateId, PartyId};
+use kit_ids::{BusinessDate, CalendarDate, MandateId, PartyId};
 use kit_money::Money;
 use serde_json::{Value, json};
 
@@ -57,7 +57,7 @@ fn event(id: &str, debit: &Value, reason: Option<&str>) -> Result<PaymentEvent, 
     let payee_name_hash = kit_contract::Hash::parse(field(debit, "nameHash")?);
     let payee_name_hash = payee_name_hash.map_err(|_| damaged())?;
     let amount = sum(debit, "amount")?;
-    let day = CalendarDate::parse(field(debit, "day")?).map_err(|_| damaged())?;
+    let day = BusinessDate::parse(field(debit, "day")?).map_err(|_| damaged())?;
     let mandate_id = MandateId::parse(field(debit, "mandate")?).ok();
     let reason = reason.map(code).transpose()?;
     macro_rules! of {
