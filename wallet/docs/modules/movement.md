@@ -271,7 +271,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-042` | A reversal by the institution **MUST** be a new movement of the type `reversal`, linked to the original, signed by two people, and posted from the journals of the original. | I, S | High | SPEC |
 | `MOV-043` | If the receiver no longer has enough money for a reversal, then the engine **MUST NOT** create a negative balance. It offers a partial reversal, a block of the rest, or a claim, and staff choose. | I, E | High | SPEC |
 | `MOV-044` | The sum of refunds, returns and reversals of a movement **MUST NOT** exceed what the receiver got; charges are given back as the fee rule says. | P, I | High | SPEC |
-| `MOV-045` | A return from a network **MUST** be linked to the original by the network reference and credited to the original source. If that wallet is closed, the money goes to `2600`. | C, I | High | SPEC |
+| `MOV-045` | A return from a network **MUST** be linked to the original by the network reference and credited to the original source. If that wallet is closed, the money goes to `2600`. | C, I | High | WIP |
 
 ### 5.7 Approval
 
@@ -539,6 +539,9 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | An incoming payment with other facts under a known reference of its connector (compared without case) is kept, opens a case and is answered `IllegalTransition` | One reference is one movement; a second booking is never safe | Change `movement.receive_payment` |
 | Money that cannot be credited is rejected where the network allows it, else held on `2900` with the movement `held` and no event; screening that does not answer, or refuses, always holds it there | Money that has arrived is in the books, and nobody can use it | A decision operation, which is not built |
 | A receiver whose limits cannot be checked (type switched off) cannot be credited | What is not known is refused | Give the type its rules |
+| A `return` is credited only for a completed movement that the same connector sent under the given reference, to its source, in the currency that left, and in all not above what left; anything else is rejected where the network allows it, else held in `2900` | What cannot be linked is not known | — |
+| A `return` passes the same screening, block and limit checks as other money received; a closed source wallet sends it to `2600` | Stricter than crediting unchecked | Exempt returns from receive limits |
+| A `return` gives back the amount that the network gives back and no charges; the sum row counts what is credited or unclaimed | No fee rule for giving charges back exists | A fee rule in `pricing-limits` |
 
 ## 15. Movement types
 

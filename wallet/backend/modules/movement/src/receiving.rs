@@ -9,7 +9,7 @@
 
 use kit_contract::{Admitted, Caller};
 use kit_db::{Cause, Context, DbError, Digest, ProofClass, Tx, Work};
-use kit_ids::{Instant, MovementId, MovementReference, PartyId, WalletId};
+use kit_ids::{Instant, MovementId, WalletId};
 use kit_money::Money;
 use ledger::LedgerSide;
 use pricing_limits::{CodeField, LimitRequest, Reserved};
@@ -22,7 +22,8 @@ use crate::journal::invalid;
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::pricing_code;
 use crate::process::{registered, step};
-use crate::queries::{DecideIncoming, Incoming, LockMovement, ReceivePayment};
+use crate::queries::{DecideIncoming, Incoming, LockMovement};
+use crate::returns::RETURN;
 use crate::stored::{Stored, load};
 use crate::{
     Engine, MovementError, MovementStanding, MovementState, ReceivePaymentRequest,
@@ -44,6 +45,9 @@ pub struct Arrival {
     pub to: String,
     /// Whether the rules of the network allow to reject the payment.
     pub may_reject: bool,
+    /// For a `return` only: the reference under which the network took the money that now
+    /// comes back (MOV-045).
+    pub original_ref: Option<String>,
 }
 
 /// The wallet that a number names.
@@ -81,7 +85,7 @@ pub trait Arrivals: Send + Sync {
 /// The account of the institution at which this type of money arrives.
 pub(crate) fn arriving_at(movement_type: &str) -> Option<&'static str> {
     match movement_type {
-        "instant_in" => Some("1100"),
+        "instant_in" | "return" => Some("1100"),
         "remit_in" => Some("1120"),
         "bank_transfer_in" => Some("1200"),
         _ => None,
@@ -90,7 +94,7 @@ pub(crate) fn arriving_at(movement_type: &str) -> Option<&'static str> {
 
 /// What becomes of the money.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Decision {
+pub(crate) enum Decision {
     Credit,
     Suspense,
     Unclaimed,
@@ -128,13 +132,14 @@ impl Decision {
     }
 }
 
-const WHYS: [&str; 6] = [
+const WHYS: [&str; 7] = [
     "receiver",
     "closed",
     "blocked",
     "type",
     "screening",
     "limit",
+    "above",
 ];
 
 /// Where a report leads.
@@ -186,6 +191,7 @@ impl Engine {
             .filter(|arrival| arrival.connector == name)
             .filter(|arrival| arriving_at(&arrival.movement_type).is_some())
             .filter(|arrival| arrival.amount.require_positive().is_ok())
+            .filter(|arrival| arrival.original_ref.is_none() || arrival.movement_type == RETURN)
             .ok_or(MovementError::EvidenceMissing)?;
         let cause = Cause::operation("movement.ReceivePayment");
         let taken = ctx.transaction_boxed(cause, |tx| Box::pin(self.arrive(tx, &arrival, signed)));
@@ -249,6 +255,8 @@ impl Engine {
         let why = self.obstacle(tx, &stored, arrival, before).await?;
         let decision = match why {
             None => Decision::Credit,
+            // The source of the original is closed: it waits for them as unclaimed (MOV-045).
+            Some("closed") if arrival.movement_type == RETURN => Decision::Unclaimed,
             // What screening holds stays here until a decision (MOV-033).
             Some("screening") => Decision::Suspense,
             Some(_) if arrival.may_reject => Decision::Rejected,
@@ -270,63 +278,6 @@ impl Engine {
         Ok(Next::Book(Box::new(stored), decision))
     }
 
-    async fn keep_arrival(
-        &self,
-        tx: &mut Tx<'_>,
-        arrival: &Arrival,
-        signed: &str,
-    ) -> Result<(MovementId, bool), Fault> {
-        let number = arrival.to.as_str();
-        let named = self.arrivals()?.named(tx, number).await?;
-        let owner = match named {
-            Some(named) => self.facts(tx, named.wallet, number).await?,
-            None => None,
-        };
-        let id = MovementId::new(&*self.parts.clock, &*self.parts.random);
-        let source = MovementId::new(&*self.parts.clock, &*self.parts.random);
-        // Without a receiver the movement itself stands where a wallet and a person would.
-        let nobody = PartyId::from_bytes(id.to_bytes()).map_err(|_| invalid())?;
-        let (to, party) = match (named, owner) {
-            (Some(named), Some(facts)) => (row(named.wallet.to_bytes()), facts.owner),
-            _ => (row(id.to_bytes()), nobody),
-        };
-        let reference = MovementReference::new(&*self.parts.random).to_string();
-        let party = party.to_string();
-        let kept = tx
-            .optional::<ReceivePayment>((
-                row(id.to_bytes()),
-                row(source.to_bytes()),
-                to,
-                &reference,
-                &arrival.movement_type,
-                &arrival.connector,
-                &arrival.network_ref,
-                number,
-                &party,
-                arrival.amount.currency().code(),
-                arrival.amount.minor_units(),
-                signed,
-                self.now(),
-            ))
-            .await?;
-        let Some((outcome, found)) = kept else {
-            return Err(Fault::Damaged("movement"));
-        };
-        let found = MovementId::from_bytes(*found.as_bytes()).map_err(|_| invalid())?;
-        Ok((found, outcome == "conflict"))
-    }
-
-    /// The facts of the wallet, only if it is the one with this number.
-    async fn facts(
-        &self,
-        tx: &mut Tx<'_>,
-        wallet: WalletId,
-        number: &str,
-    ) -> Result<Option<WalletFacts>, Fault> {
-        let facts = self.parts.directory.wallet(tx, wallet).await?;
-        Ok(facts.filter(|facts| facts.number == number))
-    }
-
     /// Why the receiver cannot be credited now; nothing if it can.
     async fn obstacle(
         &self,
@@ -335,7 +286,11 @@ impl Engine {
         arrival: &Arrival,
         before: Option<(Decision, Option<&'static str>)>,
     ) -> Result<Option<&'static str>, Fault> {
-        let number = arrival.to.as_str();
+        let number = match self.receiver_number(tx, stored, arrival, before).await? {
+            Ok(number) => number,
+            Err(why) => return Ok(Some(why)),
+        };
+        let number = number.as_str();
         let Some(named) = self.arrivals()?.named(tx, number).await? else {
             return Ok(Some("receiver"));
         };

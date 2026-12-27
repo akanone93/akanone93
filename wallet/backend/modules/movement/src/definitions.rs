@@ -234,6 +234,7 @@ pub const DEFINITIONS: &[Definition] = &[
     },
     incoming("instant_in", INSTANT_IN),
     incoming("remit_in", REMIT_IN),
+    incoming("return", INSTANT_IN),
     // The wallet system starts the debit, or the bank sends the money on its own.
     Definition {
         proof: &[Person, Inbound],
