@@ -132,6 +132,31 @@ impl Engine {
         Ok(answer)
     }
 
+    /// The definition of a type that this build can start and carry out for this asker.
+    fn startable(
+        &self,
+        name: &str,
+        customer: &Asker,
+        service: Option<&'static str>,
+    ) -> Option<&'static crate::definitions::Definition> {
+        crate::definitions::definition(name).filter(|d| {
+            if service.is_some() {
+                return d.name == "partner_payment" && customer.key.is_some();
+            }
+            if d.name == CLAIM {
+                return self.claims.is_some() && self.outbound.is_some() && customer.key.is_some();
+            }
+            if matches!(d.name, PAYMENT | REFUND) {
+                return self.merchants.is_some() && customer.key.is_some();
+            }
+            matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
+                // A debit of a payee has no person at it; nothing else goes out without one.
+                || (outbound(d.name)
+                    && self.outbound.is_some()
+                    && customer.key.is_some() != (d.name == crate::debit::NETWORK_DEBIT))
+        })
+    }
+
     pub(crate) async fn quote_in(
         &self,
         tx: &mut Tx<'_>,
@@ -140,26 +165,8 @@ impl Engine {
         service: Option<&'static str>,
     ) -> Result<QuoteResponse, Fault> {
         let name = request.movement_type.as_str();
-        // Only these can be started and carried out by this build.
-        let definition = crate::definitions::definition(name)
-            .filter(|d| {
-                if service.is_some() {
-                    return d.name == "partner_payment" && customer.key.is_some();
-                }
-                if d.name == CLAIM {
-                    return self.claims.is_some()
-                        && self.outbound.is_some()
-                        && customer.key.is_some();
-                }
-                if matches!(d.name, PAYMENT | REFUND) {
-                    return self.merchants.is_some() && customer.key.is_some();
-                }
-                matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
-                    // A debit of a payee has no person at it; nothing else goes out without one.
-                    || (outbound(d.name)
-                        && self.outbound.is_some()
-                        && customer.key.is_some() != (d.name == crate::debit::NETWORK_DEBIT))
-            })
+        let definition = self
+            .startable(name, customer, service)
             .ok_or(MovementError::TypeNotAvailable)?;
         plain(request, service.is_some())?;
         let rules = self
