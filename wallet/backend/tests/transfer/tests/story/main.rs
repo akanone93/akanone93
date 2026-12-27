@@ -42,4 +42,6 @@ mod release;
 mod world;
 
 mod foreign;
+mod pay;
 mod send;
+mod stage;

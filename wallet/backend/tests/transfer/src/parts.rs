@@ -165,8 +165,9 @@ impl<H: Host, F: Send + Sync> Parties for Real<H, F> {
         ready(Err(Down))
     }
 
-    async fn put_note(&self, owner: &str, text: &str, _: [u8; 16]) -> Answered<String> {
-        // `party.PutNote` is called without the key: a repeat stores the text again.
+    async fn put_note(&self, owner: &str, text: &str, key: [u8; 16]) -> Answered<String> {
+        // The key goes with the call; `parties` does not yet keep it, so a repeat stores
+        // the text again.
         let request = PutNoteRequest {
             owner_id: PartyId::parse(owner).map_err(|_| Down)?,
             notes: vec![PartyNote {
@@ -176,9 +177,9 @@ impl<H: Host, F: Send + Sync> Parties for Real<H, F> {
                 }],
                 expires_at: None,
             }],
-            purpose: Code::parse("payment").map_err(|_| Down)?,
+            purpose: Code::parse("own_records").map_err(|_| Down)?,
         };
-        let admitted = self.own::<parties::op::PutNote>().ok_or(Down)?;
+        let admitted = self.own_keyed::<parties::op::PutNote>(key).ok_or(Down)?;
         let mut ctx = context(&self.parts.people, "transfers").ok_or(Down)?;
         let parties = &self.parts.parties;
         let stored = ctx

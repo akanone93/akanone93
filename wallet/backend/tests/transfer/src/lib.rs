@@ -4,6 +4,7 @@
 //! The ports of `transfers` over the real modules. The later program takes this code over.
 //! What has no operation in its module stays refused: it answers [`Down`].
 
+mod missing;
 mod parts;
 mod quote;
 
@@ -50,12 +51,16 @@ pub struct RealParts<H, F> {
 /// Everything around `transfers`, over the real modules.
 pub struct Real<H, F> {
     parts: RealParts<H, F>,
+    quotes: missing::KeptQuotes,
 }
 
 impl<H, F> Real<H, F> {
     /// The adapters over these parts.
-    pub const fn new(parts: RealParts<H, F>) -> Self {
-        Self { parts }
+    pub fn new(parts: RealParts<H, F>) -> Self {
+        Self {
+            parts,
+            quotes: missing::KeptQuotes::default(),
+        }
     }
 
     /// A call of `transfers` itself; the called module decides whether it may.
@@ -63,5 +68,13 @@ impl<H, F> Real<H, F> {
         let purpose = Module::Transfers.purposes().first()?;
         let principal = Principal::module(self.parts.cell, Module::Transfers, purpose)?;
         Admitted::check(&Call::new(principal, (self.parts.deadline)())).ok()
+    }
+
+    /// As [`Self::own`], with the key that makes a repeat the same call.
+    fn own_keyed<O: Declared>(&self, key: [u8; 16]) -> Option<Admitted<O>> {
+        let purpose = Module::Transfers.purposes().first()?;
+        let principal = Principal::module(self.parts.cell, Module::Transfers, purpose)?;
+        let call = Call::new(principal, (self.parts.deadline)()).with_key(quote::key_text(key)?);
+        Admitted::check(&call).ok()
     }
 }
