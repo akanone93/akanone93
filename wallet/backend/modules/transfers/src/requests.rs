@@ -379,3 +379,29 @@ impl<O: Outside> TransferModule<O> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kit_contract::PersonalText;
+
+    use super::note_text;
+    use crate::TransferError;
+    use crate::fault::Fault;
+
+    // Verifies: TRF-076.
+    #[test]
+    fn a_note_has_at_most_140_characters_and_none_that_steer() {
+        let read = |text: &str| note_text(Some(&PersonalText::new(text.to_owned())));
+        let longest = "é".repeat(140);
+        assert!(matches!(read(&longest), Ok(Some(text)) if text == longest));
+        assert!(matches!(read(&format!("  {longest} ")), Ok(Some(_))));
+        assert!(matches!(
+            read(&"é".repeat(141)),
+            Err(Fault::Own(TransferError::NoteTooLong))
+        ));
+        assert!(matches!(read("   "), Ok(None)) && matches!(note_text(None), Ok(None)));
+        for steering in ["a\nb", "a\u{202e}b", "a\u{200b}b", "a\u{2066}b", "a\u{7}"] {
+            assert!(read(steering).is_err(), "{steering:?}");
+        }
+    }
+}

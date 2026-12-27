@@ -20,7 +20,7 @@ use crate::engine::Answers;
 use crate::world::*;
 
 /// An admitted call of this person with the approval of this number.
-fn approved<O: Declared>(number: u32, another: bool) -> Admitted<O> {
+pub(crate) fn approved<O: Declared>(number: u32, another: bool) -> Admitted<O> {
     call_of(number, number, another)
 }
 
@@ -49,7 +49,7 @@ fn call_of<O: Declared>(number: u32, key: u32, another: bool) -> Admitted<O> {
     Admitted::check(&call.with_features([O::OPERATION.feature])).unwrap()
 }
 
-fn terms(payee: u32, amount: i64, frequency: &str, start: &str) -> Value {
+pub(crate) fn terms(payee: u32, amount: i64, frequency: &str, start: &str) -> Value {
     json!({"source": {"walletId": wallet_id(1)}, "payeeId": payee_id(payee),
         "amount": birr(amount).write(), "frequency": frequency, "startDate": start,
         "nonBusinessDay": "TRANSFER_DAY_RULE_AFTER"})
@@ -73,7 +73,7 @@ pub(crate) async fn world() -> World {
     world
 }
 
-async fn create(
+pub(crate) async fn create(
     world: &World,
     number: u32,
     value: Value,
@@ -123,7 +123,7 @@ pub(crate) fn answers(world: &World, answers: Answers) {
     world.around.state().engine_runs.answers = answers;
 }
 
-fn submits(world: &World) -> u32 {
+pub(crate) fn submits(world: &World) -> u32 {
     world.around.state().engine_runs.submits
 }
 
@@ -138,21 +138,21 @@ pub(crate) fn runs(world: &World) -> String {
     )
 }
 
-fn state_of(world: &World) -> String {
+pub(crate) fn state_of(world: &World) -> String {
     world.db.ask(
         "SELECT string_agg(state || ' ' || coalesce(pause_reason, '-'), ',') \
          FROM transfer.schedule",
     )
 }
 
-fn told(world: &World, event: &str) -> u32 {
+pub(crate) fn told(world: &World, event: &str) -> u32 {
     let name = event.trim_start_matches("transfer.");
     let question =
         format!("SELECT count(*) FROM transfer.kit_outbox o WHERE o::text LIKE '%{name}%'");
     world.db.ask(&question).parse().unwrap()
 }
 
-async fn cancel(world: &World, id: &str, number: u32, another: bool) -> String {
+pub(crate) async fn cancel(world: &World, id: &str, number: u32, another: bool) -> String {
     let mut context = world.context();
     let admitted = approved::<op::CancelSchedule>(number, another);
     code(
@@ -167,7 +167,7 @@ async fn cancel(world: &World, id: &str, number: u32, another: bool) -> String {
     )
 }
 
-async fn change(world: &World, number: u32, value: Value) -> String {
+pub(crate) async fn change(world: &World, number: u32, value: Value) -> String {
     let mut context = world.context();
     let admitted = approved::<op::ChangeSchedule>(number, false);
     code(

@@ -361,10 +361,18 @@ impl Remittances for Around {
     }
 
     async fn remittance(&self, _: &str) -> Answered<Option<RemitReport>> {
-        Ok(self.state().partner.clone())
+        let state = self.state();
+        if state.partner_down {
+            return Err(Down);
+        }
+        Ok(state.partner.clone())
     }
 
     async fn cancel_remittance(&self, _: &str) -> Answered<CancelOutcome> {
-        Ok(self.state().cancels)
+        let state = self.state();
+        if state.partner_down {
+            return Err(Down);
+        }
+        Ok(state.cancels)
     }
 }

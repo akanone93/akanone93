@@ -304,3 +304,29 @@ impl kit_class::Purpose for Looking {
         "find_receiver"
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::holds_web_address;
+
+    // Verifies: TRF-010.
+    #[test]
+    fn a_text_that_a_browser_would_open_is_a_web_address() {
+        for address in [
+            "https://a.example",
+            "HTTPS://A.EXAMPLE",
+            "pay www.a.example",
+            "a.example/pay",
+            "javascript:x",
+            "Data:text/html,x",
+            "intent:x",
+            "mailto:a",
+            "ftp://a",
+        ] {
+            assert!(holds_web_address(address), "{address}");
+        }
+        for text in ["OWN:100000000002", "000201010211", "a/b", "1.50/2", ""] {
+            assert!(!holds_web_address(text), "{text}");
+        }
+    }
+}

@@ -418,3 +418,56 @@ fn schedule_id(mut bytes: [u8; 16]) -> Result<String, Fault> {
     let id = ScheduleId::from_bytes(bytes).map_err(|_| Fault::Damaged("schedule"))?;
     Ok(id.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+
+    use kit_contract::Wire;
+    use serde_json::{Value, json};
+
+    use super::rhythm;
+    use crate::CreateScheduleRequest;
+
+    // Verifies: TRF-041.
+    #[test]
+    fn a_rhythm_has_one_end_at_most_and_a_day_only_in_months() {
+        let fits = |change: Value| {
+            let mut value = json!({
+                "source": {"walletId": "wal_01m8qedc00e008000000000001"},
+                "payeeId": "pye_01m8qedc00e008000000000001",
+                "amount": {"currencyCode": "ETB", "minorUnits": "100"},
+                "frequency": "TRANSFER_FREQUENCY_MONTHLY", "startDate": "2027-01-31",
+                "nonBusinessDay": "TRANSFER_DAY_RULE_AFTER",
+            });
+            if let (Value::Object(all), Value::Object(change)) = (&mut value, change) {
+                all.extend(change);
+            }
+            rhythm(&CreateScheduleRequest::accept(value).unwrap(), "2027-01-31").is_ok()
+        };
+        let (daily, once) = ("TRANSFER_FREQUENCY_DAILY", "TRANSFER_FREQUENCY_ONCE");
+        for good in [
+            json!({}),
+            json!({"dayOfMonth": 1}),
+            json!({"dayOfMonth": 32}),
+            json!({"endDate": "2027-01-31"}),
+            json!({"count": 1}),
+            json!({"frequency": once}),
+        ] {
+            assert!(fits(good.clone()), "{good}");
+        }
+        for bad in [
+            json!({"startDate": "2027-01-30"}),
+            json!({"dayOfMonth": 0}),
+            json!({"dayOfMonth": 33}),
+            json!({"dayOfMonth": 1, "frequency": daily}),
+            json!({"endDate": "2027-01-30"}),
+            json!({"endDate": "2027-05-01", "count": 3}),
+            json!({"count": 0}),
+            json!({"count": 1, "frequency": once}),
+            json!({"endDate": "2027-05-01", "frequency": once}),
+        ] {
+            assert!(!fits(bad.clone()), "{bad}");
+        }
+    }
+}

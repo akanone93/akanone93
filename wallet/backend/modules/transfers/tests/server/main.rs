@@ -16,6 +16,7 @@ mod kinds;
 mod network;
 mod parts;
 mod payees;
+mod proofs;
 mod prop;
 mod recalls;
 mod requests;

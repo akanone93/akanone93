@@ -486,3 +486,46 @@ impl<O: Outside> TransferModule<O> {
         Ok(response)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+
+    use kit_money::{Currency, Money};
+
+    use super::{Source, own, wallet_end};
+    use crate::TransferError;
+    use crate::fault::Fault;
+    use crate::ports::Wallet;
+
+    fn wallet(currency: &str, may_receive: bool) -> Wallet {
+        Wallet {
+            wallet_id: "wal_2".to_owned(),
+            owner: "pty_1".to_owned(),
+            number: "100000000002".to_owned(),
+            currency: Currency::parse(currency).unwrap(),
+            may_receive,
+        }
+    }
+
+    // Verifies: TRF-022, TRF-029.
+    #[test]
+    fn own_money_moves_or_is_exchanged_and_a_wallet_that_may_not_receive_gets_nothing() {
+        let amount = Money::new(Currency::parse("ETB").unwrap(), 500);
+        let from = |id: &str| Source {
+            end: wallet_end(id),
+        };
+        for (currency, kind) in [("ETB", "own_transfer"), ("USD", "fx_conversion")] {
+            let plan = own(from("wal_1"), &wallet(currency, true), amount);
+            let plan = plan.map_err(|_| "a plan").unwrap();
+            assert_eq!(plan.ask.movement_type, kind);
+            assert_eq!(plan.received, wallet(currency, true).currency);
+            assert!(plan.payee.is_none() && plan.check.is_none());
+        }
+        assert!(own(from("wal_2"), &wallet("ETB", true), amount).is_err());
+        assert!(matches!(
+            own(from("wal_1"), &wallet("ETB", false), amount),
+            Err(Fault::Own(TransferError::PayeeNotUsable))
+        ));
+    }
+}

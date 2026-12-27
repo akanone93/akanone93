@@ -18,7 +18,7 @@ use transfers::*;
 use crate::requests::{by, moved};
 use crate::world::*;
 
-const SENT: &str = "mov_01m8qedc00e008000000000001";
+pub(crate) const SENT: &str = "mov_01m8qedc00e008000000000001";
 
 fn order() -> Value {
     json!({"source": {"walletId": wallet_id(1)}, "amount": birr(50_000).write(),
@@ -45,7 +45,11 @@ pub(crate) async fn told(world: &World, report: RemitReport) -> bool {
     done.unwrap()
 }
 
-async fn cancel(world: &World, other: bool, key: u32) -> Result<TransferRemittanceState, String> {
+pub(crate) async fn cancel(
+    world: &World,
+    other: bool,
+    key: u32,
+) -> Result<TransferRemittanceState, String> {
     let mut context = world.context();
     let admitted = by::<op::CancelRemittance>(other, key);
     let body = json!({"movementId": SENT});

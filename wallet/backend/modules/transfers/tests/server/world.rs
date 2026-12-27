@@ -118,6 +118,8 @@ pub(crate) struct State {
     /// How the partner answers a cancellation and what it holds.
     pub(crate) cancels: CancelOutcome,
     pub(crate) partner: Option<RemitReport>,
+    /// The partner does not answer at all.
+    pub(crate) partner_down: bool,
     /// How movement credits a returned transfer.
     pub(crate) returns: Returns,
     /// The network takes no recall.
@@ -191,6 +193,7 @@ impl State {
             corridor_open: true,
             cancels: CancelOutcome::Unclear,
             partner: None,
+            partner_down: false,
             bank_name: "Abeba Bekele".to_owned(),
         }
     }
