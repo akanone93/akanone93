@@ -57,7 +57,7 @@ pub(crate) fn terms() -> ExchangeRules {
     }
 }
 
-async fn rate(world: &World, value: &str) {
+pub(crate) async fn rate(world: &World, value: &str) {
     let store = pricing::PricingLimits::new(world.clock.clone());
     let now = world.clock.now();
     let ends_at = Instant::from_unix_millis(now.unix_millis() + 86_400_000).unwrap();
@@ -128,6 +128,13 @@ async fn an_exchange_books_the_quoted_amounts_in_both_currencies() {
     let shown = quoted.content.as_ref().unwrap();
     assert_eq!(shown.act.as_str(), "payment_own");
     assert_eq!(shown.rows.len(), 8);
+    // PRL-020: the rate, the margin in money and the amount received.
+    assert_eq!(quoted.rate.unwrap().value_text(), "0.017292576419");
+    let margin = &quoted.charges[0];
+    assert_eq!(
+        (margin.code.as_str(), margin.amount),
+        ("margin", money(572))
+    );
     rate(&world, "70").await;
     let of_key = key(world.next());
     let done = world.submit(&alice, &quoted, of_key, true).await.unwrap();
@@ -201,7 +208,7 @@ async fn no_sql_of_the_role_changes_what_an_exchange_gives() {
     };
     let refused = by_hand("UPDATE movement.exchange_quote SET received = 1");
     assert!(refused.contains("permission"), "{refused}");
-    let put = "SELECT movement.put_exchange(gen_random_uuid(), 'USD', 1, 0, 'x')";
+    let put = "SELECT movement.put_exchange(gen_random_uuid(), 'USD', 1, 0, 'x', 0)";
     let refused = by_hand(put);
     assert!(refused.contains("no exchange"), "{refused}");
     // A stored exchange that nobody has booked is not completed by hand.
@@ -232,4 +239,124 @@ async fn no_sql_of_the_role_changes_what_an_exchange_gives() {
     all.extend([completed.as_str(), "COMMIT"]);
     let refused = world.db.psql("engine", &all).unwrap_err();
     assert!(refused.contains("not the exchange"), "{refused}");
+}
+
+// Verifies: MOV-016, PRL-022. The database itself compares the quoted amounts with the stored
+// rate and its rounding: one unit more is refused, also in plain SQL of the role.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_refuses_amounts_that_are_not_those_of_the_stored_rate() {
+    let world = World::new().await;
+    rate(&world, "57.25").await;
+    let now = world.clock.now().unix_millis();
+    let put = |received: i64, margin: i64, shown: &str, ppm: i64| {
+        let quote = format!(
+            "SELECT movement.put_quote(ARRAY[q, q, gen_random_uuid(), gen_random_uuid()]::uuid[], \
+             ARRAY['fx_conversion', 'pty_01jv000000e00800000000000p', 'd', 'app', \
+             'pty_01jv000000e00800000000000p', 'ETB', 'approve', 'c'], \
+             ARRAY[1, 57250, 57250, 57250, 0, 0, {now}, {now} + 60000]::bigint[], \
+             '{{}}', '{{}}', '{{}}'), movement.put_exchange(q, 'USD', {received}, {margin}, \
+             '{shown}', {ppm}) FROM (SELECT gen_random_uuid() AS q) AS made"
+        );
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
+            decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
+        let all = [
+            "BEGIN",
+            cause,
+            "SET ROLE movement_write",
+            &quote,
+            "ROLLBACK",
+        ];
+        world.db.psql("engine", &all)
+    };
+    let shown = "1 ETB = 0.017292576419 USD";
+    put(989, 572, shown, 10_000).unwrap();
+    for (received, margin, text, ppm) in [
+        (990, 572, shown, 10_000),
+        (989, 573, shown, 10_000),
+        (989, 572, "1 ETB = 0.018 USD", 10_000),
+        // Above the mid rate there is nothing: no margin below nought.
+        (999, 0, "1 ETB = 0.017467248908 USD", -1),
+    ] {
+        let refused = put(received, margin, text, ppm).unwrap_err();
+        assert!(refused.contains("not the amounts"), "{refused}");
+    }
+}
+
+// Verifies: MOV-016. The database counts the smallest units of each currency as the money
+// library does.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_knows_the_decimals_of_every_currency() {
+    let world = World::new().await;
+    let letters = || 'A'..='Z';
+    let known: Vec<String> = letters()
+        .flat_map(|a| letters().flat_map(move |b| letters().map(move |c| [a, b, c])))
+        .filter_map(|code| {
+            let code: String = code.iter().collect();
+            let found = Currency::parse(&code).or_else(|_| Currency::parse_points(&code));
+            found.ok().map(|c| format!("('{code}', {})", c.decimals()))
+        })
+        .collect();
+    assert!(known.len() > 100);
+    let differs = world.db.ask(&format!(
+        "SELECT coalesce(string_agg(c, ' '), 'none') FROM (VALUES {}) AS v(c, d) \
+         WHERE movement.decimals(c) <> d",
+        known.join(",")
+    ));
+    assert_eq!(differs.trim(), "none");
+}
+
+// Verifies: MOV-012, MOV-100. The program ends at each step of an exchange: after the job both
+// journals stand once or not at all.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_at_any_step_of_an_exchange_books_it_once_or_not_at_all() {
+    let world = World::new().await;
+    let alice = world.person(1_000_000).await;
+    let main = wallets::WalletPurpose::Main;
+    let dollars = world.wallet_in(alice.party, main, usd()).await;
+    rate(&world, "57.25").await;
+    let mut done = 0;
+    for nth in 1..=12 {
+        let quoted = quote(&world, &alice, dollars, 5_725).await.unwrap();
+        world.engine.stop_at(nth);
+        let of_key = key(world.next());
+        let _ = world.submit(&alice, &quoted, of_key, true).await;
+        world.engine.stop_at(0);
+        world.work().await;
+        let lines = world.number("SELECT count(*) FROM ledger.line WHERE currency = 'USD'");
+        done = world.number("SELECT count(*) FROM movement.movement WHERE state = 'completed'");
+        assert_eq!(lines, 2 * done, "{nth}");
+        assert_eq!(world.available(dollars).await, 98 * done, "{nth}");
+        assert_eq!(
+            world.available(alice.wallet).await,
+            1_000_000 - 5_725 * done
+        );
+    }
+    assert!(done > 0);
+    world.consistent();
+}
+
+// Verifies: PRL-021. A pair that is stopped is not quoted, and what was quoted before is not
+// booked any more.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopped_pair_exchanges_nothing() {
+    let world = World::new().await;
+    let alice = world.person(1_000_000).await;
+    let main = wallets::WalletPurpose::Main;
+    let dollars = world.wallet_in(alice.party, main, usd()).await;
+    rate(&world, "57.25").await;
+    let quoted = quote(&world, &alice, dollars, 5_725).await.unwrap();
+    let store = pricing::PricingLimits::new(world.clock.clone());
+    world
+        .context()
+        .transaction(Cause::operation("pricing.SuspendPair"), async |tx| {
+            store.suspend_pair(tx, usd(), etb(), "desk").await
+        })
+        .await
+        .unwrap();
+    assert!(quote(&world, &alice, dollars, 5_725).await.is_err());
+    let of_key = key(world.next());
+    let refused = world.submit(&alice, &quoted, of_key, true).await.unwrap();
+    assert_eq!(refused.state, MovementState::Refused);
+    assert_eq!(world.available(alice.wallet).await, 1_000_000);
+    assert_eq!(world.available(dollars).await, 0);
 }

@@ -22,16 +22,15 @@ use crate::queries::{
     NeedHolders, NeedSecond, NoteKey, PutClaim, PutExchange, PutQuote, PutService, Recent,
 };
 use crate::refusals::{insufficient, plain};
-use crate::stored::charges;
 use crate::{
-    Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
-    MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest, QuoteResponse, op,
+    Engine, MovementAmountMode, MovementApprovalLevel, MovementError, MovementSecondPerson,
+    QuoteRequest, QuoteResponse, op,
 };
 
-struct Priced {
-    price: Price,
-    sums: Sums,
-    plus: bool,
+pub(crate) struct Priced {
+    pub(crate) price: Price,
+    pub(crate) sums: Sums,
+    pub(crate) plus: bool,
 }
 
 impl Engine {
@@ -182,9 +181,15 @@ impl Engine {
         };
         let mut new = self.new_quote(&rules)?;
         let exchange = self
-            .drawn_exchange(tx, request, &from.limits.facts, &mut new)
+            .drawn_exchange(
+                tx,
+                request,
+                (customer.party, destination),
+                &from.limits.facts,
+                &mut new,
+            )
             .await?;
-        let arrives = exchange.as_ref().map(|(given, _)| given.received);
+        let arrives = exchange.as_ref().map(|(given, ..)| given.received);
         let priced = self
             .price(tx, &rules, request, definition, (&from, &to), arrives)
             .await?;
@@ -246,7 +251,7 @@ impl Engine {
         if let Some(discount) = drawn.discount {
             Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
         }
-        if let Some((given, _)) = &drawn.exchange {
+        if let Some((given, _, ppm)) = &drawn.exchange {
             let quote = row(drawn.new.id.to_bytes());
             tx.optional::<PutExchange>((
                 quote,
@@ -254,6 +259,7 @@ impl Engine {
                 given.received.minor_units(),
                 given.margin.minor_units(),
                 &given.text,
+                i64::from(*ppm),
             ))
             .await?;
         }
@@ -307,29 +313,29 @@ impl Engine {
 }
 
 pub(crate) struct New {
-    id: QuoteId,
-    now: Instant,
+    pub(crate) id: QuoteId,
+    pub(crate) now: Instant,
     pub(crate) expires: Instant,
 }
 
 /// A quote that has passed every check and is about to be stored.
-struct Drawn<'r> {
-    request: &'r QuoteRequest,
-    to: Receiver,
-    priced: Priced,
-    wallets: (WalletId, RowId),
-    version: u32,
-    new: New,
+pub(crate) struct Drawn<'r> {
+    pub(crate) request: &'r QuoteRequest,
+    pub(crate) to: Receiver,
+    pub(crate) priced: Priced,
+    pub(crate) wallets: (WalletId, RowId),
+    pub(crate) version: u32,
+    pub(crate) new: New,
     /// The other holders who have to confirm.
-    others: Vec<PartyId>,
+    pub(crate) others: Vec<PartyId>,
     /// What the receiving side leaves to the institution.
-    discount: Option<Money>,
+    pub(crate) discount: Option<Money>,
     /// What an exchange gives and its rate.
-    exchange: Option<(Exchanged, kit_money::Rate)>,
+    pub(crate) exchange: Option<(Exchanged, kit_money::Rate, i32)>,
     /// The lifetime of the claim and whether the charges come back without one.
-    claim: Option<(i64, bool)>,
+    pub(crate) claim: Option<(i64, bool)>,
     /// The module that owns the service, its lifetime and the most captures.
-    service: Option<(&'static str, i64, u32)>,
+    pub(crate) service: Option<(&'static str, i64, u32)>,
 }
 
 impl Drawn<'_> {
@@ -346,12 +352,12 @@ impl Drawn<'_> {
             exchange: self
                 .exchange
                 .as_ref()
-                .map(|(given, _)| (given.received, given.text.clone())),
+                .map(|(given, ..)| (given.received, given.text.clone())),
         })
     }
 
     /// The columns of the charge lines: code, amount and payer.
-    fn lines(&self) -> (Vec<String>, Vec<i64>, Vec<String>) {
+    pub(crate) fn lines(&self) -> (Vec<String>, Vec<i64>, Vec<String>) {
         let lines = &self.priced.price.lines;
         (
             lines.iter().map(|l| l.code.as_str().to_owned()).collect(),
@@ -361,7 +367,7 @@ impl Drawn<'_> {
     }
 
     /// What the request asked, or the other holders of the wallet (MOV-054).
-    fn second_person(&self) -> Result<Option<MovementSecondPerson>, Fault> {
+    pub(crate) fn second_person(&self) -> Result<Option<MovementSecondPerson>, Fault> {
         if self.others.is_empty() {
             return Ok(self.request.second_person.clone());
         }
@@ -372,7 +378,7 @@ impl Drawn<'_> {
         }))
     }
 
-    fn level(&self) -> (&'static str, MovementApprovalLevel) {
+    pub(crate) fn level(&self) -> (&'static str, MovementApprovalLevel) {
         if self.priced.plus {
             ("approve_plus", MovementApprovalLevel::ApprovePlus)
         } else {
@@ -412,47 +418,6 @@ impl Drawn<'_> {
         tx.optional::<PutQuote>((&ids, &texts, &numbers, &codes, &amounts, &payers))
             .await?;
         Ok(())
-    }
-
-    fn answer(
-        &self,
-        content: MovementContent,
-        warnings: Vec<Code>,
-    ) -> Result<MovementQuote, Fault> {
-        let request = self.request;
-        let (codes, amounts, payers) = self.lines();
-        Ok(MovementQuote {
-            quote_id: self.new.id,
-            movement_type: request.movement_type.clone(),
-            source: request.source.clone(),
-            destination: request.destination.clone(),
-            amount_mode: request.amount_mode,
-            amount: request.amount,
-            received: self
-                .exchange
-                .as_ref()
-                .map_or(self.priced.price.receiver_gets, |(given, _)| given.received),
-            charges: charges(&codes, &amounts, &payers, request.amount.currency())?,
-            total: self.priced.price.source_pays,
-            rate: self.exchange.as_ref().map(|(_, rate)| *rate),
-            route: None,
-            arrives_from: self.new.now,
-            arrives_to: self.new.now,
-            executes_on: None,
-            approval_level: self.level().1,
-            content: Some(content),
-            commission: None,
-            second_person: self.second_person()?,
-            service_step: self.service.is_some(),
-            structured_reference: None,
-            warnings,
-            versions: vec![MovementVersion {
-                kind: code("definition")?,
-                code: request.movement_type.clone(),
-                version: self.version,
-            }],
-            expires_at: self.new.expires,
-        })
     }
 }
 

@@ -172,6 +172,7 @@ impl World {
             ("prepaid_purchase", p2p.clone()),
             ("airtime_purchase", p2p.clone()),
             ("instant_out", p2p.clone()),
+            ("remit_out", p2p.clone()),
             ("partner_payment", p2p.clone()),
             ("claim_transfer", p2p.clone()),
             ("fx_conversion", own.clone()),
@@ -208,6 +209,7 @@ impl World {
             ("1400", etb()),
             ("1400", crate::exchange::usd()),
             ("4100", etb()),
+            ("2420", crate::exchange::usd()),
         ] {
             let request = ledger::OpenAccountRequest {
                 code: code(of_account),

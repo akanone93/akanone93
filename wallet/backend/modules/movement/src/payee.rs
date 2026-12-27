@@ -6,7 +6,7 @@
 
 use kit_db::{Context, RowId, Tx};
 use kit_ids::{OutsideAccountId, PartyId};
-use kit_money::{Money, Ppm};
+use kit_money::{Currency, Money, Ppm};
 
 use crate::MovementEndpoint;
 use crate::engine::{Fault, row};
@@ -14,10 +14,13 @@ use crate::queries::{Discount, PutDiscount};
 use crate::stored::Stored;
 use crate::{Engine, MovementEndpointKind, MovementError, Payee};
 
+/// Money sent to a person abroad, in their currency.
+pub(crate) const REMIT: &str = "remit_out";
+
 /// The kind of the endpoint of a type whose destination is a saved account outside.
 pub(crate) fn outside_kind(movement_type: &str) -> Option<MovementEndpointKind> {
     match movement_type {
-        "bank_transfer_out" | "instant_out" => Some(MovementEndpointKind::ExternalAccount),
+        "bank_transfer_out" | "instant_out" | REMIT => Some(MovementEndpointKind::ExternalAccount),
         "claim_transfer" => Some(MovementEndpointKind::Alias),
         "bill_payment" | "airtime_purchase" | "prepaid_purchase" => {
             Some(MovementEndpointKind::Biller)
@@ -73,6 +76,10 @@ impl Engine {
             Some(MovementEndpointKind::Biller) => {
                 outbound.payees.biller_account(tx, party, account).await?
             }
+            Some(_) if movement_type == REMIT => {
+                let found = outbound.payees.abroad(tx, party, account).await?;
+                found.map(|(payee, _)| payee)
+            }
             Some(_) => outbound.payees.payee(tx, party, account).await?,
             None => None,
         };
@@ -83,6 +90,38 @@ impl Engine {
             }
             _ => true,
         }))
+    }
+
+    /// The currency in which the receiver abroad of this person is paid.
+    pub(crate) async fn paid_in(
+        &self,
+        tx: &mut Tx<'_>,
+        party: PartyId,
+        account: RowId,
+    ) -> Result<Currency, Fault> {
+        let account = OutsideAccountId::from_bytes(*account.as_bytes());
+        let account = account.map_err(|_| Fault::Damaged("account"))?;
+        let outbound = self.outbound.as_ref();
+        let outbound = outbound.ok_or(MovementError::TypeNotAvailable)?;
+        let found = outbound.payees.abroad(tx, party, account).await?;
+        let (_, currency) = found.ok_or(MovementError::DestinationNotUsable)?;
+        Ok(currency)
+    }
+
+    /// The receiver abroad is still paid in the currency that was quoted.
+    pub(crate) async fn abroad_as_quoted(
+        &self,
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+    ) -> Result<(), Fault> {
+        if stored.movement.movement_type.as_str() != REMIT {
+            return Ok(());
+        }
+        let paid = self.paid_in(tx, stored.party, stored.destination).await?;
+        match &stored.exchange {
+            Some(given) if given.received.currency() == paid => Ok(()),
+            _ => Err(MovementError::DestinationNotUsable.into()),
+        }
     }
 
     /// The discount of a new quote; only airtime has one, and it must be agreed.

@@ -12,6 +12,7 @@ mod approval;
 mod booking;
 mod booking_calls;
 mod cancel;
+mod claim_ends;
 mod claims;
 mod content;
 pub mod definitions;
@@ -31,6 +32,7 @@ mod price;
 mod process;
 mod queries;
 mod quote;
+mod quote_answer;
 mod reads;
 mod recovery;
 mod refusals;
@@ -133,6 +135,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         232,
         "0232_movement_exchange",
         include_str!("../../../migrations/0232_movement_exchange.sql"),
+    ),
+    kit_db::Migration::new(
+        233,
+        "0233_movement_remit",
+        include_str!("../../../migrations/0233_movement_remit.sql"),
     ),
 ];
 

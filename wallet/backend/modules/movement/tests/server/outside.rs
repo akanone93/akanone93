@@ -194,8 +194,13 @@ impl Screening for Outside {
 }
 
 /// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
-#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
 pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
+    rules_with(fee, daily, None)
+}
+
+/// The same rules, with the most that a person may receive in a day.
+#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
+pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules; 2] {
     let tax = pricing::Tax {
         code: pcode("service"),
         place: pricing::PlaceMark::Home,
@@ -241,15 +246,26 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         levels: texts(&["level2"]),
         amounts: (1, 1_000_000_000),
     })
-    .chain([pricing::Allowed {
-        movement_type: pcode("fx_conversion"),
-        currency: etb(),
-        received_currency: Some(crate::exchange::usd()),
-        channels: texts(&["app"]),
-        roles: texts(&["customer"]),
-        levels: texts(&["level2"]),
-        amounts: (1, 1_000_000_000),
-    }])
+    .chain([
+        pricing::Allowed {
+            movement_type: pcode("remit_out"),
+            currency: etb(),
+            received_currency: Some(crate::exchange::usd()),
+            channels: texts(&["app"]),
+            roles: texts(&["customer"]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        },
+        pricing::Allowed {
+            movement_type: pcode("fx_conversion"),
+            currency: etb(),
+            received_currency: Some(crate::exchange::usd()),
+            channels: texts(&["app"]),
+            roles: texts(&["customer"]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        },
+    ])
     .collect();
     let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
         code: pcode(name),
@@ -265,6 +281,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
                     pcode("prepaid_purchase"),
                     pcode("partner_payment"),
                     pcode("claim_transfer"),
+                    pcode("remit_out"),
                 ]
             } else {
                 vec![pcode(kind)]
@@ -315,11 +332,20 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         frees_on_return: true,
         hours: None,
     };
+    let mut limits = vec![limit.clone()];
+    if let Some(most) = incoming {
+        limits.push(pricing::Limit {
+            code: pcode("incoming"),
+            side: pricing::Side::Receiver,
+            maximum: Some(most),
+            ..limit
+        });
+    }
     let set = pricing::LimitSet {
         code: pcode("limits"),
         version: 1,
         effective_from,
-        limits: vec![limit],
+        limits,
         own_groups: Vec::new(),
         own_currency: etb(),
     };

@@ -463,3 +463,21 @@ async fn no_sql_of_the_role_ends_a_service_without_its_report() {
     assert!(by_hand(&early).unwrap().contains('f'));
     assert_eq!(world.state_of(&waits), "authorised");
 }
+
+// Verifies: MOV-105, IDN-054. The person has done their part when the money is reserved: the
+// report of the module books it also after their access has ended.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_capture_is_booked_after_the_payer_has_ended() {
+    let shop = shop().await;
+    let world = &shop.world;
+    let alice = world.person(100_000).await;
+    let waits = shop.reserved(&alice, 30_000).await;
+    world.outside.end_of(movement::Gone::Person(alice.party));
+    world.outside.end_of(movement::Gone::Session(alice.session));
+    shop.report(&waits, MovementResult::Captured, 30_000, true)
+        .await
+        .unwrap();
+    world.work().await;
+    assert_eq!(world.state_of(&waits), "completed");
+    assert_eq!(shop.credited(&waits, "2420"), 30_000);
+}

@@ -7,25 +7,23 @@
 
 use std::sync::PoisonError;
 
-use kit_contract::{Admitted, Approval, EntityRef, KeptApproval};
+use kit_contract::{Admitted, Approval, KeptApproval};
 use kit_db::{Cause, Context, DbError, Digest, ProofClass, RowId, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, Instant, MovementId, OutsideAccountId, PartyId, WalletId};
 use kit_money::Money;
-use ledger::LedgerSide;
-use pricing_limits::{LimitRequest, PricingError, PricingRefusal};
+use pricing_limits::{LimitRequest, PricingError, PricingRefusal, Reserved};
 use wallets::provider::{PostRequest, ProviderLine};
 
 use crate::booking::{Act, CLAIMED, Stopped};
 use crate::content::{Payment, canonical, is_name};
-use crate::definitions::Definition;
 use crate::engine::{CLAIM, Customer, Fault, row};
-use crate::events_out::{publish_ended, publish_waiting};
+use crate::events_out::publish_waiting;
 use crate::journal::{definition_of, lines};
 use crate::ports::WalletFacts;
 use crate::price::{in_app, pricing_code};
 use crate::process::step;
-use crate::queries::{AcceptClaim, ClaimsDue, LockMovement, OpenClaim};
+use crate::queries::{AcceptClaim, LockMovement, OpenClaim};
 use crate::stored::{Stored, load};
 use crate::submit::proof;
 use crate::{
@@ -53,6 +51,10 @@ pub(crate) struct Taking {
     wallet: WalletId,
     approval: ApprovalId,
     hash: [u8; 32],
+    session: RowId,
+    phone_key: String,
+    /// Under which the limits of the claimant are counted.
+    limits: MovementId,
 }
 
 fn closed() -> Fault {
@@ -124,6 +126,9 @@ impl Engine {
             wallet,
             approval: approved.id,
             hash: approved.hash,
+            session: row(customer.session.to_bytes()),
+            phone_key: customer.phone_key,
+            limits: MovementId::new(&*self.parts.clock, &*self.parts.random),
         };
         let me = taking.party;
         // What has ended before now counts, also for the sender's own approval (IDN-054).
@@ -166,10 +171,18 @@ impl Engine {
         let request =
             self.claim_post(&stored, lines(definition_of(&stored)?, &to_claimant, None)?)?;
         self.book_claim(ctx, &stored, request, Act::Claim(taking))
-            .await
+            .await?;
+        // The money has moved. A failure here leaves the reservation, which counts the same,
+        // and the job confirms it.
+        drop(self.settle_claim(ctx, id).await);
+        Ok(())
     }
 
-    async fn read_claim(&self, ctx: &mut Context, id: MovementId) -> Result<Stored, Fault> {
+    pub(crate) async fn read_claim(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+    ) -> Result<Stored, Fault> {
         let stored = ctx
             .transaction_boxed(Cause::operation("movement.Get"), |tx| {
                 Box::pin(async move { load(tx, id).await })
@@ -180,7 +193,11 @@ impl Engine {
             .ok_or(Fault::General(GeneralError::NotFound))
     }
 
-    fn claim_post(&self, stored: &Stored, lines: Vec<ProviderLine>) -> Result<PostRequest, Fault> {
+    pub(crate) fn claim_post(
+        &self,
+        stored: &Stored,
+        lines: Vec<ProviderLine>,
+    ) -> Result<PostRequest, Fault> {
         let now = self.parts.clock.now();
         let value_date = self
             .parts
@@ -196,7 +213,7 @@ impl Engine {
         })
     }
 
-    async fn book_claim(
+    pub(crate) async fn book_claim(
         &self,
         ctx: &mut Context,
         stored: &Stored,
@@ -257,7 +274,14 @@ impl Engine {
             return Err(closed());
         }
         self.live(tx, id).await?;
-        self.receives(tx, &stored, claim.until_ms, taking).await?;
+        let to = self.parts.directory.wallet(tx, taking.wallet).await?;
+        let to = to
+            .filter(|to| to.owner == taking.party)
+            .ok_or(MovementError::DestinationNotUsable)?;
+        // Counters are locked before any wallet; a refusal below takes them back.
+        self.counts(tx, &stored, &to, taking).await?;
+        self.receives(tx, &stored, &to, (claim.until_ms, taking))
+            .await?;
         let asked = (
             row(id.to_bytes()),
             &*taking.party.to_string(),
@@ -265,17 +289,20 @@ impl Engine {
             row(taking.approval.to_bytes()),
             Digest::new(taking.hash),
             now,
+            taking.session,
+            &*taking.phone_key,
+            row(taking.limits.to_bytes()),
         );
         let recorded = tx.optional::<AcceptClaim>(asked).await?;
         if recorded.as_ref().map(|(answer,)| answer.as_str()) != Some("recorded") {
             return Err(closed());
         }
+        // Now the claimant is a confirmer as well.
+        self.live(tx, id).await?;
         self.point()?;
         step(tx, id, (AwaitingApproval, Checking), None, now).await?;
         step(tx, id, (Checking, Authorised), None, now).await?;
         step(tx, id, (Authorised, Completed), None, now).await?;
-        self.point()?;
-        self.parts.pricing.confirm_limits(tx, id).await?;
         self.point()?;
         Ok(true)
     }
@@ -285,17 +312,12 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
-        until_ms: i64,
-        taking: &Taking,
+        to: &WalletFacts,
+        (until_ms, taking): (i64, &Taking),
     ) -> Result<(), Fault> {
         let unusable = || Fault::from(MovementError::DestinationNotUsable);
         let balance = self.held(tx, taking.party, taking.wallet, false).await?;
-        let to = self.parts.directory.wallet(tx, taking.wallet).await?;
-        let to = to
-            .filter(|to| to.owner == taking.party)
-            .ok_or_else(unusable)?;
         let amount: Money = stored.movement.received;
-        self.may_hold(tx, stored, &to, taking.wallet).await?;
         if balance.currency() != amount.currency() {
             return Err(unusable());
         }
@@ -325,14 +347,14 @@ impl Engine {
             })
     }
 
-    /// The limits of the claimant's side, such as the largest balance, at this moment. Nothing
-    /// is counted: the reservation of the sender has no receiver.
-    async fn may_hold(
+    /// The limits of the claimant's side, such as the largest balance and the money received in
+    /// a period: judged and counted in the transaction of the claim.
+    async fn counts(
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
         to: &WalletFacts,
-        wallet: WalletId,
+        taking: &Taking,
     ) -> Result<(), Fault> {
         let movement = &stored.movement;
         let rules = self
@@ -356,128 +378,26 @@ impl Engine {
             fulfilled: std::collections::BTreeSet::new(),
             free: None,
         };
-        let balance = self.parts.wallets.balance(tx, wallet).await?.booked;
-        let verdict = self
-            .parts
-            .pricing
-            .check_limits(tx, &rules.limits, &rules.rates, &request, Some(balance))
+        let pricing = &self.parts.pricing;
+        let locked = pricing
+            .lock_limits(tx, &rules.limits, &rules.rates, request)
             .await?;
-        match verdict.refusal {
-            Some(refusal) => {
-                Err(PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into())
-            }
-            None => Ok(()),
-        }
-    }
-
-    /// Mirrors the reservation of money that nobody has claimed: `cancelled` by this person,
-    /// or `expired`. The charges come back as the fee rule of the quote says.
-    pub(crate) async fn close_claim(
-        &self,
-        ctx: &mut Context,
-        stored: &Stored,
-        by: Option<EntityRef>,
-    ) -> Result<(), Fault> {
-        let claim = stored.claim.ok_or(Fault::Damaged("claim"))?;
-        let known = definition_of(stored)?;
-        let reserved = Definition {
-            postings: known.reserve,
-            ..*known
+        let balance = if locked.needs_balance() {
+            Some(self.parts.wallets.balance(tx, taking.wallet).await?.booked)
+        } else {
+            None
         };
-        let mut back = stored.clone();
-        if !claim.give_back {
-            let zero = Money::new(stored.fee.currency(), 0);
-            back.fee = zero;
-            back.tax = zero;
-            back.movement.total = Some(back.movement.amount);
-        }
-        let mut mirrored = lines(&reserved, &back, None)?;
-        for line in &mut mirrored {
-            line.side = match line.side {
-                LedgerSide::Debit => LedgerSide::Credit,
-                LedgerSide::Credit => LedgerSide::Debit,
-            };
-        }
-        let request = self.claim_post(stored, mirrored)?;
-        self.book_claim(ctx, stored, request, Act::Unclaimed(by))
-            .await
-    }
-
-    /// The first part of the mirror. False if the money does not wait any more.
-    pub(crate) async fn unclaimed(
-        &self,
-        tx: &mut Tx<'_>,
-        id: MovementId,
-        cancelled: bool,
-    ) -> Result<bool, Fault> {
-        use MovementState::{AwaitingApproval, Cancelled, Expired};
-        let ids = [row(id.to_bytes())];
-        let states = tx.lock::<LockMovement>(&ids).await?;
-        let state = states.into_iter().find_map(|(state,)| state);
-        if state.as_deref() != Some(AwaitingApproval.code()) {
-            return Ok(false);
-        }
-        let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
-        let until = stored.claim.ok_or(Fault::Damaged("claim"))?.until_ms;
-        let now = self.now();
-        if !cancelled && now < until {
-            return Ok(false);
-        }
-        self.point()?;
-        let to = if cancelled { Cancelled } else { Expired };
-        step(tx, id, (AwaitingApproval, to), None, now).await?;
-        self.point()?;
-        self.parts.pricing.release_limits(tx, id).await?;
-        self.point()?;
-        Ok(true)
-    }
-
-    /// The last part of the mirror: the event.
-    pub(crate) async fn gave_up(
-        &self,
-        tx: &mut Tx<'_>,
-        id: MovementId,
-        by: Option<EntityRef>,
-    ) -> Result<(), Fault> {
-        let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
-        publish_ended(tx, &done, by).await?;
-        self.point()
-    }
-
-    /// Ends every claim whose lifetime has passed, `page` at a time.
-    pub(crate) async fn end_claims(&self, ctx: &mut Context, page: u16) -> Result<(), Fault> {
-        let (mut after, mut last, mut first) = (i64::MIN, row([0; 16]), None);
-        loop {
-            let asked = (self.now(), i64::from(page.max(1)), after, last);
-            let due = ctx
-                .read_boxed(|rx| Box::pin(rx.all::<ClaimsDue>(asked)))
-                .await?;
-            let Some(&(id, until)) = due.last() else {
-                break;
-            };
-            (after, last) = (until, id);
-            for (id, _) in due {
-                first = first.or(self.end_claim(ctx, id).await.err());
-            }
-        }
-        first.map_or(Ok(()), Err)
-    }
-
-    async fn end_claim(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
-        let id = MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"))?;
-        let stored = self.read_claim(ctx, id).await?;
-        self.whole(ctx, id).await?;
-        match self.close_claim(ctx, &stored, None).await {
-            // A claim or a cancellation has won.
-            Err(fault) => {
-                let now = self.read_claim(ctx, id).await?.movement.state;
-                if now == MovementState::AwaitingApproval {
-                    Err(fault)
-                } else {
-                    Ok(())
+        let reserved = pricing
+            .reserve_limits(tx, &rules.rates, locked, taking.limits, balance)
+            .await?;
+        match reserved {
+            Reserved::Yes => Ok(pricing.confirm_limits(tx, taking.limits).await?),
+            Reserved::No(verdict) => Err(match verdict.refusal {
+                Some(refusal) => {
+                    PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into()
                 }
-            }
-            Ok(()) => Ok(()),
+                None => closed(),
+            }),
         }
     }
 }

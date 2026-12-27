@@ -10,7 +10,7 @@ use std::sync::Arc;
 use kit_contract::Refused;
 use kit_db::{DbError, Tx, Work};
 use kit_ids::{MovementId, OutsideAccountId, PartyId};
-use kit_money::Money;
+use kit_money::{Currency, Money};
 
 /// An account outside, as the customer confirms it. It holds personal data and has no `Debug`.
 #[derive(Clone)]
@@ -30,6 +30,17 @@ pub trait Payees: Send + Sync {
         owner: PartyId,
         account: OutsideAccountId,
     ) -> Work<'t, Option<Payee>, DbError>;
+
+    /// The receiver abroad of this person, only if it is one of theirs, and the currency in
+    /// which the partner pays them; nothing while no vault gives it.
+    fn abroad<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: OutsideAccountId,
+    ) -> Work<'t, Option<(Payee, Currency)>, DbError> {
+        Box::pin(async { Ok(None) })
+    }
 
     /// The number of this person at a biller, a supplier or a mobile operator, saved under
     /// this ID, as `to_account` writes it (proofs.md §2.1); nothing while no vault gives it.

@@ -21,7 +21,7 @@ use crate::world::{Person, World, code, key, money};
 
 /// Who has the number now, as `transfers` would say.
 #[derive(Default)]
-struct Phones(Mutex<BTreeSet<PartyId>>);
+pub(crate) struct Phones(Mutex<BTreeSet<PartyId>>);
 
 impl Claims for Phones {
     fn claimant<'t>(
@@ -36,13 +36,13 @@ impl Claims for Phones {
     }
 }
 
-struct Sent {
-    world: World,
-    phones: Arc<Phones>,
-    alice: Person,
+pub(crate) struct Sent {
+    pub(crate) world: World,
+    pub(crate) phones: Arc<Phones>,
+    pub(crate) alice: Person,
 }
 
-async fn sent() -> Sent {
+pub(crate) async fn sent() -> Sent {
     let mut world = World::new().await;
     let phones = Arc::new(Phones::default());
     world.engine = world.engine.clone().with_claims(phones.clone());
@@ -55,7 +55,7 @@ async fn sent() -> Sent {
 }
 
 impl Sent {
-    async fn quote(&self, units: i64, number: &str) -> Result<MovementQuote, Fault> {
+    pub(crate) async fn quote(&self, units: i64, number: &str) -> Result<MovementQuote, Fault> {
         let world = &self.world;
         let to = OutsideAccountId::new(&*world.clock, &*world.random);
         let payee = Payee {
@@ -94,7 +94,7 @@ impl Sent {
         Ok(quoted.quote)
     }
 
-    async fn waits(&self, units: i64) -> Movement {
+    pub(crate) async fn waits(&self, units: i64) -> Movement {
         let quote = self.quote(units, "+251911000001").await.unwrap();
         let of_key = key(self.world.next());
         let submitted = self.world.submit(&self.alice, &quote, of_key, true).await;
@@ -102,14 +102,14 @@ impl Sent {
     }
 
     /// Somebody who has the number.
-    async fn claimant(&self) -> Person {
+    pub(crate) async fn claimant(&self) -> Person {
         let person = self.world.person(0).await;
         self.phones.0.lock().unwrap().insert(person.party);
         person
     }
 
     /// The claim with an approval of this wallet and this amount, written by the database.
-    async fn claim(
+    pub(crate) async fn claim(
         &self,
         who: &Person,
         of: &Movement,
@@ -164,15 +164,20 @@ impl Sent {
         Ok(answer.movement.unwrap())
     }
 
-    async fn take(&self, who: &Person, of: &Movement, units: i64) -> Result<Movement, Fault> {
+    pub(crate) async fn take(
+        &self,
+        who: &Person,
+        of: &Movement,
+        units: i64,
+    ) -> Result<Movement, Fault> {
         self.claim(who, of, (who.wallet, who.wallet), units).await
     }
 
-    async fn cancel(&self, of: &Movement) -> Result<Movement, Fault> {
+    pub(crate) async fn cancel(&self, of: &Movement) -> Result<Movement, Fault> {
         crate::cancel::cancel(&self.world, &self.alice, of).await
     }
 
-    fn journals(&self, of: &Movement) -> i64 {
+    pub(crate) fn journals(&self, of: &Movement) -> i64 {
         let id = uuid(of.movement_id);
         let asked = format!("SELECT count(*) FROM ledger.journal WHERE movement_id = '{id}'");
         self.world.number(&asked)

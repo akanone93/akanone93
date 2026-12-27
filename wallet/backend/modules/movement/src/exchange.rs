@@ -4,13 +4,15 @@
 //! `fx_conversion`: between two wallets of one person in two currencies. The rate of the quote
 //! holds until the quote ends, and no quote outlives its rate.
 
-use kit_db::Tx;
-use kit_ids::{Instant, WalletId};
+use kit_db::{RowId, Tx};
+use kit_ids::{Instant, PartyId};
 use kit_money::{Currency, Money, Rate};
 use pricing_limits::{Facts, PricingError, PricingRefusal};
 
 use crate::engine::{Fault, wallet_of};
+use crate::payee::REMIT;
 use crate::quote::New;
+use crate::stored::Stored;
 use crate::{Engine, MovementAmountMode, MovementError, QuoteRequest};
 
 /// The type of an exchange.
@@ -39,38 +41,43 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         request: &QuoteRequest,
+        (party, destination): (PartyId, RowId),
         facts: &Facts,
         new: &mut New,
-    ) -> Result<Option<(Exchanged, Rate)>, Fault> {
-        if request.movement_type.as_str() != EXCHANGE {
+    ) -> Result<Option<(Exchanged, Rate, i32)>, Fault> {
+        let kind = request.movement_type.as_str();
+        if kind != EXCHANGE && kind != REMIT {
             return Ok(None);
         }
         if request.amount_mode != MovementAmountMode::Send {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        let into = wallet_of(&request.destination, "destination")?;
-        let (given, rate, ends) = self.exchanged(tx, facts, request.amount, into).await?;
+        let to = if kind == REMIT {
+            self.paid_in(tx, party, destination).await?
+        } else {
+            let into = wallet_of(&request.destination, "destination")?;
+            self.parts
+                .wallets
+                .balance(tx, into)
+                .await?
+                .booked
+                .currency()
+        };
+        let (given, rate, ppm, ends) = self.exchanged(tx, facts, request.amount, to).await?;
         new.expires = new.expires.min(ends);
-        Ok(Some((given, rate)))
+        Ok(Some((given, rate, ppm)))
     }
 
-    /// The exchange of this amount into the currency of the wallet `into`, the rate and the
-    /// moment at which the rate is over.
+    /// The exchange of this amount into the currency `to`, the rate, the margin in parts of a
+    /// million and the moment at which the rate is over.
     pub(crate) async fn exchanged(
         &self,
         tx: &mut Tx<'_>,
         facts: &Facts,
         amount: Money,
-        into: WalletId,
-    ) -> Result<(Exchanged, Rate, Instant), Fault> {
+        to: Currency,
+    ) -> Result<(Exchanged, Rate, i32, Instant), Fault> {
         let from = amount.currency();
-        let to = self
-            .parts
-            .wallets
-            .balance(tx, into)
-            .await?
-            .booked
-            .currency();
         if from == to {
             return Err(MovementError::DestinationNotUsable.into());
         }
@@ -93,7 +100,29 @@ impl Engine {
             margin: Money::new(from, kept),
             text: Exchanged::text_of(from, to, &quote.rate.value_text()),
         };
-        Ok((exchanged, quote.rate, usable.ends_at))
+        Ok((exchanged, quote.rate, parts.parts(), usable.ends_at))
+    }
+}
+
+impl Engine {
+    /// A quoted exchange is carried out only while the pair still has a usable rate: a pair
+    /// that was stopped since books nothing, also not at the quoted rate (PRL-021).
+    pub(crate) async fn still_exchanged(
+        &self,
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+    ) -> Result<(), Fault> {
+        let Some(given) = &stored.exchange else {
+            return Ok(());
+        };
+        let (from, to) = (stored.movement.amount.currency(), given.received.currency());
+        let terms = self.parts.configuration.exchange(from, to);
+        let terms = terms.ok_or(MovementError::TypeNotAvailable)?;
+        let pricing = &self.parts.pricing;
+        pricing
+            .usable_rate(tx, from, to, terms.rate_max_age_ms)
+            .await?;
+        Ok(())
     }
 }
 

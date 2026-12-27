@@ -255,6 +255,8 @@ impl Engine {
         let (_, rules, from, to) = self.standing(tx, &stored).await?;
         self.live(tx, id).await?;
         self.holders_agree(tx, &stored, &from).await?;
+        self.abroad_as_quoted(tx, &stored).await?;
+        self.still_exchanged(tx, &stored).await?;
         let plus = self.approved(tx, &stored, &to).await?;
         self.point()?;
         self.limits(tx, &rules, &stored, (&from, &to), plus).await?;
