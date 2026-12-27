@@ -17,6 +17,7 @@ mod canonical;
 mod checks;
 mod claim_faults;
 mod claims;
+mod containers;
 mod crash;
 mod ended;
 mod exchange;
