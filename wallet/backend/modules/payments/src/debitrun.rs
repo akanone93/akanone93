@@ -90,6 +90,16 @@ async fn publish(tx: &mut Tx<'_>, id: RowId) -> Result<(), Fault> {
     Ok(())
 }
 
+/// The code of the network for the reason of a refusal (PMT-081, PMT-085); a reason without
+/// a code of its own goes as its word.
+fn network_code(reason: &str) -> &str {
+    match reason {
+        "above" | "ended" | "no_mandate" | "number" | "rhythm" => "WLT-1121",
+        "funds" => "WLT-1003",
+        other => other,
+    }
+}
+
 async fn refuse_row(tx: &mut Tx<'_>, id: RowId, reason: &str) -> Result<(), Fault> {
     if tx.run::<DebitRefused>((id, reason)).await? == 1 {
         publish(tx, id).await?;
@@ -256,8 +266,17 @@ impl<O: Outside> PaymentModule<O> {
         ctx: &mut Context,
         limit: u16,
     ) -> Result<(), kit_contract::Refusal<PaymentError>> {
-        let notice = i32::from(self.outside.rules().debit_notice_days);
-        let params = (self.now(), notice, i64::from(limit.clamp(1, 500)));
+        let days = self.outside.rules().debit_notice_days;
+        let today = self.clock.now().to_string();
+        let today = today.get(..10).and_then(|t| CalendarDate::parse(t).ok());
+        let today = today.ok_or(Fault::Damaged("time"))?;
+        // Without the calendar every announced debit is checked: the customer is told
+        // earlier, never later.
+        let until = self.outside.notice_until(today, days).await.ok();
+        let until = until.as_ref().map(ToString::to_string);
+        let until = until.as_deref();
+        let limit = i64::from(limit.clamp(1, 500));
+        let params = (self.now(), i32::from(days), limit, until);
         let open = ctx
             .read_boxed(|rx| {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<DebitWork>(params).await?) })
@@ -424,7 +443,9 @@ impl<O: Outside> PaymentModule<O> {
             "refused" => {
                 let key = self.keys.short("debit-refuse", &[id.as_bytes()]);
                 let (external, reason) = (field(debit, "ref")?, field(debit, "reason")?);
-                let refused = self.outside.refuse_at_network(external, reason, key);
+                let refused = self
+                    .outside
+                    .refuse_at_network(external, network_code(reason), key);
                 if refused.await.is_err() {
                     return Ok(());
                 }

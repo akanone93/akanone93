@@ -13,10 +13,11 @@ use serde_json::{Value, json};
 use std::sync::atomic::Ordering;
 use tokio::sync::OnceCell;
 
+use crate::interface_debits::{DEBITS, debits};
 use crate::stubs::{biller, money};
 use crate::world::World;
 
-const BUILT: [&str; 16] = [
+const BUILT: [&str; 21] = [
     "ListBillers",
     "ListProducts",
     "SetBillerState",
@@ -33,15 +34,20 @@ const BUILT: [&str; 16] = [
     "RemoveBiller",
     "SaveFavourite",
     "RemoveFavourite",
+    "ListDebits",
+    "AnswerDebitMandate",
+    "BlockDebits",
+    "AllowDebits",
+    "ReclaimDebit",
 ];
 const WALLET: &str = "wal_01m8qedc00e008000000000001";
 const TOKEN: &str = "11112222333344445555";
 
-fn case_uuid(end: &str) -> String {
+pub(crate) fn case_uuid(end: &str) -> String {
     format!("00000000-0000-4000-8000-0000000000{end}")
 }
 
-fn case_id(prefix: &str, n: u8) -> String {
+pub(crate) fn case_id(prefix: &str, n: u8) -> String {
     format!("{prefix}_01m8qedc00e00800000000000{n}")
 }
 
@@ -248,6 +254,9 @@ async fn situation(world: &World, given: &str, operation: &str) -> Made {
     if LOOKED.contains(&operation) {
         looked(&mut stage).await;
     }
+    if DEBITS.contains(&operation) {
+        stage.names.extend(debits(world, operation).await);
+    }
     if PAID.contains(&operation) {
         stage.prepaid("c4", 4, false, true).await;
         stage.prepaid("c5", 5, false, true).await;
@@ -444,6 +453,19 @@ impl Real {
             "RemoveFavourite" => {
                 writes!(self, call, request, RemoveFavourite, remove_favourite)
             }
+            "ListDebits" => calls!(self, call, request, ListDebits, list_debits),
+            "AnswerDebitMandate" => {
+                calls!(
+                    self,
+                    call,
+                    request,
+                    AnswerDebitMandate,
+                    answer_debit_mandate
+                )
+            }
+            "BlockDebits" => writes!(self, call, request, BlockDebits, block_debits),
+            "AllowDebits" => writes!(self, call, request, AllowDebits, allow_debits),
+            "ReclaimDebit" => calls!(self, call, request, ReclaimDebit, reclaim_debit),
             other => unreachable!("not built: {other}"),
         })
     }
@@ -504,10 +526,8 @@ impl Bench for Database {
 // Verifies: PMT-005, PMT-010, PMT-022, PMT-034, PMT-040.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_checks_of_its_interface() {
-    // The codes of merchants, automatic payment and direct debits, which are not built.
-    let elsewhere = [
-        "1862", "1863", "1864", "1868", "1869", "1870", "1871", "1872",
-    ];
+    // The codes of merchants and automatic payment, which are not built.
+    let elsewhere = ["1862", "1863", "1864", "1868", "1869", "1870", "1871"];
     let findings = Box::pin(suite::run_only(&Database, &BUILT, &elsewhere)).await;
     assert_eq!(findings, Vec::<String>::new());
 }

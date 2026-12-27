@@ -83,13 +83,14 @@ fn debit_value(id: &Value, debit: &Value, name: &str) -> Result<Value, Fault> {
         "PAYMENT_DEBIT_STATE_{}",
         field(debit, "state")?.to_uppercase()
     );
+    // The last day to take it back stands only while it can still be taken back.
     let mut value = json!({
         "debitId": id, "payeeName": name, "amount": sum(debit, "amount")?.write(),
         "day": of(debit, "day"), "state": state,
     });
     if let Some(object) = value
         .as_object_mut()
-        .filter(|_| !of(debit, "until").is_null())
+        .filter(|_| of(debit, "state") == "executed" && !of(debit, "until").is_null())
     {
         object.insert("reclaimUntil".to_owned(), of(debit, "until").clone());
     }
@@ -126,6 +127,22 @@ fn typed<A: Wire>(value: Value) -> Result<A, Fault> {
 }
 
 /// Allows the payee under its confirmed mandate; a mandate that cannot be stored is ended.
+async fn allowed_with(
+    ctx: &mut Context,
+    party: &str,
+    mandate: &str,
+    approval: &str,
+) -> Result<bool, Fault> {
+    let found = ctx
+        .read_boxed(|rx| Box::pin(rx.optional::<PayeeOfMandate>((party, mandate))))
+        .await?;
+    let Some((text,)) = found else {
+        return Ok(false);
+    };
+    let payee = parsed(&text)?;
+    Ok(field(&payee, "state")? == "allowed" && of(&payee, "approval").as_str() == Some(approval))
+}
+
 async fn store_confirmed(
     ctx: &mut Context,
     party: &str,
@@ -136,8 +153,15 @@ async fn store_confirmed(
         .transaction_boxed(Cause::operation(MANDATE), |tx| {
             Box::pin(async move {
                 tx.run::<UseDebitApproval>((id,)).await?;
-                let done = tx.run::<PayeeAllow>((party, mandate, id)).await?;
-                Ok::<_, Fault>(done == 1)
+                if tx.run::<PayeeAllow>((party, mandate, id)).await? == 1 {
+                    return Ok::<_, Fault>(true);
+                }
+                // A twin of this request may have allowed it: then the mandate stays.
+                let now = tx.optional::<PayeeOfMandate>((party, mandate)).await?;
+                Ok(match now {
+                    Some((text,)) => field(&parsed(&text)?, "state")? == "allowed",
+                    None => false,
+                })
             })
         })
         .await;
@@ -192,7 +216,7 @@ impl<O: Outside> PaymentModule<O> {
                 &payee,
                 &name,
                 state,
-                of(&payee, "mandate").as_str(),
+                of(&payee, "mandate").as_str().filter(|_| state == "asked"),
             ));
         }
         let size = usize::try_from(size).map_err(|_| invalid("page_size"))?;
@@ -238,6 +262,13 @@ impl<O: Outside> PaymentModule<O> {
             .await?;
         let payee = parsed(&found.ok_or_else(not_found)?.0)?;
         let name = self.payee_name(field(&payee, "nameRef")?).await?;
+        if request.accept {
+            approved(admitted, "mandate")?;
+        }
+        let once = Once::of(&self.keys, admitted, &request)?;
+        if let Some(first) = self.begin(ctx, &once, MANDATE).await? {
+            return answer(&first);
+        }
         let state = if request.accept {
             self.confirm(ctx, admitted, &payee, (&party, &mandate))
                 .await?;
@@ -251,8 +282,10 @@ impl<O: Outside> PaymentModule<O> {
             .await?;
             "blocked"
         };
-        let payee = payee_value(&payee, &name, state, Some(&mandate));
-        typed(json!({ "payee": payee }))
+        let payee = payee_value(&payee, &name, state, None);
+        let response = typed(json!({ "payee": payee }))?;
+        self.keep_answer(ctx, &once, MANDATE, &response).await?;
+        Ok(response)
     }
 
     /// Accepting needs the approval of exactly this mandate (PMT-080).
@@ -273,6 +306,10 @@ impl<O: Outside> PaymentModule<O> {
             .read_boxed(|rx| Box::pin(rx.optional::<ApprovalUsed>((id,))))
             .await?;
         if state != "asked" || used.is_none_or(|(used,)| used) {
+            // A twin of this request may have allowed it since the payee was read.
+            if allowed_with(ctx, party, mandate, id).await? {
+                return Ok(());
+            }
             return Err(Fault::General(GeneralError::ApprovalRequired));
         }
         let terms = DebitTerms {
@@ -299,6 +336,10 @@ impl<O: Outside> PaymentModule<O> {
         request: BlockDebitsRequest,
     ) -> Result<BlockDebitsResponse, Fault> {
         let party = customer(admitted)?;
+        let once = Once::of(&self.keys, admitted, &request)?;
+        if let Some(stored) = once.claim(tx).await? {
+            return answer(&stored);
+        }
         let payee = request.payee_id.as_ref().map(ToString::to_string);
         if payee.is_none() && request.mode.is_none() {
             return Err(invalid("mode"));
@@ -318,7 +359,7 @@ impl<O: Outside> PaymentModule<O> {
             tx.run::<PutMode>((&party, asked, None)).await?;
             asked.clone_into(&mut mode);
         }
-        typed(mode_answer(&mode))
+        answer(&once.keep(tx, &mode_answer(&mode).to_string()).await?)
     }
 
     /// Lifts a block with an approval; a payee then needs a new mandate.
@@ -370,15 +411,23 @@ impl<O: Outside> PaymentModule<O> {
         let debit = request.debit_id.to_string();
         let id = row(&debit)?;
         let (held, now) = (party.as_str(), self.now());
+        let once = Once::of(&self.keys, admitted, &request)?;
+        let asked = &once;
         let found = ctx
             .transaction_boxed(Cause::operation(RECLAIM), |tx| {
                 Box::pin(async move {
+                    if let Some(first) = asked.take(tx).await? {
+                        return Ok((Some(first), None));
+                    }
                     tx.run::<DebitClaim>((id, held, now)).await?;
-                    Ok::<_, Fault>(tx.optional::<DebitPartyOf>((id, held)).await?)
+                    let found = tx.optional::<DebitPartyOf>((id, held)).await?;
+                    Ok::<_, Fault>((None, Some(found.ok_or_else(not_found)?)))
                 })
             })
             .await?;
-        found.ok_or_else(not_found)?;
+        if let (Some(first), _) = found {
+            return answer(&first);
+        }
         let found = self.debit(ctx, id).await?;
         let refused = || Fault::Own(PaymentError::DebitNotReclaimable);
         match (field(&found, "state")?, of(&found, "claimed").as_bool()) {
@@ -388,6 +437,9 @@ impl<O: Outside> PaymentModule<O> {
         }
         let found = self.debit(ctx, id).await?;
         let name = self.payee_name(field(&found, "nameRef")?).await?;
-        typed(json!({ "debit": debit_value(&json!(debit), &found, &name)? }))
+        let value = json!({ "debit": debit_value(&json!(debit), &found, &name)? });
+        let response = typed(value)?;
+        self.keep_answer(ctx, &once, RECLAIM, &response).await?;
+        Ok(response)
     }
 }

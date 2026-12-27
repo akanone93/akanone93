@@ -42,3 +42,9 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Return without an original, above it, twice with one and two references, two side by side for one rest; program stopped after each step of `receive_payment` for a return.
 - Return before its original is completed, in another currency, with two originals under one reference; blocked and screened source wallet; hostile `Arrivals` (original_ref on another type).
 - A return decided `credit`, then blocked before booking: the sum row is given free again; a role call of `decide_incoming` that takes a counted return back.
+## payments
+- A block and a debit claim at the same moment (`debitrun.rs` `decide`).
+- A closing of the party while a debit mandate is being confirmed.
+- No name, number or shop text in errors and events of the module.
+- Hostile answers of the calendar (`notice_until`) and of the debit ports.
+- The attack list of the order line by line against `auto.rs` and `shops.rs`.

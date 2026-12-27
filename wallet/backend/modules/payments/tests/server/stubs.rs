@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use kit_contract::{Admitted, Declared, Halted, Wire};
+use kit_ids::CalendarDate;
 use kit_money::{Currency, Money};
 use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
@@ -58,6 +59,8 @@ pub(crate) struct Says {
     pub(crate) debit_news: Vec<DebitNews>,
     /// Available money.
     pub(crate) available: Option<i64>,
+    /// What the calendar answers for the notice of a debit; today without it.
+    pub(crate) notice_until: Option<String>,
     /// Results that were sent: the purchase and whether it was paid.
     pub(crate) results: Vec<(String, bool)>,
     pub(crate) alerts: Vec<&'static str>,
@@ -419,6 +422,11 @@ impl Messages for Stub {
 impl Settings for Stub {
     fn rules(&self) -> Rules {
         self.rules.lock().unwrap().clone()
+    }
+
+    async fn notice_until(&self, today: CalendarDate, _: u16) -> Answered<CalendarDate> {
+        let until = self.set(|s| s.notice_until.clone());
+        Ok(until.map_or(today, |day| CalendarDate::parse(&day).unwrap()))
     }
 
     async fn own_billers(&self) -> Answered<Vec<ImportedBiller>> {

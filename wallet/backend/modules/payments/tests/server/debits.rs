@@ -3,9 +3,10 @@
 
 //! Direct debits: what may charge an account, once, and how it comes back.
 
+use kit_contract::testing::PERSON;
 use kit_contract::{Admitted, Channel, Declared, Wire};
 use kit_db::Cause;
-use kit_ids::CalendarDate;
+use kit_ids::{CalendarDate, PartyId};
 use payments::*;
 use serde_json::{Value, json};
 
@@ -13,7 +14,13 @@ use crate::stubs::{money, rules};
 use crate::world::World;
 
 /// A debit of this payee, due on this day of December.
-fn said(reference: &str, payee: &str, name: &str, amount: i64, day: &str) -> DebitAnnouncement {
+pub(crate) fn said(
+    reference: &str,
+    payee: &str,
+    name: &str,
+    amount: i64,
+    day: &str,
+) -> DebitAnnouncement {
     DebitAnnouncement {
         external_ref: reference.to_owned(),
         account: "acct-1".to_owned(),
@@ -28,12 +35,12 @@ fn said(reference: &str, payee: &str, name: &str, amount: i64, day: &str) -> Deb
     }
 }
 
-async fn announce(world: &World, debit: DebitAnnouncement) -> bool {
+pub(crate) async fn announce(world: &World, debit: DebitAnnouncement) -> bool {
     let mut ctx = world.context();
     world.module.announce_debit(&mut ctx, &debit).await.unwrap()
 }
 
-async fn run(world: &World) {
+pub(crate) async fn run(world: &World) {
     let mut ctx = world.context();
     world.module.run_debits(&mut ctx, 100).await.unwrap();
 }
@@ -51,7 +58,7 @@ async fn list(world: &World) -> Value {
 }
 
 /// Confirms the mandate of the payee with this name.
-async fn confirm(world: &World, name: &str, approval: u32) {
+pub(crate) async fn confirm(world: &World, name: &str, approval: u32) {
     let listed = list(world).await;
     let payees = listed["payees"].as_array().unwrap();
     let payee = payees.iter().find(|p| p["name"] == name).unwrap();
@@ -73,7 +80,7 @@ fn states(world: &World) -> String {
     )
 }
 
-async fn reclaim(world: &World, debit: &Value) -> Result<String, String> {
+pub(crate) async fn reclaim(world: &World, debit: &Value) -> Result<String, String> {
     let request = json!({ "debitId": debit });
     let request = ReclaimDebitRequest::accept(request).unwrap();
     let admitted = session::<op::ReclaimDebit>(world);
@@ -292,4 +299,60 @@ async fn end_number_day_and_name_of_a_debit_must_fit() {
         "{}",
         states(&world)
     );
+}
+
+// Verifies: PMT-081, PMT-085.
+#[tokio::test]
+async fn the_network_hears_its_code_and_the_calendar_decides_the_notice() {
+    let world = World::new().await;
+    let coming = said("e", "p1", "Power Company", 4_000, "2026-12-07");
+    assert!(announce(&world, coming).await);
+    let above = said("f", "p1", "Power Company", 5_001, "2026-12-01");
+    assert!(announce(&world, above).await);
+    run(&world).await;
+    let told = world.stub.set(|s| s.refused_at_network.clone());
+    assert!(
+        told.contains(&("f".to_owned(), "WLT-1121".to_owned())),
+        "{told:?}"
+    );
+    let missing = |world: &World| {
+        let news = world.stub.set(|s| s.debit_news.clone());
+        news.iter().filter(|n| **n == DebitNews::Missing).count()
+    };
+    // The money goes, days before the debit of `e`.
+    world.stub.set(|s| s.available = Some(10));
+    run(&world).await;
+    assert_eq!(missing(&world), 0, "not yet due");
+    // One business day ahead is the 7th in this calendar.
+    world
+        .stub
+        .set(|s| s.notice_until = Some("2026-12-07".to_owned()));
+    run(&world).await;
+    run(&world).await;
+    assert_eq!(missing(&world), 1);
+}
+
+// Verifies: PMT-083.
+#[tokio::test]
+async fn closing_a_party_ends_its_debit_mandates() {
+    let world = World::new().await;
+    announce(
+        &world,
+        said("g", "p1", "Power Company", 4_000, "2026-12-07"),
+    )
+    .await;
+    confirm(&world, "Power Company", 1).await;
+    let mandate = world.db.ask("SELECT mandate_id FROM payment.debit_payee");
+    let mut ctx = world.context();
+    let party = PartyId::parse(PERSON).unwrap();
+    world.module.close_party(&mut ctx, party).await.unwrap();
+    assert_eq!(world.stub.set(|s| s.ended.clone()), [mandate]);
+    let found = world.db.ask(
+        "SELECT (SELECT state FROM payment.debit_payee) || (SELECT mode FROM payment.debit_choice)",
+    );
+    assert_eq!(found, "blockedoff");
+    announce(&world, said("h", "p1", "Power Company", 100, "2026-12-01")).await;
+    run(&world).await;
+    assert!(states(&world).contains("h:refused/"), "{}", states(&world));
+    assert!(world.stub.set(|s| s.debits.is_empty()));
 }

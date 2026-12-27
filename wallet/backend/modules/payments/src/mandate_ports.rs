@@ -129,7 +129,7 @@ pub trait Debits: Send + Sync {
         movement_id: &str,
         amount: Money,
     ) -> impl Future<Output = Answered<String>> + Send;
-    /// Refuses the debit at the network with its code.
+    /// Refuses the debit at the network with its code, or the reason word where there is none.
     fn refuse_at_network(
         &self,
         external_ref: &str,

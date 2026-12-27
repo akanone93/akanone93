@@ -19,6 +19,7 @@ mod bills;
 mod catalogue;
 mod debits;
 mod interface;
+mod interface_debits;
 mod paying;
 mod saved;
 mod shops;

@@ -78,7 +78,8 @@ fn purchases(world: &World) -> String {
     world.db.ask("SELECT count(*) FROM payment.purchase")
 }
 
-// Verifies: PMT-060, PMT-064, PMT-065.
+// Verifies: PMT-060, PMT-061, PMT-063, PMT-064, PMT-065.
+// Example: PMT-063/a.
 // Example: PMT-064/a.
 #[tokio::test]
 async fn only_what_merchants_answers_is_paid() {

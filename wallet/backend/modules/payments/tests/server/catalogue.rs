@@ -134,6 +134,9 @@ fn a_document_has_every_language_and_known_rules() {
     let mut wrong = doc.clone();
     wrong.shown.fields[0].identifies = false;
     assert_eq!(check_biller(&wrong, source, &one), Err("identifies"));
+    let mut wrong = doc.clone();
+    wrong.shown.fields[0].check_rule = payments::PaymentCheckRule::Choices;
+    assert_eq!(check_biller(&wrong, source, &one), Err("check_rule"));
     let mut wrong = doc;
     wrong.shown.amount_rule.minimum = Some(money(-1));
     assert_eq!(check_biller(&wrong, source, &one), Err("amount_rule"));
