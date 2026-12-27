@@ -209,7 +209,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if crate::secrets::hex(read.as_bytes()) != phone_key {
             return Err(refused());
         }
-        self.may_give(ctx, (Some(party), Some(phone_key)), Gives::Access)
+        self.may_give(ctx, (Some(party), Some(phone_key)), Gives::Named)
             .await?;
         let act = Content::read(content.as_bytes()).map_err(|_| refused())?;
         if !crate::verify::of_a_part(act.act()) {

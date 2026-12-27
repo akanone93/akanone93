@@ -102,7 +102,7 @@ impl Outside for Around {
 
     async fn stops(&self, _: Option<PartyId>, _: Option<&str>) -> Option<StopState> {
         Some(StopState {
-            stopped: false,
+            stopped: identity::Stopped::No,
             level: ServiceLevel::Normal,
         })
     }

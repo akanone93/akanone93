@@ -56,7 +56,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let operation = "identity.ChangePin";
         let held = self.standing(ctx, asking, (Need::Use, operation)).await?;
         let who = (Some(asking.party), None);
-        self.may_give(ctx, who, Gives::NewMeans).await?;
+        self.may_give(ctx, who, Gives::NamedNewMeans).await?;
         self.open_access(ctx, asking.party).await?;
         let person = row(asking.party.to_bytes());
         let phone = self.phone(ctx, (Some(person), Some(held.device))).await?;

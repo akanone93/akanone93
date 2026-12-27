@@ -68,7 +68,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Err(NOT_POSSIBLE);
         }
         self.settings.recovery_wait().ok_or_else(unanswered)?;
-        self.may_give(ctx, (found.party, None), Gives::NewMeans)
+        self.may_give(ctx, (found.party, None), completes(found.new_phone.is_some()))
             .await?;
         if !found.completing {
             if matches!(found.state, State::Proving | State::Waiting) {
@@ -316,7 +316,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Ok(());
         };
         // While a stop or the level forbids it, what was begun stands still.
-        self.may_give(ctx, (found.party, None), Gives::NewMeans)
+        self.may_give(ctx, (found.party, None), completes(found.new_phone.is_some()))
             .await?;
         let text = self.secrets.open(id.to_bytes(), sealed);
         let kept = Kept::read(&text.ok_or_else(Fault::damaged)?)?;
@@ -347,7 +347,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             Ok(enrolment) => enrolment,
             Err(fault) => return Err(self.not_done(ctx, &found, fault).await?),
         };
-        self.may_give(ctx, (found.party, None), Gives::NewMeans)
+        self.may_give(ctx, (found.party, None), completes(found.new_phone.is_some()))
             .await?;
         self.switch_phone(ctx, &found, &kept, (enrolment.as_ref(), guardian.as_ref()))
             .await?;
@@ -549,4 +549,13 @@ async fn registered(
 pub(crate) fn thumbprint(public: &[u8]) -> Result<String, Fault> {
     let key = proofs::PersonKey::new(public).map_err(|_| WRONG)?;
     Ok(Word::write(&key.thumbprint()))
+}
+
+/// What a completion gives: with a new number it also changes the number (trust.md §4.1).
+const fn completes(new_number: bool) -> Gives {
+    if new_number {
+        Gives::NamedNewMeans
+    } else {
+        Gives::NewMeans
+    }
 }

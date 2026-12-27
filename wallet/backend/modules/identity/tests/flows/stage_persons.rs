@@ -31,7 +31,7 @@ pub(crate) async fn persons(mut staged: Staged, given: &str, operation: &str) ->
         "a stop order covers the person" => {
             block(&staged.world);
             let stopped = StopState {
-                stopped: true,
+                stopped: identity::Stopped::Full,
                 level: identity::ServiceLevel::Normal,
             };
             *staged.world.answers.stops.lock().unwrap() = Some(stopped);

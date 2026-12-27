@@ -10,6 +10,7 @@ use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 
+use crate::stops::Gives;
 use crate::codes::digits;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{LockAccessAlone, LockPhoneCode, LockSession, NotePhoneChange, TryCode};
@@ -50,6 +51,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<ChangePhoneResponse, Fault> {
         let operation = "identity.ChangePhone";
         self.standing(ctx, asking, (Need::Use, operation)).await?;
+        // An own stop leaves the session open and refuses a new number (trust.md §4.1).
+        let who = (Some(asking.party), None);
+        self.may_give(ctx, who, Gives::Named).await?;
         let phone = &request.new_phone;
         let of = (Some(asking.party), asking.session);
         self.sim_noted(ctx, phone, of).await?;

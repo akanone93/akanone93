@@ -5,7 +5,7 @@
 
 use identity::{BlockAccessRequest, IdentityError as E, IdentityRecoveryState as State};
 use identity::{IdentitySessionChoice, RemoveDeviceRequest, ServiceLevel, SignOutRequest};
-use identity::{StopState, UnblockAccessRequest, op};
+use identity::{StopState, Stopped, UnblockAccessRequest, op};
 use kit_contract::{Caller, Code, Halt};
 use kit_ids::{DeviceId, PartyId};
 
@@ -19,13 +19,13 @@ use crate::sessions::{asked, renew, sign_in};
 use crate::world::{CLEAR, DEVICE, Held, PARTY, PhoneKey, World};
 
 const STOPPED: Option<StopState> = Some(StopState {
-    stopped: true,
+    stopped: Stopped::Full,
     level: ServiceLevel::Normal,
 });
 
 fn at(level: ServiceLevel) -> StopState {
     StopState {
-        stopped: false,
+        stopped: Stopped::No,
         level,
     }
 }
@@ -253,7 +253,7 @@ async fn an_order_that_arrives_ends_the_sessions_without_a_request() {
     sign_in(&world, &phone).await;
     let party = PartyId::parse(PARTY).unwrap();
     let mut context = world.context();
-    let done = world.sign_in.stop_arrived(&mut context, party).await;
+    let done = world.sign_in.stop_arrived(&mut context, (party, None)).await;
     done.unwrap();
     assert_eq!(
         count(&world, "session WHERE end_reason = 'stop_order'"),
@@ -277,4 +277,78 @@ async fn a_recovery_stands_still_while_the_level_forbids_it() {
     says(&world, None);
     add_proof(&world, session, face()).await.unwrap_err();
     assert_eq!(look(&world, id).await.state, State::Proving);
+}
+
+async fn change_number(world: &World, phone: &Phone, session: kit_ids::SessionId) -> String {
+    let code = "314159";
+    crate::roles::code_for_new_number(world, session, code);
+    let done = crate::roles::renumber(world, phone, session, (code, true, 1)).await;
+    format!("{:?}", done.unwrap_err())
+}
+
+const OWN: Option<StopState> = Some(StopState {
+    stopped: Stopped::Own,
+    level: ServiceLevel::Normal,
+});
+
+// Verifies: IDN-124, TRS-012.
+#[tokio::test(flavor = "multi_thread")]
+async fn under_an_own_stop_sign_in_goes_on_and_nothing_is_changed_or_paid() {
+    let (world, phone, session) = crate::approvals::ready().await;
+    says(&world, OWN);
+    // Sign-in and renewal work, and no session is ended here.
+    let second = sign_in(&world, &phone).await;
+    renew(&world, second, &phone.phone_key).await.unwrap();
+    let party = PartyId::parse(PARTY).unwrap();
+    let mut context = world.context();
+    let arrived = world
+        .sign_in
+        .stop_arrived(&mut context, (party, None))
+        .await;
+    arrived.unwrap();
+    // The number, the PIN, a raised limit and a payment are refused.
+    let changed = change_number(&world, &phone, session).await;
+    assert!(changed.contains("WLT-0018"), "{changed}");
+    let present = crate::roles::sealed(&phone.phone_key, "present");
+    let pin = crate::roles::change_pin(&world, &phone, session, present).await;
+    assert!(text(pin).contains("WLT-0018"));
+    let raised = crate::approvals::prepare(&world, &phone, session, "pricing.SetOwnLimit").await;
+    assert!(text(raised).contains("WLT-0018"));
+    let submit = "movement.Submit";
+    let prepared = crate::approvals::prepare(&world, &phone, session, submit).await;
+    let content = crate::approvals::content_of(&prepared.unwrap());
+    let proof = crate::approvals::signed(&phone.approval_key, &content);
+    let request = crate::approvals::request(submit, &content, vec![proof], 1);
+    let answer = crate::approvals::verify(&world, request).await;
+    assert!(text(answer).contains("WLT-0018"));
+    assert_eq!(count(&world, "evidence"), "0");
+    assert_eq!(
+        count(&world, "session WHERE end_reason = 'stop_order'"),
+        "0"
+    );
+    renew(&world, session, &phone.phone_key).await.unwrap();
+}
+
+// Verifies: IDN-124.
+// Example: IDN-124/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_that_is_not_only_an_own_one_refuses_and_ends_the_sessions() {
+    // What the program says of `fraud`, and of `own_stop` beside another order: `Full`
+    // (the tests of the receiver and of the stop orders of a program).
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let session = sign_in(&world, &phone).await;
+    says(&world, OWN);
+    renew(&world, session, &phone.phone_key).await.unwrap();
+    says(&world, STOPPED);
+    let refused = renew(&world, session, &phone.phone_key).await;
+    let refused = format!("{:?}", refused.unwrap_err());
+    assert!(refused.contains("WLT-0018"), "{refused}");
+    assert_eq!(
+        count(&world, "session WHERE end_reason = 'stop_order'"),
+        "1"
+    );
+    let (next, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, next, until);
+    assert!(text(complete(&world, next, evidence).await).contains("WLT-0018"));
 }

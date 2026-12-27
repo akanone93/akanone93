@@ -434,7 +434,7 @@ async fn a_stopped_person_or_a_silent_order_list_opens_no_line() {
     let right = page(&world, session, LINE);
     let world = answering(world, &right, (PinPurpose::View, PinChannel::Ussd));
     let stopped = identity::StopState {
-        stopped: true,
+        stopped: identity::Stopped::Full,
         level: identity::ServiceLevel::Normal,
     };
     for said in [None, Some(stopped)] {

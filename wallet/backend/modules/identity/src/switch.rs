@@ -9,6 +9,7 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId};
 use pin::{PinApi, PinPurpose};
 
+use crate::stops::Gives;
 use crate::complete::{Case as PinCase, Confirmed};
 use crate::guardian::Agreed;
 use crate::jobs::end_phone_later;
@@ -176,6 +177,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let number = self.secrets.open(found.id.to_bytes(), sealed);
         let number = number.and_then(|bytes| String::from_utf8(bytes).ok());
         let number = PersonalText::new(number.ok_or_else(Fault::damaged)?);
+        // A stop that has come since the completion holds the new number too.
+        self.may_give(ctx, (Some(party), None), Gives::Named)
+            .await?;
         let changed = self
             .outside
             .change_phone(party, &number, &found.id.to_string())
