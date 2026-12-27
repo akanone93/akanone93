@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The ports of `transfers` over the real modules. The later program takes this code over.
+//! What has no operation in its module stays refused: it answers [`Down`].
+
+mod parts;
+mod quote;
+
+use std::sync::Arc;
+
+use kit_contract::{Admitted, Call, Declared, Module, Principal};
+use kit_db::Database;
+use kit_ids::{CellId, Instant};
+use movement::{Engine, MovementQuote};
+use parties::Parties;
+use payment::Receivers;
+use wallets::NativeWallets;
+
+/// Holds the engine of movements for as long as the adapters live.
+pub trait Host: Send + Sync {
+    /// The engine.
+    fn engine(&self) -> &Engine;
+}
+
+/// What [`Real`] is made of.
+pub struct RealParts<H, F> {
+    /// The engine of movements.
+    pub host: H,
+    /// The parties and their vault.
+    pub parties: Parties,
+    /// The database role of `parties`.
+    pub people: Database,
+    /// The wallets.
+    pub wallets: NativeWallets,
+    /// The database role of the engine.
+    pub engine: Database,
+    /// Phone numbers and first wallets of persons.
+    pub receivers: Arc<Receivers>,
+    /// The cell.
+    pub cell: CellId,
+    /// The end of a call that starts now.
+    pub deadline: Arc<dyn Fn() -> Instant + Send + Sync>,
+    /// Is told each quote of `movement`: the app signs its content.
+    pub quoted: Arc<dyn Fn(&MovementQuote) + Send + Sync>,
+    /// The bank network, the partner abroad, settings and calendar.
+    pub foreign: Arc<F>,
+}
+
+/// Everything around `transfers`, over the real modules.
+pub struct Real<H, F> {
+    parts: RealParts<H, F>,
+}
+
+impl<H, F> Real<H, F> {
+    /// The adapters over these parts.
+    pub const fn new(parts: RealParts<H, F>) -> Self {
+        Self { parts }
+    }
+
+    /// A call of `transfers` itself; the called module decides whether it may.
+    fn own<O: Declared>(&self) -> Option<Admitted<O>> {
+        let purpose = Module::Transfers.purposes().first()?;
+        let principal = Principal::module(self.parts.cell, Module::Transfers, purpose)?;
+        Admitted::check(&Call::new(principal, (self.parts.deadline)())).ok()
+    }
+}
