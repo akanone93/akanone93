@@ -413,11 +413,11 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Code after W-0026 (2026-12-27)
 
-The documents are changed; of the code only point 1 is.
+The documents are changed; of the code points 1 and 5 are.
 
 1. Done on 2026-12-27: guard, PIN service and watch read certificates with `rustls-webpki`; `x509-parser` is gone from both workspaces. Exactly one URI name and no other name of any kind, and a life of 1 s to 1 h, both ends taken from the errors of `webpki`. The tests stand at the door of the guard and the PIN service (`guard/door/tests/certificates.rs`); the same check in the watch (`server.rs`, `part`) has none for wrong names and lifetimes, because its workspace cannot make certificates. A new minor version of `webpki` must keep the order "period before signature"; the test of exactly one hour fails if it does not.
 2. `kit/program/src/orders.rs` and `stopped.rs` open reading, reports and lift under every stop of a person. Only the reason `own_stop` may do this; under any other or an unknown reason every request is refused.
 3. `parts/identity` refuses everything under an own stop. It has to follow the reason too, so that a phone from before the stop can sign in and lift.
 4. Guard, PIN service and watch refuse the lift of a person; it is the act `change` with the subject `trust_stop_lift` (`GRD-018`). Side of the guard.
-5. `staff` and the shared check of the parts do not know the persons of the ceremony list as first access administrators; the guard does (`guard/guard/src/staff/mod.rs`, `has`).
+5. Done on 2026-12-27: `staff` enters the persons and keys of the ceremony list, and module and shared check give them the two rights of access administration as the guard does. Left: the PIN service lets a ceremony key administer without end (side of the guard). `STF-061` against this rule: once two persons have held a right, a renewed list gives it to nobody, so with fewer than two administrators left the renewal restores nothing (`staff.md` `STF-061`; `proofs.md` §4 and `has` in the guard); for the maintainer. A new cell still needs the signed setting `staff.managedComputers=optional` before anybody signs in, and its release needs rights that the ceremony does not give. A part that reads an ended assignment for the first time does not count it as held. `parts/staffing/tests/real.rs` still writes the first person and assignment by SQL.
 6. `identity`: the port `attested` takes the proven keys of the platform's assertion in place of a proof of its own, and `phone_key_proof` of `identity.proto` is no longer read (a published field stays, `DLV-005`). The simulator of the platform signs such an assertion. Waits for CR-0013 only in `live`.
