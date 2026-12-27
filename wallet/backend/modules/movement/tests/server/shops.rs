@@ -56,8 +56,15 @@ fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEn
 
 impl Bench {
     async fn merchant(&self) -> (MerchantId, Person) {
-        let owner = self.world.person(0).await;
+        let mut owner = self.world.person(0).await;
         let id = MerchantId::new(&*self.world.clock, &*self.world.random);
+        let kind = wallets::WalletKind::Merchant;
+        let purpose = wallets::WalletPurpose::Main;
+        let currency = money(0).currency();
+        owner.wallet = self
+            .world
+            .wallet_of(owner.party, &id.to_string(), kind, purpose, currency)
+            .await;
         let merchant = Merchant {
             merchant: id,
             party: owner.party,
@@ -228,4 +235,65 @@ async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() 
         refused,
         Err(Fault::Refused(MovementError::DestinationNotUsable))
     ));
+}
+
+// Verifies: MOV-044.
+#[tokio::test]
+async fn a_refund_takes_the_unsettled_money_first_and_the_wallet_for_the_rest() {
+    let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
+    world.engine = world.engine.with_merchants(shops.clone());
+    world
+        .outside
+        .refund_period
+        .lock()
+        .unwrap()
+        .replace(86_400_000);
+    let bench = Bench { world, shops };
+    let payer = bench.world.person(100_000).await;
+    let (id, shop) = bench.merchant().await;
+    let first = bench
+        .send(&payer, Bench::payment(&payer, id, 10_000))
+        .await
+        .unwrap();
+    bench
+        .shops
+        .0
+        .lock()
+        .unwrap()
+        .get_mut(&id.to_bytes())
+        .unwrap()
+        .account = MerchantAccount::Unsettled;
+    let request = ledger::OpenAccountRequest {
+        code: code("2210"),
+        currency: money(0).currency(),
+        owner_ref: Some(EntityRef::parse(&id.to_string()).unwrap()),
+        policy: None,
+        overdraft_limit: None,
+        busy: false,
+    };
+    let cause = kit_db::Cause::operation("merchants.Test");
+    let mut context = bench.world.context();
+    let opened = context.transaction(cause, async |tx| {
+        bench.world.ledger.open_account(tx, &request).await
+    });
+    opened.await.unwrap();
+    let second = bench
+        .send(&payer, Bench::payment(&payer, id, 3_000))
+        .await
+        .unwrap();
+    let (held, waiting) = (first.received.minor_units(), second.received.minor_units());
+    assert_eq!(bench.world.available(shop.wallet).await, held);
+
+    bench
+        .send(
+            &shop,
+            Bench::refund(&shop, first.movement_id, waiting + 500),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bench.world.available(shop.wallet).await, held - 500);
+    assert_eq!(
+        bench.world.available(payer.wallet).await,
+        87_000 + waiting + 500
+    );
 }

@@ -268,7 +268,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 |---|---|---|---|---|
 | `MOV-040` | The initiator **MUST** be able to cancel while the movement is `awaiting_approval` or `authorised`, in connected mode only before the first posting that uses the hold (`WAL-029`). If it was already sent, then the answer is `WLT-1108`, with the option of a recall where the network offers one. | I, E, F | Medium | WIP |
 | `MOV-041` | If cancelling and sending happen at the same time, then exactly one **MUST** win. | P, F | High | WIP |
-| `MOV-042` | A reversal by the institution **MUST** be a new movement of the type `reversal`, linked to the original, signed by two people, and posted from the journals of the original. | I, S | High | SPEC |
+| `MOV-042` | A reversal by the institution **MUST** be a new movement of the type `reversal`, linked to the original, signed by two people, and posted from the journals of the original. | I, S | High | WIP |
 | `MOV-043` | If the receiver no longer has enough money for a reversal, then the engine **MUST NOT** create a negative balance. It offers a partial reversal, a block of the rest, or a claim, and staff choose. | I, E | High | SPEC |
 | `MOV-044` | The sum of refunds, returns and reversals of a movement **MUST NOT** exceed what the receiver got; charges are given back as the fee rule says. | P, I | High | SPEC |
 | `MOV-045` | A return from a network **MUST** be linked to the original by the network reference and credited to the original source. If that wallet is closed, the money goes to `2600`. | C, I | High | WIP |
@@ -545,7 +545,10 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | A `merchant_payment` is booked only where the merchant pays fee and tax out of the amount; any other fee rule is refused | The row of §15.4 takes F and T from the amount | A row of §15.4 for a fee of the payer |
 | A refund takes at most what the merchant got (amount less charges) and gives no charges back; it takes its part of the sum row when it is stored, and frees it when it ends without a booking | Never above what the receiver got (`MOV-044`); no fee rule for giving charges back exists | A fee rule in `pricing-limits` |
 | Only the person who is the merchant refunds, from the merchant wallet, and names no destination; cashiers with the right `refund` are refused | Who may act for a merchant is an access right that is not decided here | The right `refund` of `MER-061` |
-| A refund books one account, the one the port names (`2200` or `2210`); it is not split over both, and an outbound refund is not built | The port says which account counts | The order of `MER-063` in the port |
+| A refund takes the unsettled money `2210` first and the merchant wallet for the rest, in one journal, whatever account the port names; an outbound refund is not built | §15.4 | — |
+| The wallet that the port names is used only if `wallets` calls it of the kind `merchant`; a refund reads its balance without asking for a holder | No person holds a merchant wallet in `wallets`; `merchants` says who the merchant is | Holders on merchant wallets |
+| A reversal is booked only as the whole mirror of the one journal of a completed `own_transfer`, `p2p_transfer` or `merchant_payment`; a part, a block of the rest and a claim are refused (`MOV-043`) | The ledger reverses a journal only whole (`LED-022`); no port blocks money to come or opens a claim | A partial reversal in the ledger |
+| A movement with a fee or tax is not reversed, and a refund gives no charges back | The fee rule's choice of what is given back is not kept with the movement | Keep the choice with the quote |
 | The time of refunds is `merchant.refundPeriod` from the settings; without it there are no refunds; the refusal is the general one of the type | A time limit is never assumed | A code of `merchants` for `MER-062` |
 | The port `Merchants` is asked at the quote and again before the booking; no answer, another merchant, not active, or another account or wallet refuses | No answer is no | — |
 

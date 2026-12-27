@@ -263,6 +263,21 @@ pub(crate) fn row(bytes: [u8; 16]) -> RowId {
 }
 
 impl Engine {
+    /// What a merchant wallet may pay.
+    async fn merchant_funds(
+        &self,
+        tx: &mut kit_db::Tx<'_>,
+        wallet: WalletId,
+    ) -> Result<Money, Fault> {
+        let balance = self.parts.wallets.balance(tx, wallet).await?;
+        match balance.blocked_sides {
+            wallets::WalletSides::Both | wallets::WalletSides::Outgoing => {
+                Err(MovementError::SourceNotUsable.into())
+            }
+            wallets::WalletSides::Incoming | wallets::WalletSides::None => Ok(balance.available),
+        }
+    }
+
     /// The source must be a wallet that this person holds and that may pay (MOV-013).
     pub(crate) async fn held(
         &self,
@@ -305,7 +320,12 @@ impl Engine {
         source: WalletId,
         destination: RowId,
     ) -> Result<(Money, WalletFacts, Receiver), Fault> {
-        let available = self.held(tx, party, source, true).await?;
+        // A person holds no merchant wallet by `wallets`: `shop_terms` has asked `merchants`.
+        let available = if movement_type == crate::shop::REFUND {
+            self.merchant_funds(tx, source).await?
+        } else {
+            self.held(tx, party, source, true).await?
+        };
         let from = self.parts.directory.wallet(tx, source).await?;
         let from = from.ok_or(MovementError::SourceNotUsable)?;
         let to = if outbound(movement_type) || movement_type == CLAIM {

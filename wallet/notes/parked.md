@@ -63,3 +63,8 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - A merchant suspended, or with a new account or wallet, between quote, submission and booking; the program stopped at each step.
 - Hostile `Merchants`: another merchant in the answer, a wallet of another party or of another kind than merchant, `2210` without an account or in another currency.
 - A refused or expired refund frees its part; role SQL: a refund movement without its sum, `put_shop` for an open payment; a refund of more than the unsettled money holds.
+
+## movement (W1-05): reversals and refund split
+- Reversal of a reversal, twice with two keys, side by side with a refund, after the money was spent; program stopped at each step; same key for another original.
+- One staff twice as both signers (only the request layer and `reversal_two_staff` refuse); key reused with another reason.
+- Refund: `2210` drained between the split and the booking; a payment in between; a merchant wallet blocked.

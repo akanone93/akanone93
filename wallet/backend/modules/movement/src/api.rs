@@ -222,6 +222,17 @@ impl MovementApi for Engine {
             .map_err(halt)
     }
 
+    async fn reverse(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Reverse>,
+        request: ReverseRequest,
+    ) -> Result<ReverseResponse, Halt<MovementError>> {
+        Engine::reverse(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     async fn cancel(
         &self,
         ctx: &mut Context,
@@ -234,7 +245,6 @@ impl MovementApi for Engine {
     }
 
     later_acts! {
-        reverse(ReverseRequest) -> ReverseResponse = Reverse;
         submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }
