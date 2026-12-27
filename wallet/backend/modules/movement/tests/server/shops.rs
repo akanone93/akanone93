@@ -118,6 +118,19 @@ impl Bench {
         }
     }
 
+    /// Merchants, and a day in which they can refund.
+    async fn refunding() -> Self {
+        let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
+        world.engine = world.engine.with_merchants(shops.clone());
+        world
+            .outside
+            .refund_period
+            .lock()
+            .unwrap()
+            .replace(86_400_000);
+        Self { world, shops }
+    }
+
     async fn send(&self, who: &Person, request: QuoteRequest) -> Result<Movement, Fault> {
         let quote = self.quote(who, request).await?;
         self.world
@@ -130,15 +143,7 @@ impl Bench {
 // Example: MOV-044/a.
 #[tokio::test]
 async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() {
-    let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
-    world.engine = world.engine.with_merchants(shops.clone());
-    world
-        .outside
-        .refund_period
-        .lock()
-        .unwrap()
-        .replace(86_400_000);
-    let bench = Bench { world, shops };
+    let bench = Bench::refunding().await;
     let payer = bench.world.person(100_000).await;
     let (id, shop) = bench.merchant().await;
 
@@ -246,15 +251,7 @@ async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() 
 // Verifies: MOV-044.
 #[tokio::test]
 async fn a_refund_takes_the_unsettled_money_first_and_the_wallet_for_the_rest() {
-    let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
-    world.engine = world.engine.with_merchants(shops.clone());
-    world
-        .outside
-        .refund_period
-        .lock()
-        .unwrap()
-        .replace(86_400_000);
-    let bench = Bench { world, shops };
+    let bench = Bench::refunding().await;
     let payer = bench.world.person(100_000).await;
     let (id, shop) = bench.merchant().await;
     let first = bench
@@ -315,19 +312,12 @@ async fn charges_go_back_with_refunds_and_reversals_as_the_rule_of_the_payment_s
         (GiveBack::None, [0, 0, 0]),
     ];
     for (rule, back) in cases {
-        let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
-        world.engine = world.engine.with_merchants(shops.clone());
+        let bench = Bench::refunding().await;
         let [paying, _] = rules_giving(500, 100_000_000, None, rule);
-        let mut rules = world.outside.rules.lock().unwrap();
-        rules.insert("merchant_payment", paying);
-        drop(rules);
-        world
-            .outside
-            .refund_period
-            .lock()
-            .unwrap()
-            .replace(86_400_000);
-        let bench = Bench { world, shops };
+        {
+            let mut rules = bench.world.outside.rules.lock().unwrap();
+            rules.insert("merchant_payment", paying);
+        }
         let payer = bench.world.person(10_000).await;
         let (id, shop) = bench.merchant().await;
         let payment = Bench::payment(&payer, id, 10_000);
@@ -352,15 +342,7 @@ async fn charges_go_back_with_refunds_and_reversals_as_the_rule_of_the_payment_s
 // Verifies: MOV-044.
 #[tokio::test]
 async fn plain_sql_of_the_module_changes_no_fee_rule_and_no_refund() {
-    let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
-    world.engine = world.engine.with_merchants(shops.clone());
-    world
-        .outside
-        .refund_period
-        .lock()
-        .unwrap()
-        .replace(86_400_000);
-    let bench = Bench { world, shops };
+    let bench = Bench::refunding().await;
     let payer = bench.world.person(10_000).await;
     let (id, shop) = bench.merchant().await;
     let payment = Bench::payment(&payer, id, 10_000);
