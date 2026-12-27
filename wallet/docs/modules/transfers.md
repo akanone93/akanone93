@@ -328,7 +328,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 |---|---|---|---|---|
 | `TRF-011` | Before the first payment to a payee, and when the last check is older than `transfer.checkMaxAge` or the details changed, the module **MUST** check the name with `payment_network.CheckPayee`, or with the registered name for an own customer, and store the result and time; where the network offers no check, the result **MUST** be `not_possible` and the review sheet **MUST** say so. | C, I | High | WIP |
 | `TRF-012` | A result of `close_match` **MUST** show the correct name, and `close_match` and `no_match` **MUST** need a second, explicit confirmation on the review sheet; without it `transfer.Prepare` **MUST** answer `WLT-1804`. | E, S | High | WIP |
-| `TRF-013` | The module **MUST** store the result, the returned name by reference, the choice of the sender, the time, the quote and the movement as evidence of who bears a loss; these records **MUST NOT** be changed afterwards. | I, S | High | SPEC |
+| `TRF-013` | The module **MUST** store the result, the returned name by reference, the choice of the sender, the time, the quote and the movement as evidence of who bears a loss; these records **MUST NOT** be changed afterwards. | I, S | High | WIP |
 | `TRF-015` | If the check gets no answer within `transfer.checkTimeout`, then the module **MUST** follow `transfer.checkOnTimeout`: record `timeout` and warn, or refuse with `WLT-1805`. | F | High | WIP |
 
 ### 5.3 Preparing and the kinds of transfer
@@ -588,3 +588,4 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A closed party gets no new payee, schedule, request or split; a request with a payment in progress stays until it is decided | A late payment must still be counted | — |
 | A link cannot be declined or reminded; its code is 256 bits and only its keyed hash is stored; a blocked holder is answered like a wrong code | One holder must not end the link of others | — |
 | Requests of the network for one payer are capped at `transfer.requestsPerDay` in a day | The network must not be a way to flood | A setting of its own |
+| `movement` has no event of a new movement: the first event of a movement that carries an own quote connects the two; failed, refused, cancelled and expired end what waited | The evidence needs the movement; no event type is invented | Add the event to `movement` |

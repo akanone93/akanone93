@@ -5,7 +5,8 @@
 //! tells afterwards.
 
 use kit_contract::Caller;
-use kit_ids::{MovementId, QuoteId};
+use kit_events::{Definer, Envelope, Handled, News, Sender};
+use kit_ids::{CellId, MovementId, QuoteId};
 use serde_json::{Value, json};
 use transfers::*;
 
@@ -165,4 +166,53 @@ async fn a_caller_for_somebody_else_keeps_nothing() {
         .module
         .list_payees(&mut context, &admitted, request(json!({})));
     assert_eq!(code(listed.await), "WLT-0004");
+}
+
+fn news(sequence: u8, name: &str, data: &str) -> News {
+    let cell = "cel_01jv000000e00800000000000c";
+    let text = format!(
+        r#"{{"specversion":"1.0","id":"evt_01jv000000e0080000000000{sequence:02}",
+        "type":"movement.{name}.v1","source":"{cell}/movement","subject":"mov_01m8qedc00e008000000000001",
+        "time":"2026-03-10T09:00:00.000Z","sequence":"{sequence}",
+        "cause":"cau_01jv000000e00800000000000a",
+        "traceparent":"00-0123456789abcdef0123456789abcdef-0123456789abcdef-01",
+        "data":{data}}}"#
+    );
+    let envelope = Envelope::read(text.as_bytes()).unwrap();
+    let definers = [Definer {
+        module: "movement",
+        schema: "movement",
+    }];
+    Sender::new(CellId::parse(cell).unwrap(), &definers)
+        .accept(envelope)
+        .unwrap()
+}
+
+// Verifies: TRF-013.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_events_of_movement_complete_the_evidence_once() {
+    let world = World::new().await;
+    let asked = payment(json!({ "phone": phone(1) }), 500);
+    let quote = world.prepare(1, asked).await.unwrap().quote.quote_id;
+    let mut context = world.context();
+    let module = &world.module;
+    let broken = format!(r#"{{"quoteId":"{quote}","movementId":"x"}}"#);
+    let refused = module
+        .movement_news(&mut context, &news(1, "completed", &broken))
+        .await;
+    assert_eq!(code(refused), "WLT-0002");
+    assert_eq!(world.count("movement_link"), 0);
+    let data = format!(r#"{{"quoteId":"{quote}","movementId":"mov_01m8qedc00e008000000000001"}}"#);
+    let event = news(2, "completed", &data);
+    let first = module.movement_news(&mut context, &event).await.unwrap();
+    let again = module.movement_news(&mut context, &event).await.unwrap();
+    assert_eq!((first, again), (Handled::Now(()), Handled::Before));
+    assert_eq!(
+        (world.count("movement_link"), world.count("completed")),
+        (1, 1)
+    );
+    for table in ["prepared", "movement_link", "completed"] {
+        let removed = world.as_module(&format!("DELETE FROM transfer.{table}"));
+        assert!(removed.contains("permission denied"), "{table}: {removed}");
+    }
 }

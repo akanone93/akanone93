@@ -17,6 +17,7 @@ mod interface;
 mod load;
 mod module;
 mod network_requests;
+mod news;
 mod once;
 mod payee;
 mod ports;
