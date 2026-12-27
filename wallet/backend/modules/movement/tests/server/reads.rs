@@ -240,7 +240,6 @@ async fn what_a_later_step_builds_is_off() {
     let off = number(GeneralError::FeatureDisabled);
     // Of `movement.Cancel` only the initiator is built.
     later!(world, off, Caller::Staff,
-        cancel Cancel "staff cancel with a reason",
-        reverse Reverse "a payment is undone"
+        cancel Cancel "staff cancel with a reason"
     );
 }

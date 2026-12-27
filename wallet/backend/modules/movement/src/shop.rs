@@ -11,6 +11,7 @@ use kit_ids::{MerchantId, MovementId, PartyId, WalletId};
 use kit_money::Money;
 
 use crate::engine::{Engine, Receiver};
+use crate::queries::{MerchantWallet, UnsettledOf};
 use crate::queries::{PutShop, RefundRoom, Refunded};
 use crate::quote::Priced;
 use crate::stored::{Stored, load};
@@ -18,6 +19,8 @@ use crate::{
     Fault, MovementEndpoint, MovementEndpointKind, MovementError, MovementRelation, MovementState,
     QuoteRequest,
 };
+use kit_db::{Cause, Context};
+use wallets::provider::{ProviderAccount, ProviderLine, ProviderPlace};
 
 /// The type of a payment to a merchant.
 pub(crate) const PAYMENT: &str = "merchant_payment";
@@ -97,8 +100,8 @@ pub(crate) struct ShopTerms {
 
 impl ShopTerms {
     /// Whether the money of a refund comes from the unsettled account, not from the wallet.
-    pub(crate) fn takes_unsettled(&self) -> bool {
-        self.refund.is_some() && self.shop.account == MerchantAccount::Unsettled
+    pub(crate) fn refunds(&self) -> Option<MerchantId> {
+        self.refund.is_some().then_some(self.shop.merchant)
     }
 
     /// The merchant pays the charges of a payment, and a refund has none (§15.4).
@@ -129,6 +132,40 @@ fn named(endpoint: &MovementEndpoint) -> Result<MerchantId, Fault> {
 }
 
 impl Engine {
+    /// What the unsettled account of the merchant holds now.
+    pub(crate) async fn unsettled(
+        tx: &mut Tx<'_>,
+        merchant: MerchantId,
+        like: Money,
+    ) -> Result<Money, Fault> {
+        let owner = merchant.to_string();
+        let found = tx
+            .optional::<UnsettledOf>((owner.as_str(), like.currency().code()))
+            .await?;
+        let (units,) = found.ok_or(Fault::Damaged("balance"))?;
+        Ok(Money::new(like.currency(), units))
+    }
+
+    /// What a refund takes from the unsettled account; nothing for any other movement.
+    pub(crate) async fn unsettled_drawn(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+    ) -> Result<i64, Fault> {
+        let shop = stored.shop.as_ref();
+        let Some(merchant) = shop
+            .filter(|_| stored.movement.movement_type.as_str() == REFUND)
+            .map(|shop| shop.merchant)
+        else {
+            return Ok(0);
+        };
+        let amount = stored.movement.amount;
+        let cause = Cause::operation("movement.Submit");
+        let held =
+            ctx.transaction_boxed(cause, |tx| Box::pin(Self::unsettled(tx, merchant, amount)));
+        Ok(held.await?.minor_units())
+    }
+
     /// The same engine that can take payments for merchants and refund them.
     #[must_use]
     pub fn with_merchants(mut self, merchants: Arc<dyn Merchants>) -> Self {
@@ -150,6 +187,12 @@ impl Engine {
         let Some(found) = answer.filter(|found| found.merchant == id && found.active) else {
             return Ok(None);
         };
+        let kind = tx
+            .optional::<MerchantWallet>((crate::engine::row(found.wallet.to_bytes()),))
+            .await?;
+        if kind != Some((true,)) {
+            return Ok(None);
+        }
         let wallet = self.parts.directory.wallet(tx, found.wallet).await?;
         Ok(wallet
             .filter(|wallet| wallet.owner == found.party)
@@ -297,6 +340,47 @@ impl Engine {
         let largest = refund_room(tx, original, paid.movement.amount).await?;
         Ok(MovementError::RefundExceedsPayment { largest })
     }
+}
+
+/// A refund takes the unsettled money first and the merchant wallet for the rest, in one
+/// journal (§15.4).
+pub(crate) fn split_refund(
+    stored: &Stored,
+    unsettled: i64,
+    lines: &mut Vec<ProviderLine>,
+) -> Result<(), Fault> {
+    let Some(shop) = stored.shop.as_ref().filter(|_| unsettled > 0) else {
+        return Ok(());
+    };
+    let amount = stored.movement.amount;
+    let first = Money::new(amount.currency(), unsettled.min(amount.minor_units()));
+    let rest = amount.checked_sub(first)?;
+    let from = ProviderPlace::Wallet(stored.source);
+    let at = lines
+        .iter()
+        .position(|line| line.place == from)
+        .ok_or(Fault::Damaged("refund"))?;
+    let owner = EntityRef::parse(&shop.merchant.to_string()).map_err(|_| Fault::Damaged("id"))?;
+    let account = ProviderPlace::Account(ProviderAccount {
+        account_code: crate::quote::code("2210")?,
+        owner_ref: Some(owner),
+    });
+    let line = lines.get_mut(at).ok_or(Fault::Damaged("refund"))?;
+    let side = line.side;
+    if rest.minor_units() == 0 {
+        line.place = account;
+    } else {
+        line.amount = rest;
+        lines.insert(
+            at,
+            ProviderLine {
+                place: account,
+                side,
+                amount: first,
+            },
+        );
+    }
+    Ok(())
 }
 
 /// What can still be refunded of a payment.

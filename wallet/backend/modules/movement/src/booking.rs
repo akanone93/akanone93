@@ -60,6 +60,8 @@ pub(crate) enum Act {
     Authorise,
     /// Money received is booked.
     Arrived,
+    /// Staff undo a completed movement.
+    Reversed(Box<crate::reversal::Reversal>),
     /// The external system has confirmed: `completed`, before the capture.
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
@@ -114,6 +116,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
             Act::Cancel(_) => self.engine.withdrawn(tx, self.id).await,
             Act::Authorise => self.engine.authorise(tx, self.id).await,
             Act::Arrived => self.engine.arrived(tx, self.id).await,
+            Act::Reversed(one) => self.engine.reversed(tx, self.id, one).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
             Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
@@ -282,6 +285,7 @@ impl Engine {
         let Some((stored, kept)) = routed.await? else {
             return Ok(None);
         };
+        let drawn = self.unsettled_drawn(ctx, &stored).await?;
         let booking = self.booking(id, Act::Authorise, proof);
         let provider = &self.parts.provider;
         let done = if held_first(&stored) {
@@ -290,7 +294,8 @@ impl Engine {
             let placed = provider.place_hold_after(ctx, &admitted, request, &booking, &booking);
             placed.await.map(|_| ())
         } else {
-            let request = self.post_request(&stored, &kept)?;
+            let mut request = self.post_request(&stored, &kept)?;
+            crate::shop::split_refund(&stored, drawn, &mut request.lines)?;
             let admitted = self.call_of(&stored, authority.approved, kept, POST)?;
             let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);
             posted.await.map(|_| ())

@@ -13,9 +13,11 @@ use kit_ids::{
 };
 use kit_money::{Currency, Money};
 
+use crate::MovementRelation;
 use crate::engine::{Fault, row};
 use crate::exchange::Exchanged;
 use crate::payee::outside_kind;
+use crate::queries::ReversalOf;
 use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, Services, Travel, Uses};
 use crate::quote::code;
 use crate::{
@@ -217,7 +219,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let shops = tx.all::<crate::queries::Shops>((ids,)).await?;
     let exchanges = tx.all::<Exchanges>((ids,)).await?;
     let both = found.iter().zip(&more);
-    both.map(|(found, more)| {
+    let read = both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
         let mut stored = assemble(id, found, more)?;
         if let Some((_, mandate, execution, hash)) = uses.iter().find(|used| used.0 == more.11) {
@@ -266,8 +268,10 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
             }
         }
         Ok(stored)
-    })
-    .collect()
+    });
+    let mut all = read.collect::<Result<Vec<_>, Fault>>()?;
+    show_reversals(tx, ids, &mut all).await?;
+    Ok(all)
 }
 
 /// A service that was given only in part shows what was booked: the captured part of the
@@ -424,4 +428,31 @@ fn movement_of(
         final_at: final_ms.map(instant).transpose()?,
         deadline_at: None,
     })
+}
+
+/// A reversal has no quote and no confirmation of a person: two staff made it.
+async fn show_reversals(tx: &mut Tx<'_>, ids: &[RowId], all: &mut [Stored]) -> Result<(), Fault> {
+    if !all
+        .iter()
+        .any(|one| one.movement.movement_type.as_str() == "reversal")
+    {
+        return Ok(());
+    }
+    let found = tx.all::<ReversalOf>((ids,)).await?;
+    for (id, original, staff) in found {
+        let id = id_of(id, MovementId::from_bytes)?;
+        let Some(one) = all.iter_mut().find(|one| one.movement.movement_id == id) else {
+            continue;
+        };
+        let movement = &mut one.movement;
+        movement.quote_id = None;
+        movement.approval_id = None;
+        movement.proof_class = MovementProofClass::Staff;
+        movement.parent_id = Some(id_of(original, MovementId::from_bytes)?);
+        movement.relation = Some(MovementRelation::Reverses);
+        movement.initiator.kind = MovementInitiatorKind::Staff;
+        movement.initiator.module = None;
+        movement.initiator.staff_id = staff.parse().ok();
+    }
+    Ok(())
 }
