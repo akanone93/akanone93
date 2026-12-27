@@ -8,8 +8,18 @@ what is left. One line for each attack or proof; who builds it takes the line ou
   `areas/orders/o-transfers-4.md`, complete, not begun.
 
 ## Movement
+- A stop between the end of a claim and the confirmation of the sender's counters: the job must
+  put them right (`e803ec0b`).
+- `reports`: the module's role can call `answer`, `resolve`, `note_report`, `accept_claim`; say
+  what a taken-over module could do with each, and what stops it.
 
 ## Payments
+- A story with every real part, as for transfers (needs `merchant_payment` and `network_debit`).
+- A block and a debit claim at the same moment (`debitrun.rs`, `decide`).
+- No name, number or shop text in errors and events of all parts.
+- The attack list of `areas/orders/o-payments-2.md` line by line against `auto.rs`, `shops.rs`.
+- The five debit operations in the suite of the interface (`tests/server/interface.rs`).
+- `close_party` ends debit mandates too; split `interface.rs` and `stubs.rs` (over 500 lines).
 
 ## All
 - `make wallet-check` of the whole workspace on the final branch; time of the slowest suites.
