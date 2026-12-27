@@ -342,11 +342,11 @@ A payee charges the account of a customer through a network. The function exists
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PMT-080` | When a network announces a debit of a payee without a mandate of the customer, the module **MUST** ask the customer to confirm a mandate with payee, largest amount and rhythm (act `mandate`). Without it the debit **MUST** be refused at the network on its day, and the customer **MUST** be told. | E, F | High | WIP |
-| `PMT-081` | A debit **MUST** be executed as one `network_debit` movement that names the mandate, and **MUST** be refused if payee, amount, rhythm, number or end do not fit (`WLT-1121`). The same debit of the network **MUST** be executed at most once, however often it arrives. | P, F, S | High | SPEC |
+| `PMT-081` | A debit **MUST** be executed as one `network_debit` movement that names the mandate, and **MUST** be refused if payee, amount, rhythm, number or end do not fit (`WLT-1121`). The same debit of the network **MUST** be executed at most once, however often it arrives. | P, F, S | High | WIP |
 | `PMT-082` | Only where `debits.withoutConfirmation` is on, a debit without a mandate of the customer **MUST** be executed in the proof class `debit`, within `payment.debitMax` for each debit and day, and the customer **MUST** receive a message with payee, amount and the ways to block it and to take it back. | E, S | High | SPEC |
 | `PMT-083` | A customer **MUST** be able to block a payee, to allow only named payees, and to switch debits off completely, at once and with a session only. Allowing again **MUST** need an approval. | E, S | High | WIP |
 | `PMT-084` | `payment.ReclaimDebit` **MUST** give back an executed debit completely and without a question within `debits.refundDays`, and an unauthorised one within `debits.unauthorisedMonths`; later it **MUST** be refused with `WLT-1872` and a dispute offered. The payee gets nothing twice: a debit that was given back by the network **MUST NOT** be given back again. | P, F, E | High | WIP |
-| `PMT-085` | If the money is missing on the day, then the debit **MUST** be refused at the network with its code, and the customer **MUST** be told before the time of the network, `payment.debitNotice` earlier, when the announced sum is above the balance. | F, E | Medium | SPEC |
+| `PMT-085` | If the money is missing on the day, then the debit **MUST** be refused at the network with its code, and the customer **MUST** be told before the time of the network, `payment.debitNotice` earlier, when the announced sum is above the balance. | F, E | Medium | WIP |
 
 ## 6. Operations
 
@@ -540,7 +540,8 @@ Billers, their state and service level, catalogue documents, purchases and token
 | The terms of a payee (largest amount, rhythm) are those of its first announcement; `payment.BlockDebits` ends its mandate, and after `payment.AllowDebits` a new one is confirmed | Nothing changes what a person confirmed | Specify a change of terms |
 | A new payee whose name equals that of a blocked one, without regard to case, is blocked | `PMT-083`: a payee must not come back under a new number | — |
 | A debit that was sent to the books before a block, and whose answer is not known, is sent again with the same key | Unknown stays unknown; the customer can take it back | `PMT-083` |
-| Days of debits are calendar days in UTC; `debit_notice_days` is `payment.debitNotice` in calendar days | No business calendar is read here | `PMT-085` |
+| Days of debits are calendar days in UTC; the calendar of `configuration` gives the last day that is `payment.debitNotice` business days ahead, and without its answer every announced debit is checked | The customer is told earlier, never later | `PMT-085` |
+| The network hears `WLT-1121` where the mandate does not fit, `WLT-1003` where money is missing, and otherwise the reason word | No other code is specified | `PMT-081`, `PMT-085` |
 | A debit without a mandate can be taken back until the later of `debits.refundDays` and `debits.unauthorisedMonths`; one under a mandate within `debits.refundDays`, after that by a dispute | A confirmed mandate authorises it | `PMT-084` |
 | A debit that the network gave back is only recorded; the money of that return is booked by `movement` | The customer gets nothing twice | `PMT-084` |
 | A debit announced for a day that has passed is refused; the days to take a debit back count from the day of execution | A day in the past would open its sums again and shorten the period | `PMT-082`, `PMT-084` |

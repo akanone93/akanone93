@@ -6,6 +6,7 @@
 
 use core::future::Future;
 use core::time::Duration;
+use kit_ids::CalendarDate;
 
 use kit_contract::{Admitted, Declared, Halted};
 use kit_money::{Currency, Money};
@@ -469,6 +470,13 @@ impl Rules {
 pub trait Settings: Send + Sync {
     /// The settings that count now.
     fn rules(&self) -> Rules;
+    /// The day that lies `business_days` business days after `today` in the calendar of the
+    /// country: debits up to it are due for the notice of PMT-085.
+    fn notice_until(
+        &self,
+        today: CalendarDate,
+        business_days: u16,
+    ) -> impl Future<Output = Answered<CalendarDate>> + Send;
     /// The published documents of the billers of the institution.
     fn own_billers(&self) -> impl Future<Output = Answered<Vec<ImportedBiller>>> + Send;
 }

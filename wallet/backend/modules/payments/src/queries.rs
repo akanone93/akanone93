@@ -105,7 +105,7 @@ queries! {
     write ResultTold = "queries/result_told.sql": (RowId) -> ();
     read DebitByRef = "queries/debit_by_ref.sql": (&'a str) -> (RowId, Digest);
     read DebitRow = "queries/debit_row.sql": (RowId) -> (String);
-    read DebitWork = "queries/debit_work.sql": (i64, i32, i64) -> (RowId);
+    read DebitWork = "queries/debit_work.sql": (i64, i32, i64, Option<&'a str>) -> (RowId);
     write InsertPayee = "queries/insert_payee.sql": (&'a str, Digest, Digest, &'a str, &'a str, i64, &'a str, &'a str, Option<&'a str>, &'a str) -> ();
     write InsertDebit = "queries/insert_debit.sql": (RowId, &'a str, Digest, &'a str, Digest, &'a str, i64, &'a str, &'a str) -> ();
     read DebitReason = "queries/debit_reason.sql": (RowId, &'a str, i64) -> (Option<String>);
@@ -125,6 +125,7 @@ queries! {
     write PayeeBlock = "queries/payee_block.sql": (&'a str, Digest) -> ();
     write PayeeReopen = "queries/payee_reopen.sql": (&'a str, Digest, &'a str, &'a str) -> ();
     read DebitMode = "queries/debit_mode.sql": (&'a str) -> (String);
+    write BlockAllPayees = "queries/payee_block_all.sql": (&'a str) -> ();
     write PutMode = "queries/put_mode.sql": (&'a str, &'a str, Option<&'a str>) -> ();
     write UseDebitApproval = "queries/use_debit_approval.sql": (&'a str) -> ();
     lock(1) LockKey = "queries/lock_key.sql": (&'a [RowId]) -> (RowId);

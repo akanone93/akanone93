@@ -7,7 +7,7 @@ use crate::PaymentError;
 use crate::fault::Fault;
 use crate::module::PaymentModule;
 use crate::ports::Outside;
-use crate::queries::{Obligations, RemoveAllSaved, StopParty};
+use crate::queries::{BlockAllPayees, Obligations, PutMode, RemoveAllSaved, StopParty};
 use kit_db::{Cause, Context};
 use kit_ids::PartyId;
 
@@ -45,7 +45,8 @@ impl<O: Outside> PaymentModule<O> {
     }
 
     /// The closing of a party: ends reminders and automatic payments and removes the saved
-    /// billers (PMT-049).
+    /// billers (PMT-049). Direct debits are switched off, every payee is blocked and the
+    /// mandates are ended (PMT-083).
     ///
     /// # Errors
     /// The database did not do the work.
@@ -60,6 +61,8 @@ impl<O: Outside> PaymentModule<O> {
             Box::pin(async move {
                 tx.run::<StopParty>((party, true)).await?;
                 tx.run::<RemoveAllSaved>((party,)).await?;
+                tx.run::<PutMode>((party, "off", None)).await?;
+                tx.run::<BlockAllPayees>((party,)).await?;
                 Ok::<_, Fault>(())
             })
         })

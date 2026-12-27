@@ -23,3 +23,10 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 
 ## All
 - `make wallet-check` of the whole workspace on the final branch; time of the slowest suites.
+
+## payments
+- A block and a debit claim at the same moment (`debitrun.rs` `decide`).
+- A closing of the party while a debit mandate is being confirmed.
+- No name, number or shop text in errors and events of the module.
+- Hostile answers of the calendar (`notice_until`) and of the debit ports.
+- The attack list of the order line by line against `auto.rs` and `shops.rs`.
