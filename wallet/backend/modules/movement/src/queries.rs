@@ -182,6 +182,10 @@ kit_db::queries! {
     read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (RowId, String, bool, Digest);
     /// Notes that the exception is open.
     write Excepted = "queries/excepted.sql": (RowId) -> ();
+    /// Movements that are neither final nor in a staff queue, the oldest first.
+    read Unaccounted = "queries/unaccounted.sql": (i64, i64, RowId, i64) -> (RowId, i64);
+    /// Movements of a party that are not final.
+    read Obligations = "queries/obligations.sql": (i64, String, i64, RowId) -> (RowId, i64);
     /// Movements whose outcome has stayed unknown too long, the oldest first.
     read UnknownQueue = "queries/unknown_queue.sql": (i64, i64, RowId) -> (RowId, i64, i64);
     /// Movements that may leave or have left, the oldest first.

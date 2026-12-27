@@ -309,8 +309,8 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-060` | At any time at most one task **MUST** work on a movement. A task that has lost its claim **MUST NOT** be able to store a result. | F | High | WIP |
 | `MOV-061` | After a crash at any point, the engine **MUST** continue from the last recorded step within 30 s, and the result **MUST** be the same as without the crash. | F | High | WIP |
 | `MOV-062` | A test **MUST** stop the process at every step boundary of every flow and check the final state, the ledger and the messages sent. | F | High | WIP |
-| `MOV-063` | Every movement **MUST** reach a final state or be visible in a staff queue. A daily check **MUST** list any movement that is neither. | I | High | SPEC |
-| `MOV-064` | The engine **MUST** support flows with a simulated clock, so that time-outs of days can be tested in seconds. | U | Low | SPEC |
+| `MOV-063` | Every movement **MUST** reach a final state or be visible in a staff queue. A daily check **MUST** list any movement that is neither. | I | High | WIP |
+| `MOV-064` | The engine **MUST** support flows with a simulated clock, so that time-outs of days can be tested in seconds. | U | Low | WIP |
 
 ### 5.10 Definitions
 
@@ -544,6 +544,8 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | A `return` gives back the amount that the network gives back and no charges; the sum row counts what is credited or unclaimed | No fee rule for giving charges back exists | A fee rule in `pricing-limits` |
 | `movement.approvalRules` is a port that answers a level; `session` and `approve` leave the definition's minimum, `approve+` raises, anything else or unreadable gives `approve+`, as does a threshold in another currency. A payee is known where this source has completed a payment to it; a risk hint comes only from the risk port | A rule never lowers, and nothing unknown lowers either | — |
 | Restrictions and the level are asked again at the booking: a restriction or a level above the quote's ends the movement `refused`. Restrictions and rules are not asked for money received | The person confirms anew | Decide restrictions for incoming money |
+| The staff queue of `MOV-063` is: state `held`, or `dispatched`/`pending` with the alarm `unknown`. The daily check lists everything else that is not final, also what waits for a person, and raises `stranded`; the job says up to which time of creation | Any other state is not looked at by staff | Say which waits are a queue |
+| The engine takes every time from its clock; the database takes its own for the end of ledger holds and its history columns | A hold is judged where it is kept | — |
 
 ## 15. Movement types
 

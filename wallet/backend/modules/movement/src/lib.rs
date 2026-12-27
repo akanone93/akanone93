@@ -7,6 +7,7 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod accounted;
 mod api;
 mod approval;
 mod booking;
@@ -47,6 +48,7 @@ mod state;
 mod stored;
 mod submit;
 
+pub use accounted::Open;
 pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
