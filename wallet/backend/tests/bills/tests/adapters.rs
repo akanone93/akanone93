@@ -89,10 +89,7 @@ fn a_quote_for_another_payee_or_amount_is_not_believed() {
     assert_eq!(found.quote.write()["charges"][0]["payer"], "source");
     let row = &found.quote.write()["content"]["rows"][0];
     assert_eq!(row["value"], "Alpha Power");
-    assert!(
-        row.get("type").is_none(),
-        "payments has no field for the type of a row"
-    );
+    assert_eq!(row["type"], "text");
     assert!(quoted_of(&asked, PAYEE, &answer(OTHER, 10_000)).is_err());
     assert!(quoted_of(&asked, PAYEE, &answer(PAYEE, 10_001)).is_err());
     assert!(quoted_of(&ask("airtime_purchase"), PAYEE, &answer(PAYEE, 10_000)).is_err());
@@ -114,4 +111,43 @@ fn an_unknown_outcome_is_not_an_end() {
     assert_eq!(news("FAILED", "UNKNOWN"), MovementNews::Started);
     assert_eq!(news("PENDING", "KNOWN"), MovementNews::Started);
     assert_eq!(news("EXPIRED", "KNOWN"), MovementNews::Expired);
+}
+
+// Verifies: PMT-020.
+#[test]
+fn what_is_confirmed_passes_through_payments_without_a_changed_byte() {
+    let vectors: Value =
+        serde_json::from_str(include_str!("../../../../proofs/vectors/contents.json")).unwrap();
+    let mut carried = 0;
+    for vector in vectors.as_array().unwrap() {
+        // The vectors write a quote reference that the contract refuses: give it one that is sound.
+        let text = vector["text"].as_str().unwrap_or_default().replace(
+            "qte_01jv0000000000000000000000",
+            "qte_01m8qedc00e008000000000001",
+        );
+        let text = text.as_str();
+        let signed: Value = serde_json::from_str(text).unwrap_or_default();
+        let act = signed["act"].as_str().unwrap_or_default();
+        // A quote of this module is named by its `qte_` reference and has no party.
+        let quoted = signed["ref"]
+            .as_str()
+            .is_some_and(|r| r.starts_with("qte_"));
+        if vector["expect"] != "ok"
+            || !act.starts_with("payment")
+            || !quoted
+            || !signed["party"].is_null()
+        {
+            continue;
+        }
+        let mut moved = answer(PAYEE, 10_000).write();
+        moved["content"] = signed.clone();
+        let moved = MovementQuote::accept(moved).unwrap();
+        let found = quoted_of(&ask("bill_payment"), PAYEE, &moved).unwrap();
+        let shown = found.quote.write()["content"].take();
+        let bytes = serde_json::to_string(&shown).unwrap();
+        assert_eq!(bytes, text, "{}", vector["name"]);
+        proofs::Content::read(bytes.as_bytes()).unwrap();
+        carried += 1;
+    }
+    assert!(carried >= 2, "no vector of a payment was carried");
 }

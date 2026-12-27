@@ -697,6 +697,8 @@ message PaymentCharge {
 message PaymentContentRow {
   // Key. Type: code.
   string key = 1;
+  // Type of the value. Type: code.
+  string type = 3;
   // Value. Type: personal.
   string value = 2;
 }

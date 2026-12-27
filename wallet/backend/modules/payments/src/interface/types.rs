@@ -309,6 +309,8 @@ kit_contract::message! {
     pub struct PaymentContentRow {
         /// Key.
         key: kit_contract::Code,
+        /// Type of the value.
+        r#type: kit_contract::Code,
         /// Value.
         value: kit_contract::PersonalText,
     }

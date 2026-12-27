@@ -23,4 +23,5 @@ payments = { path = "../../modules/payments" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 
 [dev-dependencies]
+proofs = { path = "../../../proofs" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
