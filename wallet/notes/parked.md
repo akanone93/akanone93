@@ -79,3 +79,10 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - movement/reversal: two parts at once; a part and a whole at once; a stop between the steps of a part.
 - movement/reversal: the role posts a second journal under a reversal's ID after its commit; a
   part of a `merchant_payment` after `2210` was settled; proportion rounding on many small parts.
+
+## movement, refunds with charges (order money-16)
+- Two refunds at once, and a part beside the whole at once: one waits, the sum holds.
+- A refund that fails between others under `full` or `proportion`: charges may stay with the institution, or a later reversal be refused by one minor unit.
+- `quote_give_back` written for a quote before its movement exists (the role may insert it).
+- A journal added to a reversal or refund after its commit by `ledger_write`: only the role of movement is proven refused.
+- A hostile quote of a refund with wrong `fee_back` or `tax_back` through `put_shop`.

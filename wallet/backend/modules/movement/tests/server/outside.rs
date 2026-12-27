@@ -251,8 +251,18 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
 }
 
 /// The same rules, with the most that a person may receive in a day.
-#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
 pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules; 2] {
+    rules_giving(fee, daily, incoming, pricing::GiveBack::Full)
+}
+
+/// The same rules with this rule for what goes back of the charges.
+#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
+pub(crate) fn rules_giving(
+    fee: i64,
+    daily: i64,
+    incoming: Option<i64>,
+    give_back: pricing::GiveBack,
+) -> [Rules; 2] {
     let tax = pricing::Tax {
         code: pcode("service"),
         place: pricing::PlaceMark::Home,
@@ -345,7 +355,7 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
         ),
         charges,
         free: None,
-        give_back: pricing::GiveBack::Full,
+        give_back,
     };
     let charge = pricing::Charge {
         code: pcode("transfer_fee"),

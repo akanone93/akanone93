@@ -323,7 +323,7 @@ fn part_of(got: Money, (given, funds): (i64, i64), asked: Option<Money>) -> Resu
 
 /// The fee and the tax that go back with `now` of the `got`, after `given` has gone back, as
 /// the fee rule says. The tax follows the fee.
-fn charges_back(
+pub(crate) fn charges_back(
     rule: &str,
     (fee, tax): (Money, Money),
     got: Money,

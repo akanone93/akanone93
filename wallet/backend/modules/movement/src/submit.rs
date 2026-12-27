@@ -158,6 +158,10 @@ impl Engine {
             Err(Fault::Database(DbError::Refused { name, .. })) if name == "given_back_within" => {
                 return Err(self.no_room(ctx, request).await?.into());
             }
+            // What goes back of the charges has changed since the quote: a new one is needed.
+            Err(Fault::Database(DbError::Refused { name, .. })) if name == "refund_give_back" => {
+                return Err(MovementError::QuoteExpired.into());
+            }
             Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
                 return Err(unsettled(new, error));
             }

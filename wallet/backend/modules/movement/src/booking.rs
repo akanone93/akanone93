@@ -286,6 +286,7 @@ impl Engine {
             return Ok(None);
         };
         let drawn = self.unsettled_drawn(ctx, &stored).await?;
+        let charges = self.refund_charges(ctx, &stored).await?;
         let booking = self.booking(id, Act::Authorise, proof);
         let provider = &self.parts.provider;
         let done = if held_first(&stored) {
@@ -295,6 +296,7 @@ impl Engine {
             placed.await.map(|_| ())
         } else {
             let mut request = self.post_request(&stored, &kept)?;
+            crate::shop::give_charges_back(&stored, charges, &mut request.lines)?;
             crate::shop::split_refund(&stored, drawn, &mut request.lines)?;
             let admitted = self.call_of(&stored, authority.approved, kept, POST)?;
             let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);

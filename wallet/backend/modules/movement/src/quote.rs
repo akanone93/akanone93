@@ -208,6 +208,12 @@ impl Engine {
         {
             return Err(MovementError::TypeNotAvailable.into());
         }
+        // The payer of a refunded payment gets the charges back on top of the amount.
+        if let Some(shop) = &shop {
+            let (fee, tax) = shop.back;
+            let back = Money::new(request.amount.currency(), fee.saturating_add(tax));
+            priced.price.receiver_gets = priced.price.receiver_gets.checked_add(back)?;
+        }
         // The ledger refuses what the unsettled account does not hold.
         let held = match shop.as_ref().and_then(ShopTerms::refunds) {
             Some(merchant) => Self::unsettled(tx, merchant, request.amount).await?,
