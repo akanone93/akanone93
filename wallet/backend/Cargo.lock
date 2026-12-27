@@ -2201,6 +2201,7 @@ name = "moneyrun"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
