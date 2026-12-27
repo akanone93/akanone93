@@ -159,6 +159,14 @@ pub trait Wallets: Send + Sync {
 
 /// `payment_network` and the rules of the country.
 pub trait Network: Send + Sync {
+    /// `payment_network.RequestReturn`, once for a recall however often it is asked. Whether
+    /// the network took the request.
+    fn request_return(
+        &self,
+        recall_id: &str,
+        movement_id: &str,
+        reason: &str,
+    ) -> impl Future<Output = Answered<bool>> + Send;
     /// The account that the national alias service holds for a phone number.
     fn resolve_alias(
         &self,

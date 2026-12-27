@@ -16,6 +16,7 @@ mod fault;
 mod interface;
 mod load;
 mod module;
+mod network_recalls;
 mod network_requests;
 mod news;
 mod once;
@@ -101,6 +102,11 @@ pub const MIGRATIONS: &[Migration] = &[
         208,
         "0208_transfers_network",
         include_str!("../../../migrations/0208_transfers_network.sql"),
+    ),
+    Migration::new(
+        209,
+        "0209_transfers_network_recalls",
+        include_str!("../../../migrations/0209_transfers_network_recalls.sql"),
     ),
 ];
 

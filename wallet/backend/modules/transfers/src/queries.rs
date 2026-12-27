@@ -106,6 +106,8 @@ queries! {
     write RemitReported = "queries/remit_report.sql": (&'a str, Option<&'a str>, Option<i64>, Option<&'a str>, &'a str) -> (String);
     write RemitCancel = "queries/remit_cancel.sql": (&'a str, Option<&'a str>) -> (String);
     read NetworkTerms = "queries/network_terms.sql": (&'a str, &'a str) -> (String, String, String);
+    read NetworkRecallsDue = "queries/network_recalls_due.sql": (&'a str, i64) -> (String, String, String);
+    write AddRecallSent = "queries/add_recall_sent.sql": (&'a str,) -> ();
     read RemitReturnDue = "queries/remit_return_due.sql": (&'a str,) -> (String, i64, String, i64, String, bool);
     read RemitReturnsOpen = "queries/remit_returns_open.sql": (&'a str, i64) -> (String,);
     write AddRemitReturn = "queries/add_remit_return.sql": (&'a str, &'a str, i64, &'a str) -> ();

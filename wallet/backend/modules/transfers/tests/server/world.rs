@@ -112,6 +112,8 @@ pub(crate) struct State {
     pub(crate) partner: Option<RemitReport>,
     /// How movement credits a returned transfer.
     pub(crate) returns: Returns,
+    /// The network takes no recall.
+    pub(crate) network_down: bool,
 }
 
 impl State {
@@ -175,6 +177,7 @@ impl State {
             engine_runs: crate::engine::Runs::default(),
             lasting: false,
             returns: Returns::Sent,
+            network_down: false,
             corridor_open: true,
             cancels: CancelOutcome::Unclear,
             partner: None,

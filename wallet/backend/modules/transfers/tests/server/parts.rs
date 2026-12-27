@@ -134,6 +134,11 @@ impl Wallets for Around {
     reason = "a part that the tests play waits for nothing"
 )]
 impl Network for Around {
+    async fn request_return(&self, _: &str, _: &str, _: &str) -> Answered<bool> {
+        self.called("request_return");
+        Ok(!self.state().network_down)
+    }
+
     async fn resolve_alias(&self, number: &str) -> Answered<Option<BankAccount>> {
         self.called("resolve_alias");
         Ok(self.state().aliases.get(number).cloned())

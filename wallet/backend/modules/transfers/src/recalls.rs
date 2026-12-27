@@ -169,6 +169,9 @@ impl<O: Outside> TransferModule<O> {
                 })
             })
             .await?;
+        if row.maybe("receiver").is_none() {
+            self.ask_network_for(ctx, id).await?;
+        }
         Ok(RequestRecallResponse {
             recall: view(&row)?,
         })
