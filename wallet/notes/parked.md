@@ -40,3 +40,8 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Return without an original, above it, twice with one and two references, two side by side for one rest; program stopped after each step of `receive_payment` for a return.
 - Return before its original is completed, in another currency, with two originals under one reference; blocked and screened source wallet; hostile `Arrivals` (original_ref on another type).
 - A return decided `credit`, then blocked before booking: the sum row is given free again; a role call of `decide_incoming` that takes a counted return back.
+## movement (W1-05): `merchant_payment` and `refund`
+- A refund for another merchant's payment, twice; many refunds of one payment side by side; the program stopped after each step of a payment and of a refund.
+- A merchant suspended, or with a new account or wallet, between quote, submission and booking; the program stopped at each step.
+- Hostile `Merchants`: another merchant in the answer, a wallet of another party or of another kind than merchant, `2210` without an account or in another currency.
+- A refused or expired refund frees its part; role SQL: a refund movement without its sum, `put_shop` for an open payment; a refund of more than the unsettled money holds.

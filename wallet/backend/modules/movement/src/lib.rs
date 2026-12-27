@@ -41,6 +41,7 @@ mod reports;
 mod returns;
 mod sending;
 mod services;
+mod shop;
 mod state;
 mod stored;
 mod submit;
@@ -60,6 +61,7 @@ pub use ports::{
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 pub use services::{Asked, Service, ServiceHandle};
+pub use shop::{Merchant, MerchantAccount, Merchants};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
@@ -152,6 +154,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         235,
         "0235_movement_returns",
         include_str!("../../../migrations/0235_movement_returns.sql"),
+    ),
+    kit_db::Migration::new(
+        236,
+        "0236_movement_shops",
+        include_str!("../../../migrations/0236_movement_shops.sql"),
     ),
 ];
 

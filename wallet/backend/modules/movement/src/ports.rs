@@ -70,6 +70,11 @@ pub trait Configuration: Send + Sync {
         None
     }
 
+    /// How long a merchant may refund a payment (`merchant.refundPeriod`). Nothing: no refunds.
+    fn refund_period_ms(&self, _: Currency) -> Option<i64> {
+        None
+    }
+
     /// `transfer.claimLifetime` in milliseconds; nothing by default, and then no money is
     /// sent to a phone number without a wallet.
     fn claim_lifetime(&self, _: Currency) -> Option<i64> {

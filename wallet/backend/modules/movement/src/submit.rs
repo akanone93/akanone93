@@ -154,6 +154,10 @@ impl Engine {
             Box::pin(self.receive(tx, asker, proof, intent, request))
         });
         let id = match received.await {
+            // Another refund of the same payment took the room first (MOV-044).
+            Err(Fault::Database(DbError::Refused { name, .. })) if name == "given_back_within" => {
+                return Err(self.no_room(ctx, request).await?.into());
+            }
             Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
                 return Err(unsettled(new, error));
             }
@@ -167,6 +171,17 @@ impl Engine {
             self.movement(ctx, id).await
         };
         carried.await.map_err(|fault| unsettled(id, fault))
+    }
+
+    async fn no_room(
+        &self,
+        ctx: &mut Context,
+        request: &SubmitRequest,
+    ) -> Result<MovementError, Fault> {
+        let quote = row(request.quote_id.to_bytes());
+        let cause = Cause::operation("movement.Submit");
+        ctx.transaction_boxed(cause, |tx| Box::pin(Self::refund_refused(tx, quote)))
+            .await
     }
 
     async fn receive(

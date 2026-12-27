@@ -37,6 +37,7 @@ mod second;
 mod sending;
 mod sending_faults;
 mod services;
+mod shops;
 mod states;
 mod store;
 mod world;
