@@ -4,11 +4,18 @@
 //! The answer to `movement.Quote`, written from what passed every check.
 
 use kit_contract::Code;
+use pricing_limits::Payer;
 
+use crate::content::Payment;
 use crate::engine::Fault;
+use crate::exchange::act;
+use crate::holders::RULE;
 use crate::quote::{Drawn, code};
 use crate::stored::charges;
-use crate::{MovementCharge, MovementContent, MovementPayer, MovementQuote, MovementVersion};
+use crate::{
+    MovementApprovalLevel, MovementCharge, MovementContent, MovementPayer, MovementQuote,
+    MovementSecondPerson, MovementVersion,
+};
 
 impl Drawn<'_> {
     /// The charges of the answer. An exchange shows its margin in money as well (PRL-020); it is
@@ -51,16 +58,16 @@ impl Drawn<'_> {
             charges: self.shown_charges((&codes, &amounts, &payers))?,
             total: self.priced.price.source_pays,
             rate: self.exchange.as_ref().map(|(_, rate, _)| *rate),
-            route: None,
-            arrives_from: self.new.now,
-            arrives_to: self.new.now,
-            executes_on: None,
+            route: self.expected.route.clone(),
+            arrives_from: self.expected.from,
+            arrives_to: self.expected.to,
+            executes_on: self.expected.day,
             approval_level: self.level().1,
             content: Some(content),
             commission: None,
             second_person: self.second_person()?,
             service_step: self.service.is_some(),
-            structured_reference: None,
+            structured_reference: request.structured_reference.clone(),
             warnings,
             versions: vec![MovementVersion {
                 kind: code("definition")?,
@@ -69,5 +76,66 @@ impl Drawn<'_> {
             }],
             expires_at: self.new.expires,
         })
+    }
+}
+
+impl Drawn<'_> {
+    pub(crate) fn payment<'a>(
+        &'a self,
+        quote: &'a str,
+        until: &'a str,
+    ) -> Result<Payment<'a>, Fault> {
+        Ok(Payment {
+            act: act(self.request.movement_type.as_str()),
+            quote,
+            until,
+            amount: self.request.amount,
+            to_account: &self.to.account,
+            to_name: &self.to.name,
+            charges: self.priced.sums.fee.checked_add(self.priced.sums.tax)?,
+            total: self.priced.price.source_pays,
+            exchange: self
+                .exchange
+                .as_ref()
+                .map(|(given, ..)| (given.received, given.text.clone())),
+        })
+    }
+
+    /// The columns of the charge lines: code, amount and payer.
+    pub(crate) fn lines(&self) -> (Vec<String>, Vec<i64>, Vec<String>) {
+        let lines = &self.priced.price.lines;
+        (
+            lines.iter().map(|l| l.code.as_str().to_owned()).collect(),
+            lines.iter().map(|l| l.amount.minor_units()).collect(),
+            lines.iter().map(|l| payer(l.payer).to_owned()).collect(),
+        )
+    }
+
+    /// What the request asked, or the other holders of the wallet (MOV-054).
+    pub(crate) fn second_person(&self) -> Result<Option<MovementSecondPerson>, Fault> {
+        if self.others.is_empty() {
+            return Ok(self.request.second_person.clone());
+        }
+        Ok(Some(MovementSecondPerson {
+            rule: code(RULE)?,
+            approvers: u32::try_from(self.others.len()).map_err(|_| Fault::Damaged("holders"))?,
+            set_by: code("wallets")?,
+        }))
+    }
+
+    pub(crate) fn level(&self) -> (&'static str, MovementApprovalLevel) {
+        if self.priced.plus {
+            ("approve_plus", MovementApprovalLevel::ApprovePlus)
+        } else {
+            ("approve", MovementApprovalLevel::Approve)
+        }
+    }
+}
+
+fn payer(payer: Payer) -> &'static str {
+    match payer {
+        Payer::Source => "source",
+        Payer::Receiver => "receiver",
+        Payer::Institution => "institution",
     }
 }

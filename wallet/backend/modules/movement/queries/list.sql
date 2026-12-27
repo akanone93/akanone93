@@ -11,6 +11,14 @@ SELECT id FROM (
       AND ($11::bigint IS NULL OR m.created_ms <= $11)
       AND ($12::uuid IS NULL OR m.quote_id = $12)
       AND ($13::uuid IS NULL OR m.source = $13 OR m.destination = $13)
+      AND ($14::text IS NULL OR m.quote_id IN (
+          SELECT r.quote_id FROM movement.quote_reference AS r WHERE r.reference = $14
+          UNION ALL SELECT d.quote_id FROM movement.quote_debit AS d WHERE d.reference = $14))
+      AND ($15::text IS NULL OR m.id IN (
+          SELECT v.movement_id FROM movement.verdict AS v
+          WHERE v.network_ref IS NOT NULL AND lower(v.network_ref) = lower($15)
+          UNION ALL SELECT i.movement_id FROM movement.incoming AS i
+          WHERE lower(i.network_ref) = lower($15)))
     ORDER BY m.created_ms DESC, m.id DESC LIMIT $4)
     UNION ALL
     (SELECT m.id, m.created_ms FROM movement.movement AS m
@@ -27,5 +35,13 @@ SELECT id FROM (
       AND ($11::bigint IS NULL OR m.created_ms <= $11)
       AND ($12::uuid IS NULL OR m.quote_id = $12)
       AND ($13::uuid IS NULL OR m.source = $13 OR m.destination = $13)
+      AND ($14::text IS NULL OR m.quote_id IN (
+          SELECT r.quote_id FROM movement.quote_reference AS r WHERE r.reference = $14
+          UNION ALL SELECT d.quote_id FROM movement.quote_debit AS d WHERE d.reference = $14))
+      AND ($15::text IS NULL OR m.id IN (
+          SELECT v.movement_id FROM movement.verdict AS v
+          WHERE v.network_ref IS NOT NULL AND lower(v.network_ref) = lower($15)
+          UNION ALL SELECT i.movement_id FROM movement.incoming AS i
+          WHERE lower(i.network_ref) = lower($15)))
     ORDER BY m.created_ms DESC, m.id DESC LIMIT $4)
 ) AS found ORDER BY created_ms DESC, id DESC LIMIT $4

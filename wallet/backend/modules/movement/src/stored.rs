@@ -419,7 +419,7 @@ fn movement_of(
         network_ref: None,
         parent_id: None,
         relation: None,
-        structured_reference: None,
+        structured_reference: more.12.as_deref().map(code).transpose()?,
         note_ref: note
             .map(|id| id_of(id, PrivateTextId::from_bytes))
             .transpose()?,

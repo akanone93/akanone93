@@ -87,5 +87,32 @@ CREATE TRIGGER d_debit AFTER INSERT OR UPDATE ON movement.movement
     FOR EACH ROW EXECUTE FUNCTION movement.guard_debit();
 ALTER TABLE movement.movement ENABLE ALWAYS TRIGGER d_debit;
 
+-- The structured reference of a payment (movement.md §2.1): it goes to the receiver and into
+-- every event, so it holds no free text (MOV-092, MOV-093).
+CREATE TABLE movement.quote_reference (
+    quote_id uuid PRIMARY KEY REFERENCES movement.quote (id),
+    reference text NOT NULL CHECK (reference ~ '^[A-Z0-9/-]{1,35}$'),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('movement.quote_reference', 'history');
+CREATE INDEX quote_reference_text ON movement.quote_reference (reference);
+CREATE INDEX quote_debit_text ON movement.quote_debit (reference);
+CREATE INDEX incoming_network ON movement.incoming (lower(network_ref));
+
+-- What is submitted keeps the reference that its quote had.
+CREATE FUNCTION movement.guard_quote_reference() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM FROM movement.quote AS q WHERE q.id = NEW.quote_id FOR UPDATE;
+    IF EXISTS (SELECT FROM movement.movement AS m WHERE m.quote_id = NEW.quote_id) THEN
+        RAISE EXCEPTION 'the quote is used' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER a_guard BEFORE INSERT ON movement.quote_reference
+    FOR EACH ROW EXECUTE FUNCTION movement.guard_quote_reference();
+ALTER TABLE movement.quote_reference ENABLE ALWAYS TRIGGER a_guard;
+
 REVOKE INSERT, UPDATE, DELETE ON movement.debit_used FROM movement_write;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA movement FROM PUBLIC;

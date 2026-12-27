@@ -6,8 +6,11 @@
 
 use ledger::LedgerSide::{self, Credit, Debit};
 
+pub use crate::definition_check::load;
+
 use crate::MovementProofClass::{self, Code, Company, Inbound, Mandate, Person, Rule};
 use crate::MovementState;
+use crate::definition_check::delivered;
 
 /// Whose account a line of a journal stands on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -321,15 +324,23 @@ pub const DEFINITIONS: &[Definition] = &[
     ),
 ];
 
-/// The definition of a type, if it is delivered.
+impl Definition {
+    /// Whether a movement of the type may have this proof class (MOV-110).
+    #[must_use]
+    pub fn permits(&self, class: MovementProofClass) -> bool {
+        self.proof.contains(&class)
+    }
+}
+
+/// The definition of a type, if it is delivered and passed its checks (MOV-070).
 #[must_use]
 pub fn definition(name: &str) -> Option<&'static Definition> {
-    newest(DEFINITIONS, name)
+    newest(delivered(), name)
 }
 
 /// The version of a definition that a quote was made with, also after a newer one (MOV-071).
 pub(crate) fn definition_at(name: &str, version: u32) -> Option<&'static Definition> {
-    at(DEFINITIONS, name, version)
+    at(delivered(), name, version)
 }
 
 fn newest<'d>(known: &'d [Definition], name: &str) -> Option<&'d Definition> {

@@ -99,6 +99,8 @@ kit_db::queries! {
     read EndedOf = "queries/ended_of.sql": (RowId) -> (Option<String>);
     /// Notes the phone key of a quote.
     write NoteKey = "queries/note_key.sql": (RowId, &'a str) -> ();
+    /// Notes the structured reference of a quote.
+    write NoteReference = "queries/note_reference.sql": (RowId, &'a str) -> (bool);
     /// Whether this source has completed a payment to this destination.
     read KnownPayee = "queries/known_payee.sql": (RowId, RowId) -> (bool);
     /// A quote by its ID.
@@ -113,7 +115,7 @@ kit_db::queries! {
     /// A movement by its ID: its charges, proof and times.
     read FindMore = "queries/find_more.sql": (&'a [RowId]) -> (
         Vec<String>, Vec<i64>, Vec<String>, RowId, RowId, Digest, Option<RowId>, Option<RowId>,
-        i64, Option<i64>, String, RowId
+        i64, Option<i64>, String, RowId, Option<String>
     );
     /// The latest movement with the same source, destination and amount.
     read Recent = "queries/recent.sql": (RowId, RowId, i64, i64) -> (i64);
@@ -126,7 +128,8 @@ kit_db::queries! {
     /// The movements of a party, the newest first.
     read ListOwn = "queries/list.sql": (
         &'a str, i64, RowId, i64, Option<&'a str>, Option<&'a str>, Option<&'a str>,
-        Option<i64>, Option<i64>, Option<i64>, Option<i64>, Option<RowId>, Option<RowId>
+        Option<i64>, Option<i64>, Option<i64>, Option<i64>, Option<RowId>, Option<RowId>,
+        Option<&'a str>, Option<&'a str>
     ) -> (RowId);
     /// Notes the hold of a movement that may leave, and its deadline.
     write NoteHold = "queries/note_hold.sql": (RowId, RowId, i64) -> (bool);

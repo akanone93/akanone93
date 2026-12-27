@@ -85,6 +85,16 @@ impl ApprovalRule {
     }
 }
 
+/// What the rules and the risk side say of a movement.
+pub(crate) struct Judged {
+    /// The stronger approval is asked, by the threshold or by a rule.
+    pub(crate) plus: bool,
+    /// The source has completed a payment to the destination before.
+    pub(crate) known_payee: bool,
+    /// The hint of the risk side.
+    pub(crate) hint: Option<String>,
+}
+
 /// What is moved, by whom and between which two ends.
 pub(crate) struct Governed<'a> {
     pub(crate) amount: Money,
@@ -96,24 +106,24 @@ pub(crate) struct Governed<'a> {
 }
 
 impl Engine {
-    /// Refuses what the institution has restricted, and tells whether the stronger approval
-    /// is asked by the threshold or by a rule.
+    /// Refuses what the institution has restricted, and tells what is asked and known.
     pub(crate) async fn governed(
         &self,
         tx: &mut Tx<'_>,
         rules: &Rules,
         of: &Governed<'_>,
-    ) -> Result<bool, Fault> {
+    ) -> Result<Judged, Fault> {
         let (source, destination) = of.ends;
         let known = tx.optional::<KnownPayee>((source, destination)).await?;
         let (from, to) = of.parties;
         let hint = self.parts.screening.risk_hint(tx, from, to).await?;
+        let known_payee = matches!(known, Some((true,)));
         let case = Case {
             amount: of.amount,
             role: of.role,
             channel: of.channel,
             endpoint: of.endpoint,
-            known_payee: matches!(known, Some((true,))),
+            known_payee,
             risk_hint: hint.as_deref(),
         };
         if rules.barred.meets(&case) {
@@ -122,7 +132,11 @@ impl Engine {
         let above = rules
             .approve_plus_from
             .is_some_and(|from| reaches(of.amount, from));
-        Ok(above || rules.approvals.iter().any(|rule| rule.raises(&case)))
+        Ok(Judged {
+            plus: above || rules.approvals.iter().any(|rule| rule.raises(&case)),
+            known_payee,
+            hint,
+        })
     }
 
     /// The same for a quote that is being made.
@@ -132,7 +146,7 @@ impl Engine {
         rules: &Rules,
         (asker, request): (&Asker, &QuoteRequest),
         ((source, destination), parties): ((WalletId, RowId), (PartyId, PartyId)),
-    ) -> Result<bool, Fault> {
+    ) -> Result<Judged, Fault> {
         let role = match asker.key {
             Some(_) => "customer",
             None => &asker.device,
@@ -167,7 +181,7 @@ impl Engine {
             ends: (row(stored.source.to_bytes()), stored.destination),
             parties: (stored.party, stored.destination_party),
         };
-        if !self.governed(tx, rules, &of).await? {
+        if !self.governed(tx, rules, &of).await?.plus {
             return Ok(());
         }
         let quote = movement.quote_id.ok_or(Fault::Damaged("quote"))?;
