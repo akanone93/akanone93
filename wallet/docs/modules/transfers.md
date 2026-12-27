@@ -351,7 +351,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-030` | The module **MUST** offer only corridors and methods that `remittance.ListCorridors` reports as open and the institution has enabled; a closed one **MUST** be refused with `WLT-1810`. | C, I | Medium | WIP |
-| `TRF-031` | Preparing `remit_out` **MUST** require purpose, relation, source of funds and the full data of sender and receiver that the corridor lists; a missing item **MUST** be refused with `WLT-1811` naming the fields. | U, C, E | High | SPEC |
+| `TRF-031` | Preparing `remit_out` **MUST** require purpose, relation, source of funds and the full data of sender and receiver that the corridor lists; a missing item **MUST** be refused with `WLT-1811` naming the fields. | U, C, E | High | WIP |
 | `TRF-032` | The review sheet **MUST** show the amount sent, every charge, the rate, the margin, the amount received, the arrival and the rule that applies to the rate if the money returns. | E | High | SPEC |
 | `TRF-033` | The pick-up code **MUST** be encrypted at rest, shown only to the sender on a secure page after a fresh session check, and **MUST NOT** appear in events, logs or receipts. | S | High | SPEC |
 | `TRF-034` | The sender **MUST** be able to cancel until the money is paid out, through `movement.Cancel` before sending and `remittance.CancelRemittance` afterwards; if the partner reports that it was paid out, then the module **MUST** answer `WLT-1812` and keep the movement. | C, E, F | High | WIP |
@@ -589,3 +589,4 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A link cannot be declined or reminded; its code is 256 bits and only its keyed hash is stored; a blocked holder is answered like a wrong code | One holder must not end the link of others | — |
 | Requests of the network for one payer are capped at `transfer.requestsPerDay` in a day | The network must not be a way to flood | A setting of its own |
 | `movement` has no event of a new movement: the first event of a movement that carries an own quote connects the two; failed, refused, cancelled and expired end what waited | The evidence needs the movement; no event type is invented | Add the event to `movement` |
+| `WLT-1811` takes no values in the register: a missing item of `remit_out` is refused with `WLT-0002` and the field path of the first one, `abroad.fields` for a field of the corridor | The caller learns what to fill in | Give `WLT-1811` a value for the field names in the register |
