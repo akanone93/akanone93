@@ -17,8 +17,11 @@ use kit_request::{from_base64, to_base64url};
 use proofs::{Effect, Hash, StaffContent, StaffKind, Word as _};
 use serde_json::{Value, json};
 
+use std::collections::BTreeSet;
+
+use super::check::ADMINISTERS;
 use super::check::{Site, dashed};
-use super::{Book, Change, Right, Trust, changes, version_of};
+use super::{ACCESS_RIGHTS, Book, Change, Right, Trust, changes, version_of};
 
 const NOW: u64 = 1_800_000_000_000;
 const HOUR: u64 = 3_600_000;
@@ -122,6 +125,8 @@ fn world() -> (Book, Trust, [Person; 3]) {
                 rights: vec!["wallet.staff.rights".to_owned()],
                 ended: false,
                 counts: true,
+                begun: true,
+                over: false,
             };
             book.rights.insert(one.row, right);
         }
@@ -223,4 +228,69 @@ fn an_end_acts_without_a_signature_and_nothing_goes_back() {
     assert!(changes(&book, &trust, &answer, NOW).is_empty());
     assert_eq!(version_of(&answer, 2), Some(2));
     assert_eq!(version_of(&answer, 3), None);
+}
+
+/// The book of a new cell: the keys of the ceremony and nothing else.
+fn ceremony() -> (Book, Trust, [Person; 5]) {
+    let (_, trust, _) = world();
+    let people = [person(1), person(2), person(3), person(4), person(5)];
+    let mut book = Book::default();
+    for one in &people[..4] {
+        let public = one.pair.public_key().as_ref().to_vec();
+        book.keys.insert(one.credential.clone(), (one.row, public));
+    }
+    (book, trust, people)
+}
+
+fn holds(book: &mut Book, id: u8, person: RowId, ended: bool) {
+    let right = Right {
+        person,
+        rights: ACCESS_RIGHTS.map(str::to_owned).to_vec(),
+        ended,
+        counts: !ended,
+        begun: true,
+        over: false,
+    };
+    book.rights.insert(RowId::new([id; 16]), right);
+}
+
+// Verifies: STF-060, STF-061, STF-020.
+#[test]
+fn the_persons_of_the_ceremony_administer_until_two_persons_have_held_the_right() {
+    let (mut book, trust, [a, b, c, d, stranger]) = ceremony();
+    let two = BTreeSet::from(ACCESS_RIGHTS);
+    for one in [&a, &b, &c, &d] {
+        assert_eq!(book.permissions(one.row), two);
+    }
+    assert!(book.permissions(stranger.row).is_empty());
+    assert!(!book.stands_in(a.row, "wallet.config.approve", &book.keys));
+    // Two of them sign; one alone, the subject and a stranger do not count.
+    let right = ADMINISTERS;
+    let text = content(right, c.row, NOW - 25 * HOUR);
+    let signed = |second: &Person| {
+        let signatures = [
+            signature(&a, &text, PORTAL, 1),
+            signature(second, &text, CONSOLE, 2),
+        ];
+        entry(c.row, right, &text, &signatures)
+    };
+    assert!(added(&book, &trust, &signed(&b), &[]));
+    assert!(!added(&book, &trust, &signed(&c), &[]));
+    assert!(!added(&book, &trust, &signed(&stranger), &[]));
+    let alone = entry(c.row, right, &text, &[signature(&a, &text, CONSOLE, 1)]);
+    assert!(!added(&book, &trust, &alone, &[]));
+    // One holder: the others still stand in. Whoever has lost the right does not.
+    holds(&mut book, 1, c.row, false);
+    assert_eq!(book.permissions(a.row), two);
+    assert!(added(&book, &trust, &signed(&b), &[]));
+    holds(&mut book, 1, c.row, true);
+    assert!(book.permissions(c.row).is_empty());
+    assert_eq!(book.permissions(a.row), two);
+    // A second holder: nobody of the ceremony stands in, although one assignment has ended.
+    holds(&mut book, 2, stranger.row, false);
+    for one in [&a, &b, &c, &d] {
+        assert!(book.permissions(one.row).is_empty());
+    }
+    assert!(!added(&book, &trust, &signed(&b), &[]));
+    assert_eq!(book.permissions(stranger.row), two);
 }

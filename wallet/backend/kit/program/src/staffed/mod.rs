@@ -3,7 +3,9 @@
 
 //! The rights of staff as this part knows them itself (STF-020): the keys of the lists of the
 //! key ceremony, and the assignments of `staff.WatchLists` that pass the check of each entry.
-//! Both are kept in the own table; what is not there counts for nothing.
+//! Both are kept in the own table; what is not there counts for nothing. Until two persons have
+//! held a right of access administration by assignments, the persons of a ceremony hold it
+//! (STF-060).
 
 mod check;
 #[cfg(test)]
@@ -27,8 +29,10 @@ use serde_json::Value;
 
 use crate::lists::Giver;
 use crate::part::{context, hex};
-use check::{Keys, Site, Stated, administers, passes, person, stated};
+use check::{ADMINISTERS, Keys, Site, Stated, administers, passes, person, stated};
 
+/// The two rights of access administration, the only ones that a ceremony gives.
+const ACCESS_RIGHTS: [&str; 2] = ["wallet.staff.administer", ADMINISTERS];
 /// How often the lists are asked. An ended right acts within 5 s (STF-003).
 const EVERY: Duration = Duration::from_secs(1);
 /// `staff.listAge`: with older lists only reading goes on (STF-025).
@@ -42,13 +46,14 @@ const AUDIENCE: &str = "staff";
 kit_db::shared_queries! {
     list = staff_checks;
     read ReadKeys = "queries/staff_keys.sql": () -> (Vec<u8>, RowId, Vec<u8>);
-    read ReadRights = "queries/staff_rights.sql": () -> (RowId, RowId, Vec<String>, bool, bool);
+    read ReadRights = "queries/staff_rights.sql": () -> (RowId, RowId, Vec<String>, bool, bool, bool, bool);
     read ReadState = "queries/staff_state.sql": () -> (i64, i64, Option<Vec<u8>>, i64);
     write KeepState = "queries/keep_staff_state.sql": (i64, i64, Option<&'a [u8]>, i64) -> ();
     write AddKey = "queries/add_staff_key.sql":
         (&'a [u8], RowId, &'a [u8], &'a str, &'a str, bool) -> ();
     write AddRight = "queries/add_staff_right.sql":
         (RowId, RowId, &'a [&'a str], &'a str, &'a str, bool) -> ();
+    write KeepHeld = "queries/keep_held_right.sql": (RowId, &'a [&'a str], bool) -> ();
     write NarrowRight = "queries/narrow_staff_right.sql":
         (RowId, RowId, &'a [&'a str], bool) -> ();
 }
@@ -59,6 +64,10 @@ struct Right {
     rights: Vec<String>,
     ended: bool,
     counts: bool,
+    /// Its first day has come.
+    begun: bool,
+    /// Its last day is over.
+    over: bool,
 }
 
 /// What the own table holds.
@@ -78,6 +87,37 @@ impl Book {
             .values()
             .filter(|right| right.counts && administers(&right.rights))
             .map(|right| right.person)
+            .collect()
+    }
+
+    /// Whether a person of a ceremony, with a live key, has this right of access
+    /// administration without an assignment: while fewer than two persons have held it by one,
+    /// ended ones counted, and never whoever has lost it (STF-060). Every key of the book is one
+    /// of a ceremony, and `keys` holds the live ones.
+    fn stands_in(&self, who: RowId, right: &str, keys: &Keys) -> bool {
+        let held = || {
+            let all = self.rights.values();
+            all.filter(|entry| entry.rights.iter().any(|one| one == right))
+        };
+        let holders: BTreeSet<RowId> = held()
+            .filter(|entry| entry.begun)
+            .map(|entry| entry.person)
+            .collect();
+        ACCESS_RIGHTS.contains(&right)
+            && keys.values().any(|(person, _)| *person == who)
+            && holders.len() < 2
+            && !held().any(|entry| entry.person == who && (entry.ended || entry.over))
+    }
+
+    /// What a person may do by assignments and by a ceremony.
+    fn permissions(&self, who: RowId) -> BTreeSet<&str> {
+        let rights = self.rights.values();
+        let own = rights.filter(|right| right.counts && right.person == who);
+        let ceremony = ACCESS_RIGHTS
+            .into_iter()
+            .filter(|right| self.stands_in(who, right, &self.keys));
+        own.flat_map(|right| right.rights.iter().map(String::as_str))
+            .chain(ceremony)
             .collect()
     }
 }
@@ -217,6 +257,8 @@ fn changes(book: &Book, trust: &Trust, answer: &Value, now: u64) -> Vec<Change> 
         }
     }
     let mut administrators = book.administrators();
+    let listed = keys.values().map(|(person, _)| *person);
+    administrators.extend(listed.filter(|who| book.stands_in(*who, ADMINISTERS, &keys)));
     let mut waiting = Vec::new();
     for entry in entries("assignments") {
         let Some(stated) = stated(entry) else {
@@ -283,10 +325,8 @@ impl StaffRights {
         if book.as_of.is_none() || !(fresh || reads) {
             return Vec::new();
         }
-        let rights = book.rights.values();
-        let own = rights.filter(|right| right.counts && right.person == who);
-        let all: BTreeSet<&String> = own.flat_map(|right| &right.rights).collect();
-        all.into_iter()
+        book.permissions(who)
+            .into_iter()
             .filter_map(|right| Code::parse(right).ok())
             .collect()
     }
@@ -309,12 +349,14 @@ impl StaffRights {
         for (credential, person, public) in keys {
             book.keys.insert(credential, (person, public));
         }
-        for (id, person, rights, ended, counts) in rights {
+        for (id, person, rights, ended, counts, begun, over) in rights {
             let right = Right {
                 person,
                 rights,
                 ended,
                 counts,
+                begun,
+                over,
             };
             book.rights.insert(id, right);
         }
@@ -373,6 +415,8 @@ impl StaffRights {
                         }
                         Change::Narrow(one) => {
                             let rights: Vec<&str> = one.rights.iter().map(String::as_str).collect();
+                            let held = (one.assignment, rights.as_slice(), one.ended);
+                            tx.run::<KeepHeld<M>>(held).await?;
                             let params = (one.assignment, one.person, rights.as_slice(), one.ended);
                             tx.run::<NarrowRight<M>>(params).await?;
                         }
