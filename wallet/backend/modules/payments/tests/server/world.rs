@@ -29,6 +29,25 @@ pub(crate) struct World {
     pub(crate) keys: AtomicU32,
 }
 
+/// Names, shop texts, numbers and tokens that the tests plant: none may stand in an event.
+const PLANTED: &str = "power company|water (board|company)|(gym|news|one|red|two) club|\
+    blue door bakery|central bank|12345678|87654321|25191100000|11112222333344445555|\
+    5550-1111-2222-3333-4444";
+
+/// Every event that any test made the module write is searched when its world ends.
+impl Drop for World {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            return;
+        }
+        let found = self.db.ask(&format!(
+            "SELECT coalesce(string_agg(DISTINCT kind, ' '), '') FROM payment.kit_outbox \
+             WHERE lower(subject || ' ' || data::text) ~ '{PLANTED}'"
+        ));
+        assert_eq!(found, "", "events with a planted word");
+    }
+}
+
 impl World {
     pub(crate) async fn new() -> Self {
         let db = TestDb::new(payments::MIGRATIONS).await;

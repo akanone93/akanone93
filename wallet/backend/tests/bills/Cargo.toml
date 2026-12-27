@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "bills"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
+kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids" }
+kit-money = { path = "../../kit/money" }
+movement = { path = "../../modules/movement" }
+payments = { path = "../../modules/payments" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+proofs = { path = "../../../proofs" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

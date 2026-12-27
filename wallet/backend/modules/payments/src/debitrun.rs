@@ -282,10 +282,13 @@ impl<O: Outside> PaymentModule<O> {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<DebitWork>(params).await?) })
             })
             .await?;
+        // One debit that fails, say by a block in the same moment, holds back no other.
+        let mut failed = Ok(());
         for (id,) in open {
-            self.move_debit(ctx, id).await?;
+            let moved = self.move_debit(ctx, id).await;
+            failed = failed.and(moved);
         }
-        Ok(())
+        Ok(failed?)
     }
 
     async fn move_debit(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {

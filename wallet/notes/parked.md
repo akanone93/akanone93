@@ -29,11 +29,8 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 
 ## Payments
 - A story with every real part, as for transfers (needs `merchant_payment` and `network_debit`).
-- A block and a debit claim at the same moment (`debitrun.rs`, `decide`).
-- No name, number or shop text in errors and events of all parts.
-- The attack list of `areas/orders/o-payments-2.md` line by line against `auto.rs`, `shops.rs`.
-- The five debit operations in the suite of the interface (`tests/server/interface.rs`).
-- `close_party` ends debit mandates too; split `interface.rs` and `stubs.rs` (over 500 lines).
+- Automatic payment: the program stops at each step of a run; a pause, end or block in the same moment as the run; a biller replaced in the catalogue.
+- Split `interface.rs` and `stubs.rs` (over 500 lines); `auto.rs` of the tests is at the limit.
 
 ## All
 - `make wallet-check` of the whole workspace on the final branch; time of the slowest suites.
@@ -43,11 +40,9 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Return before its original is completed, in another currency, with two originals under one reference; blocked and screened source wallet; hostile `Arrivals` (original_ref on another type).
 - A return decided `credit`, then blocked before booking: the sum row is given free again; a role call of `decide_incoming` that takes a counted return back.
 ## payments
-- A block and a debit claim at the same moment (`debitrun.rs` `decide`).
+- Adapter to movement: hostile quote and state answers, a repeated key, a vault that answers for another person.
 - A closing of the party while a debit mandate is being confirmed.
-- No name, number or shop text in errors and events of the module.
 - Hostile answers of the calendar (`notice_until`) and of the debit ports.
-- The attack list of the order line by line against `auto.rs` and `shops.rs`.
 - transfers: a `movement` that gives a customer a `commission` or a second person in a quote is passed on unchecked.
 
 ## movement

@@ -356,3 +356,85 @@ async fn closing_a_party_ends_its_debit_mandates() {
     assert!(states(&world).contains("h:refused/"), "{}", states(&world));
     assert!(world.stub.set(|s| s.debits.is_empty()));
 }
+
+/// Runs `first` in a transaction of the module's own role that commits only after two seconds,
+/// and `then` while it is still open.
+fn while_open<T>(world: &World, first: &str, then: impl Future<Output = T>) -> T {
+    let handle = tokio::runtime::Handle::current();
+    let slow = format!("{first}; SELECT pg_sleep(2)");
+    tokio::task::block_in_place(|| {
+        std::thread::scope(|scope| {
+            let held = scope.spawn(|| world.by_hand(&slow));
+            let asleep = "SELECT count(*) FROM pg_stat_activity \
+                          WHERE wait_event = 'PgSleep' AND datname = current_database()";
+            while world.db.ask(asleep) == "0" {
+                assert!(
+                    !held.is_finished(),
+                    "the first transaction did not stay open"
+                );
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            let done = handle.block_on(then);
+            held.join().unwrap().unwrap();
+            done
+        })
+    })
+}
+
+/// Two payees with a confirmed mandate and one due debit each; `a` comes first in the work.
+async fn two_due(world: &World) {
+    for (reference, payee, name) in [("a", "p1", "Power Company"), ("b", "p2", "Water Company")] {
+        let debit = said(reference, payee, name, 1_000, "2026-12-01");
+        assert!(announce(world, debit).await);
+    }
+    confirm(world, "Power Company", 1).await;
+    confirm(world, "Water Company", 2).await;
+}
+
+// Verifies: PMT-083.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_block_that_commits_during_a_claim_stops_that_debit_and_no_other() {
+    let world = World::new().await;
+    two_due(&world).await;
+    let block = "UPDATE payment.debit_payee SET state = 'blocked' WHERE payee_hash = \
+                 (SELECT payee_hash FROM payment.debit WHERE external_ref = 'a')";
+    let mut ctx = world.context();
+    let ran = while_open(&world, block, world.module.run_debits(&mut ctx, 100));
+    assert!(ran.is_err(), "the guard refused the claim");
+    assert_eq!(states(&world), "a:announced b:executed");
+    assert_eq!(world.stub.set(|s| s.debits.len()), 1);
+    run(&world).await;
+    assert_eq!(states(&world), "a:refused/blocked b:executed");
+    assert_eq!(world.stub.set(|s| s.debits.len()), 1);
+}
+
+// Verifies: PMT-083.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_block_waits_for_a_claim_that_is_on_its_way() {
+    let world = World::new().await;
+    two_due(&world).await;
+    let claim = "UPDATE payment.debit SET sent = true, class = 'mandate', cap = 0, mandate_id = \
+                 (SELECT p.mandate_id FROM payment.debit_payee p \
+                  WHERE p.payee_hash = debit.payee_hash) WHERE external_ref = 'a'";
+    let listed = list(&world).await;
+    let payees = listed["payees"].as_array().unwrap();
+    let payee = payees
+        .iter()
+        .find(|p| p["name"] == "Power Company")
+        .unwrap();
+    let request = json!({ "payeeId": payee["payeeId"] });
+    let request = BlockDebitsRequest::accept(request).unwrap();
+    let admitted = session::<op::BlockDebits>(&world);
+    let mut ctx = world.context();
+    let (module, admitted, request) = (&world.module, &admitted, &request);
+    let blocking = ctx.transaction_boxed(Cause::operation("payment.BlockDebits"), |tx| {
+        Box::pin(async move {
+            let answer = module.block_debits(tx, admitted, request.clone()).await;
+            Ok::<_, kit_db::DbError>(answer.is_ok())
+        })
+    });
+    assert!(while_open(&world, claim, blocking).unwrap(), "blocked");
+    // Read after the block returned: it waited for the claim to commit.
+    let sent = "SELECT sent FROM payment.debit WHERE external_ref = 'a'";
+    assert_eq!(world.db.ask(sent), "t");
+}

@@ -546,3 +546,5 @@ Billers, their state and service level, catalogue documents, purchases and token
 | A debit that the network gave back is only recorded; the money of that return is booked by `movement` | The customer gets nothing twice | `PMT-084` |
 | A debit announced for a day that has passed is refused; the days to take a debit back count from the day of execution | A day in the past would open its sums again and shorten the period | `PMT-082`, `PMT-084` |
 | The mandate number of the network is that of the first announcement and stays; names of payees are compared by their letters and digits only | `PMT-081`, `PMT-083`: another number or another spelling is not let through | Specify a change of the number |
+| Adapter: merchant payments, tips, shop, till and code are refused | `movement.Quote` has no field for them | Add the fields to `movement`, then carry them |
+| Adapter: an unknown outcome of a movement is read as started | Unknown stays unknown | None |

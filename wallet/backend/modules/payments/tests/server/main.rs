@@ -21,6 +21,7 @@ mod debits;
 mod interface;
 mod interface_debits;
 mod paying;
+mod privacy;
 mod saved;
 mod shops;
 mod stubs;
