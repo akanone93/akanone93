@@ -543,3 +543,5 @@ Billers, their state and service level, catalogue documents, purchases and token
 | Days of debits are calendar days in UTC; `debit_notice_days` is `payment.debitNotice` in calendar days | No business calendar is read here | `PMT-085` |
 | A debit without a mandate can be taken back until the later of `debits.refundDays` and `debits.unauthorisedMonths`; one under a mandate within `debits.refundDays`, after that by a dispute | A confirmed mandate authorises it | `PMT-084` |
 | A debit that the network gave back is only recorded; the money of that return is booked by `movement` | The customer gets nothing twice | `PMT-084` |
+| A debit announced for a day that has passed is refused; the days to take a debit back count from the day of execution | A day in the past would open its sums again and shorten the period | `PMT-082`, `PMT-084` |
+| The mandate number of the network is that of the first announcement and stays; names of payees are compared by their letters and digits only | `PMT-081`, `PMT-083`: another number or another spelling is not let through | Specify a change of the number |

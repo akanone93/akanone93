@@ -120,6 +120,30 @@ fn view(row: ViewRow) -> Result<(String, PaymentAutoPay), Fault> {
     Ok((saved, auto))
 }
 
+/// Whether the change of this very approval is stored already: only the answer was lost. An
+/// approval that served another change is refused.
+async fn stored_before(
+    ctx: &mut Context,
+    asked: &Asked<'_>,
+    held: Option<&Standing>,
+) -> Result<bool, Fault> {
+    let needed = || Fault::Own(PaymentError::AutopayApprovalNeeded);
+    if let Some(held) = held.filter(|h| h.approval == asked.approval) {
+        let same = held.limit == asked.limit.minor_units()
+            && held.source.0 == asked.source.0
+            && held.source.1 == asked.source.1;
+        return same.then_some(true).ok_or_else(needed);
+    }
+    let approval = asked.approval.as_str();
+    let used = ctx
+        .read_boxed(|rx| Box::pin(rx.optional::<ApprovalUsed>((approval,))))
+        .await?;
+    match used {
+        Some((false,)) => Ok(false),
+        _ => Err(needed()),
+    }
+}
+
 impl<O: Outside> PaymentModule<O> {
     /// The set-ups of a party, by saved biller.
     pub(crate) async fn auto_views(
@@ -233,21 +257,8 @@ impl<O: Outside> PaymentModule<O> {
         source: &PaymentSource,
     ) -> Result<(), Fault> {
         let (biller, reference, hash, held) = self.checked_auto(ctx, asked, source).await?;
-        if let Some(held) = held.as_ref().filter(|h| h.approval == asked.approval) {
-            // The change of this very approval is stored: only the answer was lost.
-            let same = held.limit == asked.limit.minor_units()
-                && held.source.0 == asked.source.0
-                && held.source.1 == asked.source.1;
-            return same
-                .then_some(())
-                .ok_or(Fault::Own(PaymentError::AutopayApprovalNeeded));
-        }
-        let approval = asked.approval.as_str();
-        let used = ctx
-            .read_boxed(|rx| Box::pin(rx.optional::<ApprovalUsed>((approval,))))
-            .await?;
-        if used.is_none_or(|(used,)| used) {
-            return Err(PaymentError::AutopayApprovalNeeded.into());
+        if stored_before(ctx, asked, held.as_ref()).await? {
+            return Ok(());
         }
         let terms = AutoTerms {
             source: source.clone(),
@@ -260,6 +271,7 @@ impl<O: Outside> PaymentModule<O> {
         own_mandate(&mandated, asked.party, &terms)?;
         let id = row(uuid(once.derive(&self.keys, "auto"))?.as_str())?;
         let (mandate, held) = (mandated.mandate_id.as_str(), held.map(|h| h.id));
+        let approval = asked.approval.as_str();
         let (biller, reference) = (biller.as_str(), reference.as_str());
         let stored = ctx
             .transaction_boxed(Cause::operation(SET), |tx| {

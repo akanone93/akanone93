@@ -24,6 +24,7 @@ fn said(reference: &str, payee: &str, name: &str, amount: i64, day: &str) -> Deb
         day: CalendarDate::parse(day).unwrap(),
         most: 5_000,
         rhythm: "month".to_owned(),
+        ends: None,
     }
 }
 
@@ -253,5 +254,42 @@ async fn an_executed_debit_comes_back_once_and_in_time() {
     assert!(
         world.by_hand(after).is_err(),
         "the database holds the period"
+    );
+}
+
+// Verifies: PMT-081, PMT-083.
+#[tokio::test]
+async fn end_number_day_and_name_of_a_debit_must_fit() {
+    let world = World::new().await;
+    let mut first = said("a", "p1", "News Club", 100, "2026-12-01");
+    first.ends = Some(CalendarDate::parse("2026-12-02").unwrap());
+    announce(&world, first).await;
+    confirm(&world, "News Club", 1).await;
+    let mut other = said("b", "p1", "News Club", 100, "2026-12-01");
+    other.mandate_ref = "umr-2".to_owned();
+    announce(&world, other).await;
+    announce(&world, said("c", "p1", "News Club", 100, "2027-01-05")).await;
+    // A day that has passed is not taken: the sums of a day are counted once.
+    let mut ctx = world.context();
+    let past = said("d", "p1", "News Club", 100, "2026-11-30");
+    assert!(world.module.announce_debit(&mut ctx, &past).await.is_err());
+    run(&world).await;
+    let why = world.db.ask(
+        "SELECT payment.debit_reason(id, 'mandate', 0) FROM payment.debit WHERE external_ref = 'c'",
+    );
+    assert_eq!(why, "ended");
+    assert!(states(&world).starts_with("a:executed b:refused/number c:announced"));
+    // The blocked name with a point and spaces is the same name, even where the pack obliges.
+    let statement = "UPDATE payment.debit_payee SET state = 'blocked'";
+    assert!(world.by_hand(statement).is_ok());
+    let mut obliged = rules();
+    obliged.debits_without_confirmation = true;
+    *world.stub.rules.lock().unwrap() = obliged;
+    announce(&world, said("e", "p9", "NEWS  CLUB.", 100, "2026-12-01")).await;
+    run(&world).await;
+    assert!(
+        states(&world).ends_with("e:refused/blocked"),
+        "{}",
+        states(&world)
     );
 }

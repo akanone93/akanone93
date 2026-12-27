@@ -176,6 +176,74 @@ async fn upcoming(
     Ok(())
 }
 
+/// Whether the bill of the run is free to be paid; one that was paid here is closed.
+async fn bill_free(
+    tx: &mut Tx<'_>,
+    rules: &Rules,
+    run: &Run,
+    numbered: bool,
+) -> Result<bool, Fault> {
+    let params = (run.key, run.party.as_str(), numbered, false, None);
+    let found = tx.all::<BillState>(params).await?;
+    match found.first().map(|w| w.0.as_str()) {
+        Some("free") => Ok(true),
+        Some("paid") => {
+            close(tx, rules, run.id, &run.saved, "skipped", "paid_otherwise").await?;
+            Ok(false)
+        }
+        _ => Ok(false),
+    }
+}
+
+/// The lookup and the purchase of one attempt, as the person's own payment stores them.
+async fn insert_run(
+    tx: &mut Tx<'_>,
+    run: &Run,
+    bill: &Bill,
+    (lookup, purchase): (RowId, RowId),
+    biller: &Biller,
+    masked: &str,
+    (quoted, amount, lifetime): (&Quoted, Money, i64),
+) -> Result<(), Fault> {
+    let check = (
+        lookup,
+        run.party.as_str(),
+        run.biller.as_str(),
+        biller.version,
+        run.reference_ref.as_str(),
+        run.hash,
+        masked,
+        None,
+        bill.bill_no.as_deref(),
+        Some(amount.minor_units()),
+        amount.currency().code(),
+        bill.due_date.as_deref(),
+        lifetime,
+    );
+    tx.all::<InsertLookup>(check).await?;
+    let quote_id = quoted.quote.quote_id.to_string();
+    let expires = quoted.quote.expires_at.to_string();
+    let params = (
+        purchase,
+        run.party.as_str(),
+        biller.shown.kind.code(),
+        run.biller.as_str(),
+        None,
+        Some(lookup),
+        run.reference_ref.as_str(),
+        run.hash,
+        masked,
+        run.key,
+        bill.bill_no.is_some(),
+        amount.minor_units(),
+        quote_id.as_str(),
+        expires.as_str(),
+        amount.currency().code(),
+    );
+    tx.run::<InsertPurchase>(params).await?;
+    Ok(())
+}
+
 impl<O: Outside> PaymentModule<O> {
     /// Looks at the bills of active set-ups, each once a day, and announces the payment
     /// `payment.autoPayNotice` before its date (PMT-043). To be called by a timer; how many
@@ -567,73 +635,20 @@ impl<O: Outside> PaymentModule<O> {
         let lookup = row(uuid(self.keys.short("run lookup", &parts))?.as_str())?;
         let purchase = row(&ask.quote.purchase_id)?;
         let lifetime = i64::try_from(rules.bill_lifetime.as_secs()).unwrap_or(0);
-        let kind = biller.shown.kind.code();
         let masked = crate::fields::mask(whole.rsplit('=').next().unwrap_or_default());
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
-            let masked = masked.as_str();
-            let version = biller.version;
+            let (masked, biller) = (masked.as_str(), &biller);
             Box::pin(async move {
                 let locked = tx.all::<LockRun>((run.id, run.attempt)).await?;
                 if !locked.first().is_some_and(|(open,)| *open) {
                     return Ok(false);
                 }
-                let params = (
-                    run.key,
-                    run.party.as_str(),
-                    bill.bill_no.is_some(),
-                    false,
-                    None,
-                );
-                match tx
-                    .all::<BillState>(params)
-                    .await?
-                    .first()
-                    .map(|w| w.0.as_str())
-                {
-                    Some("free") => {}
-                    Some("paid") => {
-                        close(tx, rules, run.id, &run.saved, "skipped", "paid_otherwise").await?;
-                        return Ok(false);
-                    }
-                    _ => return Ok(false),
+                if !bill_free(tx, rules, run, bill.bill_no.is_some()).await? {
+                    return Ok(false);
                 }
-                let amount = ask.quote.amount;
-                let check = (
-                    lookup,
-                    run.party.as_str(),
-                    run.biller.as_str(),
-                    version,
-                    run.reference_ref.as_str(),
-                    run.hash,
-                    masked,
-                    None,
-                    bill.bill_no.as_deref(),
-                    Some(amount.minor_units()),
-                    amount.currency().code(),
-                    bill.due_date.as_deref(),
-                    lifetime,
-                );
-                tx.all::<InsertLookup>(check).await?;
-                let quote_id = quoted.quote.quote_id.to_string();
-                let expires = quoted.quote.expires_at.to_string();
-                let params = (
-                    purchase,
-                    run.party.as_str(),
-                    kind,
-                    run.biller.as_str(),
-                    None,
-                    Some(lookup),
-                    run.reference_ref.as_str(),
-                    run.hash,
-                    masked,
-                    run.key,
-                    bill.bill_no.is_some(),
-                    amount.minor_units(),
-                    quote_id.as_str(),
-                    expires.as_str(),
-                    amount.currency().code(),
-                );
-                tx.run::<InsertPurchase>(params).await?;
+                let ids = (lookup, purchase);
+                let quote = (quoted, ask.quote.amount, lifetime);
+                insert_run(tx, run, bill, ids, biller, masked, quote).await?;
                 if tx.run::<SendRun>((run.id, purchase)).await? != 1 {
                     return Err(Fault::Damaged("run"));
                 }

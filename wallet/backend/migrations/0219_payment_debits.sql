@@ -16,6 +16,7 @@ CREATE TABLE payment.debit_payee (
     payee_hash bytea NOT NULL CHECK (octet_length(payee_hash) = 32),
     name_hash bytea NOT NULL CHECK (octet_length(name_hash) = 32),
     name_ref text NOT NULL CHECK (name_ref ~ '^nte_'),
+    mandate_ref text NOT NULL CHECK (length(mandate_ref) BETWEEN 1 AND 64),
     mandate_id text NOT NULL UNIQUE CHECK (mandate_id ~ '^mnd_[0-9a-z]{26}$'),
     state text NOT NULL CHECK (state IN ('asked', 'allowed', 'blocked')),
     most bigint NOT NULL CHECK (most > 0),
@@ -82,6 +83,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
             THEN 'blocked'
         WHEN c.mode = 'off' THEN 'off'
         WHEN d_class = 'mandate' AND p.state <> 'allowed' THEN 'no_mandate'
+        WHEN d_class = 'mandate' AND d.mandate_ref <> p.mandate_ref THEN 'number'
         WHEN d_class = 'mandate' AND (d.currency <> p.currency OR d.amount > p.most) THEN 'above'
         WHEN d_class = 'mandate' AND d.day > p.ends THEN 'ended'
         WHEN d_class = 'mandate' AND EXISTS (SELECT 1 FROM payment.debit o
@@ -166,10 +168,10 @@ BEGIN
     END IF;
     fresh := NEW.approval_id IS DISTINCT FROM OLD.approval_id AND EXISTS (
         SELECT 1 FROM payment.used_approval u WHERE u.approval_id = NEW.approval_id);
-    IF (NEW.party_id, NEW.payee_hash, NEW.name_hash, NEW.most, NEW.currency, NEW.rhythm,
-            NEW.ends)
-        IS DISTINCT FROM (OLD.party_id, OLD.payee_hash, OLD.name_hash, OLD.most, OLD.currency,
-            OLD.rhythm, OLD.ends)
+    IF (NEW.party_id, NEW.payee_hash, NEW.name_hash, NEW.mandate_ref, NEW.most, NEW.currency,
+            NEW.rhythm, NEW.ends)
+        IS DISTINCT FROM (OLD.party_id, OLD.payee_hash, OLD.name_hash, OLD.mandate_ref, OLD.most,
+            OLD.currency, OLD.rhythm, OLD.ends)
         OR (NEW.state = 'allowed' AND OLD.state <> 'allowed'
             AND NOT (OLD.state = 'asked' AND fresh AND NEW.mandate_id = OLD.mandate_id))
         OR (NEW.state = 'asked' AND OLD.state <> 'asked'

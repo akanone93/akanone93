@@ -106,7 +106,7 @@ queries! {
     read DebitByRef = "queries/debit_by_ref.sql": (&'a str) -> (RowId, Digest);
     read DebitRow = "queries/debit_row.sql": (RowId) -> (String);
     read DebitWork = "queries/debit_work.sql": (i64, i32, i64) -> (RowId);
-    write InsertPayee = "queries/insert_payee.sql": (&'a str, Digest, Digest, &'a str, &'a str, i64, &'a str, &'a str, Option<&'a str>) -> ();
+    write InsertPayee = "queries/insert_payee.sql": (&'a str, Digest, Digest, &'a str, &'a str, i64, &'a str, &'a str, Option<&'a str>, &'a str) -> ();
     write InsertDebit = "queries/insert_debit.sql": (RowId, &'a str, Digest, &'a str, Digest, &'a str, i64, &'a str, &'a str) -> ();
     read DebitReason = "queries/debit_reason.sql": (RowId, &'a str, i64) -> (Option<String>);
     write DebitSend = "queries/debit_send.sql": (RowId, &'a str, i64, &'a str) -> ();

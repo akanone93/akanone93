@@ -173,6 +173,28 @@ struct Held<'a> {
     key: Digest,
 }
 
+/// The answer of a preparation: the quote and what the payer is shown of the shop.
+fn answered(
+    quote: &(UuidText, PaymentQuote),
+    shop: &Shop,
+    sum: &Sum,
+    warned: &[PaymentShopWarning],
+) -> Result<PrepareMerchantResponse, Fault> {
+    let mut value = json!({
+        "purchaseId": quote.0.as_str(), "quote": quote.1.write(),
+        "merchantName": shop.name, "category": shop.category, "verified": shop.verified,
+        "warnings": warned.iter().map(Wire::write).collect::<Vec<_>>(),
+    });
+    if let Some(object) = value.as_object_mut() {
+        let branch = shop.shop_name.as_ref().map(|b| ("shopName", json!(b)));
+        let tip = sum.tip.map(|t| ("tip", t.write()));
+        for (name, part) in branch.into_iter().chain(tip) {
+            object.insert(name.to_owned(), part);
+        }
+    }
+    PrepareMerchantResponse::accept(value).map_err(|_| Fault::Damaged("answer"))
+}
+
 impl<O: Outside> PaymentModule<O> {
     /// What the code leads to; only a shop that may be paid comes back.
     async fn resolve(&self, code: &str) -> Result<Box<Shop>, Fault> {
@@ -251,19 +273,7 @@ impl<O: Outside> PaymentModule<O> {
             }
         };
         let entered = text(request.entered_name.as_ref());
-        let mut value = json!({
-            "purchaseId": quote.0.as_str(), "quote": quote.1.write(),
-            "merchantName": shop.name, "category": shop.category, "verified": shop.verified,
-            "warnings": warnings(&rules, &shop, entered).iter().map(Wire::write).collect::<Vec<_>>(),
-        });
-        if let Some(object) = value.as_object_mut() {
-            let branch = shop.shop_name.as_ref().map(|b| ("shopName", json!(b)));
-            let tip = sum.tip.map(|t| ("tip", t.write()));
-            for (name, part) in branch.into_iter().chain(tip) {
-                object.insert(name.to_owned(), part);
-            }
-        }
-        PrepareMerchantResponse::accept(value).map_err(|_| Fault::Damaged("answer"))
+        answered(&quote, &shop, &sum, &warnings(&rules, &shop, entered))
     }
 
     fn shop_ask(held: &Held<'_>, request: &PrepareMerchantRequest, purchase: &str) -> QuoteAsk {

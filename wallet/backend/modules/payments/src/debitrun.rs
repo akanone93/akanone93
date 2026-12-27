@@ -45,6 +45,8 @@ pub struct DebitAnnouncement {
     pub most: i64,
     /// `day`, `week`, `month` or `year`.
     pub rhythm: String,
+    /// The last day of the mandate that the payee asks for, where there is one.
+    pub ends: Option<CalendarDate>,
 }
 
 /// The event of this state of a debit.
@@ -140,6 +142,7 @@ impl<O: Outside> PaymentModule<O> {
             said.day.to_string(),
             said.most,
             said.rhythm,
+            said.ends.map(|d| d.to_string()),
         ]);
         let content = Digest::new(self.keys.hash("debit", &[all.to_string().as_bytes()]));
         let reference = said.external_ref.as_str();
@@ -152,10 +155,17 @@ impl<O: Outside> PaymentModule<O> {
                 .then_some(false)
                 .ok_or(Fault::General(kit_errors::GeneralError::KeyReused));
         }
+        // A day that has passed would open the sums of an earlier day again.
+        let today = self.clock.now().to_string();
+        if said.day.to_string().as_str() < today.get(..10).ok_or(Fault::Damaged("time"))? {
+            return Err(invalid("day"));
+        }
         let party = self.outside.holder(&said.account).await;
         let party = party.ok().flatten().ok_or_else(not_found)?;
         let payee = Digest::new(self.keys.hash("payee", &[said.payee_id.as_bytes()]));
-        let name = said.payee_name.to_lowercase();
+        // Spaces, points and case do not make another name (PMT-083).
+        let letters = said.payee_name.chars().filter(|c| c.is_alphanumeric());
+        let name: String = letters.flat_map(char::to_lowercase).collect();
         let name = Digest::new(self.keys.hash("payee-name", &[name.as_bytes()]));
         let key = self
             .keys
@@ -182,6 +192,8 @@ impl<O: Outside> PaymentModule<O> {
         let mandate = mandate.as_str();
         let day = said.day.to_string();
         let day = day.as_str();
+        let ends = said.ends.map(|d| d.to_string());
+        let ends = ends.as_deref();
         ctx.transaction_boxed(Cause::operation(ANNOUNCE), |tx| {
             Box::pin(async move {
                 let currency = said.amount.currency();
@@ -194,7 +206,8 @@ impl<O: Outside> PaymentModule<O> {
                     said.most,
                     currency.code(),
                     said.rhythm.as_str(),
-                    None,
+                    ends,
+                    said.mandate_ref.as_str(),
                 );
                 tx.run::<InsertPayee>(terms).await?;
                 let debit = (
