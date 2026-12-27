@@ -16,6 +16,8 @@ use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
 
+use crate::messaging::Sending;
+
 /// The modules that this program can serve.
 #[derive(Clone, Copy)]
 enum Served {
@@ -34,6 +36,8 @@ pub(crate) struct Service {
     currency: Option<Currency>,
     /// Where `risk` listens, for `operations`.
     risk: Option<SocketAddr>,
+    /// What `messages` sends with.
+    sending: Sending,
 }
 
 fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
@@ -69,7 +73,19 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
         }
         _ => None,
     };
+    let mut sending = Sending::default();
+    if matches!(served, Served::Messages) {
+        if settings.text("release.file").is_ok() {
+            let institution = settings.text("cell.institution")?.to_owned();
+            sending.release = Some((settings.path("release.file")?, institution));
+        }
+        if settings.text("connector.address").is_ok() {
+            let address = settings.address("connector.address")?;
+            sending.connector = Some((address, settings.text("sms.connector")?.to_owned()));
+        }
+    }
     Ok(Service {
+        sending,
         risk,
         currency,
         common: Common::read(settings, part, user)?,
@@ -84,13 +100,28 @@ impl Program for Service {
             .iter()
             .copied()
             .chain(["module", "currency", "risk.address"])
+            .chain([
+                "release.file",
+                "cell.institution",
+                "connector.address",
+                "sms.connector",
+            ])
             .collect();
         let settings = Settings::load(&path, &known)?;
         Ok(configured(&settings)?)
     }
 
     fn rules(&self) -> Rules {
-        let mut rules = self.common.rules(&[]);
+        let release = self.sending.release.iter();
+        let files: Vec<PathBuf> = release
+            .flat_map(|(file, _)| [file.clone(), crate::signed::signature(file)])
+            .collect();
+        let mut rules = self.common.rules(&files);
+        if let (Some(network), Some((address, _))) =
+            (rules.network.as_mut(), self.sending.connector.as_ref())
+        {
+            network.connect.push(address.port());
+        }
         if let (Some(network), Some(risk)) = (rules.network.as_mut(), self.risk) {
             network.connect.push(risk.port());
         }
@@ -104,7 +135,14 @@ impl Program for Service {
         let database = self.common.database(random.as_ref())?;
         match self.served {
             Served::Messages => {
-                Box::pin(crate::messaging::serve(self.common, database, keys, random)).await
+                Box::pin(crate::messaging::serve(
+                    self.common,
+                    database,
+                    keys,
+                    random,
+                    self.sending,
+                ))
+                .await
             }
             Served::Operations => {
                 Box::pin(crate::operating::serve(

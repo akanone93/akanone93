@@ -11,6 +11,7 @@ mod ports;
 mod release;
 mod remote;
 mod setup;
+mod signed;
 
 use std::process::ExitCode;
 

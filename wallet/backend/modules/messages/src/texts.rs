@@ -81,6 +81,8 @@ impl MessageModule {
             let value = match (name, order.code) {
                 ("code", Some(code)) => Some(plain("code", code)),
                 ("institution", _) => Some(plain("institution", &institution)),
+                // What a code is for is a word of the release, where it has one.
+                ("purpose", Some(_)) => self.purpose(order).await,
                 _ => self.fill(order, name).await,
             };
             filled.push(value.ok_or(MessageError::PlaceholderInvalid)?);
@@ -106,6 +108,18 @@ impl MessageModule {
             return Err(MessageError::UnsafeText);
         }
         Ok(text)
+    }
+
+    /// The text `purpose_<value>` of the release, else the value itself.
+    async fn purpose(&self, order: &Order<'_>) -> Option<Filled> {
+        let given = self.fill(order, "purpose").await?;
+        let key = format!("purpose_{}", given.text);
+        let (release, channel) = (order.release, order.channel);
+        let word = self.book.text(release, &key, channel, order.language);
+        Some(match word {
+            Some(text) => Filled { text, ..given },
+            None => given,
+        })
     }
 
     /// The value of one place of the rule.

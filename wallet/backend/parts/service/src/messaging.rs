@@ -1,75 +1,73 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `messages`. No rules, no people and no provider are there yet: nothing is
-//! known about anybody, and nothing is sent.
+//! The module `messages`. Its rules and texts come from a signed release file, its SMS go
+//! through `wallet-connector`. No people are there yet: nothing is known about anybody.
 
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
+use aws_lc_rs::hmac;
+use configuration::sign::Cell;
 use kit_contract::{Language, PersonalText};
 use kit_db::Database;
 use kit_ids::{PartyId, Random, SystemClock};
-use kit_program::part::{Common, ModuleKeys, Offer};
+use kit_program::part::{Common, ModuleKeys, Offer, hex};
 use kit_program::run::StartFault;
-use messages::{
-    Book, Keys, MessageChannel, MessageModule, People, Reach, Rule, Timing, Waiting, Words,
-};
+use messages::{Keys, MessageModule, People, Provider, Reach, Waiting};
+use proofs::Word as _;
 
-struct NoBook(Language);
+use crate::book::Released;
+use crate::connected::Connected;
+use crate::signed;
 
-impl Book for NoBook {
-    fn rules(&self, _: &str) -> Vec<Rule> {
-        Vec::new()
-    }
-    fn rule_of(&self, _: &str) -> Option<Rule> {
-        None
-    }
-    fn release(&self) -> String {
-        String::new()
-    }
-    fn all_rules(&self) -> Vec<Rule> {
-        Vec::new()
-    }
-    fn institution(&self) -> String {
-        String::new()
-    }
-    fn default_language(&self) -> Language {
-        self.0.clone()
-    }
-    fn text(&self, _: &str, _: &str, _: MessageChannel, _: &Language) -> Option<String> {
-        None
-    }
-    fn words(&self, _: &str, _: &Language) -> Option<Words> {
-        None
-    }
-    // Every limit is zero: nothing may be sent.
-    fn timing(&self) -> Timing {
-        Timing {
-            push_wait: Duration::ZERO,
-            expiry_security: Duration::ZERO,
-            expiry_money: Duration::ZERO,
-            expiry_service: Duration::ZERO,
-            expiry_offers: Duration::ZERO,
-            resend_limit: 0,
-            codes_short: 0,
-            codes_day: 0,
-            provider_timeout: Duration::ZERO,
-            retry_pause: Duration::ZERO,
-            tries: 0,
-            max_sms_parts: 0,
-            sms_part_cost: None,
-            sms_budget: None,
-            offers_per_day: 0,
-            quiet: (0, 0),
-            bulk_rate: 0,
-            bulk_fail_percent: 0,
-            email_code_tries: 0,
-            email_code_lifetime: Duration::ZERO,
-            push_failures: 0,
-            retention: None,
-        }
-    }
+/// What `messages` needs to send; without the file and the connector it sends nothing.
+#[derive(Clone, Default)]
+pub(crate) struct Sending {
+    /// The signed release of the rules and texts, with the institution of the cell.
+    pub(crate) release: Option<(PathBuf, String)>,
+    /// Where `wallet-connector` listens and the connector of SMS.
+    pub(crate) connector: Option<(SocketAddr, String)>,
+}
+
+/// A file that is named and does not hold keeps the program from serving.
+fn book(common: &Common, sending: &Sending) -> Result<Released, StartFault> {
+    let Some((file, institution)) = &sending.release else {
+        return Released::none().ok_or(StartFault::Serve("the language"));
+    };
+    let cell = Cell {
+        id: common.home.cell,
+        institution: institution.clone(),
+        environment: common.home.env.write(),
+    };
+    let signers =
+        signed::trust(&common.keys, cell).ok_or(StartFault::Keys("the list of trusted keys"))?;
+    Released::load(file, &signers).ok_or(StartFault::Keys("the release of the texts"))
+}
+
+/// The key in the file `connector-content`, 64 hex digits.
+fn content_key(folder: &Path) -> Option<hmac::Key> {
+    let text = std::fs::read_to_string(folder.join("connector-content")).ok()?;
+    let key = hex(text.strip_suffix('\n').unwrap_or(&text))?;
+    (key.len() == 32).then(|| hmac::Key::new(hmac::HMAC_SHA256, &key))
+}
+
+fn providers(common: &Common, sending: &Sending) -> Result<Vec<Arc<dyn Provider>>, StartFault> {
+    let Some((address, connector)) = &sending.connector else {
+        return Ok(Vec::new());
+    };
+    let key =
+        content_key(&common.keys).ok_or(StartFault::Keys("the key of the hashes of contents"))?;
+    let connected = Connected {
+        source: common.source()?,
+        home: common.home,
+        address: *address,
+        connector: connector.clone(),
+        key,
+        boundaries: kit_flow::Boundaries::default(),
+    };
+    Ok(vec![Arc::new(connected)])
 }
 
 struct Nobody;
@@ -91,6 +89,7 @@ pub(crate) async fn serve(
     database: Database,
     keys: ModuleKeys,
     random: Arc<dyn Random>,
+    sending: Sending,
 ) -> Result<(), StartFault> {
     common
         .check(
@@ -102,12 +101,11 @@ pub(crate) async fn serve(
         .await?;
     let keys =
         Keys::new(&keys.mark, &keys.seal).ok_or(StartFault::Keys("the keys of the module"))?;
-    let language = Language::parse("en").map_err(|_| StartFault::Serve("the language"))?;
     let module = Arc::new(MessageModule::new(
-        Arc::new(NoBook(language)),
+        Arc::new(book(&common, &sending)?),
         Arc::new(Nobody),
         keys,
-        Vec::new(),
+        providers(&common, &sending)?,
         Arc::new(SystemClock),
         random.clone(),
     ));

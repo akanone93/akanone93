@@ -160,7 +160,7 @@ impl MessageModule {
     async fn hand_over_code(&self, asked: &Asked, repeated: bool) -> Option<bool> {
         for (index, provider) in self.of(MessageChannel::Sms).iter().enumerate() {
             let key = format!("{}:{index}", asked.key);
-            let mut answer = if repeated {
+            let mut answer = if repeated && !provider.repeatable() {
                 self.bounded(provider.status(&key)).await
             } else {
                 Answer::NotReceived

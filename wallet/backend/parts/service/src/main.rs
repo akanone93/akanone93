@@ -7,11 +7,17 @@
 //! refuses.
 
 mod asked;
+mod book;
+#[path = "../../connector/src/bytes.rs"]
+mod bytes;
+mod connected;
 mod joined;
 mod messaging;
 mod operating;
 mod reports;
 mod setup;
+#[path = "../../connector/src/signed.rs"]
+mod signed;
 
 use std::process::ExitCode;
 

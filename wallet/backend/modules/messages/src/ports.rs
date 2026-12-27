@@ -341,6 +341,11 @@ pub trait Provider: Send + Sync {
     fn name(&self) -> &str;
     /// Its channel.
     fn channel(&self) -> MessageChannel;
+    /// Whether a repeat of `send` with the same key hands over nothing twice and tells what
+    /// became of the first one. It is then sent again instead of being asked about.
+    fn repeatable(&self) -> bool {
+        false
+    }
     /// Hands one text over.
     fn send<'a>(&'a self, parcel: &'a Parcel) -> Waiting<'a, Answer>;
     /// Asks for the state of an earlier hand-over (`GetStatus`).
