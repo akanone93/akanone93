@@ -1,7 +1,7 @@
-@w /home/user/wt/w1-05
+@w /home/user/wt/w1-05b
 # ORDER: movement: shortfall and its recovery, containers, queue of staff. Side A
-Worktree /home/user/wt/w1-05, branch work/w1-05, workspace folder wallet/backend.
-OWNS: wallet/backend/modules/movement (not src/interface), the next free migration of 0230 to 0239, wallet/docs/modules/movement.md (status, "Decisions taken here"), wallet/notes/w1-05.md.
+Worktree /home/user/wt/w1-05b, branch work/w1-05b, workspace folder wallet/backend.
+OWNS: wallet/backend/modules/movement (not src/interface), only the migration 0238 (0236 and 0237 belong to another helper who builds shops and refunds just now), wallet/docs/modules/movement.md (status, "Decisions taken here"), wallet/notes/w1-05.md (add your lines, do not reword others). New work stands in new files; a file that exists is changed only where it must be, because the other helper works in the same module.
 Everything is green. DO, one commit each, as far as no missing part stops it; what is built gets WIP, the rest stays SPEC and is named:
 1. MOV-103 and MOV-104: what is available is booked, the rest goes to `1320`, both parts in the event; `debt_recovery` never below zero and never twice.
 2. MOV-080 to MOV-082: containers: one confirmation over number, total and root of all items (wallet/proofs has the root), an item changed later is void, items succeed or fail alone, number and sum by state, a rate from the settings.
