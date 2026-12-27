@@ -258,7 +258,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 |---|---|---|---|---|
 | `MOV-034` | An incoming payment **MUST** be booked only with a signed statement `inbound` of the connector that belongs to the account it arrives at. A payment without one **MUST NOT** be booked, whoever reports it. | S, C | High | WIP |
 | `MOV-030` | An incoming payment **MUST** create one movement per network reference, however often it is reported. | P, C | High | WIP |
-| `MOV-031` | If the receiver exists and may receive the amount, then the wallet **MUST** be credited and the receiver informed within the time the network prescribes. | E, C | High | WIP |
+| `MOV-031` | If the receiver exists and may receive the amount, then the wallet **MUST** be credited and the receiver informed within the time the network prescribes. | E, C | High | SPEC |
 | `MOV-032` | If the receiver is unknown, closed or blocked, or would exceed a limit, then the engine **MUST** reject the payment towards the network where its rules allow, and otherwise book it to `2900` and open an exception. | C, I | High | WIP |
 | `MOV-033` | An incoming payment that screening holds **MUST** be booked to a held state in which neither the receiver nor staff can use the money until a decision. | I | High | WIP |
 
