@@ -132,16 +132,14 @@ impl Engine {
         Ok(answer)
     }
 
-    pub(crate) async fn quote_in(
+    /// The definition of a type that this caller can start and this build carries out.
+    fn startable(
         &self,
-        tx: &mut Tx<'_>,
+        name: &str,
         customer: &Asker,
-        request: &QuoteRequest,
         service: Option<&'static str>,
-    ) -> Result<QuoteResponse, Fault> {
-        let name = request.movement_type.as_str();
-        // Only these can be started and carried out by this build.
-        let definition = crate::definitions::definition(name)
+    ) -> Result<&'static crate::definitions::Definition, MovementError> {
+        crate::definitions::definition(name)
             .filter(|d| {
                 if service.is_some() {
                     return d.name == "partner_payment" && customer.key.is_some();
@@ -160,7 +158,18 @@ impl Engine {
                         && self.outbound.is_some()
                         && customer.key.is_some() != (d.name == crate::debit::NETWORK_DEBIT))
             })
-            .ok_or(MovementError::TypeNotAvailable)?;
+            .ok_or(MovementError::TypeNotAvailable)
+    }
+
+    pub(crate) async fn quote_in(
+        &self,
+        tx: &mut Tx<'_>,
+        customer: &Asker,
+        request: &QuoteRequest,
+        service: Option<&'static str>,
+    ) -> Result<QuoteResponse, Fault> {
+        let name = request.movement_type.as_str();
+        let definition = self.startable(name, customer, service)?;
         plain(request, service.is_some())?;
         let rules = self
             .parts
