@@ -94,7 +94,7 @@ async fn parties(common: Common, random: Arc<dyn Random>) -> Result<(), StartFau
         operations: parties::OPERATIONS,
         door: move |host| parties::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
 async fn consent(common: Common, random: Arc<dyn Random>) -> Result<(), StartFault> {
@@ -123,7 +123,7 @@ async fn consent(common: Common, random: Arc<dyn Random>) -> Result<(), StartFau
         operations: consent::OPERATIONS,
         door: move |host| consent::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
 impl Program for People {

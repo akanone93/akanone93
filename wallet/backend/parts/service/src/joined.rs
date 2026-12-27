@@ -79,7 +79,7 @@ pub(crate) async fn trust(
         operations: trust::OPERATIONS,
         door: move |host| trust::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
 pub(crate) async fn support(
@@ -112,7 +112,7 @@ pub(crate) async fn support(
         operations: support::OPERATIONS,
         door: move |host| support::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
 pub(crate) async fn reach(
@@ -134,7 +134,7 @@ pub(crate) async fn reach(
         operations: reach::OPERATIONS,
         door: move |host| reach::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
 pub(crate) async fn insights(
@@ -167,5 +167,5 @@ pub(crate) async fn insights(
         operations: insights::OPERATIONS,
         door: move |host| insights::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }

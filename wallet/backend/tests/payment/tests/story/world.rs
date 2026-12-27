@@ -207,7 +207,7 @@ async fn accounts(ledger: &Ledger, ctx: &mut Context) -> [LedgerAccountId; 3] {
         {}
     }
     let mut opened = Vec::new();
-    for of_account in ["4000", "2500", "1000"] {
+    for of_account in ["4000", "2500.service", "1000"] {
         let request = ledger::OpenAccountRequest {
             code: code(of_account),
             currency: etb(),

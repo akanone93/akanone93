@@ -241,12 +241,9 @@ impl State {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a failed step stops the test; the test knows the shape of its data"
-)]
 mod tests {
+    #![allow(clippy::indexing_slicing)]
+
     use kit_request::Part;
 
     use super::*;
@@ -287,7 +284,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let mut state = started(&folder);
         let send = "/connector.v1.MessageDeliveryService/Send";
-        let body = json!({"context": context("a"), "message_id": "msg_1", "to": "+15550100200",
+        let body = json!({"context": context("a"), "message_id": "msg_1", "to": "+99950100200",
             "text": "123456"});
         for _ in 0..2 {
             let answer = told(&mut state, send, &body).unwrap();

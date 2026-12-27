@@ -411,9 +411,9 @@ impl Identity {
     }
 }
 
-const UNCHANGED: &str = "+15550100200";
-const YESTERDAY: &str = "+15550109921";
-const NO_ANSWER: &str = "+15550109902";
+const UNCHANGED: &str = "+99950100200";
+const YESTERDAY: &str = "+99950109921";
+const NO_ANSWER: &str = "+99950109902";
 
 fn build_of(binary: &str) -> Vec<u8> {
     let own = std::fs::read(binary).unwrap();
@@ -448,7 +448,7 @@ async fn the_answer_of_a_connector_program_decides_whether_a_code_may_leave() {
     assert!(!identity.may_send(NO_ANSWER).await, "no answer");
     assert!(identity.may_send(UNCHANGED).await);
     // Not in use, not known, and the answer to another request.
-    for number in ["+15550109922", "+15550109923", "+15550109924"] {
+    for number in ["+99950109922", "+99950109923", "+99950109924"] {
         assert!(!identity.may_send(number).await, "{number}");
     }
     assert!(identity.may_send(UNCHANGED).await);

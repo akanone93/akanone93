@@ -118,5 +118,5 @@ pub(crate) async fn serve(
         operations: messages::OPERATIONS,
         door: move |host| messages::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, std::future::pending()).await
+    Box::pin(common.serve(offer, random, std::future::pending())).await
 }
