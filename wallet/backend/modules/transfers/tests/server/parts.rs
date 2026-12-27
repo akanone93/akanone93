@@ -90,6 +90,9 @@ impl Parties for Around {
 
     async fn notes(&self, references: &[&str]) -> Answered<Vec<Option<String>>> {
         let state = self.state();
+        if state.notes_down {
+            return Err(Down);
+        }
         Ok(references
             .iter()
             .map(|r| state.notes.get(*r).cloned())

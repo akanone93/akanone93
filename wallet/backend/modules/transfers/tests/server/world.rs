@@ -89,6 +89,10 @@ pub(crate) enum Returns {
     NotBuilt,
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each switch of the stand-in is its own"
+)]
 pub(crate) struct State {
     pub(crate) people: Vec<Person>,
     pub(crate) wallets: Vec<Wallet>,
@@ -118,6 +122,7 @@ pub(crate) struct State {
     pub(crate) returns: Returns,
     /// The network takes no recall.
     pub(crate) network_down: bool,
+    pub(crate) notes_down: bool,
 }
 
 impl State {
@@ -182,6 +187,7 @@ impl State {
             lasting: false,
             returns: Returns::Sent,
             network_down: false,
+            notes_down: false,
             corridor_open: true,
             cancels: CancelOutcome::Unclear,
             partner: None,

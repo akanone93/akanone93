@@ -3,6 +3,7 @@
 
 //! `movement` as the port `Payments`.
 
+use crate::missing;
 use std::fmt::Write as _;
 use std::future::{Future, ready};
 
@@ -25,7 +26,7 @@ fn failed() -> Halted {
     Halted::from(GeneralError::NotAllowed)
 }
 
-fn key_text(key: [u8; 16]) -> Option<UuidText> {
+pub(crate) fn key_text(key: [u8; 16]) -> Option<UuidText> {
     let mut text = String::with_capacity(36);
     for (at, byte) in key.iter().enumerate() {
         // The version and the variant of a random UUID.
@@ -155,6 +156,9 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
         if ask.network_reference.is_some() {
             return Err(failed());
         }
+        if let Some(kept) = self.quotes.find(key, ask) {
+            return Ok(kept);
+        }
         let request = QuoteRequest {
             movement_type: Code::parse(&ask.movement_type).map_err(|_| failed())?,
             source: endpoint(&ask.source).ok_or_else(failed)?,
@@ -181,11 +185,13 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
             return Err(failed());
         }
         (self.parts.quoted)(&quote);
-        Ok(Quoted {
+        let quoted = Quoted {
             source: ask.source.clone(),
             destination: ask.destination.clone(),
             quote: shown(quote).ok_or_else(failed)?,
-        })
+        };
+        self.quotes.keep(key, ask.clone(), missing::again(&quoted));
+        Ok(quoted)
     }
 }
 
