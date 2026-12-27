@@ -20,7 +20,7 @@ use crate::world::*;
 const RECEIVED: &str = "mov_01m8qedc00e008000000000001";
 
 /// The other person has paid me ETB 80.00.
-async fn paid() -> World {
+pub(crate) async fn paid() -> World {
     let world = world().await;
     let mut sender = world.around.state().people[1].clone();
     NEWCOMER.clone_into(&mut sender.party_id);
@@ -72,7 +72,7 @@ async fn reply(
 }
 
 /// I send money back that I got.
-async fn send_back(world: &World, key: u32, amount: i64) -> Result<QuoteId, String> {
+pub(crate) async fn send_back(world: &World, key: u32, amount: i64) -> Result<QuoteId, String> {
     let mut context = world.context();
     let admitted = by::<op::Prepare>(false, key);
     let body = json!({"source": {"walletId": wallet_id(1)},

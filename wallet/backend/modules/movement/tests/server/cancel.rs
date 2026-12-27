@@ -55,7 +55,7 @@ async fn waiting(world: &World, who: &Person, units: i64) -> Movement {
     movement
 }
 
-// Verifies: MOV-040, MOV-041.
+// Verifies: MOV-040, MOV-041 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_transfer_that_waits_is_cancelled_once_and_gives_everything_back() {
     let world = World::new().await;
@@ -85,7 +85,7 @@ async fn a_transfer_that_waits_is_cancelled_once_and_gives_everything_back() {
     assert_eq!(world.number(&events), 1, "{id}");
 }
 
-// Verifies: MOV-040. Nothing is left to cancel once it was sent or has ended.
+// Verifies: MOV-040. Nothing is left to cancel once it was sent or has ended (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn what_was_sent_or_has_ended_is_not_cancelled() {
     let world = World::new().await;
@@ -99,7 +99,7 @@ async fn what_was_sent_or_has_ended_is_not_cancelled() {
     assert_eq!(reservation(&world, &sent), "reserved");
 }
 
-// Verifies: MOV-022. A failed transfer counts no more, an unknown one still does.
+// Verifies: MOV-022. A failed transfer counts no more, an unknown one still does (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_transfer_gives_its_counters_back_and_an_unknown_one_keeps_them() {
     let mut world = World::new().await;
@@ -127,7 +127,7 @@ async fn a_failed_transfer_gives_its_counters_back_and_an_unknown_one_keeps_them
     assert_eq!(counted(&world).1, 0);
 }
 
-// Verifies: MOV-041. Example: MOV-041/a.
+// Verifies: MOV-041. Example: MOV-041/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn of_cancel_and_send_at_the_same_moment_exactly_one_wins() {
     let world = World::new().await;
@@ -189,7 +189,7 @@ async fn of_cancel_and_send_at_the_same_moment_exactly_one_wins() {
     assert_eq!(world.number(held), 0);
 }
 
-// Verifies: MOV-022, MOV-040, MOV-029, ARC-003. The role of the module cannot change the state
+// Verifies: MOV-022, MOV-040, MOV-029, ARC-003. The role of the module cannot change the state (F).
 // against the money; the modules that own counters and holds write their own schema, and the
 // movement stops with an alarm at its next step.
 #[tokio::test(flavor = "multi_thread")]
@@ -257,7 +257,7 @@ async fn money_or_counters_ended_behind_the_engine_stop_the_next_step_with_an_al
     }
 }
 
-// Verifies: MOV-012, MOV-040, MOV-041.
+// Verifies: MOV-012, MOV-040, MOV-041 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancel_that_stops_at_any_step_is_done_by_its_repeat_or_not_begun() {
     let world = World::new().await;

@@ -204,7 +204,7 @@ fn not_valid<T: core::fmt::Debug>(answer: &Result<T, Fault>) -> bool {
     matches!(answer, Err(Fault::Refused(MovementError::MandateNotValid)))
 }
 
-// Verifies: MOV-053. Verifies: MOV-057. Verifies: MOV-058.
+// Verifies: MOV-053. Verifies: MOV-057. Verifies: MOV-058 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_mandate_pays_within_what_was_confirmed_and_nothing_after_its_end() {
     let world = World::new().await;
@@ -277,7 +277,7 @@ async fn a_mandate_pays_within_what_was_confirmed_and_nothing_after_its_end() {
     world.consistent();
 }
 
-// Verifies: MOV-055.
+// Verifies: MOV-055 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn nobody_raises_a_mandate_and_the_guard_must_have_entered_it() {
     let world = World::new().await;
@@ -342,7 +342,7 @@ fn unknown<T>(answer: &Result<T, Fault>) -> bool {
     matches!(answer, Err(Fault::General(GeneralError::NotFound)))
 }
 
-// Verifies: MOV-096.
+// Verifies: MOV-096 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn only_the_asking_module_learns_how_a_movement_stands() {
     let world = World::new().await;

@@ -17,8 +17,7 @@ fn always(level: &str) -> ApprovalRule {
     }
 }
 
-// Verifies: MOV-050.
-// Example: MOV-050/a.
+// Verifies: MOV-050 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_rule_only_raises_the_level() {
     let world = World::new().await;
@@ -68,8 +67,7 @@ async fn a_rule_only_raises_the_level() {
     assert!(role.is_err());
 }
 
-// Verifies: MOV-050, MOV-073.
-// Example: MOV-073/a.
+// Verifies: MOV-050, MOV-073 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn what_is_raised_or_restricted_after_the_quote_is_not_booked() {
     let world = World::new().await;
@@ -98,8 +96,7 @@ async fn what_is_raised_or_restricted_after_the_quote_is_not_booked() {
     assert_eq!(off.unwrap().state, MovementState::Refused);
 }
 
-// Verifies: MOV-071.
-// Example: MOV-071/a.
+// Verifies: MOV-071 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_version_of_a_movement_is_not_rewritten() {
     let world = World::new().await;

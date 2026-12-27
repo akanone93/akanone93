@@ -103,7 +103,7 @@ fn settled(world: &World) {
     }
 }
 
-// Verifies: MOV-012, MOV-020, MOV-021, MOV-022, MOV-061, MOV-062.
+// Verifies: MOV-012, MOV-020, MOV-021, MOV-022, MOV-061, MOV-062 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_at_every_boundary_never_sends_twice_and_never_loses_the_reservation() {
     let world = World::new().await;
@@ -155,7 +155,7 @@ async fn a_stop_at_every_boundary_never_sends_twice_and_never_loses_the_reservat
     settled(&world);
 }
 
-// Verifies: MOV-020 to MOV-024, MOV-027, MOV-029.
+// Verifies: MOV-020 to MOV-024, MOV-027, MOV-029 (P).
 #[tokio::test(flavor = "multi_thread")]
 async fn after_random_answers_losses_and_stops_each_is_paid_once_or_not_at_all() {
     let world = World::new().await;
@@ -234,7 +234,7 @@ async fn after_random_answers_losses_and_stops_each_is_paid_once_or_not_at_all()
     }
 }
 
-// Verifies: MOV-016, MOV-020, MOV-022, MOV-025.
+// Verifies: MOV-016, MOV-020, MOV-022, MOV-025 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_role_of_the_module_writes_no_verdict_final_state_or_second_request() {
     let world = World::new().await;
@@ -281,7 +281,7 @@ async fn the_role_of_the_module_writes_no_verdict_final_state_or_second_request(
     assert_eq!(world.state_of(&sent), "pending");
 }
 
-// Verifies: MOV-025, MOV-024, MOV-027.
+// Verifies: MOV-025, MOV-024, MOV-027 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn statements_and_two_persons_of_the_staff_settle_only_with_proof() {
     let world = World::new().await;

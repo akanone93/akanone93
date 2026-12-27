@@ -44,7 +44,7 @@ fn hold(world: &World, of: &Movement) -> String {
     world.db.ask(&asked).trim().to_owned()
 }
 
-// Verifies: MOV-029.
+// Verifies: MOV-029 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_hold_whose_deadline_passes_unknown_is_prolonged_and_never_ends() {
     let world = World::new().await;
@@ -68,7 +68,7 @@ async fn a_hold_whose_deadline_passes_unknown_is_prolonged_and_never_ends() {
     assert_eq!(world.count(prolonged), "2");
 }
 
-// Verifies: MOV-025.
+// Verifies: MOV-025 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_outcome_that_stays_unknown_enters_the_queue_after_its_age() {
     let world = World::new().await;
@@ -99,7 +99,7 @@ async fn an_outcome_that_stays_unknown_enters_the_queue_after_its_age() {
     assert_eq!(queue().await, []);
 }
 
-// Verifies: MOV-026. Example: MOV-026/a.
+// Verifies: MOV-026. Example: MOV-026/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_contradiction_is_kept_and_opens_one_exception() {
     let mut world = World::new().await;

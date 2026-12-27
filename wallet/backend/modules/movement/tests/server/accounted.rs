@@ -5,8 +5,7 @@ use std::sync::atomic::Ordering;
 
 use crate::world::World;
 
-// Verifies: MOV-063.
-// Example: MOV-063/a.
+// Verifies: MOV-063 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_daily_check_lists_what_is_neither_final_nor_queued() {
     let world = World::new().await;

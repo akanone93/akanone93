@@ -35,7 +35,7 @@ fn arrows() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-// Verifies: MOV-016.
+// Verifies: MOV-016 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_permits_exactly_the_changes_of_the_diagram() {
     let db = TestDb::new(&migrations()).await;
@@ -91,7 +91,7 @@ fn every_definition_has_the_class_and_the_exit_of_the_table() {
     }
 }
 
-// Verifies: MOV-070.
+// Verifies: MOV-070 (P).
 #[test]
 fn every_journal_balances_for_all_amounts() {
     use ledger::LedgerSide;

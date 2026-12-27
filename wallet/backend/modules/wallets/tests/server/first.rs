@@ -205,7 +205,7 @@ fn proofs(world: &World) -> String {
     )
 }
 
-// Verifies: MOV-110, WAL-023.
+// Verifies: MOV-110, WAL-023 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_proof_of_the_first_part_stands_in_the_history_of_the_booking() {
     let (world, first, second) = counted_world(1).await;

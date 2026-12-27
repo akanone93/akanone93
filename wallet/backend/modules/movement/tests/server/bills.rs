@@ -90,7 +90,7 @@ fn journal(world: &World, of: &Movement) -> String {
     world.db.ask(&asked).trim().to_owned()
 }
 
-// Verifies: MOV-020, MOV-021, MOV-110.
+// Verifies: MOV-020, MOV-021, MOV-110 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_bill_is_booked_to_the_billers_with_fee_and_tax() {
     let world = World::new().await;
@@ -104,7 +104,7 @@ async fn a_bill_is_booked_to_the_billers_with_fee_and_tax() {
     );
 }
 
-// Verifies: MOV-021, MOV-110. The discount is fixed with the quote.
+// Verifies: MOV-021, MOV-110. The discount is fixed with the quote (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn airtime_costs_its_amount_and_the_institution_keeps_the_discount() {
     let world = World::new().await;
@@ -125,7 +125,7 @@ async fn airtime_costs_its_amount_and_the_institution_keeps_the_discount() {
     assert_eq!(world.available(alice.wallet).await, 90_000);
 }
 
-// Verifies: MOV-021. The token of a purchase is kept nowhere by the engine.
+// Verifies: MOV-021. The token of a purchase is kept nowhere by the engine (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_token_of_a_prepaid_purchase_is_kept_nowhere() {
     let world = World::new().await;
@@ -147,7 +147,7 @@ async fn the_token_of_a_prepaid_purchase_is_kept_nowhere() {
     );
 }
 
-// Verifies: MOV-013. What the vault answers must fit the type and the person.
+// Verifies: MOV-013. What the vault answers must fit the type and the person (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_account_of_another_kind_or_person_is_not_paid() {
     let world = World::new().await;
@@ -179,7 +179,7 @@ async fn an_account_of_another_kind_or_person_is_not_paid() {
     let _ = Currency::parse("ETB");
 }
 
-// Verifies: MOV-110, MOV-026. Plain SQL as the role of the module changes none of this.
+// Verifies: MOV-110, MOV-026. Plain SQL as the role of the module changes none of this (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_role_of_the_module_writes_no_discount_and_no_exception() {
     let world = World::new().await;

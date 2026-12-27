@@ -76,7 +76,7 @@ fn lines(world: &World, of: &Movement) -> String {
     ))
 }
 
-// Verifies: MOV-100, TRF-031, PRL-020. The quote shows rate, margin and what arrives; the
+// Verifies: MOV-100, TRF-031, PRL-020. The quote shows rate, margin and what arrives; the (I).
 // partner is asked for that amount, and its confirmation books both currencies at once.
 #[tokio::test(flavor = "multi_thread")]
 async fn money_abroad_is_exchanged_and_sent_in_one_movement() {
@@ -118,7 +118,7 @@ async fn money_abroad_is_exchanged_and_sent_in_one_movement() {
     assert_eq!(booked.matches(", ").count(), 6, "{booked}");
 }
 
-// Verifies: MOV-021, MOV-022, TRF-035. A partner that confirms another amount or another
+// Verifies: MOV-021, MOV-022, TRF-035. A partner that confirms another amount or another (C).
 // currency books nothing; a refusal gives all the money back.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_partner_that_says_something_else_books_nothing() {
@@ -137,7 +137,7 @@ async fn a_partner_that_says_something_else_books_nothing() {
     assert_eq!(world.available(alice.wallet).await, 1_000_000 - 2 * TOTAL);
 }
 
-// Verifies: TRF-030, MOV-013. A receiver who is now paid in another currency than quoted is
+// Verifies: TRF-030, MOV-013. A receiver who is now paid in another currency than quoted is (I).
 // sent nothing, and a receiver in the home currency is not quoted.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_receiver_in_another_currency_than_quoted_gets_nothing() {
@@ -153,7 +153,7 @@ async fn a_receiver_in_another_currency_than_quoted_gets_nothing() {
     assert!(world.outside.sea.sent.lock().unwrap().is_empty());
 }
 
-// Verifies: MOV-012, MOV-023. The program ends at each step: the request leaves at most once
+// Verifies: MOV-012, MOV-023. The program ends at each step: the request leaves at most once (F).
 // and the journal stands once or not at all.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_at_any_step_abroad_sends_and_books_at_most_once() {

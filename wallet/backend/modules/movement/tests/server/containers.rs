@@ -70,7 +70,7 @@ fn keep(
     by_hand(world, &call)
 }
 
-// Verifies: MOV-080. Example: MOV-080/a.
+// Verifies: MOV-080. Example: MOV-080/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_changed_item_is_refused_and_the_others_are_taken_once() {
     let world = World::new().await;
@@ -99,7 +99,7 @@ async fn a_changed_item_is_refused_and_the_others_are_taken_once() {
     assert_eq!(world.count(refused), "1");
 }
 
-// Verifies: MOV-080.
+// Verifies: MOV-080 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_container_that_is_not_the_confirmed_one_is_not_kept() {
     let world = World::new().await;

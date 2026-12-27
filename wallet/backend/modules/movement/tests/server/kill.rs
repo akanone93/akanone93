@@ -144,7 +144,7 @@ fn killed_after(world: &World, orders: &str, more: i64) {
     while number(world, busy) != 0 {}
 }
 
-// Verifies: MOV-012, MOV-015, MOV-060, MOV-061, MOV-062. Example: MOV-015/a.
+// Verifies: MOV-012, MOV-015, MOV-060, MOV-061, MOV-062. Example: MOV-015/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn killed_under_load_every_movement_happens_once_or_not_at_all() {
     let mut world = World::new().await;
@@ -203,7 +203,7 @@ async fn killed_under_load_every_movement_happens_once_or_not_at_all() {
     println!("{recovered} movements were taken up after a kill");
 }
 
-// Verifies: MOV-060, MOV-061.
+// Verifies: MOV-060, MOV-061 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_job_goes_on_with_what_a_stopped_request_left() {
     let world = World::new().await;

@@ -205,3 +205,86 @@ impl<O: Outside> TransferModule<O> {
         Ok(CloseSplitResponse { split })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+
+    use super::{Currency, Money, amounts};
+    use crate::{CreateSplitRequest, TransferShare, TransferSplitMode};
+
+    fn asked(total: i64, mode: TransferSplitMode, shares: &[Option<i64>]) -> CreateSplitRequest {
+        let currency = Currency::parse("ETB").unwrap();
+        let share = |amount: &Option<i64>| TransferShare {
+            party_id: None,
+            amount: amount.map(|a| Money::new(currency, a)),
+            state: None,
+            request_id: None,
+        };
+        CreateSplitRequest {
+            source_movement_id: None,
+            total: Money::new(currency, total),
+            mode,
+            shares: shares.iter().map(share).collect(),
+        }
+    }
+
+    // Verifies: TRF-067.
+    #[test]
+    fn only_shares_that_add_up_are_taken() {
+        let split = |total, mode, shares: &[_]| amounts(&asked(total, mode, shares)).ok();
+        let (equal, own) = (TransferSplitMode::Equal, TransferSplitMode::Individual);
+        assert_eq!(
+            split(10_000, equal, &[None; 3]),
+            Some(vec![3_334, 3_333, 3_333])
+        );
+        assert_eq!(split(100, own, &[Some(30), Some(70)]), Some(vec![30, 70]));
+        for (total, mode, shares) in [
+            (100, own, vec![Some(30), Some(69)]),
+            (100, own, vec![Some(101), Some(-1)]),
+            (100, own, vec![Some(100), Some(0)]),
+            (100, own, vec![Some(100), None]),
+            (i64::MAX, own, vec![Some(i64::MAX), Some(i64::MAX)]),
+            (100, equal, vec![Some(50), None]),
+            (100, equal, vec![None]),
+            (1, equal, vec![None; 2]),
+            (100, equal, vec![None; 31]),
+            (0, equal, vec![None; 2]),
+        ] {
+            assert_eq!(split(total, mode, &shares), None, "{total} {shares:?}");
+        }
+    }
+
+    #[allow(
+        clippy::arithmetic_side_effects,
+        clippy::indexing_slicing,
+        reason = "a test may stop at a broken answer"
+    )]
+    mod prop {
+        use proptest::prelude::*;
+
+        use super::super::amounts;
+        use super::asked;
+        use crate::TransferSplitMode;
+
+        proptest! {
+            #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+            // Verifies: TRF-067.
+            #[test]
+            fn equal_shares_add_up_and_the_first_takes_the_rest(
+                total in 1..i64::MAX, people in 1..34_usize,
+            ) {
+                let parts = amounts(&asked(total, TransferSplitMode::Equal, &vec![None; people]));
+                let each = total / i64::try_from(people).unwrap_or(1);
+                if !(2..=30).contains(&people) || each == 0 {
+                    prop_assert!(parts.is_err());
+                } else {
+                    let parts = parts.map_err(|_| TestCaseError::fail("refused"))?;
+                    prop_assert_eq!(parts.iter().sum::<i64>(), total);
+                    prop_assert!(parts[1..].iter().all(|p| *p == each));
+                    prop_assert!((0..30).contains(&(parts[0] - each)));
+                }
+            }
+        }
+    }
+}

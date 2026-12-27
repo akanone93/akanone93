@@ -139,8 +139,7 @@ impl Bench {
     }
 }
 
-// Verifies: MOV-044.
-// Example: MOV-044/a.
+// Verifies: MOV-044 (I).
 #[tokio::test]
 async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() {
     let bench = Bench::refunding().await;
@@ -248,7 +247,7 @@ async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() 
     ));
 }
 
-// Verifies: MOV-044.
+// Verifies: MOV-044 (I).
 #[tokio::test]
 async fn a_refund_takes_the_unsettled_money_first_and_the_wallet_for_the_rest() {
     let bench = Bench::refunding().await;
@@ -301,7 +300,7 @@ async fn a_refund_takes_the_unsettled_money_first_and_the_wallet_for_the_rest() 
     );
 }
 
-// Verifies: MOV-044.
+// Verifies: MOV-044 (I).
 #[tokio::test]
 async fn charges_go_back_with_refunds_and_reversals_as_the_rule_of_the_payment_says() {
     use pricing_limits::GiveBack;
@@ -339,7 +338,7 @@ async fn charges_go_back_with_refunds_and_reversals_as_the_rule_of_the_payment_s
     }
 }
 
-// Verifies: MOV-044.
+// Verifies: MOV-044 (S).
 #[tokio::test]
 async fn plain_sql_of_the_module_changes_no_fee_rule_and_no_refund() {
     let bench = Bench::refunding().await;

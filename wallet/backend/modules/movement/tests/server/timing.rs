@@ -8,8 +8,7 @@ use movement::MovementState;
 use crate::cancel::cancel;
 use crate::world::{World, key};
 
-// Verifies: MOV-018.
-// Example: MOV-018/a.
+// Verifies: MOV-018 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_slow_submission_answers_with_the_present_state() {
     let world = World::new().await;
@@ -28,8 +27,7 @@ async fn a_slow_submission_answers_with_the_present_state() {
     assert_eq!(world.available(bob.wallet).await, 1_000);
 }
 
-// Verifies: MOV-006.
-// Example: MOV-006/a.
+// Verifies: MOV-006 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_quote_names_the_day_or_is_refused() {
     let world = World::new().await;
@@ -46,8 +44,7 @@ async fn the_quote_names_the_day_or_is_refused() {
     assert!(day(3).await.is_err());
 }
 
-// Verifies: MOV-093.
-// Example: MOV-093/a.
+// Verifies: MOV-093 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn every_event_names_its_movement() {
     let world = World::new().await;

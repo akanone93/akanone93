@@ -88,7 +88,7 @@ async fn with_pin(
     Ok(answer.movement)
 }
 
-// Verifies: MOV-051.
+// Verifies: MOV-051 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pin_pays_only_once_the_service_has_said_yes_to_this_content() {
     let world = World::new().await;
@@ -220,7 +220,7 @@ pub(crate) fn invalid(answer: &Result<Movement, Fault>) -> bool {
     matches!(answer, Err(Fault::Refused(MovementError::ApprovalInvalid)))
 }
 
-// Verifies: MOV-052. Verifies: MOV-054.
+// Verifies: MOV-052. Verifies: MOV-054 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn only_the_right_second_person_approves_and_only_once() {
     let world = World::new().await;
@@ -292,8 +292,7 @@ async fn only_the_right_second_person_approves_and_only_once() {
     world.consistent();
 }
 
-// Verifies: MOV-052, MOV-064.
-// Example: MOV-064/a.
+// Verifies: MOV-052, MOV-064 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_approval_after_the_end_pays_nothing() {
     let world = World::new().await;

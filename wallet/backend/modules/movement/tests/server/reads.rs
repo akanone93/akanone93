@@ -71,7 +71,7 @@ fn number(error: GeneralError) -> u16 {
     kit_errors::Failure::from(error).code().number()
 }
 
-// Verifies: MOV-090, MOV-092.
+// Verifies: MOV-090, MOV-092 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn each_party_sees_its_side_and_nobody_else_sees_anything() {
     let world = World::new().await;
@@ -120,7 +120,7 @@ async fn each_party_sees_its_side_and_nobody_else_sees_anything() {
     }
 }
 
-// Verifies: MOV-090.
+// Verifies: MOV-090 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refused_payment_tells_the_receiver_nothing() {
     let world = World::new().await;
@@ -138,7 +138,7 @@ async fn a_refused_payment_tells_the_receiver_nothing() {
     assert_eq!(list(&world, &bob, all()).await.movements.len(), 0);
 }
 
-// Verifies: MOV-092.
+// Verifies: MOV-092 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_list_comes_in_pages_and_takes_only_known_filters() {
     let world = World::new().await;
@@ -200,7 +200,7 @@ async fn a_list_comes_in_pages_and_takes_only_known_filters() {
     assert_eq!(general(answer), number(GeneralError::NotFound));
 }
 
-// Verifies: MOV-012, MOV-018.
+// Verifies: MOV-012, MOV-018 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_after_storing_is_never_told_as_not_carried_out() {
     let world = World::new().await;

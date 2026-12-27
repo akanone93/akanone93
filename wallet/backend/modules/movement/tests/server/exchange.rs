@@ -111,7 +111,7 @@ async fn quote(
     Ok(quoted.quote)
 }
 
-// Verifies: MOV-100, TRF-022. The quoted amounts and rate are booked, each currency balanced
+// Verifies: MOV-100, TRF-022. The quoted amounts and rate are booked, each currency balanced (I).
 // for itself; a later rate changes nothing.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_exchange_books_the_quoted_amounts_in_both_currencies() {
@@ -152,7 +152,7 @@ async fn an_exchange_books_the_quoted_amounts_in_both_currencies() {
     assert_eq!(lines, 5);
 }
 
-// Verifies: TRF-022. Refused: the same currency, the wallet of another, an amount that gives
+// Verifies: TRF-022. Refused: the same currency, the wallet of another, an amount that gives (I).
 // nothing, a rate that is too old.
 #[tokio::test(flavor = "multi_thread")]
 async fn what_cannot_be_exchanged_is_refused() {
@@ -195,7 +195,7 @@ fn small_amounts_changed_forth_and_back_never_win() {
     }
 }
 
-// Verifies: MOV-016. The role can neither change what a quote gives nor complete an exchange
+// Verifies: MOV-016. The role can neither change what a quote gives nor complete an exchange (S).
 // whose journal is not it.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_sql_of_the_role_changes_what_an_exchange_gives() {
@@ -241,7 +241,7 @@ async fn no_sql_of_the_role_changes_what_an_exchange_gives() {
     assert!(refused.contains("not the exchange"), "{refused}");
 }
 
-// Verifies: MOV-016, PRL-022. The database itself compares the quoted amounts with the stored
+// Verifies: MOV-016, PRL-022. The database itself compares the quoted amounts with the stored (S).
 // rate and its rounding: one unit more is refused, also in plain SQL of the role.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_refuses_amounts_that_are_not_those_of_the_stored_rate() {
@@ -282,7 +282,7 @@ async fn the_database_refuses_amounts_that_are_not_those_of_the_stored_rate() {
     }
 }
 
-// Verifies: MOV-016. The database counts the smallest units of each currency as the money
+// Verifies: MOV-016. The database counts the smallest units of each currency as the money (I).
 // library does.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_knows_the_decimals_of_every_currency() {
@@ -305,7 +305,7 @@ async fn the_database_knows_the_decimals_of_every_currency() {
     assert_eq!(differs.trim(), "none");
 }
 
-// Verifies: MOV-012, MOV-100. The program ends at each step of an exchange: after the job both
+// Verifies: MOV-012, MOV-100. The program ends at each step of an exchange: after the job both (F).
 // journals stand once or not at all.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_at_any_step_of_an_exchange_books_it_once_or_not_at_all() {

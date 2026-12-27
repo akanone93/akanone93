@@ -6,7 +6,7 @@
 use crate::sea::uuid;
 use crate::world::World;
 
-// Verifies: MOV-025.
+// Verifies: MOV-025 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_cannot_write_a_verdict_of_one_person() {
     let world = World::new().await;

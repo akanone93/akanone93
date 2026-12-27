@@ -124,7 +124,7 @@ fn statement(reference: &str, kind: &str, units: i64, to: &str) -> String {
 }
 
 // Verifies: MOV-030, MOV-031, MOV-034.
-// Example: MOV-030/a.
+// Example: MOV-030/a (C).
 #[tokio::test]
 async fn one_reference_is_one_movement_and_one_credit() {
     let (world, alice, engine, door, number) = setting().await;
@@ -152,7 +152,7 @@ async fn one_reference_is_one_movement_and_one_credit() {
     assert_eq!(*door.cases.lock().unwrap(), ["conflict"]);
 }
 
-// Verifies: MOV-032, MOV-033.
+// Verifies: MOV-032, MOV-033 (I).
 #[tokio::test]
 async fn money_that_the_receiver_cannot_take_is_rejected_or_set_aside() {
     let (world, alice, engine, door, number) = setting().await;
@@ -184,7 +184,7 @@ async fn money_that_the_receiver_cannot_take_is_rejected_or_set_aside() {
     );
 }
 
-// Verifies: MOV-030.
+// Verifies: MOV-030 (S).
 #[tokio::test]
 async fn the_module_cannot_write_the_references_itself() {
     let (world, _, engine, _, number) = setting().await;
@@ -241,7 +241,7 @@ fn returned(reference: &str, units: i64, of: &str) -> String {
     format!("signed/bank+1/{reference}/return/{units}/000000/keep/of+{of}")
 }
 
-// Verifies: MOV-045, MOV-044. Example: MOV-045/a.
+// Verifies: MOV-045, MOV-044 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
     let (world, sender, engine, door, _, left) = sent_out().await;
@@ -320,7 +320,7 @@ async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
     assert_eq!(world.db.ask(sum), "10000/10000");
 }
 
-// Verifies: MOV-045. A closed source wallet: the money waits in 2600.
+// Verifies: MOV-045. A closed source wallet: the money waits in 2600 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_return_for_a_closed_wallet_goes_to_the_unclaimed_account() {
     let (world, sender, engine, door, _, left) = sent_out().await;

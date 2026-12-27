@@ -10,7 +10,7 @@ use movement::{Class, MovementOutcome, MovementState};
 use crate::sea::{BANK, Say, uuid};
 use crate::world::World;
 
-// Verifies: MOV-020, MOV-021, MOV-023, MOV-024, MOV-027, MOV-028. Example: MOV-024/a.
+// Verifies: MOV-020, MOV-021, MOV-023, MOV-024, MOV-027, MOV-028. Example: MOV-024/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_confirmed_transfer_is_reserved_sent_once_and_booked_once() {
     let world = World::new().await;
@@ -63,7 +63,7 @@ async fn a_confirmed_transfer_is_reserved_sent_once_and_booked_once() {
     assert_eq!(world.number(&events), 2);
 }
 
-// Verifies: MOV-022, MOV-026. Example: MOV-026/a.
+// Verifies: MOV-022, MOV-026. Example: MOV-026/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refusal_frees_the_money_and_a_later_success_is_only_raised() {
     let world = World::new().await;
@@ -106,7 +106,7 @@ async fn a_refusal_frees_the_money_and_a_later_success_is_only_raised() {
     assert_eq!(world.available(alice.wallet).await, 100_000);
 }
 
-// Verifies: MOV-022, MOV-023, MOV-024.
+// Verifies: MOV-022, MOV-023, MOV-024 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn answers_of_another_request_amount_currency_or_connector_change_nothing() {
     let world = World::new().await;
@@ -141,7 +141,7 @@ async fn answers_of_another_request_amount_currency_or_connector_change_nothing(
     assert_eq!(world.available(alice.wallet).await, 100_000 - total);
 }
 
-// Verifies: MOV-022. A "not known" proves nothing early, late or after an acceptance.
+// Verifies: MOV-022. A "not known" proves nothing early, late or after an acceptance (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn not_known_is_a_proof_only_in_its_time() {
     let world = World::new().await;
@@ -194,7 +194,7 @@ async fn not_known_is_a_proof_only_in_its_time() {
     assert_eq!(sea.sent.lock().unwrap().len(), 3);
 }
 
-// Verifies: MOV-020, MOV-029, MOV-100. Without a permission nothing leaves.
+// Verifies: MOV-020, MOV-029, MOV-100. Without a permission nothing leaves (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn while_the_gate_is_shut_the_money_stays_reserved_and_nothing_leaves() {
     let world = World::new().await;
@@ -222,7 +222,7 @@ async fn while_the_gate_is_shut_the_money_stays_reserved_and_nothing_leaves() {
     assert_eq!(world.state_of(&waiting), "authorised");
 }
 
-// Verifies: MOV-013, MOV-023. Refused before anything is reserved, and never another route.
+// Verifies: MOV-013, MOV-023. Refused before anything is reserved, and never another route (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn what_may_not_be_sent_out_is_refused_at_the_quote() {
     let world = World::new().await;
@@ -246,7 +246,7 @@ async fn what_may_not_be_sent_out_is_refused_at_the_quote() {
     assert_eq!(world.count("ledger.hold"), "0");
 }
 
-// Verifies: MOV-021, MOV-023, MOV-100. What is reserved is not there to spend, and a wallet
+// Verifies: MOV-021, MOV-023, MOV-100. What is reserved is not there to spend, and a wallet (F).
 // that is blocked meanwhile still pays what has left.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_blocked_or_emptied_wallet_still_pays_what_has_left_and_nothing_more() {

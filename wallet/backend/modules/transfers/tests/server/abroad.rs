@@ -27,7 +27,7 @@ fn order() -> Value {
             "fields": [{"code": "receiver_name", "value": "A Receiver"}]}})
 }
 
-fn report(status: RemitStatus, amount: Money) -> RemitReport {
+pub(crate) fn report(status: RemitStatus, amount: Money) -> RemitReport {
     RemitReport {
         movement_id: SENT.to_owned(),
         partner_ref: "order-1".to_owned(),
@@ -36,7 +36,7 @@ fn report(status: RemitStatus, amount: Money) -> RemitReport {
     }
 }
 
-async fn told(world: &World, report: RemitReport) -> bool {
+pub(crate) async fn told(world: &World, report: RemitReport) -> bool {
     let mut context = world.context();
     let done = world
         .module
@@ -58,7 +58,7 @@ async fn cancel(world: &World, other: bool, key: u32) -> Result<TransferRemittan
 }
 
 /// A transfer abroad that the partner has accepted; the amount that the receiver gets.
-async fn sent(world: &World) -> (QuoteId, Money) {
+pub(crate) async fn sent(world: &World) -> (QuoteId, Money) {
     let done = world.prepare(1, order()).await.unwrap();
     assert_eq!(done.quote.movement_type.as_str(), "remit_out");
     moved(world, done.quote.quote_id, 1, "created").await;

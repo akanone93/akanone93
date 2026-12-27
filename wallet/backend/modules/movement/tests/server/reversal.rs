@@ -70,7 +70,7 @@ async fn reverse_for(
     })
 }
 
-// Verifies: MOV-042, MOV-044.
+// Verifies: MOV-042, MOV-044 (I).
 #[tokio::test]
 async fn two_staff_undo_a_movement_once_and_whole() {
     let world = World::new().await;
@@ -107,7 +107,7 @@ async fn extra(world: &World, who: &Person) -> WalletId {
     world.wallet_in(who.party, purpose, currency).await
 }
 
-// Verifies: MOV-042.
+// Verifies: MOV-042 (S).
 #[tokio::test]
 async fn a_key_of_a_reversal_is_not_used_for_another_one() {
     let world = World::new().await;
@@ -181,7 +181,7 @@ fn refused(answer: Result<String, String>, with: &str) {
     assert!(message.contains(with), "{with}: {message}");
 }
 
-// Verifies: MOV-042, MOV-044.
+// Verifies: MOV-042, MOV-044 (S).
 #[tokio::test]
 async fn plain_sql_of_the_module_makes_no_reversal() {
     let world = World::new().await;
@@ -263,7 +263,7 @@ pub(crate) fn linked(world: &World) -> String {
         .ask("SELECT count(*) FROM movement.kit_outbox WHERE kind = 'movement.linked.v1'")
 }
 
-// Verifies: MOV-042, MOV-043, MOV-044.
+// Verifies: MOV-042, MOV-043, MOV-044 (I).
 #[tokio::test]
 async fn parts_add_up_to_no_more_than_the_receiver_got() {
     let world = World::new().await;
@@ -297,7 +297,7 @@ async fn parts_add_up_to_no_more_than_the_receiver_got() {
     refused(by_hand(&world, false, &[&above]), "given_back_within");
 }
 
-// Verifies: MOV-043.
+// Verifies: MOV-043 (I).
 #[tokio::test]
 async fn money_that_is_gone_is_named_with_the_possible_part() {
     let world = World::new().await;
@@ -317,7 +317,7 @@ async fn money_that_is_gone_is_named_with_the_possible_part() {
     assert_eq!(part.rest, Some(crate::world::money(3_800)));
 }
 
-// Verifies: MOV-043, MOV-044, PRL-006.
+// Verifies: MOV-043, MOV-044, PRL-006 (I).
 #[tokio::test]
 async fn charges_that_go_back_completely_go_with_the_first_part() {
     let world = World::new().await;

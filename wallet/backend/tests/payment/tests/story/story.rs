@@ -19,7 +19,7 @@ fn money(units: i64) -> String {
     format!("ETB {}.{:02}", units / 100, units % 100)
 }
 
-// Verifies: MOV-010, MOV-015, MOV-051, PRF-004, PRF-007, PRF-015, LED-001.
+// Verifies: MOV-010, MOV-015, MOV-051, PRF-004, PRF-007, PRF-015, LED-001 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_first_complete_payment() {
     let world = World::new(1_000_000).await;

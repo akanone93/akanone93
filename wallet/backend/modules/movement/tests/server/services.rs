@@ -168,7 +168,7 @@ impl Shop {
     }
 }
 
-// Verifies: MOV-100, MOV-105, MOV-003. Only the handle of the module asks for such a quote, it
+// Verifies: MOV-100, MOV-105, MOV-003. Only the handle of the module asks for such a quote, it (S).
 // is the quote of the person, and the money is reserved when the movement starts to wait.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_premium_is_asked_by_the_module_submitted_by_the_person_and_only_reserved() {
@@ -226,7 +226,7 @@ async fn a_premium_is_asked_by_the_module_submitted_by_the_person_and_only_reser
     assert_eq!(world.number(&journals), 0);
 }
 
-// Verifies: MOV-101, MOV-105, MOV-027. Captures in parts never go above the amount, a repeat
+// Verifies: MOV-101, MOV-105, MOV-027. Captures in parts never go above the amount, a repeat (I).
 // has no second effect, and the parts carry exactly the charges together.
 #[tokio::test(flavor = "multi_thread")]
 async fn parts_are_captured_once_and_together_book_exactly_what_was_approved() {
@@ -311,7 +311,7 @@ async fn parts_are_captured_once_and_together_book_exactly_what_was_approved() {
     assert_eq!(world.available(alice.wallet).await, 100_000 - total);
 }
 
-// Verifies: MOV-102, MOV-107. Example: MOV-105/a. A cancellation goes to the module; only its
+// Verifies: MOV-102, MOV-107. Example: MOV-105/a. A cancellation goes to the module; only its (I).
 // report frees the money, and after a captured part only the rest.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancellation_goes_to_the_module_and_only_its_report_frees_the_money() {
@@ -353,7 +353,7 @@ async fn a_cancellation_goes_to_the_module_and_only_its_report_frees_the_money()
     assert_eq!(world.number(&events), 1);
 }
 
-// Verifies: MOV-106. At the end of its lifetime the module is asked, the hold is prolonged and
+// Verifies: MOV-106. At the end of its lifetime the module is asked, the hold is prolonged and (F).
 // staff are told; nothing ends by time, and a silent module changes nothing of that.
 #[tokio::test(flavor = "multi_thread")]
 async fn at_the_end_of_the_lifetime_the_module_is_asked_and_the_hold_stays() {
@@ -382,7 +382,7 @@ async fn at_the_end_of_the_lifetime_the_module_is_asked_and_the_hold_stays() {
     assert_eq!(world.number(&alarms), 1);
 }
 
-// Verifies: MOV-012, MOV-101. The program ends at each step of the booking of a report.
+// Verifies: MOV-012, MOV-101. The program ends at each step of the booking of a report (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_at_any_step_of_a_report_books_it_once() {
     use MovementResult::{Captured, Released};
@@ -414,7 +414,7 @@ async fn a_stop_at_any_step_of_a_report_books_it_once() {
     assert_eq!(world.available(alice.wallet).await, 10_000_000 - spent);
 }
 
-// Verifies: MOV-105, MOV-107, MOV-016. The role of the module cannot end a payment that waits
+// Verifies: MOV-105, MOV-107, MOV-016. The role of the module cannot end a payment that waits (S).
 // for a service without the report that allows it, nor write the reports by hand.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_sql_of_the_role_ends_a_service_without_its_report() {
@@ -464,7 +464,7 @@ async fn no_sql_of_the_role_ends_a_service_without_its_report() {
     assert_eq!(world.state_of(&waits), "authorised");
 }
 
-// Verifies: MOV-105, IDN-054. The person has done their part when the money is reserved: the
+// Verifies: MOV-105, IDN-054. The person has done their part when the money is reserved: the (F).
 // report of the module books it also after their access has ended.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_capture_is_booked_after_the_payer_has_ended() {

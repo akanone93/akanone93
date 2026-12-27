@@ -2090,6 +2090,7 @@ dependencies = [
  "kit-ids",
  "kit-money",
  "kit-testdb",
+ "proptest",
  "serde_json",
  "thiserror",
  "tokio",

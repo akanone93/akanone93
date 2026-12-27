@@ -14,7 +14,7 @@ use transfers::*;
 use crate::requests::{later, moved};
 use crate::world::*;
 
-fn movement(n: u32) -> MovementId {
+pub(crate) fn movement(n: u32) -> MovementId {
     MovementId::parse(&format!("mov_01m8qedc00e00800000000000{n}")).unwrap()
 }
 
@@ -23,7 +23,7 @@ fn party(id: &str) -> PartyId {
 }
 
 /// I send ETB 300.00 to a number that no customer has, and movement holds it.
-async fn sent(world: &World, key: u32, n: u32) -> QuoteId {
+pub(crate) async fn sent(world: &World, key: u32, n: u32) -> QuoteId {
     // While it is sent, nobody has the number.
     let held: Vec<_> = {
         let mut state = world.around.state();
@@ -52,7 +52,7 @@ async fn sent(world: &World, key: u32, n: u32) -> QuoteId {
 }
 
 /// The number becomes that of a new customer.
-fn joins(world: &World) {
+pub(crate) fn joins(world: &World) {
     let mut person = world.around.state().people[1].clone();
     NEWCOMER.clone_into(&mut person.party_id);
     person.phones = vec![phone(8)];
@@ -66,7 +66,7 @@ fn joins(world: &World) {
     world.around.state().people.push(person);
 }
 
-async fn claim(world: &World, n: u32, who: &str) -> String {
+pub(crate) async fn claim(world: &World, n: u32, who: &str) -> String {
     let mut context = world.context();
     let done = world
         .module
@@ -84,7 +84,7 @@ async fn offers(world: &World, who: &str) -> Vec<ClaimOffer> {
         .unwrap()
 }
 
-fn state(world: &World, n: u32) -> String {
+pub(crate) fn state(world: &World, n: u32) -> String {
     let id = movement(n);
     world.db.ask(&format!(
         "SELECT state FROM transfer.claim WHERE movement_id = '{id}'"

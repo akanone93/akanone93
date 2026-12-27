@@ -20,7 +20,7 @@ fn is(result: &Result<movement::Movement, Fault>, wanted: &MovementError) -> boo
     matches!(result, Err(Fault::Refused(error)) if error == wanted)
 }
 
-// Verifies: MOV-003.
+// Verifies: MOV-003 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_quote_serves_once_and_only_its_person_until_it_ends() {
     let world = World::new().await;
@@ -59,7 +59,7 @@ async fn a_quote_serves_once_and_only_its_person_until_it_ends() {
     world.consistent();
 }
 
-// Verifies: MOV-010, MOV-051.
+// Verifies: MOV-010, MOV-051 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn only_the_approval_of_exactly_this_quote_moves_money() {
     let world = World::new().await;
@@ -100,7 +100,7 @@ async fn only_the_approval_of_exactly_this_quote_moves_money() {
     world.consistent();
 }
 
-// Verifies: MOV-051.
+// Verifies: MOV-051 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_payee_whose_name_changed_is_not_paid() {
     let world = World::new().await;
@@ -117,7 +117,7 @@ async fn a_payee_whose_name_changed_is_not_paid() {
     world.consistent();
 }
 
-// Verifies: MOV-002. Example: MOV-002/a.
+// Verifies: MOV-002. Example: MOV-002/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_changed_fee_does_not_change_the_quote() {
     let world = World::new().await;
@@ -136,7 +136,7 @@ async fn a_changed_fee_does_not_change_the_quote() {
     world.consistent();
 }
 
-// Verifies: MOV-013. Example: MOV-013/a.
+// Verifies: MOV-013. Example: MOV-013/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_limit_refuses_before_screening_and_funds() {
     let world = World::new().await;
@@ -158,7 +158,7 @@ async fn the_limit_refuses_before_screening_and_funds() {
     world.consistent();
 }
 
-// Verifies: MOV-014.
+// Verifies: MOV-014 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_screening_that_refuses_or_cannot_answer_stops_the_movement() {
     let world = World::new().await;
@@ -178,7 +178,7 @@ async fn a_screening_that_refuses_or_cannot_answer_stops_the_movement() {
     world.consistent();
 }
 
-// Verifies: MOV-005.
+// Verifies: MOV-005 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_second_equal_payment_needs_a_confirmation() {
     let world = World::new().await;
@@ -199,7 +199,7 @@ async fn a_second_equal_payment_needs_a_confirmation() {
     world.consistent();
 }
 
-// Verifies: MOV-013, MOV-015.
+// Verifies: MOV-013, MOV-015 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn of_two_payments_of_the_last_unit_one_is_made() {
     let world = World::new().await;
@@ -254,7 +254,7 @@ pub(crate) async fn restrict(
         .unwrap();
 }
 
-// Verifies: MOV-013.
+// Verifies: MOV-013 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_restriction_after_the_quote_is_found_at_submission() {
     let world = World::new().await;
@@ -281,7 +281,7 @@ async fn a_restriction_after_the_quote_is_found_at_submission() {
     world.consistent();
 }
 
-// Verifies: MOV-013, MOV-015.
+// Verifies: MOV-013, MOV-015 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_restriction_at_the_same_moment_comes_wholly_before_or_after() {
     let world = World::new().await;
@@ -304,7 +304,7 @@ async fn a_restriction_at_the_same_moment_comes_wholly_before_or_after() {
     world.consistent();
 }
 
-// Verifies: MOV-002, MOV-016, MOV-017, MOV-051.
+// Verifies: MOV-002, MOV-016, MOV-017, MOV-051 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn not_even_the_owner_of_the_tables_changes_a_final_movement() {
     let world = World::new().await;
@@ -349,7 +349,7 @@ async fn not_even_the_owner_of_the_tables_changes_a_final_movement() {
     assert_eq!(world.available(bob.wallet).await, 1_000);
 }
 
-// Verifies: MOV-013, MOV-015.
+// Verifies: MOV-013, MOV-015 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn of_two_payments_of_the_last_unit_of_a_limit_one_is_made() {
     let world = World::new().await;
@@ -374,7 +374,7 @@ async fn of_two_payments_of_the_last_unit_of_a_limit_one_is_made() {
     world.consistent();
 }
 
-// Verifies: MOV-016.
+// Verifies: MOV-016 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_change_that_the_diagram_lacks_is_refused_by_the_table() {
     let world = World::new().await;

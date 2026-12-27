@@ -17,7 +17,7 @@ fn phone_key() -> Hash {
     Hash::parse(&"ab".repeat(32)).unwrap()
 }
 
-// Verifies: IDN-054, TRF-026. With the reservation the sender has done their part: a session
+// Verifies: IDN-054, TRF-026. With the reservation the sender has done their part: a session (S).
 // or a key of theirs that has ended since holds no claim back.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_session_or_key_of_the_sender_that_ended_holds_no_claim_back() {
@@ -31,7 +31,7 @@ async fn a_session_or_key_of_the_sender_that_ended_holds_no_claim_back() {
     assert_eq!(world.available(bob.wallet).await, 30_000);
 }
 
-// Verifies: IDN-054, MOV-102. A claimant who is blocked, or whose session or key has ended,
+// Verifies: IDN-054, MOV-102. A claimant who is blocked, or whose session or key has ended, (S).
 // takes nothing; the money keeps waiting for them.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_claimant_who_has_ended_takes_nothing() {
@@ -56,7 +56,7 @@ async fn a_claimant_who_has_ended_takes_nothing() {
     assert_eq!(sent.journals(&waits), 1);
 }
 
-// Verifies: MOV-102, TRF-026. What a claimant receives counts towards their limits.
+// Verifies: MOV-102, TRF-026. What a claimant receives counts towards their limits (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn what_is_claimed_counts_for_the_limits_of_the_claimant() {
     let sent = sent().await;
@@ -93,7 +93,7 @@ async fn moved(sent: &Sent, to: i64) {
     sent.world.turn_day(&day.to_string()).await;
 }
 
-// Verifies: MOV-102, TRF-025. Example: MOV-102/a. A claim, a cancellation and the end of the
+// Verifies: MOV-102, TRF-025. Example: MOV-102/a. A claim, a cancellation and the end of the (F).
 // lifetime, side by side and again and again: one journal more and never two, and no money
 // appears or is lost.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

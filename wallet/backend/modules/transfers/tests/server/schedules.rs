@@ -59,12 +59,12 @@ fn monthly(start: &str) -> Value {
     terms(1, 10_000, "TRANSFER_FREQUENCY_MONTHLY", start)
 }
 
-fn daily() -> Value {
+pub(crate) fn daily() -> Value {
     terms(1, 10_000, "TRANSFER_FREQUENCY_DAILY", "2026-12-01")
 }
 
 /// A world with a saved payee of Bob.
-async fn world() -> World {
+pub(crate) async fn world() -> World {
     let world = World::new().await;
     world.payee(1, ME, 2, true);
     // The sender has checked the name before.
@@ -86,7 +86,7 @@ async fn create(
         .await
 }
 
-async fn made(world: &World, number: u32, value: Value) -> String {
+pub(crate) async fn made(world: &World, number: u32, value: Value) -> String {
     create(world, number, value)
         .await
         .unwrap()
@@ -95,7 +95,7 @@ async fn made(world: &World, number: u32, value: Value) -> String {
         .to_string()
 }
 
-async fn run(world: &World) {
+pub(crate) async fn run(world: &World) {
     let mut context = world.context();
     world.module.run_schedules(&mut context, 50).await.unwrap();
 }
@@ -106,20 +106,20 @@ async fn run_into_trouble(world: &World) {
     assert!(world.module.run_schedules(&mut context, 50).await.is_err());
 }
 
-fn expire_claims(world: &World) {
+pub(crate) fn expire_claims(world: &World) {
     world.owner(
         "UPDATE transfer.schedule_run SET claimed_until = NULL \
          WHERE state IN ('due', 'submitted', 'waiting_retry')",
     );
 }
 
-fn at(world: &World, date: &str, minute: u32) {
+pub(crate) fn at(world: &World, date: &str, minute: u32) {
     let mut state = world.around.state();
     state.today = date.to_owned();
     state.minute = minute;
 }
 
-fn answers(world: &World, answers: Answers) {
+pub(crate) fn answers(world: &World, answers: Answers) {
     world.around.state().engine_runs.answers = answers;
 }
 
@@ -127,11 +127,11 @@ fn submits(world: &World) -> u32 {
     world.around.state().engine_runs.submits
 }
 
-fn movements(world: &World) -> usize {
+pub(crate) fn movements(world: &World) -> usize {
     world.around.state().engine_runs.movements.len()
 }
 
-fn runs(world: &World) -> String {
+pub(crate) fn runs(world: &World) -> String {
     world.db.ask(
         "SELECT coalesce(string_agg(due_date || ' ' || state || ' ' || coalesce(reason, '-'), \
          ', ' ORDER BY number), '') FROM transfer.schedule_run",

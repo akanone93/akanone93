@@ -126,7 +126,7 @@ fn states(world: &World) -> String {
     world.db.ask(asked).trim().to_owned()
 }
 
-// Verifies: WAL-041, MOV-052, MOV-054. Example: WAL-041/a.
+// Verifies: WAL-041, MOV-052, MOV-054. Example: WAL-041/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_joint_wallet_pays_after_every_holder_has_confirmed_the_same_content() {
     let world = World::new().await;
@@ -260,7 +260,7 @@ async fn holders_and_signing_are_read_again_before_the_booking() {
     world.consistent();
 }
 
-// Verifies: WAL-041, MOV-052.
+// Verifies: WAL-041, MOV-052 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_decline_or_a_change_of_the_wallet_while_it_waits_pays_nothing_wrong() {
     let world = World::new().await;
@@ -316,7 +316,7 @@ async fn a_decline_or_a_change_of_the_wallet_while_it_waits_pays_nothing_wrong()
     world.consistent();
 }
 
-// Verifies: WAL-041, MOV-061, IDN-054.
+// Verifies: WAL-041, MOV-061, IDN-054 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_job_books_with_the_kept_confirmations_and_not_for_an_ended_one() {
     let world = World::new().await;
@@ -354,7 +354,7 @@ async fn the_job_books_with_the_kept_confirmations_and_not_for_an_ended_one() {
     world.consistent();
 }
 
-// Verifies: WAL-041, MOV-052.
+// Verifies: WAL-041, MOV-052 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn approvals_end_with_the_content_and_a_mandate_has_none() {
     let world = World::new().await;
@@ -378,7 +378,7 @@ async fn approvals_end_with_the_content_and_a_mandate_has_none() {
     assert_eq!(world.available(pair.wallet).await, 10_000);
 }
 
-// Verifies: WAL-041, MOV-052, MOV-016.
+// Verifies: WAL-041, MOV-052, MOV-016 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_authorises_no_joint_payment_without_every_holder() {
     let world = World::new().await;
@@ -433,7 +433,7 @@ async fn the_database_authorises_no_joint_payment_without_every_holder() {
     assert_eq!(states(&world), "awaiting_approval");
 }
 
-// Verifies: WAL-041, MOV-053.
+// Verifies: WAL-041, MOV-053 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn no_mandate_pays_from_a_wallet_that_needs_every_holder() {
     let world = World::new().await;

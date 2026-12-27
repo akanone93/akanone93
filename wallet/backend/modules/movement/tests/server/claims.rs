@@ -184,7 +184,7 @@ impl Sent {
     }
 }
 
-// Verifies: MOV-100, TRF-024. Reserved with its journal when it starts to wait; the claimant
+// Verifies: MOV-100, TRF-024. Reserved with its journal when it starts to wait; the claimant (I).
 // takes the whole amount once.
 #[tokio::test(flavor = "multi_thread")]
 async fn money_for_a_number_is_reserved_and_claimed_once() {
@@ -225,7 +225,7 @@ async fn money_for_a_number_is_reserved_and_claimed_once() {
     assert_eq!(world.available(sent.alice.wallet).await, 1_000_000 - total);
 }
 
-// Verifies: TRF-024, MOV-102. Who may not claim: the sender, another number, a number that has
+// Verifies: TRF-024, MOV-102. Who may not claim: the sender, another number, a number that has (S).
 // changed its owner, other content, another wallet, too late.
 #[tokio::test(flavor = "multi_thread")]
 async fn only_the_holder_of_the_number_claims_exactly_what_they_approve() {
@@ -260,7 +260,7 @@ async fn only_the_holder_of_the_number_claims_exactly_what_they_approve() {
     assert_eq!(world.available(bob.wallet).await, 0);
 }
 
-// Verifies: MOV-102, TRF-025. The end of the lifetime and a cancellation mirror the journal.
+// Verifies: MOV-102, TRF-025. The end of the lifetime and a cancellation mirror the journal (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_end_or_a_cancellation_mirrors_the_reservation_once() {
     let sent = sent().await;
@@ -293,7 +293,7 @@ async fn an_end_or_a_cancellation_mirrors_the_reservation_once() {
     assert_eq!(world.number(held), 0);
 }
 
-// Verifies: MOV-102, TRF-026. Example: MOV-102/a. A claim, a second claimant and a
+// Verifies: MOV-102, TRF-026. Example: MOV-102/a. A claim, a second claimant and a (F).
 // cancellation start together: exactly one takes effect.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_claim_and_a_cancellation_at_once_end_in_exactly_one() {
@@ -336,7 +336,7 @@ async fn a_claim_and_a_cancellation_at_once_end_in_exactly_one() {
     assert_eq!(got, claimed, "{returned}");
 }
 
-// Verifies: MOV-012, MOV-100. The program ends at each step of the three ways.
+// Verifies: MOV-012, MOV-100. The program ends at each step of the three ways (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_at_any_step_of_a_claim_ends_in_one_booking() {
     let sent = sent().await;
@@ -366,7 +366,7 @@ async fn a_stop_at_any_step_of_a_claim_ends_in_one_booking() {
     assert_eq!(world.available(bob.wallet).await, got);
 }
 
-// Verifies: MOV-016, MOV-102. Plain SQL of the role cannot end a waiting claim or write who
+// Verifies: MOV-016, MOV-102. Plain SQL of the role cannot end a waiting claim or write who (S).
 // claimed it.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_sql_of_the_role_ends_a_claim_without_its_journal() {

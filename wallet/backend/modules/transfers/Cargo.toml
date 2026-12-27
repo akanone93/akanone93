@@ -33,5 +33,6 @@ tokio = { version = "~1.54", default-features = false, features = ["time"] }
 [dev-dependencies]
 transfers = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
