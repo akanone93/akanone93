@@ -16,7 +16,7 @@ fn account() -> Value {
     json!({"bankAccount": {"bankCode": "BANKA", "number": "100200301"}})
 }
 
-// Verifies: TRF-002, TRF-012, TRF-029.
+// Verifies: TRF-002, TRF-012, TRF-029 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_cannot_write_around_its_own_rules() {
     let world = World::new().await;
@@ -89,7 +89,7 @@ fn stop(world: &World, table: &str, on: Option<&str>) {
     });
 }
 
-// Verifies: TRF-029.
+// Verifies: TRF-029 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_after_any_step_is_finished_by_the_same_request() {
     let world = World::new().await;
@@ -121,7 +121,7 @@ async fn a_stop_after_any_step_is_finished_by_the_same_request() {
     }
 }
 
-// Verifies: TRF-001.
+// Verifies: TRF-001 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_payee_counts_a_completed_movement_once_and_no_other() {
     let world = World::new().await;
@@ -156,7 +156,7 @@ async fn a_payee_counts_a_completed_movement_once_and_no_other() {
     assert_eq!(world.count("completed"), 1);
 }
 
-// Verifies: TRF-004.
+// Verifies: TRF-004 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_caller_for_somebody_else_keeps_nothing() {
     let world = World::new().await;
@@ -188,7 +188,7 @@ fn news(sequence: u8, name: &str, data: &str) -> News {
         .unwrap()
 }
 
-// Verifies: TRF-013.
+// Verifies: TRF-013 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_events_of_movement_complete_the_evidence_once() {
     let world = World::new().await;

@@ -10,8 +10,7 @@ use transfers::{TransferApi, op};
 
 use crate::stage::{Stage, read};
 
-// Verifies: TRF-001.
-// Verifies: TRF-010.
+// Verifies: TRF-020 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn alpha_pays_beta_once_with_pin_and_phone_key() {
     let stage = Stage::new().await;

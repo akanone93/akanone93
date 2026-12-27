@@ -179,7 +179,7 @@ async fn change(world: &World, number: u32, value: Value) -> String {
 }
 
 // Verifies: TRF-040, TRF-041, TRF-042, TRF-043.
-// Example: TRF-042/a.
+// Example: TRF-042/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_schedule_is_made_once_by_one_approval_with_its_dates() {
     let world = world().await;
@@ -241,7 +241,7 @@ async fn a_schedule_is_made_once_by_one_approval_with_its_dates() {
     assert_eq!(moved.next_date.unwrap().to_string(), "2027-02-02");
 }
 
-// Verifies: TRF-040.
+// Verifies: TRF-040 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_used_approval_and_a_mandate_not_yet_active_start_nothing() {
     let world = world().await;
@@ -277,7 +277,7 @@ async fn a_used_approval_and_a_mandate_not_yet_active_start_nothing() {
 }
 
 // Verifies: TRF-044, TRF-045.
-// Example: TRF-045/a.
+// Example: TRF-045/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn one_due_date_is_paid_once_whatever_stops_or_runs_beside() {
     let world = world().await;
@@ -326,7 +326,7 @@ async fn one_due_date_is_paid_once_whatever_stops_or_runs_beside() {
 
 // Verifies: TRF-047, TRF-048.
 // Example: TRF-047/a.
-// Example: TRF-048/a.
+// Example: TRF-048/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn missing_funds_are_tried_at_the_times_and_three_failures_pause() {
     let world = world().await;
@@ -373,7 +373,7 @@ async fn missing_funds_are_tried_at_the_times_and_three_failures_pause() {
 }
 
 // Verifies: TRF-049, TRF-050.
-// Example: TRF-050/a.
+// Example: TRF-050/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pending_run_gets_no_other_attempt_and_a_cancel_says_it_was_sent() {
     let world = world().await;
@@ -407,7 +407,7 @@ async fn a_pending_run_gets_no_other_attempt_and_a_cancel_says_it_was_sent() {
     assert_eq!((submits(&world), world.count("schedule_run")), (1, 1));
 }
 
-// Verifies: TRF-050.
+// Verifies: TRF-050 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn missed_and_paused_dates_are_not_made_up_and_an_end_finishes() {
     let world = world().await;
@@ -464,7 +464,7 @@ async fn missed_and_paused_dates_are_not_made_up_and_an_end_finishes() {
     );
 }
 
-// Verifies: TRF-040, TRF-046.
+// Verifies: TRF-040, TRF-046 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_raised_amount_needs_a_new_approval_and_a_changed_name_pauses() {
     let world = world().await;
@@ -514,7 +514,7 @@ async fn a_raised_amount_needs_a_new_approval_and_a_changed_name_pauses() {
     assert_eq!(told(&world, "transfer.schedulePaused"), 1);
 }
 
-// Verifies: TRF-040, TRF-045, TRF-049.
+// Verifies: TRF-040, TRF-045, TRF-049 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_refuses_a_second_payment_and_unapproved_terms() {
     let world = world().await;
@@ -553,7 +553,7 @@ async fn the_database_refuses_a_second_payment_and_unapproved_terms() {
     assert_ne!(world.as_module(back), "", "{back}");
 }
 
-// Verifies: TRF-040.
+// Verifies: TRF-040 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_mandate_with_other_terms_than_the_schedule_starts_nothing() {
     let world = world().await;

@@ -154,7 +154,7 @@ fn hidden(world: &World, token: &str) {
 }
 
 // Verifies: PMT-026, PMT-030, PMT-031, PMT-033, PMT-036.
-// Example: PMT-031/a.
+// Example: PMT-031/a (C).
 #[tokio::test]
 async fn a_token_that_comes_late_is_fetched_once_and_nothing_is_paid_again() {
     let (world, purchase) = paid().await;
@@ -203,7 +203,7 @@ async fn a_token_that_comes_late_is_fetched_once_and_nothing_is_paid_again() {
 }
 
 // Verifies: PMT-032.
-// Example: PMT-032/a.
+// Example: PMT-032/a (F).
 #[tokio::test]
 async fn a_token_that_does_not_come_is_missed_and_asked_for_daily() {
     let (world, purchase) = paid().await;
@@ -231,7 +231,7 @@ async fn a_token_that_does_not_come_is_missed_and_asked_for_daily() {
 }
 
 // Verifies: PMT-034.
-// Example: PMT-034/a.
+// Example: PMT-034/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_is_sent_again_only_so_often() {
     let (world, purchase) = paid().await;
@@ -256,7 +256,7 @@ async fn a_token_is_sent_again_only_so_often() {
     assert_eq!(world.stub.set(|s| s.sent.len()), 4);
 }
 
-// Verifies: PMT-033, PMT-036.
+// Verifies: PMT-033, PMT-036 (S).
 #[tokio::test]
 async fn the_database_keeps_a_token_until_its_time_and_not_longer() {
     let (world, purchase) = paid().await;

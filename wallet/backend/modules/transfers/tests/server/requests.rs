@@ -123,7 +123,7 @@ pub(crate) async fn moved(world: &World, quote: QuoteId, number: u32, what: &str
 }
 
 // Verifies: TRF-061, TRF-062.
-// Example: TRF-062/a.
+// Example: TRF-062/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_request_is_paid_once_by_the_person_asked() {
     let world = world().await;
@@ -187,7 +187,7 @@ async fn a_request_is_paid_once_by_the_person_asked() {
     );
 }
 
-// Verifies: TRF-062.
+// Verifies: TRF-062 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_payment_frees_the_request_and_an_expired_one_is_closed() {
     let world = world().await;
@@ -214,7 +214,7 @@ async fn a_failed_payment_frees_the_request_and_an_expired_one_is_closed() {
     assert_eq!(state(&world), "expired");
 }
 
-// Verifies: TRF-064, TRF-065, TRF-076.
+// Verifies: TRF-064, TRF-065, TRF-076 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn requests_cannot_flood_a_person_and_their_notes_are_bounded() {
     let world = world().await;
@@ -279,7 +279,7 @@ async fn requests_cannot_flood_a_person_and_their_notes_are_bounded() {
     assert!(!dump.contains("éé"));
 }
 
-// Verifies: TRF-061, TRF-071.
+// Verifies: TRF-061, TRF-071 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_blocked_requester_reaches_nobody() {
     let world = world().await;
@@ -304,7 +304,7 @@ async fn a_blocked_requester_reaches_nobody() {
     );
 }
 
-// Verifies: TRF-060, TRF-062.
+// Verifies: TRF-060, TRF-062 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_holds_what_a_request_is_paid_with() {
     let world = world().await;
@@ -342,7 +342,7 @@ async fn the_database_holds_what_a_request_is_paid_with() {
 }
 
 // Verifies: TRF-067, TRF-068.
-// Example: TRF-067/a.
+// Example: TRF-067/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_split_adds_up_and_asks_only_people_the_owner_knows() {
     let world = world().await;
@@ -416,7 +416,7 @@ async fn a_split_adds_up_and_asks_only_people_the_owner_knows() {
     assert_eq!(state(&world), "cancelled,cancelled");
 }
 
-// Verifies: TRF-060.
+// Verifies: TRF-060 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_link_is_paid_only_with_its_code_and_by_somebody_else() {
     let world = world().await;

@@ -20,7 +20,7 @@ async fn listed(world: &World, key: u32) -> Vec<TransferPayee> {
     answer.await.unwrap().payees
 }
 
-// Verifies: TRF-001.
+// Verifies: TRF-001 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_payee_of_a_payment_is_listed_only_after_it_is_saved() {
     let world = World::new().await;
@@ -39,7 +39,7 @@ async fn a_payee_of_a_payment_is_listed_only_after_it_is_saved() {
 }
 
 // Verifies: TRF-002.
-// Example: TRF-002/a.
+// Example: TRF-002/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn two_adds_at_once_make_one_payee() {
     let world = World::new().await;
@@ -53,7 +53,7 @@ async fn two_adds_at_once_make_one_payee() {
 }
 
 // Verifies: TRF-007.
-// Example: TRF-007/a.
+// Example: TRF-007/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn unknown_hidden_and_blocking_get_one_answer_by_the_same_steps() {
     let world = World::new().await;
@@ -83,7 +83,7 @@ async fn unknown_hidden_and_blocking_get_one_answer_by_the_same_steps() {
 }
 
 // Verifies: TRF-008.
-// Example: TRF-008/a.
+// Example: TRF-008/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_eleventh_number_of_an_hour_is_refused_and_told() {
     let world = World::new().await;
@@ -108,7 +108,7 @@ async fn the_eleventh_number_of_an_hour_is_refused_and_told() {
     assert_eq!(world.db.ask(told), "2");
 }
 
-// Verifies: TRF-008.
+// Verifies: TRF-008 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn look_ups_side_by_side_do_not_pass_the_limit() {
     let world = Arc::new(World::new().await);
@@ -127,7 +127,7 @@ async fn look_ups_side_by_side_do_not_pass_the_limit() {
     assert_eq!(world.count("lookup"), 3);
 }
 
-// Verifies: TRF-010.
+// Verifies: TRF-010 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_code_with_a_web_address_is_never_read() {
     let world = World::new().await;
@@ -149,7 +149,7 @@ async fn a_code_with_a_web_address_is_never_read() {
     assert_eq!(own.await.unwrap().kind, TransferPayeeKind::Wallet);
 }
 
-// Verifies: TRF-006.
+// Verifies: TRF-006 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wrong_account_is_refused_before_any_check_or_quote() {
     let world = World::new().await;
@@ -177,7 +177,7 @@ fn move_number(world: &World, to: &str) {
     });
 }
 
-// Verifies: TRF-011, TRF-029.
+// Verifies: TRF-011, TRF-029 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_saved_number_that_changed_hands_pays_nobody_unseen() {
     let world = World::new().await;
@@ -199,7 +199,7 @@ async fn a_saved_number_that_changed_hands_pays_nobody_unseen() {
     assert_eq!(world.count("prepared"), 1);
 }
 
-// Verifies: TRF-003, TRF-013.
+// Verifies: TRF-003, TRF-013 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn no_name_and_no_number_is_stored_or_told() {
     let world = World::new().await;
@@ -241,7 +241,7 @@ async fn no_name_and_no_number_is_stored_or_told() {
     }
 }
 
-// Verifies: TRF-004.
+// Verifies: TRF-004 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn nothing_of_another_party_and_no_other_role_gets_through() {
     let world = World::new().await;
@@ -266,7 +266,7 @@ async fn nothing_of_another_party_and_no_other_role_gets_through() {
     assert_eq!(world.count("request_key"), keys);
 }
 
-// Verifies: TRF-002.
+// Verifies: TRF-002 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_payee_without_a_nickname_is_added_while_no_text_can_be_read() {
     let world = World::new().await;

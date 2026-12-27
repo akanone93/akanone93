@@ -67,7 +67,7 @@ impl Stage {
     }
 }
 
-// Verifies: TRF-040.
+// Verifies: TRF-061, TRF-062 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_request_for_money_is_paid_once() {
     let stage = Stage::new().await;
@@ -101,7 +101,7 @@ async fn a_request_for_money_is_paid_once() {
     stage.holds(10_000 - total, 1200).await;
 }
 
-// Verifies: TRF-047.
+// Verifies: TRF-068 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_share_of_a_split_is_asked_for_and_paid() {
     let stage = Stage::new().await;

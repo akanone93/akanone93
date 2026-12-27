@@ -71,7 +71,7 @@ pub(crate) fn refused(error: PaymentError) -> String {
 
 #[tokio::test]
 async fn a_bill_is_read_masked_and_kept_without_the_reference() {
-    // Verifies: PMT-011.
+    // Verifies: PMT-011 (C).
     let (world, id) = world().await;
     set_bill(
         &world,
@@ -147,7 +147,7 @@ async fn what_the_biller_cannot_confirm_prepares_nothing() {
     );
 }
 
-// Verifies: PMT-015.
+// Verifies: PMT-015 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn references_cannot_be_tried_out() {
     let (world, id) = world().await;
@@ -198,7 +198,7 @@ async fn report(world: &World, lookup: &str, another: bool) -> Result<(), String
     .unwrap()
 }
 
-// Verifies: PMT-016.
+// Verifies: PMT-016 (I).
 #[tokio::test]
 async fn a_wrong_bill_is_reported_once_and_only_by_its_reader() {
     let (world, id) = world().await;

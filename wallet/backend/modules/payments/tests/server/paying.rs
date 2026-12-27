@@ -90,7 +90,6 @@ fn alerts(world: &World) -> usize {
 }
 
 // Verifies: PMT-020, PMT-021.
-// Example: PMT-021/a.
 #[tokio::test]
 async fn only_the_checked_amount_of_an_own_source_is_prepared() {
     let (world, id) = world().await;
@@ -130,7 +129,7 @@ async fn only_the_checked_amount_of_an_own_source_is_prepared() {
     assert_eq!(again.purchase_id, first.purchase_id);
     assert_eq!(again.quote.quote_id, first.quote.quote_id);
     assert_eq!(world.db.ask("SELECT count(*) FROM payment.purchase"), "1");
-    // Verifies: PMT-001. The purchase keeps the version of the catalogue it was made with.
+    // Verifies: PMT-001. The purchase keeps the version of the catalogue it was made with (I).
     let version = "SELECT catalogue_version FROM payment.purchase";
     assert_eq!(world.db.ask(version), "1");
 }
@@ -166,7 +165,7 @@ async fn an_old_or_changed_check_prepares_nothing() {
 }
 
 // Verifies: PMT-022.
-// Example: PMT-022/a.
+// Example: PMT-022/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn one_bill_is_paid_once() {
     let (world, id) = world().await;
@@ -197,7 +196,7 @@ async fn one_bill_is_paid_once() {
 
 #[tokio::test]
 async fn a_quote_that_is_not_the_asked_one_holds_nothing() {
-    // Verifies: PMT-020.
+    // Verifies: PMT-020 (I).
     let (world, id) = world().await;
     let lookup = looked(&world, &id, "12345678", 500).await;
     let twists: [fn(&mut payments::Quoted); 4] = [
@@ -240,7 +239,7 @@ async fn the_database_refuses_a_second_payment_and_a_made_up_outcome() {
     assert_eq!(state(&world, held), "prepared");
 }
 
-// Verifies: PMT-023, PMT-024.
+// Verifies: PMT-023, PMT-024 (F).
 #[tokio::test]
 async fn a_purchase_follows_its_movement_and_nothing_else() {
     let (world, id) = world().await;
@@ -279,7 +278,7 @@ fn end_quotes(world: &World) {
     );
 }
 
-// Verifies: PMT-024.
+// Verifies: PMT-024 (C).
 #[tokio::test]
 async fn a_lost_event_is_caught_up_and_nothing_is_given_up_too_early() {
     let (world, id) = world().await;
@@ -330,7 +329,7 @@ async fn listed(world: &World, caller: Caller, value: Value) -> Result<usize, St
         .map_err(|e| format!("{e:?}"))
 }
 
-// Verifies: PMT-006, PMT-025.
+// Verifies: PMT-006, PMT-025 (I).
 #[tokio::test]
 async fn failures_mark_a_biller_and_only_the_owner_sees_the_purchases() {
     let (world, id) = world().await;

@@ -9,7 +9,7 @@ use transfers::*;
 use crate::requests::{by, world};
 use crate::world::*;
 
-// Verifies: TRF-066.
+// Verifies: TRF-066 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_network_makes_one_request_for_each_reference() {
     let world = world().await;

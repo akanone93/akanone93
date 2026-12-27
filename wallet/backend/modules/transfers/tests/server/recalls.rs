@@ -90,7 +90,7 @@ fn state(world: &World) -> String {
 }
 
 // Verifies: TRF-073, TRF-074.
-// Example: TRF-073/a.
+// Example: TRF-073/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_recall_moves_money_only_when_its_holder_approves() {
     let world = paid().await;
@@ -135,7 +135,7 @@ async fn a_recall_moves_money_only_when_its_holder_approves() {
 }
 
 // Verifies: TRF-073, TRF-075.
-// Example: TRF-075/a.
+// Example: TRF-075/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_recall_ends_with_its_times() {
     let world = paid().await;
@@ -173,7 +173,7 @@ async fn a_recall_ends_with_its_times() {
 }
 
 // Verifies: TRF-073.
-// Example: TRF-073/a.
+// Example: TRF-073/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_payment_that_left_is_recalled_once_through_the_network() {
     let world = World::new().await;
@@ -225,7 +225,7 @@ async fn a_payment_that_left_is_recalled_once_through_the_network() {
 }
 
 // Verifies: TRF-070.
-// Example: TRF-070/a.
+// Example: TRF-070/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn not_more_goes_back_than_came() {
     let world = paid().await;
@@ -254,7 +254,7 @@ async fn not_more_goes_back_than_came() {
     }
 }
 
-// Verifies: TRF-071, TRF-072.
+// Verifies: TRF-071, TRF-072 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_person_blocks_and_chooses_who_finds_them() {
     let world = world().await;
@@ -272,7 +272,7 @@ async fn a_person_blocks_and_chooses_who_finds_them() {
     assert_eq!(stored, "nobody");
 }
 
-// Verifies: TRF-074.
+// Verifies: TRF-074 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn of_two_answers_at_once_one_counts() {
     let world = paid().await;
@@ -288,7 +288,7 @@ async fn of_two_answers_at_once_one_counts() {
 }
 
 // Verifies: TRF-070.
-// Example: TRF-070/a.
+// Example: TRF-070/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_way_back_names_only_the_payment_and_never_sends_more_than_came() {
     let world = paid().await;

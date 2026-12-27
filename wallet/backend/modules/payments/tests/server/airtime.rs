@@ -94,7 +94,7 @@ async fn told(world: &World, prepared: &PrepareAirtimeResponse, news: MovementNe
 }
 
 // Verifies: PMT-050, PMT-052.
-// Example: PMT-052/a.
+// Example: PMT-052/a (S).
 #[tokio::test]
 async fn another_number_needs_the_confirmation_and_a_known_operator() {
     let world = world().await;
@@ -124,7 +124,7 @@ async fn another_number_needs_the_confirmation_and_a_known_operator() {
     assert!(!world.db.ask(stored).contains("911000002"));
 }
 
-// Verifies: PMT-051.
+// Verifies: PMT-051 (C).
 #[tokio::test]
 async fn a_bundle_is_sold_only_at_the_price_of_the_catalogue() {
     let world = world().await;
@@ -147,7 +147,7 @@ async fn a_bundle_is_sold_only_at_the_price_of_the_catalogue() {
     assert_eq!(sold.quote.amount, money(2_000));
 }
 
-// Verifies: PMT-015, PMT-053.
+// Verifies: PMT-015, PMT-053 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_same_top_up_is_open_only_once() {
     let world = world().await;

@@ -28,7 +28,7 @@ fn moved(world: &World) -> String {
         .clone()
 }
 
-// Verifies: TRF-022.
+// Verifies: TRF-022 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn between_own_wallets_there_is_no_payee_and_no_name_check() {
     let world = World::new().await;
@@ -49,7 +49,7 @@ async fn between_own_wallets_there_is_no_payee_and_no_name_check() {
 }
 
 // Verifies: TRF-021, TRF-027, TRF-028.
-// Example: TRF-021/a.
+// Example: TRF-021/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_way_follows_the_receiver_the_bank_the_limit_and_the_choice() {
     let world = World::new().await;
@@ -79,7 +79,7 @@ async fn the_way_follows_the_receiver_the_bank_the_limit_and_the_choice() {
     assert_eq!(code(world.prepare(8, instant).await), "WLT-1808");
 }
 
-// Verifies: TRF-029.
+// Verifies: TRF-029 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_repeat_gets_the_same_quote_and_a_changed_one_is_refused() {
     let world = Arc::new(World::new().await);
@@ -99,7 +99,7 @@ async fn a_repeat_gets_the_same_quote_and_a_changed_one_is_refused() {
     assert_eq!(world.count("prepared"), 1);
 }
 
-// Verifies: TRF-020.
+// Verifies: TRF-020 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_quote_for_something_else_is_never_shown() {
     let world = World::new().await;
@@ -118,7 +118,7 @@ async fn a_quote_for_something_else_is_never_shown() {
     assert_eq!(world.count("prepared"), 1);
 }
 
-// Verifies: TRF-029.
+// Verifies: TRF-029 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unknown_answer_is_asked_again_for_the_same_quote() {
     let world = World::new().await;
@@ -132,7 +132,7 @@ async fn an_unknown_answer_is_asked_again_for_the_same_quote() {
     assert_eq!(world.around.state().asks.len(), 2);
 }
 
-// Verifies: TRF-021.
+// Verifies: TRF-021 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_kind_that_movement_does_not_carry_is_refused_whole() {
     let world = World::new().await;
@@ -145,7 +145,7 @@ async fn a_kind_that_movement_does_not_carry_is_refused_whole() {
     world.prepare(3, payment(number(2), 500)).await.unwrap();
 }
 
-// Verifies: TRF-020.
+// Verifies: TRF-020 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_quote_of_movement_and_its_limit_refusal_come_through_unchanged() {
     let world = World::new().await;

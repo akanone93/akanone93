@@ -80,7 +80,7 @@ fn purchases(world: &World) -> String {
 
 // Verifies: PMT-060, PMT-061, PMT-063, PMT-064, PMT-065.
 // Example: PMT-063/a.
-// Example: PMT-064/a.
+// Example: PMT-064/a (S).
 #[tokio::test]
 async fn only_what_merchants_answers_is_paid() {
     let world = World::new().await;
@@ -150,7 +150,7 @@ async fn only_what_merchants_answers_is_paid() {
     assert_eq!(paid, "prepared", "a code for many uses is paid again");
 }
 
-// Verifies: PMT-060, PMT-062, PMT-066.
+// Verifies: PMT-060, PMT-062, PMT-066 (C).
 #[tokio::test]
 async fn names_that_deceive_are_refused_and_doubts_are_told() {
     let world = World::new().await;
@@ -200,7 +200,7 @@ async fn names_that_deceive_are_refused_and_doubts_are_told() {
 }
 
 // Verifies: PMT-065.
-// Example: PMT-065/a.
+// Example: PMT-065/a (F).
 #[tokio::test]
 async fn a_single_use_code_is_held_by_one_customer() {
     let world = World::new().await;
@@ -228,7 +228,7 @@ async fn a_single_use_code_is_held_by_one_customer() {
 }
 
 // Verifies: PMT-071.
-// Example: PMT-071/a.
+// Example: PMT-071/a (F).
 #[tokio::test]
 async fn a_payment_over_ussd_is_told_by_message_once_it_ended() {
     let world = World::new().await;

@@ -523,7 +523,7 @@ impl Bench for Database {
     }
 }
 
-// Verifies: PMT-005, PMT-010, PMT-022, PMT-034, PMT-040.
+// Verifies: PMT-005, PMT-010, PMT-022, PMT-034, PMT-040 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_checks_of_its_interface() {
     // The codes of merchants and automatic payment, which are not built.

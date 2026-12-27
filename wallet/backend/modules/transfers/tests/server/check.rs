@@ -41,7 +41,7 @@ fn warned(answer: &PrepareResponse) -> Vec<String> {
 }
 
 // Verifies: TRF-012.
-// Example: TRF-012/a.
+// Example: TRF-012/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_name_that_differs_is_confirmed_by_the_check_that_was_shown() {
     let world = World::new().await;
@@ -72,7 +72,7 @@ async fn a_name_that_differs_is_confirmed_by_the_check_that_was_shown() {
     assert_eq!(world.count("prepared"), 1);
 }
 
-// Verifies: TRF-013.
+// Verifies: TRF-013 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_name_that_does_not_match_at_all_never_shows_the_right_one() {
     let world = World::new().await;
@@ -94,7 +94,7 @@ fn age(world: &World) {
     );
 }
 
-// Verifies: TRF-011.
+// Verifies: TRF-011 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_check_counts_for_its_details_and_its_time_only() {
     let world = World::new().await;
@@ -126,7 +126,7 @@ fn silent(world: &World, names: Names) {
 }
 
 // Verifies: TRF-015.
-// Example: TRF-015/a.
+// Example: TRF-015/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn no_answer_is_told_and_never_taken_as_a_match() {
     let world = World::new().await;
@@ -152,7 +152,7 @@ async fn no_answer_is_told_and_never_taken_as_a_match() {
     assert_eq!(world.count("prepared"), 2);
 }
 
-// Verifies: TRF-012, TRF-015.
+// Verifies: TRF-012, TRF-015 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn no_answer_does_not_wash_away_a_mismatch() {
     let world = World::new().await;
@@ -166,7 +166,7 @@ async fn no_answer_does_not_wash_away_a_mismatch() {
     assert_eq!(kept.check_id.as_str(), first.check_id.as_str());
 }
 
-// Verifies: TRF-011.
+// Verifies: TRF-011 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_bank_that_offers_no_check_is_named_as_such() {
     let world = World::new().await;

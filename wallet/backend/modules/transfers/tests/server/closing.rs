@@ -38,7 +38,7 @@ async fn close(world: &World, key: u32) {
     assert!(done.is_ok());
 }
 
-// Verifies: TRF-082.
+// Verifies: TRF-082 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_waiting_claim_is_listed_and_closing_ends_the_rest() {
     let world = world().await;

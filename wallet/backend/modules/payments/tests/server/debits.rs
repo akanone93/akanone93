@@ -94,7 +94,7 @@ pub(crate) async fn reclaim(world: &World, debit: &Value) -> Result<String, Stri
 }
 
 // Verifies: PMT-080, PMT-081.
-// Example: PMT-081/a.
+// Example: PMT-081/a (I).
 #[tokio::test]
 async fn a_mandate_lets_one_debit_through_within_its_terms() {
     let world = World::new().await;
@@ -144,7 +144,7 @@ async fn a_mandate_lets_one_debit_through_within_its_terms() {
 }
 
 // Verifies: PMT-080, PMT-082, PMT-085.
-// Example: PMT-082/a.
+// Example: PMT-082/a (I).
 #[tokio::test]
 async fn without_a_mandate_a_debit_is_refused_unless_the_pack_obliges() {
     let world = World::new().await;
@@ -177,7 +177,7 @@ async fn without_a_mandate_a_debit_is_refused_unless_the_pack_obliges() {
     assert!(news.contains(&DebitNews::Executed) && news.contains(&DebitNews::Refused));
 }
 
-// Verifies: PMT-083.
+// Verifies: PMT-083 (S).
 #[tokio::test]
 async fn a_block_needs_no_approval_and_lifting_it_does() {
     let world = World::new().await;
@@ -213,7 +213,7 @@ async fn a_block_needs_no_approval_and_lifting_it_does() {
 }
 
 // Verifies: PMT-084.
-// Example: PMT-084/a.
+// Example: PMT-084/a (I).
 #[tokio::test]
 async fn an_executed_debit_comes_back_once_and_in_time() {
     let world = World::new().await;
@@ -264,7 +264,7 @@ async fn an_executed_debit_comes_back_once_and_in_time() {
     );
 }
 
-// Verifies: PMT-081, PMT-083.
+// Verifies: PMT-081, PMT-083 (S).
 #[tokio::test]
 async fn end_number_day_and_name_of_a_debit_must_fit() {
     let world = World::new().await;
@@ -301,7 +301,7 @@ async fn end_number_day_and_name_of_a_debit_must_fit() {
     );
 }
 
-// Verifies: PMT-081, PMT-085.
+// Verifies: PMT-081, PMT-085 (C).
 #[tokio::test]
 async fn the_network_hears_its_code_and_the_calendar_decides_the_notice() {
     let world = World::new().await;
@@ -332,7 +332,7 @@ async fn the_network_hears_its_code_and_the_calendar_decides_the_notice() {
     assert_eq!(missing(&world), 1);
 }
 
-// Verifies: PMT-083.
+// Verifies: PMT-083 (I).
 #[tokio::test]
 async fn closing_a_party_ends_its_debit_mandates() {
     let world = World::new().await;
@@ -391,7 +391,7 @@ async fn two_due(world: &World) {
     confirm(world, "Water Company", 2).await;
 }
 
-// Verifies: PMT-083.
+// Verifies: PMT-083 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_block_that_commits_during_a_claim_stops_that_debit_and_no_other() {
     let world = World::new().await;
@@ -408,7 +408,7 @@ async fn a_block_that_commits_during_a_claim_stops_that_debit_and_no_other() {
     assert_eq!(world.stub.set(|s| s.debits.len()), 1);
 }
 
-// Verifies: PMT-083.
+// Verifies: PMT-083 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_block_waits_for_a_claim_that_is_on_its_way() {
     let world = World::new().await;

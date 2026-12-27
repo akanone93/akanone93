@@ -91,7 +91,7 @@ fn state(world: &World, n: u32) -> String {
     ))
 }
 
-// Verifies: TRF-023, TRF-024, TRF-026.
+// Verifies: TRF-023, TRF-024, TRF-026 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn only_the_holder_of_the_number_now_is_offered_the_money() {
     let world = World::new().await;
@@ -137,7 +137,7 @@ async fn only_the_holder_of_the_number_now_is_offered_the_money() {
 }
 
 // Verifies: TRF-025, TRF-026.
-// Example: TRF-026/a.
+// Example: TRF-026/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_claim_ends_exactly_once() {
     let world = World::new().await;
@@ -198,7 +198,7 @@ async fn a_claim_ends_exactly_once() {
     assert_eq!(claim(&world, 4, NEWCOMER).await, "WLT-1807");
 }
 
-// Verifies: TRF-023.
+// Verifies: TRF-023 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_claim_comes_only_from_a_wallet_and_never_to_an_own_number() {
     let world = World::new().await;

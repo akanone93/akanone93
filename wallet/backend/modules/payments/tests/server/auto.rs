@@ -165,7 +165,7 @@ async fn turn(world: &World, saved: &str, pause: bool) -> bool {
     done.unwrap()
 }
 
-// Verifies: PMT-042.
+// Verifies: PMT-042 (S).
 #[tokio::test]
 async fn a_set_up_needs_its_own_approval_and_a_biller_that_reads_bills() {
     let (world, biller, saved) = set_up().await;
@@ -197,7 +197,7 @@ async fn a_set_up_needs_its_own_approval_and_a_biller_that_reads_bills() {
 }
 
 // Verifies: PMT-043, PMT-045.
-// Example: PMT-043/a.
+// Example: PMT-043/a (F).
 #[tokio::test]
 async fn a_bill_is_announced_and_paid_once_on_its_day() {
     let (world, _, _) = set_up().await;
@@ -239,7 +239,7 @@ async fn a_bill_is_announced_and_paid_once_on_its_day() {
 }
 
 // Verifies: PMT-043, PMT-044.
-// Example: PMT-044/a.
+// Example: PMT-044/a (I).
 #[tokio::test]
 async fn a_skipped_paid_or_too_large_bill_is_not_paid() {
     let (world, _, _) = set_up().await;
@@ -289,7 +289,7 @@ async fn a_skipped_paid_or_too_large_bill_is_not_paid() {
 }
 
 // Verifies: PMT-046.
-// Example: PMT-046/a.
+// Example: PMT-046/a (F).
 #[tokio::test]
 async fn missing_funds_are_tried_at_each_time_and_then_fail() {
     let (world, _, saved) = set_up().await;
@@ -334,7 +334,7 @@ async fn missing_funds_are_tried_at_each_time_and_then_fail() {
 }
 
 // Verifies: PMT-045.
-// Example: PMT-045/a.
+// Example: PMT-045/a (F).
 #[tokio::test]
 async fn a_manual_payment_and_an_unanswered_sending_give_one_payment() {
     let (world, biller, _) = set_up().await;
@@ -394,7 +394,7 @@ async fn a_manual_payment_and_an_unanswered_sending_give_one_payment() {
     assert!(world.by_hand(paid).is_err());
 }
 
-// Verifies: PMT-048, PMT-049.
+// Verifies: PMT-048, PMT-049 (I).
 #[tokio::test]
 async fn pause_stop_cancel_and_closing_end_the_payments() {
     let (world, biller, saved) = set_up().await;
@@ -482,7 +482,7 @@ async fn pause_stop_cancel_and_closing_end_the_payments() {
     assert_eq!(world.db.ask(left), "0");
 }
 
-// Verifies: PMT-045.
+// Verifies: PMT-045 (F).
 #[tokio::test]
 async fn two_jobs_at_once_pay_one_bill_once() {
     let (world, _, _) = set_up().await;

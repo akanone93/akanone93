@@ -86,7 +86,7 @@ fn confirmation(content: &str) -> Confirmation {
     }
 }
 
-// Verifies: TRF-040.
+// Meant for TRF-040; not switched on, so it proves nothing yet.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
     let stage = Stage::new().await;

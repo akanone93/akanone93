@@ -110,7 +110,7 @@ fn an_unknown_outcome_is_not_an_end() {
     assert_eq!(news("EXPIRED", "KNOWN"), MovementNews::Expired);
 }
 
-// Verifies: PMT-020.
+// Verifies: PMT-020 (C).
 #[test]
 fn what_is_confirmed_passes_through_payments_without_a_changed_byte() {
     let vectors: Value =

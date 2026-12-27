@@ -53,7 +53,7 @@ fn count(world: &World, state: &str) -> usize {
 }
 
 // Verifies: PMT-001, PMT-002.
-// Example: PMT-002/a.
+// Example: PMT-002/a (C).
 #[tokio::test]
 async fn an_import_that_would_stop_too_many_billers_changes_nothing() {
     let world = World::new().await;
@@ -93,7 +93,7 @@ async fn an_import_that_would_stop_too_many_billers_changes_nothing() {
     assert_eq!(count(&world, "active"), 180);
 }
 
-// Verifies: PMT-002, PMT-003.
+// Verifies: PMT-002, PMT-003 (F).
 #[tokio::test]
 async fn a_faulty_or_missing_list_keeps_the_version() {
     let world = World::new().await;
@@ -119,7 +119,7 @@ async fn a_faulty_or_missing_list_keeps_the_version() {
     assert_eq!(world.stub.set(|s| s.alerts.len()), 5);
 }
 
-// Verifies: PMT-003.
+// Verifies: PMT-003 (I).
 #[test]
 fn a_document_has_every_language_and_known_rules() {
     let languages = ["en".to_owned(), "am".to_owned()];
@@ -142,7 +142,7 @@ fn a_document_has_every_language_and_known_rules() {
     assert_eq!(check_biller(&wrong, source, &one), Err("amount_rule"));
 }
 
-// Verifies: PMT-004, PMT-005.
+// Verifies: PMT-004, PMT-005 (I).
 #[tokio::test]
 async fn billers_are_searched_and_a_stopped_one_is_not_offered() {
     let world = World::new().await;
@@ -195,7 +195,7 @@ async fn stop(world: &World, biller: &str, state: PaymentBillerState) {
     .unwrap();
 }
 
-// Verifies: PMT-002, PMT-005.
+// Verifies: PMT-002, PMT-005 (I).
 #[tokio::test]
 async fn the_database_holds_the_states_of_a_biller() {
     let world = World::new().await;

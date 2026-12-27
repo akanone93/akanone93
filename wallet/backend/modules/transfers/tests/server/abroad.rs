@@ -67,7 +67,7 @@ async fn sent(world: &World) -> (QuoteId, Money) {
     (done.quote.quote_id, got)
 }
 
-// Verifies: TRF-030, TRF-031.
+// Verifies: TRF-030, TRF-031 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn only_an_open_corridor_with_all_data_is_quoted() {
     let world = World::new().await;
@@ -101,7 +101,7 @@ async fn only_an_open_corridor_with_all_data_is_quoted() {
 }
 
 // Verifies: TRF-034, TRF-035, TRF-036.
-// Example: TRF-035/a.
+// Example: TRF-035/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn money_comes_back_once_and_never_after_it_was_collected() {
     let world = World::new().await;
@@ -142,7 +142,7 @@ async fn money_comes_back_once_and_never_after_it_was_collected() {
 }
 
 // Verifies: TRF-035.
-// Example: TRF-035/a.
+// Example: TRF-035/a (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_returned_transfer_is_credited_once_with_the_amount_of_its_rule() {
     let world = World::new().await;
@@ -177,7 +177,7 @@ async fn a_returned_transfer_is_credited_once_with_the_amount_of_its_rule() {
     assert_ne!(world.as_module("DELETE FROM transfer.remit_return"), "");
 }
 
-// Verifies: TRF-034.
+// Verifies: TRF-034 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancellation_at_the_moment_of_the_payout_keeps_the_payout() {
     let world = World::new().await;

@@ -197,7 +197,7 @@ impl Bench for Database {
     }
 }
 
-// Verifies: TRF-002, TRF-007, TRF-008, TRF-010, TRF-029.
+// Verifies: TRF-002, TRF-007, TRF-008, TRF-010, TRF-029 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_checks_of_its_interface() {
     let elsewhere = [

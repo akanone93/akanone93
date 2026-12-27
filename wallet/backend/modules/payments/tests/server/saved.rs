@@ -93,7 +93,7 @@ async fn remove_favourite(world: &World, another: bool, id: &str) -> bool {
     .unwrap()
 }
 
-// Verifies: PMT-040.
+// Verifies: PMT-040 (I).
 #[tokio::test]
 async fn a_saved_biller_is_kept_once_and_is_only_its_owners() {
     let (world, id) = world().await;
@@ -114,7 +114,7 @@ async fn a_saved_biller_is_kept_once_and_is_only_its_owners() {
     assert_eq!(listed(&world, false).await, (0, 0));
 }
 
-// Verifies: PMT-054.
+// Verifies: PMT-054 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn favourites_stop_at_the_limit() {
     let (world, _) = world().await;
@@ -152,7 +152,7 @@ async fn remind(world: &World, today: &str) -> String {
     )
 }
 
-// Verifies: PMT-041.
+// Verifies: PMT-041 (F).
 #[tokio::test]
 async fn a_bill_is_reminded_of_twice_and_not_when_it_is_paid() {
     let (world, id) = world().await;
@@ -177,7 +177,7 @@ async fn a_bill_is_reminded_of_twice_and_not_when_it_is_paid() {
     assert_eq!(remind(&world, "2026-12-04").await, "2");
 }
 
-// Verifies: PMT-048.
+// Verifies: PMT-048 (I).
 #[tokio::test]
 async fn an_inactive_party_gets_no_reminder_and_lists_are_bounded() {
     let (world, id) = world().await;

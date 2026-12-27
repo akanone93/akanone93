@@ -9,7 +9,7 @@ use transfers::{TransferApi, op};
 
 use crate::stage::{Stage, money, read};
 
-// Verifies: TRF-064.
+// Verifies: TRF-070 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_receiver_sends_money_back_once() {
     let stage = Stage::new().await;
@@ -46,7 +46,7 @@ async fn the_receiver_sends_money_back_once() {
     stage.holds(left + 2500, 1_000 - fee).await;
 }
 
-// Verifies: TRF-070.
+// Verifies: TRF-073, TRF-074 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_recall_that_the_receiver_accepts_brings_the_money_back() {
     let stage = Stage::new().await;
