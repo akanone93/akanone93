@@ -99,43 +99,6 @@ impl<O: Outside> PaymentModule<O> {
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ident, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<PaymentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (writes $method:ident($op:ident, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<PaymentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (acts $method:ident($op:ident, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<PaymentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl<O: Outside> PaymentApi for PaymentModule<O> {
     type Store = DbStore;
 
@@ -283,15 +246,102 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.set_state(tx, admitted, request).await?)
     }
 
-    unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
-    unbuilt!(acts set_auto_pay(SetAutoPay, SetAutoPayRequest) -> SetAutoPayResponse);
-    unbuilt!(writes skip_auto_pay(SkipAutoPay, SkipAutoPayRequest) -> SkipAutoPayResponse);
-    unbuilt!(writes pause_auto_pay(PauseAutoPay, PauseAutoPayRequest) -> PauseAutoPayResponse);
-    unbuilt!(writes resume_auto_pay(ResumeAutoPay, ResumeAutoPayRequest) -> ResumeAutoPayResponse);
-    unbuilt!(acts cancel_auto_pay(CancelAutoPay, CancelAutoPayRequest) -> CancelAutoPayResponse);
-    unbuilt!(reads list_debits(ListDebits, ListDebitsRequest) -> ListDebitsResponse);
-    unbuilt!(acts answer_debit_mandate(AnswerDebitMandate, AnswerDebitMandateRequest) -> AnswerDebitMandateResponse);
-    unbuilt!(writes block_debits(BlockDebits, BlockDebitsRequest) -> BlockDebitsResponse);
-    unbuilt!(writes allow_debits(AllowDebits, AllowDebitsRequest) -> AllowDebitsResponse);
-    unbuilt!(acts reclaim_debit(ReclaimDebit, ReclaimDebitRequest) -> ReclaimDebitResponse);
+    async fn set_auto_pay(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetAutoPay>,
+        request: SetAutoPayRequest,
+    ) -> Result<SetAutoPayResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.set_up_auto(ctx, admitted, request)).await?)
+    }
+
+    async fn cancel_auto_pay(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CancelAutoPay>,
+        request: CancelAutoPayRequest,
+    ) -> Result<CancelAutoPayResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.cancel_auto(ctx, admitted, request)).await?)
+    }
+
+    async fn skip_auto_pay(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SkipAutoPay>,
+        request: SkipAutoPayRequest,
+    ) -> Result<SkipAutoPayResponse, Refusal<PaymentError>> {
+        Ok(self.skip_run(tx, admitted, request).await?)
+    }
+
+    async fn pause_auto_pay(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PauseAutoPay>,
+        request: PauseAutoPayRequest,
+    ) -> Result<PauseAutoPayResponse, Refusal<PaymentError>> {
+        Ok(self.pause(tx, admitted, request).await?)
+    }
+
+    async fn resume_auto_pay(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ResumeAutoPay>,
+        request: ResumeAutoPayRequest,
+    ) -> Result<ResumeAutoPayResponse, Refusal<PaymentError>> {
+        Ok(self.resume(tx, admitted, request).await?)
+    }
+
+    async fn prepare_merchant(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareMerchant>,
+        request: PrepareMerchantRequest,
+    ) -> Result<PrepareMerchantResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.prepare_the_shop(ctx, admitted, request)).await?)
+    }
+
+    async fn list_debits(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListDebits>,
+        request: ListDebitsRequest,
+    ) -> Result<ListDebitsResponse, Refusal<PaymentError>> {
+        Ok(Box::pin(self.debits_of(ctx, admitted, request)).await?)
+    }
+
+    async fn answer_debit_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerDebitMandate>,
+        request: AnswerDebitMandateRequest,
+    ) -> Result<AnswerDebitMandateResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.answer_mandate(ctx, admitted, request)).await?)
+    }
+
+    async fn block_debits(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::BlockDebits>,
+        request: BlockDebitsRequest,
+    ) -> Result<BlockDebitsResponse, Refusal<PaymentError>> {
+        Ok(Box::pin(self.block(tx, admitted, request)).await?)
+    }
+
+    async fn allow_debits(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AllowDebits>,
+        request: AllowDebitsRequest,
+    ) -> Result<AllowDebitsResponse, Refusal<PaymentError>> {
+        Ok(Box::pin(self.allow(tx, admitted, request)).await?)
+    }
+
+    async fn reclaim_debit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReclaimDebit>,
+        request: ReclaimDebitRequest,
+    ) -> Result<ReclaimDebitResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.reclaim(ctx, admitted, request)).await?)
+    }
 }

@@ -170,14 +170,21 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<ListSavedBillersResponse, Fault> {
         let party = customer(admitted)?;
         let party = party.as_str();
+        let rules = self.rules();
+        let (most, favourites) = (
+            i64::from(rules.saved_list_max),
+            i64::from(rules.favourite_list_max),
+        );
         let (billers, numbers) = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
-                    let billers = rx.all::<SavedList>((party,)).await?;
-                    Ok::<_, Fault>((billers, rx.all::<FavouriteList>((party,)).await?))
+                    let billers = rx.all::<SavedList>((party, most)).await?;
+                    let numbers = rx.all::<FavouriteList>((party, favourites)).await?;
+                    Ok::<_, Fault>((billers, numbers))
                 })
             })
             .await?;
+        let mut autos = self.auto_views(ctx, party, None).await?;
         let refs: Vec<Option<&str>> = billers
             .iter()
             .map(|b| b.3.as_deref())
@@ -188,7 +195,10 @@ impl<O: Outside> PaymentModule<O> {
         Ok(ListSavedBillersResponse {
             billers: billers
                 .into_iter()
-                .map(|row| saved(row, next()))
+                .map(|row| {
+                    let auto_pay = autos.remove(&row.0);
+                    saved(row, next()).map(|entry| PaymentSavedBiller { auto_pay, ..entry })
+                })
                 .collect::<Result<_, Fault>>()?,
             favourites: numbers
                 .into_iter()

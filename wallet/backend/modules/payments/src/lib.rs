@@ -7,13 +7,20 @@
 //! `docs/modules/payments.md`.
 
 mod airtime;
+mod autoclose;
+mod autopay;
+mod autorun;
+mod autosend;
 mod biller;
 mod catalogue;
 mod check;
+mod debitrun;
+mod debits;
 mod fault;
 mod fields;
 mod history;
 mod interface;
+mod mandate_ports;
 mod module;
 mod once;
 mod outcome;
@@ -22,12 +29,16 @@ mod ports;
 mod queries;
 mod records;
 mod remind;
+mod results;
 mod saved;
 mod seal;
+mod shop;
 mod text;
 mod tokens;
 
+pub use autoclose::PaymentObligation;
 pub use catalogue::check_biller;
+pub use debitrun::DebitAnnouncement;
 pub use interface::*;
 pub use module::PaymentModule;
 pub use outcome::MovementSeen;
@@ -70,6 +81,31 @@ pub const MIGRATIONS: &[Migration] = &[
         214,
         "0214_payment_saved",
         include_str!("../../../migrations/0214_payment_saved.sql"),
+    ),
+    Migration::new(
+        215,
+        "0215_payment_parties",
+        include_str!("../../../migrations/0215_payment_parties.sql"),
+    ),
+    Migration::new(
+        216,
+        "0216_payment_auto",
+        include_str!("../../../migrations/0216_payment_auto.sql"),
+    ),
+    Migration::new(
+        217,
+        "0217_payment_shops",
+        include_str!("../../../migrations/0217_payment_shops.sql"),
+    ),
+    Migration::new(
+        218,
+        "0218_payment_channels",
+        include_str!("../../../migrations/0218_payment_channels.sql"),
+    ),
+    Migration::new(
+        219,
+        "0219_payment_debits",
+        include_str!("../../../migrations/0219_payment_debits.sql"),
     ),
 ];
 

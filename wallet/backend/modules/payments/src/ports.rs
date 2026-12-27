@@ -154,16 +154,83 @@ pub struct QuoteAsk {
     pub target_ref: String,
     /// The purchase, as the structured reference of the movement.
     pub purchase_id: String,
-    /// The amount that is sent.
+    /// The amount that is sent, the tip included.
     pub amount: Money,
+    /// The part of it that is a tip, shown apart.
+    pub tip: Option<Money>,
+    /// For `merchant_payment`: where in the merchant; the destination is the `mer_` ID.
+    pub shop: Option<ShopRef>,
+}
+
+/// The place of a shop payment.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ShopRef {
+    /// The `sto_` ID.
+    pub shop_id: String,
+    /// The `til_` ID, where the code is of a till.
+    pub till_id: Option<String>,
+    /// The `qrc_`, `lnk_` or `til_` ID of what was resolved.
+    pub code_id: String,
+}
+
+/// What a code leads to, as `merchant.ResolveCode` answers it (PMT-060).
+#[derive(Clone)]
+pub struct Shop {
+    /// The `mer_` ID.
+    pub merchant_id: String,
+    /// The place.
+    pub place: ShopRef,
+    /// The registered name that customers see.
+    pub name: String,
+    /// The name written inside the code, where there is one.
+    pub name_in_code: Option<String>,
+    /// The category.
+    pub category: String,
+    /// The name of the branch.
+    pub shop_name: Option<String>,
+    /// Whether the merchant is verified.
+    pub verified: bool,
+    /// How long the merchant is registered, in days.
+    pub age_days: u32,
+    /// The currency of the merchant.
+    pub currency: Currency,
+    /// The amount that the code fixes.
+    pub fixed: Option<Money>,
+    /// Whether the code is paid once only.
+    pub single_use: bool,
+    /// Whether the merchant takes tips.
+    pub tips: bool,
+}
+
+/// The answer to a code, a till number or a link.
+#[derive(Clone)]
+pub enum Resolved {
+    /// A shop that may be paid.
+    Shop(Box<Shop>),
+    /// The receive code of a person.
+    Person,
+    /// Expired, paid, unknown, or its merchant or shop is not active.
+    NotPayable,
+    /// Another scheme.
+    NotSupported,
+}
+
+/// The module `merchants`.
+pub trait Merchants: Send + Sync {
+    /// `merchant.ResolveCode`.
+    fn resolve_code(&self, code: &str) -> impl Future<Output = Answered<Resolved>> + Send;
 }
 
 /// What `movement` answered.
 pub struct Quoted {
     /// The source of the quote.
     pub source: PaymentSource,
-    /// The biller of its destination.
+    /// The biller or merchant of its destination.
     pub biller_id: String,
+    /// The place in the merchant, for a shop.
+    pub shop: Option<ShopRef>,
+    /// The tip that the quote shows apart.
+    pub tip: Option<Money>,
     /// The quote as it goes to the customer.
     pub quote: PaymentQuote,
 }
@@ -207,6 +274,8 @@ pub trait Payments: Send + Sync {
     fn standing(&self, quote_id: &str) -> impl Future<Output = Answered<Standing>> + Send;
 }
 
+pub use crate::mandate_ports::*;
+
 /// `wallets`, `accounts` and `parties`: where money comes from, and the private values.
 pub trait Parties: Send + Sync {
     /// The currency of a source of this party; nothing for a source of another one.
@@ -215,6 +284,8 @@ pub trait Parties: Send + Sync {
         party: &str,
         source: &PaymentSource,
     ) -> impl Future<Output = Answered<Option<Currency>>> + Send;
+    /// Whether the party is in the state `active` now.
+    fn active(&self, party: &str) -> impl Future<Output = Answered<bool>> + Send;
     /// The verified phone numbers of the party, with the country code.
     fn phones(&self, party: &str) -> impl Future<Output = Answered<Vec<String>>> + Send;
     /// Stores a number or reference in the vault; the `xac_` reference.
@@ -251,6 +322,24 @@ pub trait Messages: Send + Sync {
         token: &str,
         key: [u8; 16],
     ) -> impl Future<Output = Answered<()>> + Send;
+    /// Tells the customer about a debit; the payee is named by its `nte_` reference.
+    fn debit_news(
+        &self,
+        party: &str,
+        news: DebitNews,
+        payee_name_ref: &str,
+        amount: Money,
+        day: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
+    /// Tells the customer by message what became of a payment made over USSD.
+    fn payment_result(
+        &self,
+        party: &str,
+        purchase_id: &str,
+        paid: bool,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
     /// Tells the customer that the token is late.
     fn token_late(
         &self,
@@ -263,6 +352,18 @@ pub trait Messages: Send + Sync {
 /// The settings of the module as they count now (§9).
 #[derive(Clone)]
 pub struct Rules {
+    /// `debits.allowed` of the pack together with the feature `direct_debit`.
+    pub debits_allowed: bool,
+    /// `debits.withoutConfirmation`.
+    pub debits_without_confirmation: bool,
+    /// `debits.refundDays`.
+    pub debit_refund_days: u16,
+    /// `debits.unauthorisedMonths`.
+    pub debit_unauthorised_months: u16,
+    /// `payment.debitMax`, in minor units, for one debit and for one day.
+    pub debit_max: i64,
+    /// `payment.debitNotice` in calendar days.
+    pub debit_notice_days: u16,
     /// `payment.catalogueRefresh`.
     pub catalogue_refresh: Duration,
     /// `payment.catalogueMaxRemoval`, in percent.
@@ -293,6 +394,26 @@ pub struct Rules {
     pub reminder_lead_days: u32,
     /// `payment.favouritesMax`.
     pub favourites_max: u32,
+    /// `payment.savedListMax`.
+    pub saved_list_max: u32,
+    /// `payment.favouriteListMax`.
+    pub favourite_list_max: u32,
+    /// `payment.tokenMissingRetry`.
+    pub token_missing_retry: Duration,
+    /// `payment.autoPayNotice`, in days.
+    pub auto_pay_notice_days: u32,
+    /// `payment.autoPayTime`, in minutes after local midnight.
+    pub auto_pay_minute: u32,
+    /// `payment.autoPayRetryTimes`, in minutes after local midnight.
+    pub auto_pay_retry_minutes: Vec<u32>,
+    /// `payment.autoPayPauseAfter`.
+    pub auto_pay_pause_after: u32,
+    /// The local time of the institution, in minutes after midnight.
+    pub minute_of_day: u32,
+    /// `payment.newMerchantAge`, in days.
+    pub new_merchant_age_days: u32,
+    /// `payment.tipMax`, in percent of the price.
+    pub tip_max_percent: u32,
     /// The day of the institution, `YYYY-MM-DD`.
     pub today: String,
     /// The languages that every document of a biller has.
@@ -326,6 +447,20 @@ impl Rules {
         self.resends_per_day = self.resends_per_day.clamp(1, 20);
         self.reminder_lead_days = self.reminder_lead_days.clamp(1, 14);
         self.favourites_max = self.favourites_max.clamp(1, 100);
+        self.saved_list_max = self.saved_list_max.clamp(1, 1_000);
+        self.favourite_list_max = self.favourite_list_max.clamp(1, 100);
+        self.auto_pay_notice_days = self.auto_pay_notice_days.clamp(1, 7);
+        self.auto_pay_minute = self.auto_pay_minute.min(1_439);
+        let after = self.auto_pay_minute;
+        let times = &mut self.auto_pay_retry_minutes;
+        times.retain(|minute| *minute > after && *minute <= 1_439);
+        times.sort_unstable();
+        times.dedup();
+        times.truncate(5);
+        self.auto_pay_pause_after = self.auto_pay_pause_after.clamp(1, 10);
+        self.new_merchant_age_days = self.new_merchant_age_days.clamp(1, 365);
+        self.tip_max_percent = self.tip_max_percent.min(100);
+        self.token_missing_retry = held(self.token_missing_retry, 3_600, 7 * DAY);
         self
     }
 }
@@ -345,6 +480,12 @@ pub trait Staff: Send + Sync {
 }
 
 /// Everything around the module.
-pub trait Outside: Billers + Payments + Parties + Messages + Settings + Staff {}
+pub trait Outside:
+    Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
+{
+}
 
-impl<T: Billers + Payments + Parties + Messages + Settings + Staff> Outside for T {}
+impl<T> Outside for T where
+    T: Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
+{
+}

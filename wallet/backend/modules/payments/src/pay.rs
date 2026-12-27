@@ -4,7 +4,7 @@
 //! `payment.PrepareBill` (PMT-020 to PMT-022): the quote of movement for a checked bill, and
 //! the row that holds the bill back from a second payment. Nothing is submitted or booked.
 
-use kit_contract::{Admitted, Declared};
+use kit_contract::{Admitted, Channel, Declared};
 use kit_db::{Cause, Context, Digest, RowId};
 use kit_money::{Currency, Money};
 
@@ -14,7 +14,7 @@ use crate::fault::{Fault, invalid, not_found};
 use crate::module::{PaymentModule, customer};
 use crate::once::Once;
 use crate::ports::{Outside, QuoteAsk, Quoted};
-use crate::queries::{BillState, ExpiredOfBill, InsertPurchase, LookupOf, PurchaseById};
+use crate::queries::{BillState, ExpiredOfBill, InsertPurchase, LookupOf, MarkUssd, PurchaseById};
 use crate::records::{row, uuid};
 use crate::{
     PaymentError, PaymentKind, PaymentQuote, PaymentSource, PrepareBillRequest,
@@ -28,8 +28,14 @@ pub(crate) const fn movement_of(kind: PaymentKind) -> (&'static str, &'static st
     match kind {
         PaymentKind::Bill => ("bill_payment", "payment_bill"),
         PaymentKind::Prepaid => ("prepaid_purchase", "payment_bill"),
+        PaymentKind::Merchant => ("merchant_payment", "payment_shop"),
         _ => ("airtime_purchase", "payment_airtime"),
     }
+}
+
+/// Whether the call came over USSD: its result is then sent by message (PMT-071).
+pub(crate) fn over_ussd<D: Declared>(admitted: &Admitted<D>) -> bool {
+    admitted.principal().channel() == Channel::Ussd
 }
 
 /// What is about to be paid, and what keeps it apart from a second payment of the same.
@@ -57,20 +63,25 @@ impl Plan {
             target_ref: self.target_ref.clone(),
             purchase_id: purchase.to_owned(),
             amount: self.amount,
+            tip: None,
+            shop: None,
         }
     }
 }
 
 /// Whether the quote of movement is the one that was asked for.
-fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
+pub(crate) fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
     let quote = &quoted.quote;
     let (currency, asked) = (ask.amount.currency(), ask.amount.minor_units());
     let act = match ask.movement_type {
         "airtime_purchase" => "payment_airtime",
+        "merchant_payment" => "payment_shop",
         _ => "payment_bill",
     };
     let same = quoted.source == ask.source
         && quoted.biller_id == ask.biller_id
+        && quoted.shop == ask.shop
+        && quoted.tip == ask.tip
         && quote.movement_type.as_str() == ask.movement_type
         && quote.amount == ask.amount;
     let sums = quote.total.currency() == currency
@@ -123,7 +134,7 @@ pub(crate) fn allowed(
 
 impl<O: Outside> PaymentModule<O> {
     /// The quote of the plan, checked.
-    async fn quote_of<D: Declared>(
+    pub(crate) async fn quote_of<D: Declared>(
         &self,
         admitted: &Admitted<D>,
         once: &Once,
@@ -136,7 +147,7 @@ impl<O: Outside> PaymentModule<O> {
     }
 
     /// Frees a bill whose earlier quote ended without a movement, then asks whether it is free.
-    async fn free(&self, ctx: &mut Context, plan: &Plan) -> Result<(), Fault> {
+    pub(crate) async fn free(&self, ctx: &mut Context, plan: &Plan) -> Result<(), Fault> {
         let key = plan.bill_key;
         let ended = ctx
             .read_boxed(|rx| {
@@ -180,6 +191,8 @@ impl<O: Outside> PaymentModule<O> {
             target_ref,
             purchase_id: purchase.to_owned(),
             amount: crate::check::stored(&currency, amount)?,
+            tip: None,
+            shop: None,
         };
         let quote = self.quote_of(admitted, once, &ask).await?;
         if quote.quote_id.to_string() != quote_id {
@@ -210,6 +223,7 @@ impl<O: Outside> PaymentModule<O> {
         let quote = self.quote_of(admitted, once, &ask).await?;
         let id = purchase.as_str();
         let held = &quote;
+        let ussd = over_ussd(admitted);
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move {
                 if once.claim(tx).await?.is_some() {
@@ -237,6 +251,9 @@ impl<O: Outside> PaymentModule<O> {
                 );
                 if tx.run::<InsertPurchase>(params).await? != 1 {
                     return Err(Fault::Damaged("purchase"));
+                }
+                if ussd {
+                    tx.run::<MarkUssd>((row(id)?,)).await?;
                 }
                 once.keep(tx, id).await?;
                 Ok::<_, Fault>(())
@@ -418,7 +435,7 @@ struct Lookup {
 }
 
 /// Refuses a bill that is being paid, was paid, or whose check was used (PMT-022, PMT-014).
-async fn judge(tx: &mut kit_db::Tx<'_>, plan: &Plan) -> Result<(), Fault> {
+pub(crate) async fn judge(tx: &mut kit_db::Tx<'_>, plan: &Plan) -> Result<(), Fault> {
     let params = (
         plan.bill_key,
         plan.party.as_str(),

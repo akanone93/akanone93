@@ -145,9 +145,8 @@ impl<O: Outside> PaymentModule<O> {
         let once = Once::of(&self.keys, admitted, &request)?;
         let phone = number(request.number.reveal_for(&Reading).as_str())?;
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
-            let source = &request.source;
             let (quote, _, biller) = self
-                .again(ctx, admitted, &once, &party, &first, source)
+                .again(ctx, admitted, &once, &party, &first, &request.source)
                 .await?;
             let biller = biller.parse().map_err(|_| Fault::Damaged("biller"))?;
             let biller = self.biller_of(ctx, biller).await?;

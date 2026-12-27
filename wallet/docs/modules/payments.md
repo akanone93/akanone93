@@ -245,7 +245,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-001` | The module **MUST** import billers and products with `biller.ListBillers` and `biller.ListProducts` every `payment.catalogueRefresh` as a new catalogue version; prepared payments keep the version they were made with. | C, I | Medium | SPEC |
+| `PMT-001` | The module **MUST** import billers and products with `biller.ListBillers` and `biller.ListProducts` every `payment.catalogueRefresh` as a new catalogue version; prepared payments keep the version they were made with. | C, I | Medium | WIP |
 | `PMT-002` | If an import fails, is empty, or would stop more than `payment.catalogueMaxRemoval` of the billers, then the module **MUST** keep the previous version and alert staff. | F, C | High | WIP |
 | `PMT-003` | The billers of the institution **MUST** be documents of `configuration` with all fields of §2.1 and §2.2; a document with a check rule outside the list, a missing language or a duplicate `ussd_code` **MUST** be refused. A new biller **MUST** need no change of code. | U, E | Medium | SPEC |
 | `PMT-004` | `payment.ListBillers` **MUST** search by name, category and region and find a name with one wrong, missing or swapped letter per word of five letters or more. | U, E | Low | WIP |
@@ -294,14 +294,14 @@ The engine sends the payment to the biller. The module connects the movement to 
 |---|---|---|---|---|
 | `PMT-040` | A customer **MUST** be able to save a biller with reference and nickname; saving the same biller and reference again **MUST** return the existing entry. | I, P | Low | WIP |
 | `PMT-041` | With reminders on, the module **MUST** publish `payment.billDue` once `payment.reminderLead` before the due date and once on the day, and none for a bill already paid through the module. | F, I | Medium | WIP |
-| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
-| `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | SPEC |
-| `PMT-044` | If a bill is above the limit, when noticed or on the pay date, then the module **MUST NOT** pay any part and **MUST** publish `payment.autoPayFailed`. | U, I | High | SPEC |
-| `PMT-045` | One bill **MUST** be paid at most once by automatic payment, with a manual payment at the same time, several workers or a crash: the run is unique by `bill_key`, the idempotency key derives from run and attempt, and the bill is read again before submission. | P, F | High | SPEC |
-| `PMT-046` | If a run is refused for missing funds, then the module **MUST** try again at `payment.autoPayRetryTimes` of that day, then fail it; after `payment.autoPayPauseAfter` failed runs in a row it **MUST** pause the set-up. | F, I | Medium | SPEC |
-| `PMT-047` | If the outcome of a run is pending, then the module **MUST NOT** make another attempt for that bill. | F | High | SPEC |
-| `PMT-048` | When `party.statusChanged` to a state other than `active` arrives for the party, the module **MUST** stop all automatic payments and reminders. | I | High | SPEC |
-| `PMT-049` | As a `ClosureParticipant`, the module **MUST** list as obligations: payments that are not final and prepaid purchases whose token is missing. At closing it **MUST** end automatic payments and reminders and remove saved billers. | I | High | SPEC |
+| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | WIP |
+| `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | WIP |
+| `PMT-044` | If a bill is above the limit, when noticed or on the pay date, then the module **MUST NOT** pay any part and **MUST** publish `payment.autoPayFailed`. | U, I | High | WIP |
+| `PMT-045` | One bill **MUST** be paid at most once by automatic payment, with a manual payment at the same time, several workers or a crash: the run is unique by `bill_key`, the idempotency key derives from run and attempt, and the bill is read again before submission. | P, F | High | WIP |
+| `PMT-046` | If a run is refused for missing funds, then the module **MUST** try again at `payment.autoPayRetryTimes` of that day, then fail it; after `payment.autoPayPauseAfter` failed runs in a row it **MUST** pause the set-up. | F, I | Medium | WIP |
+| `PMT-047` | If the outcome of a run is pending, then the module **MUST NOT** make another attempt for that bill. | F | High | WIP |
+| `PMT-048` | When `party.statusChanged` to a state other than `active` arrives for the party, the module **MUST** stop all automatic payments and reminders. | I | High | WIP |
+| `PMT-049` | As a `ClosureParticipant`, the module **MUST** list as obligations: payments that are not final and prepaid purchases whose token is missing. At closing it **MUST** end automatic payments and reminders and remove saved billers. | I | High | WIP |
 
 ### 5.6 Airtime and data
 
@@ -317,13 +317,13 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-060` | A scanned code, stored picture, till number or payment link **MUST** be resolved only with `merchant.ResolveCode`, which gives name, category, shop, verified mark and amount; the name shown **MUST** be that answer, never the text inside the code. | C, S | High | SPEC |
+| `PMT-060` | A scanned code, stored picture, till number or payment link **MUST** be resolved only with `merchant.ResolveCode`, which gives name, category, shop, verified mark and amount; the name shown **MUST** be that answer, never the text inside the code. | C, S | High | WIP |
 | `PMT-061` | The shop name **MUST** be shown large and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E | High | SPEC |
 | `PMT-062` | The review **MUST** warn when the merchant is younger than `payment.newMerchantAge` or unverified, when the name inside the code differs from the registered name, or when it differs from the name the customer entered. | U, E | High | SPEC |
 | `PMT-063` | If the code is a receive code of a person, then the module **MUST NOT** prepare a merchant payment, **MUST** answer `WLT-1868` and offer a transfer with a warning that this is not a shop. | E, S | High | SPEC |
-| `PMT-064` | If a code or link is expired, already paid, unknown, or its merchant or shop is not active, then the module **MUST** refuse with `WLT-1869`; a code of an unsupported scheme or one with a web address **MUST** be refused with `WLT-1870` and the address never opened. | U, S, C | High | SPEC |
-| `PMT-065` | Where the code fixes the amount, a different amount **MUST** be refused with `WLT-1857`; a single-use code **MUST** be paid at most once, also when two customers prepare it together. | P, F | High | SPEC |
-| `PMT-066` | A tip **MUST** be offered only where the merchant accepts tips, be shown apart from the price in the summary and be at most `payment.tipMax` of it, else `WLT-1871`; a note follows the rule for notes of `party.PutNote`. | U, E | Medium | SPEC |
+| `PMT-064` | If a code or link is expired, already paid, unknown, or its merchant or shop is not active, then the module **MUST** refuse with `WLT-1869`; a code of an unsupported scheme or one with a web address **MUST** be refused with `WLT-1870` and the address never opened. | U, S, C | High | WIP |
+| `PMT-065` | Where the code fixes the amount, a different amount **MUST** be refused with `WLT-1857`; a single-use code **MUST** be paid at most once, also when two customers prepare it together. | P, F | High | WIP |
+| `PMT-066` | A tip **MUST** be offered only where the merchant accepts tips, be shown apart from the price in the summary and be at most `payment.tipMax` of it, else `WLT-1871`; a note follows the rule for notes of `party.PutNote`. | U, E | Medium | WIP |
 | `PMT-067` | A payment link opened from a message **MUST** open the app, ask for sign-in first where needed, and never a web form that asks for data. | E, S | High | SPEC |
 | `PMT-068` | The code shown by the customer **MUST** be made online with `identity.CreatePayerCode` after approval of a ceiling, shown only while the phone is unlocked, removed when its lifetime ends and never stored for offline use. | S, E | High | SPEC |
 | `PMT-069` | Where the device, the card feature and the scheme allow contactless payment, the page **MUST** open the card part; this module **MUST NOT** handle card data. | E, S | High | SPEC |
@@ -333,7 +333,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PMT-070` | USSD **MUST** offer: bill by biller code, saved billers, airtime, data, merchant by till number and the last token again, with the same checks and confirmations. | E | Medium | SPEC |
-| `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | SPEC |
+| `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | WIP |
 
 ### 5.9 Direct debits
 
@@ -341,11 +341,11 @@ A payee charges the account of a customer through a network. The function exists
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-080` | When a network announces a debit of a payee without a mandate of the customer, the module **MUST** ask the customer to confirm a mandate with payee, largest amount and rhythm (act `mandate`). Without it the debit **MUST** be refused at the network on its day, and the customer **MUST** be told. | E, F | High | SPEC |
+| `PMT-080` | When a network announces a debit of a payee without a mandate of the customer, the module **MUST** ask the customer to confirm a mandate with payee, largest amount and rhythm (act `mandate`). Without it the debit **MUST** be refused at the network on its day, and the customer **MUST** be told. | E, F | High | WIP |
 | `PMT-081` | A debit **MUST** be executed as one `network_debit` movement that names the mandate, and **MUST** be refused if payee, amount, rhythm, number or end do not fit (`WLT-1121`). The same debit of the network **MUST** be executed at most once, however often it arrives. | P, F, S | High | SPEC |
 | `PMT-082` | Only where `debits.withoutConfirmation` is on, a debit without a mandate of the customer **MUST** be executed in the proof class `debit`, within `payment.debitMax` for each debit and day, and the customer **MUST** receive a message with payee, amount and the ways to block it and to take it back. | E, S | High | SPEC |
-| `PMT-083` | A customer **MUST** be able to block a payee, to allow only named payees, and to switch debits off completely, at once and with a session only. Allowing again **MUST** need an approval. | E, S | High | SPEC |
-| `PMT-084` | `payment.ReclaimDebit` **MUST** give back an executed debit completely and without a question within `debits.refundDays`, and an unauthorised one within `debits.unauthorisedMonths`; later it **MUST** be refused with `WLT-1872` and a dispute offered. The payee gets nothing twice: a debit that was given back by the network **MUST NOT** be given back again. | P, F, E | High | SPEC |
+| `PMT-083` | A customer **MUST** be able to block a payee, to allow only named payees, and to switch debits off completely, at once and with a session only. Allowing again **MUST** need an approval. | E, S | High | WIP |
+| `PMT-084` | `payment.ReclaimDebit` **MUST** give back an executed debit completely and without a question within `debits.refundDays`, and an unauthorised one within `debits.unauthorisedMonths`; later it **MUST** be refused with `WLT-1872` and a dispute offered. The payee gets nothing twice: a debit that was given back by the network **MUST NOT** be given back again. | P, F, E | High | WIP |
 | `PMT-085` | If the money is missing on the day, then the debit **MUST** be refused at the network with its code, and the customer **MUST** be told before the time of the network, `payment.debitNotice` earlier, when the announced sum is above the balance. | F, E | Medium | SPEC |
 
 ## 6. Operations
@@ -434,6 +434,9 @@ A payee charges the account of a customer through a network. The function exists
 | `payment.autoPayRetryTimes` | 12:00, 18:00 | none to 5 times after the run time | Institution | Live |
 | `payment.autoPayPauseAfter` | 3 | 1–10 | Institution | Live |
 | `payment.favouritesMax` | 20 | 1–100 | Institution | Live |
+| `payment.savedListMax` | 500 | 1–1,000 | Institution | Live |
+| `payment.favouriteListMax` | 100 | 1–100 | Institution | Live |
+| `payment.tokenMissingRetry` | 24 h | 1 h–7 d | Institution | Live |
 | `payment.newMerchantAge` | 30 d | 1–365 d | Institution | Live |
 | `payment.debitMax` | 1,000 in the main unit | 1 up to the daily limit of the level | Country, Institution, Customer | Four-eyes |
 | `payment.debitNotice` | 1 bd | 1–5 bd | Country, Institution | Live |
@@ -519,4 +522,26 @@ Billers, their state and service level, catalogue documents, purchases and token
 | Checks of phone numbers count against `payment.lookupLimit` | Numbers must not be searched by trial | `PMT-015` |
 | A purchase is given up only after its quote ended and `movement` says that none can follow | An unknown outcome is never taken for a failure | `PMT-022` |
 | A second, different token for one payment is not taken, and staff are alerted; a token with broken units or deductions is not taken either | Another module's answer is checked whole | — |
-| The list of saved billers shows at most the newest 500 | No setting limits saved billers | Add a setting |
+| The lists of saved billers and favourites show the newest entries up to `payment.savedListMax` and `payment.favouriteListMax`; a missing token is asked for every `payment.tokenMissingRetry` | Limits come from settings | The settings |
+| The catalogue version of a purchase is set by the database from its biller | It cannot be forged or changed | — |
+| The pay date of an automatic payment is the due date, at the earliest `payment.autoPayNotice` after the notice; a bill is noticed when its due date is that near | No setting names the pay date | — |
+| An amount that grew after the notice, within the limit, is announced again and paid on the new date | The notice must be true | — |
+| An automatic payment is tried on its pay date only; later it fails | A late payment may meet a changed bill | — |
+| A bill that the party paid here is not paid again by automatic payment, even if the biller still shows it | A biller may be behind | `PMT-045` |
+| A party that is not `active` has its automatic payments paused; only the customer or staff resume them | A new state of the party is no consent | `PMT-048` |
+| A code that holds a web address or a scheme of its own is refused before `merchants` is asked; a payment link is handed over as its code | Nothing names a scheme of the institution | Name it here |
+| A name with invisible or directing characters, look-alike forms, or Latin mixed with Greek, Cyrillic, Armenian or Cherokee letters is not shown; the code is refused and staff are alerted | A name must not deceive | — |
+| A code that was tried counts against `payment.lookupLimit` | Till numbers must not be searched by trial | `PMT-015` |
+| A shop payment without the confirmation answers `WLT-1861` and no name | An error holds no name; no operation names a shop before the preparation | Specify one |
+| A single-use code is held by one prepared payment until that ends | Two must not pay it | `PMT-065` |
+| The tip is at most the price, whatever `payment.tipMax` says; a tip of zero is none | The bound of the setting is 100% | — |
+| Every payment prepared over USSD is told by message once it completed or failed; a token is sent by message over every channel | Whether the session still stands is not known here | `PMT-071` |
+| Over USSD a biller is found by its `ussd_code` as the search text of `payment.ListBillers` | The menus are not of this module | `PMT-070` |
+| The terms of a payee (largest amount, rhythm) are those of its first announcement; `payment.BlockDebits` ends its mandate, and after `payment.AllowDebits` a new one is confirmed | Nothing changes what a person confirmed | Specify a change of terms |
+| A new payee whose name equals that of a blocked one, without regard to case, is blocked | `PMT-083`: a payee must not come back under a new number | — |
+| A debit that was sent to the books before a block, and whose answer is not known, is sent again with the same key | Unknown stays unknown; the customer can take it back | `PMT-083` |
+| Days of debits are calendar days in UTC; `debit_notice_days` is `payment.debitNotice` in calendar days | No business calendar is read here | `PMT-085` |
+| A debit without a mandate can be taken back until the later of `debits.refundDays` and `debits.unauthorisedMonths`; one under a mandate within `debits.refundDays`, after that by a dispute | A confirmed mandate authorises it | `PMT-084` |
+| A debit that the network gave back is only recorded; the money of that return is booked by `movement` | The customer gets nothing twice | `PMT-084` |
+| A debit announced for a day that has passed is refused; the days to take a debit back count from the day of execution | A day in the past would open its sums again and shorten the period | `PMT-082`, `PMT-084` |
+| The mandate number of the network is that of the first announcement and stays; names of payees are compared by their letters and digits only | `PMT-081`, `PMT-083`: another number or another spelling is not let through | Specify a change of the number |

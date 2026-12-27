@@ -176,3 +176,35 @@ async fn a_bill_is_reminded_of_twice_and_not_when_it_is_paid() {
     );
     assert_eq!(remind(&world, "2026-12-04").await, "2");
 }
+
+// Verifies: PMT-048.
+#[tokio::test]
+async fn an_inactive_party_gets_no_reminder_and_lists_are_bounded() {
+    let (world, id) = world().await;
+    save(&world, &id, "12345678").await;
+    save(&world, &id, "87654321").await;
+    for account in ["12345678", "87654321"] {
+        set_bill(
+            &world,
+            account,
+            BillFound::Due(bill(account, Some(account), 500)),
+        );
+    }
+    let party = world
+        .db
+        .ask("SELECT min(party_id) FROM payment.saved_biller");
+    // The answer of `parties` alone stops it, and so does the event alone.
+    world.stub.set(|s| s.inactive = vec![party.clone()]);
+    assert_eq!(remind(&world, "2026-12-04").await, "0");
+    world.stub.set(|s| s.inactive.clear());
+    let party = kit_ids::PartyId::parse(&party).unwrap();
+    let mut ctx = world.context();
+    let stopped = world.module.party_status_changed(&mut ctx, party, false);
+    stopped.await.unwrap();
+    assert_eq!(remind(&world, "2026-12-04").await, "0");
+    let back = world.module.party_status_changed(&mut ctx, party, true);
+    back.await.unwrap();
+    assert_eq!(remind(&world, "2026-12-04").await, "2");
+    world.stub.rules.lock().unwrap().saved_list_max = 1;
+    assert_eq!(listed(&world, false).await.0, 1);
+}

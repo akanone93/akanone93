@@ -14,11 +14,14 @@
 )]
 
 mod airtime;
+mod auto;
 mod bills;
 mod catalogue;
+mod debits;
 mod interface;
 mod paying;
 mod saved;
+mod shops;
 mod stubs;
 mod tokens;
 mod world;

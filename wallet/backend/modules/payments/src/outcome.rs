@@ -117,6 +117,10 @@ async fn paid(tx: &mut Tx<'_>, held: &Held, movement: &str) -> Result<(), Fault>
     if held.returns_token {
         tx.run::<AwaitToken>((held.id,)).await?;
     }
+    // A shop is told by movement; `payment.billPaid` is of billers.
+    if held.kind == PaymentKind::Merchant {
+        return Ok(());
+    }
     let id = uuid(*held.id.as_bytes())?;
     let event = PaymentEvent::BillPaid(PaymentBillPaid {
         purchase_id: id.clone(),
