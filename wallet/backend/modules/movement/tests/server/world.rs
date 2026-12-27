@@ -375,6 +375,28 @@ impl World {
             .minor_units()
     }
 
+    pub(crate) async fn open_account(&self, of_account: &str) {
+        let request = ledger::OpenAccountRequest {
+            code: code(of_account),
+            currency: etb(),
+            owner_ref: None,
+            policy: None,
+            overdraft_limit: None,
+            busy: false,
+        };
+        self.context()
+            .transaction(Cause::operation("ledger.OpenAccount"), async |tx| {
+                self.ledger.open_account(tx, &request).await
+            })
+            .await
+            .unwrap();
+    }
+
+    pub(crate) fn wallet_number(&self, wallet: WalletId) -> String {
+        let facts = self.outside.wallets.lock().unwrap();
+        facts.get(&wallet.to_bytes()).unwrap().number.clone()
+    }
+
     pub(crate) fn admitted<O: Declared>(
         &self,
         who: &Person,

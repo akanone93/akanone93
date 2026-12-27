@@ -6,7 +6,7 @@
 
 use ledger::LedgerSide::{self, Credit, Debit};
 
-use crate::MovementProofClass::{self, Company, Mandate, Person, Rule};
+use crate::MovementProofClass::{self, Company, Inbound, Mandate, Person, Rule};
 use crate::MovementState;
 
 /// Whose account a line of a journal stands on.
@@ -111,6 +111,24 @@ const fn internal(
     }
 }
 
+const INSTANT_IN: &[Posting] = &[
+    line("1100", Institution, Debit, Amount::Amount),
+    line("2000", Destination, Credit, Amount::Amount),
+];
+const REMIT_IN: &[Posting] = &[
+    line("1120", Institution, Debit, Amount::Amount),
+    line("2000", Destination, Credit, Amount::Amount),
+];
+const BANK_IN: &[Posting] = &[
+    line("1200", Institution, Debit, Amount::Amount),
+    line("2000", Destination, Credit, Amount::Amount),
+];
+
+/// Money received: booked with the statement of the connector that saw it.
+const fn incoming(name: &'static str, postings: &'static [Posting]) -> Definition {
+    internal(name, &[Inbound], postings)
+}
+
 /// The journal of money sent out, when the external system has confirmed it.
 const SENT: &[Posting] = &[
     line("2000", Source, Debit, Amount::Total),
@@ -213,6 +231,14 @@ pub const DEFINITIONS: &[Definition] = &[
             FEE,
             TAX,
         ],
+    },
+    incoming("instant_in", INSTANT_IN),
+    incoming("remit_in", REMIT_IN),
+    // The wallet system starts the debit, or the bank sends the money on its own.
+    Definition {
+        proof: &[Person, Inbound],
+        exit: Some("bank"),
+        ..incoming("bank_transfer_in", BANK_IN)
     },
     internal(
         "fx_conversion",

@@ -18,7 +18,8 @@ use kit_ids::{Instant, MovementId};
 use wallets::WalletHoldReason;
 use wallets::provider::{
     CaptureHoldRequest, FirstPart, FirstStop, FirstThenBook, PlaceHoldRequest, PlaceHoldResponse,
-    ProviderHoldFor, ProviderPosting, ProviderRelease, ReleaseHoldRequest, ReleaseHoldResponse,
+    PostRequest, ProviderHoldFor, ProviderPosting, ProviderRelease, ReleaseHoldRequest,
+    ReleaseHoldResponse,
 };
 
 use crate::engine::{Fault, held_first};
@@ -57,6 +58,8 @@ pub(crate) enum Stopped {
 pub(crate) enum Act {
     /// Every check, the limits and `authorised`, before a posting or a hold.
     Authorise,
+    /// Money received is booked.
+    Arrived,
     /// The external system has confirmed: `completed`, before the capture.
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
@@ -110,6 +113,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
         let done = match &self.act {
             Act::Cancel(_) => self.engine.withdrawn(tx, self.id).await,
             Act::Authorise => self.engine.authorise(tx, self.id).await,
+            Act::Arrived => self.engine.arrived(tx, self.id).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
             Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
@@ -156,7 +160,8 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
             Act::Authorise => self.engine.complete(tx, self.id).await,
             Act::Unclaimed(by) => self.engine.gave_up(tx, self.id, by.clone()).await,
             // A part that is not the last changes no state.
-            Act::Served { end: None, .. } => Ok(()),
+            // Money received announces itself, and what is held has no event.
+            Act::Served { end: None, .. } | Act::Arrived => Ok(()),
             _ => self.engine.announce(tx, self.id).await,
         };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
@@ -420,6 +425,32 @@ impl Engine {
             (Some(Stopped::Failed(fault)), _) => Err(*fault),
             (_, kit_contract::Halted::Refused(refused)) => Err(Fault::Booking(Box::new(refused))),
             (_, kit_contract::Halted::Unknown(_)) => Err(Fault::Unresolved),
+        }
+    }
+}
+
+impl Engine {
+    /// Posts money that came in, and ends its movement in the same transaction.
+    pub(crate) async fn post_arrival(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+        proof: (ProofClass, Digest),
+        stored: &Stored,
+        step: u8,
+        request: PostRequest,
+    ) -> Result<(), Fault> {
+        let admitted = self.call_of(stored, None, Vec::new(), step)?;
+        let booking = self.booking(id, Act::Arrived, proof);
+        let provider = &self.parts.provider;
+        let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);
+        let Err(halt) = posted.await else {
+            return Ok(());
+        };
+        let stopped = booking.stopped.into_inner();
+        match outcome(stopped.unwrap_or_else(PoisonError::into_inner), halt.pass())? {
+            Some(_) => Err(MovementError::DestinationNotUsable.into()),
+            None => Ok(()),
         }
     }
 }

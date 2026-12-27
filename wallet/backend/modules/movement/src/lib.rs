@@ -34,6 +34,7 @@ mod queries;
 mod quote;
 mod quote_answer;
 mod reads;
+mod receiving;
 mod recovery;
 mod refusals;
 mod reports;
@@ -141,7 +142,14 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0233_movement_remit",
         include_str!("../../../migrations/0233_movement_remit.sql"),
     ),
+    kit_db::Migration::new(
+        234,
+        "0234_movement_incoming",
+        include_str!("../../../migrations/0234_movement_incoming.sql"),
+    ),
 ];
+
+pub use receiving::{Arrival, ArrivalCase, Arrivals, Named};
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

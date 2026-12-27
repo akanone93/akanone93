@@ -133,6 +133,17 @@ impl MovementApi for Engine {
             .map_err(halt)
     }
 
+    async fn receive_payment(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReceivePayment>,
+        request: ReceivePaymentRequest,
+    ) -> Result<ReceivePaymentResponse, Halt<MovementError>> {
+        Engine::receive_payment(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     async fn get(
         &self,
         ctx: &mut Context,
@@ -225,7 +236,6 @@ impl MovementApi for Engine {
     later_acts! {
         reverse(ReverseRequest) -> ReverseResponse = Reverse;
         submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
-        receive_payment(ReceivePaymentRequest) -> ReceivePaymentResponse = ReceivePayment;
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }
 
