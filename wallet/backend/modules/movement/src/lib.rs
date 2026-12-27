@@ -38,6 +38,7 @@ mod receiving;
 mod recovery;
 mod refusals;
 mod reports;
+mod returns;
 mod sending;
 mod services;
 mod state;
@@ -146,6 +147,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         234,
         "0234_movement_incoming",
         include_str!("../../../migrations/0234_movement_incoming.sql"),
+    ),
+    kit_db::Migration::new(
+        235,
+        "0235_movement_returns",
+        include_str!("../../../migrations/0235_movement_returns.sql"),
     ),
 ];
 

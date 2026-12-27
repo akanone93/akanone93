@@ -16,7 +16,9 @@ use movement::{
 };
 
 use crate::outside::rules_with;
+use crate::sea::{BANK, Say};
 use crate::world::{CELL, Person, World, key, money};
+use movement::Class;
 
 const CONNECTOR: &str = "switch";
 
@@ -35,12 +37,16 @@ impl Arrivals for Door {
             return None;
         }
         Some(Arrival {
-            connector: parts.next()?.to_owned(),
+            connector: parts.next()?.replace('+', "-"),
             network_ref: parts.next()?.to_owned(),
             movement_type: parts.next()?.replace('+', "_"),
             amount: money(parts.next()?.parse().ok()?),
             to: parts.next()?.to_owned(),
             may_reject: parts.next()? == "reject",
+            original_ref: parts
+                .next()
+                .and_then(|part| part.strip_prefix("of+"))
+                .map(str::to_owned),
         })
     }
 
@@ -85,7 +91,16 @@ async fn report(
     engine: &Engine,
     statement: &str,
 ) -> Result<ReceivePaymentResponse, Fault> {
-    let principal = Principal::connector(CellId::parse(CELL).unwrap(), CONNECTOR);
+    report_from(world, engine, CONNECTOR, statement).await
+}
+
+async fn report_from(
+    world: &World,
+    engine: &Engine,
+    connector: &str,
+    statement: &str,
+) -> Result<ReceivePaymentResponse, Fault> {
+    let principal = Principal::connector(CellId::parse(CELL).unwrap(), connector);
     // Base64 text comes in groups of four.
     let mut signed = format!("{statement}/");
     while signed.len() % 4 != 0 {
@@ -190,4 +205,145 @@ async fn the_module_cannot_write_the_references_itself() {
         let refused = written.unwrap_err();
         assert!(refused.contains("denied"), "{change}: {refused}");
     }
+}
+
+/// Alice has sent 10 000 out, and the network took it under `ref1`.
+async fn sent_out() -> (World, Person, Engine, Arc<Door>, String, i64) {
+    let (world, _, _, door, number) = setting().await;
+    let paying = world.outside.rules.lock().unwrap()["instant_in"].clone();
+    world.outside.rules.lock().unwrap().insert("return", paying);
+    "ref1".clone_into(&mut world.outside.sea.reference.lock().unwrap());
+    let engine = world.engine.clone().with_arrivals(door.clone());
+    let sender = world.person(100_000).await;
+    let sent = world.send_out(&sender, 10_000).await;
+    world
+        .outside
+        .sea
+        .ask_says
+        .lock()
+        .unwrap()
+        .push_back(Say::Is(Class::Done));
+    world.at("2026-03-10T09:05:00.000Z");
+    world.work().await;
+    assert_eq!(world.state_of(&sent), "completed");
+    door.numbers.lock().unwrap().insert(
+        world.wallet_number(sender.wallet),
+        Named {
+            wallet: sender.wallet,
+            closed: false,
+        },
+    );
+    let left = world.available(sender.wallet).await;
+    (world, sender, engine, door, number, left)
+}
+
+fn returned(reference: &str, units: i64, of: &str) -> String {
+    format!("signed/bank+1/{reference}/return/{units}/000000/keep/of+{of}")
+}
+
+// Verifies: MOV-045, MOV-044. Example: MOV-045/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
+    let (world, sender, engine, door, _, left) = sent_out().await;
+    let said = returned("b1", 6_000, "ref1");
+    let first = report_from(&world, &engine, BANK, &said)
+        .await
+        .unwrap()
+        .standing;
+    assert_eq!(first.state, MovementState::Completed);
+    let again = report_from(&world, &engine, BANK, &said)
+        .await
+        .unwrap()
+        .standing;
+    assert_eq!(again.movement_id, first.movement_id);
+    assert_eq!(world.available(sender.wallet).await, left + 6_000);
+
+    // Above the rest, without an original, and from a connector that did not send it.
+    for (connector, said) in [
+        (BANK, returned("b2", 4_001, "ref1")),
+        (BANK, returned("b3", 100, "ref9")),
+        (
+            CONNECTOR,
+            returned("b4", 100, "ref1").replace("bank+1", CONNECTOR),
+        ),
+    ] {
+        let kept = report_from(&world, &engine, connector, &said).await;
+        assert_eq!(kept.unwrap().standing.state, MovementState::Held, "{said}");
+    }
+    assert_eq!(world.available(sender.wallet).await, left + 6_000);
+    assert_eq!(
+        *door.cases.lock().unwrap(),
+        ["above", "receiver", "receiver"]
+    );
+    let rest = returned("b5", 4_000, "ref1");
+    report_from(&world, &engine, BANK, &rest).await.unwrap();
+    assert_eq!(world.available(sender.wallet).await, left + 10_000);
+
+    // The role cannot write the sum, nor give back what does not fit or has no original.
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
+        decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
+    let by_hand = |to: &str, party: &str, of: &str| {
+        format!(
+            "SELECT movement.receive_payment(\
+                 '00000000-0000-7000-8000-0000000000a1', '00000000-0000-7000-8000-0000000000a2', \
+                 '{to}', 'MZZZZZZZZZZZ', 'return', '{BANK}', 'x1', '{of}', \
+                 '{party}', 'ETB', 1, 'by hand', 1); \
+             SELECT movement.link_return('00000000-0000-7000-8000-0000000000a1', '{of}'); \
+             SELECT movement.decide_incoming(\
+                 '00000000-0000-7000-8000-0000000000a1', 'credit', NULL)"
+        )
+    };
+    let of_sent = |column: &str| {
+        world.db.ask(&format!(
+            "SELECT {column} FROM movement.movement \
+             WHERE id IN (SELECT movement_id FROM movement.sent)"
+        ))
+    };
+    let (wallet, party) = (of_sent("source"), of_sent("party"));
+    for (change, why) in [
+        (
+            "UPDATE movement.given_back SET given = 0".to_owned(),
+            "denied",
+        ),
+        ("DELETE FROM movement.return_of".to_owned(), "denied"),
+        (by_hand(&wallet, &party, "ref1"), "given_back_within"),
+        (by_hand(&wallet, &party, "ref9"), "without an original"),
+    ] {
+        let role = "SET ROLE movement_write";
+        let written = world
+            .db
+            .psql("engine", &["BEGIN", cause, role, &change, "COMMIT"]);
+        let refused = written.unwrap_err();
+        assert!(refused.contains(why), "{change}: {refused}");
+    }
+    let sum = "SELECT given || '/' || got FROM movement.given_back";
+    assert_eq!(world.db.ask(sum), "10000/10000");
+}
+
+// Verifies: MOV-045. A closed source wallet: the money waits in 2600.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_return_for_a_closed_wallet_goes_to_the_unclaimed_account() {
+    let (world, sender, engine, door, _, left) = sent_out().await;
+    let number = world.wallet_number(sender.wallet);
+    door.numbers
+        .lock()
+        .unwrap()
+        .get_mut(&number)
+        .unwrap()
+        .closed = true;
+    let said = returned("c1", 500, "ref1");
+    let kept = report_from(&world, &engine, BANK, &said)
+        .await
+        .unwrap()
+        .standing;
+    assert_eq!(kept.state, MovementState::Completed);
+    assert_eq!(world.available(sender.wallet).await, left);
+    assert_eq!(*door.cases.lock().unwrap(), ["closed"]);
+    let booked = world.db.ask(
+        "SELECT string_agg(a.code || ' ' || l.side, ', ' ORDER BY a.code) FROM ledger.line AS l \
+         JOIN ledger.journal AS j ON j.id = l.journal_id \
+         JOIN ledger.account AS a ON a.id = l.account_id \
+         JOIN movement.return_of AS r ON r.movement_id = j.movement_id",
+    );
+    assert_eq!(booked, "1100 debit, 2600 credit");
 }

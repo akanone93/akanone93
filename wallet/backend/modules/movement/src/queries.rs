@@ -18,6 +18,9 @@ kit_db::queries! {
     ) -> (String, RowId);
     write DecideIncoming = "queries/decide_incoming.sql": (RowId, &'a str, Option<&'a str>)
         -> (bool);
+    read OriginalOf = "queries/original_of.sql": (&'a str, &'a str) -> (RowId, RowId, String, i64);
+    write LinkReturn = "queries/link_return.sql": (RowId, &'a str) -> (bool);
+    write LockReturn = "queries/lock_return.sql": (RowId,) -> (bool);
     read Incoming = "queries/incoming.sql": (RowId) -> (Option<String>, Option<String>);
     write Receive = "queries/receive.sql": (
         RowId, &'a str, &'a str, RowId, RowId, bool, Option<RowId>, &'a str, RowId, &'a str,
