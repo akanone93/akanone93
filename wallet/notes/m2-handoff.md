@@ -9,8 +9,8 @@ State of 2026-12-27. The lead alone merges into the shared branch.
 
 - M1: branch `feat/m1-core`, reported READY, waits for the lead. 88 of 103 rows.
 - M2: branch `feat/m2-services`, on top of M1. 163 of 204 rows: transfers 50 of 62, payments 54 of 60,
-  movement 59 of 82. Work of the helpers: `work/w1-05` (movement), `work/w3-04` (transfers),
-  `work/w4-02` (payments); each is merged into M2 after `scripts/orders/check.sh <crate>…`.
+  movement 59 of 82. All code of the helpers is merged here; no other branch is needed.
+  Check a merge with `scripts/orders/check.sh <crate>…`.
 - Orders: `areas/orders/o-*.md` with `areas/build-phase.txt`; `parked.md` holds the attacks that wait.
 
 ## Next
@@ -18,7 +18,10 @@ State of 2026-12-27. The lead alone merges into the shared branch.
 1. `money-16`: charges back on refunds, the rest of a reversal, late notice, table of types.
 2. `transfers-9`: schedule by mandate is red (`CreateSchedule` answers `WLT-0010`), claim by phone,
    then what goes wrong between two modules.
-3. `payments-6`: the story over the real modules.
+3. `payments-6`: party and wallets are joined (`tests/bills`); open: `Mandates`, `Debits` and the story.
+   In the way: the test world prices only transfers; `movement.PutMandate` needs a `Confirmation` that
+   the ports of payments and transfers do not carry, takes no biller and is not readable;
+   `movement.Quote` has no fields of a shop.
 4. `parked.md` empty or agreed; `make wallet-check` of the whole workspace; READY for M2.
 
 ## Decided from the documents
