@@ -268,7 +268,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         self.open_access(ctx, holder.asking.party).await?;
         if change.operation.as_str() == RAISES_LIMIT {
             let who = (Some(holder.asking.party), None);
-            self.may_give(ctx, who, Gives::NewMeans).await?;
+            self.may_give(ctx, who, Gives::NamedNewMeans).await?;
             self.not_cooling(ctx, holder.asking.party).await?;
         }
         let id = ApprovalId::new(&*self.clock, &*self.random);

@@ -44,7 +44,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 // Ending an entry only takes away, so it asks nothing more.
                 self.has_access(ctx, request.party_id).await?;
                 let who = (Some(request.party_id), None);
-                self.may_give(ctx, who, Gives::Access).await?;
+                self.may_give(ctx, who, Gives::Named).await?;
             }
             let confirmer = self.entered(ctx, &request, staff).await?;
             Ok::<_, Fault>(SetConfirmerResponse { confirmer })

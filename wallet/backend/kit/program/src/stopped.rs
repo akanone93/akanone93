@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! What a person under an emergency stop can still ask for at the door (trust.md §4.1 and
+//! What a person under an own emergency stop can still ask for at the door (trust.md §4.1 and
 //! §4.3, `TRS-012`, `TRS-050`). What moves money or changes something is refused; reading
-//! stays open, and the changes of this table only.
+//! stays open, and the changes of this table only. Only the reason `own_stop` opens this: under
+//! any other or an unknown reason nothing of it is open (W-0026 point 2, `IDN-124/a`).
 
 use kit_contract::Effect;
 
@@ -31,7 +32,7 @@ const OPEN: [(&str, &str); 16] = [
     ("movement.Cancel", "only stops"),
 ];
 
-/// Whether a stop of the person leaves this operation open.
+/// Whether an own stop of the person leaves this operation open.
 pub(crate) fn open_while_stopped(name: &str, effect: Effect) -> bool {
     effect == Effect::Reads || OPEN.iter().any(|(open, _)| *open == name)
 }

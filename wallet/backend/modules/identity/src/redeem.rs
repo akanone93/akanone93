@@ -164,7 +164,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let free = match presented.party {
             Some(party) => {
                 let who = (Some(party), None);
-                self.may_give(ctx, who, Gives::Access).await.is_ok()
+                self.may_give(ctx, who, Gives::Named).await.is_ok()
             }
             None => false,
         };

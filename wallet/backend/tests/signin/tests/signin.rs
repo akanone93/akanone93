@@ -497,7 +497,7 @@ async fn the_answer_of_a_connector_program_decides_whether_a_code_may_leave() {
     let _simulator = sample.start();
     identity.open().await;
 
-    watch::stop(&db, "connector:sample");
+    watch::stop(&db, 1, "connector:sample", "lost");
     let ordered = Timer::now();
     while identity.may_send(UNCHANGED).await {
         assert!(ordered.elapsed() < Duration::from_secs(10), "never stopped");

@@ -22,7 +22,7 @@ use crate::queries::{
 };
 use crate::queries::{FindAccess, FindApproval, FindQuestion, LockAccessAlone};
 use crate::secrets::base64;
-use crate::stops::Gives;
+use crate::stops::{Gives, OPEN_UNDER_OWN_STOP};
 use crate::{IdentityError, IdentityLevel, IdentityMethod};
 use crate::{VerifyApprovalRequest, VerifyApprovalResponse, op};
 
@@ -365,10 +365,13 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
 
     /// Asked once every proof holds, so that a stranger learns nothing about a stop.
     async fn may_confirm(&self, ctx: &mut Context, claim: &Claim) -> Result<(), Fault> {
+        let open = OPEN_UNDER_OWN_STOP.contains(&claim.operation.as_str());
         let gives = if claim.operation == RAISES_LIMIT {
-            Gives::NewMeans
-        } else {
+            Gives::NamedNewMeans
+        } else if open {
             Gives::Access
+        } else {
+            Gives::Named
         };
         self.may_give(ctx, (Some(claim.party), None), gives).await
     }

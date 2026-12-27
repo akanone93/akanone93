@@ -280,7 +280,7 @@ async fn waiting(mut staged: Staged, given: &str, operation: &str) -> Staged {
 fn crowd(staged: &Staged, given: &str) {
     if given == "the service level is safe" {
         let safe = StopState {
-            stopped: false,
+            stopped: identity::Stopped::No,
             level: ServiceLevel::Safe,
         };
         *staged.world.answers.stops.lock().unwrap() = Some(safe);

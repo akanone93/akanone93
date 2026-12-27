@@ -117,9 +117,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: UnblockAccessRequest,
     ) -> Result<UnblockAccessResponse, Halt<IdentityError>> {
         let done = async {
-            // Only the watch lifts a stop order: until then nothing here opens the access.
+            // Only the watch lifts a stop order: until then nothing here opens the access, under
+            // an own stop neither.
             let who = (Some(request.party_id), None);
-            self.may_give(ctx, who, Gives::Access).await?;
+            self.may_give(ctx, who, Gives::Named).await?;
             store_unblock(&self.boundaries, ctx, &request).await?;
             let access = self.access_of(ctx, request.party_id).await?;
             Ok::<_, Fault>(UnblockAccessResponse { access })

@@ -28,7 +28,7 @@ pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
 /// No stop order, everything works.
 pub(crate) const CLEAR: identity::StopState = identity::StopState {
-    stopped: false,
+    stopped: identity::Stopped::No,
     level: identity::ServiceLevel::Normal,
 };
 

@@ -20,6 +20,7 @@ use crate::queries::{DropPending, EndPayerCodes, EndSessions, EnrolmentWaiting, 
 use crate::queries::{LiveSessions, LockAccessAlone, LockDeviceAlone, LockRecovery, LockSession};
 use crate::queries::{OpenAccess, RemoveOtherPhones, StartRecoveryCooling, TrustDevice};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityError, IdentityRecoveryCase as Case, IdentitySealedPin, IdentityWay};
 
@@ -176,6 +177,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let number = self.secrets.open(found.id.to_bytes(), sealed);
         let number = number.and_then(|bytes| String::from_utf8(bytes).ok());
         let number = PersonalText::new(number.ok_or_else(Fault::damaged)?);
+        // A stop that has come since the completion holds the new number too.
+        self.may_give(ctx, (Some(party), None), Gives::Named)
+            .await?;
         let changed = self
             .outside
             .change_phone(party, &number, &found.id.to_string())

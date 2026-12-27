@@ -177,7 +177,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let Some(proof) = proofs.into_iter().find(|proof| proof.key.is_some()) else {
             return Ok(None);
         };
-        self.may_give(ctx, (Some(guardian), None), Gives::NewMeans)
+        self.may_give(ctx, (Some(guardian), None), Gives::NamedNewMeans)
             .await?;
         let id = asked.id;
         let person_copy = self.seal_for_person(guardian, id, &proof.bytes);

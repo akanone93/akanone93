@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 use identity::{
     Declaration, IdentityCodePurpose, IdentityPinState, IdentityRole, KeyEnrolment, Outside,
-    RiskQuestion, ServiceLevel, Sim, StopState, TokenClaims,
+    RiskQuestion, ServiceLevel, Sim, StopState, Stopped, TokenClaims,
 };
 use kit_contract::{EntityRef, PersonalText, SessionToken};
 use kit_ids::{ApprovalId, Clock as _, DeviceId, Instant, PartyId, StaffId, SystemClock};
-use kit_program::orders::Orders;
+use kit_program::orders::{Held, Orders};
 use kit_program::signing::TokenKeys;
 use proofs::{Scope, Word as _};
 
@@ -32,13 +32,19 @@ fn stops(orders: &Orders, party: Option<PartyId>, key: Option<&str>) -> Option<S
         proofs::ServiceLevel::ReadOnly => ServiceLevel::ReadOnly,
         proofs::ServiceLevel::Closed => ServiceLevel::Closed,
     };
-    let scopes = [
-        party.map(|party| format!("party:{party}")),
-        key.map(|key| format!("key:{key}")),
-    ];
-    let mut stopped = false;
-    for scope in scopes.into_iter().flatten() {
-        stopped |= orders.stopped(&Scope::read(&scope).ok()?)?;
+    let mut stopped = Stopped::No;
+    if let Some(party) = party {
+        stopped = match orders.held(&Scope::read(&format!("party:{party}")).ok()?)? {
+            Held::No => Stopped::No,
+            Held::Own => Stopped::Own,
+            Held::Full => Stopped::Full,
+        };
+    }
+    // A stopped key is held in full, whatever the reason.
+    if let Some(key) = key
+        && orders.stopped(&Scope::read(&format!("key:{key}")).ok()?)?
+    {
+        stopped = Stopped::Full;
     }
     Some(StopState { stopped, level })
 }

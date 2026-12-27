@@ -80,6 +80,10 @@ fn world(name: &str) -> World {
 }
 
 fn statement(key: &EcdsaKeyPair, cell: &str, n: u64, action: StopAction) -> String {
+    because(key, cell, n, action, "test")
+}
+
+fn because(key: &EcdsaKeyPair, cell: &str, n: u64, action: StopAction, reason: &str) -> String {
     let made = now().unwrap();
     let identity = |part| {
         Home {
@@ -100,7 +104,7 @@ fn statement(key: &EcdsaKeyPair, cell: &str, n: u64, action: StopAction) -> Stri
     let body = Stop {
         n,
         action,
-        reason: word("test"),
+        reason: word(reason),
         until: None,
     };
     let draft = Draft::new(Algorithm::Es256, &word("watch-1"), &common, &body).unwrap();
@@ -212,25 +216,49 @@ fn before_the_first_answer_of_the_watch_nothing_is_known() {
     assert!(!orders.watched());
 }
 
+const PARTY: &str = "pty_01m8qedc00e008000000000001";
+
+/// Gives the person a stop with each of these reasons, in this order, and says for each
+/// operation whether it is refused.
+fn under(name: &str, reasons: &[&str]) -> Vec<(&'static Operation, Option<Class>)> {
+    let world = world(name);
+    let scope = format!("party:{PARTY}");
+    for (n, reason) in (1..).zip(reasons) {
+        let statement = because(&world.watch, CELL, n, stop(&scope), reason);
+        assert_eq!(world.give(&order(statement)), Some(n));
+    }
+    // Any module shows the rule.
+    let all = configuration::OPERATIONS.iter();
+    all.map(|one| (one, world.orders.refusal(home(), one, Some(PARTY))))
+        .collect()
+}
+
 // Verifies: TRS-012.
 #[test]
-fn a_stopped_person_reads_and_lifts_but_does_not_pay() {
-    const PARTY: &str = "pty_01m8qedc00e008000000000001";
-    let world = world("party");
-    let scope = format!("party:{PARTY}");
-    assert_eq!(
-        world.give(&order(statement(&world.watch, CELL, 1, stop(&scope)))),
-        Some(1)
-    );
-    let refused = |operations: &[Operation], name: &str| {
-        let found = operations.iter().find(|one| one.full_name == name).unwrap();
-        world.orders.refusal(home(), found, Some(PARTY))
-    };
-    let all = configuration::OPERATIONS;
-    // Any module shows the rule: its changes are refused, its reading is not.
-    for one in all {
-        let held = refused(all, one.full_name);
+fn under_an_own_stop_a_person_reads_but_does_not_change() {
+    for (one, held) in under("own", &["own_stop"]) {
         let reads = one.effect == Effect::Reads;
         assert_eq!(held.is_none(), reads, "{}", one.full_name);
+    }
+}
+
+// Verifies: IDN-124.
+// Example: IDN-124/a.
+#[test]
+fn under_any_other_stop_of_a_person_reading_is_refused_too() {
+    for (name, reasons) in [
+        ("fraud", &["fraud"][..]),
+        ("unknown", &["own_stop2"]),
+        ("own-then-other", &["own_stop", "fraud"]),
+        ("other-then-own", &["fraud", "own_stop"]),
+    ] {
+        for (one, held) in under(name, reasons) {
+            assert_eq!(
+                held,
+                Some(Class::PermissionDenied),
+                "{name} {}",
+                one.full_name
+            );
+        }
     }
 }
