@@ -29,32 +29,50 @@ use crate::{
     TransferQuote, TransferRefusal, TransferRequestAnswered, op,
 };
 
+/// Where the money of a request goes.
+pub(crate) enum Pays {
+    /// The wallet of the requester.
+    Wallet(String),
+    /// The account that the network named: its stored reference, the reference of the
+    /// request and the keyed hash of the account.
+    Network {
+        account: String,
+        reference: String,
+        hash: String,
+    },
+}
+
 /// A request that a payer may pay now.
 pub(crate) struct Payable {
     id: String,
-    wallet: String,
+    pub(crate) pays: Pays,
     amount: Option<i64>,
     currency: String,
 }
 
 impl Payable {
-    fn of(row: &Row) -> Result<Self, Fault> {
+    fn of(row: &Row, pays: Pays) -> Result<Self, Fault> {
         Ok(Self {
             id: row.text("id")?.to_owned(),
-            wallet: row.text("wallet")?.to_owned(),
+            pays,
             amount: row.number("amount").ok(),
             currency: row.text("currency")?.to_owned(),
         })
     }
 
-    /// The wallet that the request names.
-    pub(crate) fn wallet(&self) -> &str {
-        &self.wallet
-    }
-
     /// That this payment is the one that was asked for.
     pub(crate) fn fits(&self, ask: &QuoteAsk) -> Result<(), Fault> {
-        if ask.destination != wallet_end(&self.wallet) {
+        let named = match &self.pays {
+            Pays::Wallet(wallet) => {
+                ask.destination == wallet_end(wallet) && ask.network_reference.is_none()
+            }
+            Pays::Network { reference, .. } => {
+                ask.movement_type == "instant_out"
+                    && ask.destination.kind == "bank_account"
+                    && ask.network_reference.as_ref() == Some(reference)
+            }
+        };
+        if !named {
             return Err(invalid("receiver"));
         }
         let amount = ask.amount;
@@ -118,12 +136,11 @@ impl<O: Outside> TransferModule<O> {
                 None => {}
             }
         }
-        // A request of the network is paid by `instant_out` with its reference, which
-        // movement does not carry yet.
-        if row.maybe("wallet").is_none() {
-            return Err(crate::fault::unbuilt());
-        }
-        Payable::of(&row)
+        let pays = match row.maybe("wallet") {
+            Some(wallet) => Pays::Wallet(wallet.to_owned()),
+            None => self.network_terms(ctx, id, party).await?,
+        };
+        Payable::of(&row, pays)
     }
 
     /// The request as its payer reads it: by the code of its link where one is given.
@@ -276,7 +293,7 @@ impl<O: Outside> TransferModule<O> {
         let source = request.source.as_ref().ok_or(invalid("source"))?;
         let source = self.source(party, source, amount).await?;
         let plan = self
-            .wallet_plan(ctx, once, party, source, &asked.wallet, amount)
+            .asked_plan(ctx, once, party, source, &asked, amount)
             .await?;
         let key = once.derive(&self.keys, "quote");
         let quoted = self.outside.quote_answer(admitted, key, &plan.ask).await?;

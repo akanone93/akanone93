@@ -172,6 +172,58 @@ async fn a_recall_ends_with_its_times() {
     assert_eq!(done.unwrap_err(), "WLT-1841");
 }
 
+// Verifies: TRF-073.
+// Example: TRF-073/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_payment_that_left_is_recalled_once_through_the_network() {
+    let world = World::new().await;
+    world.instant(1, true).await;
+    let account = json!({"bankCode": "BANKA", "number": "100200301"});
+    let mut body = payment(json!({ "bankAccount": account }), 500);
+    body["name"] = json!("Abeb Bekele");
+    let check = world.check(2, body.clone()).await.unwrap().check.check_id;
+    body["acceptedCheckId"] = json!(check.as_str());
+    let quote = world.prepare(3, body).await.unwrap().quote;
+    assert_eq!(quote.movement_type.as_str(), "instant_out");
+    // Not completed yet.
+    moved(&world, quote.quote_id, 1, "created").await;
+    assert_eq!(recall(&world, false, 4).await.unwrap_err(), "WLT-1841");
+    moved(&world, quote.quote_id, 1, "completed").await;
+    world.owner(
+        "ALTER TABLE transfer.completed DISABLE TRIGGER USER; \
+         UPDATE transfer.completed SET completed_at = completed_at - interval '401 days'; \
+         ALTER TABLE transfer.completed ENABLE TRIGGER USER",
+    );
+    assert_eq!(recall(&world, false, 5).await.unwrap_err(), "WLT-1841");
+    world.owner(
+        "ALTER TABLE transfer.completed DISABLE TRIGGER USER; \
+         UPDATE transfer.completed SET completed_at = completed_at + interval '401 days'; \
+         ALTER TABLE transfer.completed ENABLE TRIGGER USER",
+    );
+    world.around.state().network_down = true;
+    let first = recall(&world, false, 6).await.unwrap();
+    assert_eq!(recall(&world, false, 6).await.unwrap().id, first.id);
+    assert_eq!(recall(&world, false, 7).await.unwrap_err(), "WLT-1841");
+    assert_eq!(world.count("recall_sent"), 0);
+    world.around.state().network_down = false;
+    let mut context = world.context();
+    let module = &world.module;
+    let last = module.send_network_recalls(&mut context, None, 10).await;
+    let last = last.unwrap().unwrap();
+    let end = module
+        .send_network_recalls(&mut context, Some(&last), 10)
+        .await;
+    assert_eq!((end.unwrap(), world.count("recall_sent")), (None, 1));
+    // One that never left is no payment to recall.
+    let forged = world.as_module(&format!(
+        "INSERT INTO transfer.recall (id, movement_id, requester_party_id, reason_code, \
+         answer_due_at) VALUES (gen_random_uuid(), 'mov_01m8qedc00e008000000000099', \
+         '{BOB}', 'wrong_person', now())"
+    ));
+    assert!(forged.contains("not a payment of this person"), "{forged}");
+    assert_ne!(world.as_module("DELETE FROM transfer.recall_sent"), "");
+}
+
 // Verifies: TRF-070.
 // Example: TRF-070/a.
 #[tokio::test(flavor = "multi_thread")]

@@ -45,7 +45,7 @@ fn listed(order: &TransferAbroad, corridor: &Corridor) -> Result<Vec<(String, St
             .next()
             .map(|f| f.value.reveal_for(&crate::receiver::Looking).trim());
         let value = value.filter(|v| !v.is_empty() && v.chars().count() <= 140);
-        let value = value.ok_or(TransferError::SenderReceiverDataMissing)?;
+        let value = value.ok_or(invalid("abroad.fields"))?;
         if found.next().is_some() {
             return Err(invalid("fields"));
         }
@@ -86,13 +86,17 @@ impl<O: Outside> TransferModule<O> {
             return Err(invalid("source"));
         }
         let corridor = self.corridor(order, amount).await?;
-        let needed = |code: Option<&kit_contract::Code>| {
+        // `WLT-1811` takes no values, so the first missing item is named by its field path.
+        let needed = |code: Option<&kit_contract::Code>, field| {
             let code = code.map(|c| c.as_str().to_owned());
-            code.ok_or(TransferError::SenderReceiverDataMissing)
+            code.ok_or(invalid(field))
         };
-        let purpose = needed(order.purpose_code.as_ref())?;
-        let relation = needed(order.relation_code.as_ref())?;
-        let funds = needed(order.source_of_funds_code.as_ref())?;
+        let purpose = needed(order.purpose_code.as_ref(), "abroad.purposeCode")?;
+        let relation = needed(order.relation_code.as_ref(), "abroad.relationCode")?;
+        let funds = needed(
+            order.source_of_funds_code.as_ref(),
+            "abroad.sourceOfFundsCode",
+        )?;
         let receiver = AbroadReceiver {
             country: corridor.country.clone(),
             method: order.method.as_str().to_owned(),
@@ -103,6 +107,7 @@ impl<O: Outside> TransferModule<O> {
         OutsideAccountId::parse(&reference).map_err(|_| Fault::Damaged("reference"))?;
         Ok(Plan {
             ask: QuoteAsk {
+                network_reference: None,
                 movement_type: "remit_out".to_owned(),
                 source: source.end,
                 destination: Endpoint {
@@ -199,10 +204,14 @@ impl<O: Outside> TransferModule<O> {
                 })
             })
             .await?;
-        Ok(matches!(
+        let taken = matches!(
             word.as_ref().map(|(word,)| word.as_str()),
             Some("changed" | "same")
-        ))
+        );
+        if taken && status == RemitStatus::Returned {
+            self.credit_return_of(ctx, movement).await?;
+        }
+        Ok(taken)
     }
 
     /// A report of the partner about one transfer (TRF-035). A report of another amount or

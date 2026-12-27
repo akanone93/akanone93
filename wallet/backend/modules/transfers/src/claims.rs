@@ -108,6 +108,7 @@ impl<O: Outside> TransferModule<O> {
         OutsideAccountId::parse(&reference).map_err(|_| Fault::Damaged("reference"))?;
         Ok(Plan {
             ask: QuoteAsk {
+                network_reference: None,
                 movement_type: "claim_transfer".to_owned(),
                 source: source.end,
                 destination: Endpoint {

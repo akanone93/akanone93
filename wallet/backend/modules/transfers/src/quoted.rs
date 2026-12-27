@@ -64,6 +64,7 @@ pub(crate) fn marker(plan: &Plan, quote: &str) -> String {
         "from": [ask.source.kind, ask.source.reference],
         "to": [ask.destination.kind, ask.destination.reference],
         "amount": ask.amount.minor_units(),
+        "network": ask.network_reference,
         "currency": ask.amount.currency().code(),
         "received": plan.received.code(),
         "payee": plan.payee,

@@ -134,6 +134,11 @@ impl Wallets for Around {
     reason = "a part that the tests play waits for nothing"
 )]
 impl Network for Around {
+    async fn request_return(&self, _: &str, _: &str, _: &str) -> Answered<bool> {
+        self.called("request_return");
+        Ok(!self.state().network_down)
+    }
+
     async fn resolve_alias(&self, number: &str) -> Answered<Option<BankAccount>> {
         self.called("resolve_alias");
         Ok(self.state().aliases.get(number).cloned())
@@ -240,6 +245,22 @@ impl Around {
     reason = "a part that the tests play waits for nothing"
 )]
 impl Payments for Around {
+    async fn credit_return(&self, ask: &ReturnCredit) -> Answered<Option<Credited>> {
+        self.called("credit_return");
+        let state = self.state();
+        let amount = match state.returns {
+            Returns::NotBuilt => return Ok(None),
+            Returns::Sent => ask.sent,
+            Returns::Less => Money::new(ask.sent.currency(), 1),
+        };
+        Ok(Some(Credited {
+            movement_id: "mov_01m8qedc00e008000000000077".to_owned(),
+            original: ask.original.clone(),
+            party: ask.party.clone(),
+            amount,
+        }))
+    }
+
     async fn quote(
         &self,
         _: &Admitted<op::Prepare>,

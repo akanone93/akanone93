@@ -328,7 +328,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 |---|---|---|---|---|
 | `TRF-011` | Before the first payment to a payee, and when the last check is older than `transfer.checkMaxAge` or the details changed, the module **MUST** check the name with `payment_network.CheckPayee`, or with the registered name for an own customer, and store the result and time; where the network offers no check, the result **MUST** be `not_possible` and the review sheet **MUST** say so. | C, I | High | WIP |
 | `TRF-012` | A result of `close_match` **MUST** show the correct name, and `close_match` and `no_match` **MUST** need a second, explicit confirmation on the review sheet; without it `transfer.Prepare` **MUST** answer `WLT-1804`. | E, S | High | WIP |
-| `TRF-013` | The module **MUST** store the result, the returned name by reference, the choice of the sender, the time, the quote and the movement as evidence of who bears a loss; these records **MUST NOT** be changed afterwards. | I, S | High | SPEC |
+| `TRF-013` | The module **MUST** store the result, the returned name by reference, the choice of the sender, the time, the quote and the movement as evidence of who bears a loss; these records **MUST NOT** be changed afterwards. | I, S | High | WIP |
 | `TRF-015` | If the check gets no answer within `transfer.checkTimeout`, then the module **MUST** follow `transfer.checkOnTimeout`: record `timeout` and warn, or refuse with `WLT-1805`. | F | High | WIP |
 
 ### 5.3 Preparing and the kinds of transfer
@@ -351,11 +351,11 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-030` | The module **MUST** offer only corridors and methods that `remittance.ListCorridors` reports as open and the institution has enabled; a closed one **MUST** be refused with `WLT-1810`. | C, I | Medium | WIP |
-| `TRF-031` | Preparing `remit_out` **MUST** require purpose, relation, source of funds and the full data of sender and receiver that the corridor lists; a missing item **MUST** be refused with `WLT-1811` naming the fields. | U, C, E | High | SPEC |
+| `TRF-031` | Preparing `remit_out` **MUST** require purpose, relation, source of funds and the full data of sender and receiver that the corridor lists; a missing item **MUST** be refused with `WLT-1811` naming the fields. | U, C, E | High | WIP |
 | `TRF-032` | The review sheet **MUST** show the amount sent, every charge, the rate, the margin, the amount received, the arrival and the rule that applies to the rate if the money returns. | E | High | SPEC |
 | `TRF-033` | The pick-up code **MUST** be encrypted at rest, shown only to the sender on a secure page after a fresh session check, and **MUST NOT** appear in events, logs or receipts. | S | High | SPEC |
 | `TRF-034` | The sender **MUST** be able to cancel until the money is paid out, through `movement.Cancel` before sending and `remittance.CancelRemittance` afterwards; if the partner reports that it was paid out, then the module **MUST** answer `WLT-1812` and keep the movement. | C, E, F | High | WIP |
-| `TRF-035` | When the partner returns a transfer, the module **MUST** set `returned` once, and the amount credited **MUST** follow the stored `return_rate_rule`, also when the report arrives twice. | C, P | High | SPEC |
+| `TRF-035` | When the partner returns a transfer, the module **MUST** set `returned` once, and the amount credited **MUST** follow the stored `return_rate_rule`, also when the report arrives twice. | C, P | High | WIP |
 | `TRF-036` | If the partner gives no clear answer to a cancellation, then the module **MUST** keep `cancel_requested`, ask with `remittance.GetRemittance` and tell the sender that the outcome is not yet known. | F, C | High | WIP |
 
 ### 5.5 Schedules
@@ -383,7 +383,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-062` | While one quote for a request is unexpired or its movement is not final, another preparation **MUST** be refused with `WLT-1831`, so that one request is paid once; a final request **MUST** be refused with `WLT-1830`. | P, F | High | WIP |
 | `TRF-064` | If a requester creates more requests than `transfer.requestsPerDay`, or more for one receiver than `transfer.requestsPerReceiver`, then the module **MUST** refuse with `WLT-1832`. | S | Medium | WIP |
 | `TRF-065` | A requester **MUST** be able to send at most one reminder per day and three in total for a request; more **MUST** be refused with `WLT-1833`. | U, E | Low | WIP |
-| `TRF-066` | When `payment_network.RequestPayment` reports a request from the national network, the module **MUST** create one request per network reference and treat it like any other, paid by `instant_out` with that reference. | C, P | Medium | SPEC |
+| `TRF-066` | When `payment_network.RequestPayment` reports a request from the national network, the module **MUST** create one request per network reference and treat it like any other, paid by `instant_out` with that reference. | C, P | Medium | WIP |
 | `TRF-067` | A split of a completed payment of the owner or of a new amount **MUST** have 2 to 30 people, equal or individual shares that add up to the total, with the rounding difference on position 1, else `WLT-1834`. | P, U | Medium | WIP |
 | `TRF-068` | Each share of another person **MUST** be a money request; the split **MUST** show the state of each, allow reminders under `TRF-065`, and close when all are final or the owner closes it, which cancels open requests. | I, E | Low | WIP |
 
@@ -394,7 +394,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-070` | For a received transfer the customer **MUST** be offered one action that prepares a transfer of the received amount back to the sender; it **MUST** be approved like any payment, and the sum sent back **MUST NOT** exceed the amount received, else `WLT-1840`. | P, E | High | WIP |
 | `TRF-071` | A blocked sender **MUST NOT** be able to send requests or find the customer, and the answers to the sender **MUST** be those of `TRF-007`. | S | Medium | WIP |
 | `TRF-072` | A customer **MUST** be able to choose who may find them by phone number: everyone, only known parties, or nobody; the choice **MUST** apply within 5 s. | I, S | High | WIP |
-| `TRF-073` | A recall of a completed transfer **MUST** be possible within `transfer.recallWindow`: inside as a request to the receiver, outside with `payment_network.RequestReturn`; a second open recall for one movement, or one outside the window, **MUST** be refused with `WLT-1841`. | I, C | High | SPEC |
+| `TRF-073` | A recall of a completed transfer **MUST** be possible within `transfer.recallWindow`: inside as a request to the receiver, outside with `payment_network.RequestReturn`; a second open recall for one movement, or one outside the window, **MUST** be refused with `WLT-1841`. | I, C | High | WIP |
 | `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval, a decision made outside this module, or the rule of the country under `TRF-083`. | S, E | High | WIP |
 | `TRF-075` | When a recall is not answered within `transfer.recallAnswerTime`, the module **MUST** set `no_answer`, publish `transfer.recallChanged` and offer a case in support; a later acceptance **MUST** still complete the return. | F, E | Medium | WIP |
 | `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | WIP |
@@ -588,3 +588,8 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A closed party gets no new payee, schedule, request or split; a request with a payment in progress stays until it is decided | A late payment must still be counted | — |
 | A link cannot be declined or reminded; its code is 256 bits and only its keyed hash is stored; a blocked holder is answered like a wrong code | One holder must not end the link of others | — |
 | Requests of the network for one payer are capped at `transfer.requestsPerDay` in a day | The network must not be a way to flood | A setting of its own |
+| `movement` has no event of a new movement: the first event of a movement that carries an own quote connects the two; failed, refused, cancelled and expired end what waited | The evidence needs the movement; no event type is invented | Add the event to `movement` |
+| `WLT-1811` takes no values in the register: a missing item of `remit_out` is refused with `WLT-0002` and the field path of the first one, `abroad.fields` for a field of the corridor | The caller learns what to fill in | Give `WLT-1811` a value for the field names in the register |
+| The credit of a returned transfer is asked of `movement` once per original movement; at `current` the amount that `movement` books is taken when it is positive and in the currency sent | Only `movement` books money and states rates | — |
+| A request of the network is paid only by `instant_out` from a wallet to the very account that it named, with its reference; where instant payments are off or the bank or amount do not allow them, it is refused | No other rail carries the reference | — |
+| A recall outside the institution is for `instant_out` and `bank_transfer_out`; it is stored, then asked of `payment_network` until it takes it; with no answer it lapses like any recall | The network reports no answer to this module yet | Add the report of the network |

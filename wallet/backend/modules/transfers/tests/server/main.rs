@@ -13,6 +13,7 @@ mod database;
 mod engine;
 mod interface;
 mod kinds;
+mod network;
 mod parts;
 mod payees;
 mod recalls;

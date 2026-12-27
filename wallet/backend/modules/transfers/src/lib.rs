@@ -16,7 +16,9 @@ mod fault;
 mod interface;
 mod load;
 mod module;
+mod network_recalls;
 mod network_requests;
+mod news;
 mod once;
 mod payee;
 mod ports;
@@ -26,6 +28,7 @@ mod quoted;
 mod recalls;
 mod receiver;
 mod records;
+mod remit_returns;
 mod requests;
 mod returns;
 mod row;
@@ -89,6 +92,21 @@ pub const MIGRATIONS: &[Migration] = &[
         206,
         "0206_transfers_closing",
         include_str!("../../../migrations/0206_transfers_closing.sql"),
+    ),
+    Migration::new(
+        207,
+        "0207_transfers_returns",
+        include_str!("../../../migrations/0207_transfers_returns.sql"),
+    ),
+    Migration::new(
+        208,
+        "0208_transfers_network",
+        include_str!("../../../migrations/0208_transfers_network.sql"),
+    ),
+    Migration::new(
+        209,
+        "0209_transfers_network_recalls",
+        include_str!("../../../migrations/0209_transfers_network_recalls.sql"),
     ),
 ];
 

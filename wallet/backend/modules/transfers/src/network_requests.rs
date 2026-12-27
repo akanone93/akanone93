@@ -10,11 +10,17 @@ use kit_money::Money;
 use serde_json::json;
 
 use crate::TransferRefusal;
-use crate::fault::{Fault, invalid, not_found};
+use crate::answers::{Payable, Pays};
+use crate::fault::{Fault, invalid, not_found, unbuilt};
+use crate::load::hex_of;
 use crate::module::TransferModule;
-use crate::ports::{BankAccount, Outside};
-use crate::queries::AddNetworkRequest;
+use crate::once::Once;
+use crate::ports::{BankAccount, Endpoint, Outside, QuoteAsk};
+use crate::prepare::{Plan, Source};
+use crate::queries::{AddNetworkRequest, NetworkTerms};
+use crate::receiver::Found;
 use crate::requests::{new_request_id, note_text, received};
+use crate::{TransferError, TransferRoute};
 
 /// What `payment_network.RequestPayment` reports.
 pub struct NetworkRequest {
@@ -31,6 +37,106 @@ pub struct NetworkRequest {
 }
 
 impl<O: Outside> TransferModule<O> {
+    /// Where a request of the network is paid to. One without its account stays refused.
+    pub(crate) async fn network_terms(
+        &self,
+        ctx: &mut Context,
+        id: &str,
+        party: &str,
+    ) -> Result<Pays, Fault> {
+        let terms = ctx
+            .read_boxed(|rx| Box::pin(rx.optional::<NetworkTerms>((id, party))))
+            .await?;
+        let (account, reference, hash) = terms.ok_or_else(unbuilt)?;
+        Ok(Pays::Network {
+            account,
+            reference,
+            hash,
+        })
+    }
+
+    /// The payment that a request asks for.
+    pub(crate) async fn asked_plan(
+        &self,
+        ctx: &mut Context,
+        once: &Once,
+        party: &str,
+        source: Source,
+        asked: &Payable,
+        amount: Money,
+    ) -> Result<Plan, Fault> {
+        match &asked.pays {
+            Pays::Wallet(wallet) => {
+                self.wallet_plan(ctx, once, party, source, wallet, amount)
+                    .await
+            }
+            Pays::Network {
+                account,
+                reference,
+                hash,
+            } => {
+                let terms = (account.as_str(), reference.as_str(), hash.as_str());
+                self.network_plan(ctx, once, party, source, terms, amount)
+                    .await
+            }
+        }
+    }
+
+    /// `instant_out` to the account that the network named, with its reference (TRF-066).
+    async fn network_plan(
+        &self,
+        ctx: &mut Context,
+        once: &Once,
+        party: &str,
+        source: Source,
+        (stored, reference, hash): (&str, &str, &str),
+        amount: Money,
+    ) -> Result<Plan, Fault> {
+        if source.end.kind != "wallet" {
+            return Err(invalid("source"));
+        }
+        let account = self.outside.external_account(stored).await?;
+        let account = account.ok_or(TransferError::PayeeNotUsable)?;
+        let bank = account.bank_code.clone();
+        let found = Found::Account {
+            account,
+            alias: false,
+        };
+        // Another part may answer with another account than the request named.
+        if hex_of(self.value_hash(&found.describe()?)) != hash {
+            return Err(Fault::Damaged("account"));
+        }
+        let target = self.payee_of(ctx, party, once, found, false).await?;
+        if !target.payee.usable() {
+            return Err(TransferError::PayeeNotUsable.into());
+        }
+        let route = Some(TransferRoute::Instant);
+        let (movement_type, _) = self.to_bank(ctx, party, &bank, amount, route).await?;
+        if movement_type != "instant_out" {
+            return Err(invalid("amount"));
+        }
+        let destination = target.payee.external_ref.clone();
+        let check = self.check_without_name(ctx, party, once, &target).await?;
+        Ok(Plan {
+            ask: QuoteAsk {
+                movement_type: movement_type.to_owned(),
+                source: source.end,
+                destination: Endpoint {
+                    kind: "bank_account".to_owned(),
+                    reference: destination.ok_or(Fault::Damaged("payee"))?,
+                },
+                amount,
+                network_reference: Some(reference.to_owned()),
+            },
+            received: amount.currency(),
+            payee: Some(target.payee.id.clone()),
+            check: Some(check),
+            next_batch: None,
+            claim: None,
+            remit: None,
+        })
+    }
+
     /// Keeps a request of the network, once for its reference.
     ///
     /// # Errors
@@ -56,6 +162,11 @@ impl<O: Outside> TransferModule<O> {
         let payer = person.ok_or_else(not_found)?.party_id;
         let note = note_text(asked.note.as_ref())?;
         let key = |label: &str| self.keys.short(label, &[asked.reference.as_bytes()]);
+        let found = Found::Account {
+            account: asked.account.clone(),
+            alias: false,
+        };
+        let value_hash = hex_of(self.value_hash(&found.describe()?));
         let account = self
             .outside
             .put_external_account(&payer, &asked.account, key("network_account"))
@@ -75,6 +186,7 @@ impl<O: Outside> TransferModule<O> {
             "network_request_ref": asked.reference, "amount": asked.amount.minor_units(),
             "currency": asked.amount.currency().code(), "note_ref": note_ref,
             "lifetime": rules.request_lifetime.as_secs(),
+            "value_hash": value_hash,
         })
         .to_string();
         let (row, day) = (row.as_str(), i64::from(rules.requests_per_day));
