@@ -144,3 +144,24 @@ async fn a_kind_that_movement_does_not_carry_is_refused_whole() {
     assert_eq!(world.count("prepared"), 0);
     world.prepare(3, payment(number(2), 500)).await.unwrap();
 }
+
+// Verifies: TRF-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_quote_of_movement_and_its_limit_refusal_come_through_unchanged() {
+    let world = World::new().await;
+    world.around.state().engine = Engine::Full;
+    let told = world
+        .prepare(1, payment(number(2), 500))
+        .await
+        .unwrap()
+        .quote;
+    assert_eq!(told.commission, Some(told.amount));
+    assert!(told.service_step);
+    assert_eq!(told.structured_reference.unwrap().as_str(), "INV_7");
+    assert_eq!(told.second_person.unwrap().approvers, 1);
+    assert_eq!(told.versions.first().unwrap().version, 3);
+    world.around.state().engine = Engine::OverLimit;
+    let refused = world.prepare(2, payment(number(2), 600)).await;
+    assert_eq!(code(refused), "WLT-1201");
+    assert_eq!(world.count("prepared"), 1);
+}

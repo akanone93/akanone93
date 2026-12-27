@@ -35,3 +35,4 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 
 ## All
 - `make wallet-check` of the whole workspace on the final branch; time of the slowest suites.
+- transfers: a `movement` that gives a customer a `commission` or a second person in a quote is passed on unchecked.

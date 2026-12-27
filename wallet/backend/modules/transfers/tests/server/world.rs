@@ -76,6 +76,10 @@ pub(crate) enum Engine {
     OtherAmount,
     OtherReceiver,
     OldQuote,
+    /// The quote holds every field that movement can give.
+    Full,
+    /// A limit of the customer is reached.
+    OverLimit,
 }
 
 #[derive(Clone, Copy)]
