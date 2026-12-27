@@ -185,3 +185,160 @@ async fn a_debit_pays_once_what_its_mandate_allows() {
         .psql("engine", &["SET ROLE movement_write", forged]);
     assert!(answer.unwrap_err().contains("permission denied"));
 }
+
+/// The statements of the module's own role in one transaction that has a cause.
+fn by_hand(world: &World, statements: &[&str]) -> Result<String, String> {
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
+        decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
+    // The cause is opened by the program; everything after it is the role of the module.
+    let mut all = vec!["BEGIN", cause, "SET LOCAL ROLE movement_write"];
+    all.extend_from_slice(statements);
+    all.push("COMMIT");
+    world.db.psql("engine", &all)
+}
+
+/// The quote that was made for the debit of this reference.
+fn quoted_for(reference: &str) -> String {
+    format!("(SELECT quote_id FROM movement.quote_debit WHERE reference = '{reference}')")
+}
+
+/// A debit written with plain SQL by the role of the module, up to `authorised`: the quote is a
+/// copy of the one for `like`, with its own type, mandate and reference.
+fn forged(
+    world: &World,
+    n: u8,
+    like: &str,
+    kind: &str,
+    mandate_of: Option<&str>,
+    reference: Option<&str>,
+) -> Result<String, String> {
+    let quote = format!("00000000-0000-4000-8000-0000000001{n:02}");
+    let movement = format!("00000000-0000-4000-8000-0000000002{n:02}");
+    let like = quoted_for(like);
+    let mut statements = vec![format!(
+        "SELECT movement.put_quote(ARRAY['{quote}', q.session_id, q.source, q.destination], \
+             ARRAY['{kind}', q.party, q.device, q.channel, q.destination_party, q.currency, \
+             q.approval_level, 'x'], ARRAY[q.definition_version, q.amount, q.received, q.total, \
+             q.fee, q.tax, q.created_ms, q.expires_ms], q.charge_codes, q.charge_amounts, \
+             q.charge_payers) FROM movement.quote AS q WHERE q.id = {like}"
+    )];
+    if let Some(of) = mandate_of {
+        let of = quoted_for(of);
+        statements.push(format!(
+            "SELECT movement.bind_mandate('{quote}', (SELECT mandate_id FROM \
+             movement.quote_mandate WHERE quote_id = {of}), 1)"
+        ));
+    }
+    if let Some(reference) = reference {
+        statements.push(format!(
+            "INSERT INTO movement.quote_debit (quote_id, reference) \
+             VALUES ('{quote}', '{reference}')"
+        ));
+    }
+    statements.push(format!(
+        "SELECT movement.receive('{movement}', 'forged-{n}', 'forger', gen_random_uuid(), q.id, \
+         true, NULL, q.party, q.session_id, q.device, q.channel, gen_random_uuid(), \
+         q.content_hash, true, q.created_ms, 0) FROM movement.quote AS q WHERE q.id = '{quote}'"
+    ));
+    statements.push(format!(
+        "SELECT movement.step('{movement}', 'received', 'checking', NULL, 1)"
+    ));
+    statements.push(format!(
+        "SELECT movement.use_mandate('{movement}', created_ms) FROM movement.quote \
+         WHERE id = '{quote}'"
+    ));
+    statements.push(format!(
+        "SELECT movement.step('{movement}', 'checking', 'authorised', NULL, 1)"
+    ));
+    let statements: Vec<&str> = statements.iter().map(String::as_str).collect();
+    by_hand(world, &statements)
+}
+
+#[track_caller]
+fn denied(answer: Result<String, String>, with: &str) {
+    let said = answer.expect_err(with);
+    assert!(said.contains(with), "{said}");
+}
+
+// Verifies: PMT-081.
+#[tokio::test]
+async fn the_database_refuses_a_forged_debit_and_a_forged_payee() {
+    let world = World::new().await;
+    let alice = world.person(1_000_000).await;
+    let (payee, other) = (world.payee(&alice), world.payee(&alice));
+    for (reference, to) in [
+        ("g-0", payee),
+        ("g-a", payee),
+        ("g-b", other),
+        ("g-c", payee),
+    ] {
+        let id = mandate(&world, Module::Payments, &alice, to).await.unwrap();
+        let quoted = quote(&world, asked(&alice, to, 100, reference, Some(id)))
+            .await
+            .unwrap();
+        if reference != "g-0" {
+            continue;
+        }
+        // One debit is really paid, so that its reference is used.
+        let request = SubmitRequest {
+            quote_id: quoted.quote_id,
+            proofs: vec![MovementProof::Mandate(MovementMandateUse {
+                mandate_id: id,
+                execution: 1,
+            })],
+            confirm_duplicate: true,
+            note_ref: None,
+        };
+        let admitted = module::<op::Submit>(&world, Module::Payments, None);
+        let engine = &world.engine;
+        engine
+            .submit(&mut world.context(), &admitted, request)
+            .await
+            .unwrap();
+    }
+    let debit = "network_debit";
+    // The way itself is open, so each refusal below is of the one thing that differs.
+    // The forgery passes every guard of a debit and stops only at commit, for want of money.
+    let open = forged(&world, 1, "g-a", debit, Some("g-a"), Some("f-1"));
+    denied(open, "the money is not reserved");
+
+    let no_mandate = forged(&world, 2, "g-a", debit, None, Some("f-2"));
+    denied(no_mandate, "a debit needs the mandate of its payee");
+    let other_payee = forged(&world, 3, "g-a", debit, Some("g-b"), Some("f-3"));
+    denied(other_payee, "the execution is not counted");
+    let twice = forged(&world, 4, "g-a", debit, Some("g-a"), Some("g-0"));
+    denied(twice, "debit_used_pkey");
+    let unnamed = forged(&world, 5, "g-c", debit, Some("g-c"), None);
+    denied(unnamed, "null value in column \"reference\"");
+    let other_type = forged(&world, 6, "g-b", "bank_transfer_out", Some("g-b"), None);
+    denied(other_type, "a debit needs the mandate of its payee");
+
+    let as_module = |statement: &str| by_hand(&world, &[statement]);
+    for write in [
+        "UPDATE movement.debit_used SET reference = 'f-9'",
+        "DELETE FROM movement.debit_used",
+        "TRUNCATE movement.debit_used",
+    ] {
+        denied(as_module(write), "permission denied");
+    }
+
+    let put = |id: u8, owner: &str| {
+        as_module(&format!(
+            "SELECT movement.put_mandate(ARRAY['00000000-0000-4000-8000-0000000003{id:02}', \
+             destination, gen_random_uuid(), NULL], ARRAY[party, '{owner}', destination_party, \
+             currency, 'weekly', NULL], 5000, NULL, content_hash, 1) FROM movement.mandate LIMIT 1"
+        ))
+        .unwrap();
+        as_module(&format!(
+            "INSERT INTO movement.mandate_payee (mandate_id) VALUES \
+             ('00000000-0000-4000-8000-0000000003{id:02}')"
+        ))
+    };
+    put(1, "payments").unwrap();
+    denied(put(2, "transfers"), "not a mandate for a payee outside");
+    let live = as_module(
+        "INSERT INTO movement.mandate_payee (mandate_id) \
+         SELECT id FROM movement.mandate WHERE state = 'active' LIMIT 1",
+    );
+    denied(live, "not a mandate for a payee outside");
+}
