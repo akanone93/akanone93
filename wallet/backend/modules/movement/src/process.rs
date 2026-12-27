@@ -13,7 +13,7 @@ use pricing_limits::{PricingError, PricingRefusal, Reserved};
 
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
-use crate::definitions::{Definition, definition};
+use crate::definitions::{Definition, definition_at};
 use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row};
 use crate::events_out::{publish, publish_waiting};
 use crate::exchange::act;
@@ -161,8 +161,7 @@ impl Engine {
         stored: &Stored,
     ) -> Result<(&'static Definition, Rules, WalletFacts, Receiver), Fault> {
         let kind = stored.movement.movement_type.as_str();
-        let definition = definition(kind)
-            .filter(|known| known.version == stored.movement.definition_version)
+        let definition = definition_at(kind, stored.movement.definition_version)
             .ok_or(MovementError::TypeNotAvailable)?;
         let rules = self
             .parts
@@ -179,6 +178,7 @@ impl Engine {
         if to.owner != stored.destination_party {
             return Err(MovementError::DestinationNotUsable.into());
         }
+        self.still_allowed(tx, &rules, stored).await?;
         Ok((definition, rules, from, to))
     }
 

@@ -298,7 +298,22 @@ pub const DEFINITIONS: &[Definition] = &[
 /// The definition of a type, if it is delivered.
 #[must_use]
 pub fn definition(name: &str) -> Option<&'static Definition> {
-    DEFINITIONS.iter().find(|known| known.name == name)
+    newest(DEFINITIONS, name)
+}
+
+/// The version of a definition that a quote was made with, also after a newer one (MOV-071).
+pub(crate) fn definition_at(name: &str, version: u32) -> Option<&'static Definition> {
+    at(DEFINITIONS, name, version)
+}
+
+fn newest<'d>(known: &'d [Definition], name: &str) -> Option<&'d Definition> {
+    let named = known.iter().filter(|one| one.name == name);
+    named.max_by_key(|one| one.version)
+}
+
+fn at<'d>(known: &'d [Definition], name: &str, version: u32) -> Option<&'d Definition> {
+    let mut all = known.iter();
+    all.find(|one| one.name == name && one.version == version)
 }
 
 impl Flow {
@@ -345,5 +360,24 @@ impl Flow {
                 S::Expired,
             ],
         }
+    }
+}
+
+#[cfg(test)]
+mod versions {
+    use super::{DEFINITIONS, Definition, at, newest};
+
+    // Verifies: MOV-071.
+    #[test]
+    fn a_quoted_version_stays_after_a_newer_one() {
+        let mut two: Vec<Definition> = DEFINITIONS.iter().take(1).copied().collect();
+        let name = two.first().map_or("", |one| one.name);
+        two.extend(two.clone().into_iter().map(|mut one| {
+            one.version = 2;
+            one
+        }));
+        assert_eq!(newest(&two, name).map(|one| one.version), Some(2));
+        assert_eq!(at(&two, name, 1).map(|one| one.version), Some(1));
+        assert!(at(&two, name, 3).is_none());
     }
 }

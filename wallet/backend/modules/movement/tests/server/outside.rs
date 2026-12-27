@@ -48,6 +48,9 @@ pub(crate) struct Outside {
     /// Payees, gate and connector of money sent out.
     pub(crate) sea: Arc<crate::sea::Sea>,
     pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
+    /// What the approval rules answer, and the role, channel or endpoint that is barred.
+    pub(crate) approval: Mutex<movement::RuleAnswer>,
+    pub(crate) barred: Mutex<Option<&'static str>>,
     pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
     /// 0 clear, 1 refused, 2 no answer.
     pub(crate) screen: AtomicU8,
@@ -68,6 +71,16 @@ pub(crate) struct Outside {
 impl Configuration for Outside {
     fn rules(&self, movement_type: &str, _: Currency) -> Option<Rules> {
         self.rules.lock().unwrap().get(movement_type).cloned()
+    }
+
+    fn approval_rule(&self, _: &movement::Case<'_>) -> movement::RuleAnswer {
+        self.approval.lock().unwrap().clone()
+    }
+
+    fn restricted(&self, case: &movement::Case<'_>) -> bool {
+        let endpoint = format!("{:?}", case.endpoint);
+        let barred = *self.barred.lock().unwrap();
+        barred.is_some_and(|one| [case.role, case.channel, endpoint.as_str()].contains(&one))
     }
 
     fn service(

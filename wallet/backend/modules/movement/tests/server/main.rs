@@ -22,6 +22,7 @@ mod crash;
 mod ended;
 mod exchange;
 mod flows;
+mod governance;
 mod joint;
 mod kill;
 mod mandates;

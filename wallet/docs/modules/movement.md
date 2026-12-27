@@ -277,7 +277,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | SPEC |
+| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | WIP |
 | `MOV-051` | The engine **MUST** write the content again from the movement it is about to authorise and have `identity` compare it with the evidence: signature or PIN proof, person, method for the level, every byte of the content, not used before. | S, P | High | WIP |
 | `MOV-052` | When a second person must approve, that person **MUST** see the same content, **MUST** differ from the initiator, and the approval **MUST** be recorded with both. | S, E | High | WIP |
 | `MOV-054` | A need for a second person handed over with the quote **MUST** be added to what the definition asks and **MUST NOT** be removed or lowered later. Where a company rule set it, the engine **MUST** accept the decision only from `business`, which checks who decided. | S, I | High | WIP |
@@ -317,9 +317,9 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `MOV-070` | A definition **MUST** be refused unless it fits the schema, every posting balances for all amounts, every account code exists, and its examples give the stated journals. | P, U | High | WIP |
-| `MOV-071` | A movement **MUST** use the definition version of its quote to the end, also when a new version becomes active. | I | High | SPEC |
+| `MOV-071` | A movement **MUST** use the definition version of its quote to the end, also when a new version becomes active. | I | High | WIP |
 | `MOV-072` | All types of §15 **MUST** be delivered as definitions with examples. | U | High | SPEC |
-| `MOV-073` | An institution **MUST** be able to switch a type off, restrict roles, channels and endpoints, and raise approval levels. It **MUST NOT** be able to change postings of a delivered type. | I, S | High | SPEC |
+| `MOV-073` | An institution **MUST** be able to switch a type off, restrict roles, channels and endpoints, and raise approval levels. It **MUST NOT** be able to change postings of a delivered type. | I, S | High | WIP |
 
 ### 5.11 Containers
 
@@ -542,6 +542,8 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | A `return` is credited only for a completed movement that the same connector sent under the given reference, to its source, in the currency that left, and in all not above what left; anything else is rejected where the network allows it, else held in `2900` | What cannot be linked is not known | — |
 | A `return` passes the same screening, block and limit checks as other money received; a closed source wallet sends it to `2600` | Stricter than crediting unchecked | Exempt returns from receive limits |
 | A `return` gives back the amount that the network gives back and no charges; the sum row counts what is credited or unclaimed | No fee rule for giving charges back exists | A fee rule in `pricing-limits` |
+| `movement.approvalRules` is a port that answers a level; `session` and `approve` leave the definition's minimum, `approve+` raises, anything else or unreadable gives `approve+`, as does a threshold in another currency. A payee is known where this source has completed a payment to it; a risk hint comes only from the risk port | A rule never lowers, and nothing unknown lowers either | — |
+| Restrictions and the level are asked again at the booking: a restriction or a level above the quote's ends the movement `refused`. Restrictions and rules are not asked for money received | The person confirms anew | Decide restrictions for incoming money |
 
 ## 15. Movement types
 

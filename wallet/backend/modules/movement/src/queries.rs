@@ -93,6 +93,8 @@ kit_db::queries! {
     read EndedOf = "queries/ended_of.sql": (RowId) -> (Option<String>);
     /// Notes the phone key of a quote.
     write NoteKey = "queries/note_key.sql": (RowId, &'a str) -> ();
+    /// Whether this source has completed a payment to this destination.
+    read KnownPayee = "queries/known_payee.sql": (RowId, RowId) -> (bool);
     /// A quote by its ID.
     read FindQuote = "queries/find_quote.sql": (RowId) -> (
         String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String

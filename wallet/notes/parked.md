@@ -58,3 +58,9 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - The program ends within a container (needs execution of items).
 - The path rule of the database against trees of every size from 1 to some hundreds.
 - A staff verdict at the same moment as the answer of the network.
+
+## movement (W1-05): the rules for all types
+- A type or version switched off between quote and booking, at each path (second person, claim, mandate, service capture).
+- A rule that lowers the level, unreadable, other currency, between quote and booking for a claim or a mandate.
+- The pending notice sent twice by two jobs at the same moment.
+- Restrictions and approval rules for money received, returns and claims taken by the receiver.

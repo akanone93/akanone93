@@ -21,6 +21,7 @@ mod ends;
 mod engine;
 mod events_out;
 mod exchange;
+mod governance;
 mod holders;
 mod interface;
 mod journal;
@@ -49,6 +50,7 @@ mod submit;
 pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
+pub use governance::{Case, RuleAnswer};
 pub use interface::*;
 pub use open_outcomes::{Contradiction, Exceptions, Unknown};
 pub use outbound::{

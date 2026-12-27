@@ -89,10 +89,7 @@ impl Engine {
         {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        let mut plus = !verdict.demands.is_empty();
-        if let Some(from) = rules.approve_plus_from {
-            plus |= request.amount.checked_cmp(from)?.is_ge();
-        }
+        let plus = !verdict.demands.is_empty();
         Ok(Priced { price, sums, plus })
     }
 
@@ -190,12 +187,16 @@ impl Engine {
             )
             .await?;
         let arrives = exchange.as_ref().map(|(given, ..)| given.received);
-        let priced = self
+        let mut priced = self
             .price(tx, &rules, request, definition, (&from, &to), arrives)
             .await?;
         if available.checked_cmp(priced.price.source_pays)?.is_lt() {
             return Err(insufficient(source, available));
         }
+        let ends = ((source, destination), (customer.party, to.owner));
+        priced.plus |= self
+            .governed_quote(tx, &rules, (customer, request), ends)
+            .await?;
         let others = others(&from, customer.party)?;
         // Nobody is there to confirm for a module, and two needs at once are not built.
         if !others.is_empty() && customer.key.is_none() {

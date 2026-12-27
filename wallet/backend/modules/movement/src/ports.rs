@@ -58,6 +58,16 @@ pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
 
+    /// What `movement.approvalRules` asks for this case (MOV-050).
+    fn approval_rule(&self, _case: &crate::Case<'_>) -> crate::RuleAnswer {
+        crate::RuleAnswer::Nothing
+    }
+
+    /// Whether the institution has restricted this role, channel or endpoint (MOV-073).
+    fn restricted(&self, _case: &crate::Case<'_>) -> bool {
+        false
+    }
+
     /// The share of an amount that the receiving side leaves to the institution, for a type
     /// whose definition books one; nothing by default, and then the type is off.
     fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {
@@ -196,6 +206,16 @@ pub trait Screening: Send + Sync {
         destination: PartyId,
         amount: Money,
     ) -> Work<'t, Screened, DbError>;
+
+    /// What the risk side says about the two parties, for the approval rules (MOV-050).
+    fn risk_hint<'t>(
+        &'t self,
+        _tx: &'t mut Tx<'_>,
+        _source: PartyId,
+        _destination: PartyId,
+    ) -> Work<'t, Option<String>, DbError> {
+        Box::pin(async { Ok(None) })
+    }
 
     /// Judges a payment to an account outside. Nothing passes unless this says so.
     fn screen_payee<'t>(
