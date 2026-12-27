@@ -25,7 +25,7 @@ const HELD: &str = "SELECT count(*) FROM staff.assignment_right WHERE ended_at I
                     AND right_name LIKE 'wallet.ops.%'";
 
 /// Signs the person in and checks the rights that the answer shows.
-async fn signed_in_with(world: &World, who: &Person, rights: &[&str]) -> StaffSession {
+pub(crate) async fn signed_in_with(world: &World, who: &Person, rights: &[&str]) -> StaffSession {
     world.without_computers(1, &[]);
     let begun = begin(world, &Key::new("browser")).await.unwrap();
     let signed = finish(world, answer(&begun, &who.keys[0], PORTAL, 0x05))
@@ -36,7 +36,11 @@ async fn signed_in_with(world: &World, who: &Person, rights: &[&str]) -> StaffSe
     signed.session
 }
 
-async fn renewed_rights(world: &World, who: &Person, session: &StaffSession) -> Vec<Code> {
+pub(crate) async fn renewed_rights(
+    world: &World,
+    who: &Person,
+    session: &StaffSession,
+) -> Vec<Code> {
     let admitted = world.by::<op::RenewToken>(who.id, None);
     let request = RenewTokenRequest {
         session_id: session.id,

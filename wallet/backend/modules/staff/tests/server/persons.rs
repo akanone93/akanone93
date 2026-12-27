@@ -15,7 +15,7 @@ use staff::{
 use crate::sessions::sign_in;
 use crate::world::{Key, MODEL, PARTY, PORTAL, Person, World, base64, change, url, why};
 
-fn invitation(directory: &str) -> InvitePersonRequest {
+pub(crate) fn invitation(directory: &str) -> InvitePersonRequest {
     let text = |value: &str| PersonalText::new(value.to_owned());
     InvitePersonRequest {
         name: text("Sample Person"),
@@ -29,7 +29,7 @@ fn invitation(directory: &str) -> InvitePersonRequest {
     }
 }
 
-async fn invite(world: &World, a: &Person, b: &Person, directory: &str) -> StaffPerson {
+pub(crate) async fn invite(world: &World, a: &Person, b: &Person, directory: &str) -> StaffPerson {
     let by = world.by::<op::InvitePerson>(a.id, Some(b.id));
     let done = change!(world, invite_person, by, invitation(directory));
     done.unwrap().person
@@ -75,7 +75,11 @@ fn registration(
     }
 }
 
-fn activation(world: &World, person: &StaffPerson, keys: &[Key]) -> ActivatePersonRequest {
+pub(crate) fn activation(
+    world: &World,
+    person: &StaffPerson,
+    keys: &[Key],
+) -> ActivatePersonRequest {
     let etag = person.etag.as_str();
     ActivatePersonRequest {
         person_id: person.id,
@@ -88,7 +92,7 @@ fn activation(world: &World, person: &StaffPerson, keys: &[Key]) -> ActivatePers
     }
 }
 
-async fn activate(
+pub(crate) async fn activate(
     world: &World,
     a: &Person,
     b: &Person,

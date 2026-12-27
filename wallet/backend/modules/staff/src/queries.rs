@@ -232,6 +232,11 @@ kit_db::queries! {
     write NoticeUnused = "queries/notice_unused.sql": (i32) -> (RowId, String, At);
     write TakeCeremonyList = "queries/take_ceremony_list.sql":
         (i64, Option<&'a [u8]>, &'a [u8], &'a str, &'a str, &'a [RowId], &'a [&'a str]) -> (String);
+    write CeremonyPerson = "queries/ceremony_person.sql":
+        (RowId, &'a str, &'a [u8], &'a [u8], &'a [u8]) -> (String);
+    write CeremonyKey = "queries/ceremony_key.sql":
+        (RowId, RowId, &'a [u8], &'a [u8], &'a [u8], &'a str, &'a str, &'a str) -> (String);
+    write CeremonyActivate = "queries/ceremony_activate.sql": (RowId) -> (String);
     write AddRelative = "queries/add_relative.sql": (RowId, RowId) -> ();
     read Relative = "queries/relative.sql": (RowId, RowId) -> (bool);
     write ConfirmOne = "queries/confirm_relative.sql": (RowId, RowId, RowId) -> ();
