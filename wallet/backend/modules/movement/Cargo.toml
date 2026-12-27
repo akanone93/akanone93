@@ -31,6 +31,7 @@ ledger = { path = "../ledger" }
 pricing-limits = { path = "../pricing-limits" }
 proofs = { path = "../../../proofs" }
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["time"] }
 wallets = { path = "../wallets" }
 
 [dev-dependencies]

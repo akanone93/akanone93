@@ -94,10 +94,7 @@ impl Engine {
         {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        let mut plus = !verdict.demands.is_empty();
-        if let Some(from) = rules.approve_plus_from {
-            plus |= request.amount.checked_cmp(from)?.is_ge();
-        }
+        let plus = !verdict.demands.is_empty();
         Ok(Priced { price, sums, plus })
     }
 
@@ -120,10 +117,19 @@ impl Engine {
         }
         let asker = customer.asker();
         let (asker, request) = (&asker, &request);
-        ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
-            Box::pin(self.quote_in(tx, asker, request, None))
-        })
-        .await
+        let kind = request.movement_type.as_str();
+        let day = if outbound(kind) {
+            self.executes_on(kind, request.amount.currency())?
+        } else {
+            None
+        };
+        let mut answer = ctx
+            .transaction_boxed(Cause::operation("movement.Quote"), |tx| {
+                Box::pin(self.quote_in(tx, asker, request, None))
+            })
+            .await?;
+        answer.quote.executes_on = day;
+        Ok(answer)
     }
 
     pub(crate) async fn quote_in(
@@ -186,7 +192,7 @@ impl Engine {
             )
             .await?;
         let arrives = exchange.as_ref().map(|(given, ..)| given.received);
-        let priced = self
+        let mut priced = self
             .price(tx, &rules, request, definition, (&from, &to), arrives)
             .await?;
         if let Some(shop) = &shop
@@ -199,6 +205,10 @@ impl Engine {
         if !unsettled && available.checked_cmp(priced.price.source_pays)?.is_lt() {
             return Err(insufficient(source, available));
         }
+        let ends = ((source, destination), (customer.party, to.owner));
+        priced.plus |= self
+            .governed_quote(tx, &rules, (customer, request), ends)
+            .await?;
         let others = others(&from, customer.party)?;
         // Nobody is there to confirm for a module, and two needs at once are not built.
         if !others.is_empty() && customer.key.is_none() {

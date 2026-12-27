@@ -50,10 +50,17 @@ pub(crate) struct Outside {
     pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
     /// `merchant.refundPeriod`; none for no refunds.
     pub(crate) refund_period: Mutex<Option<i64>>,
+    /// The approval rules of every type, and what is barred.
+    pub(crate) approval: Mutex<Vec<movement::ApprovalRule>>,
+    pub(crate) barred: Mutex<movement::Barred>,
+    /// What the risk side says about two parties.
+    pub(crate) hint: Mutex<Option<String>>,
     pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
     /// 0 clear, 1 refused, 2 no answer.
     pub(crate) screen: AtomicU8,
     pub(crate) screened: AtomicU32,
+    /// 0 today, 1 the next day, 2 no answer, 3 a day that has passed.
+    pub(crate) calendar: AtomicU8,
     /// The script of the fake PIN service; while there is none, it does not answer.
     pub(crate) pin_service: Mutex<Option<pin_fake::PinFake>>,
     /// Whether the guard does not answer, and the mandates that it has ended.
@@ -69,7 +76,33 @@ pub(crate) struct Outside {
 
 impl Configuration for Outside {
     fn rules(&self, movement_type: &str, _: Currency) -> Option<Rules> {
-        self.rules.lock().unwrap().get(movement_type).cloned()
+        let mut rules = self.rules.lock().unwrap().get(movement_type).cloned()?;
+        rules.approvals.clone_from(&self.approval.lock().unwrap());
+        rules.barred.clone_from(&self.barred.lock().unwrap());
+        Some(rules)
+    }
+
+    fn execution_day(
+        &self,
+        _: &str,
+        _: Currency,
+        _: kit_ids::Instant,
+    ) -> Option<movement::ExecutionDay> {
+        let on = |date| movement::ExecutionDay::On(kit_ids::BusinessDate::parse(date).unwrap());
+        match self.calendar.load(Ordering::SeqCst) {
+            0 => Some(movement::ExecutionDay::Today),
+            1 => Some(on("2026-03-11")),
+            3 => Some(on("2026-03-09")),
+            _ => None,
+        }
+    }
+
+    fn submit_wait_ms(&self) -> u64 {
+        if self.screen.load(Ordering::SeqCst) == 3 {
+            1_000
+        } else {
+            20_000
+        }
     }
 
     fn service(
@@ -174,6 +207,9 @@ impl Screening for Outside {
         _: PartyId,
         _: Money,
     ) -> Work<'t, Screened, DbError> {
+        if self.screen.load(Ordering::SeqCst) == 3 {
+            return Box::pin(std::future::pending());
+        }
         self.screened.fetch_add(1, Ordering::SeqCst);
         let answer = match self.screen.load(Ordering::SeqCst) {
             0 => Screened::Clear,
@@ -181,6 +217,16 @@ impl Screening for Outside {
             _ => Screened::Missing,
         };
         Box::pin(async move { Ok(answer) })
+    }
+
+    fn risk_hint<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: PartyId,
+    ) -> Work<'t, Option<String>, DbError> {
+        let hint = self.hint.lock().unwrap().clone();
+        Box::pin(async move { Ok(hint) })
     }
 
     fn screen_payee<'t>(
@@ -378,6 +424,9 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
         approve_plus_from: None,
         quote_lifetime_ms: 120_000,
         duplicate_window_ms: 600_000,
+        submit_wait_ms: 20_000,
+        approvals: Vec::new(),
+        barred: movement::Barred::default(),
     };
     [one.clone(), one]
 }

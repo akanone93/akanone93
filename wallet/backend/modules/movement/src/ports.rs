@@ -29,6 +29,12 @@ pub struct Rules {
     pub quote_lifetime_ms: i64,
     /// `movement.duplicateWindow` in milliseconds.
     pub duplicate_window_ms: i64,
+    /// `movement.submitWait` in milliseconds; the bounds of the setting hold in any case.
+    pub submit_wait_ms: u64,
+    /// `movement.approvalRules` that fit this type and currency (MOV-050).
+    pub approvals: Vec<crate::ApprovalRule>,
+    /// What the institution has taken from this type (MOV-073).
+    pub barred: crate::Barred,
 }
 
 /// What an exchange is priced with.
@@ -57,6 +63,18 @@ pub struct ServiceRules {
 pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
+
+    /// The day on which a movement to outside quoted at `now` is executed, from the
+    /// calendar (MOV-006); nothing where it does not answer, and then there is no quote.
+    fn execution_day(
+        &self,
+        movement_type: &str,
+        currency: Currency,
+        now: kit_ids::Instant,
+    ) -> Option<crate::ExecutionDay>;
+
+    /// `movement.submitWait` in milliseconds (MOV-018).
+    fn submit_wait_ms(&self) -> u64;
 
     /// The share of an amount that the receiving side leaves to the institution, for a type
     /// whose definition books one; nothing by default, and then the type is off.
@@ -201,6 +219,14 @@ pub trait Screening: Send + Sync {
         destination: PartyId,
         amount: Money,
     ) -> Work<'t, Screened, DbError>;
+
+    /// What the risk side says about the two parties, for the approval rules (MOV-050).
+    fn risk_hint<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        source: PartyId,
+        destination: PartyId,
+    ) -> Work<'t, Option<String>, DbError>;
 
     /// Judges a payment to an account outside. Nothing passes unless this says so.
     fn screen_payee<'t>(

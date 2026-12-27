@@ -99,6 +99,8 @@ kit_db::queries! {
     read EndedOf = "queries/ended_of.sql": (RowId) -> (Option<String>);
     /// Notes the phone key of a quote.
     write NoteKey = "queries/note_key.sql": (RowId, &'a str) -> ();
+    /// Whether this source has completed a payment to this destination.
+    read KnownPayee = "queries/known_payee.sql": (RowId, RowId) -> (bool);
     /// A quote by its ID.
     read FindQuote = "queries/find_quote.sql": (RowId) -> (
         String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String
@@ -194,6 +196,10 @@ kit_db::queries! {
     read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (RowId, String, bool, Digest);
     /// Notes that the exception is open.
     write Excepted = "queries/excepted.sql": (RowId) -> ();
+    /// Movements that are neither final nor in a staff queue, the oldest first.
+    read Unaccounted = "queries/unaccounted.sql": (i64, i64, RowId, i64) -> (RowId, i64);
+    /// Movements of a party that are not final.
+    read Obligations = "queries/obligations.sql": (i64, String, i64, RowId) -> (RowId, i64);
     /// Movements whose outcome has stayed unknown too long, the oldest first.
     read UnknownQueue = "queries/unknown_queue.sql": (i64, i64, RowId) -> (RowId, i64, i64);
     /// Movements that may leave or have left, the oldest first.

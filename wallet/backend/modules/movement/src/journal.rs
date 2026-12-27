@@ -4,7 +4,7 @@
 //! What a movement books: the lines of its definition with its amounts, and who approved it.
 
 use crate::MovementError;
-use crate::definitions::{Amount, Definition, Party, definition};
+use crate::definitions::{Amount, Definition, Party, definition_at};
 use crate::engine::Fault;
 use crate::quote::code;
 use crate::stored::{Stored, hash_of, wallet as wallet_id};
@@ -75,9 +75,11 @@ pub(crate) fn lines(
 }
 
 pub(crate) fn definition_of(stored: &Stored) -> Result<&'static Definition, Fault> {
-    definition(stored.movement.movement_type.as_str())
-        .filter(|known| known.version == stored.movement.definition_version)
-        .ok_or_else(|| MovementError::TypeNotAvailable.into())
+    definition_at(
+        stored.movement.movement_type.as_str(),
+        stored.movement.definition_version,
+    )
+    .ok_or_else(|| MovementError::TypeNotAvailable.into())
 }
 
 /// The payer, or everybody whose confirmation the movement keeps (wallets.md §4.1).

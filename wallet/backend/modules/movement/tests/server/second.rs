@@ -292,7 +292,8 @@ async fn only_the_right_second_person_approves_and_only_once() {
     world.consistent();
 }
 
-// Verifies: MOV-052.
+// Verifies: MOV-052, MOV-064.
+// Example: MOV-064/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_approval_after_the_end_pays_nothing() {
     let world = World::new().await;

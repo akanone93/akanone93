@@ -173,6 +173,15 @@ impl Screening for Silent {
     ) -> Work<'t, Screened, DbError> {
         Box::pin(async { Ok(Screened::Clear) })
     }
+
+    fn risk_hint<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: PartyId,
+    ) -> Work<'t, Option<String>, DbError> {
+        Box::pin(async { Ok(None) })
+    }
 }
 
 impl MandateGuard for Silent {

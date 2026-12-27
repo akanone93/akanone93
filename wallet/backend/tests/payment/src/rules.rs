@@ -179,6 +179,9 @@ impl Tariffs {
             approve_plus_from: None,
             quote_lifetime_ms: self.quote_lifetime_ms,
             duplicate_window_ms: self.duplicate_window_ms,
+            submit_wait_ms: 5_000,
+            approvals: Vec::new(),
+            barred: movement::Barred::default(),
         })
     }
 }

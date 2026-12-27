@@ -7,6 +7,7 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod accounted;
 mod api;
 mod approval;
 mod booking;
@@ -22,6 +23,7 @@ mod ends;
 mod engine;
 mod events_out;
 mod exchange;
+mod governance;
 mod holders;
 mod interface;
 mod journal;
@@ -47,10 +49,13 @@ mod shop;
 mod state;
 mod stored;
 mod submit;
+mod timing;
 
+pub use accounted::Open;
 pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
+pub use governance::{ApprovalRule, Barred};
 pub use interface::*;
 pub use open_outcomes::{Contradiction, Exceptions, Unknown};
 pub use outbound::{
@@ -64,6 +69,7 @@ pub use ports::{
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 pub use services::{Asked, Service, ServiceHandle};
 pub use shop::{Merchant, MerchantAccount, Merchants};
+pub use timing::ExecutionDay;
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;

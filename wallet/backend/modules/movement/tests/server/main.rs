@@ -11,6 +11,7 @@
     reason = "tests may stop"
 )]
 
+mod accounted;
 mod bills;
 mod cancel;
 mod canonical;
@@ -23,6 +24,7 @@ mod debits;
 mod ended;
 mod exchange;
 mod flows;
+mod governance;
 mod joint;
 mod kill;
 mod mandates;
@@ -43,4 +45,5 @@ mod shops;
 mod staff_queue;
 mod states;
 mod store;
+mod timing;
 mod world;

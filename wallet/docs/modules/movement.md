@@ -208,7 +208,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-003` | A quote **MUST** be usable once, only by the same party, role, device and session, and only until it expires; otherwise `WLT-1102`. | S, I | High | WIP |
 | `MOV-004` | A quote **MUST NOT** reserve money, change a counter or contact an external system other than for the payee check and the rate. | I | Medium | WIP |
 | `MOV-005` | If a movement with the same source, destination and amount was submitted within `movement.duplicateWindow`, then the quote **MUST** carry the warning `possible_duplicate`, and submission **MUST** require `confirm_duplicate`. | I, E | Medium | WIP |
-| `MOV-006` | Where the movement cannot be executed today because of a cut-off time or holiday, the quote **MUST** say so and give the date of execution. | U, E | Medium | SPEC |
+| `MOV-006` | Where the movement cannot be executed today because of a cut-off time or holiday, the quote **MUST** say so and give the date of execution. | U, E | Medium | WIP |
 
 ### 5.2 Submission
 
@@ -222,7 +222,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-015` | An internal movement **MUST** go from `authorised` to `completed` in the same database transaction as its journal, its limit counters and its events. | I, F | High | WIP |
 | `MOV-016` | Every change of state **MUST** follow §3. Any other change **MUST** be impossible, also for staff and for migrations. | M, I | High | WIP |
 | `MOV-017` | A movement in a final state **MUST NOT** change its state, amount, parties or reason. | M, S | High | WIP |
-| `MOV-018` | The answer to a submission **MUST** be given at once with the present state when the final state is not reached within `movement.submitWait`. The final state then arrives by event. | E, F | Medium | SPEC |
+| `MOV-018` | The answer to a submission **MUST** be given at once with the present state when the final state is not reached within `movement.submitWait`. The final state then arrives by event. | E, F | Medium | WIP |
 
 ### 5.3 Two-step types and unavoidable bookings
 
@@ -277,7 +277,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | SPEC |
+| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | WIP |
 | `MOV-051` | The engine **MUST** write the content again from the movement it is about to authorise and have `identity` compare it with the evidence: signature or PIN proof, person, method for the level, every byte of the content, not used before. | S, P | High | WIP |
 | `MOV-052` | When a second person must approve, that person **MUST** see the same content, **MUST** differ from the initiator, and the approval **MUST** be recorded with both. | S, E | High | WIP |
 | `MOV-054` | A need for a second person handed over with the quote **MUST** be added to what the definition asks and **MUST NOT** be removed or lowered later. Where a company rule set it, the engine **MUST** accept the decision only from `business`, which checks who decided. | S, I | High | WIP |
@@ -309,17 +309,17 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-060` | At any time at most one task **MUST** work on a movement. A task that has lost its claim **MUST NOT** be able to store a result. | F | High | WIP |
 | `MOV-061` | After a crash at any point, the engine **MUST** continue from the last recorded step within 30 s, and the result **MUST** be the same as without the crash. | F | High | WIP |
 | `MOV-062` | A test **MUST** stop the process at every step boundary of every flow and check the final state, the ledger and the messages sent. | F | High | WIP |
-| `MOV-063` | Every movement **MUST** reach a final state or be visible in a staff queue. A daily check **MUST** list any movement that is neither. | I | High | SPEC |
-| `MOV-064` | The engine **MUST** support flows with a simulated clock, so that time-outs of days can be tested in seconds. | U | Low | SPEC |
+| `MOV-063` | Every movement **MUST** reach a final state or be visible in a staff queue. A daily check **MUST** list any movement that is neither. | I | High | WIP |
+| `MOV-064` | The engine **MUST** support flows with a simulated clock, so that time-outs of days can be tested in seconds. | U | Low | WIP |
 
 ### 5.10 Definitions
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `MOV-070` | A definition **MUST** be refused unless it fits the schema, every posting balances for all amounts, every account code exists, and its examples give the stated journals. | P, U | High | WIP |
-| `MOV-071` | A movement **MUST** use the definition version of its quote to the end, also when a new version becomes active. | I | High | SPEC |
+| `MOV-071` | A movement **MUST** use the definition version of its quote to the end, also when a new version becomes active. | I | High | WIP |
 | `MOV-072` | All types of §15 **MUST** be delivered as definitions with examples. | U | High | SPEC |
-| `MOV-073` | An institution **MUST** be able to switch a type off, restrict roles, channels and endpoints, and raise approval levels. It **MUST NOT** be able to change postings of a delivered type. | I, S | High | SPEC |
+| `MOV-073` | An institution **MUST** be able to switch a type off, restrict roles, channels and endpoints, and raise approval levels. It **MUST NOT** be able to change postings of a delivered type. | I, S | High | WIP |
 
 ### 5.11 Containers
 
@@ -336,7 +336,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | WIP |
 | `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | SPEC |
 | `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | WIP |
-| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID where the movement has one (an incoming payment and a reversal have none), the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
+| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID where the movement has one (an incoming payment and a reversal have none), the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | WIP |
 | `MOV-094` | As a `ClosureParticipant`, the module **MUST** list as obligations every movement of the party that is not final and every debt on a shortfall account. | I | High | SPEC |
 | `MOV-095` | For staff, `movement.Get` **MUST** return the proofs of the movement in their order: confirmation, instruction, permit or refusal, statement of the gate, statement of the bank or network, and the answer of `watch.GetVerdicts`, each with time, key thumbprint and result. A missing or unreachable one **MUST** be named as missing and never left out. | I, E, F | High | SPEC |
 | `MOV-096` | `movement.GetState` **MUST** answer a module only about movements whose quote it asked for, from the primary database, with state, outcome and reason. For a key or quote without a movement it **MUST** answer that there is none and that none can follow, once the quote has ended. | S, I, F | High | WIP |
@@ -550,6 +550,12 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | The port `Merchants` is asked at the quote and again before the booking; no answer, another merchant, not active, or another account or wallet refuses | No answer is no | — |
 | `network_debit` runs only under a mandate of `payments` whose payee is a saved account outside of the payer, and such a mandate carries nothing else; a bank account as source is refused | A mandate names no type, so the kind of its payee binds it | A type in the mandate terms |
 | The `structured_reference` of a `network_debit` pays at most once, across all mandates, also when that movement failed | A new mandate must not pay the same debit again | Free it after a failure |
+| The approval rules, what is barred and `movement.submitWait` are mandatory parts of the rules of a type (`Rules`). A rule names amount, known payee, channel and hint; it applies where all that it names fits. `session` and `approve` leave the definition's minimum, every other word, also an unreadable one, asks for `approve+`, as does a threshold in another currency. A payee is known where this source has completed a payment to it | A program that forgets a rule does not build; a rule never lowers, and nothing unknown lowers either | — |
+| Restrictions and the level are asked again at the booking: a restriction or a level above the quote's ends the movement `refused`. Restrictions and rules are not asked for money received | The person confirms anew | Decide restrictions for incoming money |
+| The staff queue of `MOV-063` is: state `held`, or `dispatched`/`pending` with the alarm `unknown`. The daily check lists everything else that is not final, also what waits for a person, and raises `stranded`; the job says up to which time of creation | Any other state is not looked at by staff | Say which waits are a queue |
+| The engine takes every time from its clock; the database takes its own for the end of ledger holds and its history columns | A hold is judged where it is kept | — |
+| Only a quote of money that leaves asks the calendar (`Configuration::execution_day`); no answer or a past day refuses it (`NetworkUnavailable`). Between wallets nothing has a cut-off | Never a guessed date. `configuration` gives none yet, so nothing is quoted to outside | Say in the pack which network's cut-off time a type follows |
+| After `movement.submitWait` the request leaves the work as at any stop, and the recovery job carries it on | Nothing is lost, and the answer is not held | Run it on a task of its own |
 
 ## 15. Movement types
 

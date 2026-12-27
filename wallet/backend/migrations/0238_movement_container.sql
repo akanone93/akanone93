@@ -144,3 +144,10 @@ REVOKE EXECUTE ON FUNCTION
 GRANT EXECUTE ON FUNCTION
     movement.keep_container(uuid, text, integer, bigint, bytea, bytea[], bytea[], bigint),
     movement.take_item(uuid, integer) TO movement_write;
+
+-- MOV-063: what the daily check lists raises the alarm `stranded`.
+ALTER TABLE movement.alert DROP CONSTRAINT alert_kind_check;
+ALTER TABLE movement.alert ADD CONSTRAINT alert_kind_check CHECK (kind IN
+    ('unknown', 'deadline', 'contradiction', 'mismatch', 'ended', 'behind', 'stranded'));
+CREATE INDEX movement_unfinished ON movement.movement (created_ms, id)
+    WHERE state NOT IN ('completed', 'refused', 'failed', 'cancelled', 'expired');

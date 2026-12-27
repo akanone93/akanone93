@@ -66,3 +66,10 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - A merchant suspended, or with a new account or wallet, between quote, submission and booking; the program stopped at each step.
 - Hostile `Merchants`: another merchant in the answer, a wallet of another party or of another kind than merchant, `2210` without an account or in another currency.
 - A refused or expired refund frees its part; role SQL: a refund movement without its sum, `put_shop` for an open payment; a refund of more than the unsettled money holds.
+
+## movement (W1-05): the rules for all types
+- A type or version switched off between quote and booking, at each path (second person, claim, mandate, service capture).
+- A rule that lowers the level, unreadable, other currency, between quote and booking for a claim or a mandate.
+- The pending notice sent twice by two jobs at the same moment.
+- `movement.submitWait` ends during a sending to the network, a PIN approval or a mandate execution: nothing sent twice, the job carries each on.
+- Restrictions and approval rules for money received, returns and claims taken by the receiver.
