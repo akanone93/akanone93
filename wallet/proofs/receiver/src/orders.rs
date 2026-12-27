@@ -82,10 +82,28 @@ pub struct Source {
     pub keys: Keys,
 }
 
+/// What holds a scope. The reason of a stop of a person decides (W-0026 point 2).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Held {
+    /// No order.
+    No,
+    /// Only stops of a person that the person has asked for: money and changes stay refused,
+    /// reading, reports and sign-in stay open (trust.md §4.1, §4.3).
+    Own,
+    /// Another or an unknown reason, a gap or a conflict: everything is refused (`IDN-124/a`).
+    Full,
+}
+
+/// Whether a restriction is the stop that a person has set on the own account (proofs.md §10).
+fn own_stop(scope: &Scope, reason: &str) -> bool {
+    matches!(scope, Scope::Party(_)) && reason == "own_stop"
+}
+
 #[derive(Clone, Copy)]
 struct Standing {
     until: Option<Instant>,
     level: Option<ServiceLevel>,
+    own: bool,
 }
 
 impl Standing {
@@ -185,7 +203,10 @@ impl<K: LiftKeys> Receiver<K> {
                 (&l.scope, l.level, true)
             }
         };
-        let said = format!("{lifts} {} {:?}", scope.write(), level.map(|l| l.write()));
+        let reason = order.reason.as_str();
+        let own = !lifts && own_stop(scope, reason);
+        let level_said = level.map(|l| l.write());
+        let said = format!("{lifts} {} {level_said:?} {reason}", scope.write());
         if let Some(before) = self.seen.get(&n) {
             if *before != said {
                 self.conflict = true;
@@ -202,6 +223,7 @@ impl<K: LiftKeys> Receiver<K> {
                 Standing {
                     until: order.until,
                     level,
+                    own,
                 },
             );
         }
@@ -245,6 +267,7 @@ impl<K: LiftKeys> Receiver<K> {
             let standing = Standing {
                 until: None,
                 level: Some(level),
+                own: false,
             };
             entries.insert(n, standing);
         } else {
@@ -303,4 +326,28 @@ impl<K: LiftKeys> Receiver<K> {
                 .get(&scope.write())
                 .is_some_and(|orders| orders.values().any(|s| s.holds(now)))
     }
+
+    /// How this scope is held: [`Held::Own`] only if every order that stands is an own stop.
+    #[must_use]
+    pub fn held(&self, scope: &Scope, now: Instant) -> Held {
+        if self.holds_the_cell() {
+            return Held::Full;
+        }
+        let orders = self.standing.get(&scope.write()).into_iter();
+        let mut standing = orders
+            .flat_map(BTreeMap::values)
+            .filter(|s| s.holds(now))
+            .peekable();
+        if standing.peek().is_none() {
+            Held::No
+        } else if standing.all(|s| s.own) {
+            Held::Own
+        } else {
+            Held::Full
+        }
+    }
 }
+
+#[cfg(test)]
+#[path = "orders_tests.rs"]
+mod tests;

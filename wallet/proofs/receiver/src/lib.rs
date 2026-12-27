@@ -9,5 +9,5 @@ mod orders;
 mod spool;
 
 pub use console::{Assertions, console_approved};
-pub use orders::{LiftKeys, LiftSigned, OrderError, Receiver, Served, Source, lift_content};
+pub use orders::{Held, LiftKeys, LiftSigned, OrderError, Receiver, Served, Source, lift_content};
 pub use spool::{RecordStore, Spool, SpoolError};
