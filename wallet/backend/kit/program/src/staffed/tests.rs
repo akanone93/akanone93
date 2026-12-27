@@ -21,7 +21,7 @@ use std::collections::BTreeSet;
 
 use super::check::ADMINISTERS;
 use super::check::{Site, dashed};
-use super::{ACCESS_RIGHTS, Book, Change, Right, Trust, changes, version_of};
+use super::{ACCESS_RIGHTS, Book, Change, Right, Term, Trust, changes, version_of};
 
 const NOW: u64 = 1_800_000_000_000;
 const HOUR: u64 = 3_600_000;
@@ -125,8 +125,7 @@ fn world() -> (Book, Trust, [Person; 3]) {
                 rights: vec!["wallet.staff.rights".to_owned()],
                 ended: false,
                 counts: true,
-                begun: true,
-                over: false,
+                term: Term::Begun,
             };
             book.rights.insert(one.row, right);
         }
@@ -248,8 +247,7 @@ fn holds(book: &mut Book, id: u8, person: RowId, ended: bool) {
         rights: ACCESS_RIGHTS.map(str::to_owned).to_vec(),
         ended,
         counts: !ended,
-        begun: true,
-        over: false,
+        term: Term::Begun,
     };
     book.rights.insert(RowId::new([id; 16]), right);
 }

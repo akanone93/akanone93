@@ -64,10 +64,17 @@ struct Right {
     rights: Vec<String>,
     ended: bool,
     counts: bool,
-    /// Its first day has come.
-    begun: bool,
+    term: Term,
+}
+
+/// Where today lies in the days of an assignment.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Term {
+    /// Its first day has not come.
+    Coming,
+    Begun,
     /// Its last day is over.
-    over: bool,
+    Over,
 }
 
 /// What the own table holds.
@@ -100,13 +107,13 @@ impl Book {
             all.filter(|entry| entry.rights.iter().any(|one| one == right))
         };
         let holders: BTreeSet<RowId> = held()
-            .filter(|entry| entry.begun)
+            .filter(|entry| entry.term != Term::Coming)
             .map(|entry| entry.person)
             .collect();
         ACCESS_RIGHTS.contains(&right)
             && keys.values().any(|(person, _)| *person == who)
             && holders.len() < 2
-            && !held().any(|entry| entry.person == who && (entry.ended || entry.over))
+            && !held().any(|entry| entry.person == who && (entry.ended || entry.term == Term::Over))
     }
 
     /// What a person may do by assignments and by a ceremony.
@@ -355,8 +362,11 @@ impl StaffRights {
                 rights,
                 ended,
                 counts,
-                begun,
-                over,
+                term: match (begun, over) {
+                    (_, true) => Term::Over,
+                    (true, false) => Term::Begun,
+                    (false, false) => Term::Coming,
+                },
             };
             book.rights.insert(id, right);
         }

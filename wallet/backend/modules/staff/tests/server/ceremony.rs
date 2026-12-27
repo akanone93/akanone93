@@ -280,20 +280,8 @@ async fn administrator(world: &World, (a, b): (&Person, &Person), person: StaffI
     assign(world, (a, b), request()).await.unwrap();
 }
 
-// Verifies: STF-060, STF-061.
-#[tokio::test]
-async fn the_persons_of_the_ceremony_administer_until_two_persons_have_held_the_right() {
-    let world = World::new().await;
-    let by = Custodians::new(&world);
-    let (persons, keys, groups) = four(&world, "2030-01-01");
-    let [a, b, c, d] = persons.as_slice() else {
-        panic!("four persons");
-    };
-    assert_eq!(world.db.ask("SELECT count(*) FROM staff.person"), "0");
-    assert_eq!(
-        take(&world, &by, &list(1, None, &keys), &groups).await,
-        Ok(8)
-    );
+/// The persons and keys stand as the list says them, and nothing else is made.
+fn entered_as_listed(world: &World, first: StaffId) {
     // They are entered with what the list says, and no assignment is made for them.
     assert_eq!(
         world.db.ask(
@@ -310,8 +298,48 @@ async fn the_persons_of_the_ceremony_administer_until_two_persons_have_held_the_
     );
     assert_eq!(world.db.ask("SELECT count(*) FROM staff.assignment"), "0");
     // A person or key enters only in the transaction that takes a list.
-    let outside = format!("SELECT staff.ceremony_activate('{}')", row(a.id));
-    assert!(as_module(&world, &outside).unwrap().contains("list"));
+    let outside = format!("SELECT staff.ceremony_activate('{}')", row(first));
+    assert!(as_module(world, &outside).unwrap().contains("list"));
+}
+
+async fn renewal_gives_nothing_back(
+    world: &World,
+    by: &Custodians,
+    (keys, groups): (&[StaffKey], &[(StaffId, StaffGroup)]),
+    b: &Person,
+) {
+    // A next list is still taken with one administrator left; it gives nobody the right again,
+    // and its days are those of the keys from then on.
+    let before = world
+        .db
+        .ask("SELECT encode(payload_hash, 'hex') FROM staff.ceremony_list");
+    let over: Vec<StaffKey> = keys
+        .iter()
+        .map(|key| {
+            let days = (read("2026-01-01"), read("2026-01-02"));
+            let person = read(&key.staff().write());
+            StaffKey::new(person, key.credential(), key.public(), days).unwrap()
+        })
+        .collect();
+    let next = list(2, Some(read_hash(&before)), &over);
+    assert_eq!(take(world, by, &next, groups).await, Ok(8));
+    assert_eq!(administers(world, b.id), [false, false]);
+    assert!(sign_in(world, &b.keys[0]).await.is_err());
+}
+
+// Verifies: STF-060, STF-061.
+#[tokio::test]
+async fn the_persons_of_the_ceremony_administer_until_two_persons_have_held_the_right() {
+    let world = World::new().await;
+    let by = Custodians::new(&world);
+    let (persons, keys, groups) = four(&world, "2030-01-01");
+    let [a, b, c, d]: &[Person; 4] = persons.as_slice().try_into().unwrap();
+    assert_eq!(world.db.ask("SELECT count(*) FROM staff.person"), "0");
+    assert_eq!(
+        take(&world, &by, &list(1, None, &keys), &groups).await,
+        Ok(8)
+    );
+    entered_as_listed(&world, a.id);
 
     let session = signed_in_with(&world, a, &[ADMINISTER, RIGHTS]).await;
     for person in [a, b, c, d] {
@@ -390,25 +418,9 @@ async fn the_persons_of_the_ceremony_administer_until_two_persons_have_held_the_
         assert_eq!(administers(&world, person.id), [false, false]);
     }
     assert_eq!(administers(&world, fifth.id), [true, true]);
-    assert!(renewed_rights(&world, a, &session).await.is_empty());
+    assert_eq!(renewed_rights(&world, a, &session).await.len(), 0);
     let refused = invited(&world, a, b).await;
     assert!(refused.unwrap_err().contains("STAFF_RIGHT_MISSING"));
 
-    // A next list is still taken with one administrator left; it gives nobody the right again,
-    // and its days are those of the keys from then on.
-    let before = world
-        .db
-        .ask("SELECT encode(payload_hash, 'hex') FROM staff.ceremony_list");
-    let over: Vec<StaffKey> = keys
-        .iter()
-        .map(|key| {
-            let days = (read("2026-01-01"), read("2026-01-02"));
-            let person = read(&key.staff().write());
-            StaffKey::new(person, key.credential(), key.public(), days).unwrap()
-        })
-        .collect();
-    let next = list(2, Some(read_hash(&before)), &over);
-    assert_eq!(take(&world, &by, &next, &groups).await, Ok(8));
-    assert_eq!(administers(&world, b.id), [false, false]);
-    assert!(sign_in(&world, &b.keys[0]).await.is_err());
+    renewal_gives_nothing_back(&world, &by, (&keys, &groups), b).await;
 }
