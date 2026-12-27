@@ -15,7 +15,7 @@ use proofs::{Effect, Hash, StaffContent, StaffKind, Word as _};
 use serde_json::Value;
 
 /// The right of an access administrator (staff.md §10).
-const ADMINISTERS: &str = "wallet.staff.rights";
+pub(crate) const ADMINISTERS: &str = "wallet.staff.rights";
 /// `staff.loosenWait`, the shortest that the document allows.
 const LOOSEN_WAIT_MS: u64 = 24 * 60 * 60 * 1000;
 /// Bit 0: the person was present. Bit 2: the authenticator has checked the person.

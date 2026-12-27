@@ -715,6 +715,11 @@ async fn the_reason_of_a_stop_decides_whether_the_person_can_still_read() {
     let change = async || ask("Update", body.clone()).await;
     // Without a stop both reach the module: the person is not known there, and the change
     // asks for a level that no part tells yet (`WLT-0015`).
+    // Until the lists of `identity` have arrived nobody is known at the door.
+    let from = Timer::now();
+    while read().await.0 == 401 && from.elapsed() < Duration::from_secs(10) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
     let free = read().await;
     assert!(![401, 403, 503].contains(&free.0), "{free:?}");
     let free = change().await;

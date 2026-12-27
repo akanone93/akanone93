@@ -23,7 +23,7 @@ on stands in the repository. Read this file, then [open-findings.md](open-findin
 ## 2. The four questions are answered
 
 The documents answered all four ([W-0026](../docs/adr/w-0026-answers-from-the-documents.md)). The
-documents are changed, of the code only no. 1. What has to follow in the code:
+documents are changed, and the code of no. 1 to 3 except the lift by the person. What has to follow in the code:
 [open-findings.md](open-findings.md), "Code after W-0026".
 
 | # | Question | Answer |
@@ -50,7 +50,8 @@ into it.
 
 ## 4. The next steps, in this order
 
-1. Points 2 to 6 of "Code after W-0026" ([open-findings.md](open-findings.md)); point 1 is done.
+1. Points 4 and 6 of "Code after W-0026" ([open-findings.md](open-findings.md)); 1, 2, 3 and 5 are done.
+   Before 4 a design: how every program checks the keys of a person who lifts the own stop.
 2. Finish `frame-22`, then the registration of a phone (§2, no. 4), PIN and guard: a customer signs
    in through the real programs.
 3. Approvals over the network: a line for `identity.VerifyApproval` in the register of calls, so that
@@ -82,6 +83,8 @@ testers.
 - After a new field in `wallet/proto` or a changed register of a part:
   `WALLET_PICTURE=add cargo test -p reqcheck --test rules`.
 - The disk is small: delete `target` folders of finished worktrees.
+- Two worktrees never share one `target` folder: cargo takes a program of the other copy for its own,
+  and a test then judges the wrong code. Compiled parts of a shared folder are cleared before the check.
 - Standing rules of the maintainer: no CI files until told, no pull request until told, never `main`,
   no force, no skipped hooks, new libraries only with approval, who may call an operation is never
   changed by a helper, no real money before the findings are empty and the reviews are done.

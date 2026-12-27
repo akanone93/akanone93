@@ -52,7 +52,7 @@ pub(crate) fn next_page<T>(
     token.transpose()
 }
 
-fn place(person: RowId, column: &str) -> Vec<u8> {
+pub(crate) fn place(person: RowId, column: &str) -> Vec<u8> {
     [person.as_bytes().as_slice(), column.as_bytes()].concat()
 }
 
