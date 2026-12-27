@@ -19,7 +19,7 @@ use crate::records::Payee;
 use crate::{TransferError, TransferEvent, TransferPayeeAdded, TransferPayeeKind};
 
 impl<O: Outside> TransferModule<O> {
-    fn value_hash(&self, described: &Described) -> [u8; 32] {
+    pub(crate) fn value_hash(&self, described: &Described) -> [u8; 32] {
         let [first, second] = &described.parts;
         let kind = described.kind.code().as_bytes();
         let parts: [&[u8]; 3] = [kind, first.as_bytes(), second.as_bytes()];

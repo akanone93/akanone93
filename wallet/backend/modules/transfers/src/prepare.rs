@@ -69,6 +69,7 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
     };
     Ok(Plan {
         ask: QuoteAsk {
+            network_reference: None,
             movement_type: movement_type.to_owned(),
             source: source.end,
             destination: wallet_end(&wallet.wallet_id),
@@ -118,8 +119,8 @@ impl<O: Outside> TransferModule<O> {
         // The payer of a request need not name the receiver: the request holds the wallet.
         let plan = match &asked {
             Some(asked) if request.receiver.is_none() && request.abroad.is_none() => {
-                let (wallet, amount) = (asked.wallet(), request.amount);
-                self.wallet_plan(ctx, &once, &party, source, wallet, amount)
+                let amount = request.amount;
+                self.asked_plan(ctx, &once, &party, source, asked, amount)
                     .await?
             }
             _ => self.plan(ctx, &party, &once, source, &request).await?,
@@ -289,6 +290,7 @@ impl<O: Outside> TransferModule<O> {
         };
         Ok(Plan {
             ask: QuoteAsk {
+                network_reference: None,
                 movement_type: movement_type.to_owned(),
                 source: source.end,
                 destination,
@@ -305,7 +307,7 @@ impl<O: Outside> TransferModule<O> {
 
     /// Instant where the bank and the amount allow it and the customer has it on, otherwise
     /// the next batch with its day.
-    async fn to_bank(
+    pub(crate) async fn to_bank(
         &self,
         ctx: &mut Context,
         party: &str,
@@ -458,6 +460,7 @@ impl<O: Outside> TransferModule<O> {
         };
         let plan = Plan {
             ask: QuoteAsk {
+                network_reference: text("network").map(str::to_owned),
                 movement_type: need("type")?.to_owned(),
                 source: end("from")?,
                 destination: end("to")?,

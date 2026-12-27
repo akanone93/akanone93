@@ -481,15 +481,36 @@ async fn the_network_makes_one_request_for_each_reference() {
     }
     assert_eq!(world.count("money_request"), 1);
     let id = world.db.ask("SELECT id FROM transfer.money_request");
-    // It cannot be paid until movement carries `instant_out`, and it can be declined.
-    for (key, word, refusal) in [(2, "PAY", "WLT-0013"), (3, "DECLINE", "")] {
-        let body = json!({"requestId": id, "answer": format!("TRANSFER_ANSWER_{word}"),
+    // Another account of the vault is never paid.
+    let stored = world.around.state().accounts.clone();
+    for account in world.around.state().accounts.values_mut() {
+        account.number = "100200301".to_owned();
+    }
+    let mut pay = async |key| {
+        let body = json!({"requestId": id, "answer": "TRANSFER_ANSWER_PAY",
             "source": {"walletId": wallet_id(1)}});
         let admitted = by::<op::AnswerRequest>(false, key);
-        let done = world
-            .module
+        let module = &world.module;
+        module
             .answer_request(&mut context, &admitted, request(body))
-            .await;
-        assert_eq!(code(done), refusal);
+            .await
+    };
+    world.instant(2, true).await;
+    assert_ne!(code(pay(3).await), "");
+    assert_eq!(world.count("prepared"), 0);
+    world.around.state().accounts = stored;
+    let quote = pay(4).await.unwrap().quote.unwrap();
+    assert_eq!(quote.movement_type.as_str(), "instant_out");
+    let again = pay(4).await.unwrap().quote.unwrap();
+    assert_eq!(again.quote_id, quote.quote_id);
+    // One payment in preparation.
+    assert_eq!(code(pay(5).await), "WLT-1831");
+    assert_eq!(world.count("request_quote"), 1);
+    for statement in [
+        "UPDATE transfer.network_account SET value_hash = sha256('x')",
+        "DELETE FROM transfer.network_account",
+        "UPDATE transfer.money_request SET network_request_ref = 'net-2'",
+    ] {
+        assert_ne!(world.as_module(statement), "", "{statement}");
     }
 }

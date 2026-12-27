@@ -151,6 +151,7 @@ impl<O: Outside> TransferModule<O> {
         };
         Ok(Plan {
             ask: QuoteAsk {
+                network_reference: None,
                 movement_type: movement_type.to_owned(),
                 source: source.end,
                 destination: wallet_end(wallet_id),

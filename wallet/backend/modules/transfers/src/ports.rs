@@ -198,6 +198,8 @@ pub struct QuoteAsk {
     pub destination: Endpoint,
     /// The amount that is sent.
     pub amount: Money,
+    /// The reference of the network, where the payment answers its request (`TRF-066`).
+    pub network_reference: Option<String>,
 }
 
 /// What `movement` answered.
