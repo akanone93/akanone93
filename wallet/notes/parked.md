@@ -13,6 +13,8 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Network recall: two requests at once; a stop between `RequestReturn` and its row; lapse before
   it was sent.
 
+- One network request reported at the same moment for two payers: one is stored, the other `known`.
+
 ## Movement
 - A stop between the end of a claim and the confirmation of the sender's counters: the job must
   put them right (`e803ec0b`).

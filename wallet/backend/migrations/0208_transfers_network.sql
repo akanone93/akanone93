@@ -87,10 +87,12 @@ BEGIN
         n.currency, n.note_ref,
         transaction_timestamp() + make_interval(secs => (p ->> 'lifetime')::integer))
     ON CONFLICT DO NOTHING;
-    IF FOUND THEN
-        INSERT INTO transfer.network_account (request_id, value_hash)
-        VALUES (n.id, decode(p ->> 'value_hash', 'hex'));
+    -- Another payer's report with this reference was first.
+    IF NOT FOUND THEN
+        RETURN 'known';
     END IF;
+    INSERT INTO transfer.network_account (request_id, value_hash)
+    VALUES (n.id, decode(p ->> 'value_hash', 'hex'));
     RETURN 'stored';
 END;
 $$;
