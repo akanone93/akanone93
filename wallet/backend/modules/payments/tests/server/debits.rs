@@ -368,7 +368,10 @@ fn while_open<T>(world: &World, first: &str, then: impl Future<Output = T>) -> T
             let asleep = "SELECT count(*) FROM pg_stat_activity \
                           WHERE wait_event = 'PgSleep' AND datname = current_database()";
             while world.db.ask(asleep) == "0" {
-                assert!(!held.is_finished(), "the first transaction did not stay open");
+                assert!(
+                    !held.is_finished(),
+                    "the first transaction did not stay open"
+                );
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
             let done = handle.block_on(then);
@@ -415,7 +418,10 @@ async fn a_block_waits_for_a_claim_that_is_on_its_way() {
                   WHERE p.payee_hash = debit.payee_hash) WHERE external_ref = 'a'";
     let listed = list(&world).await;
     let payees = listed["payees"].as_array().unwrap();
-    let payee = payees.iter().find(|p| p["name"] == "Power Company").unwrap();
+    let payee = payees
+        .iter()
+        .find(|p| p["name"] == "Power Company")
+        .unwrap();
     let request = json!({ "payeeId": payee["payeeId"] });
     let request = BlockDebitsRequest::accept(request).unwrap();
     let admitted = session::<op::BlockDebits>(&world);
