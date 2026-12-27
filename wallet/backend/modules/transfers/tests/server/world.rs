@@ -78,6 +78,13 @@ pub(crate) enum Engine {
     OldQuote,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum Returns {
+    Sent,
+    Less,
+    NotBuilt,
+}
+
 pub(crate) struct State {
     pub(crate) people: Vec<Person>,
     pub(crate) wallets: Vec<Wallet>,
@@ -103,6 +110,8 @@ pub(crate) struct State {
     /// How the partner answers a cancellation and what it holds.
     pub(crate) cancels: CancelOutcome,
     pub(crate) partner: Option<RemitReport>,
+    /// How movement credits a returned transfer.
+    pub(crate) returns: Returns,
 }
 
 impl State {
@@ -165,6 +174,7 @@ impl State {
             closed: Vec::new(),
             engine_runs: crate::engine::Runs::default(),
             lasting: false,
+            returns: Returns::Sent,
             corridor_open: true,
             cancels: CancelOutcome::Unclear,
             partner: None,

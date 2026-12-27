@@ -203,10 +203,14 @@ impl<O: Outside> TransferModule<O> {
                 })
             })
             .await?;
-        Ok(matches!(
+        let taken = matches!(
             word.as_ref().map(|(word,)| word.as_str()),
             Some("changed" | "same")
-        ))
+        );
+        if taken && status == RemitStatus::Returned {
+            self.credit_return_of(ctx, movement).await?;
+        }
+        Ok(taken)
     }
 
     /// A report of the partner about one transfer (TRF-035). A report of another amount or

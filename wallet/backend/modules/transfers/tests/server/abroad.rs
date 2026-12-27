@@ -157,6 +157,42 @@ async fn money_comes_back_once_and_never_after_it_was_collected() {
     }
 }
 
+// Verifies: TRF-035.
+// Example: TRF-035/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_returned_transfer_is_credited_once_with_the_amount_of_its_rule() {
+    let world = World::new().await;
+    world.around.state().rules.return_at_original_rate = true;
+    let (_, got) = sent(&world).await;
+    let insert = |amount: u32| {
+        format!(
+            "INSERT INTO transfer.remit_return (movement_id, return_movement_id, amount, \
+             currency) VALUES ('{SENT}', 'mov_01m8qedc00e008000000000088', {amount}, 'ETB')"
+        )
+    };
+    // Not returned yet.
+    assert_ne!(world.as_module(&insert(50_000)), "");
+    world.around.state().returns = Returns::NotBuilt;
+    assert!(told(&world, report(RemitStatus::Returned, got)).await);
+    assert_eq!(world.count("remit_return"), 0);
+    assert_ne!(world.as_module(&insert(49_999)), "");
+    let mut context = world.context();
+    world.around.state().returns = Returns::Less;
+    let refused = world.module.credit_returns(&mut context, "", 10).await;
+    assert!(refused.is_err());
+    assert_eq!(world.count("remit_return"), 0);
+    world.around.state().returns = Returns::Sent;
+    assert!(told(&world, report(RemitStatus::Returned, got)).await);
+    assert!(told(&world, report(RemitStatus::Returned, got)).await);
+    let seen = world.module.credit_returns(&mut context, "", 10).await;
+    assert_eq!(seen.unwrap(), None);
+    let stored = world
+        .db
+        .ask("SELECT count(*) || ' ' || sum(amount) FROM transfer.remit_return");
+    assert_eq!(stored, "1 50000");
+    assert_ne!(world.as_module("DELETE FROM transfer.remit_return"), "");
+}
+
 // Verifies: TRF-034.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancellation_at_the_moment_of_the_payout_keeps_the_payout() {

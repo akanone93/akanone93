@@ -210,8 +210,41 @@ pub struct Quoted {
     pub quote: TransferQuote,
 }
 
+/// The credit that a returned transfer abroad asks for.
+pub struct ReturnCredit {
+    /// The movement that sent the money, once per which the credit is made.
+    pub original: String,
+    /// Who sent it.
+    pub party: String,
+    /// What was sent.
+    pub sent: Money,
+    /// What the receiver was to get.
+    pub received: Money,
+    /// Whether the stored rule is `original`; else the current rate counts.
+    pub at_original_rate: bool,
+}
+
+/// The credit that `movement` booked.
+pub struct Credited {
+    /// The movement of type `return`.
+    pub movement_id: String,
+    /// The movement that it gives back.
+    pub original: String,
+    /// Who got the money.
+    pub party: String,
+    /// What was credited, in the currency that was sent.
+    pub amount: Money,
+}
+
 /// `movement`. The same key with the same ask gives the same quote.
 pub trait Payments: Send + Sync {
+    /// `movement`, type `return`: gives the money back to the source of `original`. However
+    /// often it is asked, one credit is booked and the same answer given. Nothing where
+    /// `movement` does not book it now.
+    fn credit_return(
+        &self,
+        ask: &ReturnCredit,
+    ) -> impl Future<Output = Answered<Option<Credited>>> + Send;
     /// `movement.Quote` for the person of this call.
     fn quote(
         &self,

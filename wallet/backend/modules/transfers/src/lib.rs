@@ -27,6 +27,7 @@ mod quoted;
 mod recalls;
 mod receiver;
 mod records;
+mod remit_returns;
 mod requests;
 mod returns;
 mod row;
@@ -90,6 +91,11 @@ pub const MIGRATIONS: &[Migration] = &[
         206,
         "0206_transfers_closing",
         include_str!("../../../migrations/0206_transfers_closing.sql"),
+    ),
+    Migration::new(
+        207,
+        "0207_transfers_returns",
+        include_str!("../../../migrations/0207_transfers_returns.sql"),
     ),
 ];
 

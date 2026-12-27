@@ -355,7 +355,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-032` | The review sheet **MUST** show the amount sent, every charge, the rate, the margin, the amount received, the arrival and the rule that applies to the rate if the money returns. | E | High | SPEC |
 | `TRF-033` | The pick-up code **MUST** be encrypted at rest, shown only to the sender on a secure page after a fresh session check, and **MUST NOT** appear in events, logs or receipts. | S | High | SPEC |
 | `TRF-034` | The sender **MUST** be able to cancel until the money is paid out, through `movement.Cancel` before sending and `remittance.CancelRemittance` afterwards; if the partner reports that it was paid out, then the module **MUST** answer `WLT-1812` and keep the movement. | C, E, F | High | WIP |
-| `TRF-035` | When the partner returns a transfer, the module **MUST** set `returned` once, and the amount credited **MUST** follow the stored `return_rate_rule`, also when the report arrives twice. | C, P | High | SPEC |
+| `TRF-035` | When the partner returns a transfer, the module **MUST** set `returned` once, and the amount credited **MUST** follow the stored `return_rate_rule`, also when the report arrives twice. | C, P | High | WIP |
 | `TRF-036` | If the partner gives no clear answer to a cancellation, then the module **MUST** keep `cancel_requested`, ask with `remittance.GetRemittance` and tell the sender that the outcome is not yet known. | F, C | High | WIP |
 
 ### 5.5 Schedules
@@ -590,3 +590,4 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | Requests of the network for one payer are capped at `transfer.requestsPerDay` in a day | The network must not be a way to flood | A setting of its own |
 | `movement` has no event of a new movement: the first event of a movement that carries an own quote connects the two; failed, refused, cancelled and expired end what waited | The evidence needs the movement; no event type is invented | Add the event to `movement` |
 | `WLT-1811` takes no values in the register: a missing item of `remit_out` is refused with `WLT-0002` and the field path of the first one, `abroad.fields` for a field of the corridor | The caller learns what to fill in | Give `WLT-1811` a value for the field names in the register |
+| The credit of a returned transfer is asked of `movement` once per original movement; at `current` the amount that `movement` books is taken when it is positive and in the currency sent | Only `movement` books money and states rates | — |
