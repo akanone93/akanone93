@@ -3,7 +3,7 @@
 
 //! Paying a noticed run on its date (PMT-044 to PMT-047).
 
-use crate::autorun::{NAME, Run, attempt_time, close, upcoming};
+use crate::autorun::{NAME, Run, above, attempt_time, close, upcoming};
 use crate::biller::Biller;
 use crate::fault::Fault;
 use crate::module::PaymentModule;
@@ -237,7 +237,7 @@ impl<O: Outside> PaymentModule<O> {
                 .end_run(ctx, rules, run, "skipped", "paid_otherwise")
                 .await;
         }
-        if bill.amount_due.currency() != run.amount.currency() || units > run.limit()? {
+        if bill.amount_due.currency() != run.amount.currency() || above(units, run.limit()?) {
             return self.end_run(ctx, rules, run, "failed", "above_limit").await;
         }
         // More than was announced is announced again before it is paid.

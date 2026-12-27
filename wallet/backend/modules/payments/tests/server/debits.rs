@@ -49,7 +49,7 @@ fn session<O: Declared>(world: &World) -> Admitted<O> {
     world.person::<O>(Channel::App, None)
 }
 
-async fn list(world: &World) -> Value {
+pub(crate) async fn list(world: &World) -> Value {
     let request = ListDebitsRequest::accept(json!({})).unwrap();
     let mut ctx = world.context();
     let admitted = session::<op::ListDebits>(world);
@@ -73,7 +73,7 @@ pub(crate) async fn confirm(world: &World, name: &str, approval: u32) {
 }
 
 /// State and reason of each debit, by reference.
-fn states(world: &World) -> String {
+pub(crate) fn states(world: &World) -> String {
     world.db.ask(
         "SELECT coalesce(string_agg(external_ref || ':' || state || coalesce('/' || reason, ''), \
            ' ' ORDER BY external_ref), '') FROM payment.debit",

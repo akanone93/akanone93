@@ -114,6 +114,11 @@ impl Run {
     }
 }
 
+/// Whether a bill is above the limit of its set-up: then no part of it is paid (PMT-044).
+pub(crate) const fn above(units: i64, limit: i64) -> bool {
+    units > limit
+}
+
 /// The time at which the next attempt may be made, if one is left.
 pub(crate) fn attempt_time(rules: &Rules, attempts: i32) -> Option<u32> {
     let Ok(made) = usize::try_from(attempts) else {
@@ -269,7 +274,7 @@ impl<O: Outside> PaymentModule<O> {
         let id = row(uuid(self.keys.short("auto run", &parts))?.as_str())?;
         let notice =
             i32::try_from(rules.auto_pay_notice_days).map_err(|_| Fault::Damaged("days"))?;
-        let (today, above) = (rules.today.as_str(), units > auto.limit);
+        let (today, above) = (rules.today.as_str(), above(units, auto.limit));
         let (auto_id, saved) = (auto.id, auto.saved.as_str());
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
@@ -287,5 +292,19 @@ impl<O: Outside> PaymentModule<O> {
             })
         })
         .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::above;
+
+    // Verifies: PMT-044.
+    // Example: PMT-044/a.
+    #[test]
+    fn a_bill_one_unit_above_the_limit_is_not_paid() {
+        assert!(above(100_001, 100_000));
+        assert!(!above(100_000, 100_000));
+        assert!(!above(1, i64::MAX));
     }
 }

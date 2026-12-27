@@ -143,7 +143,7 @@ async fn favourites_stop_at_the_limit() {
     assert!(remove_favourite(&world, false, &first).await);
 }
 
-async fn remind(world: &World, today: &str) -> String {
+pub(crate) async fn remind(world: &World, today: &str) -> String {
     today.clone_into(&mut world.stub.rules.lock().unwrap().today);
     let mut ctx = world.context();
     world.module.remind(&mut ctx, 10).await.unwrap();

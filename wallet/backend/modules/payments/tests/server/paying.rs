@@ -53,12 +53,12 @@ pub(crate) async fn send(
     answer.map_err(|e| format!("{e:?}"))
 }
 
-async fn prepare(world: &World, lookup: &str) -> Result<PrepareBillResponse, String> {
+pub(crate) async fn prepare(world: &World, lookup: &str) -> Result<PrepareBillResponse, String> {
     let admitted = world.call::<op::PrepareBill>(Caller::Customer);
     send(world, &admitted, wanted(lookup, None, WALLET)).await
 }
 
-fn state(world: &World, purchase: &str) -> String {
+pub(crate) fn state(world: &World, purchase: &str) -> String {
     world.db.ask(&format!(
         "SELECT concat_ws(' ', state, end_cause, movement_id) FROM payment.purchase \
          WHERE id = '{purchase}'"
@@ -276,7 +276,7 @@ async fn a_purchase_follows_its_movement_and_nothing_else() {
 }
 
 /// Lets every quote end.
-fn end_quotes(world: &World) {
+pub(crate) fn end_quotes(world: &World) {
     world.age(
         "payment.purchase",
         "UPDATE payment.purchase SET quote_expires_at = now() - interval '1 minute'",

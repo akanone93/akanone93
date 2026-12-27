@@ -29,7 +29,12 @@ async fn save(world: &World, biller: &str, account: &str) -> String {
     answer.unwrap().saved.saved_id.to_string()
 }
 
-async fn set(world: &World, approval: u32, saved: &str, limit: i64) -> Result<String, String> {
+pub(crate) async fn set(
+    world: &World,
+    approval: u32,
+    saved: &str,
+    limit: i64,
+) -> Result<String, String> {
     let mut ctx = world.context();
     let admitted = world.approved::<op::SetAutoPay>(approval, "mandate");
     let value = json!({"savedId": saved, "source": {"walletId": WALLET},
@@ -63,30 +68,30 @@ pub(crate) fn at(world: &World, day: &str, minute: u32) {
     rules.minute_of_day = minute;
 }
 
-async fn notice(world: &World) {
+pub(crate) async fn notice(world: &World) {
     let mut ctx = world.context();
     world.module.notice_bills(&mut ctx, 10).await.unwrap();
 }
 
-async fn run(world: &World) {
+pub(crate) async fn run(world: &World) {
     let mut ctx = world.context();
     world.module.run_auto_pays(&mut ctx, 10).await.unwrap();
 }
 
 /// State and reason of the only run.
-fn run_state(world: &World) -> String {
+pub(crate) fn run_state(world: &World) -> String {
     let asked = "SELECT string_agg(concat_ws(' ', state, reason, attempt), ';' ORDER BY number) \
                  FROM payment.auto_run";
     world.db.ask(asked)
 }
 
-fn auto_state(world: &World) -> String {
+pub(crate) fn auto_state(world: &World) -> String {
     world
         .db
         .ask("SELECT concat_ws(' ', state, failures) FROM payment.auto_pay")
 }
 
-fn events(world: &World, name: &str) -> String {
+pub(crate) fn events(world: &World, name: &str) -> String {
     let asked = format!(
         "SELECT count(*) FROM payment.kit_outbox WHERE position('{name}' in kit_outbox::text) > 0"
     );
@@ -109,7 +114,7 @@ pub(crate) fn movement_says(world: &World, news: MovementNews) {
 }
 
 /// The quotes of the runs end and movement says that none can follow.
-fn quotes_end(world: &World) {
+pub(crate) fn quotes_end(world: &World) {
     world.age(
         "payment.purchase",
         "UPDATE payment.purchase SET quote_expires_at = now() - interval '1 minute' \

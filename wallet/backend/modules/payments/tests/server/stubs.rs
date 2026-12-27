@@ -54,6 +54,11 @@ pub(crate) struct Says {
     pub(crate) returns: Vec<[u8; 16]>,
     /// The next answers of a submission are lost.
     pub(crate) debit_lost: u32,
+    /// Movement refuses a debit for missing funds.
+    pub(crate) debit_unfunded: bool,
+    /// The next answers to a return, or to a refusal at the network, are lost.
+    pub(crate) return_lost: u32,
+    pub(crate) network_lost: u32,
     /// Refusals at the network, by reference and reason.
     pub(crate) refused_at_network: Vec<(String, String)>,
     pub(crate) debit_news: Vec<DebitNews>,
@@ -493,20 +498,33 @@ impl Debits for Stub {
                 s.debit_lost -= 1;
                 return DebitSent::Unknown;
             }
+            if s.debit_unfunded {
+                return DebitSent::Unfunded;
+            }
             DebitSent::Taken("mov_01m8qedc00e008000000000001".to_owned())
         })
     }
 
     async fn give_back(&self, key: [u8; 16], _: &str, _: Money) -> Answered<String> {
-        self.set(|s| s.returns.push(key));
-        Ok("mov_01m8qedc00e008000000000002".to_owned())
+        self.set(|s| {
+            s.returns.push(key);
+            if s.return_lost > 0 {
+                s.return_lost -= 1;
+                return Err(Down);
+            }
+            Ok("mov_01m8qedc00e008000000000002".to_owned())
+        })
     }
 
     async fn refuse_at_network(&self, reference: &str, reason: &str, _: [u8; 16]) -> Answered<()> {
         self.set(|s| {
             s.refused_at_network
                 .push((reference.to_owned(), reason.to_owned()));
-        });
-        Ok(())
+            if s.network_lost > 0 {
+                s.network_lost -= 1;
+                return Err(Down);
+            }
+            Ok(())
+        })
     }
 }

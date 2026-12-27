@@ -19,12 +19,12 @@ use crate::bills::{check, refused};
 use crate::stubs::{biller, money};
 use crate::world::World;
 
-const TOKEN: &str = "5550-1111-2222-3333-4444";
+pub(crate) const TOKEN: &str = "5550-1111-2222-3333-4444";
 const OTHER: &str = "9990-1111-2222-3333-4444";
-const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
+pub(crate) const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
 
 /// A world with a prepaid biller and one completed purchase of it; its ID.
-async fn paid() -> (World, String) {
+pub(crate) async fn paid() -> (World, String) {
     let world = World::new().await;
     let mut power = biller("power", "Power");
     let mut shown = power.shown.write();
@@ -63,7 +63,7 @@ async fn paid() -> (World, String) {
     (world, prepared.purchase_id.as_str().to_owned())
 }
 
-fn gives(world: &World, token: &str) {
+pub(crate) fn gives(world: &World, token: &str) {
     let issued = IssuedToken {
         token: token.to_owned(),
         units: Some(("45.5".to_owned(), "kwh".to_owned())),
@@ -84,7 +84,7 @@ fn gives(world: &World, token: &str) {
 }
 
 /// Makes the next question due and asks it.
-async fn collect(world: &World) {
+pub(crate) async fn collect(world: &World) {
     world.age(
         "payment.purchase",
         "UPDATE payment.purchase SET next_ask_at = now() WHERE state = 'succeeded'",
@@ -100,7 +100,7 @@ fn passed(world: &World, interval: &str) {
     );
 }
 
-async fn read(
+pub(crate) async fn read(
     world: &World,
     caller: Caller,
     another: bool,
@@ -117,7 +117,7 @@ async fn read(
     answer.map_err(|e| format!("{e:?}"))
 }
 
-async fn resend(
+pub(crate) async fn resend(
     world: &World,
     admitted: &kit_contract::Admitted<op::SendToken>,
     purchase: &str,
@@ -128,12 +128,12 @@ async fn resend(
     answer.map(|a| a.resends_left).map_err(|e| format!("{e:?}"))
 }
 
-async fn again(world: &World, purchase: &str) -> Result<u32, String> {
+pub(crate) async fn again(world: &World, purchase: &str) -> Result<u32, String> {
     let admitted = world.call::<op::SendToken>(Caller::Customer);
     resend(world, &admitted, purchase).await
 }
 
-fn events(world: &World, kind: &str) -> String {
+pub(crate) fn events(world: &World, kind: &str) -> String {
     world.db.ask(&format!(
         "SELECT count(*) FROM payment.kit_outbox WHERE position('{kind}' in kit_outbox::text) > 0"
     ))

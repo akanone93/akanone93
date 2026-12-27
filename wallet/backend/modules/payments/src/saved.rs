@@ -13,7 +13,7 @@ use crate::fault::{Fault, invalid, not_found};
 use crate::fields::{mask, reference};
 use crate::module::{PaymentModule, Reading, customer};
 use crate::once::{Once, answer};
-use crate::ports::Outside;
+use crate::ports::{Operator, Outside};
 use crate::queries::{
     FavouriteList, FavouriteOne, FavouriteRoom, InsertFavourite, InsertSaved, RemoveFavouriteRow,
     RemoveSaved, SavedList, SavedOne,
@@ -34,6 +34,15 @@ pub(crate) fn number(text: &str) -> Result<&str, Fault> {
         (8..=15).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
     });
     fits.then_some(text).ok_or_else(|| invalid("number"))
+}
+
+/// The operator of an answer about this number; the number itself names none (PMT-050).
+fn named(found: Option<Operator>, phone: &str) -> Result<String, Fault> {
+    let found = found.ok_or(PaymentError::OperatorNotFound)?;
+    if found.number != phone || code(&found.code).is_err() {
+        return Err(PaymentError::BillerNoAnswer.into());
+    }
+    Ok(found.code)
 }
 
 type SavedRow = <SavedOne as kit_db::Query>::Row;
@@ -287,11 +296,7 @@ impl<O: Outside> PaymentModule<O> {
     pub(crate) async fn operator(&self, phone: &str) -> Result<String, Fault> {
         let rules = self.rules();
         let found = crate::check::within(&rules, self.outside.operator_of(phone)).await?;
-        let found = found.ok_or(PaymentError::OperatorNotFound)?;
-        if found.number != phone || code(&found.code).is_err() {
-            return Err(PaymentError::BillerNoAnswer.into());
-        }
-        Ok(found.code)
+        named(found, phone)
     }
 
     pub(crate) async fn forget_favourite(
@@ -314,5 +319,35 @@ impl<O: Outside> PaymentModule<O> {
         };
         once.keep(tx, &response.write().to_string()).await?;
         Ok(response)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Operator, named};
+    use crate::PaymentError;
+    use crate::fault::Fault;
+
+    // Verifies: PMT-050.
+    #[test]
+    fn the_operator_comes_from_the_answer_about_this_number_alone() {
+        let answer = |number: &str, code: &str| {
+            let operator = Operator {
+                number: number.to_owned(),
+                code: code.to_owned(),
+            };
+            named(Some(operator), "+251911000001")
+        };
+        assert!(matches!(answer("+251911000001", "tele"), Ok(code) if code == "tele"));
+        assert!(matches!(
+            named(None, "+251911000001"),
+            Err(Fault::Own(PaymentError::OperatorNotFound))
+        ));
+        for (number, code) in [("+251911000002", "tele"), ("+251911000001", "te le")] {
+            assert!(matches!(
+                answer(number, code),
+                Err(Fault::Own(PaymentError::BillerNoAnswer))
+            ));
+        }
     }
 }

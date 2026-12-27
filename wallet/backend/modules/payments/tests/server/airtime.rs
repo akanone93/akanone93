@@ -16,7 +16,7 @@ use crate::bills::refused;
 use crate::stubs::{biller, money};
 use crate::world::World;
 
-const OWN: &str = "+251911000001";
+pub(crate) const OWN: &str = "+251911000001";
 const THEIRS: &str = "+251911000002";
 
 fn operator_biller(kind: &str, code: &str) -> payments::ImportedBiller {
@@ -28,7 +28,7 @@ fn operator_biller(kind: &str, code: &str) -> payments::ImportedBiller {
     imported
 }
 
-async fn world() -> World {
+pub(crate) async fn world() -> World {
     let world = World::new().await;
     world.stub.set(|s| {
         s.billers = vec![
@@ -71,16 +71,16 @@ async fn send(
     answer.map_err(|e| format!("{e:?}"))
 }
 
-async fn top_up(world: &World, value: Value) -> Result<PrepareAirtimeResponse, String> {
+pub(crate) async fn top_up(world: &World, value: Value) -> Result<PrepareAirtimeResponse, String> {
     let admitted = world.call::<op::PrepareAirtime>(Caller::Customer);
     send(world, &admitted, value).await
 }
 
-fn amount(number: &str, minor_units: i64) -> Value {
+pub(crate) fn amount(number: &str, minor_units: i64) -> Value {
     json!({"number": number, "amount": money(minor_units).write()})
 }
 
-async fn told(world: &World, prepared: &PrepareAirtimeResponse, news: MovementNews) {
+pub(crate) async fn told(world: &World, prepared: &PrepareAirtimeResponse, news: MovementNews) {
     let seen = MovementSeen {
         quote_id: prepared.quote.quote_id,
         movement_id: MovementId::parse("mov_01m8qedc00e008000000000001").unwrap(),

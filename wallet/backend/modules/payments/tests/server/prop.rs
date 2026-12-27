@@ -239,3 +239,40 @@ fn any_debits_of_a_payee_stay_within_the_confirmed_mandate() {
         assert!(sent.len() <= 1, "{sent:?}");
     });
 }
+
+// Verifies: PMT-084.
+#[test]
+fn a_debit_comes_back_once_within_its_period_whoever_asks_first() {
+    // Days left of the period, and who asks in which order: the customer or the network.
+    let steps = (-3..4_i64, prop::collection::vec(any::<bool>(), 1..6));
+    each(12, &steps, async |(left, asks)| {
+        let world = World::new().await;
+        debits::announce(&world, debits::said("a", "p1", "Club", 4_000, "2026-12-01")).await;
+        debits::confirm(&world, "Club", 1).await;
+        debits::run(&world).await;
+        world.age(
+            "payment.debit",
+            &format!("UPDATE payment.debit SET reclaim_until = date '2026-12-01' + {left}"),
+        );
+        let debit = debits::list(&world).await["debits"][0]["debitId"].clone();
+        let mut first = None;
+        for customer in asks {
+            if customer {
+                let done = debits::reclaim(&world, &debit).await;
+                let may = first == Some(true) || (first.is_none() && left >= 0);
+                assert_eq!(done.is_ok(), may, "{left} {done:?}");
+                if may {
+                    first = Some(true);
+                }
+            } else {
+                let mut ctx = world.context();
+                let taken = world.module.debit_given_back(&mut ctx, "a").await.unwrap();
+                assert_eq!(taken, first.is_none());
+                first.get_or_insert(false);
+            }
+        }
+        let returns = world.stub.set(|s| s.returns.clone());
+        assert_eq!(returns.is_empty(), first != Some(true));
+        assert!(returns.iter().all(|key| *key == returns[0]));
+    });
+}

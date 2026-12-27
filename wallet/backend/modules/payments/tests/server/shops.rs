@@ -68,13 +68,13 @@ pub(crate) async fn send(
 }
 
 /// The refusal of this request, or `prepared`.
-async fn outcome(world: &World, code: &str, more: Value) -> String {
+pub(crate) async fn outcome(world: &World, code: &str, more: Value) -> String {
     let admitted = world.call::<op::PrepareMerchant>(Caller::Customer);
     let answer = send(world, &admitted, asked(code, &more)).await;
     answer.map_or_else(|e| e, |_| "prepared".to_owned())
 }
 
-fn purchases(world: &World) -> String {
+pub(crate) fn purchases(world: &World) -> String {
     world.db.ask("SELECT count(*) FROM payment.purchase")
 }
 
