@@ -6,7 +6,7 @@
 
 use ledger::LedgerSide::{self, Credit, Debit};
 
-use crate::MovementProofClass::{self, Company, Inbound, Mandate, Person, Rule};
+use crate::MovementProofClass::{self, Code, Company, Inbound, Mandate, Person, Rule};
 use crate::MovementState;
 
 /// Whose account a line of a journal stands on.
@@ -201,6 +201,28 @@ pub const DEFINITIONS: &[Definition] = &[
     outbound("bill_payment", "biller", BILL),
     outbound("airtime_purchase", "biller", AIRTIME),
     outbound("prepaid_purchase", "biller", BILL),
+    internal(
+        "merchant_payment",
+        &[Person, Company, Mandate, Code],
+        &[
+            line("2000", Source, Debit, A::Total),
+            line("2200", Destination, Credit, A::Received),
+            FEE,
+            TAX,
+        ],
+    ),
+    // Outbound, to the origin on another network, is not built; the table names its exit.
+    Definition {
+        exit: Some("network"),
+        ..internal(
+            "refund",
+            &[Person, Company],
+            &[
+                line("2200", Source, Debit, A::Amount),
+                line("2000", Destination, Credit, A::Amount),
+            ],
+        )
+    },
     internal(
         "own_transfer",
         &[Person, Mandate],

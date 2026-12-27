@@ -14,6 +14,7 @@ mod booking_calls;
 mod cancel;
 mod claim_ends;
 mod claims;
+mod container;
 mod content;
 mod debit;
 pub mod definitions;
@@ -42,6 +43,7 @@ mod reports;
 mod returns;
 mod sending;
 mod services;
+mod shop;
 mod state;
 mod stored;
 mod submit;
@@ -61,6 +63,7 @@ pub use ports::{
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 pub use services::{Asked, Service, ServiceHandle};
+pub use shop::{Merchant, MerchantAccount, Merchants};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
@@ -155,12 +158,23 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         include_str!("../../../migrations/0235_movement_returns.sql"),
     ),
     kit_db::Migration::new(
+        236,
+        "0236_movement_shops",
+        include_str!("../../../migrations/0236_movement_shops.sql"),
+    ),
+    kit_db::Migration::new(
+        238,
+        "0238_movement_container",
+        include_str!("../../../migrations/0238_movement_container.sql"),
+    ),
+    kit_db::Migration::new(
         239,
         "0239_movement_debits",
         include_str!("../../../migrations/0239_movement_debits.sql"),
     ),
 ];
 
+pub use container::{ContainerLeaf, container_tree};
 pub use receiving::{Arrival, ArrivalCase, Arrivals, Named};
 
 /// Every query, for the check against the migrated database.

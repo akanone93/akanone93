@@ -8,6 +8,7 @@ use crate::definitions::{Amount, Definition, Party, definition};
 use crate::engine::Fault;
 use crate::quote::code;
 use crate::stored::{Stored, hash_of, wallet as wallet_id};
+use kit_contract::EntityRef;
 use kit_contract::KeptApproval;
 use kit_money::Money;
 use wallets::provider::{ProviderAccount, ProviderApprover, ProviderLine, ProviderPlace};
@@ -40,7 +41,19 @@ pub(crate) fn lines(
         if amount.minor_units() == 0 {
             continue;
         }
+        // The unsettled account of a merchant stands for its wallet where that one counts.
+        let unsettled = stored.shop.as_ref().filter(|shop| {
+            posting.account == "2200" && shop.account == crate::shop::MerchantAccount::Unsettled
+        });
         let place = match (posting.party, posting.account) {
+            (Party::Source | Party::Destination, _) if unsettled.is_some() => {
+                let merchant = unsettled.ok_or_else(invalid)?.merchant;
+                let owner = EntityRef::parse(&merchant.to_string()).map_err(|_| invalid())?;
+                ProviderPlace::Account(ProviderAccount {
+                    account_code: code("2210")?,
+                    owner_ref: Some(owner),
+                })
+            }
             (Party::Source, _) => ProviderPlace::Wallet(stored.source),
             (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
             (

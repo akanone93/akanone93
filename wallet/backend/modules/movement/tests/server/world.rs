@@ -176,6 +176,8 @@ impl World {
             ("remit_out", p2p.clone()),
             ("partner_payment", p2p.clone()),
             ("claim_transfer", p2p.clone()),
+            ("merchant_payment", p2p.clone()),
+            ("refund", own.clone()),
             ("fx_conversion", own.clone()),
             ("p2p_transfer", p2p),
             ("own_transfer", own),

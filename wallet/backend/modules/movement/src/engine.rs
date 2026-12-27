@@ -117,6 +117,7 @@ pub struct Engine {
     pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
     pub(crate) arrivals: Option<Arc<dyn crate::Arrivals>>,
     /// Who the claimant of a phone number is, as `transfers` says.
+    pub(crate) merchants: Option<std::sync::Arc<dyn crate::Merchants>>,
     pub(crate) claims: Option<Arc<dyn crate::Claims>>,
     /// The port of each module that owns a service, given once.
     pub(crate) services: Arc<[std::sync::OnceLock<Arc<dyn crate::Service>>; 4]>,
@@ -134,6 +135,7 @@ impl Engine {
             exceptions: None,
             arrivals: None,
             claims: None,
+            merchants: None,
             services: Arc::default(),
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),

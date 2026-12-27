@@ -20,8 +20,9 @@ pub(crate) fn plain(request: &QuoteRequest, service: bool) -> Result<(), Fault> 
             second.approvers != 1 || second.set_by.as_str() == "business"
         })
         || request.service_step != service
-        || request.parent_id.is_some()
-        || request.relation.is_some();
+        // Only a refund names another movement.
+        || (request.movement_type.as_str() != crate::shop::REFUND
+            && (request.parent_id.is_some() || request.relation.is_some()));
     if extra {
         return Err(MovementError::TypeNotAvailable.into());
     }
