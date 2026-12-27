@@ -3914,7 +3914,6 @@ dependencies = [
  "rustls-webpki",
  "tokio",
  "tokio-rustls",
- "x509-parser",
 ]
 
 [[package]]

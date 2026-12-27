@@ -20,7 +20,6 @@ use rustls::{
     CertificateError, ClientConfig, DigitallySignedStruct, DistinguishedName, Error, ServerConfig,
     SignatureScheme, version::TLS13,
 };
-use x509_parser::extensions::GeneralName;
 
 /// The longest life of the certificate of a program, in seconds.
 const LONGEST: i64 = 3600;
@@ -38,6 +37,58 @@ pub(crate) struct Peer {
     pub(crate) name: String,
     /// Seconds since 1970 from which it is not valid.
     pub(crate) until: i64,
+}
+
+/// The first and last second of the life of a certificate, seconds since 1970. `webpki` checks the
+/// period before all else, so the two extreme times make it name both ends. Any other answer
+/// gives nothing.
+fn lifetime(certificate: &webpki::EndEntityCert<'_>) -> Option<(i64, i64)> {
+    let at = |seconds| {
+        let time = UnixTime::since_unix_epoch(Duration::from_secs(seconds));
+        let usage = webpki::KeyUsage::client_auth();
+        certificate
+            .verify_for_usage(&[], &[], &[], time, usage, None, None)
+            .err()
+    };
+    let Some(webpki::Error::CertNotValidYet { not_before, .. }) = at(0) else {
+        return None;
+    };
+    let Some(webpki::Error::CertExpired { not_after, .. }) = at(u64::MAX) else {
+        return None;
+    };
+    let from = i64::try_from(not_before.as_secs()).ok()?;
+    let until = i64::try_from(not_after.as_secs()).ok()?;
+    Some((from, until))
+}
+
+/// Whether the subject names are this URI and nothing else: `webpki` does not show IP, mail and
+/// other names, and the length of the sequence leaves no room for a second one.
+fn only_name(certificate: &[u8], uri: &str) -> bool {
+    // A length in DER; no name is so long that it needs more than one byte of length.
+    fn wrapped(tag: u8, content: &[u8]) -> Option<Vec<u8>> {
+        let length = u8::try_from(content.len()).ok()?;
+        let mut all = vec![tag];
+        if length >= 128 {
+            all.push(0x81);
+        }
+        all.push(length);
+        all.extend_from_slice(content);
+        Some(all)
+    }
+    let value = wrapped(0x86, uri.as_bytes())
+        .and_then(|name| wrapped(0x30, &name))
+        .and_then(|names| wrapped(0x04, &names));
+    let Some(value) = value else {
+        return false;
+    };
+    // The identifier of the extension, then the mark `critical` or nothing.
+    let marks: [&[u8]; 2] = [&[], &[0x01, 0x01, 0xff]];
+    marks.iter().any(|mark| {
+        let extension = [&[0x06, 0x03, 0x55, 0x1d, 0x11], *mark, value.as_slice()].concat();
+        certificate
+            .windows(extension.len())
+            .any(|window| window == extension)
+    })
 }
 
 fn provider() -> Arc<CryptoProvider> {
@@ -86,20 +137,18 @@ impl Files {
         let authority = CertificateDer::from_pem_file(self.folder.join("authority.pem")).ok()?;
         let anchors = [webpki::anchor_from_trusted_cert(&authority).ok()?];
         let algorithms = provider().signature_verification_algorithms.all;
-        webpki::EndEntityCert::try_from(certificate)
-            .ok()?
-            .verify_for_usage(algorithms, &anchors, &[], now, usage, None, None)
+        let end = webpki::EndEntityCert::try_from(certificate).ok()?;
+        end.verify_for_usage(algorithms, &anchors, &[], now, usage, None, None)
             .ok()?;
-        let (rest, parsed) = x509_parser::parse_x509_certificate(certificate).ok()?;
-        let names = &parsed.subject_alternative_name().ok()??.value.general_names;
-        let [GeneralName::URI(name)] = names.as_slice() else {
+        let mut names = end.valid_uri_names();
+        let (Some(name), None, None) = (names.next(), names.next(), end.valid_dns_names().next())
+        else {
             return None;
         };
-        let from = parsed.validity().not_before.timestamp();
-        let until = parsed.validity().not_after.timestamp();
+        let (from, until) = lifetime(&end)?;
         let life = until.checked_sub(from)?;
-        (rest.is_empty() && (1..=LONGEST).contains(&life)).then(|| Peer {
-            name: (*name).to_owned(),
+        ((1..=LONGEST).contains(&life) && only_name(certificate, name)).then(|| Peer {
+            name: name.to_owned(),
             until,
         })
     }

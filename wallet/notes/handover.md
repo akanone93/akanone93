@@ -13,8 +13,8 @@ on stands in the repository. Read this file, then [open-findings.md](open-findin
 | Question | Answer |
 |---|---|
 | Rows built (`WIP`), with area money | 1,989 of 2,512 (79 %). No row is `DONE`: the independent reviews are parked |
-| Leading branch | `claude/cool-cerf-suik3f` holds all joined work. On 2026-12-27 the tests of every crate that changed are green, also guard, PIN service and watch; only the list of libraries is red (§2, no. 1) |
-| Central branch `plux3_cld` | Stands at `ac8195c1e` (2026-12-26). It gets the leading branch as soon as guard and watch work without `x509-parser` and the check of the libraries is green |
+| Leading branch | `claude/cool-cerf-suik3f` holds all joined work. On 2026-12-27 the tests of every crate that changed are green, also guard, PIN service and watch, and the list of libraries |
+| Central branch `plux3_cld` | Equal to the leading branch since 2026-12-27 |
 | Area money | Task M2 on `feat/m2-services`, moving again: `6294cdc48` on 2026-12-27. Not joined, not reviewed |
 | Area people | Task M3 on `feat/m3-merchants`. Nothing uploaded when this was written; the session goes on by itself |
 | What runs as real programs together | Watch, guard, PIN service, people, identity, services, staff, risk, connector, engine. A transfer between two wallets completes with the real fraud check and the real level of the customer, called inside the program of the engine, not yet over the network |
@@ -23,7 +23,7 @@ on stands in the repository. Read this file, then [open-findings.md](open-findin
 ## 2. The four questions are answered
 
 The documents answered all four ([W-0026](../docs/adr/w-0026-answers-from-the-documents.md)). The
-documents are changed; the code is not yet. What has to follow in the code:
+documents are changed, of the code only no. 1. What has to follow in the code:
 [open-findings.md](open-findings.md), "Code after W-0026".
 
 | # | Question | Answer |
@@ -50,8 +50,7 @@ into it.
 
 ## 4. The next steps, in this order
 
-1. Guard and watch without `x509-parser` (a session on the side of the guard), run `check.sh` (§5),
-   push to `plux3_cld`. Then the other points of "Code after W-0026".
+1. Points 2 to 6 of "Code after W-0026" ([open-findings.md](open-findings.md)); point 1 is done.
 2. Finish `frame-22`, then the registration of a phone (§2, no. 4), PIN and guard: a customer signs
    in through the real programs.
 3. Approvals over the network: a line for `identity.VerifyApproval` in the register of calls, so that

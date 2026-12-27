@@ -413,9 +413,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Code after W-0026 (2026-12-27)
 
-The documents are changed, the code is not.
+The documents are changed; of the code only point 1 is.
 
-1. `guard/door/src/tls.rs` and `watch/watch/src/server.rs` read certificates with `x509-parser`, which their list forbids: the check of the libraries is red. Use `rustls-webpki`: `valid_uri_names` (exactly one, and no DNS name), and the two ends of the lifetime from `Error::CertNotValidYet` (checked at time 0) and `Error::CertExpired` (checked at the largest time). That these values come before the signature is checked was read in version 0.103.17, not tried. The full check at the present time stays. Side of the guard.
+1. Done on 2026-12-27: guard, PIN service and watch read certificates with `rustls-webpki`; `x509-parser` is gone from both workspaces. Exactly one URI name and no other name of any kind, and a life of 1 s to 1 h, both ends taken from the errors of `webpki`. The tests stand at the door of the guard and the PIN service (`guard/door/tests/certificates.rs`); the same check in the watch (`server.rs`, `part`) has none for wrong names and lifetimes, because its workspace cannot make certificates. A new minor version of `webpki` must keep the order "period before signature"; the test of exactly one hour fails if it does not.
 2. `kit/program/src/orders.rs` and `stopped.rs` open reading, reports and lift under every stop of a person. Only the reason `own_stop` may do this; under any other or an unknown reason every request is refused.
 3. `parts/identity` refuses everything under an own stop. It has to follow the reason too, so that a phone from before the stop can sign in and lift.
 4. Guard, PIN service and watch refuse the lift of a person; it is the act `change` with the subject `trust_stop_lift` (`GRD-018`). Side of the guard.

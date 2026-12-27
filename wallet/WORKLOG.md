@@ -96,7 +96,7 @@ Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
 ### 2026-12-27 — Four questions answered from the documents
 
 - The four questions of the handover are answered by the documents themselves: W-0026. Changed with it: identity, staff, proofs, types, platform integration, breach analysis, conventions §7, `AGENTS.md` §2. New request to the platform: CR-0013.
-- Only documents were changed. The code that has to follow stands in [open findings](notes/open-findings.md) under "Code after W-0026"; its first point holds up `plux3_cld`.
+- Code: guard, PIN service and watch no longer use `x509-parser`; the check of the libraries is green and `plux3_cld` is up to date again. The other five points stand in [open findings](notes/open-findings.md) under "Code after W-0026".
 
 ### 2026-12-27 — Leading session stops, handover written
 

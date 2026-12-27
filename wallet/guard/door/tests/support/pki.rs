@@ -92,11 +92,17 @@ impl Pki {
     /// A folder with the certificate of this name, valid from `from` to `until`, seconds from
     /// now.
     pub fn issue(&self, name: &str, from: i64, until: i64) -> PathBuf {
+        let now = now_seconds();
+        self.issue_names(&format!("URI:{name}"), now + from, now + until)
+    }
+
+    /// The same with these subject names, valid from and until these seconds since 1970.
+    pub fn issue_names(&self, names: &str, from: i64, until: i64) -> PathBuf {
         let n = NEXT.fetch_add(1, Ordering::SeqCst);
         let own = self.folder.join(format!("id{n}"));
         std::fs::create_dir_all(&own).unwrap();
         let date = |seconds: i64| {
-            let at = format!("@{}", now_seconds() + seconds);
+            let at = format!("@{seconds}");
             let output = Command::new("date")
                 .args(["-u", "-d", &at, "+%Y%m%d%H%M%SZ"])
                 .output()
@@ -104,7 +110,7 @@ impl Pki {
             String::from_utf8(output.stdout).unwrap().trim().to_owned()
         };
         let extensions = format!(
-            "subjectAltName=URI:{name}\nextendedKeyUsage=serverAuth,clientAuth\n\
+            "subjectAltName={names}\nextendedKeyUsage=serverAuth,clientAuth\n\
              basicConstraints=CA:FALSE\n"
         );
         std::fs::write(own.join("ext"), extensions).unwrap();
