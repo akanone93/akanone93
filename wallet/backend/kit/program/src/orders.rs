@@ -19,6 +19,7 @@ use proofs::{
     Algorithm, Expected, Instant, Key, Keys, RegisterEntry, Scope, ServiceLevel, Statement, Stop,
     StopAction, Text, Tolerance, Word as _,
 };
+pub use wallet_receiver::Held;
 use wallet_receiver::{LiftKeys, Receiver, Served, Source};
 
 use crate::part::hex;
@@ -138,6 +139,14 @@ impl Orders {
         Some(self.known()?.receiver.stopped(scope, now))
     }
 
+    /// How this scope is held, by the reason of its orders (W-0026 point 2); `None` while the
+    /// watch has never answered.
+    #[must_use]
+    pub fn held(&self, scope: &Scope) -> Option<Held> {
+        let now = now()?;
+        Some(self.known()?.receiver.held(scope, now))
+    }
+
     /// The service level of the cell; `None` while the watch has never answered.
     #[must_use]
     pub fn level(&self) -> Option<ServiceLevel> {
@@ -189,17 +198,22 @@ impl Orders {
         if level == ServiceLevel::Closed || (changes && level == ServiceLevel::ReadOnly) {
             return Some(Class::Unavailable);
         }
-        // A stop of a person holds no more than the documents say (`stopped.rs`).
-        let party = party.filter(|_| !open_while_stopped(operation.full_name, effect));
         let mut scopes = vec![format!("part:{}", home.part.name())];
         if let Part::Own(_, module) = home.part {
             scopes.push(format!("module:{}", module.name()));
         }
-        scopes.extend(party.map(|party| format!("party:{party}")));
-        let stopped = scopes.iter().any(|scope| {
+        let held = |scope: &str| {
             let scope = Scope::read(scope).ok();
-            scope.and_then(|scope| self.stopped(&scope)) != Some(false)
+            scope.and_then(|scope| self.held(&scope))
+        };
+        // A stop of a person that the person has asked for leaves open what `stopped.rs`
+        // says; any other stop of a person refuses every request, reading too (`IDN-124/a`).
+        let of_person = party.is_some_and(|party| match held(&format!("party:{party}")) {
+            Some(Held::No) => false,
+            Some(Held::Own) => !open_while_stopped(operation.full_name, effect),
+            Some(Held::Full) | None => true,
         });
+        let stopped = of_person || scopes.iter().any(|scope| held(scope) != Some(Held::No));
         stopped.then_some(Class::PermissionDenied)
     }
 
