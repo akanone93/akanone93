@@ -8,7 +8,7 @@
 use crate::booking::{Act, POST, Stopped};
 use crate::engine::{Engine, Fault, row};
 use crate::process::step;
-use crate::queries::{HashOf, PutReversal, Reversible};
+use crate::queries::{HashOf, PutReversal, ReasonOf, Reversible};
 use crate::stored::load;
 use crate::{MovementError, MovementState, ReverseRequest, ReverseResponse, op};
 use kit_contract::{Admitted, Approval, Call, Module, Principal};
@@ -102,7 +102,7 @@ impl Engine {
         one: &Reversal,
         amount: Option<kit_money::Money>,
     ) -> Result<Found, Fault> {
-        if let Some(made) = Self::made(tx, one).await? {
+        if let Some(made) = Self::made(tx, one, amount).await? {
             return Ok(Found::Made(made));
         }
         let original = load(tx, one.original).await?;
@@ -125,8 +125,12 @@ impl Engine {
         Ok(Found::Journal(journal, hash))
     }
 
-    /// The movement that this key has made before.
-    async fn made(tx: &mut Tx<'_>, one: &Reversal) -> Result<Option<MovementId>, Fault> {
+    /// The movement that this key has made before, for the same original, reason and amount.
+    async fn made(
+        tx: &mut Tx<'_>,
+        one: &Reversal,
+        amount: Option<kit_money::Money>,
+    ) -> Result<Option<MovementId>, Fault> {
         let found = tx
             .optional::<crate::queries::FindKey>((one.principal.as_str(), one.key))
             .await?;
@@ -135,7 +139,11 @@ impl Engine {
         };
         let id = MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"))?;
         let kept = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
-        if kept.movement.parent_id != Some(one.original) {
+        let reason = tx.optional::<ReasonOf>((row(id.to_bytes()),)).await?;
+        if kept.movement.parent_id != Some(one.original)
+            || reason.is_none_or(|(reason,)| reason != one.reason)
+            || amount.is_some_and(|asked| asked != kept.movement.amount)
+        {
             return Err(Fault::General(GeneralError::KeyReused));
         }
         Ok(Some(id))

@@ -158,6 +158,8 @@ kit_db::queries! {
     ) -> (bool);
     /// The journal that a reversal of this movement mirrors.
     read Reversible = "queries/reversible.sql": (RowId) -> (Option<RowId>);
+    /// The reason of a reversal.
+    read ReasonOf = "queries/reason_of.sql": (RowId) -> (String);
     /// Originals and first staff of reversals.
     read ReversalOf = "queries/reversal_of.sql": (&'a [RowId]) -> (RowId, RowId, String);
     /// Whether a wallet is a merchant wallet.
