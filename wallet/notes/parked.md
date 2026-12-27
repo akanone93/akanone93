@@ -49,3 +49,7 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Hostile answers of the calendar (`notice_until`) and of the debit ports.
 - The attack list of the order line by line against `auto.rs` and `shops.rs`.
 - transfers: a `movement` that gives a customer a `commission` or a second person in a quote is passed on unchecked.
+
+## movement
+- network_debit: one debit twice with one reference (two quotes, both submitted, at once) or by another payee; direct SQL as the role for `guard_debit` and `mandate_payee`; payee removed or renamed before sending; the program ends at each step.
+- unclaimed money paid to the owner and to the authority; the program ends at each step (with `dormancy_transfer`).

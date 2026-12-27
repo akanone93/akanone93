@@ -226,6 +226,7 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
     let texts =
         |list: &[&str]| -> BTreeSet<pricing::Code> { list.iter().copied().map(pcode).collect() };
     let allowed: Vec<pricing::Allowed> = [
+        "network_debit",
         "p2p_transfer",
         "own_transfer",
         "bank_transfer_out",
@@ -277,6 +278,7 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
                     pcode(kind),
                     pcode("bank_transfer_out"),
                     pcode("instant_out"),
+                    pcode("network_debit"),
                     pcode("bill_payment"),
                     pcode("prepaid_purchase"),
                     pcode("partner_payment"),

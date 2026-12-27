@@ -1,0 +1,91 @@
+-- SPDX-FileCopyrightText: 2026 Plux contributors
+-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+-- network_debit (movement.md §15.2) under a mandate: the payee is that of the mandate, and one
+-- debit of a network moves money once (PMT-081).
+
+CREATE OR REPLACE FUNCTION movement.leaves(p_type text) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT p_type IN ('bank_transfer_out', 'instant_out', 'bill_payment', 'airtime_purchase',
+        'prepaid_purchase', 'remit_out', 'network_debit');
+$$;
+
+-- A mandate whose payee is an account outside. Only such a mandate carries a network_debit,
+-- and it carries nothing else.
+CREATE TABLE movement.mandate_payee (
+    mandate_id uuid PRIMARY KEY REFERENCES movement.mandate (id),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('movement.mandate_payee', 'history');
+
+CREATE TABLE movement.quote_debit (
+    quote_id uuid PRIMARY KEY REFERENCES movement.quote (id),
+    reference text NOT NULL CHECK (length(reference) BETWEEN 1 AND 100),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('movement.quote_debit', 'history');
+
+-- Written by the guard of the movement only. A reference stays used, also when it failed.
+CREATE TABLE movement.debit_used (
+    reference text PRIMARY KEY,
+    movement_id uuid NOT NULL UNIQUE REFERENCES movement.movement (id),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('movement.debit_used', 'history');
+
+CREATE FUNCTION movement.guard_mandate_payee() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM movement.mandate AS d WHERE d.id = NEW.mandate_id
+        AND d.owner = 'payments' AND d.destination_party = d.party AND d.state = 'waiting')
+    THEN
+        RAISE EXCEPTION 'not a mandate for a payee outside' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER a_guard BEFORE INSERT ON movement.mandate_payee
+    FOR EACH ROW EXECUTE FUNCTION movement.guard_mandate_payee();
+ALTER TABLE movement.mandate_payee ENABLE ALWAYS TRIGGER a_guard;
+
+CREATE FUNCTION movement.guard_debit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    payee boolean;
+    paying text[] := '{authorised,dispatched,pending,completed}';
+BEGIN
+    SELECT EXISTS (SELECT FROM movement.quote_mandate AS l
+        JOIN movement.mandate_payee AS p ON p.mandate_id = l.mandate_id
+        WHERE l.quote_id = NEW.quote_id) INTO payee;
+    IF payee IS DISTINCT FROM (NEW.movement_type = 'network_debit') THEN
+        RAISE EXCEPTION 'a debit needs the mandate of its payee'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.movement_type <> 'network_debit' OR NOT (NEW.state = ANY (paying)) THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        IF OLD.state = ANY (paying) THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+    IF NOT EXISTS (SELECT FROM movement.quote_mandate AS l
+        JOIN movement.mandate AS d ON d.id = l.mandate_id
+        WHERE l.quote_id = NEW.quote_id AND d.destination = NEW.destination
+            AND d.party = NEW.party)
+    THEN
+        RAISE EXCEPTION 'not the payee of the mandate' USING ERRCODE = 'check_violation';
+    END IF;
+    -- A debit without its reference cannot be counted and stops at the key.
+    INSERT INTO movement.debit_used (reference, movement_id, cause_id)
+    VALUES ((SELECT q.reference FROM movement.quote_debit AS q WHERE q.quote_id = NEW.quote_id),
+        NEW.id, NEW.cause_id);
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER d_debit AFTER INSERT OR UPDATE ON movement.movement
+    FOR EACH ROW EXECUTE FUNCTION movement.guard_debit();
+ALTER TABLE movement.movement ENABLE ALWAYS TRIGGER d_debit;
+
+REVOKE INSERT, UPDATE, DELETE ON movement.debit_used FROM movement_write;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA movement FROM PUBLIC;

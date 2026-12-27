@@ -20,7 +20,9 @@ pub(crate) const REMIT: &str = "remit_out";
 /// The kind of the endpoint of a type whose destination is a saved account outside.
 pub(crate) fn outside_kind(movement_type: &str) -> Option<MovementEndpointKind> {
     match movement_type {
-        "bank_transfer_out" | "instant_out" | REMIT => Some(MovementEndpointKind::ExternalAccount),
+        "bank_transfer_out" | "instant_out" | crate::debit::NETWORK_DEBIT | REMIT => {
+            Some(MovementEndpointKind::ExternalAccount)
+        }
         "claim_transfer" => Some(MovementEndpointKind::Alias),
         "bill_payment" | "airtime_purchase" | "prepaid_purchase" => {
             Some(MovementEndpointKind::Biller)

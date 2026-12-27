@@ -18,6 +18,7 @@ mod checks;
 mod claim_faults;
 mod claims;
 mod crash;
+mod debits;
 mod ended;
 mod exchange;
 mod flows;

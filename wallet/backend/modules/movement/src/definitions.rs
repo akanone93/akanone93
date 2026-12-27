@@ -194,6 +194,10 @@ pub const DEFINITIONS: &[Definition] = &[
             ],
         )
     },
+    Definition {
+        proof: &[Mandate],
+        ..outbound("network_debit", "bank", SENT)
+    },
     outbound("bill_payment", "biller", BILL),
     outbound("airtime_purchase", "biller", AIRTIME),
     outbound("prepaid_purchase", "biller", BILL),

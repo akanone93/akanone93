@@ -15,6 +15,7 @@ mod cancel;
 mod claim_ends;
 mod claims;
 mod content;
+mod debit;
 pub mod definitions;
 mod ends;
 mod engine;
@@ -152,6 +153,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         235,
         "0235_movement_returns",
         include_str!("../../../migrations/0235_movement_returns.sql"),
+    ),
+    kit_db::Migration::new(
+        239,
+        "0239_movement_debits",
+        include_str!("../../../migrations/0239_movement_debits.sql"),
     ),
 ];
 

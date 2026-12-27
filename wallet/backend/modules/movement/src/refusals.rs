@@ -13,7 +13,8 @@ use crate::{Engine, MovementError, QuoteRequest};
 /// What is not built is refused and never ignored.
 pub(crate) fn plain(request: &QuoteRequest, service: bool) -> Result<(), Fault> {
     let extra = !request.parts.is_empty()
-        || request.structured_reference.is_some()
+        || (request.structured_reference.is_some()
+            && request.movement_type.as_str() != crate::debit::NETWORK_DEBIT)
         || request.second_person.as_ref().is_some_and(|second| {
             // A company rule is decided by business, and more than one person is not built.
             second.approvers != 1 || second.set_by.as_str() == "business"

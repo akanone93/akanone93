@@ -66,6 +66,12 @@ kit_db::queries! {
     write Bind = "queries/bind_mandate.sql": (RowId, RowId, i32) -> ();
     /// Counts the execution of a movement.
     write Use = "queries/use_mandate.sql": (RowId, i64) -> (bool);
+    /// Marks a mandate whose payee is an account outside.
+    write PutMandatePayee = "queries/put_mandate_payee.sql": (RowId) -> (bool);
+    /// Ties the debit of a network to a quote.
+    write PutQuoteDebit = "queries/put_quote_debit.sql": (RowId, &'a str) -> (bool);
+    /// Whether this debit of a network has paid.
+    read DebitUsed = "queries/debit_used.sql": (&'a str) -> (bool);
     /// A mandate by its ID.
     read FindMandate = "queries/mandate.sql":
         (RowId) -> (String, String, RowId, String, i64, String, String, i32, Digest);

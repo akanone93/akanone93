@@ -141,7 +141,10 @@ impl Engine {
                         && customer.key.is_some();
                 }
                 matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
-                    || (outbound(d.name) && self.outbound.is_some() && customer.key.is_some())
+                    // A debit of a payee has no person at it; nothing else goes out without one.
+                    || (outbound(d.name)
+                        && self.outbound.is_some()
+                        && customer.key.is_some() != (d.name == crate::debit::NETWORK_DEBIT))
             })
             .ok_or(MovementError::TypeNotAvailable)?;
         plain(request, service.is_some())?;

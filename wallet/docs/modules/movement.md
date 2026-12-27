@@ -542,6 +542,8 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | A `return` is credited only for a completed movement that the same connector sent under the given reference, to its source, in the currency that left, and in all not above what left; anything else is rejected where the network allows it, else held in `2900` | What cannot be linked is not known | — |
 | A `return` passes the same screening, block and limit checks as other money received; a closed source wallet sends it to `2600` | Stricter than crediting unchecked | Exempt returns from receive limits |
 | A `return` gives back the amount that the network gives back and no charges; the sum row counts what is credited or unclaimed | No fee rule for giving charges back exists | A fee rule in `pricing-limits` |
+| `network_debit` runs only under a mandate of `payments` whose payee is a saved account outside of the payer, and such a mandate carries nothing else; a bank account as source is refused | A mandate names no type, so the kind of its payee binds it | A type in the mandate terms |
+| The `structured_reference` of a `network_debit` pays at most once, across all mandates, also when that movement failed | A new mandate must not pay the same debit again | Free it after a failure |
 
 ## 15. Movement types
 
