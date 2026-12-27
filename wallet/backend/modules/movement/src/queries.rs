@@ -12,6 +12,13 @@ kit_db::queries! {
         &'a [RowId], &'a [String], &'a [i64], &'a [String], &'a [i64], &'a [String]
     ) -> ();
     /// Stores a movement as received, or says why not.
+    write ReceivePayment = "queries/receive_payment.sql": (
+        RowId, RowId, RowId, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str,
+        i64, &'a str, i64
+    ) -> (String, RowId);
+    write DecideIncoming = "queries/decide_incoming.sql": (RowId, &'a str, Option<&'a str>)
+        -> (bool);
+    read Incoming = "queries/incoming.sql": (RowId) -> (Option<String>, Option<String>);
     write Receive = "queries/receive.sql": (
         RowId, &'a str, &'a str, RowId, RowId, bool, Option<RowId>, &'a str, RowId, &'a str,
         &'a str, RowId, Digest, bool, i64, i64

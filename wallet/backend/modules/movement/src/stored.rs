@@ -79,6 +79,20 @@ pub(crate) fn wallet(id: RowId) -> Result<WalletId, Fault> {
     WalletId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("wallet"))
 }
 
+/// The account of the institution at which money of this type arrives.
+fn arrives_at(kind: &str) -> Option<&'static str> {
+    crate::receiving::arriving_at(kind)
+}
+
+fn institution(account: &str) -> Result<MovementEndpoint, Fault> {
+    Ok(MovementEndpoint {
+        kind: MovementEndpointKind::System,
+        reference: None,
+        account_id: None,
+        account_code: Some(code(account)?),
+    })
+}
+
 fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
     let reference = EntityRef::parse(&id.to_string()).map_err(|_| Fault::Damaged("endpoint"))?;
     Ok(MovementEndpoint {
@@ -357,10 +371,15 @@ fn movement_of(
         reason: reason.as_deref().map(code).transpose()?,
         outcome: MovementOutcome::Known,
         initiator: initiator(ends.owner, device)?,
-        source: endpoint(ends.source)?,
+        source: match arrives_at(kind) {
+            Some(account) => institution(account)?,
+            None => endpoint(ends.source)?,
+        },
         destination: match outside_kind(kind) {
             Some(kind) => outside(kind, ends.destination)?,
             None if kind == "partner_payment" => partner(ends.destination)?,
+            // Money received without a receiver waits on the account of what is not clear.
+            None if ends.destination.as_bytes() == &id.to_bytes() => institution("2900")?,
             None => endpoint(wallet(ends.destination)?)?,
         },
         amount: money(amount),
@@ -368,10 +387,20 @@ fn movement_of(
         total: Some(money(total)),
         charges: charges(codes, amounts, payers, currency)?,
         rate: None,
-        quote_id: Some(id_of(quote, QuoteId::from_bytes)?),
-        approval_id: Some(id_of(approval, ApprovalId::from_bytes)?),
+        // Money received has no quote and no approval of its own.
+        quote_id: match arrives_at(kind) {
+            Some(_) => None,
+            None => Some(id_of(quote, QuoteId::from_bytes)?),
+        },
+        approval_id: match arrives_at(kind) {
+            Some(_) => None,
+            None => Some(id_of(approval, ApprovalId::from_bytes)?),
+        },
         hold_id: hold.map(|id| id_of(id, HoldId::from_bytes)).transpose()?,
-        proof_class: MovementProofClass::Person,
+        proof_class: match arrives_at(kind) {
+            Some(_) => MovementProofClass::Inbound,
+            None => MovementProofClass::Person,
+        },
         proof_hash: Some(hash_of(*hash.as_bytes())?),
         mandate_id: None,
         execution: None,

@@ -12,6 +12,12 @@ what is left. One line for each attack or proof; who builds it takes the line ou
   put them right (`e803ec0b`).
 - `reports`: the module's role can call `answer`, `resolve`, `note_report`, `accept_claim`; say
   what a taken-over module could do with each, and what stops it.
+- Receive: a statement of another account, institution or cell, unsigned, old, or used for two payments, against the real `Arrivals` with `wallet/proofs` (not built).
+- Receive: one reference twice at once, same and other facts; zero, negative, huge amounts; a currency the wallet does not have.
+- Receive: receiver closed or blocked between check and booking; a refusal of `wallet.Post` stays under the posting key after the block is lifted.
+- Receive: program ends at each step (only the next report carries on; `resume` leaves money received alone).
+- Receive: held money spent, withdrawn or released; plain SQL of the role calling `receive_payment`, `decide_incoming`, `step` with invented facts.
+- Receive: the watch signal of MOV-034/a; the statement of the bank above the limits of watch §4.3; settlement of `bank_transfer_in` (1200 to 1000).
 
 ## Payments
 - A story with every real part, as for transfers (needs `merchant_payment` and `network_debit`).

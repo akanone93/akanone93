@@ -115,6 +115,7 @@ pub struct Engine {
     pub(crate) parts: Parts,
     pub(crate) outbound: Option<crate::Outbound>,
     pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
+    pub(crate) arrivals: Option<Arc<dyn crate::Arrivals>>,
     /// Who the claimant of a phone number is, as `transfers` says.
     pub(crate) claims: Option<Arc<dyn crate::Claims>>,
     /// The port of each module that owns a service, given once.
@@ -131,6 +132,7 @@ impl Engine {
             parts,
             outbound: None,
             exceptions: None,
+            arrivals: None,
             claims: None,
             services: Arc::default(),
             #[cfg(feature = "crash")]
