@@ -292,7 +292,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-040` | A customer **MUST** be able to save a biller with reference and nickname; saving the same biller and reference again **MUST** return the existing entry. | I, P | Low | WIP |
+| `PMT-040` | A customer **MUST** be able to save a biller with reference and nickname; saving the same biller and reference again **MUST** return the existing entry. | I, P | Low | DONE |
 | `PMT-041` | With reminders on, the module **MUST** publish `payment.billDue` once `payment.reminderLead` before the due date and once on the day, and none for a bill already paid through the module. | F, I | Medium | WIP |
 | `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | WIP |
 | `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | WIP |
@@ -311,7 +311,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `PMT-051` | Amounts and bundles **MUST** show price and validity from the catalogue; a withdrawn bundle or changed price **MUST** be refused with `WLT-1866` and the current offer. | C, E | Medium | WIP |
 | `PMT-052` | For a number other than the verified number of the customer, the review **MUST** show the number in full and state that the purchase cannot be undone, and preparation without this confirmation **MUST** be refused with `WLT-1867`. | E, S | High | WIP |
 | `PMT-053` | If the operator refuses, then the money **MUST** be free at once through the failed movement. An unknown outcome follows `PMT-023` and no second top-up is sent. | C, F | High | WIP |
-| `PMT-054` | A customer **MUST** be able to keep up to `payment.favouritesMax` favourite numbers, stored in the vault. | I | Low | WIP |
+| `PMT-054` | A customer **MUST** be able to keep up to `payment.favouritesMax` favourite numbers, stored in the vault. | I | Low | DONE |
 
 ### 5.7 Merchants, codes and links
 

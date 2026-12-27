@@ -8,21 +8,30 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 State of 2026-12-27. The lead alone merges into the shared branch.
 
 - M1: branch `feat/m1-core`, reported READY, waits for the lead. 88 of 103 rows.
-- M2: branch `feat/m2-services`, on top of M1. 163 of 204 rows: transfers 50 of 62, payments 54 of 60,
-  movement 59 of 82. All code of the helpers is merged here; no other branch is needed.
+- M2: branch `feat/m2-services`, on top of M1. 164 of 204 rows: transfers 50 of 62, payments 54 of
+  60, movement 60 of 82. All code of the helpers is merged here; no other branch is needed.
   Check a merge with `scripts/orders/check.sh <crate>…`.
 - Orders: `areas/orders/o-*.md` with `areas/build-phase.txt`; `parked.md` holds the attacks that wait.
 
+## What each built row still lacks
+
+- `DONE`: `PMT-040`, `PMT-054`, `MOV-064` (risk Low, every code proven).
+- Every other built row has a passing test for each of its codes but E and A, and waits for the
+  review of a separate session (`VER-013`).
+- E needs the simulators of testing.md §1, which do not exist: `MOV-001`, `005`, `006`, `018`, `025`,
+  `040`, `052`; `TRF-001`, `012`, `020`–`023`, `027`, `034`, `047`, `050`, `060`, `061`, `065`, `068`,
+  `070`, `074`, `075`; `PMT-003`–`005`, `011`, `016`, `026`, `030`, `033` (also A), `035`, `043`, `051`,
+  `052`, `061`–`063`, `066`, `080`, `083`–`085`.
+- `TRF-006` lacks U: the check digits of a country come from its pack, and no pack has them yet.
+- A test of one function of the database that alone holds a rule counts as U.
+- `MOV-034/a` and `MOV-051/a`: the refusal is proven. The signal to the watch and the security event
+  are not: `movement` has no way to either.
+- Schedules (`TRF-040`, `043`, `046`) pay wallets only; see the decision in movement.md §14.
+
 ## Next
 
-1. `money-16`: charges back on refunds, the rest of a reversal, late notice, table of types.
-2. `transfers-9`: schedule by mandate is red (`CreateSchedule` answers `WLT-0010`), claim by phone,
-   then what goes wrong between two modules.
-3. `payments-6`: party and wallets are joined (`tests/bills`); open: `Mandates`, `Debits` and the story.
-   In the way: the test world prices only transfers; `movement.PutMandate` needs a `Confirmation` that
-   the ports of payments and transfers do not carry, takes no biller and is not readable;
-   `movement.Quote` has no fields of a shop.
-4. `parked.md` empty or agreed; `make wallet-check` of the whole workspace; READY for M2.
+1. Review by a separate session, then `DONE` row by row.
+2. `parked.md` empty or agreed; `make wallet-check` of the whole workspace.
 
 ## Decided from the documents
 

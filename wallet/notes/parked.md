@@ -4,8 +4,8 @@ Nothing here is dropped: a branch is `READY` only when its list is empty or the 
 what is left. One line for each attack or proof; who builds it takes the line out.
 
 ## Transfers
-- The story with every real part, and what goes wrong between two modules: order
-  `areas/orders/o-transfers-4.md`, complete, not begun.
+- What goes wrong between two modules: order `areas/orders/o-transfers-4.md`. The stories of a
+  payment, a return and a schedule exist.
 - Events: same number with another ID, events out of order, a stop between the work and the note.
 - Returned abroad: two reports at once; hostile `credit_return` (owner, currency, ID of another);
   a stop before the row; a job page that always fails.
