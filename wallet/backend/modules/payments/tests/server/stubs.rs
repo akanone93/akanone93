@@ -11,10 +11,11 @@ use std::time::Duration;
 use kit_contract::{Admitted, Declared, Halted, Wire};
 use kit_money::{Currency, Money};
 use payments::{
-    Answered, AutoTerms, BillFound, BillerPayment, Billers, Down, Holder, ImportedBiller,
-    ImportedProduct, Mandated, Mandates, Merchants, Messages, MovementNews, Operator, Parties,
-    PaymentQuote, PaymentSource, Payments, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal,
-    RunSent, Settings, Staff, Standing,
+    Answered, AutoTerms, BillFound, BillerPayment, Billers, DebitMandated, DebitNews, DebitOrder,
+    DebitSent, DebitTerms, Debits, Down, Holder, ImportedBiller, ImportedProduct, Mandated,
+    Mandates, Merchants, Messages, MovementNews, Operator, Parties, PaymentQuote, PaymentSource,
+    Payments, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal, RunSent, Settings, Staff,
+    Standing,
 };
 use serde_json::json;
 
@@ -47,6 +48,16 @@ pub(crate) struct Says {
     /// What was sent: `(number, token)`.
     pub(crate) sent: Vec<(String, String)>,
     pub(crate) late: Vec<String>,
+    /// Keys of debits that were submitted, and of returns.
+    pub(crate) debits: Vec<[u8; 16]>,
+    pub(crate) returns: Vec<[u8; 16]>,
+    /// The next answers of a submission are lost.
+    pub(crate) debit_lost: u32,
+    /// Refusals at the network, by reference and reason.
+    pub(crate) refused_at_network: Vec<(String, String)>,
+    pub(crate) debit_news: Vec<DebitNews>,
+    /// Available money.
+    pub(crate) available: Option<i64>,
     /// Results that were sent: the purchase and whether it was paid.
     pub(crate) results: Vec<(String, bool)>,
     pub(crate) alerts: Vec<&'static str>,
@@ -76,6 +87,12 @@ fn seconds(n: u64) -> Duration {
 pub(crate) fn rules() -> Rules {
     Rules {
         catalogue_refresh: seconds(86_400),
+        debits_allowed: true,
+        debits_without_confirmation: false,
+        debit_refund_days: 56,
+        debit_unauthorised_months: 13,
+        debit_max: 100_000,
+        debit_notice_days: 1,
         catalogue_max_removal: 10,
         lookup_timeout: seconds(2),
         lookups_per_hour: 30,
@@ -380,6 +397,19 @@ impl Messages for Stub {
         Ok(())
     }
 
+    async fn debit_news(
+        &self,
+        _: &str,
+        news: DebitNews,
+        _: &str,
+        _: Money,
+        _: &str,
+        _: [u8; 16],
+    ) -> Answered<()> {
+        self.set(|s| s.debit_news.push(news));
+        Ok(())
+    }
+
     async fn token_late(&self, _: &str, purchase_id: &str, _: [u8; 16]) -> Answered<()> {
         self.set(|s| s.late.push(purchase_id.to_owned()));
         Ok(())
@@ -425,4 +455,50 @@ pub(crate) fn biller(code: &str, name: &str) -> ImportedBiller {
 
 pub(crate) fn money(minor_units: i64) -> Money {
     Money::new(Currency::parse("ETB").unwrap(), minor_units)
+}
+
+impl Debits for Stub {
+    async fn holder(&self, account: &str) -> Answered<Option<String>> {
+        Ok((account == "acct-1").then(|| kit_contract::testing::PERSON.to_owned()))
+    }
+
+    async fn available(&self, _: &str, _: &str) -> Answered<i64> {
+        Ok(self.set(|s| s.available.unwrap_or(1_000_000)))
+    }
+
+    async fn put_debit_mandate<O: Declared>(
+        &self,
+        _: &Admitted<O>,
+        terms: &DebitTerms,
+    ) -> Result<DebitMandated, Halted> {
+        Ok(DebitMandated {
+            mandate_id: terms.mandate_id.clone(),
+            party_id: terms.party_id.clone(),
+            owner: "payments".to_owned(),
+        })
+    }
+
+    async fn execute_debit(&self, key: [u8; 16], _: &DebitOrder) -> DebitSent {
+        self.set(|s| {
+            s.debits.push(key);
+            if s.debit_lost > 0 {
+                s.debit_lost -= 1;
+                return DebitSent::Unknown;
+            }
+            DebitSent::Taken("mov_01m8qedc00e008000000000001".to_owned())
+        })
+    }
+
+    async fn give_back(&self, key: [u8; 16], _: &str, _: Money) -> Answered<String> {
+        self.set(|s| s.returns.push(key));
+        Ok("mov_01m8qedc00e008000000000002".to_owned())
+    }
+
+    async fn refuse_at_network(&self, reference: &str, reason: &str, _: [u8; 16]) -> Answered<()> {
+        self.set(|s| {
+            s.refused_at_network
+                .push((reference.to_owned(), reason.to_owned()));
+        });
+        Ok(())
+    }
 }

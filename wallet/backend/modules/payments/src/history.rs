@@ -52,8 +52,8 @@ fn purchase(row: Row) -> Result<PaymentPurchase, Fault> {
 }
 
 /// Whose purchases: the customer's own, or for staff the named party.
-fn party_of(
-    admitted: &Admitted<op::ListPurchases>,
+pub(crate) fn party_of<D: kit_contract::Declared>(
+    admitted: &Admitted<D>,
     named: Option<&kit_ids::PartyId>,
 ) -> Result<String, Fault> {
     let named = named.map(ToString::to_string);

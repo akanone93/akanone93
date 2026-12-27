@@ -12,6 +12,8 @@ mod autorun;
 mod biller;
 mod catalogue;
 mod check;
+mod debitrun;
+mod debits;
 mod fault;
 mod fields;
 mod history;
@@ -32,6 +34,7 @@ mod tokens;
 
 pub use autopay::PaymentObligation;
 pub use catalogue::check_biller;
+pub use debitrun::DebitAnnouncement;
 pub use interface::*;
 pub use module::PaymentModule;
 pub use outcome::MovementSeen;
@@ -94,6 +97,11 @@ pub const MIGRATIONS: &[Migration] = &[
         218,
         "0218_payment_channels",
         include_str!("../../../migrations/0218_payment_channels.sql"),
+    ),
+    Migration::new(
+        219,
+        "0219_payment_debits",
+        include_str!("../../../migrations/0219_payment_debits.sql"),
     ),
 ];
 

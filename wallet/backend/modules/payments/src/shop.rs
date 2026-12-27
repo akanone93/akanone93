@@ -49,7 +49,7 @@ fn supported(code: &str) -> Result<(), Fault> {
 
 /// Whether a name can be shown: no invisible or directing character, no look-alike forms of
 /// Latin letters, and no Latin mixed with the letters that look like it.
-fn honest(name: &str) -> bool {
+pub(crate) fn honest(name: &str) -> bool {
     let hidden = |c: char| {
         c.is_control()
             || matches!(c, '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{180e}'

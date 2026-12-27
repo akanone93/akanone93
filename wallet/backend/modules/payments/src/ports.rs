@@ -369,6 +369,107 @@ pub trait Mandates: Send + Sync {
     ) -> impl Future<Output = RunSent> + Send;
 }
 
+/// What direct debits need of `party`, `movement` and the network.
+pub trait Debits: Send + Sync {
+    /// The party that holds this account.
+    fn holder(&self, account: &str) -> impl Future<Output = Answered<Option<String>>> + Send;
+    /// The available money of the party in this currency, in minor units.
+    fn available(&self, party: &str, currency: &str) -> impl Future<Output = Answered<i64>> + Send;
+    /// `movement.PutMandate` for a payee, with the confirmation that this call carries.
+    fn put_debit_mandate<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        terms: &DebitTerms,
+    ) -> impl Future<Output = Result<DebitMandated, Halted>> + Send;
+    /// One `network_debit` movement; the same key moves money once.
+    fn execute_debit(
+        &self,
+        key: [u8; 16],
+        order: &DebitOrder,
+    ) -> impl Future<Output = DebitSent> + Send;
+    /// The `return` of an executed debit, complete; its `mov_` ID. The same key returns once.
+    fn give_back(
+        &self,
+        key: [u8; 16],
+        movement_id: &str,
+        amount: Money,
+    ) -> impl Future<Output = Answered<String>> + Send;
+    /// Refuses the debit at the network with its code.
+    fn refuse_at_network(
+        &self,
+        external_ref: &str,
+        reason: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
+}
+
+/// What a customer confirms for a payee.
+pub struct DebitTerms {
+    /// The ID that the person confirms.
+    pub mandate_id: String,
+    /// Who confirms.
+    pub party_id: String,
+    /// The `nte_` reference of the name of the payee.
+    pub payee_name_ref: String,
+    /// The largest amount of one debit.
+    pub most: Money,
+    /// `day`, `week`, `month` or `year`: one debit in each.
+    pub rhythm: String,
+    /// The last day, where there is one.
+    pub ends: Option<String>,
+}
+
+/// The mandate as `movement` took it.
+pub struct DebitMandated {
+    /// The ID that the person confirmed.
+    pub mandate_id: String,
+    /// Whose mandate it is.
+    pub party_id: String,
+    /// The module that owns it.
+    pub owner: String,
+}
+
+/// One debit for the books.
+pub struct DebitOrder {
+    /// The debit, as the structured reference of the movement.
+    pub debit_id: String,
+    /// Whose account is charged.
+    pub party_id: String,
+    /// The mandate, in the proof class `mandate`; none in the class `debit`.
+    pub mandate_id: Option<String>,
+    /// The network's mandate reference.
+    pub mandate_ref: String,
+    /// What is charged.
+    pub amount: Money,
+}
+
+/// What became of the submission of a debit.
+pub enum DebitSent {
+    /// This movement exists.
+    Taken(String),
+    /// Refused for missing funds.
+    Unfunded,
+    /// Refused for another reason.
+    Refused,
+    /// Whether it was taken is not known.
+    Unknown,
+}
+
+/// What a customer is told about a debit.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DebitNews {
+    /// A payee asks: confirm the mandate, or it is refused on its day.
+    Confirm,
+    /// A debit is coming.
+    Coming,
+    /// The announced sum is above the balance.
+    Missing,
+    /// Executed, with the ways to block the payee and to take it back.
+    Executed,
+    /// Refused.
+    Refused,
+}
+
 /// `wallets`, `accounts` and `parties`: where money comes from, and the private values.
 pub trait Parties: Send + Sync {
     /// The currency of a source of this party; nothing for a source of another one.
@@ -415,6 +516,16 @@ pub trait Messages: Send + Sync {
         token: &str,
         key: [u8; 16],
     ) -> impl Future<Output = Answered<()>> + Send;
+    /// Tells the customer about a debit; the payee is named by its `nte_` reference.
+    fn debit_news(
+        &self,
+        party: &str,
+        news: DebitNews,
+        payee_name_ref: &str,
+        amount: Money,
+        day: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
     /// Tells the customer by message what became of a payment made over USSD.
     fn payment_result(
         &self,
@@ -435,6 +546,18 @@ pub trait Messages: Send + Sync {
 /// The settings of the module as they count now (§9).
 #[derive(Clone)]
 pub struct Rules {
+    /// `debits.allowed` of the pack together with the feature `direct_debit`.
+    pub debits_allowed: bool,
+    /// `debits.withoutConfirmation`.
+    pub debits_without_confirmation: bool,
+    /// `debits.refundDays`.
+    pub debit_refund_days: u16,
+    /// `debits.unauthorisedMonths`.
+    pub debit_unauthorised_months: u16,
+    /// `payment.debitMax`, in minor units, for one debit and for one day.
+    pub debit_max: i64,
+    /// `payment.debitNotice` in calendar days.
+    pub debit_notice_days: u16,
     /// `payment.catalogueRefresh`.
     pub catalogue_refresh: Duration,
     /// `payment.catalogueMaxRemoval`, in percent.
@@ -552,11 +675,11 @@ pub trait Staff: Send + Sync {
 
 /// Everything around the module.
 pub trait Outside:
-    Billers + Merchants + Payments + Mandates + Parties + Messages + Settings + Staff
+    Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
 {
 }
 
-impl<T: Billers + Merchants + Payments + Mandates + Parties + Messages + Settings + Staff> Outside
-    for T
+impl<T> Outside for T where
+    T: Billers + Merchants + Payments + Mandates + Debits + Parties + Messages + Settings + Staff
 {
 }
