@@ -52,5 +52,6 @@ mod back;
 mod foreign;
 mod news;
 mod pay;
+mod schedule;
 mod send;
 mod stage;

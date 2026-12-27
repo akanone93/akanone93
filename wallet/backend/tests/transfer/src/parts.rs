@@ -7,10 +7,10 @@ use std::future::{Future, ready};
 
 use kit_contract::{Code, PersonalText};
 use kit_db::{Cause, DbError};
-use kit_ids::{PartyId, WalletId};
+use kit_ids::{PartyId, PrivateTextId, WalletId};
 use parties::{
-    FindByValueRequest, GetMaskedRequest, PartyApi, PartyError, PartyNote, PartyNoteKind,
-    PartyState, PartyTextLine, PartyValueKind, PutNoteRequest,
+    FindByValueRequest, GetMaskedRequest, GetNoteRequest, PartyApi, PartyError, PartyNote,
+    PartyNoteKind, PartyState, PartyTextLine, PartyValueKind, PutNoteRequest,
 };
 use payment::context;
 use transfers::{
@@ -90,6 +90,30 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
     }
 }
 
+impl<H: Host, F: Send + Sync> Real<H, F> {
+    /// The text of one note; nothing where `parties` holds none.
+    async fn one_note(&self, note: &str) -> Answered<Option<String>> {
+        let request = GetNoteRequest {
+            note_id: PrivateTextId::parse(note).map_err(|_| Down)?,
+            purpose: Code::parse("own_records").map_err(|_| Down)?,
+        };
+        let admitted = self.own::<parties::op::GetNote>().ok_or(Down)?;
+        let mut ctx = context(&self.parts.people, "transfers").ok_or(Down)?;
+        let answer = self.parts.parties.get_note(&mut ctx, &admitted, request);
+        match answer.await {
+            Ok(found) => {
+                let lines = found.lines.into_iter().map(|line| {
+                    line.text
+                        .map_or_else(String::new, |text| text.reveal_for(&Shown).to_owned())
+                });
+                Ok(Some(lines.collect::<Vec<_>>().join("\n")))
+            }
+            Err(kit_contract::Refusal::Module(PartyError::PrivateValueNotFound)) => Ok(None),
+            Err(_) => Err(Down),
+        }
+    }
+}
+
 /// Why the module reads a name that `parties` has masked.
 struct Shown;
 
@@ -137,9 +161,12 @@ impl<H: Host, F: Send + Sync> Parties for Real<H, F> {
         self.active(id, phones).await
     }
 
-    fn compare_name(&self, _: &str, _: &str) -> impl Future<Output = Answered<Checked>> + Send {
-        // `parties` has no operation that compares a name.
-        ready(Ok(Checked::NotOffered))
+    fn compare_name(
+        &self,
+        party: &str,
+        name: &str,
+    ) -> impl Future<Output = Answered<Checked>> + Send {
+        ready(Ok((self.parts.compared)(party, name)))
     }
 
     fn put_external_account(
@@ -201,13 +228,13 @@ impl<H: Host, F: Send + Sync> Parties for Real<H, F> {
         Ok(one.to_string())
     }
 
-    fn notes(&self, wanted: &[&str]) -> impl Future<Output = Answered<Vec<Option<String>>>> + Send {
-        // `party.GetNote` reads one note; this port asks for many at once. None is none.
-        ready(if wanted.is_empty() {
-            Ok(Vec::new())
-        } else {
-            Err(Down)
-        })
+    async fn notes(&self, wanted: &[&str]) -> Answered<Vec<Option<String>>> {
+        // `party.GetNote` reads one note; this port asks for a few of them at once.
+        let mut texts = Vec::with_capacity(wanted.len());
+        for note in wanted {
+            texts.push(self.one_note(note).await?);
+        }
+        Ok(texts)
     }
 }
 

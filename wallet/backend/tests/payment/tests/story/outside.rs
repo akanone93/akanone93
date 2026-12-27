@@ -13,7 +13,6 @@ use identity::{IdentityLevel, IdentityPinState, Outside, Sim, TokenClaims};
 use kit_contract::testing::admitted;
 use kit_contract::{Base64, Caller, Code, Confirmation, PersonalText, Refused};
 use kit_db::{Database, DbError, Tx, Work};
-use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, DeviceId, MandateId, PartyId, SessionId};
 use kit_money::Money;
 use ledger::LedgerEvent;
@@ -122,7 +121,7 @@ impl Outside for Around {
     }
 }
 
-/// Events of modules that have no way of delivery yet, `risk` and the guard of mandates.
+/// Events of modules that have no way of delivery yet and `risk`.
 pub(crate) struct Silent;
 
 impl ledger::Outbox for Silent {
@@ -184,12 +183,16 @@ impl Screening for Silent {
     }
 }
 
-impl MandateGuard for Silent {
+/// The guard, which is not built yet: it takes every mandate, and ends it. What it checks
+/// itself is not told by any story.
+pub(crate) struct Taking;
+
+impl MandateGuard for Taking {
     fn register<'a>(&'a self, _: MandateId, _: &'a Confirmation) -> Work<'a, (), Refused> {
-        Box::pin(async { Err(GeneralError::FeatureDisabled.into()) })
+        Box::pin(async { Ok(()) })
     }
 
     fn end(&self, _: MandateId) -> Work<'_, (), Refused> {
-        Box::pin(async { Err(GeneralError::FeatureDisabled.into()) })
+        Box::pin(async { Ok(()) })
     }
 }

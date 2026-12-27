@@ -55,6 +55,8 @@ impl Stage {
         let alpha = Customer::join(&world, "Alpha", "482916").await;
         let beta = Customer::join(&world, "Beta", "739154").await;
         let world = Arc::new(world);
+        let names = [(&alpha, "Alpha"), (&beta, "Beta")];
+        let names = names.map(|(who, name)| (who.party.to_string(), name));
         let quoted = Arc::new(Mutex::new(None));
         let kept = Arc::clone(&quoted);
         let foreign = Arc::new(Foreign::default());
@@ -71,6 +73,14 @@ impl Stage {
             deadline: Arc::new(deadline),
             quoted: Arc::new(move |quote: &MovementQuote| {
                 *kept.lock().unwrap() = Some(quote.clone());
+            }),
+            compared: Arc::new(move |party: &str, name: &str| {
+                let registered = names.iter().any(|(id, own)| id == party && *own == name);
+                if registered {
+                    transfers::Checked::Match(None)
+                } else {
+                    transfers::Checked::NoMatch(None)
+                }
             }),
             foreign: Arc::clone(&foreign),
             mandated: Arc::new(move || confirmed.lock().unwrap().clone()),

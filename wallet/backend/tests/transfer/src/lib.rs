@@ -27,6 +27,9 @@ pub trait Host: Send + Sync {
     fn engine(&self) -> &Engine;
 }
 
+/// Compares a name, the second text, with the registered one of this person.
+pub type Compared = dyn Fn(&str, &str) -> transfers::Checked + Send + Sync;
+
 /// What [`Real`] is made of.
 pub struct RealParts<H, F> {
     /// The engine of movements.
@@ -50,6 +53,8 @@ pub struct RealParts<H, F> {
     /// What the app confirmed for the next mandate: its ID and the confirmation. `transfers`
     /// hands on the approval only, and `movement.PutMandate` needs both.
     pub mandated: Arc<dyn Fn() -> Option<(MandateId, Confirmation)> + Send + Sync>,
+    /// Compares a name with the registered one of a person. `parties` has no operation that does.
+    pub compared: Arc<Compared>,
     /// The bank network, the partner abroad, settings and calendar.
     pub foreign: Arc<F>,
 }

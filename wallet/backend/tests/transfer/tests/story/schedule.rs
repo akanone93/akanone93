@@ -3,6 +3,8 @@
 
 //! Alpha has a schedule pay Beta by its mandate.
 
+use std::sync::atomic::Ordering;
+
 use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{
     Admitted, Approved, Base64, Caller, Channel, Confirmation, ConfirmationMethod, Declared, Hash,
@@ -86,7 +88,7 @@ fn confirmation(content: &str) -> Confirmation {
     }
 }
 
-// Meant for TRF-040; not switched on, so it proves nothing yet.
+// Verifies: TRF-040 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
     let stage = Stage::new().await;
@@ -136,6 +138,7 @@ async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
     assert!(once <= start - 1000, "the first run did not pay");
     stage.holds(once, 2000).await;
     stage.today("2027-03-02");
+    stage.world.ahead.0.fetch_add(1, Ordering::SeqCst);
     stage.runs().await;
     let twice = stage.alpha.available(&stage.world).await;
     assert_eq!(start - once, once - twice);
@@ -171,7 +174,10 @@ async fn a_schedule_pays_twice_by_its_mandate_and_never_above_it() {
     let asked = Admitted::<movement::op::Quote>::check(&call).unwrap();
     let mut engine = stage.world.context(&stage.world.engine_db, "movement");
     let above = MovementApi::quote(&stage.world.engine, &mut engine, &asked, request).await;
-    let above = format!("{:?}", above.err().expect("a run above the mandate"));
-    assert!(above.contains("MandateNotValid"), "{above}");
+    let above = format!("{above:?}");
+    assert!(
+        above.starts_with("Err") && above.contains("MANDATE_NOT_VALID"),
+        "{above}"
+    );
     stage.holds(twice, 3000).await;
 }
