@@ -43,6 +43,7 @@ mod recovery;
 mod refusals;
 mod reports;
 mod returns;
+mod reversal;
 mod sending;
 mod services;
 mod shop;
@@ -167,6 +168,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         236,
         "0236_movement_shops",
         include_str!("../../../migrations/0236_movement_shops.sql"),
+    ),
+    kit_db::Migration::new(
+        237,
+        "0237_movement_reversals",
+        include_str!("../../../migrations/0237_movement_reversals.sql"),
     ),
     kit_db::Migration::new(
         238,

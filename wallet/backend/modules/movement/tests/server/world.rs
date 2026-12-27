@@ -254,13 +254,26 @@ impl World {
         purpose: wallets::WalletPurpose,
         currency: Currency,
     ) -> WalletId {
+        let kind = wallets::WalletKind::Customer;
+        let owner = party.to_string();
+        self.wallet_of(party, &owner, kind, purpose, currency).await
+    }
+
+    pub(crate) async fn wallet_of(
+        &self,
+        party: PartyId,
+        owner: &str,
+        kind: wallets::WalletKind,
+        purpose: wallets::WalletPurpose,
+        currency: Currency,
+    ) -> WalletId {
         let nth = self.next();
         let opening = Opening {
             key: key(1_000_000 + nth),
-            kind: wallets::WalletKind::Customer,
+            kind,
             purpose,
             currency,
-            owner: EntityRef::parse(&party.to_string()).unwrap(),
+            owner: EntityRef::parse(owner).unwrap(),
             signing: None,
             holders: Vec::new(),
             evidence: Evidence {

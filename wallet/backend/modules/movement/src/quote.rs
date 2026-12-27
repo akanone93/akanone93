@@ -201,8 +201,15 @@ impl Engine {
             return Err(MovementError::TypeNotAvailable.into());
         }
         // The ledger refuses what the unsettled account does not hold.
-        let unsettled = shop.as_ref().is_some_and(ShopTerms::takes_unsettled);
-        if !unsettled && available.checked_cmp(priced.price.source_pays)?.is_lt() {
+        let held = match shop.as_ref().and_then(ShopTerms::refunds) {
+            Some(merchant) => Self::unsettled(tx, merchant, request.amount).await?,
+            None => Money::new(request.amount.currency(), 0),
+        };
+        if available
+            .checked_add(held)?
+            .checked_cmp(priced.price.source_pays)?
+            .is_lt()
+        {
             return Err(insufficient(source, available));
         }
         let ends = ((source, destination), (customer.party, to.owner));

@@ -43,7 +43,9 @@ pub(crate) fn lines(
         }
         // The unsettled account of a merchant stands for its wallet where that one counts.
         let unsettled = stored.shop.as_ref().filter(|shop| {
-            posting.account == "2200" && shop.account == crate::shop::MerchantAccount::Unsettled
+            posting.account == "2200"
+                && movement.movement_type.as_str() != crate::shop::REFUND
+                && shop.account == crate::shop::MerchantAccount::Unsettled
         });
         let place = match (posting.party, posting.account) {
             (Party::Source | Party::Destination, _) if unsettled.is_some() => {
