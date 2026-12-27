@@ -247,9 +247,9 @@ The engine sends the payment to the biller. The module connects the movement to 
 |---|---|---|---|---|
 | `PMT-001` | The module **MUST** import billers and products with `biller.ListBillers` and `biller.ListProducts` every `payment.catalogueRefresh` as a new catalogue version; prepared payments keep the version they were made with. | C, I | Medium | WIP |
 | `PMT-002` | If an import fails, is empty, or would stop more than `payment.catalogueMaxRemoval` of the billers, then the module **MUST** keep the previous version and alert staff. | F, C | High | WIP |
-| `PMT-003` | The billers of the institution **MUST** be documents of `configuration` with all fields of §2.1 and §2.2; a document with a check rule outside the list, a missing language or a duplicate `ussd_code` **MUST** be refused. A new biller **MUST** need no change of code. | U, E | Medium | SPEC |
+| `PMT-003` | The billers of the institution **MUST** be documents of `configuration` with all fields of §2.1 and §2.2; a document with a check rule outside the list, a missing language or a duplicate `ussd_code` **MUST** be refused. A new biller **MUST** need no change of code. | U, E | Medium | WIP |
 | `PMT-004` | `payment.ListBillers` **MUST** search by name, category and region and find a name with one wrong, missing or swapped letter per word of five letters or more. | U, E | Low | WIP |
-| `PMT-005` | A `disturbed` biller **MUST** be marked in the list and on the entry page before anything is entered; a `stopped` or unknown one **MUST** be refused with `WLT-1850`. | E | Medium | SPEC |
+| `PMT-005` | A `disturbed` biller **MUST** be marked in the list and on the entry page before anything is entered; a `stopped` or unknown one **MUST** be refused with `WLT-1850`. | E | Medium | WIP |
 | `PMT-006` | The module **MUST** measure for each biller the share of confirmed payments, the time to confirm and the missing tokens. When failures pass `payment.billerFailureShare` with at least `payment.billerMinimumSample` payments in `payment.billerWindow`, it **MUST** set `disturbed` and publish `payment.billerFlagged`. | I, F | Medium | WIP |
 
 ### 5.2 Checking a bill
@@ -274,7 +274,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `PMT-023` | While the movement is pending, the customer **MUST** see "Pending" with the expected time and the text that nothing must be paid twice. | E, F | High | SPEC |
 | `PMT-024` | If the biller refuses finally, then the purchase **MUST** become `failed`; the money is free through the failed movement, which also causes the message, and the bill can be paid again. | I, C | High | WIP |
 | `PMT-025` | The module **MUST** treat a repeated or late movement event and a repeated answer of `biller.GetPayment` without a second effect. | P, C | High | WIP |
-| `PMT-026` | When a payment completes, the module **MUST** publish `payment.billPaid`, store the biller's reference and, where given, the official receipt number of the authority, and show both on the receipt. | E, C | Medium | SPEC |
+| `PMT-026` | When a payment completes, the module **MUST** publish `payment.billPaid`, store the biller's reference and, where given, the official receipt number of the authority, and show both on the receipt. | E, C | Medium | WIP |
 
 ### 5.4 Tokens
 
@@ -283,7 +283,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `PMT-030` | When a payment to a biller that returns a token completes, the module **MUST** read it with `biller.GetPayment`, store it encrypted, publish `payment.tokenReady` and send it in the inbox and by SMS with `message.Send`. | I, E | High | WIP |
 | `PMT-031` | If the biller confirmed but the token is missing, then the module **MUST** ask again after each interval of `payment.tokenRetrySchedule`, show that the token is coming, and never pay again. | F, C | High | WIP |
 | `PMT-032` | If the token is still missing after `payment.tokenAlertAge`, then the module **MUST** set `missing`, publish `payment.tokenMissing`, tell the customer and keep asking daily. A dispute is opened from this event without the customer (`SUP-072`). | F | High | WIP |
-| `PMT-033` | A token **MUST** be kept for `payment.tokenRetention`, shown large in groups with copy and share, together with units and every deduction. | E, A | Medium | SPEC |
+| `PMT-033` | A token **MUST** be kept for `payment.tokenRetention`, shown large in groups with copy and share, together with units and every deduction. | E, A | Medium | WIP |
 | `PMT-034` | `payment.SendToken` **MUST** send the token again by SMS free of charge to the verified number of the owner only; more than `payment.tokenResendLimit` in a day **MUST** be refused with `WLT-1859`, and a token not yet there with `WLT-1860`. | S, I | High | WIP |
 | `PMT-035` | Where the biller returns a meter or account holder name, it **MUST** be shown masked and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E, S | High | WIP |
 | `PMT-036` | A token **MUST NOT** appear in events, logs or traces. | S | High | WIP |
@@ -309,7 +309,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 |---|---|---|---|---|
 | `PMT-050` | `payment.PrepareAirtime` **MUST** accept the own or another number, with the operator named by `biller.ValidateReference` and never guessed from the prefix; if none is found, then `WLT-1865`. | C, U | Medium | WIP |
 | `PMT-051` | Amounts and bundles **MUST** show price and validity from the catalogue; a withdrawn bundle or changed price **MUST** be refused with `WLT-1866` and the current offer. | C, E | Medium | WIP |
-| `PMT-052` | For a number other than the verified number of the customer, the review **MUST** show the number in full and state that the purchase cannot be undone, and preparation without this confirmation **MUST** be refused with `WLT-1867`. | E, S | High | SPEC |
+| `PMT-052` | For a number other than the verified number of the customer, the review **MUST** show the number in full and state that the purchase cannot be undone, and preparation without this confirmation **MUST** be refused with `WLT-1867`. | E, S | High | WIP |
 | `PMT-053` | If the operator refuses, then the money **MUST** be free at once through the failed movement. An unknown outcome follows `PMT-023` and no second top-up is sent. | C, F | High | WIP |
 | `PMT-054` | A customer **MUST** be able to keep up to `payment.favouritesMax` favourite numbers, stored in the vault. | I | Low | WIP |
 

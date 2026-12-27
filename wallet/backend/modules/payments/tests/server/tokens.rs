@@ -153,7 +153,7 @@ fn hidden(world: &World, token: &str) {
     assert!(!alerts.contains(token));
 }
 
-// Verifies: PMT-030, PMT-031, PMT-033, PMT-036.
+// Verifies: PMT-026, PMT-030, PMT-031, PMT-033, PMT-036.
 // Example: PMT-031/a.
 #[tokio::test]
 async fn a_token_that_comes_late_is_fetched_once_and_nothing_is_paid_again() {
@@ -178,6 +178,13 @@ async fn a_token_that_comes_late_is_fetched_once_and_nothing_is_paid_again() {
     let sent = world.stub.set(|s| s.sent.clone());
     assert_eq!(sent, [("+251911000001".to_owned(), TOKEN.to_owned())]);
     assert_eq!(events(&world, "tokenReady"), "1");
+    assert_eq!(events(&world, "billPaid"), "1");
+    let kept_ref = world
+        .db
+        .ask("SELECT string_agg(biller_ref, ',') FROM payment.purchase");
+    assert_eq!(kept_ref, "ref-1");
+    let again = "UPDATE payment.purchase SET biller_ref = 'ref-2' WHERE biller_ref = 'ref-1'";
+    assert!(world.by_hand(again).is_err(), "stored once");
     assert_eq!(world.stub.set(|s| s.asks.len()), 1, "no second payment");
     hidden(&world, TOKEN);
     // A second, other token for the same payment is not taken.
