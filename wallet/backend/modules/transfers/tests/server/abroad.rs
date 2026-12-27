@@ -9,8 +9,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
-use kit_contract::{Halted, Wire};
-use kit_errors::Value as Told;
+use kit_contract::Wire;
 use kit_ids::{MovementId, QuoteId};
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
@@ -68,19 +67,6 @@ async fn sent(world: &World) -> (QuoteId, Money) {
     (done.quote.quote_id, got)
 }
 
-/// The code of a refusal and the field that it names.
-fn missing<T>(outcome: Result<T, impl Into<Halted>>) -> (String, String) {
-    let Err(Halted::Refused(refused)) = outcome.map_err(Into::into) else {
-        return (String::new(), String::new());
-    };
-    let named = refused.failure.values().first().map(|(_, value)| value);
-    let named = match named {
-        Some(Told::Field(field)) => (*field).to_owned(),
-        _ => String::new(),
-    };
-    (refused.failure.code().to_string(), named)
-}
-
 // Verifies: TRF-030, TRF-031.
 #[tokio::test(flavor = "multi_thread")]
 async fn only_an_open_corridor_with_all_data_is_quoted() {
@@ -90,8 +76,8 @@ async fn only_an_open_corridor_with_all_data_is_quoted() {
         ("/abroad/country", json!("XB"), "WLT-1810"),
         ("/abroad/method", json!("wallet"), "WLT-1810"),
         ("/amount", birr(100_001).write(), "WLT-1810"),
-        ("/abroad/fields", json!([]), "WLT-0002"),
-        ("/abroad/fields/0/value", json!("  "), "WLT-0002"),
+        ("/abroad/fields", json!([]), "WLT-1811"),
+        ("/abroad/fields/0/value", json!("  "), "WLT-1811"),
     ] {
         let mut body = order();
         *body.pointer_mut(place).unwrap() = value;
@@ -102,9 +88,7 @@ async fn only_an_open_corridor_with_all_data_is_quoted() {
         let mut body = order();
         body["abroad"].as_object_mut().unwrap().remove(field);
         key += 1;
-        let told = missing(world.prepare(key, body).await);
-        let path = format!("abroad.{field}");
-        assert_eq!(told, ("WLT-0002".to_owned(), path), "{field}");
+        assert_eq!(code(world.prepare(key, body).await), "WLT-1811", "{field}");
     }
     world.around.state().corridor_open = false;
     assert_eq!(code(world.prepare(4, order()).await), "WLT-1810");

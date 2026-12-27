@@ -45,7 +45,7 @@ fn listed(order: &TransferAbroad, corridor: &Corridor) -> Result<Vec<(String, St
             .next()
             .map(|f| f.value.reveal_for(&crate::receiver::Looking).trim());
         let value = value.filter(|v| !v.is_empty() && v.chars().count() <= 140);
-        let value = value.ok_or(invalid("abroad.fields"))?;
+        let value = value.ok_or(TransferError::SenderReceiverDataMissing)?;
         if found.next().is_some() {
             return Err(invalid("fields"));
         }
@@ -86,17 +86,13 @@ impl<O: Outside> TransferModule<O> {
             return Err(invalid("source"));
         }
         let corridor = self.corridor(order, amount).await?;
-        // `WLT-1811` takes no values, so the first missing item is named by its field path.
-        let needed = |code: Option<&kit_contract::Code>, field| {
+        let needed = |code: Option<&kit_contract::Code>| {
             let code = code.map(|c| c.as_str().to_owned());
-            code.ok_or(invalid(field))
+            code.ok_or(TransferError::SenderReceiverDataMissing)
         };
-        let purpose = needed(order.purpose_code.as_ref(), "abroad.purposeCode")?;
-        let relation = needed(order.relation_code.as_ref(), "abroad.relationCode")?;
-        let funds = needed(
-            order.source_of_funds_code.as_ref(),
-            "abroad.sourceOfFundsCode",
-        )?;
+        let purpose = needed(order.purpose_code.as_ref())?;
+        let relation = needed(order.relation_code.as_ref())?;
+        let funds = needed(order.source_of_funds_code.as_ref())?;
         let receiver = AbroadReceiver {
             country: corridor.country.clone(),
             method: order.method.as_str().to_owned(),

@@ -48,3 +48,4 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - No name, number or shop text in errors and events of the module.
 - Hostile answers of the calendar (`notice_until`) and of the debit ports.
 - The attack list of the order line by line against `auto.rs` and `shops.rs`.
+- transfers: a `movement` that gives a customer a `commission` or a second person in a quote is passed on unchecked.

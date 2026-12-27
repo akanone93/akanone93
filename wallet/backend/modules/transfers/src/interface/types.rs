@@ -262,6 +262,34 @@ kit_contract::message! {
         warnings: Vec<kit_contract::Code>,
         /// When it ends.
         expires_at: kit_ids::Instant,
+        /// Expected commission; only for the agent and staff.
+        commission: Option<kit_money::Money>,
+        /// Why others must approve.
+        second_person: Option<super::TransferSecondPerson>,
+        /// Whether a module must first say that the service was given.
+        service_step: bool,
+        /// Invoice, payer or order number.
+        structured_reference: Option<kit_contract::Code>,
+        /// Versions that it uses.
+        versions: Vec<super::TransferVersion>,
+    }
+    /// The second approval that a quote of movement needs.
+    pub struct TransferSecondPerson {
+        /// The rule.
+        rule: kit_contract::Code,
+        /// How many must approve.
+        approvers: u32,
+        /// The definition, or the module that handed the rule over.
+        set_by: kit_contract::Code,
+    }
+    /// A version of a document that a quote uses.
+    pub struct TransferVersion {
+        /// Kind of the document.
+        kind: kit_contract::Code,
+        /// Its code.
+        code: kit_contract::Code,
+        /// Its version.
+        version: u32,
     }
     /// A way to send abroad.
     pub struct TransferCorridor {

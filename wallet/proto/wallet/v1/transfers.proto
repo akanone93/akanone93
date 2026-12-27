@@ -679,6 +679,36 @@ message TransferQuote {
   repeated string warnings = 14;
   // When it ends. Type: instant.
   string expires_at = 15;
+  // Expected commission; only for the agent and staff.
+  optional Money commission = 16;
+  // Why others must approve.
+  optional TransferSecondPerson second_person = 17;
+  // Whether a module must first say that the service was given.
+  bool service_step = 18;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 19;
+  // Versions that it uses.
+  repeated TransferVersion versions = 20;
+}
+
+// The second approval that a quote of movement needs.
+message TransferSecondPerson {
+  // The rule. Type: code.
+  string rule = 1;
+  // How many must approve.
+  uint32 approvers = 2;
+  // The definition, or the module that handed the rule over. Type: code.
+  string set_by = 3;
+}
+
+// A version of a document that a quote uses.
+message TransferVersion {
+  // Kind of the document. Type: code.
+  string kind = 1;
+  // Its code. Type: code.
+  string code = 2;
+  // Its version.
+  uint32 version = 3;
 }
 
 // A way to send abroad.

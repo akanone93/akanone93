@@ -3,7 +3,8 @@
 
 //! The answers of the parts around the module, as the tests play them.
 
-use kit_contract::{Admitted, Halted, Wire};
+use kit_contract::{Admitted, Halted, Refusal, Wire};
+use kit_errors::codes::pricing_limits::PricingLimits;
 use kit_errors::{GeneralError, UnknownCode, Unresolved};
 use kit_ids::Instant;
 use kit_ids::MovementId;
@@ -193,6 +194,13 @@ impl Around {
             Engine::OnlyWallets if !carried => {
                 return Err(TransferRefusal::from(GeneralError::FeatureDisabled).into());
             }
+            Engine::OverLimit => {
+                let reached = Limit::Period {
+                    remaining: Money::new(Currency::parse("ETB").unwrap(), 100),
+                    resets_at: Instant::parse(NOW).unwrap(),
+                };
+                return Err(Refusal::from(reached).into());
+            }
             Engine::Unknown => {
                 let movement = MovementId::parse("mov_01m8qedc00e008000000000001").unwrap();
                 let code = UnknownCode::DEADLINE_EXCEEDED;
@@ -231,6 +239,17 @@ impl Around {
         );
         if state.lasting {
             quote.expires_at = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();
+        }
+        if state.engine == Engine::Full {
+            let mut full = quote.write();
+            let more = json!({
+                "serviceStep": true, "structuredReference": "INV_7", "commission": amount.write(),
+                "secondPerson": {"rule": "large", "approvers": 1, "setBy": "movement"},
+                "versions": [{"kind": "fee", "code": "standard", "version": 3}],
+            });
+            let object = full.as_object_mut().unwrap();
+            object.extend(more.as_object().unwrap().clone());
+            quote = TransferQuote::accept(full).unwrap();
         }
         Ok(Quoted {
             source: ask.source.clone(),
@@ -301,6 +320,15 @@ fn quote(ask: &QuoteAsk, number: u32, amount: Money, received: Money) -> Transfe
         "content": {"version": "v1", "act": act, "ref": id, "until": NOW},
     });
     TransferQuote::accept(value).unwrap()
+}
+
+kit_contract::module_errors! {
+    /// A limit refusal of movement.
+    pub enum Limit(PricingLimits) {
+        /// The amount of the period is used up.
+        Period { remaining: Money, resets_at: Instant } =
+            limit_period_amount(remaining, resets_at), FailedPrecondition, No;
+    }
 }
 
 impl Settings for Around {
