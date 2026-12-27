@@ -169,13 +169,14 @@ impl Engine {
             .configuration
             .rules(kind, stored.movement.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
-        let (_, from, to) = match &stored.service {
+        let (_, from, mut to) = match &stored.service {
             Some(served) => self.served_ends(tx, stored, served).await?,
             None => {
                 self.ends(tx, kind, stored.party, stored.source, stored.destination)
                     .await?
             }
         };
+        self.still_shop(tx, stored, &mut to).await?;
         if to.owner != stored.destination_party {
             return Err(MovementError::DestinationNotUsable.into());
         }

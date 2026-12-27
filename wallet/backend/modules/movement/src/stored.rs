@@ -69,6 +69,8 @@ pub(crate) struct Stored {
     pub(crate) claim: Option<Claim>,
     /// Present for a movement that waits for a service.
     pub(crate) service: Option<Served>,
+    /// Of a payment to a merchant or a refund: the merchant and its account.
+    pub(crate) shop: Option<crate::shop::Shop>,
 }
 
 fn instant(ms: i64) -> Result<Instant, Fault> {
@@ -212,6 +214,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let travel = tx.all::<Travel>((ids,)).await?;
     let services = tx.all::<Services>((ids,)).await?;
     let claims = tx.all::<ClaimsOf>((ids,)).await?;
+    let shops = tx.all::<crate::queries::Shops>((ids,)).await?;
     let exchanges = tx.all::<Exchanges>((ids,)).await?;
     let both = found.iter().zip(&more);
     both.map(|(found, more)| {
@@ -236,6 +239,9 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
                 lifetime_ms: *lifetime_ms,
             });
             as_booked(&mut stored, *captured)?;
+        }
+        if let Some((_, merchant, account)) = shops.iter().find(|one| one.0 == more.11) {
+            stored.shop = Some(crate::shop::Shop::read(*merchant, account)?);
         }
         if let Some((_, currency, received, margin, text)) =
             exchanges.iter().find(|one| one.0 == more.11)
@@ -345,6 +351,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         exchange: None,
         claim: None,
         service: None,
+        shop: None,
     })
 }
 

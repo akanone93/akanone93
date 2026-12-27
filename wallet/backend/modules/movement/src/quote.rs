@@ -16,12 +16,14 @@ use crate::engine::{Asker, CLAIM, Customer, Fault, Receiver, outbound, row, wall
 use crate::exchange::{EXCHANGE, Exchanged, act};
 use crate::holders::{RULE, others};
 use crate::payee::outside_of;
+use crate::ports::ServiceRules;
 use crate::ports::{Rules, WalletFacts};
 use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
 use crate::queries::{
     NeedHolders, NeedSecond, NoteKey, PutClaim, PutExchange, PutQuote, PutService, Recent,
 };
 use crate::refusals::{insufficient, plain};
+use crate::shop::{PAYMENT, REFUND, ShopTerms};
 use crate::{
     Engine, MovementAmountMode, MovementApprovalLevel, MovementError, MovementSecondPerson,
     QuoteRequest, QuoteResponse, op,
@@ -32,6 +34,9 @@ pub(crate) struct Priced {
     pub(crate) sums: Sums,
     pub(crate) plus: bool,
 }
+
+/// The module that owns a service, and what it is paid by.
+type Owned<'m> = (&'m str, ServiceRules);
 
 impl Engine {
     async fn price(
@@ -140,6 +145,9 @@ impl Engine {
                         && self.outbound.is_some()
                         && customer.key.is_some();
                 }
+                if matches!(d.name, PAYMENT | REFUND) {
+                    return self.merchants.is_some() && customer.key.is_some();
+                }
                 matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
                     || (outbound(d.name) && self.outbound.is_some() && customer.key.is_some())
             })
@@ -151,34 +159,19 @@ impl Engine {
             .rules(name, request.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
         let source = wallet_of(&request.source, "source")?;
-        let mut owned = None;
-        let destination = if let Some(module) = service {
-            let found = self.service_rules(
-                module,
-                name,
-                &request.destination,
-                request.amount.currency(),
-            )?;
-            owned = Some((module, found.1));
-            found.0
-        } else if outbound(name) {
-            self.parts
-                .configuration
-                .sending(name, request.amount.currency())
-                .ok_or(MovementError::NetworkUnavailable)?;
-            outside_of(name, &request.destination)?
-        } else if name == CLAIM {
-            outside_of(name, &request.destination)?
-        } else {
-            row(wallet_of(&request.destination, "destination")?.to_bytes())
-        };
-        let (available, from, to) = match &owned {
+        let (destination, owned, shop) = self
+            .drawn_to(tx, service, (customer.party, source), request)
+            .await?;
+        let (available, from, mut to) = match &owned {
             Some((_, payee)) => self.service_ends(tx, customer.party, source, payee).await?,
             None => {
                 self.ends(tx, name, customer.party, source, destination)
                     .await?
             }
         };
+        if let Some(shop) = &shop {
+            shop.show(&mut to);
+        }
         let mut new = self.new_quote(&rules)?;
         let exchange = self
             .drawn_exchange(
@@ -193,7 +186,14 @@ impl Engine {
         let priced = self
             .price(tx, &rules, request, definition, (&from, &to), arrives)
             .await?;
-        if available.checked_cmp(priced.price.source_pays)?.is_lt() {
+        if let Some(shop) = &shop
+            && !shop.allows(&priced, request.amount)
+        {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        // The ledger refuses what the unsettled account does not hold.
+        let unsettled = shop.as_ref().is_some_and(ShopTerms::takes_unsettled);
+        if !unsettled && available.checked_cmp(priced.price.source_pays)?.is_lt() {
             return Err(insufficient(source, available));
         }
         let others = others(&from, customer.party)?;
@@ -202,7 +202,7 @@ impl Engine {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
         // Money sent out waits for nobody else yet.
-        let alone = outbound(name) || owned.is_some() || name == CLAIM;
+        let alone = outbound(name) || owned.is_some() || name == CLAIM || shop.is_some();
         if alone && !others.is_empty() {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
@@ -222,9 +222,43 @@ impl Engine {
             others,
             claim,
             exchange,
+            shop,
             service: owned.map(|(module, payee)| (module, payee.lifetime_ms, payee.most_captures)),
         };
         self.store(tx, customer, &rules, &drawn).await
+    }
+
+    /// The row of the destination; with the payee of a service or the merchant behind it.
+    async fn drawn_to<'m>(
+        &self,
+        tx: &mut Tx<'_>,
+        service: Option<&'m str>,
+        (party, source): (PartyId, WalletId),
+        request: &QuoteRequest,
+    ) -> Result<(RowId, Option<Owned<'m>>, Option<ShopTerms>), Fault> {
+        let name = request.movement_type.as_str();
+        if let Some(module) = service {
+            let currency = request.amount.currency();
+            let (destination, payee) =
+                self.service_rules(module, name, &request.destination, currency)?;
+            return Ok((destination, Some((module, payee)), None));
+        }
+        if matches!(name, PAYMENT | REFUND) {
+            let (wallet, terms) = self.shop_terms(tx, party, source, request).await?;
+            return Ok((row(wallet.to_bytes()), None, Some(terms)));
+        }
+        let destination = if outbound(name) {
+            self.parts
+                .configuration
+                .sending(name, request.amount.currency())
+                .ok_or(MovementError::NetworkUnavailable)?;
+            outside_of(name, &request.destination)?
+        } else if name == CLAIM {
+            outside_of(name, &request.destination)?
+        } else {
+            row(wallet_of(&request.destination, "destination")?.to_bytes())
+        };
+        Ok((destination, None, None))
     }
 
     fn new_quote(&self, rules: &Rules) -> Result<New, Fault> {
@@ -262,6 +296,9 @@ impl Engine {
                 i64::from(*ppm),
             ))
             .await?;
+        }
+        if let Some(terms) = &drawn.shop {
+            Self::keep_shop(tx, row(drawn.new.id.to_bytes()), terms).await?;
         }
         if let Some((lifetime, give_back)) = drawn.claim {
             let quote = row(drawn.new.id.to_bytes());
@@ -320,6 +357,7 @@ pub(crate) struct New {
 
 /// A quote that has passed every check and is about to be stored.
 pub(crate) struct Drawn<'r> {
+    pub(crate) shop: Option<ShopTerms>,
     pub(crate) request: &'r QuoteRequest,
     pub(crate) to: Receiver,
     pub(crate) priced: Priced,

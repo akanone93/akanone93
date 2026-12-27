@@ -133,6 +133,8 @@ pub(crate) fn act(movement_type: &str) -> &'static str {
         "bill_payment" | "prepaid_purchase" => "payment_bill",
         "airtime_purchase" => "payment_airtime",
         "partner_payment" => "payment_partner",
+        "merchant_payment" => "payment_shop",
+        "refund" => "payment_refund",
         _ => "payment_send",
     }
 }

@@ -1,0 +1,231 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Payments to merchants and their refunds (movement.md §15.4).
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::sync::{Arc, Mutex};
+
+use kit_contract::EntityRef;
+use kit_db::{DbError, Tx, Work};
+use kit_ids::{MerchantId, MovementId};
+use movement::{
+    Fault, Merchant, MerchantAccount, Merchants, Movement, MovementAmountMode, MovementEndpoint,
+    MovementEndpointKind, MovementError, MovementQuote, MovementRelation, MovementState,
+    QuoteRequest, op,
+};
+
+use crate::world::{Person, World, code, key, money};
+
+#[derive(Default)]
+struct Shops(Mutex<BTreeMap<[u8; 16], Merchant>>);
+
+impl Merchants for Shops {
+    fn merchant<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        merchant: MerchantId,
+    ) -> Work<'t, Option<Merchant>, DbError> {
+        let found = self.0.lock().unwrap().get(&merchant.to_bytes()).copied();
+        Box::pin(async move { Ok(found) })
+    }
+}
+
+fn uuid_of(id: MovementId) -> String {
+    let mut text = String::new();
+    for byte in id.to_bytes() {
+        write!(text, "{byte:02x}").unwrap();
+    }
+    text
+}
+
+struct Bench {
+    world: World,
+    shops: Arc<Shops>,
+}
+
+fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEndpoint {
+    MovementEndpoint {
+        kind,
+        reference: reference.map(|text| EntityRef::parse(&text).unwrap()),
+        account_id: None,
+        account_code: None,
+    }
+}
+
+impl Bench {
+    async fn merchant(&self) -> (MerchantId, Person) {
+        let owner = self.world.person(0).await;
+        let id = MerchantId::new(&*self.world.clock, &*self.world.random);
+        let merchant = Merchant {
+            merchant: id,
+            party: owner.party,
+            active: true,
+            account: MerchantAccount::Wallet,
+            wallet: owner.wallet,
+        };
+        self.shops.0.lock().unwrap().insert(id.to_bytes(), merchant);
+        (id, owner)
+    }
+
+    async fn quote(&self, who: &Person, request: QuoteRequest) -> Result<MovementQuote, Fault> {
+        let number = key(self.world.next());
+        let admitted = self.world.admitted::<op::Quote>(who, None, number).unwrap();
+        let engine = &self.world.engine;
+        let context = &mut self.world.context();
+        Ok(engine.quote(context, &admitted, request).await?.quote)
+    }
+
+    fn payment(who: &Person, merchant: MerchantId, units: i64) -> QuoteRequest {
+        QuoteRequest {
+            movement_type: code("merchant_payment"),
+            source: endpoint(MovementEndpointKind::Wallet, Some(who.wallet.to_string())),
+            destination: endpoint(MovementEndpointKind::Merchant, Some(merchant.to_string())),
+            amount_mode: MovementAmountMode::Send,
+            amount: money(units),
+            parts: Vec::new(),
+            structured_reference: None,
+            second_person: None,
+            service_step: false,
+            parent_id: None,
+            relation: None,
+            mandate: None,
+        }
+    }
+
+    fn refund(shop: &Person, original: MovementId, units: i64) -> QuoteRequest {
+        QuoteRequest {
+            movement_type: code("refund"),
+            source: endpoint(MovementEndpointKind::Wallet, Some(shop.wallet.to_string())),
+            destination: endpoint(MovementEndpointKind::Wallet, None),
+            parent_id: Some(original),
+            relation: Some(MovementRelation::Refunds),
+            ..Self::payment(
+                shop,
+                MerchantId::from_bytes(original.to_bytes()).unwrap(),
+                units,
+            )
+        }
+    }
+
+    async fn send(&self, who: &Person, request: QuoteRequest) -> Result<Movement, Fault> {
+        let quote = self.quote(who, request).await?;
+        self.world
+            .submit(who, &quote, key(self.world.next()), false)
+            .await
+    }
+}
+
+// Verifies: MOV-044.
+// Example: MOV-044/a.
+#[tokio::test]
+async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() {
+    let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
+    world.engine = world.engine.with_merchants(shops.clone());
+    world
+        .outside
+        .refund_period
+        .lock()
+        .unwrap()
+        .replace(86_400_000);
+    let bench = Bench { world, shops };
+    let payer = bench.world.person(100_000).await;
+    let (id, shop) = bench.merchant().await;
+
+    let paid = bench
+        .send(&payer, Bench::payment(&payer, id, 10_000))
+        .await
+        .unwrap();
+    assert_eq!(paid.state, MovementState::Completed);
+    let got = bench.world.available(shop.wallet).await;
+    assert_eq!(got, paid.received.minor_units());
+    assert!(got < 10_000);
+    assert_eq!(bench.world.available(payer.wallet).await, 90_000);
+
+    let other = bench.merchant().await.1;
+    let stranger = bench
+        .quote(&other, Bench::refund(&other, paid.movement_id, 100))
+        .await;
+    assert!(matches!(
+        stranger,
+        Err(Fault::Refused(MovementError::DestinationNotUsable))
+    ));
+
+    let first = bench
+        .quote(&shop, Bench::refund(&shop, paid.movement_id, 4_000))
+        .await
+        .unwrap();
+    // A quote made before the first refund is stored is refused when it no longer fits.
+    let late = bench
+        .quote(&shop, Bench::refund(&shop, paid.movement_id, got))
+        .await
+        .unwrap();
+    let number = key(bench.world.next());
+    let back = bench
+        .world
+        .submit(&shop, &first, number.clone(), false)
+        .await
+        .unwrap();
+    assert_eq!(back.state, MovementState::Completed);
+    let again = bench
+        .world
+        .submit(&shop, &first, number, false)
+        .await
+        .unwrap();
+    assert_eq!(again.movement_id, back.movement_id);
+    assert_eq!(bench.world.available(payer.wallet).await, 94_000);
+    assert_eq!(bench.world.available(shop.wallet).await, got - 4_000);
+
+    bench.world.fund(shop.wallet, 50_000).await;
+    let above = bench
+        .world
+        .submit(&shop, &late, key(bench.world.next()), false)
+        .await;
+    let largest = money(got - 4_000);
+    assert!(matches!(
+        above,
+        Err(Fault::Refused(MovementError::RefundExceedsPayment { largest: l })) if l == largest
+    ));
+    let too_much = bench
+        .quote(&shop, Bench::refund(&shop, paid.movement_id, got - 3_999))
+        .await;
+    assert!(matches!(
+        too_much,
+        Err(Fault::Refused(MovementError::RefundExceedsPayment { .. }))
+    ));
+    bench
+        .send(&shop, Bench::refund(&shop, paid.movement_id, got - 4_000))
+        .await
+        .unwrap();
+    assert_eq!(bench.world.available(payer.wallet).await, 90_000 + got);
+
+    // The module cannot write the sum row or a merchant of a quote itself.
+    let forged = format!(
+        "SELECT movement.put_shop('{}', gen_random_uuid(), '2200', NULL, NULL)",
+        uuid_of(back.movement_id)
+    );
+    for statement in [
+        "UPDATE movement.given_back SET given = 0",
+        "UPDATE movement.shop_quote SET account = '2210'",
+        forged.as_str(),
+    ] {
+        let as_role = bench
+            .world
+            .db
+            .psql("postgres", &["SET ROLE movement_write", statement]);
+        assert!(as_role.is_err(), "{statement}");
+    }
+
+    let gone = *bench.shops.0.lock().unwrap().get(&id.to_bytes()).unwrap();
+    let stopped = Merchant {
+        active: false,
+        ..gone
+    };
+    bench.shops.0.lock().unwrap().insert(id.to_bytes(), stopped);
+    let refused = bench.quote(&payer, Bench::payment(&payer, id, 100)).await;
+    assert!(matches!(
+        refused,
+        Err(Fault::Refused(MovementError::DestinationNotUsable))
+    ));
+}

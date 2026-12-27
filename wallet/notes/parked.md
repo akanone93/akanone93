@@ -58,3 +58,8 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - The program ends within a container (needs execution of items).
 - The path rule of the database against trees of every size from 1 to some hundreds.
 - A staff verdict at the same moment as the answer of the network.
+## movement (W1-05): `merchant_payment` and `refund`
+- A refund for another merchant's payment, twice; many refunds of one payment side by side; the program stopped after each step of a payment and of a refund.
+- A merchant suspended, or with a new account or wallet, between quote, submission and booking; the program stopped at each step.
+- Hostile `Merchants`: another merchant in the answer, a wallet of another party or of another kind than merchant, `2210` without an account or in another currency.
+- A refused or expired refund frees its part; role SQL: a refund movement without its sum, `put_shop` for an open payment; a refund of more than the unsettled money holds.

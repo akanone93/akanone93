@@ -48,6 +48,8 @@ pub(crate) struct Outside {
     /// Payees, gate and connector of money sent out.
     pub(crate) sea: Arc<crate::sea::Sea>,
     pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
+    /// `merchant.refundPeriod`; none for no refunds.
+    pub(crate) refund_period: Mutex<Option<i64>>,
     pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
     /// 0 clear, 1 refused, 2 no answer.
     pub(crate) screen: AtomicU8,
@@ -90,6 +92,10 @@ impl Configuration for Outside {
 
     fn exchange(&self, from: Currency, to: Currency) -> Option<movement::ExchangeRules> {
         (from == etb() && to == crate::exchange::usd()).then(crate::exchange::terms)
+    }
+
+    fn refund_period_ms(&self, _: Currency) -> Option<i64> {
+        *self.refund_period.lock().unwrap()
     }
 
     fn claim_lifetime(&self, _: Currency) -> Option<i64> {
@@ -235,6 +241,8 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
         "airtime_purchase",
         "partner_payment",
         "claim_transfer",
+        "merchant_payment",
+        "refund",
     ]
     .into_iter()
     .map(|kind| pricing::Allowed {
@@ -300,6 +308,7 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
         },
         payer: pricing::ChargePayer::One(pricing::Payer::Source),
     };
+    let shop_charge = charge.clone();
     let effective_from = Instant::parse("2026-01-01T00:00:00.000Z").unwrap();
     let schedule = pricing::FeeSchedule {
         code: pcode("fees"),
@@ -310,6 +319,15 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
             rule("own", "own_transfer", Vec::new()),
             rule("airtime", "airtime_purchase", Vec::new()),
             rule("fx", "fx_conversion", Vec::new()),
+            rule(
+                "shop",
+                "merchant_payment",
+                vec![pricing::Charge {
+                    payer: pricing::ChargePayer::One(pricing::Payer::Receiver),
+                    ..shop_charge
+                }],
+            ),
+            rule("refund", "refund", Vec::new()),
         ],
     };
     let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();

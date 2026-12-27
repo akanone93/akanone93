@@ -144,6 +144,14 @@ kit_db::queries! {
     write PutExchange = "queries/put_exchange.sql": (RowId, &'a str, i64, i64, &'a str, i64) -> ();
     /// What the exchanges of movements give.
     read Exchanges = "queries/exchanges.sql": (&'a [RowId]) -> (RowId, String, i64, i64, String);
+    /// Keeps what the merchant port said of a quote.
+    write PutShop = "queries/put_shop.sql": (RowId, RowId, &'a str, Option<RowId>, Option<i64>) -> ();
+    /// The merchants of movements.
+    read Shops = "queries/shops.sql": (&'a [RowId]) -> (RowId, RowId, String);
+    /// What can still be refunded of a payment.
+    read RefundRoom = "queries/refund_room.sql": (RowId) -> (i64);
+    /// The payment that the refund of a quote gives back.
+    read Refunded = "queries/refunded.sql": (RowId) -> (RowId);
     /// Keeps the terms of the claim of a quote.
     write PutClaim = "queries/put_claim.sql": (RowId, i64, bool) -> ();
     /// Opens the time of a claim; answers its end.

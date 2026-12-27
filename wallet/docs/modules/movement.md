@@ -542,6 +542,12 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | A `return` is credited only for a completed movement that the same connector sent under the given reference, to its source, in the currency that left, and in all not above what left; anything else is rejected where the network allows it, else held in `2900` | What cannot be linked is not known | — |
 | A `return` passes the same screening, block and limit checks as other money received; a closed source wallet sends it to `2600` | Stricter than crediting unchecked | Exempt returns from receive limits |
 | A `return` gives back the amount that the network gives back and no charges; the sum row counts what is credited or unclaimed | No fee rule for giving charges back exists | A fee rule in `pricing-limits` |
+| A `merchant_payment` is booked only where the merchant pays fee and tax out of the amount; any other fee rule is refused | The row of §15.4 takes F and T from the amount | A row of §15.4 for a fee of the payer |
+| A refund takes at most what the merchant got (amount less charges) and gives no charges back; it takes its part of the sum row when it is stored, and frees it when it ends without a booking | Never above what the receiver got (`MOV-044`); no fee rule for giving charges back exists | A fee rule in `pricing-limits` |
+| Only the person who is the merchant refunds, from the merchant wallet, and names no destination; cashiers with the right `refund` are refused | Who may act for a merchant is an access right that is not decided here | The right `refund` of `MER-061` |
+| A refund books one account, the one the port names (`2200` or `2210`); it is not split over both, and an outbound refund is not built | The port says which account counts | The order of `MER-063` in the port |
+| The time of refunds is `merchant.refundPeriod` from the settings; without it there are no refunds; the refusal is the general one of the type | A time limit is never assumed | A code of `merchants` for `MER-062` |
+| The port `Merchants` is asked at the quote and again before the booking; no answer, another merchant, not active, or another account or wallet refuses | No answer is no | — |
 
 ## 15. Movement types
 
