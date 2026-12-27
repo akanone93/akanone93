@@ -318,9 +318,9 @@ The engine sends the payment to the biller. The module connects the movement to 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PMT-060` | A scanned code, stored picture, till number or payment link **MUST** be resolved only with `merchant.ResolveCode`, which gives name, category, shop, verified mark and amount; the name shown **MUST** be that answer, never the text inside the code. | C, S | High | WIP |
-| `PMT-061` | The shop name **MUST** be shown large and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E | High | SPEC |
-| `PMT-062` | The review **MUST** warn when the merchant is younger than `payment.newMerchantAge` or unverified, when the name inside the code differs from the registered name, or when it differs from the name the customer entered. | U, E | High | SPEC |
-| `PMT-063` | If the code is a receive code of a person, then the module **MUST NOT** prepare a merchant payment, **MUST** answer `WLT-1868` and offer a transfer with a warning that this is not a shop. | E, S | High | SPEC |
+| `PMT-061` | The shop name **MUST** be shown large and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E | High | WIP |
+| `PMT-062` | The review **MUST** warn when the merchant is younger than `payment.newMerchantAge` or unverified, when the name inside the code differs from the registered name, or when it differs from the name the customer entered. | U, E | High | WIP |
+| `PMT-063` | If the code is a receive code of a person, then the module **MUST NOT** prepare a merchant payment, **MUST** answer `WLT-1868` and offer a transfer with a warning that this is not a shop. | E, S | High | WIP |
 | `PMT-064` | If a code or link is expired, already paid, unknown, or its merchant or shop is not active, then the module **MUST** refuse with `WLT-1869`; a code of an unsupported scheme or one with a web address **MUST** be refused with `WLT-1870` and the address never opened. | U, S, C | High | WIP |
 | `PMT-065` | Where the code fixes the amount, a different amount **MUST** be refused with `WLT-1857`; a single-use code **MUST** be paid at most once, also when two customers prepare it together. | P, F | High | WIP |
 | `PMT-066` | A tip **MUST** be offered only where the merchant accepts tips, be shown apart from the price in the summary and be at most `payment.tipMax` of it, else `WLT-1871`; a note follows the rule for notes of `party.PutNote`. | U, E | Medium | WIP |
