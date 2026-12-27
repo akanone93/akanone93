@@ -12,8 +12,10 @@ use crate::quote::code;
 use crate::stored::Stored;
 use crate::{
     MovementAwaitingApproval, MovementCancelled, MovementCompleted, MovementEvent, MovementExpired,
-    MovementFailed, MovementOutcome, MovementPending, MovementRefused, MovementState,
+    MovementFailed, MovementLinked, MovementOutcome, MovementPending, MovementRefused,
+    MovementRelation, MovementState,
 };
+use kit_ids::MovementId;
 
 kit_events::published!(MovementEvent: source = "movement", module = crate::Storage, subscribers = []);
 
@@ -74,6 +76,9 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
         _ => return Err(Fault::Damaged("state")),
     };
     kit_events::write(tx, movement.movement_id, &event).await?;
+    if movement.state == MovementState::Completed {
+        publish_linked(tx, stored).await?;
+    }
     Ok(())
 }
 
@@ -132,6 +137,35 @@ pub(crate) async fn publish_ended(
         }),
         _ => return Err(Fault::Damaged("state")),
     };
+    kit_events::write(tx, movement.movement_id, &event).await?;
+    Ok(())
+}
+
+/// `movement.linked` for a return, a refund or a reversal, in the transaction of its end.
+async fn publish_linked(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
+    let movement = &stored.movement;
+    let id = crate::engine::row(movement.movement_id.to_bytes());
+    let Some((original, relation)) = tx.optional::<crate::queries::LinkedOf>((id,)).await? else {
+        return Ok(());
+    };
+    let relation = match relation.as_str() {
+        "reverses" => MovementRelation::Reverses,
+        "returns" => MovementRelation::Returns,
+        "refunds" => MovementRelation::Refunds,
+        _ => return Err(Fault::Damaged("relation")),
+    };
+    let parent_id = MovementId::from_bytes(*original.as_bytes());
+    let event = MovementEvent::Linked(MovementLinked {
+        movement_id: movement.movement_id,
+        quote_id: movement.quote_id,
+        movement_type: movement.movement_type.clone(),
+        state: movement.state,
+        channel: movement.initiator.channel.clone(),
+        structured_reference: None,
+        amount: movement.amount,
+        parent_id: parent_id.map_err(|_| Fault::Damaged("movement"))?,
+        relation,
+    });
     kit_events::write(tx, movement.movement_id, &event).await?;
     Ok(())
 }

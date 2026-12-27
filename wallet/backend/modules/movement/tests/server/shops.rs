@@ -32,7 +32,7 @@ impl Merchants for Shops {
     }
 }
 
-fn uuid_of(id: MovementId) -> String {
+pub(crate) fn uuid_of(id: MovementId) -> String {
     let mut text = String::new();
     for byte in id.to_bytes() {
         write!(text, "{byte:02x}").unwrap();

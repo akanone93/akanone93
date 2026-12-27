@@ -154,10 +154,20 @@ kit_db::queries! {
     read Exchanges = "queries/exchanges.sql": (&'a [RowId]) -> (RowId, String, i64, i64, String);
     /// Keeps what the merchant port said of a quote.
     write PutReversal = "queries/put_reversal.sql": (
-        RowId, &'a str, RowId, &'a str, RowId, &'a str, &'a str, &'a str, i64
+        RowId, &'a str, RowId, &'a str, RowId, &'a str, &'a str, &'a str, i64,
+        i64,
+        i64,
     ) -> (bool);
     /// The journal that a reversal of this movement mirrors.
     read Reversible = "queries/reversible.sql": (RowId) -> (Option<RowId>);
+    /// What has gone back of a movement, what its receiver has, and the fee rule.
+    read ReversalState = "queries/reversal_state.sql": (RowId) -> (i64, i64, String);
+    /// What the fee rule of a quote gives back.
+    write PutGiveBack = "queries/put_give_back.sql": (RowId, &'a str) -> ();
+    /// The original of a linked movement and the relation to it.
+    read LinkedOf = "queries/linked_of.sql": (RowId) -> (RowId, String);
+    /// The reason of a reversal.
+    read ReasonOf = "queries/reason_of.sql": (RowId) -> (String);
     /// Originals and first staff of reversals.
     read ReversalOf = "queries/reversal_of.sql": (&'a [RowId]) -> (RowId, RowId, String);
     /// Whether a wallet is a merchant wallet.

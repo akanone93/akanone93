@@ -80,3 +80,6 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - transfers (tests/transfer): the whole story, hostile answers of `parties`, `wallets`, `movement` to the adapters, repeats of `PutNote`.
 - transfers: movement events repeated, out of order, foreign or altered through the real outbox.
 - transfers: request, split share, send-back and recall answered twice at the same moment; a stop between Completed and the event.
+- movement/reversal: two parts at once; a part and a whole at once; a stop between the steps of a part.
+- movement/reversal: the role posts a second journal under a reversal's ID after its commit; a
+  part of a `merchant_payment` after `2210` was settled; proportion rounding on many small parts.
