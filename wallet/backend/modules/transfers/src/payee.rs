@@ -139,8 +139,12 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<AddPayeeResponse, Fault> {
         let payee = self.row(ctx, party, &id.to_string()).await?;
         let references: Vec<&str> = payee.nickname_ref.iter().map(String::as_str).collect();
-        let names = self.outside.notes(&references).await?;
-        let nickname = names.into_iter().next().flatten();
+        // No text, no call: a payee without a nickname does not depend on the store of texts.
+        let nickname = if references.is_empty() {
+            None
+        } else {
+            self.outside.notes(&references).await?.pop().flatten()
+        };
         Ok(AddPayeeResponse {
             payee: payee.view(nickname)?,
         })

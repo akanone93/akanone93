@@ -265,3 +265,15 @@ async fn nothing_of_another_party_and_no_other_role_gets_through() {
     assert_eq!(world.around.state().calls.len(), 0);
     assert_eq!(world.count("request_key"), keys);
 }
+
+// Verifies: TRF-002.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_payee_without_a_nickname_is_added_while_no_text_can_be_read() {
+    let world = World::new().await;
+    world.around.state().notes_down = true;
+    let receiver = json!({ "phone": phone(1) });
+    let added = world.add(1, json!({"receiver": receiver})).await;
+    let added = added.unwrap().payee;
+    assert!(added.saved && added.nickname.is_none());
+    assert_eq!(world.count("payee"), 1);
+}

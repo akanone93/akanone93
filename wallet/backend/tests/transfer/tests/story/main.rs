@@ -41,7 +41,10 @@ mod release;
 #[path = "../../../payment/tests/story/world.rs"]
 mod world;
 
+mod asks;
+mod back;
 mod foreign;
+mod news;
 mod pay;
 mod send;
 mod stage;
