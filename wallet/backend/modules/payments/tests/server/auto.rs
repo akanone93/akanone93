@@ -481,3 +481,19 @@ async fn pause_stop_cancel_and_closing_end_the_payments() {
     let left = "SELECT count(*) FROM payment.saved_biller WHERE NOT removed";
     assert_eq!(world.db.ask(left), "0");
 }
+
+// Verifies: PMT-045.
+#[tokio::test]
+async fn two_jobs_at_once_pay_one_bill_once() {
+    let (world, _, _) = set_up().await;
+    at(&world, "2026-12-02", 600);
+    notice(&world).await;
+    at(&world, "2026-12-04", 600);
+    let (mut one, mut other) = (world.context(), world.context());
+    let _ = tokio::join!(
+        world.module.run_auto_pays(&mut one, 100),
+        world.module.run_auto_pays(&mut other, 100),
+    );
+    run(&world).await;
+    assert_eq!(sends(&world), 1);
+}
