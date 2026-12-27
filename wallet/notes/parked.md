@@ -77,3 +77,4 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Reversal of a reversal, twice with two keys, side by side with a refund, after the money was spent; program stopped at each step; same key for another original.
 - One staff twice as both signers (only the request layer and `reversal_two_staff` refuse); key reused with another reason.
 - Refund: `2210` drained between the split and the booking; a payment in between; a merchant wallet blocked.
+- transfers (tests/transfer): the whole story, hostile answers of `parties`, `wallets`, `movement` to the adapters, repeats of `PutNote`.
