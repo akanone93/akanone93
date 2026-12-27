@@ -13,9 +13,9 @@ on stands in the repository. Read this file, then [open-findings.md](open-findin
 | Question | Answer |
 |---|---|
 | Rows built (`WIP`), with area money | 1,989 of 2,512 (79 %). No row is `DONE`: the independent reviews are parked |
-| Leading branch | `claude/cool-cerf-suik3f` holds all joined work |
+| Leading branch | `claude/cool-cerf-suik3f` holds all joined work. On 2026-12-27 the tests of every crate that changed are green, also guard, PIN service and watch; only the list of libraries is red (question 1) |
 | Central branch `plux3_cld` | Stands at `ac8195c1e` (2026-12-26). It gets the leading branch as soon as question 1 of §2 is answered and the check of the libraries is green |
-| Area money | Task M2 on `feat/m2-services`, last seen at `489e937e8`. Not joined |
+| Area money | Task M2 on `feat/m2-services`, moving again: `6294cdc48` on 2026-12-27. Not joined, not reviewed |
 | Area people | Task M3 on `feat/m3-merchants`. Nothing uploaded when this was written; the session goes on by itself |
 | What runs as real programs together | Watch, guard, PIN service, people, identity, services, staff, risk, connector, engine. A transfer between two wallets completes with the real fraud check and the real level of the customer, called inside the program of the engine, not yet over the network |
 | What does not work yet from end to end | No customer signs in through the real programs; no approval reaches the engine; no phone can be registered |
