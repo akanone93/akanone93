@@ -5,7 +5,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use kit_contract::{Admitted, Declared, Wire};
+use kit_contract::{Admitted, Confirmation, Declared, Wire};
+use kit_ids::MandateId;
 use kit_testdb::TestDb;
 use movement::{Engine, Movement, MovementQuote, MovementState};
 use serde_json::{Value, json};
@@ -41,6 +42,9 @@ pub(crate) struct Stage {
     pub(crate) beta: Customer,
     pub(crate) own: TestDb,
     pub(crate) module: Module,
+    pub(crate) foreign: Arc<Foreign>,
+    /// What the app confirmed for the next mandate.
+    pub(crate) mandate: Arc<Mutex<Option<(MandateId, Confirmation)>>>,
     /// The newest quote of `movement`: what the app shows and signs.
     quoted: Arc<Mutex<Option<MovementQuote>>>,
 }
@@ -53,6 +57,9 @@ impl Stage {
         let world = Arc::new(world);
         let quoted = Arc::new(Mutex::new(None));
         let kept = Arc::clone(&quoted);
+        let foreign = Arc::new(Foreign::default());
+        let mandate: Arc<Mutex<Option<(MandateId, Confirmation)>>> = Arc::default();
+        let confirmed = Arc::clone(&mandate);
         let real = Arc::new(Real::new(RealParts {
             host: Held(Arc::clone(&world)),
             parties: world.parties.clone(),
@@ -65,7 +72,8 @@ impl Stage {
             quoted: Arc::new(move |quote: &MovementQuote| {
                 *kept.lock().unwrap() = Some(quote.clone());
             }),
-            foreign: Arc::new(Foreign),
+            foreign: Arc::clone(&foreign),
+            mandated: Arc::new(move || confirmed.lock().unwrap().clone()),
         }));
         let own = TestDb::new(transfers::MIGRATIONS).await;
         let module = TransferModule::new(
@@ -80,6 +88,8 @@ impl Stage {
             beta,
             own,
             module,
+            foreign,
+            mandate,
             quoted,
         }
     }

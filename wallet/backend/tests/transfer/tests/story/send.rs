@@ -44,7 +44,8 @@ async fn a_number_is_found_with_a_masked_name_and_no_full_number() {
         cell: world.cell,
         deadline: Arc::new(deadline),
         quoted: Arc::new(|_| {}),
-        foreign: Arc::new(Foreign),
+        foreign: Arc::new(Foreign::default()),
+        mandated: Arc::new(|| None),
     }));
     let own = kit_testdb::TestDb::new(transfers::MIGRATIONS).await;
     let module = TransferModule::new(

@@ -22,7 +22,7 @@ use transfers::{
 
 use crate::{Host, Real};
 
-fn failed() -> Halted {
+pub(crate) fn failed() -> Halted {
     Halted::from(GeneralError::NotAllowed)
 }
 
@@ -43,7 +43,7 @@ pub(crate) fn key_text(key: [u8; 16]) -> Option<UuidText> {
     UuidText::parse(&text).ok()
 }
 
-fn endpoint(of: &Endpoint) -> Option<MovementEndpoint> {
+pub(crate) fn endpoint(of: &Endpoint) -> Option<MovementEndpoint> {
     let kind = match of.kind.as_str() {
         "wallet" => MovementEndpointKind::Wallet,
         "linked_account" => MovementEndpointKind::LinkedAccount,

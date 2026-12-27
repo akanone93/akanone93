@@ -4,14 +4,17 @@
 //! The ports of `transfers` over the real modules. The later program takes this code over.
 //! What has no operation in its module stays refused: it answers [`Down`].
 
+mod mandates;
 mod missing;
 mod parts;
 mod quote;
 
 use std::sync::Arc;
 
+use kit_contract::Confirmation;
 use kit_contract::{Admitted, Call, Declared, Module, Principal};
 use kit_db::Database;
+use kit_ids::MandateId;
 use kit_ids::{CellId, Instant};
 use movement::{Engine, MovementQuote};
 use parties::Parties;
@@ -44,6 +47,9 @@ pub struct RealParts<H, F> {
     pub deadline: Arc<dyn Fn() -> Instant + Send + Sync>,
     /// Is told each quote of `movement`: the app signs its content.
     pub quoted: Arc<dyn Fn(&MovementQuote) + Send + Sync>,
+    /// What the app confirmed for the next mandate: its ID and the confirmation. `transfers`
+    /// hands on the approval only, and `movement.PutMandate` needs both.
+    pub mandated: Arc<dyn Fn() -> Option<(MandateId, Confirmation)> + Send + Sync>,
     /// The bank network, the partner abroad, settings and calendar.
     pub foreign: Arc<F>,
 }
@@ -52,6 +58,8 @@ pub struct RealParts<H, F> {
 pub struct Real<H, F> {
     parts: RealParts<H, F>,
     quotes: missing::KeptQuotes,
+    mandates: missing::KeptMandates,
+    numbers: missing::KeptNumbers,
 }
 
 impl<H, F> Real<H, F> {
@@ -60,6 +68,8 @@ impl<H, F> Real<H, F> {
         Self {
             parts,
             quotes: missing::KeptQuotes::default(),
+            mandates: missing::KeptMandates::default(),
+            numbers: missing::KeptNumbers::default(),
         }
     }
 

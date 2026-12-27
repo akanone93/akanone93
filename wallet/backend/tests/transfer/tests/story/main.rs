@@ -28,10 +28,16 @@ mod seal;
 mod checks;
 #[path = "../../../payment/tests/story/customer.rs"]
 mod customer;
+mod entering;
 #[path = "../../../payment/tests/story/join.rs"]
 mod join;
 #[path = "../../../payment/tests/story/outside.rs"]
-mod outside;
+mod of_payment;
+/// What the world names from `outside`, with a guard of mandates that answers.
+mod outside {
+    pub(crate) use crate::entering::Silent;
+    pub(crate) use crate::of_payment::*;
+}
 #[path = "../../../payment/tests/story/phone.rs"]
 mod phone;
 #[path = "../../../payment/tests/story/pinside.rs"]
