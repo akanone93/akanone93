@@ -14,6 +14,7 @@ mod booking_calls;
 mod cancel;
 mod claim_ends;
 mod claims;
+mod container;
 mod content;
 pub mod definitions;
 mod ends;
@@ -153,8 +154,14 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0235_movement_returns",
         include_str!("../../../migrations/0235_movement_returns.sql"),
     ),
+    kit_db::Migration::new(
+        238,
+        "0238_movement_container",
+        include_str!("../../../migrations/0238_movement_container.sql"),
+    ),
 ];
 
+pub use container::{ContainerLeaf, container_tree};
 pub use receiving::{Arrival, ArrivalCase, Arrivals, Named};
 
 /// Every query, for the check against the migrated database.

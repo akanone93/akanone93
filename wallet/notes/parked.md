@@ -49,3 +49,12 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Hostile answers of the calendar (`notice_until`) and of the debit ports.
 - The attack list of the order line by line against `auto.rs` and `shops.rs`.
 - transfers: a `movement` that gives a customer a `commission` or a second person in a quote is passed on unchecked.
+
+## movement (W1-05): containers and staff verdicts
+- A recovery twice at once and below zero (once `debt_recovery` is built).
+- An item changed, added or repeated after the confirmation: only one changed leaf and one
+  changed, added and repeated submission are tried; amount, path and root column changed are not.
+- The same container submitted twice at the same moment; two `take_item` of one item at once.
+- The program ends within a container (needs execution of items).
+- The path rule of the database against trees of every size from 1 to some hundreds.
+- A staff verdict at the same moment as the answer of the network.
