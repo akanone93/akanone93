@@ -25,7 +25,7 @@ const CONNECTOR: &str = "switch";
 /// The connector and the register of numbers, as the composing program gives them.
 #[derive(Default)]
 pub(crate) struct Door {
-    numbers: Mutex<BTreeMap<String, Named>>,
+    pub(crate) numbers: Mutex<BTreeMap<String, Named>>,
     pub(crate) cases: Mutex<Vec<&'static str>>,
 }
 
@@ -61,7 +61,7 @@ impl Arrivals for Door {
     }
 }
 
-async fn setting() -> (World, Person, Engine, Arc<Door>, String) {
+pub(crate) async fn setting() -> (World, Person, Engine, Arc<Door>, String) {
     let world = World::new().await;
     for of_account in ["1100", "1120", "1200", "2900", "2600"] {
         world.open_account(of_account).await;
@@ -86,7 +86,7 @@ async fn setting() -> (World, Person, Engine, Arc<Door>, String) {
     (world, alice, engine, door, number)
 }
 
-async fn report(
+pub(crate) async fn report(
     world: &World,
     engine: &Engine,
     statement: &str,
@@ -94,7 +94,7 @@ async fn report(
     report_from(world, engine, CONNECTOR, statement).await
 }
 
-async fn report_from(
+pub(crate) async fn report_from(
     world: &World,
     engine: &Engine,
     connector: &str,
@@ -118,7 +118,7 @@ async fn report_from(
         .await
 }
 
-fn statement(reference: &str, kind: &str, units: i64, to: &str) -> String {
+pub(crate) fn statement(reference: &str, kind: &str, units: i64, to: &str) -> String {
     let kind = kind.replace('_', "+");
     format!("signed/{CONNECTOR}/{reference}/{kind}/{units}/{to}/keep")
 }
@@ -208,7 +208,7 @@ async fn the_module_cannot_write_the_references_itself() {
 }
 
 /// Alice has sent 10 000 out, and the network took it under `ref1`.
-async fn sent_out() -> (World, Person, Engine, Arc<Door>, String, i64) {
+pub(crate) async fn sent_out() -> (World, Person, Engine, Arc<Door>, String, i64) {
     let (world, _, _, door, number) = setting().await;
     let paying = world.outside.rules.lock().unwrap()["instant_in"].clone();
     world.outside.rules.lock().unwrap().insert("return", paying);
@@ -237,7 +237,7 @@ async fn sent_out() -> (World, Person, Engine, Arc<Door>, String, i64) {
     (world, sender, engine, door, number, left)
 }
 
-fn returned(reference: &str, units: i64, of: &str) -> String {
+pub(crate) fn returned(reference: &str, units: i64, of: &str) -> String {
     format!("signed/bank+1/{reference}/return/{units}/000000/keep/of+{of}")
 }
 

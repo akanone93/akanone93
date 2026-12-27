@@ -22,28 +22,9 @@ use crate::price::limit_request;
 use crate::queries::{
     Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, NoteHold, Step, Use,
 };
+use crate::reason::reason;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
-
-pub(crate) fn registered(error: &impl kit_contract::registry::ModuleError) -> String {
-    kit_contract::registry::code(error).to_string()
-}
-
-/// The code of a refusal; nothing for a failure, after which the movement stays `received`.
-pub(crate) fn reason(fault: &Fault) -> Option<String> {
-    use wallets::Fault as Wallet;
-    match fault {
-        Fault::Refused(error) => Some(registered(error)),
-        Fault::Ended(code) => Some(code.to_string()),
-        Fault::Wallet(Wallet::Refused(error)) => Some(registered(error)),
-        Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Some(registered(error)),
-        Fault::Wallet(Wallet::General(kit_errors::GeneralError::NotFound)) => {
-            Some(registered(&MovementError::DestinationNotUsable))
-        }
-        Fault::Pricing(PricingError::Refused(error)) => Some(registered(error)),
-        _ => None,
-    }
-}
 
 pub(crate) async fn step(
     tx: &mut Tx<'_>,

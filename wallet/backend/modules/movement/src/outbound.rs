@@ -230,3 +230,79 @@ pub struct Outbound {
     /// The connectors.
     pub network: Arc<dyn Network>,
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests may stop")]
+
+    use super::{Route, SendRules};
+
+    fn route(connector: &str, cost: i64, seconds: u32, amounts: (i64, i64)) -> Route {
+        Route {
+            connector: connector.to_owned(),
+            available: true,
+            cost,
+            seconds,
+            amounts,
+            not_found_after_ms: 1,
+            kept_for_ms: 1,
+        }
+    }
+
+    fn rules(routes: Vec<Route>) -> SendRules {
+        SendRules {
+            routes,
+            deadline_ms: 1,
+            enquiry_ms: vec![5_000, 15_000, 60_000],
+            unknown_alert_ms: 1,
+        }
+    }
+
+    // Verifies: MOV-028.
+    #[test]
+    fn availability_and_amount_admit_a_route_then_cost_then_speed_choose_it() {
+        let mut routes = vec![
+            route("slow", 5, 600, (1, 1_000)),
+            route("fast", 5, 10, (1, 1_000)),
+            route("dear", 9, 1, (1, 5_000)),
+            route("cheap", 1, 900, (500, 600)),
+        ];
+        let chosen = |routes: &[Route], amount| {
+            let rules = rules(routes.to_vec());
+            let found = rules.choose(amount);
+            found.map(|(route, why)| (route.connector.clone(), why))
+        };
+        let of = |name: &str, why| Some((name.to_owned(), why));
+        let many = "cost_then_speed";
+        assert_eq!(chosen(&routes, 499), of("fast", many));
+        assert_eq!(chosen(&routes, 500), of("cheap", many));
+        assert_eq!(chosen(&routes, 600), of("cheap", many));
+        assert_eq!(chosen(&routes, 601), of("fast", many));
+        assert_eq!(chosen(&routes, 1_001), of("dear", "only_route"));
+        assert_eq!(chosen(&routes, 5_001), None);
+        assert_eq!(chosen(&routes, 0), None);
+        // The order in the settings changes nothing.
+        routes.reverse();
+        assert_eq!(chosen(&routes, 499), of("fast", many));
+        for route in &mut routes {
+            route.available = route.connector == "slow";
+        }
+        assert_eq!(chosen(&routes, 500), of("slow", "only_route"));
+        for route in &mut routes {
+            route.available = false;
+        }
+        assert_eq!(chosen(&routes, 500), None);
+    }
+
+    // Verifies: MOV-024.
+    #[test]
+    fn the_last_interval_of_the_enquiries_repeats() {
+        let mut rules = rules(Vec::new());
+        let after: Vec<_> = (0..5)
+            .map(|nth| rules.enquiry_after(nth).unwrap())
+            .collect();
+        assert_eq!(after, [5_000, 15_000, 60_000, 60_000, 60_000]);
+        rules.enquiry_ms.clear();
+        assert_eq!(rules.enquiry_after(0), None);
+    }
+}

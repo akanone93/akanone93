@@ -26,20 +26,20 @@ pub(crate) async fn cancel(world: &World, who: &Person, of: &Movement) -> Result
     answer.map(|answer| answer.movement)
 }
 
-fn late(answer: &Result<Movement, Fault>) -> bool {
+pub(crate) fn late(answer: &Result<Movement, Fault>) -> bool {
     let refused = MovementError::NotCancellable {
         recall_offered: false,
     };
     matches!(answer, Err(Fault::Refused(error)) if *error == refused)
 }
 
-fn reservation(world: &World, of: &Movement) -> String {
+pub(crate) fn reservation(world: &World, of: &Movement) -> String {
     let id = uuid(of.movement_id);
     let asked = format!("SELECT state FROM pricing.reservations WHERE movement_id = '{id}'");
     world.db.ask(&asked).trim().to_owned()
 }
 
-fn counted(world: &World) -> (i64, i64) {
+pub(crate) fn counted(world: &World) -> (i64, i64) {
     (
         world.number("SELECT coalesce(sum(used), 0) FROM pricing.counters"),
         world.number("SELECT coalesce(sum(reserved), 0) FROM pricing.counters"),
@@ -47,7 +47,7 @@ fn counted(world: &World) -> (i64, i64) {
 }
 
 /// A transfer that is authorised and waits because the guard gives no permit.
-async fn waiting(world: &World, who: &Person, units: i64) -> Movement {
+pub(crate) async fn waiting(world: &World, who: &Person, units: i64) -> Movement {
     world.outside.sea.shut.store(true, Ordering::SeqCst);
     let movement = world.send_out(who, units).await;
     world.outside.sea.shut.store(false, Ordering::SeqCst);

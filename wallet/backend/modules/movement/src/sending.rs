@@ -11,9 +11,10 @@ use kit_ids::MovementId;
 use crate::booking::{REQUEST, key_bytes};
 use crate::engine::{Fault, held_first, row};
 use crate::outbound::{Answer, Class, Departure, Request, SendRules};
-use crate::process::{registered, step};
+use crate::process::step;
 use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel, Whole};
 use crate::quote::code;
+use crate::reason::registered;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState, Screened};
 

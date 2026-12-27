@@ -50,7 +50,7 @@ pub(crate) fn module<O: Declared>(
     Admitted::check(&Call::new(principal, deadline).with_key(key(world.next()))).unwrap()
 }
 
-fn endpoint(person: &Person) -> MovementEndpoint {
+pub(crate) fn endpoint(person: &Person) -> MovementEndpoint {
     MovementEndpoint {
         kind: MovementEndpointKind::Wallet,
         reference: Some(EntityRef::parse(&person.wallet.to_string()).unwrap()),
@@ -60,7 +60,7 @@ fn endpoint(person: &Person) -> MovementEndpoint {
 }
 
 /// The content that the payer reads and confirms.
-fn content(world: &World, id: MandateId, to: &Person, most: i64) -> String {
+pub(crate) fn content(world: &World, id: MandateId, to: &Person, most: i64) -> String {
     let facts = world.outside.wallets.lock().unwrap()[&to.wallet.to_bytes()].clone();
     let name = facts.name.replace('"', "\\\"");
     let most = money(most).to_decimal_text();
@@ -75,16 +75,18 @@ fn content(world: &World, id: MandateId, to: &Person, most: i64) -> String {
     )
 }
 
-struct Asked<'a> {
-    id: MandateId,
-    payer: &'a Person,
-    to: &'a Person,
+pub(crate) struct Asked<'a> {
+    pub(crate) id: MandateId,
+    pub(crate) payer: &'a Person,
+    pub(crate) to: &'a Person,
     /// The largest amount of the terms, and the one that the person has confirmed.
-    most: i64,
-    confirmed: i64,
+    pub(crate) most: i64,
+    pub(crate) confirmed: i64,
+    /// The former mandate that this one ends.
+    pub(crate) replaces: Option<MandateId>,
 }
 
-async fn put(world: &World, asked: Asked<'_>) -> Result<MovementMandate, Fault> {
+pub(crate) async fn put(world: &World, asked: Asked<'_>) -> Result<MovementMandate, Fault> {
     let text = content(world, asked.id, asked.to, asked.confirmed);
     let base64 = |bytes: &[u8]| Base64::parse(&encode(bytes)).unwrap();
     let confirmation = Confirmation {
@@ -111,7 +113,7 @@ async fn put(world: &World, asked: Asked<'_>) -> Result<MovementMandate, Fault> 
         confirmation,
         further_evidence: Vec::new(),
         second_person: None,
-        replaces: None,
+        replaces: asked.replaces,
     };
     let admitted = module::<op::PutMandate>(world, Module::Transfers, Some((asked.payer, &text)));
     let answer = world
@@ -129,6 +131,7 @@ pub(crate) async fn mandate(world: &World, payer: &Person, to: &Person, most: i6
         to,
         most,
         confirmed: most,
+        replaces: None,
     };
     assert_eq!(
         put(world, asked).await.unwrap().state,
@@ -190,7 +193,11 @@ pub(crate) async fn pay(
     Ok(answer.movement)
 }
 
-async fn end(world: &World, by: Module, id: MandateId) -> Result<MovementMandate, Fault> {
+pub(crate) async fn end(
+    world: &World,
+    by: Module,
+    id: MandateId,
+) -> Result<MovementMandate, Fault> {
     let admitted = module::<op::EndMandate>(world, by, None);
     let request = EndMandateRequest { mandate_id: id };
     let answer = world
@@ -200,7 +207,7 @@ async fn end(world: &World, by: Module, id: MandateId) -> Result<MovementMandate
     Ok(answer.mandate)
 }
 
-fn not_valid<T: core::fmt::Debug>(answer: &Result<T, Fault>) -> bool {
+pub(crate) fn not_valid<T: core::fmt::Debug>(answer: &Result<T, Fault>) -> bool {
     matches!(answer, Err(Fault::Refused(MovementError::MandateNotValid)))
 }
 
@@ -289,6 +296,7 @@ async fn nobody_raises_a_mandate_and_the_guard_must_have_entered_it() {
         to: &bob,
         most,
         confirmed,
+        replaces: None,
     };
     let raised = put(&world, asked(50_000, 2_000)).await;
     assert!(matches!(
@@ -325,7 +333,7 @@ async fn nobody_raises_a_mandate_and_the_guard_must_have_entered_it() {
     assert_eq!(world.available(alice.wallet).await, 100_000);
 }
 
-async fn state(
+pub(crate) async fn state(
     world: &World,
     by: Module,
     lookup: MovementLookup,

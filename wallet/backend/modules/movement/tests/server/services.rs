@@ -31,9 +31,9 @@ impl kit_class::Purpose for Shown {
 
 /// The port of the module: what it was asked, and whether it answers.
 #[derive(Default)]
-struct Desk {
-    asked: Mutex<Vec<(MovementId, Asked)>>,
-    deaf: AtomicBool,
+pub(crate) struct Desk {
+    pub(crate) asked: Mutex<Vec<(MovementId, Asked)>>,
+    pub(crate) deaf: AtomicBool,
 }
 
 impl Service for Desk {
@@ -44,13 +44,13 @@ impl Service for Desk {
     }
 }
 
-struct Shop {
-    world: World,
-    savings: ServiceHandle,
-    desk: Arc<Desk>,
+pub(crate) struct Shop {
+    pub(crate) world: World,
+    pub(crate) savings: ServiceHandle,
+    pub(crate) desk: Arc<Desk>,
 }
 
-async fn shop() -> Shop {
+pub(crate) async fn shop() -> Shop {
     let world = World::new().await;
     let desk = Arc::new(Desk::default());
     let savings = world.engine.service(Module::Savings, desk.clone()).unwrap();
@@ -95,7 +95,7 @@ impl Shop {
     }
 
     /// A premium that the person has confirmed and that waits for the insurer.
-    async fn reserved(&self, who: &Person, units: i64) -> Movement {
+    pub(crate) async fn reserved(&self, who: &Person, units: i64) -> Movement {
         let quote = self.quote(who, units).await.unwrap();
         let of_key = key(self.world.next());
         self.world.submit(who, &quote, of_key, true).await.unwrap()
@@ -132,7 +132,7 @@ impl Shop {
             .map(|_| ())
     }
 
-    async fn report(
+    pub(crate) async fn report(
         &self,
         of: &Movement,
         result: MovementResult,
@@ -145,7 +145,7 @@ impl Shop {
             .await
     }
 
-    fn held(&self, of: &Movement) -> (i64, i64, String) {
+    pub(crate) fn held(&self, of: &Movement) -> (i64, i64, String) {
         let id = uuid(of.movement_id);
         let row = self.world.db.ask(&format!(
             "SELECT captured || ' ' || released || ' ' || state FROM ledger.hold \
@@ -157,7 +157,7 @@ impl Shop {
     }
 
     /// What the journals of the movement have credited to an account of the institution.
-    fn credited(&self, of: &Movement, account: &str) -> i64 {
+    pub(crate) fn credited(&self, of: &Movement, account: &str) -> i64 {
         let id = uuid(of.movement_id);
         self.world.number(&format!(
             "SELECT coalesce(sum(e.amount), 0) FROM ledger.line AS e \

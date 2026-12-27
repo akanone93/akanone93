@@ -124,11 +124,17 @@ impl Drawn<'_> {
     }
 
     pub(crate) fn level(&self) -> (&'static str, MovementApprovalLevel) {
-        if self.priced.plus {
-            ("approve_plus", MovementApprovalLevel::ApprovePlus)
-        } else {
-            ("approve", MovementApprovalLevel::Approve)
-        }
+        level(self.priced.plus)
+    }
+}
+
+/// The level of a movement that a person confirms: `approve` is the least there is, whatever
+/// a rule says (MOV-050).
+const fn level(plus: bool) -> (&'static str, MovementApprovalLevel) {
+    if plus {
+        ("approve_plus", MovementApprovalLevel::ApprovePlus)
+    } else {
+        ("approve", MovementApprovalLevel::Approve)
     }
 }
 
@@ -137,5 +143,18 @@ fn payer(payer: Payer) -> &'static str {
         Payer::Source => "source",
         Payer::Receiver => "receiver",
         Payer::Institution => "institution",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::level;
+    use crate::MovementApprovalLevel::{Approve, ApprovePlus};
+
+    // Verifies: MOV-050.
+    #[test]
+    fn the_least_level_is_an_approval_and_a_rule_can_only_raise_it() {
+        assert_eq!(level(false), ("approve", Approve));
+        assert_eq!(level(true), ("approve_plus", ApprovePlus));
     }
 }

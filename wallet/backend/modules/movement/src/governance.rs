@@ -192,3 +192,89 @@ impl Engine {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests may stop")]
+
+    use super::{ApprovalRule, Barred, Case};
+    use crate::MovementEndpointKind::{ExternalAccount, Wallet};
+    use kit_money::{Currency, Money};
+
+    fn money(currency: &str, units: i64) -> Money {
+        Money::new(Currency::parse(currency).unwrap(), units)
+    }
+
+    fn case() -> Case<'static> {
+        Case {
+            amount: money("ETB", 1_000),
+            role: "customer",
+            channel: "app",
+            endpoint: Wallet,
+            known_payee: false,
+            risk_hint: Some("new_device"),
+        }
+    }
+
+    /// A rule of this level that names everything about the case.
+    fn rule(level: &str) -> ApprovalRule {
+        ApprovalRule {
+            from: Some(money("ETB", 1_000)),
+            known_payee: Some(false),
+            channel: Some("app".to_owned()),
+            risk_hint: Some("new_device".to_owned()),
+            level: level.to_owned(),
+        }
+    }
+
+    // Verifies: MOV-050.
+    #[test]
+    fn a_rule_raises_where_all_of_it_fits_and_never_lowers() {
+        assert!(rule("approve+").raises(&case()));
+        for unknown in ["", "approve++", "APPROVE", "none"] {
+            assert!(rule(unknown).raises(&case()), "{unknown}");
+        }
+        for lower in ["session", "approve"] {
+            assert!(!rule(lower).raises(&case()), "{lower}");
+        }
+        let changed = |change: &dyn Fn(&mut ApprovalRule)| {
+            let mut rule = rule("approve+");
+            change(&mut rule);
+            rule.raises(&case())
+        };
+        // Each condition alone keeps it from applying; a missing one never does.
+        assert!(!changed(&|r| r.from = Some(money("ETB", 1_001))));
+        assert!(!changed(&|r| r.known_payee = Some(true)));
+        assert!(!changed(&|r| r.channel = Some("ussd".to_owned())));
+        assert!(!changed(&|r| r.risk_hint = Some("other".to_owned())));
+        assert!(changed(&|r| {
+            (r.from, r.known_payee, r.channel, r.risk_hint) = (None, None, None, None);
+        }));
+        // What cannot be compared is not let through.
+        assert!(changed(&|r| r.from = Some(money("USD", i64::MAX))));
+        let quiet = Case {
+            risk_hint: None,
+            ..case()
+        };
+        assert!(!rule("approve+").raises(&quiet));
+    }
+
+    // Verifies: MOV-073.
+    #[test]
+    fn each_of_role_channel_and_endpoint_bars_alone() {
+        assert!(!Barred::default().meets(&case()));
+        let barred = |change: &dyn Fn(&mut Barred)| {
+            let mut barred = Barred::default();
+            change(&mut barred);
+            barred.meets(&case())
+        };
+        assert!(barred(&|b| b.roles.push("customer".to_owned())));
+        assert!(barred(&|b| b.channels.push("app".to_owned())));
+        assert!(barred(&|b| b.endpoints.push(Wallet)));
+        assert!(!barred(&|b| {
+            b.roles.push("transfers".to_owned());
+            b.channels.push("ussd".to_owned());
+            b.endpoints.push(ExternalAccount);
+        }));
+    }
+}

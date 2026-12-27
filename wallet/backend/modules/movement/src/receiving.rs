@@ -21,8 +21,9 @@ use crate::engine::{Fault, row};
 use crate::journal::invalid;
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::pricing_code;
-use crate::process::{registered, step};
+use crate::process::step;
 use crate::queries::{DecideIncoming, Incoming, LockMovement};
+use crate::reason::registered;
 use crate::returns::RETURN;
 use crate::stored::{Stored, load};
 use crate::{

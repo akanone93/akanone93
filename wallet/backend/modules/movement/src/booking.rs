@@ -24,7 +24,7 @@ use wallets::provider::{
 
 use crate::engine::{Fault, held_first};
 use crate::journal::{approvers, definition_of, lines};
-use crate::process::{reason, registered};
+use crate::reason::{reason, registered};
 use crate::stored::Stored;
 use crate::{Engine, MovementError, MovementState};
 

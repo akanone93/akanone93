@@ -21,7 +21,7 @@ pub(crate) fn migrations() -> Vec<kit_db::Migration> {
 }
 
 /// The arrows of the diagram of §3 between two states.
-fn arrows() -> Vec<(&'static str, &'static str)> {
+pub(crate) fn arrows() -> Vec<(&'static str, &'static str)> {
     DOCUMENT
         .split("stateDiagram-v2")
         .nth(1)

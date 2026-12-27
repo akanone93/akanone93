@@ -87,7 +87,7 @@ async fn resolve(world: &World, id: MovementId, two: bool, reference: &str) -> R
 }
 
 /// What holds at the end of every story of money sent out.
-fn settled(world: &World) {
+pub(crate) fn settled(world: &World) {
     for wrong in [
         "SELECT coalesce(sum(CASE WHEN side = 'debit' THEN amount ELSE -amount END), 0) \
          FROM ledger.line",
