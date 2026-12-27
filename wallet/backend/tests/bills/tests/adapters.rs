@@ -60,7 +60,6 @@ fn answer(payee: &str, units: i64) -> MovementQuote {
     .unwrap()
 }
 
-// Verifies: PMT-005.
 #[test]
 fn a_bill_goes_to_the_vault_entry_and_nothing_uncarried_is_sent() {
     let request = request_of(&ask("bill_payment"), PAYEE).unwrap();
@@ -79,7 +78,6 @@ fn a_bill_goes_to_the_vault_entry_and_nothing_uncarried_is_sent() {
     assert!(request_of(&at_shop, PAYEE).is_err());
 }
 
-// Verifies: PMT-005.
 #[test]
 fn a_quote_for_another_payee_or_amount_is_not_believed() {
     let asked = ask("bill_payment");
@@ -95,7 +93,6 @@ fn a_quote_for_another_payee_or_amount_is_not_believed() {
     assert!(quoted_of(&ask("airtime_purchase"), PAYEE, &answer(PAYEE, 10_000)).is_err());
 }
 
-// Verifies: PMT-007.
 #[test]
 fn an_unknown_outcome_is_not_an_end() {
     let news = |state: &str, outcome: &str| {
