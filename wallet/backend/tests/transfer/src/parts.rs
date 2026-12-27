@@ -5,9 +5,8 @@
 
 use std::future::{Future, ready};
 
-use kit_contract::{Admitted, Code, Halted, PersonalText};
+use kit_contract::{Code, PersonalText};
 use kit_db::{Cause, DbError};
-use kit_errors::GeneralError;
 use kit_ids::{PartyId, WalletId};
 use parties::{
     FindByValueRequest, GetMaskedRequest, PartyApi, PartyError, PartyNote, PartyNoteKind,
@@ -16,9 +15,8 @@ use parties::{
 use payment::context;
 use transfers::{
     AbroadReceiver, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked, CodeTarget,
-    Corridor, Down, LinkedAccount, LocalNow, MandateStanding, MandateTerms, Mandated, Mandates,
-    Network, Parties, Person, RemitReport, Remittances, Rules, RunAsk, RunQuote, Settings,
-    Standing, Wallet, Wallets, op,
+    Corridor, Down, LinkedAccount, LocalNow, Network, Parties, Person, RemitReport, Remittances,
+    Rules, Settings, Wallet, Wallets,
 };
 use wallets::{GetRequest, WalletApi, WalletKind, WalletState};
 
@@ -33,10 +31,6 @@ impl From<DbError> for Stored {
     fn from(_: DbError) -> Self {
         Self::Refused
     }
-}
-
-fn refused() -> Halted {
-    Halted::from(GeneralError::NotAllowed)
 }
 
 impl<H: Host, F: Send + Sync> Real<H, F> {
@@ -126,12 +120,21 @@ impl<H: Host, F: Send + Sync> Parties for Real<H, F> {
         let (Some(one), None) = (matches.next(), matches.next()) else {
             return Ok(None);
         };
+        self.numbers.found(&one.party_id.to_string(), phone);
         self.active(one.party_id, vec![phone.to_owned()]).await
     }
 
     async fn person(&self, party: &str) -> Answered<Option<Person>> {
         let id = PartyId::parse(party).map_err(|_| Down)?;
-        self.active(id, Vec::new()).await
+        // Only the numbers that still name this person are theirs.
+        let mut phones = Vec::new();
+        for phone in self.numbers.of(party) {
+            let holder = self.by_phone(&phone).await?;
+            if holder.is_some_and(|person| person.party_id == party) {
+                phones.push(phone);
+            }
+        }
+        self.active(id, phones).await
     }
 
     fn compare_name(&self, _: &str, _: &str) -> impl Future<Output = Answered<Checked>> + Send {
@@ -198,9 +201,13 @@ impl<H: Host, F: Send + Sync> Parties for Real<H, F> {
         Ok(one.to_string())
     }
 
-    fn notes(&self, _: &[&str]) -> impl Future<Output = Answered<Vec<Option<String>>>> + Send {
-        // `party.GetNote` reads one note; this port asks for many at once.
-        ready(Err(Down))
+    fn notes(&self, wanted: &[&str]) -> impl Future<Output = Answered<Vec<Option<String>>>> + Send {
+        // `party.GetNote` reads one note; this port asks for many at once. None is none.
+        ready(if wanted.is_empty() {
+            Ok(Vec::new())
+        } else {
+            Err(Down)
+        })
     }
 }
 
@@ -220,55 +227,6 @@ impl<H: Host, F: Send + Sync> Wallets for Real<H, F> {
         _: &str,
         _: &str,
     ) -> impl Future<Output = Answered<Option<LinkedAccount>>> + Send {
-        ready(Err(Down))
-    }
-}
-
-/// Mandates are not wired yet: every schedule is refused.
-impl<H: Host, F: Send + Sync> Mandates for Real<H, F> {
-    fn put_mandate(
-        &self,
-        _: &Admitted<op::CreateSchedule>,
-        _: &MandateTerms,
-    ) -> impl Future<Output = Result<Mandated, Halted>> + Send {
-        ready(Err(refused()))
-    }
-
-    fn replace_mandate(
-        &self,
-        _: &Admitted<op::ChangeSchedule>,
-        _: &MandateTerms,
-        _: &str,
-    ) -> impl Future<Output = Result<Mandated, Halted>> + Send {
-        ready(Err(refused()))
-    }
-
-    fn mandate(&self, _: &str) -> impl Future<Output = Answered<MandateStanding>> + Send {
-        ready(Err(Down))
-    }
-
-    fn end_mandate(&self, _: &str) -> impl Future<Output = Answered<()>> + Send {
-        ready(Err(Down))
-    }
-
-    fn quote_run(
-        &self,
-        _: [u8; 16],
-        _: &RunAsk,
-    ) -> impl Future<Output = Result<RunQuote, Result<Standing, Halted>>> + Send {
-        ready(Err(Err(refused())))
-    }
-
-    fn submit_run(
-        &self,
-        _: [u8; 16],
-        _: &RunAsk,
-        _: &str,
-    ) -> impl Future<Output = Result<Standing, Halted>> + Send {
-        ready(Err(refused()))
-    }
-
-    fn run_standing(&self, _: &str) -> impl Future<Output = Answered<Option<Standing>>> + Send {
         ready(Err(Down))
     }
 }

@@ -68,7 +68,7 @@ fn halted(fault: Fault) -> Halted {
 }
 
 /// The same bytes give the same key, so a repeat gives the same quote.
-fn key_text(key: [u8; 16]) -> Option<UuidText> {
+pub(crate) fn key_text(key: [u8; 16]) -> Option<UuidText> {
     let mut bytes = key;
     if let Some(version) = bytes.get_mut(6) {
         *version = (*version & 0x0f) | 0x80;

@@ -10,7 +10,11 @@ use transfers::{
     Corridor, Down, LocalNow, Network, RemitReport, Remittances, Rules, Settings, TransferFindable,
 };
 
-pub(crate) struct Foreign;
+#[derive(Default)]
+pub(crate) struct Foreign(
+    /// The local date; empty where no story needs one.
+    pub(crate) std::sync::Mutex<String>,
+);
 
 impl Network for Foreign {
     async fn request_return(&self, _: &str, _: &str, _: &str) -> Answered<bool> {
@@ -84,8 +88,8 @@ impl Settings for Foreign {
 impl Calendar for Foreign {
     fn local_now(&self) -> LocalNow {
         LocalNow {
-            date: String::new(),
-            minute: 0,
+            date: self.0.lock().unwrap().clone(),
+            minute: 600,
         }
     }
 
