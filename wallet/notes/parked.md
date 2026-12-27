@@ -43,6 +43,7 @@ what is left. One line for each attack or proof; who builds it takes the line ou
 - Return before its original is completed, in another currency, with two originals under one reference; blocked and screened source wallet; hostile `Arrivals` (original_ref on another type).
 - A return decided `credit`, then blocked before booking: the sum row is given free again; a role call of `decide_incoming` that takes a counted return back.
 ## payments
+- Adapter to movement: hostile quote and state answers, a repeated key, a vault that answers for another person.
 - A block and a debit claim at the same moment (`debitrun.rs` `decide`).
 - A closing of the party while a debit mandate is being confirmed.
 - No name, number or shop text in errors and events of the module.
