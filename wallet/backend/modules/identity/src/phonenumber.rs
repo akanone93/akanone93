@@ -10,12 +10,12 @@ use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 
-use crate::stops::Gives;
 use crate::codes::digits;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{LockAccessAlone, LockPhoneCode, LockSession, NotePhoneChange, TryCode};
 use crate::secrets::same;
 use crate::session::{Asking, Need};
+use crate::stops::Gives;
 use crate::{ChangePhoneRequest, ChangePhoneResponse, IdentityError, op};
 
 impl<P: Send + Sync, O: Outside> SignIn<P, O> {

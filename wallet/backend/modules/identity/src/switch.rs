@@ -9,7 +9,6 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId};
 use pin::{PinApi, PinPurpose};
 
-use crate::stops::Gives;
 use crate::complete::{Case as PinCase, Confirmed};
 use crate::guardian::Agreed;
 use crate::jobs::end_phone_later;
@@ -21,6 +20,7 @@ use crate::queries::{DropPending, EndPayerCodes, EndSessions, EnrolmentWaiting, 
 use crate::queries::{LiveSessions, LockAccessAlone, LockDeviceAlone, LockRecovery, LockSession};
 use crate::queries::{OpenAccess, RemoveOtherPhones, StartRecoveryCooling, TrustDevice};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityError, IdentityRecoveryCase as Case, IdentitySealedPin, IdentityWay};
 

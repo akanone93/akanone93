@@ -28,7 +28,10 @@
 #[expect(dead_code, reason = "the harness of another part, not used in full")]
 #[path = "../../people/tests/harness/mod.rs"]
 mod harness;
-#[expect(dead_code, reason = "the start for the harness of `people` is not used")]
+#[expect(
+    dead_code,
+    reason = "the start for the harness of `people` is not used"
+)]
 #[path = "../../people/tests/harness/watch.rs"]
 mod watch;
 
@@ -622,7 +625,11 @@ async fn the_reason_of_a_stop_decides_whether_the_person_can_still_read() {
         COPIES_MIGRATION,
         APPLIED_MIGRATION,
     ];
-    let own = [identity::MIGRATIONS, parties::MIGRATIONS, consent::MIGRATIONS];
+    let own = [
+        identity::MIGRATIONS,
+        parties::MIGRATIONS,
+        consent::MIGRATIONS,
+    ];
     // The staff and the messages are seeded beside the person.
     let others = [staff::MIGRATIONS, messages::MIGRATIONS];
     let own = own.concat().into_iter().chain(others.concat());
@@ -709,7 +716,6 @@ async fn the_reason_of_a_stop_decides_whether_the_person_can_still_read() {
     // Without a stop both reach the module: the person is not known there, and the change
     // asks for a level that no part tells yet (`WLT-0015`).
     let free = read().await;
-    println!("{free:?}");
     assert!(![401, 403, 503].contains(&free.0), "{free:?}");
     let free = change().await;
     assert!(free.1.contains("WLT-0015"), "{free:?}");

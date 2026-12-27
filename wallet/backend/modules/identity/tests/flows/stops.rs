@@ -253,7 +253,10 @@ async fn an_order_that_arrives_ends_the_sessions_without_a_request() {
     sign_in(&world, &phone).await;
     let party = PartyId::parse(PARTY).unwrap();
     let mut context = world.context();
-    let done = world.sign_in.stop_arrived(&mut context, (party, None)).await;
+    let done = world
+        .sign_in
+        .stop_arrived(&mut context, (party, None))
+        .await;
     done.unwrap();
     assert_eq!(
         count(&world, "session WHERE end_reason = 'stop_order'"),
@@ -316,9 +319,9 @@ async fn under_an_own_stop_sign_in_goes_on_and_nothing_is_changed_or_paid() {
     assert!(text(raised).contains("WLT-0018"));
     let submit = "movement.Submit";
     let prepared = crate::approvals::prepare(&world, &phone, session, submit).await;
-    let content = crate::approvals::content_of(&prepared.unwrap());
-    let proof = crate::approvals::signed(&phone.approval_key, &content);
-    let request = crate::approvals::request(submit, &content, vec![proof], 1);
+    let shown = crate::approvals::content_of(&prepared.unwrap());
+    let proof = crate::approvals::signed(&phone.approval_key, &shown);
+    let request = crate::approvals::request(submit, &shown, vec![proof], 1);
     let answer = crate::approvals::verify(&world, request).await;
     assert!(text(answer).contains("WLT-0018"));
     assert_eq!(count(&world, "evidence"), "0");
