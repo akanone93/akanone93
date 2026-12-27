@@ -3,6 +3,8 @@
 
 //! Payments to merchants and their refunds (movement.md §15.4).
 
+use crate::outside::rules_giving;
+use crate::reversal::{by_hand, reverse};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
@@ -181,7 +183,10 @@ async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() 
         .await
         .unwrap();
     assert_eq!(again.movement_id, back.movement_id);
-    assert_eq!(bench.world.available(payer.wallet).await, 94_000);
+    // The charges of 575 go back with the first part, as the rule of the payment says.
+    assert_eq!(back.received, money(4_575));
+    assert_eq!(crate::reversal::linked(&bench.world), "1");
+    assert_eq!(bench.world.available(payer.wallet).await, 94_575);
     assert_eq!(bench.world.available(shop.wallet).await, got - 4_000);
 
     bench.world.fund(shop.wallet, 50_000).await;
@@ -205,7 +210,8 @@ async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() 
         .send(&shop, Bench::refund(&shop, paid.movement_id, got - 4_000))
         .await
         .unwrap();
-    assert_eq!(bench.world.available(payer.wallet).await, 90_000 + got);
+    // All of the payment is back, the charges with the first part.
+    assert_eq!(bench.world.available(payer.wallet).await, 90_575 + got);
 
     // The module cannot write the sum row or a merchant of a quote itself.
     let forged = format!(
@@ -294,6 +300,118 @@ async fn a_refund_takes_the_unsettled_money_first_and_the_wallet_for_the_rest() 
     assert_eq!(bench.world.available(shop.wallet).await, held - 500);
     assert_eq!(
         bench.world.available(payer.wallet).await,
-        87_000 + waiting + 500
+        87_575 + waiting + 500
     );
+}
+
+// Verifies: MOV-044.
+#[tokio::test]
+async fn charges_go_back_with_refunds_and_reversals_as_the_rule_of_the_payment_says() {
+    use pricing_limits::GiveBack;
+    // The rule, and what goes back of the charges of 575 with 40 %, 20 % and the rest.
+    let cases = [
+        (GiveBack::Full, [575, 0, 0]),
+        (GiveBack::Proportion, [230, 115, 230]),
+        (GiveBack::None, [0, 0, 0]),
+    ];
+    for (rule, back) in cases {
+        let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
+        world.engine = world.engine.with_merchants(shops.clone());
+        let [paying, _] = rules_giving(500, 100_000_000, None, rule);
+        let mut rules = world.outside.rules.lock().unwrap();
+        rules.insert("merchant_payment", paying);
+        drop(rules);
+        world
+            .outside
+            .refund_period
+            .lock()
+            .unwrap()
+            .replace(86_400_000);
+        let bench = Bench { world, shops };
+        let payer = bench.world.person(10_000).await;
+        let (id, shop) = bench.merchant().await;
+        let payment = Bench::payment(&payer, id, 10_000);
+        let paid = bench.send(&payer, payment).await.unwrap().movement_id;
+
+        let refund = Bench::refund(&shop, paid, 3_770);
+        let refunded = bench.send(&shop, refund).await.unwrap();
+        assert_eq!(refunded.received, money(3_770 + back[0]));
+        // A part of the merchant payment, then the rest of it.
+        let part = reverse(&bench.world, paid, true, 940, Some(1_885))
+            .await
+            .unwrap();
+        assert_eq!(part.movement.received, money(1_885 + back[1]));
+        let rest = reverse(&bench.world, paid, true, 941, None).await.unwrap();
+        assert_eq!(rest.movement.received, money(3_770 + back[2]));
+        let all = 9_425 + back.iter().sum::<i64>();
+        assert_eq!(bench.world.available(payer.wallet).await, all);
+        assert_eq!(bench.world.available(shop.wallet).await, 0);
+    }
+}
+
+// Verifies: MOV-044.
+#[tokio::test]
+async fn plain_sql_of_the_module_changes_no_fee_rule_and_no_refund() {
+    let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
+    world.engine = world.engine.with_merchants(shops.clone());
+    world
+        .outside
+        .refund_period
+        .lock()
+        .unwrap()
+        .replace(86_400_000);
+    let bench = Bench { world, shops };
+    let payer = bench.world.person(10_000).await;
+    let (id, shop) = bench.merchant().await;
+    let payment = Bench::payment(&payer, id, 10_000);
+    let paid = bench.send(&payer, payment).await.unwrap().movement_id;
+    bench.world.engine.stop_at(1);
+    let refund = Bench::refund(&shop, paid, 1_000);
+    let stopped = bench.send(&shop, refund).await;
+    bench.world.engine.stop_at(0);
+    assert!(stopped.is_err(), "{stopped:?}");
+
+    let used = format!(
+        "(SELECT quote_id FROM movement.movement WHERE id = '{}')",
+        uuid_of(paid)
+    );
+    let again =
+        format!("INSERT INTO movement.quote_give_back (quote_id, rule) SELECT {used}, 'full'");
+    let cases = [
+        (again, "the quote is used"),
+        (
+            "UPDATE movement.quote_give_back SET rule = 'none'".to_owned(),
+            "denied",
+        ),
+        (
+            "UPDATE movement.shop_quote SET fee_back = 0".to_owned(),
+            "denied",
+        ),
+        (
+            "UPDATE movement.movement SET state = 'checking', etag = etag + 1 WHERE movement_type = 'refund'; \
+             UPDATE movement.movement SET state = 'authorised', etag = etag + 1 WHERE movement_type = 'refund'; \
+             UPDATE movement.movement SET state = 'completed', final_ms = created_ms, etag = etag + 1 \
+             WHERE movement_type = 'refund'"
+                .to_owned(),
+            "refund",
+        ),
+        (
+            "SELECT ledger.post(gen_random_uuid(), '{}', gen_random_uuid(), NULL, NULL, NULL, \
+             0, 0, '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}')"
+                .to_owned(),
+            "denied",
+        ),
+    ];
+    for (statement, with) in cases {
+        let answer = by_hand(&bench.world, true, &[&statement]);
+        // The role may not write the state; for every other writer the booking is asked for.
+        let answer = if with == "refund" {
+            assert!(answer.unwrap_err().contains("denied"));
+            by_hand(&bench.world, false, &[&statement])
+        } else {
+            answer
+        };
+        let message = answer.unwrap_err();
+        assert!(message.contains(with), "{with}: {message}");
+    }
 }

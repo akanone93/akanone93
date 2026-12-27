@@ -9,10 +9,11 @@ use kit_contract::EntityRef;
 use kit_db::{DbError, RowId, Tx, Work};
 use kit_ids::{MerchantId, MovementId, PartyId, WalletId};
 use kit_money::Money;
+use ledger::LedgerSide;
 
 use crate::engine::{Engine, Receiver};
+use crate::queries::{ChargesLeft, PutShop, RefundBack, RefundRoom, Refunded, ReversalState};
 use crate::queries::{MerchantWallet, UnsettledOf};
-use crate::queries::{PutShop, RefundRoom, Refunded};
 use crate::quote::Priced;
 use crate::stored::{Stored, load};
 use crate::{
@@ -96,6 +97,8 @@ pub(crate) struct ShopTerms {
     shop: Shop,
     /// Of a refund: the payment, and the last instant of refunds.
     refund: Option<(Box<Stored>, i64)>,
+    /// The fee and the tax that a refund gives back.
+    pub(crate) back: (i64, i64),
 }
 
 impl ShopTerms {
@@ -215,7 +218,14 @@ impl Engine {
                 merchant: id,
                 account: merchant.account,
             };
-            return Ok((merchant.wallet, ShopTerms { shop, refund: None }));
+            return Ok((
+                merchant.wallet,
+                ShopTerms {
+                    shop,
+                    refund: None,
+                    back: (0, 0),
+                },
+            ));
         }
         self.refund_terms(tx, party, source, request).await
     }
@@ -266,9 +276,10 @@ impl Engine {
             merchant: paid.merchant,
             account: merchant.account,
         };
+        let back = refund_back(tx, &original, largest, request.amount).await?;
         let payer = original.source;
         let refund = Some((Box::new(original), until));
-        Ok((payer, ShopTerms { shop, refund }))
+        Ok((payer, ShopTerms { shop, refund, back }))
     }
 
     pub(crate) async fn keep_shop(
@@ -284,9 +295,29 @@ impl Engine {
             ),
             None => (None, None),
         };
-        tx.optional::<PutShop>((quote, merchant, terms.shop.account.code(), original, until))
+        let account = terms.shop.account.code();
+        let (fee, tax) = terms.back;
+        tx.optional::<PutShop>((quote, merchant, account, original, until, fee, tax))
             .await?;
         Ok(())
+    }
+
+    /// What the quote of a refund gives back; nothing for any other movement.
+    pub(crate) async fn refund_charges(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+    ) -> Result<(i64, i64), Fault> {
+        if stored.movement.movement_type.as_str() != REFUND {
+            return Ok((0, 0));
+        }
+        let quote = stored.movement.quote_id.ok_or(Fault::Damaged("quote"))?;
+        let id = crate::engine::row(quote.to_bytes());
+        let cause = Cause::operation("movement.Submit");
+        let found = ctx.transaction_boxed(cause, |tx| {
+            Box::pin(async move { Ok::<_, Fault>(tx.optional::<RefundBack>((id,)).await?) })
+        });
+        found.await?.ok_or(Fault::Damaged("refund"))
     }
 
     /// Before the booking: the merchant is still active, with the same account and the same
@@ -379,6 +410,67 @@ pub(crate) fn split_refund(
                 amount: first,
             },
         );
+    }
+    Ok(())
+}
+
+/// The fee and the tax that go back with `amount`, as the fee rule of the quote of the payment
+/// says (`MOV-044`), and no more than has not gone back yet.
+#[expect(clippy::similar_names, reason = "the fee and the tax of one charge")]
+async fn refund_back(
+    tx: &mut Tx<'_>,
+    original: &Stored,
+    room: Money,
+    amount: Money,
+) -> Result<(i64, i64), Fault> {
+    let charged = original.fee.minor_units() != 0 || original.tax.minor_units() != 0;
+    if !charged || amount.minor_units() <= 0 {
+        return Ok((0, 0));
+    }
+    let id = crate::engine::row(original.movement.movement_id.to_bytes());
+    let state = tx.optional::<ReversalState>((id,)).await?;
+    let (_, _, rule) = state.ok_or(Fault::Damaged("movement"))?;
+    let left = tx.optional::<ChargesLeft>((id,)).await?;
+    let (open_fee, open_tax) = left.ok_or(Fault::Damaged("movement"))?;
+    let got = original.movement.received;
+    let before = got.checked_sub(room)?.minor_units();
+    let charges = (original.fee, original.tax);
+    let (back_fee, back_tax) =
+        crate::reversal::charges_back(&rule, charges, got, (before, amount))?;
+    Ok((
+        back_fee.minor_units().min(open_fee.max(0)),
+        back_tax.minor_units().min(open_tax.max(0)),
+    ))
+}
+
+/// The charge accounts give back what the quote of a refund names, and the payer gets it on
+/// top of the amount.
+pub(crate) fn give_charges_back(
+    stored: &Stored,
+    (fee, tax): (i64, i64),
+    lines: &mut Vec<ProviderLine>,
+) -> Result<(), Fault> {
+    let currency = stored.movement.amount.currency();
+    let back = Money::new(currency, fee).checked_add(Money::new(currency, tax))?;
+    if back.minor_units() == 0 {
+        return Ok(());
+    }
+    let payer = lines
+        .iter_mut()
+        .find(|line| line.side == LedgerSide::Credit)
+        .ok_or(Fault::Damaged("refund"))?;
+    payer.amount = payer.amount.checked_add(back)?;
+    for (account, units) in [("4000", fee), ("2500", tax)] {
+        if units > 0 {
+            lines.push(ProviderLine {
+                place: ProviderPlace::Account(ProviderAccount {
+                    account_code: crate::quote::code(account)?,
+                    owner_ref: None,
+                }),
+                side: LedgerSide::Debit,
+                amount: Money::new(currency, units),
+            });
+        }
     }
     Ok(())
 }

@@ -11,7 +11,7 @@ use movement::{
     Fault, MovementError, MovementProofClass, MovementRelation, ReverseRequest, ReverseResponse, op,
 };
 
-async fn reverse(
+pub(crate) async fn reverse(
     world: &World,
     id: MovementId,
     two: bool,
@@ -129,7 +129,7 @@ async fn a_key_of_a_reversal_is_not_used_for_another_one() {
 }
 
 /// Statements in one transaction with a cause, as the role of the module or as the owner.
-fn by_hand(world: &World, role: bool, statements: &[&str]) -> Result<String, String> {
+pub(crate) fn by_hand(world: &World, role: bool, statements: &[&str]) -> Result<String, String> {
     let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
         decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
     let mut all = vec!["BEGIN", cause];
@@ -257,7 +257,7 @@ async fn plain_sql_of_the_module_makes_no_reversal() {
     assert_eq!(world.count("movement.reversal"), "1");
 }
 
-fn linked(world: &World) -> String {
+pub(crate) fn linked(world: &World) -> String {
     world
         .db
         .ask("SELECT count(*) FROM movement.kit_outbox WHERE kind = 'movement.linked.v1'")

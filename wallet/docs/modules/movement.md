@@ -270,7 +270,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-041` | If cancelling and sending happen at the same time, then exactly one **MUST** win. | P, F | High | WIP |
 | `MOV-042` | A reversal by the institution **MUST** be a new movement of the type `reversal`, linked to the original, signed by two people, and posted from the journals of the original. | I, S | High | WIP |
 | `MOV-043` | If the receiver no longer has enough money for a reversal, then the engine **MUST NOT** create a negative balance. It offers a partial reversal, a block of the rest, or a claim, and staff choose. | I, E | High | SPEC |
-| `MOV-044` | The sum of refunds, returns and reversals of a movement **MUST NOT** exceed what the receiver got; charges are given back as the fee rule says. | P, I | High | SPEC |
+| `MOV-044` | The sum of refunds, returns and reversals of a movement **MUST NOT** exceed what the receiver got; charges are given back as the fee rule says. | P, I | High | WIP |
 | `MOV-045` | A return from a network **MUST** be linked to the original by the network reference and credited to the original source. If that wallet is closed, the money goes to `2600`. | C, I | High | WIP |
 
 ### 5.7 Approval
@@ -560,6 +560,7 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | The engine takes every time from its clock; the database takes its own for the end of ledger holds and its history columns | A hold is judged where it is kept | — |
 | Only a quote of money that leaves asks the calendar (`Configuration::execution_day`); no answer or a past day refuses it (`NetworkUnavailable`). Between wallets nothing has a cut-off | Never a guessed date. `configuration` gives none yet, so nothing is quoted to outside | Say in the pack which network's cut-off time a type follows |
 | After `movement.submitWait` the request leaves the work as at any stop, and the recovery job carries it on | Nothing is lost, and the answer is not held | Run it on a task of its own |
+| A refund of a charged payment: the merchant gives the amount; the charge accounts give back what the fee rule of the payment says, shown as `received`, never more than is left; a quote that no longer fits is refused as expired | Order money-16 | Order money-16 |
 
 ## 15. Movement types
 
