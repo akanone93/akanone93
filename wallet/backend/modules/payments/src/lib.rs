@@ -7,8 +7,10 @@
 //! `docs/modules/payments.md`.
 
 mod airtime;
+mod autoclose;
 mod autopay;
 mod autorun;
+mod autosend;
 mod biller;
 mod catalogue;
 mod check;
@@ -18,6 +20,7 @@ mod fault;
 mod fields;
 mod history;
 mod interface;
+mod mandate_ports;
 mod module;
 mod once;
 mod outcome;
@@ -26,13 +29,14 @@ mod ports;
 mod queries;
 mod records;
 mod remind;
+mod results;
 mod saved;
 mod seal;
 mod shop;
 mod text;
 mod tokens;
 
-pub use autopay::PaymentObligation;
+pub use autoclose::PaymentObligation;
 pub use catalogue::check_biller;
 pub use debitrun::DebitAnnouncement;
 pub use interface::*;

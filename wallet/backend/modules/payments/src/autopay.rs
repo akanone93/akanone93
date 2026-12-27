@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::{Admitted, Approval, Caller, Declared, UuidText, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_ids::{BillerId, MandateId, PartyId};
+use kit_ids::{BillerId, MandateId};
 use kit_money::Money;
 
 use crate::check::payable;
@@ -18,8 +18,7 @@ use crate::once::{Once, answer};
 use crate::ports::{AutoTerms, Mandated, Outside};
 use crate::queries::{
     ApprovalUsed, AutoForChange, AutoHeld, AutoSaved, AutoSetState, AutoViews, ChangeAuto,
-    EndMandateRow, EndedOpen, EndedTold, InsertAuto, Obligations, RemoveAllSaved, RunForSkip,
-    SkipRun, StopParty,
+    EndMandateRow, EndedOpen, EndedTold, InsertAuto, RunForSkip, SkipRun,
 };
 use crate::records::{row, uuid};
 use crate::{
@@ -31,15 +30,6 @@ use crate::{
 
 const SET: &str = "payment.SetAutoPay";
 const CANCEL: &str = "payment.CancelAutoPay";
-
-/// A thing that stands between a party and its closing (PMT-049).
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct PaymentObligation {
-    /// The purchase.
-    pub purchase_id: String,
-    /// `payment_open` or `token_missing`.
-    pub kind: String,
-}
 
 /// The kind and ID under which a source is stored.
 pub(crate) fn source_parts(source: &PaymentSource) -> (&'static str, String) {
@@ -142,6 +132,15 @@ async fn stored_before(
         Some((false,)) => Ok(false),
         _ => Err(needed()),
     }
+}
+
+/// Ends a mandate that has no set-up here.
+async fn end_now(ctx: &mut Context, mandate: &str) -> Result<(), Fault> {
+    ctx.transaction_boxed(Cause::operation(SET), |tx| {
+        Box::pin(async move { Ok::<_, Fault>(tx.run::<EndMandateRow>((mandate,)).await?) })
+    })
+    .await?;
+    Ok(())
 }
 
 impl<O: Outside> PaymentModule<O> {
@@ -305,11 +304,7 @@ impl<O: Outside> PaymentModule<O> {
         if matches!(stored, Ok(true)) {
             return Ok(());
         }
-        // The mandate has no set-up here: it is ended.
-        ctx.transaction_boxed(Cause::operation(SET), |tx| {
-            Box::pin(async move { Ok::<_, Fault>(tx.run::<EndMandateRow>((mandate,)).await?) })
-        })
-        .await?;
+        end_now(ctx, mandate).await?;
         stored.and(Err(Fault::Own(PaymentError::AutopayNotPossible)))
     }
 
@@ -326,7 +321,7 @@ impl<O: Outside> PaymentModule<O> {
         Ok(self.tell_ended(ctx, limit).await?)
     }
 
-    async fn tell_ended(&self, ctx: &mut Context, limit: u16) -> Result<usize, Fault> {
+    pub(crate) async fn tell_ended(&self, ctx: &mut Context, limit: u16) -> Result<usize, Fault> {
         let limit = i64::from(limit.clamp(1, 100));
         let open = ctx
             .read_boxed(|rx| {
@@ -476,53 +471,5 @@ impl<O: Outside> PaymentModule<O> {
         };
         once.keep(tx, &response.write().to_string()).await?;
         Ok(response)
-    }
-
-    /// What stands between the party and its closing: payments that are not final and
-    /// prepaid purchases whose token is missing (PMT-049).
-    ///
-    /// # Errors
-    /// The database did not do the work.
-    pub async fn obligations(
-        &self,
-        ctx: &mut Context,
-        party: PartyId,
-    ) -> Result<Vec<PaymentObligation>, kit_contract::Refusal<PaymentError>> {
-        let party = party.to_string();
-        let party = party.as_str();
-        let most = i64::from(self.rules().saved_list_max);
-        let rows = ctx
-            .read_boxed(|rx| {
-                Box::pin(async move { Ok::<_, Fault>(rx.all::<Obligations>((party, most)).await?) })
-            })
-            .await?;
-        Ok(rows
-            .into_iter()
-            .map(|(purchase_id, kind)| PaymentObligation { purchase_id, kind })
-            .collect())
-    }
-
-    /// The closing of a party: ends reminders and automatic payments and removes the saved
-    /// billers (PMT-049).
-    ///
-    /// # Errors
-    /// The database did not do the work.
-    pub async fn close_party(
-        &self,
-        ctx: &mut Context,
-        party: PartyId,
-    ) -> Result<(), kit_contract::Refusal<PaymentError>> {
-        let party = party.to_string();
-        let party = party.as_str();
-        ctx.transaction_boxed(Cause::operation("payment.Close"), |tx| {
-            Box::pin(async move {
-                tx.run::<StopParty>((party, true)).await?;
-                tx.run::<RemoveAllSaved>((party,)).await?;
-                Ok::<_, Fault>(())
-            })
-        })
-        .await?;
-        self.tell_ended(ctx, 100).await?;
-        Ok(())
     }
 }
