@@ -136,6 +136,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0232_movement_exchange",
         include_str!("../../../migrations/0232_movement_exchange.sql"),
     ),
+    kit_db::Migration::new(
+        233,
+        "0233_movement_remit",
+        include_str!("../../../migrations/0233_movement_remit.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

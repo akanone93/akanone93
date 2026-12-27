@@ -70,8 +70,9 @@ DECLARE
     due record;
 BEGIN
     SELECT * INTO q FROM movement.quote AS x
-        WHERE x.id = p_quote AND x.movement_type = 'fx_conversion' AND x.currency <> p_currency
-            AND p_margin < x.amount AND x.total = x.amount
+        WHERE x.id = p_quote AND x.movement_type IN ('fx_conversion', 'remit_out')
+            AND x.currency <> p_currency AND p_margin < x.amount
+            AND (x.movement_type = 'remit_out' OR x.total = x.amount)
             AND NOT EXISTS (SELECT FROM movement.movement AS m WHERE m.quote_id = x.id);
     IF NOT FOUND THEN
         RAISE EXCEPTION 'no exchange for this quote' USING ERRCODE = 'check_violation';
@@ -91,7 +92,7 @@ $$;
 CREATE FUNCTION movement.guard_exchange_new() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
-    IF NEW.movement_type = 'fx_conversion'
+    IF NEW.movement_type IN ('fx_conversion', 'remit_out')
         AND NOT EXISTS (SELECT FROM movement.exchange_quote AS q WHERE q.quote_id = NEW.quote_id)
     THEN
         RAISE EXCEPTION 'no exchange for this movement' USING ERRCODE = 'check_violation';
@@ -108,7 +109,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     e movement.exchange_quote%ROWTYPE;
 BEGIN
-    IF NEW.movement_type <> 'fx_conversion' OR NEW.state <> 'completed'
+    IF NEW.movement_type NOT IN ('fx_conversion', 'remit_out') OR NEW.state <> 'completed'
         OR OLD.state = 'completed'
     THEN
         RETURN NULL;
@@ -122,7 +123,7 @@ BEGIN
             coalesce(sum(l.amount) FILTER (WHERE l.currency = e.currency AND l.side = 'credit'), 0)]
         FROM ledger.journal AS j JOIN ledger.line AS l ON l.journal_id = j.id
         WHERE j.movement_id = NEW.id)
-        IS DISTINCT FROM ARRAY[1, NEW.amount, NEW.amount, e.received, e.received]::numeric[]
+        IS DISTINCT FROM ARRAY[1, NEW.total, NEW.total, e.received, e.received]::numeric[]
     THEN
         RAISE EXCEPTION 'the journal is not the exchange' USING ERRCODE = 'check_violation';
     END IF;

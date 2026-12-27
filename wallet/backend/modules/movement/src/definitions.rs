@@ -160,6 +160,22 @@ const TAX: Posting = line("2500", Institution, Credit, A::Tax);
 pub const DEFINITIONS: &[Definition] = &[
     outbound("bank_transfer_out", "bank", SENT),
     outbound("instant_out", "network", SENT),
+    Definition {
+        proof: &[Person, Company],
+        ..outbound(
+            "remit_out",
+            "abroad",
+            &[
+                line("2000", Source, Debit, A::Total),
+                line("1400", Institution, Credit, A::AmountLessMargin),
+                line("4100", Institution, Credit, A::Margin),
+                FEE,
+                TAX,
+                line("1400", Institution, Debit, A::Received),
+                line("2420", Institution, Credit, A::Received),
+            ],
+        )
+    },
     outbound("bill_payment", "biller", BILL),
     outbound("airtime_purchase", "biller", AIRTIME),
     outbound("prepaid_purchase", "biller", BILL),

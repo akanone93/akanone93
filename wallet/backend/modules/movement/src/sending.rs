@@ -196,6 +196,10 @@ impl Engine {
         let account = kit_ids::OutsideAccountId::from_bytes(*stored.destination.as_bytes());
         let account = account.map_err(|_| Fault::Damaged("account"))?;
         let kind = stored.movement.movement_type.as_str();
+        if self.abroad_as_quoted(tx, stored).await.is_err() {
+            alert(tx, id, "mismatch", self.now()).await?;
+            return Ok(None);
+        }
         let payee = self.payee_of(tx, kind, stored.party, account).await?;
         let Some(payee) = payee else {
             return Ok(None);

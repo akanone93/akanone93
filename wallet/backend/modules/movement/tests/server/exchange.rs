@@ -57,7 +57,7 @@ pub(crate) fn terms() -> ExchangeRules {
     }
 }
 
-async fn rate(world: &World, value: &str) {
+pub(crate) async fn rate(world: &World, value: &str) {
     let store = pricing::PricingLimits::new(world.clock.clone());
     let now = world.clock.now();
     let ends_at = Instant::from_unix_millis(now.unix_millis() + 86_400_000).unwrap();

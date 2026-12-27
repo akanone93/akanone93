@@ -246,15 +246,26 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
         levels: texts(&["level2"]),
         amounts: (1, 1_000_000_000),
     })
-    .chain([pricing::Allowed {
-        movement_type: pcode("fx_conversion"),
-        currency: etb(),
-        received_currency: Some(crate::exchange::usd()),
-        channels: texts(&["app"]),
-        roles: texts(&["customer"]),
-        levels: texts(&["level2"]),
-        amounts: (1, 1_000_000_000),
-    }])
+    .chain([
+        pricing::Allowed {
+            movement_type: pcode("remit_out"),
+            currency: etb(),
+            received_currency: Some(crate::exchange::usd()),
+            channels: texts(&["app"]),
+            roles: texts(&["customer"]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        },
+        pricing::Allowed {
+            movement_type: pcode("fx_conversion"),
+            currency: etb(),
+            received_currency: Some(crate::exchange::usd()),
+            channels: texts(&["app"]),
+            roles: texts(&["customer"]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        },
+    ])
     .collect();
     let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
         code: pcode(name),
@@ -270,6 +281,7 @@ pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules;
                     pcode("prepaid_purchase"),
                     pcode("partner_payment"),
                     pcode("claim_transfer"),
+                    pcode("remit_out"),
                 ]
             } else {
                 vec![pcode(kind)]

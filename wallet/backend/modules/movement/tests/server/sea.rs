@@ -3,7 +3,7 @@
 
 //! The vault of accounts outside, the guard and the external system, as a test scripts them.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::Write as _;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -51,6 +51,10 @@ pub(crate) struct Sea {
     pub(crate) ask_says: Mutex<VecDeque<Say>>,
     /// Every request that has left.
     pub(crate) sent: Mutex<Vec<(MovementId, [u8; 16], i64)>>,
+    /// The requests whose answers speak of the currency abroad.
+    pub(crate) abroad: Mutex<BTreeSet<[u8; 16]>>,
+    /// Whether receivers abroad are now paid in the home currency.
+    pub(crate) paid_home: AtomicBool,
     /// Signed statements and references of evidence by their text.
     pub(crate) papers: Mutex<BTreeMap<String, Answer>>,
 }
@@ -87,8 +91,25 @@ impl Default for Sea {
             ask_says: Mutex::default(),
             sent: Mutex::default(),
             papers: Mutex::default(),
+            abroad: Mutex::default(),
+            paid_home: AtomicBool::new(false),
         }
     }
+}
+
+/// What a partner abroad says of a request: the same in its currency; in the home currency
+/// where it is told to name another one.
+fn of_abroad(said: Option<Answer>, say: Say) -> Option<Answer> {
+    let code = if matches!(say, Say::OtherCurrency(_)) {
+        "ETB"
+    } else {
+        "USD"
+    };
+    said.map(|mut answer| {
+        let units = answer.amount.minor_units();
+        answer.amount = Money::new(Currency::parse(code).unwrap(), units);
+        answer
+    })
 }
 
 pub(crate) fn answer(say: Say, request: Request<'_>, amount: i64) -> Option<Answer> {
@@ -149,6 +170,21 @@ impl Payees for Sea {
         Box::pin(async move { Ok(found) })
     }
 
+    fn abroad<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        owner: PartyId,
+        account: OutsideAccountId,
+    ) -> Work<'t, Option<(Payee, kit_money::Currency)>, DbError> {
+        let currency = if self.paid_home.load(Ordering::SeqCst) {
+            crate::world::etb()
+        } else {
+            crate::exchange::usd()
+        };
+        let found = self.payee(tx, owner, account);
+        Box::pin(async move { Ok(found.await?.map(|payee| (payee, currency))) })
+    }
+
     fn biller_account<'t>(
         &'t self,
         _: &'t mut Tx<'_>,
@@ -200,7 +236,12 @@ impl Network for Sea {
             .unwrap()
             .push((request.movement, request.request_key, amount));
         let say = self.send_says.lock().unwrap().pop_front();
-        let said = answer(say.unwrap_or(Say::Silence), request, amount);
+        let say = say.unwrap_or(Say::Silence);
+        let mut said = answer(say, request, amount);
+        if departure.amount.currency().code() != "ETB" {
+            self.abroad.lock().unwrap().insert(request.request_key);
+            said = of_abroad(said, say);
+        }
         Box::pin(async move { said.ok_or(Silence) })
     }
 
@@ -218,7 +259,10 @@ impl Network for Sea {
         if found.is_none() && !matches!(say, Say::Silence) {
             say = Say::Is(Class::NotKnown);
         }
-        let said = self.said(say, request, found.unwrap_or(0));
+        let mut said = self.said(say, request, found.unwrap_or(0));
+        if self.abroad.lock().unwrap().contains(&request.request_key) {
+            said = of_abroad(said, say);
+        }
         Box::pin(async move { said.ok_or(Silence) })
     }
 
