@@ -60,7 +60,12 @@ async fn reverse_for(
     let context = &mut world.context();
     let done = world.engine.reverse(context, &admitted, request).await;
     done.map_err(|fault| match fault {
-        Fault::Refused(MovementError::NotReversible { .. }) => "not_reversible".to_owned(),
+        Fault::Refused(MovementError::NotReversible { possible: None }) => {
+            "not_reversible".to_owned()
+        }
+        Fault::Refused(MovementError::NotReversible {
+            possible: Some(part),
+        }) => format!("possible {}", part.minor_units()),
         other => format!("{other:?}"),
     })
 }
@@ -82,8 +87,6 @@ async fn two_staff_undo_a_movement_once_and_whole() {
 
     let alone = reverse(&world, paid.movement_id, false, 900, None).await;
     assert!(alone.is_err(), "{alone:?}");
-    let part = reverse(&world, paid.movement_id, true, 901, Some(1_000)).await;
-    assert_eq!(part.unwrap_err(), "not_reversible");
 
     let undone = reverse(&world, paid.movement_id, true, 902, None).await;
     let undone = undone.unwrap().movement;
@@ -145,7 +148,7 @@ fn put(world: &World, id: &str, original: &str, second: &str) -> String {
     let reference = kit_ids::MovementReference::new(&*world.random);
     format!(
         "SELECT movement.put_reversal('{id}', '{reference}', '{original}', 'staff:a', \
-         gen_random_uuid(), 'a', '{second}', 'wrong_transfer', 1)"
+         gen_random_uuid(), 'a', '{second}', 'wrong_transfer', 1, 5000, 0)"
     )
 }
 
@@ -190,7 +193,7 @@ async fn plain_sql_of_the_module_makes_no_reversal() {
 
     let row = format!(
         "INSERT INTO movement.reversal (movement_id, quote_id, original_id, staff, second_staff, \
-         reason_code) VALUES ('{new}', '{new}', '{paid}', 'a', 'b', 'x')"
+         reason_code, part) VALUES ('{new}', '{new}', '{paid}', 'a', 'b', 'x', false)"
     );
     refused(by_hand(&world, true, &[&row]), "permission denied");
     let without = mirror(new, &paid, "device", "'staff'");
@@ -220,6 +223,10 @@ async fn plain_sql_of_the_module_makes_no_reversal() {
     .map(|(from, to)| format!("SELECT movement.step('{new}', '{from}', '{to}', NULL, 1)"));
     let ended = [&stored, &steps[0], &steps[1], &steps[2]].map(String::as_str);
     refused(by_hand(&world, true, &ended), "without its booking");
+    // A part without a journal of its own.
+    let part = stored.replace("5000, 0)", "1000, 0)");
+    let ended = [&part, &steps[0], &steps[1], &steps[2]].map(String::as_str);
+    refused(by_hand(&world, true, &ended), "without its booking");
 
     let given = format!(
         "INSERT INTO movement.given_back (original_id, currency, got, given) \
@@ -248,4 +255,89 @@ async fn plain_sql_of_the_module_makes_no_reversal() {
         by_hand(&world, true, &[&second]).unwrap();
     }
     assert_eq!(world.count("movement.reversal"), "1");
+}
+
+fn linked(world: &World) -> String {
+    world
+        .db
+        .ask("SELECT count(*) FROM movement.kit_outbox WHERE kind = 'movement.linked.v1'")
+}
+
+// Verifies: MOV-042, MOV-043, MOV-044.
+#[tokio::test]
+async fn parts_add_up_to_no_more_than_the_receiver_got() {
+    let world = World::new().await;
+    let alice = world.person(100_000).await;
+    let bob = extra(&world, &alice).await;
+    let paid = world.pay(&alice, bob, 5_000).await.movement_id;
+    let part = reverse(&world, paid, true, 910, Some(1_000)).await.unwrap();
+    assert_eq!(part.rest, Some(crate::world::money(4_000)));
+    assert_eq!(part.movement.parent_id, Some(paid));
+    let again = reverse(&world, paid, true, 910, Some(1_000)).await.unwrap();
+    assert_eq!(part.movement.movement_id, again.movement.movement_id);
+    reverse(&world, paid, true, 911, Some(1_500)).await.unwrap();
+    assert_eq!(world.available(bob).await, 2_500);
+    for units in [2_501, 5_000] {
+        let above = reverse(&world, paid, true, 912, Some(units)).await;
+        let answer = above.unwrap_err();
+        assert!(answer.contains("REFUND_EXCEEDS_PAYMENT"), "{answer}");
+    }
+    // All that is left, after a part: a journal of its own, not the mirror.
+    let rest = reverse(&world, paid, true, 913, None).await.unwrap();
+    assert_eq!(rest.movement.amount, crate::world::money(2_500));
+    assert_eq!(rest.rest, None);
+    assert_eq!(world.available(alice.wallet).await, 100_000);
+    assert_eq!(world.available(bob).await, 0);
+    assert_eq!(linked(&world), "3");
+    let above = format!(
+        "UPDATE movement.given_back SET given = given + 1 WHERE original_id = '{}'",
+        uuid_of(paid)
+    );
+    refused(by_hand(&world, true, &[&above]), "permission denied");
+    refused(by_hand(&world, false, &[&above]), "given_back_within");
+}
+
+// Verifies: MOV-043.
+#[tokio::test]
+async fn money_that_is_gone_is_named_with_the_possible_part() {
+    let world = World::new().await;
+    let alice = world.person(100_000).await;
+    let bob = extra(&world, &alice).await;
+    let other = extra(&world, &alice).await;
+    let paid = world.pay(&alice, bob, 5_000).await.movement_id;
+    let holder = Person {
+        wallet: bob,
+        ..alice.clone()
+    };
+    world.pay(&holder, other, 3_800).await;
+    let answer = reverse(&world, paid, true, 920, None).await.unwrap_err();
+    assert_eq!(answer, "possible 1200");
+    assert_eq!(world.available(bob).await, 1_200);
+    let part = reverse(&world, paid, true, 921, Some(1_200)).await.unwrap();
+    assert_eq!(part.rest, Some(crate::world::money(3_800)));
+}
+
+// Verifies: MOV-043, MOV-044, PRL-006.
+#[tokio::test]
+async fn charges_that_go_back_completely_go_with_the_first_part() {
+    let world = World::new().await;
+    let alice = world.person(100_000).await;
+    let carol = world.person(0).await;
+    let paid = world.pay(&alice, carol.wallet, 5_000).await;
+    let charges = 100_000 - 5_000 - world.available(alice.wallet).await;
+    assert!(charges > 0, "a transfer to another person has a fee");
+    let id = paid.movement_id;
+    let first = reverse(&world, id, true, 930, Some(2_000)).await.unwrap();
+    assert_eq!(
+        first.movement.received,
+        crate::world::money(2_000 + charges)
+    );
+    let rest = reverse(&world, id, true, 931, None).await.unwrap();
+    assert_eq!(rest.movement.received, crate::world::money(3_000));
+    assert_eq!(world.available(alice.wallet).await, 100_000);
+    assert_eq!(world.available(carol.wallet).await, 0);
+    // A whole reversal of a movement with charges is the mirror.
+    let again = world.pay(&alice, carol.wallet, 5_000).await.movement_id;
+    reverse(&world, again, true, 932, None).await.unwrap();
+    assert_eq!(world.available(alice.wallet).await, 100_000);
 }

@@ -8,7 +8,7 @@ use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
-use pricing_limits::{Effect, Payer, Price, PriceRequest, PricingRefusal};
+use pricing_limits::{Effect, GiveBack, Payer, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
 use crate::content::{Payment, canonical, object};
@@ -20,7 +20,8 @@ use crate::ports::ServiceRules;
 use crate::ports::{Rules, WalletFacts};
 use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
 use crate::queries::{
-    NeedHolders, NeedSecond, NoteKey, PutClaim, PutExchange, PutQuote, PutService, Recent,
+    NeedHolders, NeedSecond, NoteKey, PutClaim, PutExchange, PutGiveBack, PutQuote, PutService,
+    Recent,
 };
 use crate::refusals::{insufficient, plain};
 use crate::shop::{PAYMENT, REFUND, ShopTerms};
@@ -482,6 +483,13 @@ impl Drawn<'_> {
         let (codes, amounts, payers) = self.lines();
         tx.optional::<PutQuote>((&ids, &texts, &numbers, &codes, &amounts, &payers))
             .await?;
+        let rule = match price.give_back {
+            GiveBack::Full => "full",
+            GiveBack::Proportion => "proportion",
+            GiveBack::None => "none",
+        };
+        let id = row(self.new.id.to_bytes());
+        tx.optional::<PutGiveBack>((id, rule)).await?;
         Ok(())
     }
 }
