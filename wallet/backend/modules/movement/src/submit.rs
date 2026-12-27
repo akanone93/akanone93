@@ -166,7 +166,13 @@ impl Engine {
                 .await?;
             self.movement(ctx, id).await
         };
-        carried.await.map_err(|fault| unsettled(id, fault))
+        // After `movement.submitWait` the work is left as at any stop, the job carries it on,
+        // and the answer is the present state (MOV-018).
+        match tokio::time::timeout(self.submit_wait(), carried).await {
+            Ok(done) => done,
+            Err(_) => self.movement(ctx, id).await,
+        }
+        .map_err(|fault| unsettled(id, fault))
     }
 
     async fn receive(

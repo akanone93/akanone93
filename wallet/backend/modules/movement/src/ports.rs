@@ -58,6 +58,22 @@ pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
 
+    /// The day on which a movement to outside quoted at `now` is executed, from the
+    /// calendar (MOV-006); nothing where it does not answer, and then there is no quote.
+    fn execution_day(
+        &self,
+        _movement_type: &str,
+        _currency: Currency,
+        _now: kit_ids::Instant,
+    ) -> Option<crate::ExecutionDay> {
+        None
+    }
+
+    /// `movement.submitWait` in milliseconds (MOV-018).
+    fn submit_wait_ms(&self) -> u64 {
+        5_000
+    }
+
     /// What `movement.approvalRules` asks for this case (MOV-050).
     fn approval_rule(&self, _case: &crate::Case<'_>) -> crate::RuleAnswer {
         crate::RuleAnswer::Nothing

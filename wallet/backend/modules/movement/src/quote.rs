@@ -112,10 +112,19 @@ impl Engine {
         }
         let asker = customer.asker();
         let (asker, request) = (&asker, &request);
-        ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
-            Box::pin(self.quote_in(tx, asker, request, None))
-        })
-        .await
+        let kind = request.movement_type.as_str();
+        let day = if outbound(kind) {
+            self.executes_on(kind, request.amount.currency())?
+        } else {
+            None
+        };
+        let mut answer = ctx
+            .transaction_boxed(Cause::operation("movement.Quote"), |tx| {
+                Box::pin(self.quote_in(tx, asker, request, None))
+            })
+            .await?;
+        answer.quote.executes_on = day;
+        Ok(answer)
     }
 
     pub(crate) async fn quote_in(
