@@ -1,19 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations of the interface. One that is not built yet answers `FeatureDisabled`: the
-//! export of a batch, the end of a payout account (its approval cannot be met by a program,
-//! see the module document), positions, statements and exceptions.
+//! The operations of the interface. The approval that the end of a payout account needs cannot
+//! be met by a program, see the module document.
 
-use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store, Wire};
 use kit_db::Context;
 use kit_errors::GeneralError;
 use kit_ids::Instant;
+use serde_json::{Value, json};
 
 use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, code, load, read, rows};
 use crate::ports::Outside;
 use crate::queries::{Lines, ListBatchRows, ReserveOf};
+use crate::work::{put, wire};
 use crate::{
     ApproveBatchRequest, ApproveBatchResponse, EndPayoutAccountRequest, EndPayoutAccountResponse,
     ExportBatchRequest, ExportBatchResponse, GetBatchRequest, GetBatchResponse,
@@ -25,51 +26,19 @@ use crate::{
     PayCounterpartyRequest, PayCounterpartyResponse, PayOutNowRequest, PayOutNowResponse,
     PreparePayOutNowRequest, PreparePayOutNowResponse, ResolveExceptionRequest,
     ResolveExceptionResponse, SetPayoutAccountRequest, SetPayoutAccountResponse, SettlementApi,
-    SettlementBatchKind, SettlementBatchState, SettlementError, SettlementPayOutPlan,
-    StartReconciliationRequest, StartReconciliationResponse, op,
+    SettlementBatchKind, SettlementBatchState, SettlementError, SettlementFileFormat,
+    SettlementPayOutPlan, StartReconciliationRequest, StartReconciliationResponse, op,
 };
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        #[expect(
-            clippy::unused_async_trait_impl,
-            reason = "not built yet: it refuses at once"
-        )]
+macro_rules! shown {
+    ($method:ident($op:ty, $request:ty, $name:literal) -> $answer:ty) => {
         async fn $method(
             &self,
-            _: &mut Context,
+            ctx: &mut Context,
             _: &Admitted<$op>,
-            _: $request,
+            request: $request,
         ) -> Result<$answer, Refusal<SettlementError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        #[expect(
-            clippy::unused_async_trait_impl,
-            reason = "not built yet: it refuses at once"
-        )]
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<SettlementError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        #[expect(
-            clippy::unused_async_trait_impl,
-            reason = "not built yet: it refuses at once"
-        )]
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<SettlementError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Ok(self.show(ctx, $name, &request).await?)
         }
     };
 }
@@ -140,7 +109,15 @@ impl<O: Outside> SettlementApi for SettlementModule<O> {
         Ok(self.stop_batch(tx, admitted, &request).await?)
     }
 
-    unbuilt!(reads export_batch(op::ExportBatch, ExportBatchRequest) -> ExportBatchResponse);
+    async fn export_batch(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ExportBatch>,
+        request: ExportBatchRequest,
+    ) -> Result<ExportBatchResponse, Refusal<SettlementError>> {
+        Ok(self.export(ctx, admitted, &request).await?)
+    }
+
     async fn end_payout_account(
         &self,
         ctx: &mut Context,
@@ -151,17 +128,48 @@ impl<O: Outside> SettlementApi for SettlementModule<O> {
         done.map_err(|fault| Halt::from(Refusal::from(fault)))
     }
 
-    unbuilt!(reads list_positions(op::ListPositions, ListPositionsRequest) -> ListPositionsResponse);
-    unbuilt!(reads get_position(op::GetPosition, GetPositionRequest) -> GetPositionResponse);
-    unbuilt!(acts pay_counterparty(op::PayCounterparty, PayCounterpartyRequest) -> PayCounterpartyResponse);
-    unbuilt!(acts import_statement(op::ImportStatement, ImportStatementRequest) -> ImportStatementResponse);
-    unbuilt!(reads list_statements(op::ListStatements, ListStatementsRequest) -> ListStatementsResponse);
-    unbuilt!(reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse);
-    unbuilt!(writes start_reconciliation(op::StartReconciliation, StartReconciliationRequest) -> StartReconciliationResponse);
-    unbuilt!(reads get_reconciliation(op::GetReconciliation, GetReconciliationRequest) -> GetReconciliationResponse);
-    unbuilt!(reads list_exceptions(op::ListExceptions, ListExceptionsRequest) -> ListExceptionsResponse);
-    unbuilt!(reads get_exception(op::GetException, GetExceptionRequest) -> GetExceptionResponse);
-    unbuilt!(acts resolve_exception(op::ResolveException, ResolveExceptionRequest) -> ResolveExceptionResponse);
+    shown!(list_positions(op::ListPositions, ListPositionsRequest, "list_positions") -> ListPositionsResponse);
+    shown!(get_position(op::GetPosition, GetPositionRequest, "get_position") -> GetPositionResponse);
+    async fn pay_counterparty(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PayCounterparty>,
+        request: PayCounterpartyRequest,
+    ) -> Result<PayCounterpartyResponse, Halt<SettlementError>> {
+        Ok(self.pay_out_side(ctx, admitted, &request).await?)
+    }
+
+    async fn import_statement(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ImportStatement>,
+        request: ImportStatementRequest,
+    ) -> Result<ImportStatementResponse, Halt<SettlementError>> {
+        Ok(self.import(ctx, admitted, &request).await?)
+    }
+
+    shown!(list_statements(op::ListStatements, ListStatementsRequest, "list_statements") -> ListStatementsResponse);
+    shown!(get_statement(op::GetStatement, GetStatementRequest, "get_statement") -> GetStatementResponse);
+    async fn start_reconciliation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::StartReconciliation>,
+        request: StartReconciliationRequest,
+    ) -> Result<StartReconciliationResponse, Refusal<SettlementError>> {
+        Ok(self.start_run(tx, admitted, &request).await?)
+    }
+
+    shown!(get_reconciliation(op::GetReconciliation, GetReconciliationRequest, "get_run") -> GetReconciliationResponse);
+    shown!(list_exceptions(op::ListExceptions, ListExceptionsRequest, "list_exceptions") -> ListExceptionsResponse);
+    shown!(get_exception(op::GetException, GetExceptionRequest, "get_exception") -> GetExceptionResponse);
+    async fn resolve_exception(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ResolveException>,
+        request: ResolveExceptionRequest,
+    ) -> Result<ResolveExceptionResponse, Halt<SettlementError>> {
+        Ok(self.resolve(ctx, admitted, &request).await?)
+    }
 }
 
 impl<O: Outside> SettlementModule<O> {
@@ -241,6 +249,62 @@ impl<O: Outside> SettlementModule<O> {
             next_page_token: next.map(|t| token(&t)).transpose()?,
             as_of: self.clock.now(),
         })
+    }
+
+    /// What a function of the database shows. Every page says how old it is.
+    async fn show<A: Wire>(
+        &self,
+        ctx: &mut Context,
+        name: &str,
+        request: &impl Wire,
+    ) -> Result<A, Fault> {
+        let request = request.write();
+        let now = self.clock.now().to_string();
+        let day = match name {
+            "get_position" => self.outside.business_day().await,
+            _ => None,
+        };
+        let given = json!({"at": now, "day": day});
+        let mut found = self.look_up(ctx, name, &request, &given).await?;
+        if found.is_null() {
+            return Err(not_found());
+        }
+        put(&mut found, "asOf", now);
+        wire(found)
+    }
+
+    /// `ExportBatch`: the lines as a table from here, as a page from the part `worker`.
+    async fn export(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ExportBatch>,
+        request: &ExportBatchRequest,
+    ) -> Result<ExportBatchResponse, Fault> {
+        let id = request.batch_id.to_string();
+        let batch = load(ctx, &id).await?.ok_or_else(not_found)?.batch;
+        self.own(admitted, batch.counterparty.as_str()).await?;
+        if batch.state == SettlementBatchState::Open {
+            return Err(SettlementError::BatchState.into());
+        }
+        if request.format != SettlementFileFormat::Csv {
+            let part = request.part.unwrap_or(1);
+            let page = self.outside.pdf(&id, part).await.map_err(|_| down())?;
+            let page = page.filter(|page| (1..=page.parts).contains(&part));
+            let page = page.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
+            return wire(
+                json!({"format": kit_contract::Wire::write(&request.format), "part": part, "parts": page.parts,
+                "content": page.content, "fileHash": page.file_hash}),
+            );
+        }
+        let found = self
+            .look_up(ctx, "export_batch", &request.write(), &Value::Null)
+            .await?;
+        if found.is_null() {
+            return Err(Fault::General(GeneralError::InvalidRequest {
+                field: "part",
+            }));
+        }
+        wire(found)
     }
 
     async fn plan(

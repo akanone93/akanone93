@@ -55,7 +55,7 @@ They share one property: **none can order a payment that no person confirmed.** 
 | `lending` | Applications of active customers; false decisions | Decision by rule is computed again by the watch from signed inputs; above the step two staff sign; payout only to the borrower | Loans to the attacker's own accounts up to the day cap of `loan_disbursement` until computed again: 3 s |
 | `savings` | Goals and groups; false interest | Interest is computed again; withdrawals need the person or the group's rule | None in money |
 | `agents` | Float and commission of agents; false outlet data | Commission is computed again; payout account needs the agent's confirmation and 24 h | False texts to agents |
-| `merchants` | Shops, tills; false payment notices | The till shows a payment only with the signed notice of the engine; payout account as with agents | None in money |
+| `merchants` | Shops, tills; false payment notices; refund orders under the keys of online shops | The till shows a payment only with the signed notice of the engine; payout account as with agents; a refund goes only back to the payer of that payment, never above it, and a till refund needs the approval of its person | Refunds of true payments to their payers, up to the day limit of the key |
 | `business` | Files and rules of companies | Company rules are registered in the guard with the administrators' signatures; each line of a file is part of the signed root | Files of active companies are read |
 | `marketplace` | Data that customers have allowed for partners | Partners get data only for signed consents; payments need the person | Allowed data of active customers goes to a wrong partner |
 | `insights` | Categories and forecasts of active customers | Reading only | These are read |

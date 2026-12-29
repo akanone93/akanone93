@@ -1,0 +1,146 @@
+{
+  "module": "merchants",
+  "permissions": [
+    {
+      "allows": "Read merchants, shops, payments totals, keys without secrets",
+      "name": "wallet.merchant.view",
+      "operations": [
+        "merchant.ListMerchants",
+        "merchant.GetMerchant",
+        "merchant.GetReport",
+        "merchant.ListDisputes",
+        "merchant.ListKeys",
+        "merchant.ListWebhooks"
+      ],
+      "text": "`merchant.ListMerchants`, `GetMerchant`, `GetReport`, `ListDisputes`, `ListKeys`, `ListWebhooks`"
+    },
+    {
+      "allows": "Prepare decisions on applications, names, categories",
+      "name": "wallet.merchant.review",
+      "operations": [
+        "merchant.DecideApplication",
+        "merchant.ApproveContract",
+        "merchant.ApproveName"
+      ],
+      "text": "`merchant.DecideApplication`, `ApproveContract`, `ApproveName`"
+    },
+    {
+      "allows": "Approve contracts, names and applications as second person",
+      "name": "wallet.merchant.approve",
+      "operations": [
+        "merchant.DecideApplication",
+        "merchant.ApproveContract",
+        "merchant.ApproveName"
+      ],
+      "text": "Signs `merchant.DecideApplication`, `ApproveContract`, `ApproveName`"
+    },
+    {
+      "allows": "Restrict, suspend and lift",
+      "name": "wallet.merchant.restrict",
+      "operations": [
+        "merchant.SetStatus",
+        "merchant.Close"
+      ],
+      "text": "`merchant.SetStatus`, `Close`"
+    },
+    {
+      "allows": "Edit categories and thresholds",
+      "name": "wallet.merchant.configure",
+      "operations": [],
+      "text": "Drafts of `merchant_categories`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "See the merchant, messages, help; report fraud",
+      "name": "shop.user",
+      "operations": [
+        "merchant.GetMerchant",
+        "merchant.GetReport"
+      ],
+      "text": "`merchant.GetMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+    },
+    {
+      "allows": "Take payments at a till",
+      "name": "shop.sell",
+      "operations": [
+        "merchant.OpenShift",
+        "merchant.CloseShift",
+        "merchant.CreateDynamicCode",
+        "merchant.RequestByCustomerCode",
+        "merchant.StartCardPayment",
+        "merchant.ListPayments",
+        "merchant.GetPayment",
+        "merchant.CheckReceipt",
+        "merchant.GetPriceList"
+      ],
+      "text": "`merchant.OpenShift`, `CloseShift`, `CreateDynamicCode`, `RequestByCustomerCode`, `StartCardPayment`, `ListPayments`, `GetPayment`, `CheckReceipt`, `GetPriceList`, `transfer.ResolveReceiver`"
+    },
+    {
+      "allows": "Give money back up to the own limits",
+      "name": "shop.refund",
+      "operations": [
+        "merchant.PrepareRefund",
+        "merchant.GetPayment",
+        "merchant.CheckReceipt"
+      ],
+      "text": "`merchant.PrepareRefund`, `GetPayment`, `CheckReceipt`, `movement.Quote`, `Submit`, `ApproveWithPin`"
+    },
+    {
+      "allows": "Sales, settlement, disputes",
+      "name": "shop.report",
+      "operations": [
+        "merchant.GetReport",
+        "merchant.GetSettlement",
+        "merchant.ListPayments",
+        "merchant.GetPayment",
+        "merchant.ListDisputes"
+      ],
+      "text": "`merchant.GetReport`, `GetSettlement`, `ListPayments`, `GetPayment`, `ListDisputes`, `settlement.ListBatches`, `GetBatch`, `ExportBatch`, `support.GetDispute`"
+    },
+    {
+      "allows": "Shop, tills, persons, links, price list, evidence, online shop",
+      "name": "shop.manage",
+      "operations": [
+        "merchant.UpdateShop",
+        "merchant.AddTill",
+        "merchant.UpdateTill",
+        "merchant.AddCashier",
+        "merchant.UpdateAccess",
+        "merchant.RemoveAccess",
+        "merchant.CreateLink",
+        "merchant.CancelLink",
+        "merchant.ListLinks",
+        "merchant.ReplaceCode",
+        "merchant.GetPoster",
+        "merchant.GetPriceList",
+        "merchant.PutPriceList",
+        "merchant.ListDisputes",
+        "merchant.SubmitEvidence",
+        "merchant.ListKeys",
+        "merchant.ListWebhooks",
+        "merchant.RepeatNotices"
+      ],
+      "text": "`merchant.UpdateShop`, `AddTill`, `UpdateTill`, `AddCashier`, `UpdateAccess`, `RemoveAccess`, `CreateLink`, `CancelLink`, `ListLinks`, `ReplaceCode`, `GetPoster`, `GetPriceList`, `PutPriceList`, `ListDisputes`, `SubmitEvidence`, `ListKeys`, `ListWebhooks`, `RepeatNotices`, `support.GetDispute`, `AnswerDispute`"
+    },
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "merchant.Apply",
+        "merchant.Upgrade",
+        "merchant.AcceptContract",
+        "merchant.AddShop",
+        "merchant.ChangeName",
+        "merchant.ChangeCategory",
+        "merchant.AcceptDispute",
+        "merchant.CreateKey",
+        "merchant.RevokeKey",
+        "merchant.PutWebhook",
+        "merchant.Close",
+        "merchant.EndPayoutAccount"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ pub(crate) const ACCOUNT: &str = "lac_01m8qedc00e008000000000001";
 
 #[derive(Default)]
 pub(crate) struct State {
+    pub(crate) far: crate::far::Far,
     pub(crate) guard_ends: bool,
     pub(crate) ended_entries: Vec<String>,
     pub(crate) lines: Vec<Line>,
@@ -295,6 +296,7 @@ impl Outside for Parts {
             average_of: 10,
             refund_share: Ppm::new(50_000).unwrap(),
             arrival: SystemClock.now(),
+            exception_due: days_ago(-1),
         })
     }
 }
@@ -392,6 +394,16 @@ impl World {
         let run = ["BEGIN", cause, role, statement, "COMMIT"];
         format!("{:?}", self.db.psql("settlement", &run).unwrap_err())
     }
+}
+
+/// The database refuses this statement of the role of the module, and not because it is wrong.
+pub(crate) fn refused_by(world: &World, statement: &str) {
+    let why = world.refused(statement);
+    let known = ["WC001", "WC002", "WC003", "23514", "23502", "42501"];
+    assert!(
+        known.iter().any(|code| why.contains(code)),
+        "{statement}\n{why}"
+    );
 }
 
 /// An admitted call with a key of its own.

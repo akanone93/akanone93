@@ -16,7 +16,7 @@ pub(crate) enum Fault {
     #[error("{0}")]
     General(GeneralError),
     #[error("the database did not do the work")]
-    Database(#[from] DbError),
+    Database(DbError),
     /// A value of the database or of another part does not have its form.
     #[error("the value {0} does not have its form")]
     Damaged(&'static str),
@@ -35,6 +35,39 @@ pub(crate) const fn down() -> Fault {
 
 pub(crate) const fn not_found() -> Fault {
     Fault::General(GeneralError::NotFound)
+}
+
+impl From<DbError> for Fault {
+    fn from(error: DbError) -> Self {
+        match error {
+            DbError::Unexpected { code } => refused(&code).unwrap_or(Self::Damaged("database")),
+            error => Self::Database(error),
+        }
+    }
+}
+
+/// What the functions of the database refuse with a code of their own.
+fn refused(code: &str) -> Option<Fault> {
+    let own = match code {
+        "S0002" => {
+            return Some(Fault::General(GeneralError::InvalidRequest {
+                field: "amount",
+            }));
+        }
+        "S0004" => return Some(not_found()),
+        "S0007" => return Some(Fault::General(GeneralError::KeyReused)),
+        "S0018" => return Some(Fault::General(GeneralError::StoppedForSafety)),
+        "S1250" => SettlementError::BatchState,
+        "S1251" => SettlementError::NothingToPay,
+        "S1257" => SettlementError::StatementGap,
+        "S1258" => SettlementError::StatementNotSigned,
+        "S1259" => SettlementError::ResolutionNotAllowed,
+        "S1260" => SettlementError::EvidenceMissing,
+        "S1261" => SettlementError::ExceptionDecided,
+        "S1263" => SettlementError::OwnMoneyExceeded,
+        _ => return None,
+    };
+    Some(Fault::Own(own))
 }
 
 impl From<Fault> for Refusal<SettlementError> {

@@ -26,13 +26,16 @@ use crate::{
 };
 
 /// Who asks, under which key and for what.
-struct Once {
-    caller: String,
-    key: String,
-    content: String,
+pub(crate) struct Once {
+    pub(crate) caller: String,
+    pub(crate) key: String,
+    pub(crate) content: String,
 }
 
-fn once<O: Declared>(admitted: &Admitted<O>, request: &O::Request) -> Result<Once, Fault> {
+pub(crate) fn once<O: Declared>(
+    admitted: &Admitted<O>,
+    request: &O::Request,
+) -> Result<Once, Fault> {
     let principal = admitted.principal();
     let key = admitted
         .key()
@@ -47,7 +50,11 @@ fn once<O: Declared>(admitted: &Admitted<O>, request: &O::Request) -> Result<Onc
 }
 
 /// The first answer of this key, or `None` where the change is still to be made.
-async fn first<A: Wire>(tx: &mut Tx<'_>, operation: &str, o: &Once) -> Result<Option<A>, Fault> {
+pub(crate) async fn first<A: Wire>(
+    tx: &mut Tx<'_>,
+    operation: &str,
+    o: &Once,
+) -> Result<Option<A>, Fault> {
     let keys = (
         o.caller.as_str(),
         operation,
@@ -65,7 +72,12 @@ async fn first<A: Wire>(tx: &mut Tx<'_>, operation: &str, o: &Once) -> Result<Op
     }
 }
 
-async fn keep(tx: &mut Tx<'_>, operation: &str, o: &Once, answer: &impl Wire) -> Result<(), Fault> {
+pub(crate) async fn keep(
+    tx: &mut Tx<'_>,
+    operation: &str,
+    o: &Once,
+    answer: &impl Wire,
+) -> Result<(), Fault> {
     let answer = answer.write().to_string();
     let row = (
         o.caller.as_str(),

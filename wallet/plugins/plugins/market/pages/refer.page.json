@@ -31,7 +31,8 @@
       "id": "01d0c450-6c00-7000-9000-2c39ed3f557a",
       "name": "linkCode",
       "type": "string",
-      "default": ""
+      "default": "",
+      "sensitive": true
     }
   ],
   "root": {

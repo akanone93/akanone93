@@ -12,22 +12,28 @@ mod calc;
 mod carried;
 mod change;
 mod close;
+mod compare;
 mod crash;
 mod delay;
 mod end;
 mod fault;
 mod interface;
 mod module;
+mod orders;
 mod payout;
 mod ports;
+mod positions;
 mod queries;
 mod reserve;
+mod sides;
 mod store;
+mod work;
 
 pub use admin::{Agreement, Refused, Resumed};
 pub use interface::*;
 pub use module::SettlementModule;
 pub use ports::*;
+pub use sides::*;
 
 use kit_db::Migration;
 use kit_errors::codes::settlement::Settlement as Codes;
@@ -48,6 +54,36 @@ pub const MIGRATIONS: &[Migration] = &[
         171,
         "0171_settlement_account_end",
         include_str!("../../../migrations/0171_settlement_account_end.sql"),
+    ),
+    Migration::new(
+        172,
+        "0172_settlement_statements",
+        include_str!("../../../migrations/0172_settlement_statements.sql"),
+    ),
+    Migration::new(
+        173,
+        "0173_settlement_receiving",
+        include_str!("../../../migrations/0173_settlement_receiving.sql"),
+    ),
+    Migration::new(
+        174,
+        "0174_settlement_comparison",
+        include_str!("../../../migrations/0174_settlement_comparison.sql"),
+    ),
+    Migration::new(
+        175,
+        "0175_settlement_run",
+        include_str!("../../../migrations/0175_settlement_run.sql"),
+    ),
+    Migration::new(
+        176,
+        "0176_settlement_orders",
+        include_str!("../../../migrations/0176_settlement_orders.sql"),
+    ),
+    Migration::new(
+        177,
+        "0177_settlement_reading",
+        include_str!("../../../migrations/0177_settlement_reading.sql"),
     ),
 ];
 
