@@ -40,7 +40,9 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
             route: movement.route.clone(),
             parent_id: None,
             relation: None,
-            shortfall: None,
+            shortfall: stored
+                .shortfall
+                .map(|units| kit_money::Money::new(movement.amount.currency(), units)),
         }),
         MovementState::Refused => MovementEvent::Refused(MovementRefused {
             movement_id: movement.movement_id,
@@ -152,6 +154,8 @@ async fn publish_linked(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
         "reverses" => MovementRelation::Reverses,
         "returns" => MovementRelation::Returns,
         "refunds" => MovementRelation::Refunds,
+        "charges_back" => MovementRelation::ChargesBack,
+        "corrects" => MovementRelation::Corrects,
         _ => return Err(Fault::Damaged("relation")),
     };
     let parent_id = MovementId::from_bytes(*original.as_bytes());

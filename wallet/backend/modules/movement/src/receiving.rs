@@ -76,6 +76,12 @@ pub trait Arrivals: Send + Sync {
     /// statement `inbound` of the connector that belongs to the account it arrives at.
     fn read(&self, connector: &str, statement: &str) -> Option<Arrival>;
 
+    /// Reads a statement of a card clearing or a chargeback with the library of proofs. Nothing
+    /// if it is not genuine and current; as delivered nothing is.
+    fn stated(&self, _statement: &str) -> Option<crate::Stated> {
+        None
+    }
+
     /// The wallet with this number.
     fn named<'t>(&'t self, tx: &'t mut Tx<'_>, number: &'t str)
     -> Work<'t, Option<Named>, DbError>;

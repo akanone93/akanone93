@@ -50,6 +50,20 @@ impl Arrivals for Door {
         })
     }
 
+    /// `stated/connector/reference/type/units`, with the same letters.
+    fn stated(&self, statement: &str) -> Option<movement::Stated> {
+        let mut parts = statement.split('/');
+        if parts.next()? != "stated" {
+            return None;
+        }
+        Some(movement::Stated {
+            connector: parts.next()?.replace('+', "-"),
+            external_ref: parts.next()?.to_owned(),
+            movement_type: parts.next()?.replace('+', "_"),
+            amount: money(parts.next()?.parse().ok()?),
+        })
+    }
+
     fn named<'t>(&'t self, _: &'t mut Tx<'_>, number: &'t str) -> Work<'t, Option<Named>, DbError> {
         let found = self.numbers.lock().unwrap().get(number).copied();
         Box::pin(async move { Ok(found) })

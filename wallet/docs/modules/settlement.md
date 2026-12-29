@@ -257,7 +257,7 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `STL-011` | Cut-off, sums, movements of reserve and debt, and the hold over the payout **MUST** be stored in one database transaction. | I, F | High | WIP |
 | `STL-012` | If the sums of a batch do not agree with its lines and with the balance of the ledger account, then the module **MUST** hold the batch, open an exception `batch_differs` and pay nothing from it. | P, I | High | WIP |
 | `STL-013` | The module **MUST** keep `reserve_share` of the net payments of each batch on `2220` until `reserve_max` is reached, and **MUST** release each part in the first batch after `reserve_days`. | U, P, I | High | WIP |
-| `STL-014` | A chargeback **MUST** take the money of the merchant in this order: `2210`, `2220`, `2200`, and the rest as a debt on `1320` (`MOV-103`). The batch **MUST** show it together with the original payment. | P, I | High | SPEC |
+| `STL-014` | A chargeback **MUST** take the money of the merchant in this order: `2210`, `2220`, `2200`, and the rest as a debt on `1320` (`MOV-103`). The batch **MUST** show it together with the original payment. | P, I | High | WIP |
 | `STL-015` | While a merchant or agent owes money on `1320`, each batch **MUST** first recover it with `debt_recovery`, at most to zero. A payout **MUST NOT** be below zero. | P, I | High | WIP |
 | `STL-016` | If the result is zero or below `minimum`, then the batch **MUST** become `carried`, and the amount **MUST** stand in the next batch. | U, I | Medium | WIP |
 | `STL-017` | A formal model of cut-off, payout, crash, repeat and unknown outcome **MUST** show that no line is paid twice or lost. | M, R | High | WIP |

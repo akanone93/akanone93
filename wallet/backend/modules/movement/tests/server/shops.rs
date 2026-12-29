@@ -21,7 +21,7 @@ use movement::{
 use crate::world::{Person, World, code, key, money};
 
 #[derive(Default)]
-struct Shops(Mutex<BTreeMap<[u8; 16], Merchant>>);
+pub(crate) struct Shops(Mutex<BTreeMap<[u8; 16], Merchant>>);
 
 impl Merchants for Shops {
     fn merchant<'t>(
@@ -42,12 +42,12 @@ pub(crate) fn uuid_of(id: MovementId) -> String {
     text
 }
 
-struct Bench {
-    world: World,
+pub(crate) struct Bench {
+    pub(crate) world: World,
     shops: Arc<Shops>,
 }
 
-fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEndpoint {
+pub(crate) fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEndpoint {
     MovementEndpoint {
         kind,
         reference: reference.map(|text| EntityRef::parse(&text).unwrap()),
@@ -57,7 +57,7 @@ fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEn
 }
 
 impl Bench {
-    async fn merchant(&self) -> (MerchantId, Person) {
+    pub(crate) async fn merchant(&self) -> (MerchantId, Person) {
         let mut owner = self.world.person(0).await;
         let id = MerchantId::new(&*self.world.clock, &*self.world.random);
         let kind = wallets::WalletKind::Merchant;
@@ -86,7 +86,7 @@ impl Bench {
         Ok(engine.quote(context, &admitted, request).await?.quote)
     }
 
-    fn payment(who: &Person, merchant: MerchantId, units: i64) -> QuoteRequest {
+    pub(crate) fn payment(who: &Person, merchant: MerchantId, units: i64) -> QuoteRequest {
         QuoteRequest {
             movement_type: code("merchant_payment"),
             source: endpoint(MovementEndpointKind::Wallet, Some(who.wallet.to_string())),
@@ -119,7 +119,7 @@ impl Bench {
     }
 
     /// Merchants, and a day in which they can refund.
-    async fn refunding() -> Self {
+    pub(crate) async fn refunding() -> Self {
         let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
         world.engine = world.engine.with_merchants(shops.clone());
         world
@@ -131,7 +131,11 @@ impl Bench {
         Self { world, shops }
     }
 
-    async fn send(&self, who: &Person, request: QuoteRequest) -> Result<Movement, Fault> {
+    pub(crate) async fn send(
+        &self,
+        who: &Person,
+        request: QuoteRequest,
+    ) -> Result<Movement, Fault> {
         let quote = self.quote(who, request).await?;
         self.world
             .submit(who, &quote, key(self.world.next()), false)

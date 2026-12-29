@@ -228,6 +228,8 @@ kit_db::queries! {
     read Unaccounted = "queries/unaccounted.sql": (i64, i64, RowId, i64) -> (RowId, i64);
     /// Movements of a party that are not final.
     read Obligations = "queries/obligations.sql": (i64, String, i64, RowId) -> (RowId, i64);
+    /// What a person owes, by owner and currency.
+    read DebtsOf = "queries/debts_of.sql": (i64, &'a str, &'a str, &'a str) -> (String, String, i64);
     /// Movements whose outcome has stayed unknown too long, the oldest first.
     read UnknownQueue = "queries/unknown_queue.sql": (i64, i64, RowId) -> (RowId, i64, i64);
     /// Movements that may leave or have left, the oldest first.
@@ -236,5 +238,33 @@ kit_db::queries! {
     read Travel = "queries/travel.sql": (&'a [RowId]) -> (
         RowId, String, i64, Option<String>, Option<RowId>, Option<i64>, Option<i64>,
         Option<i64>, Option<i32>, Option<bool>, Option<String>, Option<String>
+    );
+    /// Stores the quote of a movement on a rule or a statement.
+    write PutOwedQuote = "queries/put_owed_quote.sql": (
+        RowId, &'a str, &'a str, &'a str, RowId, RowId, &'a str, Option<&'a str>,
+        Option<&'a str>, &'a str, Option<RowId>, Option<RowId>, &'a str, i64, i64, i64
+    ) -> (bool);
+    /// Stores the movement of such a quote with its basis, or says why not.
+    write PutOwed = "queries/put_owed.sql": (
+        RowId, &'a str, RowId, &'a str, RowId, &'a str, Option<&'a str>, Option<i32>,
+        Option<&'a str>, Option<&'a str>, Option<&'a str>, &'a str, i64, i64, i64
+    ) -> (String);
+    /// Fails unless the booking is what is owed.
+    write CheckOwed = "queries/check_owed.sql": (RowId) -> (bool);
+    /// Such a quote of this module.
+    read OwedOf = "queries/owed_of.sql": (RowId, &'a str) -> (
+        String, Option<String>, Option<String>, String, Option<RowId>, RowId, RowId, String, i64,
+        Digest
+    );
+    /// The accounts that pay, in their order.
+    read OwedPayers = "queries/owed_payers.sql": (&'a str, &'a str, RowId, Option<&'a str>)
+        -> (String, i64);
+    /// What an owner owes.
+    read DebtOf = "queries/debt_of.sql": (&'a str, &'a str) -> (i64);
+    /// The owner of a wallet.
+    read OwnerOf = "queries/owner_of.sql": (RowId) -> (Option<String>);
+    /// On what these movements rest.
+    read OwedShown = "queries/owed_shown.sql": (&'a [RowId]) -> (
+        RowId, Option<String>, Option<String>, Option<RowId>, Option<RowId>, String, Digest, i64
     );
 }

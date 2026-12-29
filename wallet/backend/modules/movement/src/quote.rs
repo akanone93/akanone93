@@ -17,6 +17,7 @@ use crate::exchange::{EXCHANGE, Exchanged};
 use crate::expected::Expected;
 use crate::governance::Judged;
 use crate::holders::others;
+use crate::owed::is_owed;
 use crate::payee::outside_of;
 use crate::ports::ServiceRules;
 use crate::ports::{Rules, WalletFacts};
@@ -118,6 +119,9 @@ impl Engine {
         request: QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
         if let Some(module) = admitted.principal().calling_module() {
+            if request.mandate.is_none() && is_owed(request.movement_type.as_str()) {
+                return self.quote_owed(ctx, module.name(), &request).await;
+            }
             return self.quote_mandate(ctx, module.name(), &request).await;
         }
         let customer = Customer::of(admitted)?;

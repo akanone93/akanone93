@@ -15,7 +15,7 @@ use crate::engine::{Asker, Customer, Fault, row};
 use crate::exchange::act;
 use crate::queries::{FindQuote, Receive};
 use crate::stored::load;
-use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
+use crate::{Engine, Movement, MovementError, MovementProof, SubmitRequest, SubmitResponse, op};
 
 /// The approval as the database compares it.
 pub(crate) struct Proof {
@@ -112,6 +112,12 @@ impl Engine {
         request: SubmitRequest,
     ) -> Result<SubmitResponse, Fault> {
         if admitted.principal().calling_module().is_some() {
+            let owed = |one: &MovementProof| {
+                matches!(one, MovementProof::Rule(_) | MovementProof::Statement(_))
+            };
+            if request.proofs.iter().any(owed) {
+                return self.submit_owed(ctx, admitted, &request).await;
+            }
             return self.submit_mandate(ctx, admitted, &request).await;
         }
         let customer = Customer::of(admitted)?;

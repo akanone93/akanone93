@@ -15,6 +15,7 @@ mod booking_calls;
 mod cancel;
 mod claim_ends;
 mod claims;
+mod closure;
 mod container;
 mod content;
 mod debit;
@@ -34,6 +35,8 @@ mod journal;
 mod mandate;
 mod open_outcomes;
 mod outbound;
+mod owed;
+mod owed_booking;
 mod payee;
 mod ports;
 mod price;
@@ -69,6 +72,7 @@ pub use outbound::{
     Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
     SendRules, Silence,
 };
+pub use owed::Stated;
 pub use ports::{
     Configuration, Directory, ExchangeRules, MandateGuard, PinCheck, Rules, Screened, Screening,
     SealedPin, ServiceRules, WalletFacts,
@@ -190,6 +194,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0239_movement_debits",
         include_str!("../../../migrations/0239_movement_debits.sql"),
     ),
+    kit_db::Migration::new(
+        450,
+        "0450_movement_owed",
+        include_str!("../../../migrations/0450_movement_owed.sql"),
+    ),
 ];
 
 pub use container::{ContainerLeaf, container_tree};
@@ -200,6 +209,9 @@ pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
+
+/// The samples with which the engine passes the suite of a participant of a closure.
+pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
 kit_contract::module_errors! {
     /// Why the engine refuses. No money has moved when it does. An outcome that is unknown is no

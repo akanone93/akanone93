@@ -1,0 +1,31 @@
+<!--
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+-->
+
+# M5 Finish (branch `feat/m5-finish`)
+
+| Task | State |
+|---|---|
+| F1 | in work |
+
+## Built
+
+- F1: what is owed (`0450`, `movement/src/owed.rs`, `owed_booking.rs`): `card_payment`,
+  `dispute_credit`, `dispute_credit_back`, `chargeback`, `debt_recovery` (`MOV-103`, `MOV-104`,
+  `STL-014`).
+
+- F1: the engine as `ClosureParticipant` (`closure.rs`, `MOV-094`).
+
+## Not built, with the place that was read
+
+- `Arrivals::stated` has no reader in the engine program, which is reserved: clearings and
+  chargebacks are refused there (`proofs.md` §13.2).
+- `card_withdrawal`, and clearings against a hold of a card: refused (`movement.md` §15.7).
+- A statement is not bound to the card or the shop that the module names; the connector gives no
+  such field (`connectors.md`).
+
+## Traps
+
+- `movement.owed`: who may start what stands twice, in `owed.rs` `fits` and in `owed_fits` (0450).
+- `Constraint` `owed_split` means "draw again", not a fault.

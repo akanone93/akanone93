@@ -50,6 +50,14 @@ pub(crate) fn module<O: Declared>(
     Admitted::check(&Call::new(principal, deadline).with_key(key(world.next()))).unwrap()
 }
 
+/// The call of a module with this key.
+pub(crate) fn module_with<O: Declared>(module: Module, of: UuidText) -> Admitted<O> {
+    let cell = CellId::parse(CELL).unwrap();
+    let principal = Principal::module(cell, module, module.purposes()[0]).unwrap();
+    let deadline = Instant::parse("2030-01-01T00:00:00.000Z").unwrap();
+    Admitted::check(&Call::new(principal, deadline).with_key(of)).unwrap()
+}
+
 pub(crate) fn endpoint(person: &Person) -> MovementEndpoint {
     MovementEndpoint {
         kind: MovementEndpointKind::Wallet,

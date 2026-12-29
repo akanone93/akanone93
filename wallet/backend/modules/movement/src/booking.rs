@@ -62,6 +62,8 @@ pub(crate) enum Act {
     Arrived,
     /// Staff undo a completed movement.
     Reversed(Box<crate::reversal::Reversal>),
+    /// What is owed is booked on a rule or a statement.
+    Owed(Box<crate::owed_booking::Owed>),
     /// The external system has confirmed: `completed`, before the capture.
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
@@ -117,6 +119,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
             Act::Authorise => self.engine.authorise(tx, self.id).await,
             Act::Arrived => self.engine.arrived(tx, self.id).await,
             Act::Reversed(one) => self.engine.reversed(tx, self.id, one).await,
+            Act::Owed(one) => self.engine.owed(tx, self.id, one).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
             Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
@@ -162,6 +165,7 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
         let done = match &self.act {
             Act::Authorise => self.engine.complete(tx, self.id).await,
             Act::Unclaimed(by) => self.engine.gave_up(tx, self.id, by.clone()).await,
+            Act::Owed(_) => self.engine.owed_booked(tx, self.id).await,
             // A part that is not the last changes no state.
             // Money received announces itself, and what is held has no event.
             Act::Served { end: None, .. } | Act::Arrived => Ok(()),

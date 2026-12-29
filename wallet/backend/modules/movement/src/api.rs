@@ -35,7 +35,7 @@ fn failed(error: DbError) -> Refused {
 }
 
 /// How the engine's refusal or failure reaches the caller.
-fn refusal(fault: Fault) -> Refusal<MovementError> {
+pub(crate) fn refusal(fault: Fault) -> Refusal<MovementError> {
     use wallets::Fault as Wallet;
     let passed = match fault {
         Fault::Refused(error) => return Refusal::Module(error),

@@ -76,6 +76,8 @@ pub(crate) struct Stored {
     pub(crate) service: Option<Served>,
     /// Of a payment to a merchant or a refund: the merchant and its account.
     pub(crate) shop: Option<crate::shop::Shop>,
+    /// What the payer lacked and now owes.
+    pub(crate) shortfall: Option<i64>,
 }
 
 fn instant(ms: i64) -> Result<Instant, Fault> {
@@ -91,7 +93,7 @@ fn arrives_at(kind: &str) -> Option<&'static str> {
     crate::receiving::arriving_at(kind)
 }
 
-fn institution(account: &str) -> Result<MovementEndpoint, Fault> {
+pub(crate) fn institution(account: &str) -> Result<MovementEndpoint, Fault> {
     Ok(MovementEndpoint {
         kind: MovementEndpointKind::System,
         reference: None,
@@ -115,6 +117,18 @@ fn outside(kind: MovementEndpointKind, id: RowId) -> Result<MovementEndpoint, Fa
     let reference = EntityRef::parse(&account.to_string());
     Ok(MovementEndpoint {
         kind,
+        reference: Some(reference.map_err(|_| Fault::Damaged("endpoint"))?),
+        account_id: None,
+        account_code: None,
+    })
+}
+
+/// The merchant that pays or is paid.
+pub(crate) fn merchant_end(id: RowId) -> Result<MovementEndpoint, Fault> {
+    let merchant = id_of(id, kit_ids::MerchantId::from_bytes)?;
+    let reference = EntityRef::parse(&merchant.to_string());
+    Ok(MovementEndpoint {
+        kind: MovementEndpointKind::Merchant,
         reference: Some(reference.map_err(|_| Fault::Damaged("endpoint"))?),
         account_id: None,
         account_code: None,
@@ -274,6 +288,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     });
     let mut all = read.collect::<Result<Vec<_>, Fault>>()?;
     show_reversals(tx, ids, &mut all).await?;
+    crate::owed_booking::show_owed(tx, ids, &mut all).await?;
     Ok(all)
 }
 
@@ -361,6 +376,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         claim: None,
         service: None,
         shop: None,
+        shortfall: None,
     })
 }
 
