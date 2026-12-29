@@ -141,3 +141,8 @@ sheet('access', 'Easier use', 'استخدام أسهل',
       say('Light mode may switch on by itself when data is low. Use headphones to hear private amounts.', 'قد يعمل الوضع الخفيف تلقائياً عند قلة البيانات. استخدم سماعات لسماع المبالغ الخاصة.'),
       go('Language', 'اللغة', 'starter-language'), go('Practice a payment', 'تدرب على دفعة', 'home-practice'),
       main=do('Save', 'حفظ', 'reach.SetPreferences', {'etag': '$etag', 'light': '$light', 'readAloud': '$readAloud'}, main=True))
+
+sheet('staff-views', 'Who looked at my data', 'من اطلع على بياناتي',
+      say('Each line is a time at which staff opened your data. No line means that nobody did.', 'كل سطر هو وقت فتح فيه موظف بياناتك. لا سطر يعني أن لا أحد فعل ذلك.'),
+      listing('ops.ListViews', 'views', 'roleCode', 'openedAt'),
+      main=go('This looks wrong', 'هذا يبدو خطأ', 'inbox-help', main=True))

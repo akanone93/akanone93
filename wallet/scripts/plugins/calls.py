@@ -11,7 +11,7 @@ PATH = re.compile(r"/wallet\.v1\.(\w+Service)/(\w+)")
 CONFIG = {"auth", "baseUrl", "path", "operations", "cache", "select", "pagination"}
 CUSTOMER = {"customer", "public"}
 # The plugins of a role may call what the document gives to that role, and nothing else gains it.
-ROLES = {"agent-tools": {"agent"}, "business-tools": {"business"}}
+ROLES = {"agent-tools": {"agent"}, "business-tools": {"business"}, "merchant-tools": {"merchant"}}
 
 
 def lower_first(name):

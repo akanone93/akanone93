@@ -23,6 +23,8 @@ def walk(o):
     elif isinstance(o, list):
         for v in o: yield from walk(v)
 def input_paths(v, prefix=''):
+    if isinstance(v, list) and v and isinstance(v[0], dict):
+        return input_paths(v[0], prefix)
     if isinstance(v, dict) and v and '$expr' not in v:
         return [p for k, s in v.items() for p in input_paths(s, prefix + k + '.')]
     return [prefix[:-1]]
@@ -91,7 +93,7 @@ def plugin(root, key, name):
         pl['dataSources'] = sources
         pl['types'] = types
         pl['capabilities'] = {'networkDomains': ['cell.invalid']}
-    if key == 'access':
+    if any(n.get('type') == 'QrScanner' for n in walk(ps)):
         pl.setdefault('capabilities', {})['deviceApis'] = ['camera']
     base = root / 'plugins' / key
     write(base / 'plugin.json', pl)
