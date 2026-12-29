@@ -571,6 +571,15 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-348d4f0d4a1c",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-5a24b1141301"
+                      }
+                    }
                   }
                 ]
               }
@@ -579,11 +588,11 @@
         }
       },
       "bottomNavigationBar": {
-        "id": "01d0c450-6c00-7000-9000-348d4f0d4a1c",
+        "id": "01d0c450-6c00-7000-9000-b9faa56e6252",
         "type": "SafeArea",
         "slots": {
           "child": {
-            "id": "01d0c450-6c00-7000-9000-b9faa56e6252",
+            "id": "01d0c450-6c00-7000-9000-b249d27ff073",
             "type": "Padding",
             "props": {
               "padding": {
@@ -592,7 +601,7 @@
             },
             "slots": {
               "child": {
-                "id": "01d0c450-6c00-7000-9000-b249d27ff073",
+                "id": "01d0c450-6c00-7000-9000-b189466c49b7",
                 "type": "FilledButton",
                 "props": {
                   "enabled": {
@@ -708,7 +717,7 @@
                 },
                 "slots": {
                   "child": {
-                    "id": "01d0c450-6c00-7000-9000-b189466c49b7",
+                    "id": "01d0c450-6c00-7000-9000-15654a0ac4de",
                     "type": "Text",
                     "props": {
                       "data": {

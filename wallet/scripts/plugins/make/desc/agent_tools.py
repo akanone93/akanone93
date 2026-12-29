@@ -36,6 +36,7 @@ sheet('assist', 'Help a customer', 'مساعدة عميل',
       text('envelopeNumber', 'Envelope number', 'رقم المظروف'), say(*WHERE),
       do('Hand out a card', 'سلم بطاقة', 'agent.RecordCardHandout', {'outletId': '$outletId', 'envelopeNumber': '$envelopeNumber', 'customerPhone': '$customerPhone', 'payerCode': '$payerCode'}),
       go('Register a customer', 'سجل عميلاً', 'agent-tools-register'),
+      say('Without internet the customer dials the short number of the service and picks a line of the menu.', 'بلا إنترنت يطلب العميل الرقم القصير للخدمة ويختار سطراً من القائمة.'),
       main=do('Send balance to customer', 'أرسل الرصيد للعميل', 'agent.PrintBalance', {'outletId': '$outletId', 'customerPhone': '$customerPhone', 'payerCode': '$payerCode'}, main=True))
 
 sheet('float', 'Float', 'السيولة',

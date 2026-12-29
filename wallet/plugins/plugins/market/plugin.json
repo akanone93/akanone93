@@ -199,7 +199,8 @@
       "fields": [
         {
           "name": "linkCode",
-          "type": "string"
+          "type": "string",
+          "sensitive": true
         }
       ]
     },
