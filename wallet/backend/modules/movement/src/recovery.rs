@@ -59,6 +59,7 @@ impl Engine {
     ) -> Result<usize, Fault> {
         let mut first = self.expire(ctx, page).await.err();
         first = first.or(self.tell_guard(ctx, page).await.err());
+        first = first.or(Box::pin(self.run_containers(ctx, page)).await.err());
         let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
         loop {
             let asked = (before_ms, i64::from(page.max(1)), after, last);

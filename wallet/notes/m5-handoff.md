@@ -19,15 +19,22 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   `noticeDue`, once.
 - F1: a contradiction opens one exception in `settlement` (`0452`, `contradicted.rs`) and alerts
   staff; `movement::Exceptions` offers amount and time with it.
+- F1: mandates and containers of a company (`0453`, `company.rs`, `containers.rs`,
+  `container_run.rs`; `MOV-056`, `MOV-080`, `MOV-081`).
 
 ## Not built, with the place that was read
+
+- For companies the engine program (reserved) must give `Engine::with_confirmers`
+  (`identity.VerifyApproval`), `MandateGuard::register_company` and `Directory::may_decide` for
+  `COMPANY` and `COMPANY_ALONE`. Without them everything of a company is refused.
+- Single payments of a company (`movement.Quote` with `acting_for`): refused; only files and
+  mandates are built.
 
 - `Arrivals::stated` has no reader in the engine program, which is reserved: clearings and
   chargebacks are refused there (`proofs.md` §13.2).
 - `card_withdrawal`, and clearings against a hold of a card: refused (`movement.md` §15.7).
 - A statement is not bound to the card or the shop that the module names; the connector gives no
   such field (`connectors.md`).
-
 - `MOV-026` stays `SPEC`: the engine program (reserved) must give `with_exceptions` an adapter to
   `SettlementModule::contradicted`. Both halves are tested.
 - `MOV-091` stays `SPEC`: `messages` takes no events of `movement` yet, so no message goes out.

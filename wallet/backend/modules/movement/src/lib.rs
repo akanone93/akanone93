@@ -16,7 +16,11 @@ mod cancel;
 mod claim_ends;
 mod claims;
 mod closure;
+mod company;
 mod container;
+mod container_read;
+mod container_run;
+mod containers;
 mod content;
 mod debit;
 mod definition_check;
@@ -38,6 +42,7 @@ mod outbound;
 mod owed;
 mod owed_booking;
 mod payee;
+mod persons;
 mod ports;
 mod price;
 mod process;
@@ -74,8 +79,8 @@ pub use outbound::{
 };
 pub use owed::Stated;
 pub use ports::{
-    Configuration, Directory, ExchangeRules, MandateGuard, PinCheck, Rules, Screened, Screening,
-    SealedPin, ServiceRules, WalletFacts,
+    COMPANY, COMPANY_ALONE, Configuration, Confirmer, Confirmers, Directory, ExchangeRules,
+    MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin, ServiceRules, WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 pub use services::{Asked, Service, ServiceHandle};
@@ -203,6 +208,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         451,
         "0451_movement_notice",
         include_str!("../../../migrations/0451_movement_notice.sql"),
+    ),
+    kit_db::Migration::new(
+        453,
+        "0453_movement_company",
+        include_str!("../../../migrations/0453_movement_company.sql"),
     ),
 ];
 

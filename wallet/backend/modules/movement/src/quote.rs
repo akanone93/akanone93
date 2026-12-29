@@ -150,9 +150,11 @@ impl Engine {
         customer: &Asker,
         service: Option<&'static str>,
     ) -> Option<&'static crate::definitions::Definition> {
-        // A module pays with a mandate, a person with their word (MOV-110).
+        // A module pays with a mandate or the word of a company, a person with their own
+        // (MOV-110).
         let class = match customer.key {
             Some(_) => MovementProofClass::Person,
+            None if customer.device == crate::containers::MODULE => MovementProofClass::Company,
             None => MovementProofClass::Mandate,
         };
         let known = crate::definitions::definition(name).filter(|d| d.permits(class));

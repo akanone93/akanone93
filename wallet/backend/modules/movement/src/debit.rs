@@ -17,9 +17,11 @@ use crate::{Engine, MovementEndpoint, MovementEndpointKind, MovementError, Quote
 pub(crate) const NETWORK_DEBIT: &str = "network_debit";
 
 /// Whether a mandate of this module for a payee outside carries movements of this type, and
-/// nothing else does (MOV-053). The database holds the same rule.
+/// nothing else does (MOV-053). The database holds the same rule. `business` has no mandates: it
+/// sends the items that a company has confirmed (MOV-080).
 pub(crate) fn carries_out(owner: &str, movement_type: &str) -> bool {
     match owner {
+        "business" => matches!(movement_type, "bank_transfer_out" | "instant_out"),
         "payments" => movement_type == NETWORK_DEBIT,
         "transfers" => matches!(movement_type, "bank_transfer_out" | "instant_out"),
         _ => false,
@@ -93,25 +95,26 @@ impl Engine {
         })
     }
 
-    /// The number of the receiver of a mandate, empty where nobody knows it any more.
-    pub(crate) async fn payee_number(
+    /// The number and the name of the receiver of a mandate; nothing where nobody knows it any
+    /// more.
+    pub(crate) async fn payee_shown(
         &self,
         tx: &mut Tx<'_>,
         party: PartyId,
         destination: RowId,
-    ) -> Result<String, Fault> {
+    ) -> Result<Option<(String, String)>, Fault> {
         let wallet = WalletId::from_bytes(*destination.as_bytes());
         let wallet = wallet.map_err(|_| Fault::Damaged("mandate"))?;
         if let Some(found) = self.parts.directory.wallet(tx, wallet).await? {
-            return Ok(found.number);
+            return Ok(Some((found.number, found.name)));
         }
         let account = OutsideAccountId::from_bytes(*destination.as_bytes());
         let account = account.map_err(|_| Fault::Damaged("mandate"))?;
         if self.outbound.is_none() {
-            return Ok(String::new());
+            return Ok(None);
         }
         let found = self.payee_of(tx, NETWORK_DEBIT, party, account).await?;
-        Ok(found.map_or_else(String::new, |payee| payee.account))
+        Ok(found.map(|payee| (payee.account, payee.name)))
     }
 
     /// Marks a new mandate as one of a payee outside.

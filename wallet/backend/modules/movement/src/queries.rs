@@ -74,7 +74,51 @@ kit_db::queries! {
     read DebitUsed = "queries/debit_used.sql": (&'a str) -> (bool);
     /// A mandate by its ID.
     read FindMandate = "queries/mandate.sql":
-        (RowId) -> (String, String, RowId, String, i64, String, String, i32, Digest);
+        (RowId) -> (String, String, RowId, String, i64, String, String, i32, Option<String>);
+    /// For which company a mandate is, who made it and whom it still needs.
+    read CompanyOf = "queries/company_of.sql": (RowId) -> (
+        String, Option<String>, i32, i64, Option<i64>, Option<i32>, Option<String>
+    );
+    write PutCompany = "queries/put_company.sql":
+        (RowId, &'a str, Option<&'a str>, i32, i64) -> (bool);
+    /// Keeps the approvals of a company; false if others stand there.
+    write PutApprovals = "queries/put_approvals.sql": (
+        Option<RowId>, Option<RowId>, &'a [RowId], &'a [String], &'a [String], Digest
+    ) -> (bool);
+    write DeclineMandate = "queries/decline_mandate.sql": (RowId) -> (String);
+    write AgreeMandate = "queries/agree_mandate.sql": (RowId, i64) -> (String);
+    /// Keeps the items of a container that lead to its root.
+    write KeepContainer = "queries/keep_container.sql": (
+        RowId, &'a str, i32, i64, Digest, &'a [Vec<u8>], &'a [Vec<u8>], i64
+    ) -> (bool);
+    /// Begins the movement of a container; false for one that has begun.
+    write OrderContainer = "queries/order_container.sql": (
+        &'a [RowId], &'a str, &'a str, Digest, i64, &'a [String], &'a [RowId],
+        &'a [Option<String>], &'a [RowId], &'a [String], &'a [String], i64
+    ) -> (bool);
+    /// Holds an item that waits and says what it becomes.
+    write BeginItem = "queries/begin_item.sql": (RowId, i32) -> (
+        Option<bool>, Option<String>, Option<String>, Option<RowId>, Option<String>,
+        Option<String>, Option<RowId>, Option<String>, Option<i64>
+    );
+    write BindItem = "queries/bind_item.sql": (RowId, RowId, i32) -> (Digest);
+    write RefuseItem = "queries/refuse_item.sql": (RowId, i32, &'a str) -> (bool);
+    write StopContainer = "queries/stop_container.sql": (RowId, &'a str, i64) -> (Option<RowId>);
+    write CloseContainer = "queries/close_container.sql": (RowId, i64) -> (bool);
+    /// Items that wait, the next of each open container.
+    read ItemsDue = "queries/items_due.sql": (RowId, i64, i64) -> (
+        RowId, i32, RowId, String, RowId
+    );
+    read ContainersOpen = "queries/containers_open.sql": (RowId, i64) -> (RowId);
+    read ContainerOf = "queries/container.sql": (RowId) -> (
+        String, RowId, Digest, String, i32, String, i64
+    );
+    read ContainerSums = "queries/container_sums.sql": (RowId) -> (String, i64, i64);
+    read ContainerLines = "queries/container_lines.sql": (RowId, i32, i64) -> (
+        i32, String, Option<RowId>, Option<String>
+    );
+    /// The container movement of each of these movements that is an item.
+    read ItemsOf = "queries/items_of.sql": (&'a [RowId]) -> (RowId, RowId, Digest);
     /// Ended mandates that the guard has not ended yet.
     read Untold = "queries/untold.sql": (i64) -> (RowId);
     /// The mandate for which a quote was made.

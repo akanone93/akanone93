@@ -116,6 +116,7 @@ pub struct Engine {
     pub(crate) outbound: Option<crate::Outbound>,
     pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
     pub(crate) arrivals: Option<Arc<dyn crate::Arrivals>>,
+    pub(crate) confirmers: Option<Arc<dyn crate::Confirmers>>,
     /// Who the claimant of a phone number is, as `transfers` says.
     pub(crate) merchants: Option<std::sync::Arc<dyn crate::Merchants>>,
     pub(crate) claims: Option<Arc<dyn crate::Claims>>,
@@ -135,6 +136,7 @@ impl Engine {
             outbound: None,
             exceptions: None,
             arrivals: None,
+            confirmers: None,
             claims: None,
             merchants: None,
             services: Arc::default(),
@@ -162,6 +164,13 @@ impl Engine {
     #[must_use]
     pub fn with_exceptions(mut self, exceptions: Arc<dyn crate::Exceptions>) -> Self {
         self.exceptions = Some(exceptions);
+        self
+    }
+
+    /// The same engine that can have further persons of a company checked (`MOV-051`, `MOV-056`).
+    #[must_use]
+    pub fn with_confirmers(mut self, confirmers: Arc<dyn crate::Confirmers>) -> Self {
+        self.confirmers = Some(confirmers);
         self
     }
 

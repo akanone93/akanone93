@@ -132,7 +132,8 @@ impl World {
             payees: outside.sea.clone(),
             gate: outside.sea.clone(),
             network: outside.sea.clone(),
-        });
+        })
+        .with_confirmers(outside.clone());
         let world = Self {
             db,
             database,
@@ -178,6 +179,7 @@ impl World {
             ("claim_transfer", p2p.clone()),
             ("merchant_payment", p2p.clone()),
             ("refund", own.clone()),
+            ("bulk_payment", p2p.clone()),
             ("fx_conversion", own.clone()),
             ("p2p_transfer", p2p),
             ("own_transfer", own),

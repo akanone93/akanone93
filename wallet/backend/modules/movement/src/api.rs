@@ -80,20 +80,6 @@ macro_rules! later_acts {
     )+};
 }
 
-/// Operations that read and are built later.
-macro_rules! later_reads {
-    ($($method:ident($request:ty) -> $answer:ty = $op:ident;)+) => {$(
-        fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Refusal<MovementError>>> + Send {
-            ready(Err(Refusal::Passed(LATER.into())))
-        }
-    )+};
-}
-
 /// Operations that write in the caller's transaction and are built later.
 macro_rules! later_writes {
     ($($method:ident($request:ty) -> $answer:ty = $op:ident;)+) => {$(
@@ -245,7 +231,6 @@ impl MovementApi for Engine {
     }
 
     later_acts! {
-        submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }
 
@@ -260,8 +245,26 @@ impl MovementApi for Engine {
             .map_err(refusal)
     }
 
-    later_reads! {
-        get_container(GetContainerRequest) -> GetContainerResponse = GetContainer;
+    async fn submit_container(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SubmitContainer>,
+        request: SubmitContainerRequest,
+    ) -> Result<SubmitContainerResponse, Halt<MovementError>> {
+        Engine::submit_container(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
+    async fn get_container(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetContainer>,
+        request: GetContainerRequest,
+    ) -> Result<GetContainerResponse, Refusal<MovementError>> {
+        Engine::get_container(self, ctx, admitted, request)
+            .await
+            .map_err(refusal)
     }
 
     async fn resolve(

@@ -975,6 +975,18 @@ message MovementItem {
   optional string structured_reference = 7;
 }
 
+// Where one item of a container stands.
+message MovementContainerItem {
+  // Number of the item.
+  uint32 number = 1;
+  // State; an item that has not begun is `received`.
+  MovementState state = 2;
+  // Its movement; absent while none was made, and for an item that was refused before. Type: mov_.
+  optional string movement_id = 3;
+  // Code of the reason of a refusal. Type: code.
+  optional string reason = 4;
+}
+
 // The items of a container in one state.
 message MovementItemSum {
   // State.
@@ -1288,12 +1300,16 @@ message MovementServiceSubmitContainerResponse {
 message MovementServiceGetContainerRequest {
   // The container. Type: blk_.
   string container_id = 1;
+  // Lists the items after this number; absent for the first ones.
+  optional uint32 after = 2;
 }
 
 // Answer of GetContainer.
 message MovementServiceGetContainerResponse {
   // The container.
   MovementContainer container = 1;
+  // The next items in the order of their numbers, at most 500; none after the last.
+  repeated MovementContainerItem lines = 2;
 }
 
 // Request of PutMandate.

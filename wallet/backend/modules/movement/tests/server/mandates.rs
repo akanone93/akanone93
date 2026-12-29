@@ -432,3 +432,18 @@ async fn a_stored_execution_ends_with_the_person_and_not_with_a_session() {
     assert_eq!(world.available(bob.wallet).await, 500);
     assert_eq!(world.available(alice.wallet).await, 10_000);
 }
+
+/// Whether this module may call the operation at all.
+pub(crate) fn may<O: Declared>(module: Module) -> bool {
+    let cell = CellId::parse(CELL).unwrap();
+    let principal = Principal::module(cell, module, module.purposes()[0]).unwrap();
+    let deadline = Instant::parse("2030-01-01T00:00:00.000Z").unwrap();
+    Admitted::<O>::check(&Call::new(principal, deadline).with_key(key(1))).is_ok()
+}
+
+/// The state of a mandate as it is stored.
+pub(crate) fn state_of(world: &World, id: MandateId) -> String {
+    let hex = format!("{:032x}", u128::from_be_bytes(id.to_bytes()));
+    let asked = format!("SELECT state FROM movement.mandate WHERE id = '{hex}'");
+    world.db.ask(&asked).trim().to_owned()
+}

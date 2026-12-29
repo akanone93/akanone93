@@ -72,6 +72,12 @@ pub(crate) struct Outside {
     pub(crate) asked_after: Mutex<Vec<Option<String>>>,
     /// Second persons: the owner and who may decide for them.
     pub(crate) guardians: Mutex<BTreeSet<(PartyId, PartyId)>>,
+    /// Companies for which this person alone is enough.
+    pub(crate) alone: Mutex<BTreeSet<(PartyId, PartyId)>>,
+    /// What users of companies have signed, by their key.
+    pub(crate) signed: Mutex<BTreeMap<String, Signature>>,
+    /// The mandates of companies that the guard has entered.
+    pub(crate) entered: Mutex<Vec<(MandateId, usize)>>,
 }
 
 impl Configuration for Outside {
@@ -169,10 +175,15 @@ impl Directory for Outside {
         &'t self,
         _: &'t mut Tx<'_>,
         owner: PartyId,
-        _: &'t str,
+        rule: &'t str,
         person: PartyId,
     ) -> Work<'t, bool, DbError> {
-        let may = self.guardians.lock().unwrap().contains(&(owner, person));
+        let list = if rule == movement::COMPANY_ALONE {
+            &self.alone
+        } else {
+            &self.guardians
+        };
+        let may = list.lock().unwrap().contains(&(owner, person));
         Box::pin(async move { Ok(may) })
     }
 }
@@ -463,6 +474,18 @@ impl MandateGuard for Outside {
         self.guard()
     }
 
+    fn register_company<'a>(
+        &'a self,
+        mandate: MandateId,
+        approvers: &'a [movement::MovementEvidence],
+    ) -> Work<'a, (), Refused> {
+        if !self.guard_down.load(Ordering::SeqCst) {
+            let entered = (mandate, approvers.len());
+            self.entered.lock().unwrap().push(entered);
+        }
+        self.guard()
+    }
+
     fn end(&self, mandate: MandateId) -> Work<'_, (), Refused> {
         if !self.guard_down.load(Ordering::SeqCst) {
             self.guard_ended.lock().unwrap().push(mandate);
@@ -491,5 +514,35 @@ impl wallets::Stops for Silent {
 impl Outside {
     pub(crate) fn discount(&self, parts: u32) {
         self.discount_ppm.store(parts, Ordering::SeqCst);
+    }
+}
+
+/// What a user has signed, as `identity` would say it.
+#[derive(Clone)]
+pub(crate) struct Signature {
+    pub(crate) party: PartyId,
+    pub(crate) content: String,
+    pub(crate) approved: kit_contract::Approved,
+    pub(crate) thumb: kit_contract::Hash,
+}
+
+impl movement::Confirmers for Outside {
+    fn check<'a>(
+        &'a self,
+        evidence: &'a movement::MovementEvidence,
+        content: &'a str,
+        _: &'static str,
+    ) -> Work<'a, movement::Confirmer, Refused> {
+        let key = evidence.key.as_ref().unwrap().as_str().to_owned();
+        let found = self.signed.lock().unwrap().get(&key).cloned();
+        let found = found.filter(|signed| signed.content == content);
+        Box::pin(async move {
+            let signed = found.ok_or(Refused::from(kit_errors::GeneralError::NotAllowed))?;
+            Ok(movement::Confirmer {
+                party: signed.party,
+                approved: signed.approved,
+                key: signed.thumb,
+            })
+        })
     }
 }

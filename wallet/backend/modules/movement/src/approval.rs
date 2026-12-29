@@ -184,6 +184,9 @@ impl Engine {
         if request.decision == MovementDecision::Claim {
             return self.claim(ctx, admitted, &request).await;
         }
+        if let MovementWaiting::MandateId(mandate) = request.waiting {
+            return self.decide_mandate(ctx, admitted, mandate, &request).await;
+        }
         let decision = decision(admitted, &request)?;
         let asked = &decision;
         let cause = Cause::operation("movement.DecideApproval");

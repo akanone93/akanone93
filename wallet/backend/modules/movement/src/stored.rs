@@ -102,7 +102,7 @@ pub(crate) fn institution(account: &str) -> Result<MovementEndpoint, Fault> {
     })
 }
 
-fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
+pub(crate) fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
     let reference = EntityRef::parse(&id.to_string()).map_err(|_| Fault::Damaged("endpoint"))?;
     Ok(MovementEndpoint {
         kind: MovementEndpointKind::Wallet,
@@ -112,7 +112,7 @@ fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
     })
 }
 
-fn outside(kind: MovementEndpointKind, id: RowId) -> Result<MovementEndpoint, Fault> {
+pub(crate) fn outside(kind: MovementEndpointKind, id: RowId) -> Result<MovementEndpoint, Fault> {
     let account = id_of(id, OutsideAccountId::from_bytes)?;
     let reference = EntityRef::parse(&account.to_string());
     Ok(MovementEndpoint {
@@ -158,7 +158,7 @@ fn hex(hash: [u8; 32]) -> String {
     })
 }
 
-fn id_of<T, E>(id: RowId, make: fn([u8; 16]) -> Result<T, E>) -> Result<T, Fault> {
+pub(crate) fn id_of<T, E>(id: RowId, make: fn([u8; 16]) -> Result<T, E>) -> Result<T, Fault> {
     make(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))
 }
 
@@ -289,6 +289,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let mut all = read.collect::<Result<Vec<_>, Fault>>()?;
     show_reversals(tx, ids, &mut all).await?;
     crate::owed_booking::show_owed(tx, ids, &mut all).await?;
+    crate::container_read::show_items(tx, ids, &mut all).await?;
     Ok(all)
 }
 

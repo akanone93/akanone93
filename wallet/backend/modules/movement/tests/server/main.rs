@@ -18,6 +18,8 @@ mod canonical;
 mod checks;
 mod claim_faults;
 mod claims;
+mod companies;
+mod company_attacks;
 mod containers;
 mod crash;
 mod debits;

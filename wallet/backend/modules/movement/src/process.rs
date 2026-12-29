@@ -20,7 +20,7 @@ use crate::exchange::act;
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::limit_request;
 use crate::queries::{
-    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, NoteHold, Step, Use,
+    Approved, Bound, FindMore, FindQuote, HashOf, ItemsOf, LockMovement, NoteHold, Step, Use,
 };
 use crate::reason::reason;
 use crate::stored::{Stored, load};
@@ -97,11 +97,12 @@ impl Engine {
                         return Ok::<_, Fault>(None);
                     };
                     let mandate = rx.optional::<Bound>((found.3,)).await?;
-                    Ok(Some((found, mandate)))
+                    let item = rx.optional::<ItemsOf>((ids,)).await?;
+                    Ok(Some((found, mandate, item)))
                 })
             })
             .await?;
-        let Some((found, mandate)) = found else {
+        let Some((found, mandate, item)) = found else {
             return Err(Fault::Damaged("movement"));
         };
         let open = [MovementState::Received, MovementState::AwaitingApproval];
@@ -111,9 +112,10 @@ impl Engine {
         if !heard {
             return Err(Fault::EndsUnknown);
         }
-        let (class, hash) = match mandate {
-            Some(mandate) => (ProofClass::Mandate, *mandate.2.as_bytes()),
-            None => (ProofClass::Person, *found.5.as_bytes()),
+        let (class, hash) = match (mandate, item) {
+            (Some(mandate), _) => (ProofClass::Mandate, *mandate.2.as_bytes()),
+            (None, Some(item)) => (ProofClass::Company, *item.2.as_bytes()),
+            (None, None) => (ProofClass::Person, *found.5.as_bytes()),
         };
         let authority = Authority {
             cause,

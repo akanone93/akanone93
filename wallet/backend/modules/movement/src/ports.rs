@@ -94,6 +94,11 @@ pub trait Configuration: Send + Sync {
         None
     }
 
+    /// The most items of one container (`business.maxFileLines`).
+    fn container_items(&self) -> u32 {
+        10_000
+    }
+
     /// How long a merchant may refund a payment (`merchant.refundPeriod`). Nothing: no refunds.
     fn refund_period_ms(&self, _: Currency) -> Option<i64> {
         None
@@ -153,8 +158,24 @@ pub trait Directory: Send + Sync {
         wallet: WalletId,
     ) -> Work<'t, Option<WalletFacts>, DbError>;
 
+    /// The facts of many wallets, in this order. A directory that can ask for all at once does.
+    fn wallets<'t, 'c: 't>(
+        &'t self,
+        tx: &'t mut Tx<'c>,
+        wallets: &'t [WalletId],
+    ) -> Work<'t, Vec<Option<WalletFacts>>, DbError> {
+        Box::pin(async move {
+            let mut all = Vec::with_capacity(wallets.len());
+            for wallet in wallets {
+                all.push(self.wallet(tx, *wallet).await?);
+            }
+            Ok(all)
+        })
+    }
+
     /// Whether this person may decide as the second person for that one under the rule, as a
-    /// guardian or a chosen trusted person may. Nobody may unless this says so.
+    /// guardian or a chosen trusted person may, or for a company under [`COMPANY`] and
+    /// [`COMPANY_ALONE`]. Nobody may unless this says so.
     fn may_decide<'t>(
         &'t self,
         _: &'t mut Tx<'_>,
@@ -178,11 +199,56 @@ pub trait MandateGuard: Send + Sync {
         confirmation: &'a Confirmation,
     ) -> Work<'a, (), Refused>;
 
+    /// Enters a mandate of a company after its own check of every approver against the rule of
+    /// the company. Until it is joined nobody answers.
+    ///
+    /// # Errors
+    /// The refusal of the guard, or that it does not answer.
+    fn register_company<'a>(
+        &'a self,
+        _mandate: MandateId,
+        _approvers: &'a [crate::MovementEvidence],
+    ) -> Work<'a, (), Refused> {
+        Box::pin(async { Err(kit_errors::GeneralError::FeatureDisabled.into()) })
+    }
+
     /// Ends a mandate. Repeating it changes nothing.
     ///
     /// # Errors
     /// That it does not answer.
     fn end(&self, mandate: MandateId) -> Work<'_, (), Refused>;
+}
+
+/// The rule under which a person confirms for a company beside others.
+pub const COMPANY: &str = "company";
+/// The rule under which the confirmation of one person is enough for a company.
+pub const COMPANY_ALONE: &str = "company.alone";
+
+/// A person of a company whose confirmation `identity` has checked.
+pub struct Confirmer {
+    /// Who has confirmed.
+    pub party: PartyId,
+    /// What they have confirmed, and how strongly.
+    pub approved: kit_contract::Approved,
+    /// Thumbprint of the key that signed, as the stream of ends names it ([`crate::Gone::Key`]).
+    pub key: kit_contract::Hash,
+}
+
+/// Has the confirmations of further persons checked (`identity.VerifyApproval`, `MOV-051`). The
+/// request layer checks one confirmation of each call; what others have confirmed comes in the
+/// request and counts for nothing until this says so.
+pub trait Confirmers: Send + Sync {
+    /// Passes only if this evidence confirms exactly this content, which the engine has written
+    /// itself. A repeat for the same operation gives the same answer.
+    ///
+    /// # Errors
+    /// The refusal of `identity`, or that it does not answer.
+    fn check<'a>(
+        &'a self,
+        evidence: &'a crate::MovementEvidence,
+        content: &'a str,
+        operation: &'static str,
+    ) -> Work<'a, Confirmer, Refused>;
 }
 
 /// A sealed PIN with what it confirms. The engine cannot open it, keeps none of it and writes

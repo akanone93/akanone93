@@ -206,7 +206,7 @@ impl Engine {
             .await
     }
 
-    async fn receive(
+    pub(crate) async fn receive(
         &self,
         tx: &mut Tx<'_>,
         asker: &Asker,

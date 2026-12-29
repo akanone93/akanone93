@@ -588,6 +588,17 @@ kit_contract::message! {
         /// Invoice, payer or order number.
         structured_reference: Option<kit_contract::Code>,
     }
+    /// Where one item of a container stands.
+    pub struct MovementContainerItem {
+        /// Number of the item.
+        number: u32,
+        /// State; an item that has not begun is `received`.
+        state: super::MovementState,
+        /// Its movement; absent while none was made, and for an item that was refused before.
+        movement_id: Option<kit_ids::MovementId>,
+        /// Code of the reason of a refusal.
+        reason: Option<kit_contract::Code>,
+    }
     /// The items of a container in one state.
     pub struct MovementItemSum {
         /// State.
@@ -872,11 +883,15 @@ kit_contract::message! {
     pub struct GetContainerRequest {
         /// The container.
         container_id: kit_ids::BulkFileId,
+        /// Lists the items after this number; absent for the first ones.
+        after: Option<u32>,
     }
     /// Answer of `GetContainer`.
     pub struct GetContainerResponse {
         /// The container.
         container: super::MovementContainer,
+        /// The next items in the order of their numbers, at most 500; none after the last.
+        lines: Vec<super::MovementContainerItem>,
     }
     /// Request of `PutMandate`.
     pub struct PutMandateRequest {
