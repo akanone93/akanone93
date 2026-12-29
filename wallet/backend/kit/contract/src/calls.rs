@@ -9,6 +9,68 @@
 /// the operation and those that it leads to, both sorted.
 #[rustfmt::skip]
 pub const CALLS: &[(&str, &[&str])] = &[
+    ("agent.AddAssistant", &[
+        "party.AddRelation",
+    ]),
+    ("agent.AddOutlet", &[
+        "party.AddRelation",
+    ]),
+    ("agent.Apply", &[
+        "party.AddRelation",
+    ]),
+    ("agent.ApproveContract", &[
+        "party.AddRelation",
+    ]),
+    ("agent.BindDevice", &[
+        "ledger.OpenAccount",
+        "ledger.PlaceHold",
+        "wallet.Open",
+        "wallet.SetRestriction",
+    ]),
+    ("agent.PrepareCashIn", &[
+        "risk.OpenCase",
+    ]),
+    ("agent.PrepareCashOut", &[
+        "risk.OpenCase",
+    ]),
+    ("agent.RecordVisit", &[
+        "ledger.OpenAccount",
+        "ledger.PlaceHold",
+        "wallet.Open",
+        "wallet.SetRestriction",
+    ]),
+    ("agent.RemoveAssistant", &[
+        "party.EndRelation",
+    ]),
+    ("agent.ReplaceOutletCode", &[
+        "ledger.OpenAccount",
+        "ledger.PlaceHold",
+        "wallet.Open",
+        "wallet.SetRestriction",
+    ]),
+    ("agent.SetAgentStatus", &[
+        "ledger.PlaceHold",
+        "ledger.ReleaseHold",
+        "wallet.LiftRestriction",
+        "wallet.SetRestriction",
+    ]),
+    ("agent.SetOutletStatus", &[
+        "ledger.OpenAccount",
+        "ledger.PlaceHold",
+        "ledger.ReleaseHold",
+        "wallet.LiftRestriction",
+        "wallet.Open",
+        "wallet.SetRestriction",
+    ]),
+    ("agent.SubmitTest", &[
+        "ledger.OpenAccount",
+        "ledger.PlaceHold",
+        "wallet.Open",
+        "wallet.SetRestriction",
+    ]),
+    ("business.AcceptInvitation", &[
+        "party.AddRelation",
+    ]),
     ("card.AnswerOnlineApproval", &[
         "movement.ApproveOnlineCard",
     ]),
@@ -63,6 +125,18 @@ pub const CALLS: &[(&str, &[&str])] = &[
     ]),
     ("market.RequestScopes", &[
         "consent.Give",
+    ]),
+    ("merchant.Apply", &[
+        "ledger.OpenAccount",
+        "wallet.Open",
+    ]),
+    ("merchant.ApproveContract", &[
+        "ledger.OpenAccount",
+        "wallet.Open",
+    ]),
+    ("merchant.DecideApplication", &[
+        "ledger.OpenAccount",
+        "wallet.Open",
     ]),
     ("movement.ApproveWithPin", &[
         "pin.CheckPin",
@@ -344,6 +418,33 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "staff.ObjectChange",
         "staff.WithdrawChange",
     ]),
+    ("payment.CancelAutoPay", &[
+        "guard.EndMandate",
+        "movement.EndMandate",
+    ]),
+    ("payment.GetBill", &[
+        "party.PutExternalAccount",
+    ]),
+    ("payment.PrepareAirtime", &[
+        "movement.Quote",
+        "party.PutExternalAccount",
+    ]),
+    ("payment.PrepareBill", &[
+        "movement.Quote",
+    ]),
+    ("payment.PrepareMerchant", &[
+        "movement.Quote",
+    ]),
+    ("payment.SaveBiller", &[
+        "party.PutExternalAccount",
+    ]),
+    ("payment.SaveFavourite", &[
+        "party.PutExternalAccount",
+    ]),
+    ("payment.SetAutoPay", &[
+        "guard.RegisterMandate",
+        "movement.PutMandate",
+    ]),
     ("risk.ReleaseAmount", &[
         "ledger.PlaceHold",
         "ledger.ReleaseHold",
@@ -354,6 +455,7 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "movement.Submit",
     ]),
     ("savings.CloseGoal", &[
+        "guard.EndMandate",
         "ledger.CloseAccount",
         "movement.EndMandate",
         "movement.Submit",
@@ -383,6 +485,7 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "movement.Quote",
     ]),
     ("savings.PutRule", &[
+        "guard.EndMandate",
         "movement.EndMandate",
         "movement.PutMandate",
     ]),
@@ -397,6 +500,55 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "ledger.PlaceHold",
         "ledger.Post",
         "movement.Submit",
+    ]),
+    ("transfer.AddPayee", &[
+        "party.PutExternalAccount",
+        "party.PutNote",
+    ]),
+    ("transfer.AnswerRecall", &[
+        "movement.Quote",
+        "party.PutExternalAccount",
+        "party.PutNote",
+    ]),
+    ("transfer.AnswerRequest", &[
+        "movement.Quote",
+        "party.PutExternalAccount",
+        "party.PutNote",
+    ]),
+    ("transfer.CancelSchedule", &[
+        "guard.EndMandate",
+        "movement.EndMandate",
+    ]),
+    ("transfer.ChangeSchedule", &[
+        "connector.CallDirect",
+        "guard.EndMandate",
+        "guard.RegisterMandate",
+        "movement.EndMandate",
+        "movement.PutMandate",
+        "party.PutNote",
+    ]),
+    ("transfer.CheckPayee", &[
+        "connector.CallDirect",
+        "party.PutExternalAccount",
+        "party.PutNote",
+    ]),
+    ("transfer.CreateRequest", &[
+        "party.PutNote",
+    ]),
+    ("transfer.CreateSchedule", &[
+        "connector.CallDirect",
+        "guard.RegisterMandate",
+        "movement.PutMandate",
+        "party.PutNote",
+    ]),
+    ("transfer.Prepare", &[
+        "connector.CallDirect",
+        "movement.Quote",
+        "party.PutExternalAccount",
+        "party.PutNote",
+    ]),
+    ("transfer.ResolveReceiver", &[
+        "connector.CallDirect",
     ]),
     ("trust.AddToReport", &[
         "identity.BlockAccess",
