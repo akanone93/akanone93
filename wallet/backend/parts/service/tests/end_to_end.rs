@@ -24,7 +24,7 @@ mod harness;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use harness::{CAUSE, Installation, Running};
+use harness::{CAUSE, HOUSE, Installation, Running};
 use kit_contract::Module;
 use kit_program::applied::APPLIED_MIGRATION;
 use kit_record::RECORD_MIGRATION;
@@ -41,6 +41,16 @@ async fn database(module: Module, schema: &str) -> TestDb {
         Module::Support => support::MIGRATIONS,
         Module::Reach => reach::MIGRATIONS,
         Module::Insights => insights::MIGRATIONS,
+        Module::Accounts => accounts::MIGRATIONS,
+        Module::Transfers => transfers::MIGRATIONS,
+        Module::Payments => payments::MIGRATIONS,
+        Module::Cards => cards::MIGRATIONS,
+        Module::Lending => lending::MIGRATIONS,
+        Module::Savings => savings::MIGRATIONS,
+        Module::Agents => agents::MIGRATIONS,
+        Module::Merchants => merchants::MIGRATIONS,
+        Module::Business => business::MIGRATIONS,
+        Module::Marketplace => marketplace::MIGRATIONS,
         _ => reporting::MIGRATIONS,
     };
     let kit = [
@@ -175,6 +185,121 @@ async fn insights_needs_its_currency_and_refuses_who_is_not_allowed() {
     let nobody = installation.ask(app, None, at, &[]).await.unwrap();
     assert_eq!(nobody.status, 403);
     assert_eq!(denied(&db, "insight"), "1");
+}
+
+/// A module that asks others: its scheme, its service, and one operation with the module that
+/// asks it, its content and the status and code of the answer.
+struct Asked {
+    module: Module,
+    schema: &'static str,
+    service: &'static str,
+    operation: &'static str,
+    by: Option<Module>,
+    body: &'static str,
+    status: u16,
+}
+
+const fn asked(
+    (module, schema): (Module, &'static str),
+    (service, operation): (&'static str, &'static str),
+    (by, body, status): (Option<Module>, &'static str, u16),
+) -> Asked {
+    Asked {
+        module,
+        schema,
+        service,
+        operation,
+        by,
+        body,
+        status,
+    }
+}
+
+const ASKED: &[Asked] = &[
+    asked(
+        (Module::Accounts, "accounts"),
+        ("wallet.v1.AccountService", "RebuildIndex"),
+        (Some(Module::Support), "{}", 503),
+    ),
+    asked(
+        (Module::Transfers, "transfer"),
+        ("wallet.v1.TransferService", "ResolveReceiver"),
+        (Some(Module::Trust), "{}", 503),
+    ),
+    asked(
+        (Module::Payments, "payment"),
+        ("wallet.v1.PaymentService", "ListBillers"),
+        (Some(Module::Reporting), "{}", 200),
+    ),
+    asked(
+        (Module::Cards, "cards"),
+        ("wallet.v1.CardService", "Freeze"),
+        (Some(Module::Trust), "{}", 503),
+    ),
+    asked(
+        (Module::Lending, "lending"),
+        ("wallet.v1.LendingService", "RunDayEnd"),
+        (
+            Some(Module::Insights),
+            r#"{"businessDate":"2020-01-01"}"#,
+            503,
+        ),
+    ),
+    asked(
+        (Module::Savings, "savings"),
+        ("wallet.v1.SavingsService", "CreateGoal"),
+        (None, "{}", 401),
+    ),
+    asked(
+        (Module::Agents, "agents"),
+        ("wallet.v1.AgentService", "FindOutlets"),
+        (None, "{}", 401),
+    ),
+    asked(
+        (Module::Merchants, "merchants"),
+        ("wallet.v1.MerchantService", "ResolveCode"),
+        (Some(Module::Payments), r#"{"code":"123456"}"#, 400),
+    ),
+    asked(
+        (Module::Business, "business"),
+        ("wallet.v1.BusinessService", "ListInvoices"),
+        (None, "{}", 401),
+    ),
+    asked(
+        (Module::Marketplace, "market"),
+        ("wallet.v1.MarketService", "ListMiniApps"),
+        (None, "{}", 401),
+    ),
+];
+
+// Verifies: ARC-004, ARC-036, ARC-087, IDN-124.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_module_that_asks_others_runs_answers_and_refuses_nobody() {
+    for case in ASKED {
+        let db = database(case.module, case.schema).await;
+        let installation = Installation::new(&db, case.module, BINARY, HOUSE);
+        let _child = installation.start();
+        let at = (case.service, case.operation);
+        if let Some(by) = case.by {
+            let key = [("wallet-key", "00000000-0000-7000-8000-000000000001")];
+            let from = Part::home(by).unwrap();
+            let body = case.body.as_bytes();
+            let answer = installation.ask_with(from, Some(by), at, &key, body);
+            let answer = answer.await.unwrap();
+            let text = String::from_utf8(answer.body).unwrap();
+            assert_eq!(answer.status, case.status, "{} {text}", case.operation);
+        }
+        let app = Part::Edge(match case.module {
+            Module::Business => EdgePart::Business,
+            _ => EdgePart::Api,
+        });
+        let nobody = installation.ask(app, None, at, &[]).await.unwrap();
+        assert_eq!(nobody.status, 403, "{}", case.operation);
+        let pass = [("wallet-pass", "{}")];
+        let person = installation.ask(app, None, at, &pass).await.unwrap();
+        assert_eq!(person.status, 401, "{}", case.operation);
+        assert_ne!(denied(&db, case.schema), "0", "{}", case.operation);
+    }
 }
 
 // Verifies: ARC-004.

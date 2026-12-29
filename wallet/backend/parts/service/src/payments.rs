@@ -48,7 +48,7 @@ fn days(span: core::time::Duration) -> u32 {
 fn rules(chosen: &Chosen, house: &House) -> Result<Rules, StartFault> {
     let first = |all: Vec<u32>| all.first().copied().unwrap_or(0);
     let mut retries = chosen.spans("payment.tokenRetrySchedule");
-    let then = core::time::Duration::from_secs(1_800);
+    let then = core::time::Duration::from_mins(30);
     retries.retain(|wait| *wait < then);
     Ok(Rules {
         // Debits of others wait for the country that allows them.
@@ -301,9 +301,8 @@ impl Mandates for Peers {
         };
         match self.net.submit(&key, quote_id, proof).await {
             Ok(found) if found.ended() != Some(false) => RunSent::Taken,
-            Ok(_) => RunSent::Refused,
             Err(fault) if fault.is(NO_MONEY) => RunSent::Unfunded,
-            Err(NotDone::Refused(_)) => RunSent::Refused,
+            Ok(_) | Err(NotDone::Refused(_)) => RunSent::Refused,
             Err(NotDone::NotSent | NotDone::Unknown(_)) => RunSent::Unknown,
         }
     }

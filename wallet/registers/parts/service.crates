@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Plux contributors
 # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+accounts
+agents
 asn1_rs
 asn1_rs_derive
 asn1_rs_impl
@@ -11,9 +13,11 @@ base64
 bitflags
 block_buffer
 buffa
+business
 byteorder
 bytes
 caps
+cards
 cfg_if
 chacha20
 cmov
@@ -59,6 +63,8 @@ icu_collections
 icu_locale_core
 icu_normalizer
 icu_normalizer_data
+icu_properties
+icu_properties_data
 icu_provider
 insights
 itoa
@@ -68,6 +74,7 @@ jiff_tzdb
 kit_class
 kit_contract
 kit_db
+kit_document
 kit_errors
 kit_events
 kit_flow
@@ -81,13 +88,16 @@ kit_sandbox
 kit_telemetry
 landlock
 lazy_static
+lending
 libc
 linux_raw_sys
 litemap
 lock_api
 log
+marketplace
 md5
 memchr
+merchants
 messages
 minimal_lexical
 mio
@@ -101,6 +111,8 @@ once_cell
 operations
 parking_lot
 parking_lot_core
+parties
+payments
 percent_encoding
 phf
 phf_shared
@@ -123,6 +135,7 @@ rustix
 rustls
 rustls_pki_types
 rustversion
+savings
 scopeguard
 seccompiler
 serde
@@ -162,6 +175,7 @@ tower_service
 tracing
 tracing_attributes
 tracing_core
+transfers
 trust
 try_lock
 typenum

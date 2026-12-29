@@ -65,12 +65,10 @@ pub(crate) struct Outward<'a> {
     pub(crate) consent: Option<&'a str>,
 }
 
-/// A complete answer: the class, the content and the words of the other side.
+/// A complete answer: the class and the content.
 pub(crate) struct Said {
     pub(crate) class: Class,
     pub(crate) content: Value,
-    pub(crate) external: Option<String>,
-    pub(crate) reason: Option<String>,
 }
 
 fn hash_of(key: &hmac::Key, content: &str) -> Option<String> {
@@ -98,13 +96,7 @@ fn read(answer: &Value) -> Option<Result<Said, NotDone>> {
     } else {
         serde_json::from_str(&content).ok()?
     };
-    let call = answer.get("call");
-    Some(Ok(Said {
-        class,
-        content,
-        external: text(answer, "externalRef"),
-        reason: call.and_then(|call| text(call, "reason")),
-    }))
+    Some(Ok(Said { class, content }))
 }
 
 impl Net {

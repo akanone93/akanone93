@@ -24,10 +24,10 @@ use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::{Common, hex};
 use kit_program::run::StartFault;
 
-pub(crate) use connector::{Class, Kind, Outward};
+pub(crate) use connector::Kind;
 pub(crate) use movement::{End, Look, MandateBody, QuoteBody, Quoted, Standing};
 pub(crate) use party::{Masked, Outside, Text};
-pub(crate) use wallet::{Opening, Wallet};
+pub(crate) use wallet::{Held, Line, Opening, Wallet};
 
 /// The longest time of a reading and of a change.
 const READING: Duration = Duration::from_secs(3);
@@ -60,6 +60,7 @@ called! {
     GET_WALLET = "wallet.Get", Wallets, false;
     LIST_WALLETS = "wallet.List", Wallets, false;
     GET_BALANCE = "wallet.GetBalance", Wallets, false;
+    LIST_ENTRIES = "wallet.ListEntries", Wallets, false;
     SET_RESTRICTION = "wallet.SetRestriction", Wallets, true;
     LIFT_RESTRICTION = "wallet.LiftRestriction", Wallets, true;
     GET_PARTY = "party.Get", Parties, false;
@@ -74,16 +75,8 @@ called! {
     PUT_NOTE = "party.PutNote", Parties, true;
     GET_NOTE = "party.GetNote", Parties, false;
     CALL_DIRECT = "connector.CallDirect", Connectors, true;
-    SEND = "message.Send", Messages, true;
     CHECK_CONSENT = "consent.Check", Consent, false;
-    DECIDE = "risk.Decide", Risk, true;
-    SCREEN = "risk.Screen", Risk, true;
     OPEN_CASE = "risk.OpenCase", Risk, true;
-    LIST_BATCHES = "settlement.ListBatches", Settlement, false;
-    END_PAYOUT = "settlement.EndPayoutAccount", Settlement, true;
-    LIST_SESSIONS = "identity.ListSessions", Identity, false;
-    END_SESSION = "identity.EndSession", Identity, true;
-    REDEEM_CODE = "identity.RedeemPayerCode", Identity, true;
     RESOLVE_CODE = "merchant.ResolveCode", Merchants, false;
 }
 
@@ -106,26 +99,11 @@ const REACHED: &[(Module, &str, &str)] = &[
         "wallet.v1.ConnectorService",
     ),
     (
-        Module::Messages,
-        "messages.address",
-        "wallet.v1.MessageService",
-    ),
-    (
         Module::Consent,
         "consent.address",
         "wallet.v1.ConsentService",
     ),
     (Module::Risk, "risk.address", "wallet.v1.RiskService"),
-    (
-        Module::Settlement,
-        "settlement.address",
-        "wallet.v1.SettlementService",
-    ),
-    (
-        Module::Identity,
-        "identity.address",
-        "wallet.v1.IdentityService",
-    ),
     (
         Module::Merchants,
         "merchants.address",
@@ -309,15 +287,12 @@ mod tests {
     #[test]
     fn every_question_is_an_operation_of_its_owner() {
         let owners: &[&[Operation]] = &[
-            movement::OPERATIONS,
+            ::movement::OPERATIONS,
             wallets::OPERATIONS,
             parties::OPERATIONS,
             connectors::OPERATIONS,
-            messages::OPERATIONS,
             consent::OPERATIONS,
             risk::OPERATIONS,
-            settlement::OPERATIONS,
-            identity::OPERATIONS,
             merchants::OPERATIONS,
         ];
         for called in ALL {

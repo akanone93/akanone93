@@ -9,7 +9,8 @@ use serde_json::json;
 
 use super::{
     ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, END_RELATION, FIND_BY_VALUE, GET_ACCOUNT, GET_MASKED,
-    GET_NOTE, GET_PARTY, LIST_RELATIONS, Net, PUT_ACCOUNT, PUT_NOTE, keyed, text, unread,
+    GET_NOTE, GET_PARTY, LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed, step, text,
+    unread,
 };
 
 /// What everybody may see of a party.
@@ -21,7 +22,6 @@ pub(crate) struct Masked {
     /// The number of the level.
     pub(crate) level: u8,
     pub(crate) name: Option<String>,
-    pub(crate) phone: Option<String>,
 }
 
 impl Masked {
@@ -52,9 +52,17 @@ impl Masked {
                 .to_owned(),
             level,
             name: text(party, "displayName"),
-            phone: text(party, "phone"),
         })
     }
+}
+
+/// An active relation between two parties or places.
+pub(crate) struct Relation {
+    pub(crate) id: String,
+    /// The word of the kind, such as `GUARDIAN_OF`.
+    pub(crate) kind: String,
+    pub(crate) from: String,
+    pub(crate) to: String,
 }
 
 /// An account outside, as `parties` keeps it.
@@ -69,16 +77,12 @@ pub(crate) struct Outside {
 #[derive(Clone, Copy)]
 pub(crate) enum Text {
     TransferNote,
-    InvoiceText,
-    Label,
 }
 
 impl Text {
     const fn word(self) -> &'static str {
         match self {
             Self::TransferNote => "PARTY_NOTE_KIND_TRANSFER_NOTE",
-            Self::InvoiceText => "PARTY_NOTE_KIND_INVOICE_TEXT",
-            Self::Label => "PARTY_NOTE_KIND_LABEL",
         }
     }
 }
@@ -137,11 +141,8 @@ impl Net {
         ids.collect::<Option<_>>().ok_or_else(unread)
     }
 
-    /// The active relations of a party or place: identifier, kind, from and to.
-    pub(crate) async fn relations(
-        &self,
-        entity: &str,
-    ) -> Result<Vec<(String, String, String, String)>, NotDone> {
+    /// The active relations of a party or place.
+    pub(crate) async fn relations(&self, entity: &str) -> Result<Vec<Relation>, NotDone> {
         let mut found = Vec::new();
         let mut page: Option<String> = None;
         // A party with more relations than these pages hold gets no answer.
@@ -158,10 +159,12 @@ impl Net {
                 let kind = kind
                     .strip_prefix("PARTY_RELATION_KIND_")
                     .ok_or_else(unread)?;
-                let id = text(row, "relationId").ok_or_else(unread)?;
-                let from = text(row, "fromRef").ok_or_else(unread)?;
-                let to = text(row, "toRef").ok_or_else(unread)?;
-                found.push((id, kind.to_owned(), from, to));
+                found.push(Relation {
+                    id: text(row, "relationId").ok_or_else(unread)?,
+                    kind: kind.to_owned(),
+                    from: text(row, "fromRef").ok_or_else(unread)?,
+                    to: text(row, "toRef").ok_or_else(unread)?,
+                });
             }
             page = text(&answer, "nextPageToken");
             if page.is_none() {
@@ -171,29 +174,79 @@ impl Net {
         Err(unread())
     }
 
-    /// Adds a relation and gives its identifier.
-    pub(crate) async fn relate(
+    /// Whether this person is the guardian of this child now.
+    pub(crate) async fn guardian(&self, guardian: &str, child: &str) -> Result<bool, NotDone> {
+        let held = self.relations(guardian).await?;
+        Ok(held.iter().any(|relation| {
+            relation.kind == "GUARDIAN_OF" && relation.from == guardian && relation.to == child
+        }))
+    }
+
+    /// Whether any relation stands between the two parties.
+    pub(crate) async fn related(&self, one: &str, other: &str) -> Result<bool, NotDone> {
+        let held = self.relations(one).await?;
+        Ok(held
+            .iter()
+            .any(|held| held.from == other || held.to == other))
+    }
+
+    async fn between(
         &self,
-        key: [u8; 16],
         kind: &str,
         (from, to): (&str, &str),
+    ) -> Result<Option<String>, NotDone> {
+        let held = self.relations(from).await?.into_iter();
+        let mut held = held.filter(|held| held.kind == kind && held.from == from && held.to == to);
+        Ok(held.next().map(|held| held.id))
+    }
+
+    /// Sees to it that this relation stands and gives its identifier. `parties` itself refuses
+    /// a second one.
+    pub(crate) async fn hold(
+        &self,
+        kind: &str,
+        both: (&str, &str),
         rights: &[&str],
     ) -> Result<String, NotDone> {
-        let body = json!({"kind": format!("PARTY_RELATION_KIND_{kind}"), "fromRef": from,
-            "toRef": to, "rights": rights});
-        let answer = self.act(ADD_RELATION, &keyed(key)?, body).await?;
+        if let Some(held) = self.between(kind, both).await? {
+            return Ok(held);
+        }
+        let key = self.fresh().ok_or(NotDone::NotSent)?;
+        let body = json!({"kind": format!("PARTY_RELATION_KIND_{kind}"), "fromRef": both.0,
+            "toRef": both.1, "rights": rights});
+        let answer = self.act(ADD_RELATION, &key, body).await?;
         let relation = answer.get("relation").ok_or_else(unread)?;
         text(relation, "relationId").ok_or_else(unread)
     }
 
-    pub(crate) async fn unrelate(
+    /// Ends this relation, if it stands.
+    pub(crate) async fn let_go(&self, kind: &str, both: (&str, &str)) -> Result<(), NotDone> {
+        match self.between(kind, both).await? {
+            Some(relation) => self.end_relation(&relation).await,
+            None => Ok(()),
+        }
+    }
+
+    pub(crate) async fn end_relation(&self, relation: &str) -> Result<(), NotDone> {
+        let key = step(&["end_relation", relation])?;
+        let body = json!({"relationId": relation, "reasonCode": "role_ended"});
+        self.act(END_RELATION, &key, body).await.map(|_| ())
+    }
+
+    /// Opens a case of fraud at `risk` under this name; the same name again opens nothing.
+    pub(crate) async fn fraud_case(
         &self,
-        key: [u8; 16],
-        relation: &str,
+        name: &str,
+        subject: &str,
+        parties: &[String],
         reason: &str,
     ) -> Result<(), NotDone> {
-        let body = json!({"relationId": relation, "reasonCode": reason});
-        self.act(END_RELATION, &keyed(key)?, body).await.map(|_| ())
+        let mut parts = vec!["open_case", name, subject];
+        parts.extend(parties.iter().map(String::as_str));
+        let key = step(&parts)?;
+        let body = json!({"kind": "RISK_CASE_KIND_FRAUD", "subjectId": subject,
+            "partyIds": parties, "reasonCode": reason});
+        self.act(OPEN_CASE, &key, body).await.map(|_| ())
     }
 
     /// Keeps the details of an account outside and gives their reference.
@@ -314,4 +367,4 @@ impl Net {
 }
 
 /// The most pages that one question reads.
-const PAGES: u8 = 10;
+pub(super) const PAGES: u8 = 10;

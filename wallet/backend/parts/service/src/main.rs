@@ -7,16 +7,25 @@
 //! refuses.
 
 mod absent;
+mod accounts;
+mod agents;
 mod around;
 mod asked;
+mod business;
+mod cards;
 mod chosen;
 mod joined;
+mod lending;
+mod marketplace;
+mod merchants;
 mod messaging;
 mod net;
 mod operating;
 mod payments;
 mod reports;
+mod savings;
 mod setup;
+mod signed;
 mod transfers;
 
 use std::process::ExitCode;

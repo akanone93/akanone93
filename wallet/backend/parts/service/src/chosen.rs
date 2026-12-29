@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use kit_contract::Value;
+use kit_contract::{Value, Wire as _};
 use kit_ids::{BusinessZone, CalendarDate, Instant, InstitutionId};
 use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
@@ -85,10 +85,48 @@ impl Chosen {
         found.ok_or(ConfigFault::Invalid(key, "a span"))
     }
 
+    /// A span that may be given in months; a month stands for its longest length.
+    pub(crate) fn months(&self, key: &'static str) -> Result<Duration, ConfigFault> {
+        let months = |text: &str| {
+            let (count, unit) = number(text)?;
+            let days = u64::from(count).checked_mul(31)?.checked_mul(DAY)?;
+            unit.starts_with("month").then(|| Duration::from_secs(days))
+        };
+        let found = self.part(key, 0);
+        let found = found.and_then(|text| months(text).or_else(|| span(text)));
+        found.ok_or(ConfigFault::Invalid(key, "a span"))
+    }
+
     /// The span in whole seconds.
     pub(crate) fn seconds(&self, key: &'static str) -> Result<u32, ConfigFault> {
         let seconds = u32::try_from(self.span(key)?.as_secs());
         seconds.map_err(|_| ConfigFault::Invalid(key, "a span"))
+    }
+
+    /// A number with at most one place after the point, in tenths.
+    pub(crate) fn tenths(&self, key: &'static str) -> Result<u32, ConfigFault> {
+        let read = |text: &str| {
+            let (whole, part) = text.split_once('.').unwrap_or((text, "0"));
+            let part: u32 = (part.len() == 1).then(|| part.parse().ok()).flatten()?;
+            whole
+                .parse::<u32>()
+                .ok()?
+                .checked_mul(10)?
+                .checked_add(part)
+        };
+        let found = self.part(key, 0).and_then(read);
+        found.ok_or(ConfigFault::Invalid(key, "a number"))
+    }
+
+    /// A length in metres.
+    pub(crate) fn metres(&self, key: &'static str) -> Result<u32, ConfigFault> {
+        let read = |text: &str| match number(text)? {
+            (count, "m") => Some(count),
+            (count, "km") => count.checked_mul(1000),
+            _ => None,
+        };
+        let found = self.part(key, 0).and_then(read);
+        found.ok_or(ConfigFault::Invalid(key, "a length"))
     }
 
     /// The count at this place; a unit after it is not read.
@@ -138,6 +176,9 @@ pub(crate) const HOUSE: &[&str] = &[
     "language",
     "timeZone",
     "weekend",
+    "town",
+    "webAddress",
+    "pointsCurrency",
 ];
 
 /// What the file of the program says about the institution. The snapshots of
@@ -152,11 +193,18 @@ pub(crate) struct House {
     pub(crate) zone_name: String,
     /// The days of the week without business, Monday being 1.
     weekend: Vec<i8>,
+    /// The town that codes of shops show.
+    pub(crate) town: String,
+    /// The address of the institution in front of links.
+    pub(crate) web: String,
+    /// The kind of points that the institution gives.
+    pub(crate) points: Currency,
 }
 
 impl House {
     pub(crate) fn read(settings: &Settings) -> Result<Self, ConfigFault> {
         let currency = Currency::parse(settings.text("currency")?);
+        let points = Currency::parse_points(settings.text("pointsCurrency")?);
         let country = settings.text("country")?;
         if country.len() != 2 || !country.bytes().all(|b| b.is_ascii_uppercase()) {
             return Err(ConfigFault::Invalid("country", "two letters"));
@@ -175,6 +223,9 @@ impl House {
             language: settings.text("language")?.to_owned(),
             zone: zone.map_err(|_| ConfigFault::Invalid("timeZone", "a time zone"))?,
             zone_name,
+            town: settings.text("town")?.to_owned(),
+            points: points.map_err(|_| ConfigFault::Invalid("pointsCurrency", "points"))?,
+            web: settings.text("webAddress")?.to_owned(),
             weekend: days.ok_or(ConfigFault::Invalid("weekend", "days from 1 to 7"))?,
         })
     }
@@ -182,6 +233,19 @@ impl House {
     /// The local date and the minute of the day.
     pub(crate) fn now(&self, at: Instant) -> (CalendarDate, u16) {
         self.zone.local(at)
+    }
+
+    /// How far the local clock is ahead of the world time at the beginning of this day.
+    pub(crate) fn offset_seconds(&self, at: Instant) -> Option<i64> {
+        let (day, _) = self.now(at);
+        let start = self.starts(day)?.unix_millis();
+        let world = Instant::accept(format!("{day}T00:00:00Z").into()).ok()?;
+        world.unix_millis().checked_sub(start)?.checked_div(1000)
+    }
+
+    /// The first moment of a day.
+    pub(crate) fn starts(&self, day: CalendarDate) -> Option<Instant> {
+        self.zone.starts(day)
     }
 
     /// Whether business is done on this day. Holidays are not known here, so only the days of

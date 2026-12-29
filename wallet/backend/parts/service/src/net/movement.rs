@@ -43,10 +43,6 @@ impl Quoted {
         Money::accept(self.0.get(name)?.clone()).ok()
     }
 
-    pub(crate) fn field(&self, name: &str) -> Option<&Value> {
-        self.0.get(name)
-    }
-
     pub(crate) fn id(&self) -> Option<String> {
         self.text("quoteId")
     }
@@ -57,17 +53,6 @@ impl Quoted {
         let kind = text(side, "kind")?;
         let kind = kind.strip_prefix("MOVEMENT_ENDPOINT_KIND_")?.to_lowercase();
         Some((kind, text(side, "reference")?))
-    }
-
-    /// The charges that this side pays: code and amount.
-    pub(crate) fn charges(&self) -> Option<Vec<(String, Money)>> {
-        let rows = self.0.get("charges").and_then(Value::as_array);
-        let rows = rows.map_or(&[][..], Vec::as_slice).iter();
-        rows.map(|row| {
-            let amount = Money::accept(row.get("amount")?.clone()).ok()?;
-            Some((text(row, "code")?, amount))
-        })
-        .collect()
     }
 
     /// The offer in the words of the modules: a plain word where the engine names a value of a
@@ -113,7 +98,6 @@ impl Quoted {
 /// How a movement is found.
 #[derive(Clone, Copy)]
 pub(crate) enum Look<'a> {
-    Movement(&'a str),
     Quote(&'a str),
     Key(&'a str),
 }
@@ -209,7 +193,6 @@ impl Net {
     /// The movement, or nothing if there is none and none can follow any more.
     pub(crate) async fn standing(&self, look: Look<'_>) -> Result<Option<Standing>, NotDone> {
         let lookup = match look {
-            Look::Movement(id) => json!({"movementId": id}),
             Look::Quote(id) => json!({"quoteId": id}),
             Look::Key(key) => json!({"key": key}),
         };

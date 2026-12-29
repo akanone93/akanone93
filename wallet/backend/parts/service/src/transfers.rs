@@ -200,13 +200,17 @@ impl Peers {
 
 impl Acting for Peers {
     async fn may_act(&self, wish: &Wish<'_>) -> Answered<Result<(), Refused>> {
-        // The limit and the wallets of a relation are not in the answer of `parties`, so a wish
-        // that names an amount above nothing passes the rules of the engine as well.
+        // Which accounts a user of a company may use, and up to what amount, is known to
+        // `business` alone, and `transfers` may not ask it. Without these limits the right
+        // of the relation is too much, so nobody acts for a company here.
+        if !wish.rights.is_empty() {
+            return Err(down(NotDone::NotSent));
+        }
         let held = self.net.right(wish.person, wish.whom, wish.relation).await;
-        Ok(match held.map_err(down)? {
-            true => Ok(()),
-            false => Err(kit_errors::Failure::from(GeneralError::NotFound).into()),
-        })
+        if held.map_err(down)? {
+            return Ok(Ok(()));
+        }
+        Ok(Err(kit_errors::Failure::from(GeneralError::NotFound).into()))
     }
 }
 

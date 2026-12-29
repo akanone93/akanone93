@@ -36,8 +36,16 @@ enum Served {
 
 /// The modules that ask others, with their names and sign-ins at the database.
 const JOINED: &[(&str, Module, &str)] = &[
-    ("payments", Module::Payments, "payment"),
-    ("transfers", Module::Transfers, "transfer"),
+    ("accounts", Module::Accounts, "accounts"),
+    ("agents", Module::Agents, "agents"),
+    ("business", Module::Business, "business"),
+    ("cards", Module::Cards, "cards"),
+    ("lending", Module::Lending, "lending"),
+    ("marketplace", Module::Marketplace, "market"),
+    ("merchants", Module::Merchants, "merchants"),
+    ("payments", Module::Payments, "payments"),
+    ("savings", Module::Savings, "savings"),
+    ("transfers", Module::Transfers, "transfers"),
 ];
 
 /// What such a module knows of the other parts and of the institution.
@@ -125,8 +133,50 @@ async fn join(
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
     match module {
+        Module::Accounts => {
+            Box::pin(crate::accounts::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Agents => {
+            Box::pin(crate::agents::serve(common, database, around, keys, random)).await
+        }
+        Module::Business => {
+            Box::pin(crate::business::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Cards => {
+            Box::pin(crate::cards::serve(common, database, around, keys, random)).await
+        }
+        Module::Lending => {
+            Box::pin(crate::lending::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Marketplace => {
+            Box::pin(crate::marketplace::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Merchants => {
+            Box::pin(crate::merchants::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
         Module::Payments => {
             Box::pin(crate::payments::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Savings => {
+            Box::pin(crate::savings::serve(
                 common, database, around, keys, random,
             ))
             .await

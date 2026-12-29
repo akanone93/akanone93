@@ -34,6 +34,11 @@ fn home(part: Part) -> Home {
     }
 }
 
+/// What the institution of a test has chosen.
+pub const HOUSE: &str = "institution = ins_01m8qedc00e008000000000001\ncurrency = ETB\n\
+    country = ET\nlanguage = en\ntimeZone = Africa/Addis_Ababa\nweekend = 7\n\
+    town = Town\nwebAddress = https://pay.example.test/\npointsCurrency = XPA\n";
+
 /// The server, killed with its test also when the test fails.
 pub struct Running(pub Child);
 
@@ -155,6 +160,19 @@ impl Installation {
         (service, operation): (&'static str, &str),
         headers: &[(&str, &str)],
     ) -> Result<Answer, CallFault> {
+        let at = (service, operation);
+        self.ask_with(from, module, at, headers, b"{}").await
+    }
+
+    /// The same call with this content.
+    pub async fn ask_with(
+        &self,
+        from: Part,
+        module: Option<Module>,
+        (service, operation): (&'static str, &str),
+        headers: &[(&str, &str)],
+        body: &[u8],
+    ) -> Result<Answer, CallFault> {
         let identity = self
             .authority
             .issue(&[&home(self.server).identity(from)], NOW);
@@ -171,7 +189,7 @@ impl Installation {
             operation,
             module,
             purpose: purpose.unwrap_or(""),
-            body: b"{}",
+            body,
             time: Duration::from_secs(10),
             headers,
         };

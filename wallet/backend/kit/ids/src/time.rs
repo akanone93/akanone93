@@ -106,6 +106,14 @@ impl ClosingTime {
 pub struct BusinessZone(TimeZone);
 
 impl BusinessZone {
+    /// The first moment of a local day.
+    #[must_use]
+    pub fn starts(&self, day: CalendarDate) -> Option<Instant> {
+        let start = ClosingTime(civil::Time::midnight());
+        let start = self.moment_of(day.0, start).ok()?;
+        Instant::from_unix_millis(start.as_millisecond()).ok()
+    }
+
     /// The local date and the minute of the local day.
     #[must_use]
     pub fn local(&self, at: Instant) -> (CalendarDate, u16) {
