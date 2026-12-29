@@ -35,6 +35,7 @@ use tokio_rustls::TlsAcceptor;
 use tower::Service as _;
 
 use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
+use crate::ask::OnWork;
 use crate::ground::{Asked, Audit, Told};
 use crate::purposed::Held;
 use crate::tls::{CertificateSource, Time, caller};
@@ -268,6 +269,16 @@ where
             .unix_millis()
             .saturating_sub(started.unix_millis());
         let left = Duration::from_millis(u64::try_from(left).unwrap_or(0));
+        // What the module asks of others for this request says for whom (`ARC-087`).
+        let work = async {
+            match header(&ctx, "wallet-pass").zip(passed.as_deref()) {
+                Some((pass, checked)) => {
+                    let named = OnWork::passed(checked.operation(), pass);
+                    named.during(work).await
+                }
+                None => OnWork::purpose(operation.full_name).during(work).await,
+            }
+        };
         let reply = tokio::time::timeout(left, work).await;
         let class = reply
             .as_ref()

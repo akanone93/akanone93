@@ -145,6 +145,15 @@ fn rust_index(register: &[Module]) -> String {
     for (name, kind) in &names {
         let _infallible = writeln!(out, "    {name}::{kind}::ALL,");
     }
+    let values: std::collections::BTreeSet<&str> = register
+        .iter()
+        .flat_map(|module| &module.errors)
+        .flat_map(|row| row.values.iter().map(|value| value.name.as_str()))
+        .collect();
+    out.push_str("];\n\n/// The names of all values, in order.\n#[rustfmt::skip]\npub const VALUE_NAMES: &[&str] = &[\n");
+    for name in values {
+        let _infallible = writeln!(out, "    \"{name}\",");
+    }
     out.push_str(
         "];\n\n/// The registered code with this number, or nothing.\n#[must_use]\n\
          pub fn find(number: u16) -> Option<Code> {\n    \

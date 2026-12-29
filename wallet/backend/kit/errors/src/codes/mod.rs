@@ -81,6 +81,21 @@ pub const ALL: &[&[Code]] = &[
     watch::Watch::ALL,
 ];
 
+/// The names of all values, in order.
+#[rustfmt::skip]
+pub const VALUE_NAMES: &[&str] = &[
+    "allowed",
+    "attempts_left",
+    "field",
+    "largest",
+    "missing",
+    "next_payout",
+    "remaining",
+    "resets_at",
+    "smallest",
+    "ways",
+];
+
 /// The registered code with this number, or nothing.
 #[must_use]
 pub fn find(number: u16) -> Option<Code> {

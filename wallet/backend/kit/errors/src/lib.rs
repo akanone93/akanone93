@@ -119,6 +119,7 @@ pub mod codes;
 mod failure;
 mod general;
 #[cfg(feature = "json")]
+mod handed;
 mod json;
 mod names;
 mod outcome;
@@ -131,6 +132,7 @@ pub use code::{Code, Registered, UnknownCode};
 pub use failure::{Failure, WatchRecord};
 pub use general::GeneralError;
 #[cfg(feature = "json")]
+pub use handed::Handed;
 pub use json::{Received, ReceivedValue};
 pub use names::Names;
 pub use outcome::{Outcome, RecordId, ToRead, Unresolved};
