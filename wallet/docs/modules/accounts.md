@@ -206,7 +206,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `ACC-041` | If a receipt is asked for a movement that is not `completed`, then the module **MUST** refuse with `WLT-1755` and show the state only. | S, E | High | WIP |
 | `ACC-042` | A receipt and a letter **MUST** carry a QR code with a random token of at least 128 bits and a short code, and no personal data in the address. | S | High | WIP |
 | `ACC-043` | `account.VerifyDocument` **MUST** answer genuine or unknown, the present state including reversed or returned, and no field that is not on the document. | S, E | High | WIP |
-| `ACC-044` | If more than `account.verifyRateLimit` verifications per minute come from one address, or a token does not exist, then the module **MUST** answer `WLT-0009` or "unknown" without revealing anything else. | S, L | High | SPEC |
+| `ACC-044` | If more than `account.verifyRateLimit` verifications per minute come from one address, or a token does not exist, then the module **MUST** answer `WLT-0009` or "unknown" without revealing anything else. | S, L | High | WIP |
 | `ACC-045` | When the state of a payment changes after a receipt was issued, verification **MUST** show the new state within 5 s. | I, E | High | WIP |
 
 ### 5.6 Statements and letters
@@ -387,7 +387,7 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | Staff get no nickname, note or payee name, and no list or search over a person | No operation names the customer for a list; own words are for the customer | Change the requests of `List` and `Search` |
 | A receipt is made only where amount and currency of the movement are those of the own entry | Another module is not believed over the history | — |
 | Documents of a removed link are kept and still verify, but are not listed | A right that ended must not give access | — |
-| Verification is limited for the cell, not per address | A request names no address | Give the module the address |
+| Verification is limited for each network address, as the edge hashes it, over the last 60 s and not for each minute of the clock; a refused check does not count. All callers without an address share one count | `W-0027` no. 5; two bursts around a full minute would pass twice as many | — |
 | Statements and letters stand in `accounts.paper`, whose states, sums and one fee the database guards; receipts stay in `accounts.document` | A receipt never changes, a paper has a life (§3.2) | — |
 | The opening and closing balance come from the ledger or core, the entries from the index; one unit of difference ends the paper as `failed` at once | Two sources that do not know of one another (`ACC-051`) | — |
 | Days of a statement are UTC days, as in the history; the statement of the present day reaches to the time of the request | The module has no time zone of the institution | Give it the zone |

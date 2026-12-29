@@ -120,6 +120,7 @@ mod failure;
 mod general;
 #[cfg(feature = "json")]
 mod json;
+mod names;
 mod outcome;
 mod outward;
 mod statement;
@@ -131,6 +132,7 @@ pub use failure::{Failure, WatchRecord};
 pub use general::GeneralError;
 #[cfg(feature = "json")]
 pub use json::{Received, ReceivedValue};
+pub use names::Names;
 pub use outcome::{Outcome, RecordId, ToRead, Unresolved};
 pub use outward::{Advice, Outward};
 pub use statement::{ModuleError, Retry, Statement};

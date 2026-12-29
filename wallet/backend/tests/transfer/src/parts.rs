@@ -292,6 +292,10 @@ impl<H: Host, F: Remittances> Remittances for Real<H, F> {
         self.parts.foreign.corridors().await
     }
 
+    async fn sender_lacks(&self, sender: &str, items: &[&str]) -> Answered<Vec<String>> {
+        self.parts.foreign.sender_lacks(sender, items).await
+    }
+
     async fn keep_receiver(
         &self,
         owner: &str,

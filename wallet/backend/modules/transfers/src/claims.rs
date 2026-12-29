@@ -90,7 +90,7 @@ impl<O: Outside> TransferModule<O> {
         amount: Money,
     ) -> Result<Plan, Fault> {
         if source.end.kind != "wallet" {
-            return Err(TransferError::ReceiverNotReachable.into());
+            return Err(self.unreachable());
         }
         let sender = self.outside.person(party).await?;
         if sender.is_some_and(|p| p.phones.iter().any(|own| own == phone)) {

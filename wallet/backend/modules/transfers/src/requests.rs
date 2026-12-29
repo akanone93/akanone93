@@ -5,7 +5,7 @@
 //! already has, so nobody is looked up or reached by guessing. It is paid by a payment that the
 //! payer approves in movement; one payment at a time.
 
-use kit_contract::{Admitted, DbStore, PersonalText, Store, Wire};
+use kit_contract::{Admitted, DbStore, Names, PersonalText, Store, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{CalendarDate, Instant, MovementId, PartyId, PaymentRequestId};
@@ -105,13 +105,19 @@ pub(crate) async fn view_row(tx: &mut Tx<'_>, id: &str, party: &str) -> Result<R
     Row::read(&row.ok_or_else(not_found)?.0)
 }
 
+/// Nobody can be asked for money in another way, so the answer names none.
+pub(crate) fn unasked() -> Fault {
+    let ways = Names::NONE;
+    TransferError::ReceiverNotReachable { ways }.into()
+}
+
 pub(crate) fn refused(word: &str) -> Fault {
     match word {
         "none" => not_found(),
         "closed" => TransferError::RequestNotOpen.into(),
         "busy" => TransferError::RequestBeingPaid.into(),
         "limit" => TransferError::RequestLimit.into(),
-        "blocked" => TransferError::ReceiverNotReachable.into(),
+        "blocked" => unasked(),
         _ => Fault::Damaged("request"),
     }
 }
@@ -158,7 +164,7 @@ impl<O: Outside> TransferModule<O> {
         let row = tx.optional::<PayeeById>((&id, party)).await?;
         let found = Payee::of(row.ok_or_else(not_found)?)?;
         let target = found.target_party.clone().filter(|_| found.usable());
-        target.ok_or_else(|| TransferError::ReceiverNotReachable.into())
+        target.ok_or_else(unasked)
     }
 
     /// A wallet of the person that may receive.

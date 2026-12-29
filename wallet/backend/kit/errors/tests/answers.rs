@@ -11,10 +11,11 @@ use std::time::Duration;
 
 use kit_errors::codes::{
     connectors::Connectors, guard::Guard, identity::Identity, pricing_limits::PricingLimits,
+    transfers::Transfers,
 };
 use kit_errors::{
-    Advice, Class, Failure, GeneralError, ModuleError, Outward, Received, ReceivedValue, RecordId,
-    Registered, Retry, Statement, ToRead, UnknownCode, Unresolved,
+    Advice, Class, Failure, GeneralError, ModuleError, Names, Outward, Received, ReceivedValue,
+    RecordId, Registered, Retry, Statement, ToRead, UnknownCode, Unresolved,
 };
 use kit_ids::{Instant, MovementId};
 use kit_money::{Currency, Money};
@@ -101,6 +102,11 @@ fn answered(name: &str) -> Option<Outward> {
             let error = GeneralError::InvalidRequest { field: "amount" };
             Outward::refusal(&error.into(), "t-1")
         }
+        "names" => {
+            let missing = Names::of(["purpose_code", "payee.town"]).unwrap();
+            let code = Transfers::sender_receiver_data_missing(missing);
+            refusal(code.into(), no, None)
+        }
         "after a time" => {
             let after = Duration::from_millis(89_001);
             Outward::refusal(&GeneralError::TooManyRequests { after }.into(), "t-1")
@@ -132,6 +138,7 @@ fn written(value: &ReceivedValue) -> Json {
     match value {
         ReceivedValue::Count(count) => Json::from(*count),
         ReceivedValue::Text(text) => Json::from(text.as_str()),
+        ReceivedValue::Names(names) => names.iter().map(String::as_str).collect(),
         ReceivedValue::Amount {
             currency_code,
             minor_units,

@@ -48,6 +48,7 @@ pub use payee::Refusal as TransferRefusal;
 pub use ports::*;
 pub use run_ports::*;
 
+use kit_contract::Names;
 use kit_db::Migration;
 use kit_errors::codes::transfers::Transfers as Codes;
 
@@ -121,7 +122,7 @@ kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
     pub enum TransferError(Codes) {
         /// Unknown, hidden or blocking receiver.
-        ReceiverNotReachable = RECEIVER_NOT_REACHABLE, FailedPrecondition, No;
+        ReceiverNotReachable { ways: Names } = receiver_not_reachable(ways), FailedPrecondition, No;
         /// Check digits or bank wrong.
         AccountNumberInvalid = ACCOUNT_NUMBER_INVALID, FailedPrecondition, No;
         /// Look-up limit reached.
@@ -141,7 +142,8 @@ kit_contract::module_errors! {
         /// Closed or switched off.
         CorridorNotAvailable = CORRIDOR_NOT_AVAILABLE, FailedPrecondition, No;
         /// Required data absent.
-        SenderReceiverDataMissing = SENDER_RECEIVER_DATA_MISSING, FailedPrecondition, No;
+        SenderReceiverDataMissing { missing: Names } =
+            sender_receiver_data_missing(missing), FailedPrecondition, No;
         /// Cancel after payment.
         AlreadyPaidOut = ALREADY_PAID_OUT, FailedPrecondition, No;
         /// Missing approval or outside it.

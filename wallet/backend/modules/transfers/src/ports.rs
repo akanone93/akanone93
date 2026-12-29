@@ -7,7 +7,7 @@
 use core::future::Future;
 use core::time::Duration;
 
-use kit_contract::{Admitted, Halted};
+use kit_contract::{Admitted, Halted, Names};
 use kit_money::{Currency, Money};
 
 use crate::{Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
@@ -291,6 +291,10 @@ pub struct Rules {
     pub lookups_per_hour: u32,
     /// `transfer.lookupLimit` for a day.
     pub lookups_per_day: u32,
+    /// The ways beside a phone number that the institution offers (`config.features`), for the
+    /// answer about a number that cannot be reached: `wallet_number`, `bank_account`, `code`
+    /// and `claim_transfer`.
+    pub ways: Names,
     /// `transfer.findableDefault`.
     pub findable_default: TransferFindable,
     /// `transfer.scheduleRunTime`, in minutes after midnight.

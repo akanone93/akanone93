@@ -28,6 +28,12 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F1: money received that was decided and not booked is booked by the job (`0455`, `arriving.rs`).
   A fault of before is gone: two reports that decided differently could credit a wallet while the
   movement said `held`.
+- F2: checks of documents by the public are counted for each network address (`0456`,
+  `accounts/src/receipt.rs`; `ACC-044`).
+- F2: a refusal can carry a list of names (`kit/errors/src/names.rs`; W-0027 no. 14). `WLT-1811`
+  names all missing items, `WLT-1800` the other ways that the institution offers (`TRF-007`,
+  `TRF-031`). For the program of `transfers`: `Rules::ways` comes from `config.features`, and
+  `Remittances::sender_lacks` from the verified data of `parties`.
 
 ## Not built, with the place that was read
 

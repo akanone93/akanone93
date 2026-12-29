@@ -117,6 +117,9 @@ pub(crate) struct State {
     /// Whether quotes are far from running out.
     pub(crate) lasting: bool,
     pub(crate) corridor_open: bool,
+    /// What the corridor lists, and what of it the data of the sender lack.
+    pub(crate) corridor_items: Vec<String>,
+    pub(crate) sender_lacks: Vec<String>,
     /// How the partner answers a cancellation and what it holds.
     pub(crate) cancels: CancelOutcome,
     pub(crate) partner: Option<RemitReport>,
@@ -171,6 +174,7 @@ impl State {
                 stop_on_timeout: false,
                 lookups_per_hour: 10,
                 lookups_per_day: 50,
+                ways: kit_contract::Names::of(["bank_account", "claim_transfer"]).unwrap(),
                 findable_default: TransferFindable::Everyone,
                 run_minute: 360,
                 retry_minutes: [Some(720), Some(1080), None, None, None],
@@ -194,6 +198,8 @@ impl State {
             network_down: false,
             notes_down: false,
             corridor_open: true,
+            corridor_items: vec!["payee.name".to_owned()],
+            sender_lacks: Vec::new(),
             cancels: CancelOutcome::Unclear,
             partner: None,
             partner_down: false,
@@ -256,6 +262,23 @@ pub(crate) fn code<T, E: Into<Halted>>(outcome: Result<T, E>) -> String {
         Err(Halted::Refused(refused)) => refused.failure.code().to_string(),
         Err(Halted::Unknown(_)) => "unknown".to_owned(),
     }
+}
+
+/// The code of a refusal with the names that it lists.
+pub(crate) fn naming<T, E: Into<Halted>>(outcome: Result<T, E>) -> (String, Vec<&'static str>) {
+    let Err(Halted::Refused(refused)) = outcome.map_err(Into::into) else {
+        return ("no refusal".to_owned(), Vec::new());
+    };
+    let names = refused
+        .failure
+        .values()
+        .iter()
+        .filter_map(|value| match value {
+            (_, kit_errors::Value::Names(names)) => Some(names),
+            _ => None,
+        });
+    let names = names.flat_map(|names| names.iter()).collect();
+    (refused.failure.code().to_string(), names)
 }
 
 pub(crate) struct World {
@@ -333,6 +356,16 @@ impl World {
         self.module
             .prepare(&mut context, &admitted, request(value))
             .await
+    }
+
+    pub(crate) async fn corridors(&self, key: u32) -> Value {
+        let admitted = admitted::<op::ListCorridors>(Caller::Customer, key);
+        let request = request(json!({}));
+        let shown = self
+            .module
+            .list_corridors(&mut self.context(), &admitted, request)
+            .await;
+        kit_contract::Wire::write(&shown.unwrap())
     }
 
     pub(crate) async fn resolve(

@@ -6,7 +6,7 @@
 use kit_ids::MovementId;
 use serde_json::{Map, Value as Json, json};
 
-use crate::{Advice, Code, Outward, RecordId, ToRead, Value, codes};
+use crate::{Advice, Code, Names, Outward, RecordId, ToRead, Value, codes};
 
 fn written(value: Value) -> Json {
     match value {
@@ -17,6 +17,7 @@ fn written(value: Value) -> Json {
         }),
         Value::Instant(at) => json!(at.to_string()),
         Value::Field(name) => json!(name),
+        Value::Names(names) => names.iter().collect(),
     }
 }
 
@@ -72,6 +73,8 @@ pub enum ReceivedValue {
     },
     /// An instant or the name of a field.
     Text(String),
+    /// Several names. They have the right form and may still be unknown.
+    Names(Vec<String>),
 }
 
 /// An answer that another part gave. It is no [`Outward`], so that a program cannot pass on a
@@ -156,6 +159,14 @@ fn read_advice(fields: &Map<String, Json>) -> Option<Advice> {
     }
 }
 
+/// Whether a text has the form of a name, so that no words of a person pass for one.
+fn is_name(text: &str) -> bool {
+    let allowed = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.".contains(&b);
+    text.len() <= 50
+        && text.bytes().next().is_some_and(|b| b.is_ascii_lowercase())
+        && text.bytes().all(allowed)
+}
+
 fn read_value(value: &Json) -> Option<ReceivedValue> {
     match value {
         Json::Number(count) => {
@@ -163,6 +174,13 @@ fn read_value(value: &Json) -> Option<ReceivedValue> {
             Some(ReceivedValue::Count(count))
         }
         Json::String(text) => Some(ReceivedValue::Text(text.clone())),
+        Json::Array(names) if u32::try_from(names.len()).is_ok_and(|n| n <= Names::MOST) => {
+            let names = names
+                .iter()
+                .map(|name| name.as_str().filter(|n| is_name(n)));
+            let names = names.map(|name| name.map(str::to_owned));
+            names.collect::<Option<_>>().map(ReceivedValue::Names)
+        }
         Json::Object(fields) if fields.len() == 2 => {
             let currency_code = fields.get("currency_code")?.as_str()?;
             let letters = currency_code.len() == 3;

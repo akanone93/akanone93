@@ -175,6 +175,32 @@ impl Wire for kit_ids::Instant {
     }
 }
 
+/// Several names of the register of errors; every other text is refused.
+impl Wire for kit_errors::Names {
+    fn decode(value: Value, _: Reading) -> Result<Self, Misfit> {
+        let Value::Array(names) = value else {
+            return Err(MALFORMED);
+        };
+        let read = |list: Self, name: &Value| {
+            let more = list.with(name.as_str()?)?;
+            (more != list).then_some(more)
+        };
+        names.iter().try_fold(Self::NONE, read).ok_or(MALFORMED)
+    }
+
+    fn write(&self) -> Value {
+        self.iter().collect()
+    }
+
+    fn absent() -> Option<Self> {
+        Some(Self::NONE)
+    }
+
+    fn is_absent(&self) -> bool {
+        self.is_empty()
+    }
+}
+
 /// Gives every entity ID its JSON form and lists prefix and name for the generator.
 macro_rules! entity_ids {
     ($($name:ident)+) => {

@@ -54,6 +54,7 @@ fn rust_function(row: &Row) -> String {
             Kind::Amount => "Amount",
             Kind::Instant => "Instant",
             Kind::Field => "Field",
+            Kind::Names => "Names",
         };
         format!("Some((\"{name}\", Value::{kind}({name})))")
     };
@@ -63,6 +64,7 @@ fn rust_function(row: &Row) -> String {
             Kind::Amount => "kit_money::Money",
             Kind::Instant => "kit_ids::Instant",
             Kind::Field => "&'static str",
+            Kind::Names => "crate::Names",
         };
         format!("{}: {kind}", value.name)
     };
@@ -161,7 +163,7 @@ fn page(register: &[Module]) -> String {
          The tables state no class, advice or next step. Each module states all three for each \
          of its errors, and there is no default. As JSON, `retry_after` is a number of whole \
          seconds, a count a number, an amount an object with `currency_code` and `minor_units` \
-         as text, an instant text in UTC with milliseconds.\n",
+         as text, an instant text in UTC with milliseconds, names an array of at most 20 texts.\n",
         register.len()
     );
     for module in register {

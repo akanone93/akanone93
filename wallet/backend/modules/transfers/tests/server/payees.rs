@@ -72,13 +72,20 @@ async fn unknown_hidden_and_blocking_get_one_answer_by_the_same_steps() {
             ));
         }
         world.around.state().calls.clear();
-        let refused = code(world.resolve(key, json!({ "phone": phone(number) })).await);
+        let refused = naming(world.resolve(key, json!({ "phone": phone(number) })).await);
         let calls = world.around.state().calls.clone();
         seen.push((refused, calls));
     }
     for (refused, calls) in &seen {
-        assert_eq!(refused, "WLT-1800");
+        assert_eq!(refused.0, "WLT-1800");
+        assert_eq!(refused.1, ["bank_account", "claim_transfer"]);
         assert_eq!(calls, &["by_phone", "resolve_alias"]);
+    }
+    // What the institution offers now, and not a list of the program.
+    world.around.state().rules.ways = kit_errors::Names::of(["code"]).unwrap();
+    for (key, number) in [(5, 9), (6, 2)] {
+        let refused = naming(world.resolve(key, json!({ "phone": phone(number) })).await);
+        assert_eq!(refused, ("WLT-1800".to_owned(), vec!["code"]));
     }
 }
 

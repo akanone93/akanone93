@@ -349,14 +349,23 @@ impl Settings for Around {
 )]
 impl Remittances for Around {
     async fn corridors(&self) -> Answered<Vec<Corridor>> {
+        let state = self.state();
         Ok(vec![Corridor {
             country: "XA".to_owned(),
             methods: vec!["account".to_owned()],
-            required: vec!["receiver_name".to_owned()],
-            open: self.state().corridor_open,
+            required: state.corridor_items.clone(),
+            open: state.corridor_open,
             most: crate::world::birr(100_000),
             currency: kit_money::Currency::parse("USD").unwrap(),
         }])
+    }
+
+    async fn sender_lacks(&self, _: &str, items: &[&str]) -> Answered<Vec<String>> {
+        let lacks = self.state().sender_lacks.clone();
+        Ok(lacks
+            .into_iter()
+            .filter(|i| items.contains(&i.as_str()))
+            .collect())
     }
 
     async fn keep_receiver(&self, _: &str, _: &AbroadReceiver, key: [u8; 16]) -> Answered<String> {

@@ -16,7 +16,7 @@ use crate::once::Once;
 use crate::ports::{Outside, Wallet};
 use crate::queries::{AddSplit, CloseSplit, SplitView};
 use crate::records::{code, uuid};
-use crate::requests::{new_request_id, received};
+use crate::requests::{new_request_id, received, unasked};
 use crate::row::Row;
 use crate::{
     CloseSplitRequest, CloseSplitResponse, CreateSplitRequest, CreateSplitResponse, TransferError,
@@ -179,7 +179,7 @@ impl<O: Outside> TransferModule<O> {
             }
             Some("known") => {}
             Some("limit") => return Err(TransferError::RequestLimit.into()),
-            Some("unknown") => return Err(TransferError::ReceiverNotReachable.into()),
+            Some("unknown") => return Err(unasked()),
             _ => return Err(TransferError::SplitInvalid.into()),
         }
         once.keep(tx, &id).await?;

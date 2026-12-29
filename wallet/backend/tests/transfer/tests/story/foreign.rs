@@ -47,6 +47,10 @@ impl Remittances for Foreign {
         Ok(Vec::new())
     }
 
+    async fn sender_lacks(&self, _: &str, _: &[&str]) -> Answered<Vec<String>> {
+        Err(Down)
+    }
+
     async fn keep_receiver(&self, _: &str, _: &AbroadReceiver, _: [u8; 16]) -> Answered<String> {
         Err(Down)
     }
@@ -68,6 +72,7 @@ impl Settings for Foreign {
             stop_on_timeout: false,
             lookups_per_hour: 20,
             lookups_per_day: 50,
+            ways: kit_contract::Names::NONE,
             findable_default: TransferFindable::Everyone,
             run_minute: 360,
             retry_minutes: [None; 5],

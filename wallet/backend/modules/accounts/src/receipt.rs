@@ -6,7 +6,7 @@
 use core::time::Duration;
 
 use kit_class::Personal;
-use kit_contract::{Language, Masked, Token};
+use kit_contract::{Hash, Language, Masked, Token};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
 use kit_ids::{Instant, MovementId, ReportId};
@@ -257,14 +257,20 @@ impl AccountModule {
         file_part(&file, position, format)
     }
 
-    /// Counts the check and refuses above the limit. A call names no address, so all callers
-    /// share one count.
-    async fn counted(&self, ctx: &mut Context) -> Result<(), Fault> {
+    /// Counts the check for its network address and refuses above the limit of one minute. All
+    /// callers without an address share one count (W-0027 no. 5).
+    async fn counted(&self, ctx: &mut Context, network: Option<&Hash>) -> Result<(), Fault> {
+        let address = network.map(|hash| self.keys.hash("network", &[hash.as_str().as_bytes()]));
+        let address = address.map_or_else(String::new, |hash| hex(&hash));
         let limit = self.sources.settings().bounded().verify_rate;
         let limit = i32::try_from(limit).unwrap_or(i32::MAX);
+        let address = address.as_str();
         let allowed = ctx
             .transaction_boxed::<_, Fault, _>(Cause::operation("account.VerifyDocument"), |tx| {
-                Box::pin(async move { Ok(tx.optional::<CountVerification>((limit,)).await?) })
+                Box::pin(async move {
+                    let asked = (address, limit);
+                    Ok(tx.optional::<CountVerification>(asked).await?)
+                })
             })
             .await?;
         if allowed != Some((true,)) {
@@ -278,9 +284,10 @@ impl AccountModule {
     pub(crate) async fn verify(
         &self,
         ctx: &mut Context,
+        network: Option<&Hash>,
         request: VerifyDocumentRequest,
     ) -> Result<VerifyDocumentResponse, Fault> {
-        self.counted(ctx).await?;
+        self.counted(ctx, network).await?;
         let (by_token, value) = match (&request.token, &request.short_code) {
             (Some(token), None) => (true, token.as_str().to_owned()),
             (None, Some(short)) => (false, short.as_str().to_owned()),

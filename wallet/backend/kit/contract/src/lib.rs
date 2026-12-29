@@ -60,6 +60,7 @@ pub use event::EventSet;
 pub use evidence::{ActingFor, Approved, Evidence, KeptApproval, Session, Signed, Strength};
 pub use halt::{Halt, Halted, settle};
 pub use handed::StaffSigned;
+pub use kit_errors::Names;
 pub use modules::Module;
 pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};
 #[doc(hidden)]

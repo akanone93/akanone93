@@ -216,9 +216,9 @@ impl<O: Outside> TransferModule<O> {
             receiver => match self.find(ctx, party, receiver).await {
                 Ok(Found::Own(wallet)) => return own(source, &wallet, request.amount),
                 Ok(found) => self.payee_of(ctx, party, once, found, false).await?,
-                Err(Fault::Own(TransferError::ReceiverNotReachable)) => {
+                Err(Fault::Own(TransferError::ReceiverNotReachable { .. })) => {
                     let TransferReceiver::Phone(phone) = receiver else {
-                        return Err(TransferError::ReceiverNotReachable.into());
+                        return Err(self.unreachable());
                     };
                     let phone = phone.reveal_for(&Looking);
                     let claim = self.claim_plan(party, once, source, phone, request.amount);
