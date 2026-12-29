@@ -94,7 +94,11 @@ async fn the_lines_add_up_and_the_file_holds_no_formula() {
 }
 
 fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    use std::fmt::Write;
+    bytes.iter().fold(String::new(), |mut text, b| {
+        write!(text, "{b:02x}").unwrap();
+        text
+    })
 }
 
 /// Base64 without padding or with it, read by hand.

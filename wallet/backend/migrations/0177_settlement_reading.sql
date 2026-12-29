@@ -185,10 +185,10 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
         FROM settlement.batch AS b LEFT JOIN settlement.batch_line AS l ON l.batch_id = b.id
         WHERE b.id = r->>'batchId' AND b.state <> 'open' GROUP BY b.id)
     SELECT jsonb_build_object('format', 'SETTLEMENT_FILE_FORMAT_CSV', 'part', n.part,
-        'parts', n.parts, 'content', translate(encode(substring(f.bytes FROM (n.part - 1) * 262144 + 1
-            FOR 262144), 'base64'), E'\n', ''), 'fileHash', encode(sha256(f.bytes), 'hex'))
+        'parts', n.parts, 'content', translate(encode(substring(f.bytes FROM (n.part - 1) * 49152 + 1
+            FOR 49152), 'base64'), E'\n', ''), 'fileHash', encode(sha256(f.bytes), 'hex'))
     FROM file AS f, LATERAL (SELECT COALESCE((r->>'part')::integer, 1) AS part,
-        (length(f.bytes) + 262143) / 262144 AS parts) AS n WHERE n.part BETWEEN 1 AND n.parts
+        (length(f.bytes) + 49151) / 49152 AS parts) AS n WHERE n.part BETWEEN 1 AND n.parts
 $$;
 
 CREATE FUNCTION settlement.change(name text, request jsonb, given jsonb,

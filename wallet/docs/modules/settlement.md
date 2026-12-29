@@ -283,67 +283,67 @@ Each payment that crosses the border of the system leaves three traces: the move
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-035` | `settlement.GetBatch` **MUST** give every line with reference, order reference, gross, fee, tax and net, and commission where there is one. The lines **MUST** add up to the payout. For a batch of somebody else the answer **MUST** be `WLT-0004`. | P, C, S | High | SPEC |
-| `STL-036` | A batch that is `paid` **MUST NOT** change. A correction **MUST** be a line of a later batch that names the original. | I, S | High | SPEC |
+| `STL-035` | `settlement.GetBatch` **MUST** give every line with reference, order reference, gross, fee, tax and net, and commission where there is one. The lines **MUST** add up to the payout. For a batch of somebody else the answer **MUST** be `WLT-0004`. | P, C, S | High | WIP |
+| `STL-036` | A batch that is `paid` **MUST NOT** change. A correction **MUST** be a line of a later batch that names the original. | I, S | High | WIP |
 
 ### 5.5 Positions and money paid in advance
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-040` | The module **MUST** know the exposure of every counterparty at most 1 s after a movement, from the balances of the ledger and the movements in flight. | I, L | High | SPEC |
-| `STL-041` | If the exposure reaches the cap, then new movements with this counterparty **MUST** be refused with `WLT-1262` within 5 s. Movements under way **MUST** finish, and staff **MUST** be told. | F, L, E | High | SPEC |
-| `STL-042` | When booked money brings the exposure below the first share of `settlement.exposureWarn`, the module **MUST** open the counterparty again by itself. A higher cap **MUST** need two staff and act as class `S4`. | E, S | High | SPEC |
-| `STL-043` | Where a supplier is paid in advance, the module **MUST** propose a payment as soon as the rest covers less than the expected use until the next refill. | U, I | Medium | SPEC |
-| `STL-044` | If a settlement account holds more than the need until the next supply and `settlement.supplyReserve`, then the module **MUST** report it every day and propose to move the rest back (`BRC-010`). | I, E | High | SPEC |
-| `STL-045` | A payment to a network, biller, partner or authority **MUST** go only to a registered account (`WLT-1264`). If ledger and outside report differ, then only the amount on which both agree **MUST** be proposed. | S, I | High | SPEC |
-| `STL-046` | If an `income_withdrawal` is above the own money of the last proof (`wallet.GetSafeguarding`), or this proof is not `covered`, then it **MUST** be refused with `WLT-1263`. | I, S | High | SPEC |
+| `STL-040` | The module **MUST** know the exposure of every counterparty at most 1 s after a movement, from the balances of the ledger and the movements in flight. | I, L | High | WIP |
+| `STL-041` | If the exposure reaches the cap, then new movements with this counterparty **MUST** be refused with `WLT-1262` within 5 s. Movements under way **MUST** finish, and staff **MUST** be told. | F, L, E | High | WIP |
+| `STL-042` | When booked money brings the exposure below the first share of `settlement.exposureWarn`, the module **MUST** open the counterparty again by itself. A higher cap **MUST** need two staff and act as class `S4`. | E, S | High | WIP |
+| `STL-043` | Where a supplier is paid in advance, the module **MUST** propose a payment as soon as the rest covers less than the expected use until the next refill. | U, I | Medium | WIP |
+| `STL-044` | If a settlement account holds more than the need until the next supply and `settlement.supplyReserve`, then the module **MUST** report it every day and propose to move the rest back (`BRC-010`). | I, E | High | WIP |
+| `STL-045` | A payment to a network, biller, partner or authority **MUST** go only to a registered account (`WLT-1264`). If ledger and outside report differ, then only the amount on which both agree **MUST** be proposed. | S, I | High | WIP |
+| `STL-046` | If an `income_withdrawal` is above the own money of the last proof (`wallet.GetSafeguarding`), or this proof is not `covered`, then it **MUST** be refused with `WLT-1263`. | I, S | High | WIP |
 
 ### 5.6 Statements from outside
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-050` | The module **MUST** take lines only from `FileHandler`, `core_banking.GetStatement` and the entries of the bank's wallet system, in parts with positions, each once, however often a part arrives. A file **MUST** be read only in `worker` or a connector program (`ARC-089`). | S, P, F | High | SPEC |
-| `STL-051` | If a person brings a statement by hand, then it **MUST** act only after a second person has signed its origin and hash; otherwise `WLT-1258`. | S, I | High | SPEC |
-| `STL-052` | If number or opening balance does not follow the statement before, then the module **MUST** answer `WLT-1257`, open an exception `balance_break` and prepare no booking of the day. | P, I | High | SPEC |
-| `STL-053` | If a statement is late, then the run **MUST** stay `waiting`, an exception `statement_missing` **MUST** be opened, and no movement **MUST** be judged by the absence of a line. | F, I | High | SPEC |
-| `STL-054` | When two people have accepted a corrected statement (`CNX-052`), unchanged lines **MUST** keep their matches. If a line has changed or is gone, then its match **MUST** end, and an exception `statement_changed` **MUST** name what was booked on it. | P, I | High | SPEC |
-| `STL-055` | For each account the module **MUST** show whether its bank or network also delivers straight to the watch (`SAF-005`). A statement that passed the cell **MUST NOT** count as this second delivery. | R, S | High | SPEC |
+| `STL-050` | The module **MUST** take lines only from `FileHandler`, `core_banking.GetStatement` and the entries of the bank's wallet system, in parts with positions, each once, however often a part arrives. A file **MUST** be read only in `worker` or a connector program (`ARC-089`). | S, P, F | High | WIP |
+| `STL-051` | If a person brings a statement by hand, then it **MUST** act only after a second person has signed its origin and hash; otherwise `WLT-1258`. | S, I | High | WIP |
+| `STL-052` | If number or opening balance does not follow the statement before, then the module **MUST** answer `WLT-1257`, open an exception `balance_break` and prepare no booking of the day. | P, I | High | WIP |
+| `STL-053` | If a statement is late, then the run **MUST** stay `waiting`, an exception `statement_missing` **MUST** be opened, and no movement **MUST** be judged by the absence of a line. | F, I | High | WIP |
+| `STL-054` | When two people have accepted a corrected statement (`CNX-052`), unchanged lines **MUST** keep their matches. If a line has changed or is gone, then its match **MUST** end, and an exception `statement_changed` **MUST** name what was booked on it. | P, I | High | WIP |
+| `STL-055` | For each account the module **MUST** show whether its bank or network also delivers straight to the watch (`SAF-005`). A statement that passed the cell **MUST NOT** count as this second delivery. | R, S | High | WIP |
 
 ### 5.7 Comparison of three sides
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-060` | Every movement with an exit, every payment from outside and every line of a statement **MUST** be compared as §4.6 says and end as matched, cancelled out or an exception. | P, I | High | SPEC |
-| `STL-061` | The rules of §15.3 **MUST** run in order, and a rule **MUST** match only when it gives exactly one result. The same inputs **MUST** give the same matches, whatever the order of their arrival. | P, U | High | SPEC |
-| `STL-062` | A many-to-one match **MUST** name every part. If the sum differs from the line within `settlement.tolerance`, then the difference **MUST** be booked as `network_cost`, never left out. | P, I | High | SPEC |
-| `STL-063` | If a line belongs to a movement with an unknown outcome, then the module **MUST** hand it over as evidence with `movement.ReportResult` (`MOV-024`). A missing line **MUST** count as not executed only when a complete statement covers the whole time in which the payment could be executed. | C, F | High | SPEC |
-| `STL-064` | If a line contradicts the final state of a movement, then the movement **MUST** stay as it is, and the module **MUST** open an exception `contradicts_final` (`MOV-026`). | C, F | High | SPEC |
-| `STL-065` | If a line takes back another line, then both **MUST** cancel each other out. If the first was matched before, then an exception `contradicts_final` **MUST** name its movement. | U, P | High | SPEC |
-| `STL-066` | If the outside amount is in another currency, then the module **MUST** compare the amount in the currency of the movement that the line names, and book the difference of the rate. Without such an amount it **MUST** open an exception `currency_differs`. | U, I | Medium | SPEC |
-| `STL-067` | In connected mode the module **MUST** compare for each business day the mirror accounts with the entries of the bank's wallet system, and a transit account of the core with the open holds. | I, C | High | SPEC |
-| `STL-068` | After the comparison the module **MUST** prepare the booking of the day, so that the balance of account `1000` equals the statement, and **MUST** hand balance and items to `wallet.PutStatement`. | P, I | High | SPEC |
+| `STL-060` | Every movement with an exit, every payment from outside and every line of a statement **MUST** be compared as §4.6 says and end as matched, cancelled out or an exception. | P, I | High | WIP |
+| `STL-061` | The rules of §15.3 **MUST** run in order, and a rule **MUST** match only when it gives exactly one result. The same inputs **MUST** give the same matches, whatever the order of their arrival. | P, U | High | WIP |
+| `STL-062` | A many-to-one match **MUST** name every part. If the sum differs from the line within `settlement.tolerance`, then the difference **MUST** be booked as `network_cost`, never left out. | P, I | High | WIP |
+| `STL-063` | If a line belongs to a movement with an unknown outcome, then the module **MUST** hand it over as evidence with `movement.ReportResult` (`MOV-024`). A missing line **MUST** count as not executed only when a complete statement covers the whole time in which the payment could be executed. | C, F | High | WIP |
+| `STL-064` | If a line contradicts the final state of a movement, then the movement **MUST** stay as it is, and the module **MUST** open an exception `contradicts_final` (`MOV-026`). | C, F | High | WIP |
+| `STL-065` | If a line takes back another line, then both **MUST** cancel each other out. If the first was matched before, then an exception `contradicts_final` **MUST** name its movement. | U, P | High | WIP |
+| `STL-066` | If the outside amount is in another currency, then the module **MUST** compare the amount in the currency of the movement that the line names, and book the difference of the rate. Without such an amount it **MUST** open an exception `currency_differs`. | U, I | Medium | WIP |
+| `STL-067` | In connected mode the module **MUST** compare for each business day the mirror accounts with the entries of the bank's wallet system, and a transit account of the core with the open holds. | I, C | High | WIP |
+| `STL-068` | After the comparison the module **MUST** prepare the booking of the day, so that the balance of account `1000` equals the statement, and **MUST** hand balance and items to `wallet.PutStatement`. | P, I | High | WIP |
 
 ### 5.8 Exceptions
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-080` | Each difference **MUST** open exactly one exception with kind, amount, references and deadline, and one item in the queue `reconciliation` through `StaffQueue` {`Put`, `Withdraw`}. | I, F | High | SPEC |
-| `STL-081` | If money left a customer without a completed payment, then the exception **MUST** carry `customer_charged`, have the shorter deadline and be published at once, so that `support` can act (`SUP-071`). | I, E | High | SPEC |
-| `STL-082` | An exception **MUST** be resolved only by a match or by movements that §15.2 allows for its kind, with evidence and the signatures of two people. Otherwise the module **MUST** refuse with `WLT-1259` or `WLT-1260`. | S, I | High | SPEC |
-| `STL-083` | If a later statement explains an exception, then the module **MUST** resolve it and withdraw the item. If this and a signature arrive at the same moment, then exactly one **MUST** act; the other gets `WLT-1261`. | P, F | High | SPEC |
-| `STL-084` | An exception **MUST NOT** end by time. If its deadline has passed, then it **MUST** be shown as overdue and raise an alert every business day. | F, I | Medium | SPEC |
-| `STL-085` | If a statement shows money that left without a movement, then the module **MUST** raise an alert of the highest level at once, and **MUST** propose no payment from this account until two people have judged the line. | S, F | High | SPEC |
+| `STL-080` | Each difference **MUST** open exactly one exception with kind, amount, references and deadline, and one item in the queue `reconciliation` through `StaffQueue` {`Put`, `Withdraw`}. | I, F | High | WIP |
+| `STL-081` | If money left a customer without a completed payment, then the exception **MUST** carry `customer_charged`, have the shorter deadline and be published at once, so that `support` can act (`SUP-071`). | I, E | High | WIP |
+| `STL-082` | An exception **MUST** be resolved only by a match or by movements that §15.2 allows for its kind, with evidence and the signatures of two people. Otherwise the module **MUST** refuse with `WLT-1259` or `WLT-1260`. | S, I | High | WIP |
+| `STL-083` | If a later statement explains an exception, then the module **MUST** resolve it and withdraw the item. If this and a signature arrive at the same moment, then exactly one **MUST** act; the other gets `WLT-1261`. | P, F | High | WIP |
+| `STL-084` | An exception **MUST NOT** end by time. If its deadline has passed, then it **MUST** be shown as overdue and raise an alert every business day. | F, I | Medium | WIP |
+| `STL-085` | If a statement shows money that left without a movement, then the module **MUST** raise an alert of the highest level at once, and **MUST** propose no payment from this account until two people have judged the line. | S, F | High | WIP |
 
 ### 5.9 Working reliably
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-090` | For each source and business day exactly one run **MUST** finish or be visible as `waiting`. `settlement.reconciliationFinished` **MUST** carry number and sum of matched lines, open lines and exceptions. | I, E | Medium | SPEC |
-| `STL-091` | After a crash at any point every job **MUST** continue from its last stored part within 30 s, with the same result as without the crash. | F | High | SPEC |
-| `STL-092` | While a stop order covers the exit, this module or the counterparty, batches **MUST** be built and wait as `approved`. When it ends, they **MUST** go out in the order of their cut-off, each once. | F, S | High | SPEC |
-| `STL-093` | In the level `safe` the module **MUST** start payouts only to the merchant wallet or to accounts used before, and **MUST** refuse payments of staff with `WLT-0017`. In `read_only` and `closed` it **MUST** start none, and **MUST** keep statements to compare them later. | F, S | High | SPEC |
-| `STL-094` | When `wallets` publishes that unclaimed money, a claim, an estate or a list for the authority is due, the module **MUST** read the item from `wallets` and submit exactly one `dormancy_transfer` for it, with the ID of the item as key. | I, F | High | SPEC |
-| `STL-095` | On RI-1, 50,000 batches **MUST** be closed within 30 min after a cut-off and 1,000,000 lines of a statement compared within 15 min, without raising the latency of movements above its target. | L | Medium | SPEC |
+| `STL-090` | For each source and business day exactly one run **MUST** finish or be visible as `waiting`. `settlement.reconciliationFinished` **MUST** carry number and sum of matched lines, open lines and exceptions. | I, E | Medium | WIP |
+| `STL-091` | After a crash at any point every job **MUST** continue from its last stored part within 30 s, with the same result as without the crash. | F | High | WIP |
+| `STL-092` | While a stop order covers the exit, this module or the counterparty, batches **MUST** be built and wait as `approved`. When it ends, they **MUST** go out in the order of their cut-off, each once. | F, S | High | WIP |
+| `STL-093` | In the level `safe` the module **MUST** start payouts only to the merchant wallet or to accounts used before, and **MUST** refuse payments of staff with `WLT-0017`. In `read_only` and `closed` it **MUST** start none, and **MUST** keep statements to compare them later. | F, S | High | WIP |
+| `STL-094` | When `wallets` publishes that unclaimed money, a claim, an estate or a list for the authority is due, the module **MUST** read the item from `wallets` and submit exactly one `dormancy_transfer` for it, with the ID of the item as key. | I, F | High | WIP |
+| `STL-095` | On RI-1, 50,000 batches **MUST** be closed within 30 min after a cut-off and 1,000,000 lines of a statement compared within 15 min, without raising the latency of movements above its target. | L | Medium | WIP |
 
 ## 6. Operations
 
@@ -498,6 +498,15 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | The delay also holds for a batch of the kind `closing`: its younger lines go into a later `closing` batch | The document names no exception, and money that leaves early is not taken back (`STL-030`) | Agreement |
 | While the bound of a delayed cut-off lies before a new version, the next batch keeps the old version | Lines that wait were posted under it (`STL-001`) | Decision record |
 | A bound that is fewer than `delay_days` − 1 days of 23 hours back is no answer, for the module and for the database | A business day is never nearer than a calendar day | Settings |
+| A run does its steps one by one, each stored with its result: what cancels out, rules 1 to 6, what is left, the booking, the end. At most 50,000 exact matches or 1,000 differences are stored at once | A stop loses at most one part (`STL-091`), and a day of a million lines holds no long lock (`STL-095`) | — |
+| An exception whose posting is under way (`proposed`) is not ended by a later statement; that statement then opens `contradicts_final` for its line. An open one is ended by it | Exactly one of the two acts (`STL-083`) | Decision record |
+| The first statement of an account has nothing to follow and is taken as the start of its chain | There is no balance to compare it with | — |
+| A line that a correction adds, and that no run has judged yet, counts as unclear in the booking of its day | Account `1000` always equals the statement (`STL-068`) | — |
+| A net payment is never above the smaller of ledger and outside report, less what is under way; a withdrawal never above the own money, less everything signed since the proof | Two orders at one moment cannot spend the same money (`STL-045`, `STL-046`) | Decision record |
+| A payment from an account with an open `missing_inside` is refused with `WLT-0018`, not only not proposed | Stricter reading of `STL-085` | Decision record |
+| The booking of the day moves nothing and is carried out in every level of the platform; every other order waits for the level normal | It writes down what the bank has done (§15.4) | `resilience` |
+| `ExportBatch` writes amounts in minor units, parts of 48 KiB, and no cell that a table program reads as a formula. The page (`PDF`) comes from the part `worker`; without one the answer is `FEATURE_DISABLED` | A new library is a decision of the maintainer | Library for documents |
+| `changeId` of an exception stays empty | The evidence of a call names both signers but not the change of `staff` | `staff` adds it to the evidence |
 | A payout to a wallet that failed is carried by the next run of the job; one to an account only when that account is ended, returned or no longer in the register, else it waits for its owner | Nobody can name another wallet; an account that can be used is not replaced by the module | Decision record |
 | Before a carry `movement` is asked again and must still say `failed` or nothing under the key; while the counterparty is suspended nothing is carried and the hold stays | Nothing unknown ends a hold (`STL-023`, `STL-026`) | Decision record |
 | The refusal `WLT-1255` carries the next date of the schedule as the date of the answer; where no date can be read, the refusal is that of no answer | No deadline for the decision of people is set anywhere, and `STL-028` names the next payout | Setting of a deadline |

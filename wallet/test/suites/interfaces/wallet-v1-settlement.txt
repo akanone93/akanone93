@@ -400,6 +400,7 @@ wallet.v1.SettlementStatement.account_id 3 string
 wallet.v1.SettlementStatement.business_date 7 string
 wallet.v1.SettlementStatement.calculated 13 repeated string
 wallet.v1.SettlementStatement.closing_balance 9 Money
+wallet.v1.SettlementStatement.delivered_to_watch 17 bool
 wallet.v1.SettlementStatement.id 1 string
 wallet.v1.SettlementStatement.kind 4 SettlementStatementKind
 wallet.v1.SettlementStatement.line_count 12 uint32
