@@ -10,6 +10,7 @@
     reason = "tests may stop"
 )]
 
+mod care;
 mod changes;
 mod merge;
 mod organisations;

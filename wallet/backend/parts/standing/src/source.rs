@@ -32,7 +32,7 @@ pub const KEYS: [&str; 3] = ["pack.file", "pack.base", "configuration.address"];
 const EAGER: Duration = Duration::from_millis(200);
 
 /// The rules of movements belong to the engine; no other program makes them.
-struct NoMovements;
+pub(crate) struct NoMovements;
 
 impl Compile for NoMovements {
     fn compile(&self, _: &Documents) -> Result<Rulebook, String> {

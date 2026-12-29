@@ -14,7 +14,7 @@ use std::time::Duration;
 use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Declared, Effect, Module, UuidText, Value, Wire};
 use kit_errors::{Class, Failure, Handed, Received, Unresolved};
-use kit_flow::Boundaries;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_request::{Home, Outside, OutsideFault, Part, may_call, registered};
 
 use crate::client::{self, CallFault, Request, Target};
@@ -214,6 +214,9 @@ pub fn key_of(bytes: [u8; 16]) -> Option<UuidText> {
     grouped(&hex)
 }
 
+/// A question to another program goes out.
+const SENDING: Boundary = Boundary::new("program.ask", "ask 1", Moment::BeforeSending);
+
 /// The connections of one module to the modules that it asks.
 pub struct Asking {
     module: Module,
@@ -278,6 +281,9 @@ impl Asking {
         if !passed {
             return Err(NoAnswer::NotSent);
         }
+        if let Some(target) = self.targets.get(&to) {
+            target.boundaries.step_boundary(SENDING);
+        }
         let answer = self.send(called, &request.write(), question).await?;
         if answer.status != 200 {
             return Err(NoAnswer::Refused(answer.status));
@@ -315,6 +321,9 @@ impl Asking {
             pass,
             time,
         };
+        if let Some(target) = self.targets.get(&called.of) {
+            target.boundaries.step_boundary(SENDING);
+        }
         let answer = self.send(called, body, question).await;
         let answer = answer.map_err(|fault| match fault {
             NoAnswer::NotSent => NotDone::NotSent,

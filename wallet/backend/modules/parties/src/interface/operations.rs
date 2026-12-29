@@ -734,6 +734,66 @@ pub(super) const GET_NOTE: Operation = Operation {
     takes_id: true,
 };
 
+/// `party.SetCare`.
+#[rustfmt::skip]
+pub(super) const SET_CARE: Operation = Operation {
+    name: "SetCare",
+    full_name: "party.SetCare",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.party.edit"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["set_care"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `party.EndCare`.
+#[rustfmt::skip]
+pub(super) const END_CARE: Operation = Operation {
+    name: "EndCare",
+    full_name: "party.EndCare",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.party.edit"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["end_care"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `party.GetCare`.
+#[rustfmt::skip]
+pub(super) const GET_CARE: Operation = Operation {
+    name: "GetCare",
+    full_name: "party.GetCare",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Support, Module::Trust], &[Approval::None]),
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `party.DeletePrivate`.
 #[rustfmt::skip]
 pub(super) const DELETE_PRIVATE: Operation = Operation {

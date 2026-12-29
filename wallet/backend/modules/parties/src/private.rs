@@ -179,7 +179,7 @@ impl Parties {
     }
 
     /// Raises an alert for a refused reading and passes the answer on.
-    async fn watched<T>(
+    pub(crate) async fn watched<T>(
         &self,
         ctx: &mut Context,
         caller: &Principal,
@@ -193,7 +193,7 @@ impl Parties {
         answer
     }
 
-    async fn note_reading(
+    pub(crate) async fn note_reading(
         tx: &mut Tx<'_>,
         owner: RowId,
         operation: &'static str,

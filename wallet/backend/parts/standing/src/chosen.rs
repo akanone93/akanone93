@@ -343,4 +343,52 @@ mod tests {
         assert!(chosen.span("a.word").is_err());
         assert!(chosen.count("a.unknown").is_err());
     }
+
+    /// What a signed pack says today, before the institution chose anything.
+    fn of_pack(own: &str, base: Option<&str>) -> Chosen {
+        use std::sync::Arc;
+
+        use configuration::sign::{Cell, KeyList};
+
+        let pack = configuration::pack::Pack::load(own.as_bytes(), base.map(str::as_bytes));
+        let trust = KeyList {
+            cell: Cell {
+                id: kit_ids::CellId::parse("cel_01jv000000e00800000000000a").unwrap(),
+                institution: "ins_test".to_owned(),
+                environment: "test".to_owned(),
+            },
+            keys: BTreeMap::new(),
+            release_line: Vec::new(),
+            loosen_wait: Duration::ZERO,
+        };
+        let clock = Arc::new(kit_ids::SystemClock);
+        let never = Arc::new(crate::source::NoMovements);
+        let reader = configuration::Reader::empty(pack.unwrap(), never, clock, Arc::new(trust));
+        let release = Release::of(&Arc::new(reader));
+        Chosen::released(r#"{"settings": []}"#, &release).unwrap()
+    }
+
+    #[test]
+    fn the_rules_for_deceived_customers_are_read_with_their_units() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let with = of_pack(
+            include_str!("../../../../countries/xu/pack.json"),
+            Some(base),
+        );
+        assert_eq!(with.law_flag("tricked.refund"), Some(true));
+        assert_eq!(with.law_number("tricked.reportDays"), Some(90));
+        assert_eq!(with.law_number("tricked.decideDays"), Some(10));
+        assert_eq!(with.law_number("tricked.refundHours"), Some(48));
+        assert_eq!(with.law_amount("tricked.refundMax"), Some(8_500_000));
+        assert_eq!(with.law_amount("tricked.excessMax"), Some(10_000));
+        assert_eq!(with.law_number("tricked.receiverShare"), Some(50));
+        let mut reasons = with.law_words("tricked.refusalReasons");
+        reasons.sort();
+        assert_eq!(reasons, ["gross_negligence", "late_report", "own_fraud"]);
+        let without = of_pack(include_str!("../../../../countries/xt/pack.json"), None);
+        assert_eq!(without.law_flag("tricked.refund"), Some(false));
+        // "None" is no rule, never a zero.
+        assert_eq!(without.law_number("tricked.reportDays"), None);
+        assert_eq!(without.law_amount("tricked.refundMax"), None);
+    }
 }

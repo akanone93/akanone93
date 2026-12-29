@@ -42,9 +42,11 @@
         "party.AcceptRelation",
         "party.EndRelation",
         "party.SetOwnership",
-        "party.PutNominee"
+        "party.PutNominee",
+        "party.SetCare",
+        "party.EndCare"
       ],
-      "text": "`party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee`"
+      "text": "`party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee`, `SetCare`, `EndCare`"
     },
     {
       "allows": "Read field history",

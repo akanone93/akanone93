@@ -410,6 +410,37 @@ service PartyService {
       effect: EFFECT_READS
     };
   }
+  // A person states that more care is needed, or staff enter it with consent.
+  rpc SetCare(PartyServiceSetCareRequest) returns (PartyServiceSetCareResponse) {
+    option (declaration) = {
+      permission: ["wallet.party.edit"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_care"]
+    };
+  }
+  // Removes the mark that more care is needed.
+  rpc EndCare(PartyServiceEndCareRequest) returns (PartyServiceEndCareResponse) {
+    option (declaration) = {
+      permission: ["wallet.party.edit"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_care"]
+    };
+  }
+  // The mark that more care is needed, for the person, support and trust.
+  rpc GetCare(PartyServiceGetCareRequest) returns (PartyServiceGetCareResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Deletes outside accounts and private texts.
   rpc DeletePrivate(PartyServiceDeletePrivateRequest) returns (PartyServiceDeletePrivateResponse) {
     option (declaration) = {
@@ -1530,6 +1561,64 @@ message PartyServicePutNomineeRequest {
 message PartyServicePutNomineeResponse {
   // The relation. Type: rel_.
   string relation_id = 1;
+}
+
+// The mark that more care is needed. It never holds a cause or a diagnosis.
+message PartyCare {
+  // What helps, from the list of the institution. Type: code.
+  string need = 1;
+  // Wished way of contact, from the list of the institution. Type: code.
+  string contact = 2;
+  // Day on which the mark ends. Type: personal.
+  string ends_on = 3;
+  // Whether staff entered it with the consent of the person.
+  bool by_staff = 4;
+}
+
+// Request of SetCare.
+message PartyServiceSetCareRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // What helps, from the list of the institution. Type: code.
+  string need = 2;
+  // Wished way of contact, from the list of the institution. Type: code.
+  string contact = 3;
+  // Day on which the mark ends. Type: personal.
+  string ends_on = 4;
+  // Reference of the consent of the person; staff must give one. Type: personal.
+  repeated string evidence = 5;
+}
+
+// Answer of SetCare.
+message PartyServiceSetCareResponse {
+  // The mark that is now in force.
+  PartyCare care = 1;
+}
+
+// Request of EndCare.
+message PartyServiceEndCareRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of EndCare.
+message PartyServiceEndCareResponse {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Request of GetCare.
+message PartyServiceGetCareRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Why it is read; modules must give `more_care`. Type: code.
+  optional string purpose = 2;
+}
+
+// Answer of GetCare.
+message PartyServiceGetCareResponse {
+  // The mark in force; absent when there is none.
+  optional PartyCare care = 1;
 }
 
 // Request of SetLevel.

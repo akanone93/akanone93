@@ -264,6 +264,16 @@ kit_db::queries! {
     write DropPrivate = "queries/drop_private.sql": (&'a str, &'a str) -> (Option<String>);
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
+    /// Sets the mark that more care is needed; `false` when the party has none.
+    write SetCare = "queries/set_care.sql":
+        (RowId, &'a [u8], bool, Option<&'a [u8]>, &'a str, &'a str) -> (bool);
+    /// Removes the mark.
+    write EndCare = "queries/end_care.sql": (RowId) -> (bool);
+    /// Deletes marks that ended.
+    write DropCare = "queries/drop_care.sql": (&'a str) -> (i64);
+    /// The mark in force.
+    read ReadCare = "queries/read_care.sql":
+        (RowId, &'a str) -> (Vec<u8>, bool, String, Option<Vec<u8>>);
     /// Parties whose keys are wrapped with an older key of the institution.
     read RewrapBatch = "queries/rewrap_batch.sql":
         (i32, i64) -> (RowId, Option<Vec<u8>>, Option<Vec<u8>>);

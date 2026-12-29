@@ -353,12 +353,6 @@ taxes.documents
 texts.required
 transfers.partyData
 transfers.partyDataMissing
-tricked.excessMax
-tricked.receiverShare
-tricked.refund
-tricked.refundHours
-tricked.refundMax
-tricked.refusalReasons
 trust.firstPaymentWait
 trust.keepAtReceiver
 trust.keepPerReporter

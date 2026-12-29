@@ -50,6 +50,13 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   payer is asked where the network can, and no charge rests on it before that yes. The payer lists and ends it. The document
   stands in the vault only.
 - F2: the choice of a customer lowers `payment.debitMax` and never raises it (`PMT-082`).
+- F14: a payment made because of a deception is a dispute `tricked` (`0460`, `tricked.rs`): one
+  case for all payments, the bounds of the pack held in the database, evidence of the failings of
+  the institution, shares of the others and money that comes back; random runs pay no loss twice.
+- F14: the claim of another institution whose customer paid somebody here (`received_claim.rs`):
+  `support.RegisterClaim`, `support.DecideClaim`, two staff, one payment.
+- F14: the mark that more care is needed (`0461`, `parties/src/care.rs`): `party.SetCare`,
+  `party.EndCare`, `party.GetCare`.
 - F3: `kit/document`: a paper in finished words, forms that say which value stands where, the
   seal and its check. A value that a form does not know, a missing value and a missing word are
   refusals. `parts/worker` draws the paper (`worker paper <fonts>`, `worker picture <fonts>`): one
@@ -181,10 +188,23 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
   `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
   delivered values and takes no released one until this is decided.
-- F13: `registers/readers/idle.txt` names the 391 keys and settings that no program reads,
-  `unproven.txt` the 331 with a reader that no test names; `reqcheck` holds both lists exact and
+- F13: `registers/readers/idle.txt` names the 385 keys and settings that no program reads,
+  `unproven.txt` the 329 with a reader that no test names; `reqcheck` holds both lists exact and
   lets them only shrink. `CFG-113` stays `SPEC` until both are empty, `CFG-114` until a test
   refuses `live` for one of them. Of the unread ones, those of sign-in, sessions and devices
   (`identity`), of `guard`, `ledger`, `movement`, `pricing-limits` and `wallets` belong to
   programs that are reserved.
 - F13, not built: `CFG-115` for the kinds of §15 beyond the ten in `schema.rs`, and `CFG-116`.
+- F14: `settlement` has no operation for a claim against another institution (`settlement.md` §6),
+  and nothing that pays one. The ports `claim_share`, `set_against`, `arrived_movement` and
+  `pay_claim` of `support` stay unanswered in `parts/service`: the refund of the customer does not
+  wait, shares are tried again, and `RegisterClaim` finds no payment. `SUP-096` to `SUP-098` stay
+  `SPEC` until `settlement` answers.
+- F14: `movement` does not say yet that a payment left the institution or which evidence words
+  hold for it. Unknown counts against the institution, so `gross_negligence` is refused always.
+  Nobody calls `Support::money_returned` yet: the recall in `transfers` has to.
+- F14: `SUP-093`: `trust` must open the dispute `tricked` with `related_movement_ids`; `SUP-095`:
+  the report of a passed time by the watch is reserved. `SUP-099`: the evidence `more_care` needs
+  `support` to ask `party.GetCare`; the line in the register of calls is not made.
+- F14: `PTY-110`: clearer warnings, the offer of a longer wait and the human contact are not built
+  in `trust` and `support`; until then the mark is stored and told, and changes nothing.

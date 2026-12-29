@@ -319,8 +319,6 @@ transfer.requestsPerReceiver
 transfer.schedulePauseAfter
 transfer.scheduleRetryTimes
 transfer.scheduleRunTime
-tricked.decideDays
-tricked.reportDays
 trust.hintMaxAge
 trust.liftWait
 trust.stopCancelAge

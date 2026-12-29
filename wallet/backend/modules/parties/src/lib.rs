@@ -9,6 +9,7 @@
 //! `proto/wallet/v1/parties.proto`.
 
 mod api;
+mod care;
 mod contacts;
 mod history;
 mod interface;
@@ -108,6 +109,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(98, "0098_party_private"),
     migration!(99, "0099_party_kit_rights"),
     migration!(431, "0431_party_death_reversal"),
+    migration!(461, "0461_party_care"),
 ];
 
 /// Every query, for the check against the migrated database.

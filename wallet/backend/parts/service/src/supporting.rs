@@ -12,7 +12,7 @@ use kit_ids::{CalendarDate, Clock as _, SystemClock};
 use kit_money::Money;
 use kit_program::config::ConfigFault;
 use standing::{Chosen, House};
-use support::{Calendar, Deadline, DisputeSettings, KindRule, Settings, Team};
+use support::{Calendar, Deadline, DisputeSettings, KindRule, Settings, Team, TrickedRule};
 
 const DAY: u64 = 86_400;
 const HOUR: u64 = 3_600;
@@ -138,13 +138,13 @@ fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFau
         });
     }
     let law = |key| chosen.law_number(key);
-    if let Some((window, days)) = law("tricked.reportDays").zip(law("tricked.decideDays")) {
+    if let Some(days) = law("tricked.decideDays") {
         rules.push(KindRule {
             kind: code("tricked")?,
-            window_days: window,
+            window_days: law("tricked.reportDays").unwrap_or(days),
             longest_days: days,
             business_days: true,
-            other_side: Some(Duration::from_mins(30)),
+            other_side: None,
             provisional_max: None,
         });
     }
@@ -160,6 +160,31 @@ fn disputes(chosen: &Chosen, house: &House) -> Result<DisputeSettings, ConfigFau
             .map(|units| Money::new(house.currency, units)),
         institution_errors: Vec::new(),
         customer_max: customer_max(chosen, house),
+        tricked: tricked(chosen, house)?,
+    })
+}
+
+/// What the place gives back to a deceived customer (`tricked.*`).
+fn tricked(chosen: &Chosen, house: &House) -> Result<TrickedRule, ConfigFault> {
+    let money = |key| {
+        let units = chosen.law_amount(key);
+        units.map(|units| Money::new(house.currency, units))
+    };
+    let share = chosen.law_number("tricked.receiverShare").unwrap_or(0);
+    let share = u8::try_from(share).ok().filter(|share| *share <= 100);
+    let reasons = chosen.law_words("tricked.refusalReasons");
+    let reasons: Result<Vec<_>, _> = reasons.iter().map(|word| code(word)).collect();
+    Ok(TrickedRule {
+        refund: chosen.law_flag("tricked.refund") == Some(true),
+        report_days: chosen.law_number("tricked.reportDays"),
+        refund_hours: chosen.law_number("tricked.refundHours"),
+        refund_max: money("tricked.refundMax"),
+        excess_max: money("tricked.excessMax"),
+        receiver_share: share.ok_or(ConfigFault::Invalid(
+            "tricked.receiverShare",
+            "0 to 100 percent",
+        ))?,
+        refusal_reasons: reasons?,
     })
 }
 

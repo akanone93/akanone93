@@ -8,9 +8,10 @@ use core::pin::Pin;
 use core::time::Duration;
 use std::sync::Arc;
 
-use kit_contract::Token;
+use kit_contract::{Code, Token};
 use kit_db::{DbError, RowId, Tx, Work};
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
 use kit_ids::{Clock, PartyId, Random};
 
 use crate::keys::KeyService;
@@ -58,6 +59,12 @@ pub struct Settings {
     pub contact_match_daily_max: u32,
     /// `party.textMaxLength`.
     pub text_max_length: u16,
+    /// `party.careNeeds`: what can help a person; a code never names a cause.
+    pub care_needs: Vec<Code>,
+    /// `party.careContacts`.
+    pub care_contacts: Vec<Code>,
+    /// `party.careMaxDays`.
+    pub care_max_days: u16,
 }
 
 impl Default for Settings {
@@ -82,6 +89,10 @@ impl Default for Settings {
             contact_match_request_max: 500,
             contact_match_daily_max: 2_000,
             text_max_length: 2_000,
+            // Without the lists of the institution no mark is taken.
+            care_needs: Vec::new(),
+            care_contacts: Vec::new(),
+            care_max_days: 365,
         }
     }
 }
@@ -158,6 +169,7 @@ pub struct Parties {
     pub(crate) settings: Settings,
     outbox: Arc<dyn Outbox>,
     pub(crate) proofs: Arc<dyn PhoneProofs>,
+    pub(crate) boundaries: Boundaries,
 }
 
 pub(crate) const fn row(party: PartyId) -> RowId {
@@ -194,6 +206,7 @@ impl Parties {
             settings,
             outbox,
             proofs: Arc::new(NoProofs),
+            boundaries: Boundaries::default(),
         }
     }
 
@@ -202,6 +215,11 @@ impl Parties {
     pub fn with_proofs(mut self, proofs: Arc<dyn PhoneProofs>) -> Self {
         self.proofs = proofs;
         self
+    }
+
+    /// Has the step boundaries told to this watch, as the tests that stop the program do.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 
     /// Drops the opened keys of a party. Every replica calls it on `party.erased`.

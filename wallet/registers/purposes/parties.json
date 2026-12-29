@@ -1060,6 +1060,18 @@
       "condition": null,
       "connectors": [],
       "modules": [
+        "support",
+        "trust"
+      ],
+      "operation": "party.GetCare",
+      "purpose": "The mark in force, for the purpose `more_care`",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
         "wallets",
         "movement",
         "consent",
@@ -1128,6 +1140,9 @@
     "party.GetExternalAccount",
     "party.PutNote",
     "party.GetNote",
+    "party.SetCare",
+    "party.EndCare",
+    "party.GetCare",
     "party.DeletePrivate"
   ]
 }

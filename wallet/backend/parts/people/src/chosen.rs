@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use consent::{Due, StepRule};
+use kit_contract::Code;
 use kit_ids::Instant;
 use kit_program::config::ConfigFault;
 use parties::PartyNameScript;
@@ -14,6 +15,14 @@ use standing::{Chosen, Place};
 fn small<T: TryFrom<u32>>(chosen: &Chosen, key: &'static str) -> Result<T, ConfigFault> {
     let found = T::try_from(chosen.count(key)?);
     found.map_err(|_| ConfigFault::Invalid(key, "a smaller number"))
+}
+
+/// The codes of a list; an empty list would refuse everybody, so it is a fault.
+fn codes(chosen: &Chosen, key: &'static str) -> Result<Vec<Code>, ConfigFault> {
+    let words = (0..).map_while(|at| chosen.text_at(key, at));
+    let codes: Result<Vec<Code>, _> = words.map(Code::parse).collect();
+    let codes = codes.ok().filter(|c| !c.is_empty());
+    codes.ok_or(ConfigFault::Invalid(key, "a list of codes"))
 }
 
 pub(crate) fn persons(
@@ -47,6 +56,9 @@ pub(crate) fn persons(
         contact_match_request_max: small(chosen, "party.contactMatchRequestMax")?,
         contact_match_daily_max: chosen.count("party.contactMatchDailyMax")?,
         text_max_length: small(chosen, "party.textMaxLength")?,
+        care_needs: codes(chosen, "party.careNeeds")?,
+        care_contacts: codes(chosen, "party.careContacts")?,
+        care_max_days: small(chosen, "party.careMaxDays")?,
         ..parties::Settings::default()
     })
 }
@@ -165,8 +177,9 @@ fn time(word: &str) -> Option<Due> {
 mod tests {
     #![allow(clippy::unwrap_used, reason = "a test may stop")]
 
-    use super::step;
     use consent::Due;
+
+    use super::{Chosen, Code, codes, small, step};
 
     // Verifies: CFG-113.
     #[test]
@@ -186,5 +199,20 @@ mod tests {
         assert_eq!(due("I1"), None);
         assert_eq!(due("I1 supervisor 4_hours form more"), None);
         assert_eq!(step("I1 a 4_hours paper").unwrap().1.form, "paper");
+    }
+
+    #[test]
+    fn the_lists_for_more_care_name_help_and_never_come_empty() {
+        let register = include_str!("../../../../registers/settings/parties.json");
+        let chosen = Chosen::delivered(register).unwrap();
+        let needs = codes(&chosen, "party.careNeeds").unwrap();
+        let needs: Vec<&str> = needs.iter().map(Code::as_str).collect();
+        let help = ["more_time", "clearer_words", "read_aloud", "trusted_person"];
+        assert_eq!(needs, help);
+        let contacts = codes(&chosen, "party.careContacts").unwrap();
+        let contacts: Vec<&str> = contacts.iter().map(Code::as_str).collect();
+        assert_eq!(contacts, ["app", "call", "branch"]);
+        assert_eq!(small::<u16>(&chosen, "party.careMaxDays").unwrap(), 365);
+        assert!(codes(&chosen, "party.unknown").is_err());
     }
 }

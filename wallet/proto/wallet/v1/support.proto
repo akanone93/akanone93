@@ -500,6 +500,31 @@ service SupportService {
       steps: ["decide_dispute"]
     };
   }
+  // Registers the claim of another institution whose customer was deceived.
+  rpc RegisterClaim(SupportServiceRegisterClaimRequest) returns (SupportServiceRegisterClaimResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.disputes"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["register_claim"]
+    };
+  }
+  // Decides the claim of another institution; always two persons.
+  rpc DecideClaim(SupportServiceDecideClaimRequest) returns (SupportServiceDecideClaimResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.support.disputes",
+        "wallet.support.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["decide_claim"]
+    };
+  }
   // Publishes or changes a known fault, with a text in every language.
   rpc PublishNotice(SupportServicePublishNoticeRequest) returns (SupportServicePublishNoticeResponse) {
     option (declaration) = {
@@ -1459,6 +1484,8 @@ message SupportServiceOpenDisputeRequest {
   optional string note = 4;
   // The person, for `trust` alone. Type: pty_.
   optional string party_id = 5;
+  // The other payments of the same deception, for `tricked` alone. At most 50. Type: mov_.
+  repeated string related_movement_ids = 6;
 }
 
 // Answer of OpenDispute.
@@ -1873,4 +1900,66 @@ message SupportEvidence {
   string at = 3;
   // How to find it. Type: token.
   string reference = 4;
+}
+
+// The claim of another institution for its deceived customer, whose money arrived here.
+message SupportClaim {
+  // The claim. Type: uuid.
+  string claim_id = 1;
+  // The number of the case. Type: token.
+  string number = 2;
+  // The institution that claims. Type: code.
+  string claimant = 3;
+  // Its own number of the case. Type: token.
+  string reference = 4;
+  // The payment that arrived. Type: mov_.
+  string movement_id = 5;
+  // What arrived.
+  Money received = 6;
+  // What is claimed.
+  Money claimed = 7;
+  // The most that may be paid: the share of the country pack of what arrived.
+  Money most = 8;
+  // Until when it is decided. Type: instant.
+  string due_at = 9;
+  // What was granted; zero for a refusal.
+  optional Money granted = 10;
+  // Why. Type: code.
+  optional string reason_code = 11;
+}
+
+// Request of RegisterClaim.
+message SupportServiceRegisterClaimRequest {
+  // The institution that claims. Type: code.
+  string claimant = 1;
+  // Its own number of the case. Type: token.
+  string reference = 2;
+  // The payment that arrived. Type: mov_.
+  string movement_id = 3;
+  // What is claimed.
+  Money amount = 4;
+}
+
+// Answer of RegisterClaim.
+message SupportServiceRegisterClaimResponse {
+  // The claim.
+  SupportClaim claim = 1;
+}
+
+// Request of DecideClaim.
+message SupportServiceDecideClaimRequest {
+  // The claim. Type: uuid.
+  string claim_id = 1;
+  // What is paid; zero for a refusal.
+  Money amount = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+  // The words for the other institution. Type: personal text.
+  string text = 4;
+}
+
+// Answer of DecideClaim.
+message SupportServiceDecideClaimResponse {
+  // The claim.
+  SupportClaim claim = 1;
 }

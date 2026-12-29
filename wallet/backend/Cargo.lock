@@ -2714,6 +2714,7 @@ dependencies = [
  "kit-db",
  "kit-errors",
  "kit-events",
+ "kit-flow",
  "kit-ids",
  "kit-jobs",
  "kit-money",

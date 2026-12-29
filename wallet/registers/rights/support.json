@@ -40,17 +40,20 @@
       "allows": "Work disputes and prepare results",
       "name": "wallet.support.disputes",
       "operations": [
-        "support.DecideDispute"
+        "support.DecideDispute",
+        "support.RegisterClaim",
+        "support.DecideClaim"
       ],
-      "text": "`support.DecideDispute`"
+      "text": "`support.DecideDispute`, `RegisterClaim`, `DecideClaim`"
     },
     {
       "allows": "Approve results as second person",
       "name": "wallet.support.approve",
       "operations": [
-        "support.DecideDispute"
+        "support.DecideDispute",
+        "support.DecideClaim"
       ],
-      "text": "Signs `support.DecideDispute`"
+      "text": "Signs `support.DecideDispute`, `DecideClaim`"
     },
     {
       "allows": "Assign, escalate, quality marks",

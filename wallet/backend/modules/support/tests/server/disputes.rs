@@ -13,9 +13,9 @@ use kit_ids::{DisputeId, Instant, MovementId, PartyId};
 use kit_money::{Currency, Money};
 use serde_json::json;
 use support::{
-    Act, Compensation, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence,
-    KindRule, OtherSideQuestion, Protection, Remedy, RemedyAnswer, SupportApi, SupportDispute,
-    SupportDisputeState, SupportError, SystemMovement, op,
+    Act, ArrivedMovement, ClaimPayment, Compensation, DisputeNotice, DisputePorts, DisputeSettings,
+    DisputedMovement, Evidence, KindRule, OtherSideQuestion, Protection, Remedy, RemedyAnswer,
+    ShareClaim, SupportApi, SupportDispute, SupportDisputeState, SupportError, SystemMovement, op,
 };
 
 use crate::calls::{general, not_found, own, refused};
@@ -64,10 +64,15 @@ pub(crate) fn dispute_settings() -> DisputeSettings {
         credit_days: Some(10),
         credit_max: Some(xaf(3000)),
         customer_max: vec![(Duration::from_hours(240), xaf(1000))],
+        tricked: support::TrickedRule::default(),
     }
 }
 
 /// What the other parts know.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each says whether one part answers"
+)]
 pub(crate) struct Parts {
     /// The movement that the person owns; its twin ending in 3 is equal.
     pub(crate) movement: DisputedMovement,
@@ -86,6 +91,18 @@ pub(crate) struct Parts {
     pub(crate) remedies: Vec<Remedy>,
     /// What the owner has booked: one movement for each key.
     pub(crate) booked: BTreeMap<(DisputeId, Act, u32), MovementId>,
+    /// Payments with an amount of their own, all to another institution.
+    pub(crate) sent: BTreeMap<MovementId, Money>,
+    /// The payments of other institutions that arrived here.
+    pub(crate) arrived: BTreeMap<MovementId, ArrivedMovement>,
+    /// Whether `settlement` answers.
+    pub(crate) settles: bool,
+    /// What the other institutions owe: the last claim of each payment.
+    pub(crate) claims: BTreeMap<(DisputeId, MovementId), ShareClaim>,
+    /// What was set against a refund, once for each revision.
+    pub(crate) against: BTreeMap<(DisputeId, u32), ShareClaim>,
+    /// What other institutions were paid, once for each claim.
+    pub(crate) paid_claims: BTreeMap<String, ClaimPayment>,
 }
 
 impl Parts {
@@ -94,11 +111,12 @@ impl Parts {
             movement: DisputedMovement {
                 amount: xaf(5000),
                 created_at,
-                kinds: KINDS.iter().map(|k| code(k)).collect(),
+                kinds: KINDS.iter().chain(&["tricked"]).map(|k| code(k)).collect(),
                 other_party: Some(PartyId::parse(OTHER).unwrap()),
                 pending: false,
                 at_agent: false,
                 reported_at: Instant::from_unix_millis(created_at.unix_millis() + 3_600_000).ok(),
+                outside: false,
             },
             evidence_up: true,
             records: vec!["approval"],
@@ -110,6 +128,12 @@ impl Parts {
             owner: Some(true),
             remedies: Vec::new(),
             booked: BTreeMap::new(),
+            sent: BTreeMap::new(),
+            arrived: BTreeMap::new(),
+            settles: true,
+            claims: BTreeMap::new(),
+            against: BTreeMap::new(),
+            paid_claims: BTreeMap::new(),
         }
     }
 }
@@ -118,7 +142,7 @@ pub(crate) fn mov(n: u8) -> MovementId {
     MovementId::parse(&format!("mov_01m8qedc00e00800000000000{n}")).unwrap()
 }
 
-fn movement_number(n: u8) -> MovementId {
+pub(crate) fn movement_number(n: u8) -> MovementId {
     let mut bytes = mov(1).to_bytes();
     bytes[15] = n;
     MovementId::from_bytes(bytes).unwrap()
@@ -131,7 +155,13 @@ impl DisputePorts for Stub {
         movement: MovementId,
     ) -> impl Future<Output = Option<Option<DisputedMovement>>> + Send {
         let mine = owner == PERSON && movement != mov(2);
-        ready(Some(mine.then(|| self.state().dispute.movement.clone())))
+        let state = self.state();
+        let mut found = state.dispute.movement.clone();
+        if let Some(amount) = state.dispute.sent.get(&movement) {
+            found.amount = *amount;
+            found.outside = true;
+        }
+        ready(Some(mine.then_some(found)))
     }
 
     fn event_movement(
@@ -203,6 +233,48 @@ impl DisputePorts for Stub {
             }
         });
         ready(answer)
+    }
+
+    fn claim_share(&self, claim: ShareClaim) -> impl Future<Output = Option<()>> + Send {
+        let mut state = self.state();
+        let parts = &mut state.dispute;
+        if parts.settles {
+            let key = (claim.dispute, claim.movement);
+            let had = parts.claims.get(&key).map_or(0, |c| c.revision);
+            if claim.revision > had {
+                parts.claims.insert(key, claim);
+            }
+        }
+        ready(parts.settles.then_some(()))
+    }
+
+    fn set_against(&self, claim: ShareClaim) -> impl Future<Output = Option<()>> + Send {
+        let mut state = self.state();
+        let parts = &mut state.dispute;
+        if parts.settles {
+            parts.against.insert((claim.dispute, claim.revision), claim);
+        }
+        ready(parts.settles.then_some(()))
+    }
+
+    fn arrived_movement(
+        &self,
+        movement: MovementId,
+    ) -> impl Future<Output = Option<Option<ArrivedMovement>>> + Send {
+        ready(Some(self.state().dispute.arrived.get(&movement).cloned()))
+    }
+
+    fn pay_claim(
+        &self,
+        payment: ClaimPayment,
+    ) -> impl Future<Output = Option<RemedyAnswer>> + Send {
+        let key = payment.claim.as_str().to_owned();
+        self.state().dispute.paid_claims.insert(key, payment);
+        ready(Some(RemedyAnswer::Done {
+            movement: movement_number(99),
+            completed: true,
+            approved_by: None,
+        }))
     }
 }
 

@@ -227,6 +227,40 @@
       ]
     },
     {
+      "bounds": "list of codes that name help, never a cause",
+      "change": "Four-eyes",
+      "default": "`more_time`, `clearer_words`, `read_aloud`, `trusted_person`",
+      "keys": [
+        "party.careNeeds"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "list of codes",
+      "change": "Four-eyes",
+      "default": "`app`, `call`, `branch`",
+      "keys": [
+        "party.careContacts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–1 095 d",
+      "change": "Live",
+      "default": "365 d",
+      "keys": [
+        "party.careMaxDays"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
       "bounds": "on, off",
       "change": "Four-eyes",
       "default": "off",

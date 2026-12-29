@@ -21,8 +21,8 @@ use reqcheck::tree::Tree;
 const REAL_DATA: usize = 136;
 const UNTESTED_ERRORS: usize = 82;
 const NOT_RUN: usize = 13;
-const IDLE_KEYS: usize = 391;
-const UNPROVEN_KEYS: usize = 331;
+const IDLE_KEYS: usize = 385;
+const UNPROVEN_KEYS: usize = 329;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")

@@ -833,6 +833,44 @@ pub(super) const DECIDE_DISPUTE: Operation = Operation {
     takes_id: true,
 };
 
+/// `support.RegisterClaim`.
+#[rustfmt::skip]
+pub(super) const REGISTER_CLAIM: Operation = Operation {
+    name: "RegisterClaim",
+    full_name: "support.RegisterClaim",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission]),
+    ],
+    permissions: &["wallet.support.disputes"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["register_claim"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.DecideClaim`.
+#[rustfmt::skip]
+pub(super) const DECIDE_CLAIM: Operation = Operation {
+    name: "DecideClaim",
+    full_name: "support.DecideClaim",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.disputes", "wallet.support.approve"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["decide_claim"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `support.PublishNotice`.
 #[rustfmt::skip]
 pub(super) const PUBLISH_NOTICE: Operation = Operation {
