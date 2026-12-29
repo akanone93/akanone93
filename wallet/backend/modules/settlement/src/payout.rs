@@ -6,6 +6,7 @@
 //! again, never a second one. An unknown outcome leaves the batch `paying`.
 
 use kit_db::{Context, Tx};
+use serde_json::{Value, json};
 
 use crate::crash::Stops;
 use crate::fault::{Fault, down, not_found};
@@ -17,6 +18,7 @@ use crate::queries::{
     AccountOwner, AccountReturned, Accounts, FinishPaying, InsertPayout, LastPayout,
     LockCounterparty, MarkReturned, PayoutByMovement, PayoutOutcome, Signers, StartPaying, Version,
 };
+use crate::sides::Level;
 use crate::{
     SettlementBatchFailed, SettlementBatchPaid, SettlementBatchState as State, SettlementEvent,
     SettlementPayTo,
@@ -143,6 +145,12 @@ impl<O: Outside> SettlementModule<O> {
         let Target::To(pay_to, destination) = self.target(ctx, found).await? else {
             return Ok(());
         };
+        if !self
+            .may_leave(ctx, counterparty, (pay_to, &destination))
+            .await?
+        {
+            return Ok(());
+        }
         if !by_staff && pay_to == "account" && self.is_new(&destination, found).await? {
             return self.stop(ctx, id, "new_account").await;
         }
@@ -177,6 +185,29 @@ impl<O: Outside> SettlementModule<O> {
         stops.point()?;
         let now = load(ctx, id).await?.ok_or_else(not_found)?;
         self.submit(ctx, id, &now).await
+    }
+
+    /// Whether money may leave now: no stop order covers the way (`STL-092`), and the level of the
+    /// platform allows it (`STL-093`). In `safe` only the wallet and accounts used before are open.
+    async fn may_leave(
+        &self,
+        ctx: &mut Context,
+        counterparty: &str,
+        (pay_to, destination): (&str, &str),
+    ) -> Result<bool, Fault> {
+        if !self.outside.exit_open(counterparty).await {
+            return Ok(false);
+        }
+        match self.outside.level().await {
+            Some(Level::Normal) => Ok(true),
+            Some(Level::Safe) if pay_to == "wallet" => Ok(true),
+            Some(Level::Safe) => {
+                let ask = json!({"counterparty": counterparty, "destinationId": destination});
+                let used = self.look_up(ctx, "used_before", &ask, &Value::Null).await?;
+                Ok(used == Value::Bool(true))
+            }
+            Some(Level::ReadOnly | Level::Closed) | None => Ok(false),
+        }
     }
 
     async fn stop(&self, ctx: &mut Context, id: &str, why: &str) -> Result<(), Fault> {
@@ -233,7 +264,16 @@ impl<O: Outside> SettlementModule<O> {
         let (attempt, order) = self.order(ctx, id, found).await?;
         match self.outside.payment(&order.key).await {
             // Nothing was submitted: the same order under the same key.
-            Payment::NotSent => self.submit(ctx, id, found).await,
+            Payment::NotSent => {
+                let to = (order.pay_to.as_str(), order.destination_id.as_str());
+                if self
+                    .may_leave(ctx, found.batch.counterparty.as_str(), to)
+                    .await?
+                {
+                    return self.submit(ctx, id, found).await;
+                }
+                Ok(())
+            }
             answer => self.apply(ctx, id, attempt, answer).await,
         }
     }

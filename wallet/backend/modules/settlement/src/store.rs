@@ -155,7 +155,8 @@ impl<O: Outside> SettlementModule<O> {
             keep_reserve(tx, closing, &reserve, booked.keep).await?;
         }
         self.stops.point()?;
-        self.decide(tx, id, party.3).await?;
+        self.decide(tx, id, (party.3, closing.seen.terms.exception_due))
+            .await?;
         self.stops.point()?;
         Ok(true)
     }

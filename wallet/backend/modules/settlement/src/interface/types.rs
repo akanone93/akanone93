@@ -398,6 +398,8 @@ kit_contract::message! {
         raw_hash: kit_contract::Hash,
         /// State.
         state: super::SettlementStatementState,
+        /// Whether the bank or network also delivers it straight to the watch. A statement that passed the cell is never this second delivery.
+        delivered_to_watch: bool,
     }
     /// A line of a statement with its result.
     pub struct SettlementStatementLine {

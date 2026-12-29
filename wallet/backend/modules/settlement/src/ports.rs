@@ -186,11 +186,13 @@ pub struct Terms {
     pub refund_share: Ppm,
     /// When a payout at once arrives.
     pub arrival: Instant,
+    /// `settlement.exceptionDeadline`, counted from now.
+    pub exception_due: Instant,
 }
 
 /// Everything outside the module. `ledger`, `movement`, `guard`, `staff`, the modules of the
 /// counterparties, the fees and the settings.
-pub trait Outside: Send + Sync + 'static {
+pub trait Outside: crate::sides::Sides {
     /// The lines from `from_seq` on, posted before `until`: the answer ends in front of the
     /// first line that was not, so that it has no gap. `closing` is the balance after it.
     fn lines(

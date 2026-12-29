@@ -17,7 +17,7 @@ use crate::module::{SettlementModule, cause, currency, hold, publish, stored};
 use crate::ports::{Balances, Outside, Statement, Terms};
 use crate::queries::{
     CarriedWaiting, Carry, Decide, Differs, History, InsertLines, InsertOpen, LockCounterparty,
-    NewerFrom, NextVersion, OpenBatch, OpenException, SetRequest,
+    NewerFrom, NextVersion, OpenBatch, SetRequest,
 };
 use crate::reserve::{Reserve, reserve};
 use crate::{SettlementBatchClosed, SettlementBatchKind, SettlementError, SettlementEvent};
@@ -369,7 +369,7 @@ impl<O: Outside> SettlementModule<O> {
         &self,
         tx: &mut Tx<'_>,
         id: &str,
-        suspended: bool,
+        (suspended, due): (bool, kit_ids::Instant),
     ) -> Result<(), Fault> {
         let found = stored(tx, id).await?.ok_or(Fault::Damaged("batch"))?;
         let batch = found.batch;
@@ -395,7 +395,10 @@ impl<O: Outside> SettlementModule<O> {
         });
         publish(tx, id, &event).await?;
         let why = if differs {
-            tx.run::<OpenException>((id,)).await?;
+            let given = serde_json::json!({"at": self.clock.now().to_string(),
+                "due": due.to_string(), "dueCharged": due.to_string()});
+            let batch = serde_json::json!({"batchId": id});
+            crate::work::change(tx, "batch_differs", &batch, &given).await?;
             Some("batch_differs")
         } else if batch.payout.minor_units() == 0 {
             tx.run::<Carry>((id,)).await?;

@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module over its database passes the checks of its interface, for the operations that it
-//! has built. The batches of the samples are written by the owner of the database.
+//! The module over its database passes the checks of its interface. The batches of the samples are written by the owner of the database.
 
 #![allow(clippy::panic, reason = "a test may stop at a broken answer")]
 
@@ -14,16 +13,6 @@ use settlement::*;
 
 use crate::database::owner;
 use crate::world::{MERCHANT, PARTY, World, agreement, entry, fresh_movement, line};
-
-const BUILT: [&str; 7] = [
-    "ListBatches",
-    "GetBatch",
-    "PreparePayOutNow",
-    "PayOutNow",
-    "SetPayoutAccount",
-    "ApproveBatch",
-    "HoldBatch",
-];
 
 kit_db::queries! {
     module = "settlement", list = COUNTS;
@@ -96,6 +85,7 @@ fn contents(world: &World) {
 
 /// The batches and accounts that the sample needs.
 fn stored(world: &World, given: &str) {
+    crate::samples::stored(world, given);
     if given != "no payout account is active" {
         let row = format!(
             "INSERT INTO settlement.payout_account (cause_id, counterparty, destination_id, \
@@ -122,6 +112,7 @@ fn around(world: &World, given: &str) {
         account.usable_from = Instant::parse("2026-12-03T09:15:04.120Z").ok();
         account
     };
+    crate::samples::around(world, given);
     let mut parts = world.parts.state();
     // Thirteen payments are not yet in a batch.
     if given != "nothing is unsettled" {
@@ -240,6 +231,30 @@ impl Door for Real {
             }
             "ApproveBatch" => writes!(self, call, request, ApproveBatch, approve_batch),
             "HoldBatch" => writes!(self, call, request, HoldBatch, hold_batch),
+            "ExportBatch" => calls!(self, call, request, ExportBatch, export_batch),
+            "ListPositions" => calls!(self, call, request, ListPositions, list_positions),
+            "GetPosition" => calls!(self, call, request, GetPosition, get_position),
+            "PayCounterparty" => calls!(self, call, request, PayCounterparty, pay_counterparty),
+            "ImportStatement" => calls!(self, call, request, ImportStatement, import_statement),
+            "ListStatements" => calls!(self, call, request, ListStatements, list_statements),
+            "GetStatement" => calls!(self, call, request, GetStatement, get_statement),
+            "GetReconciliation" => {
+                calls!(self, call, request, GetReconciliation, get_reconciliation)
+            }
+            "ListExceptions" => calls!(self, call, request, ListExceptions, list_exceptions),
+            "GetException" => calls!(self, call, request, GetException, get_exception),
+            "ResolveException" => {
+                calls!(self, call, request, ResolveException, resolve_exception)
+            }
+            "StartReconciliation" => {
+                writes!(
+                    self,
+                    call,
+                    request,
+                    StartReconciliation,
+                    start_reconciliation
+                )
+            }
             other => panic!("not built: {other}"),
         }
     }
@@ -261,12 +276,49 @@ impl Bench for Database {
     }
 }
 
-// Verifies: STL-002, STL-010, STL-021, STL-027, STL-028.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_module_passes_the_checks_of_its_interface() {
-    let elsewhere = [
-        "1256", "1257", "1258", "1259", "1260", "1261", "1262", "1263", "1264",
-    ];
-    let findings = Box::pin(suite::run_only(&Database, &BUILT, &elsewhere)).await;
+/// The checks of every `n`th operation, so that they run side by side.
+async fn part(n: usize) {
+    let names: Vec<&str> = OPERATIONS.iter().map(|o| o.name).collect();
+    let own = |(at, name): (usize, &str)| {
+        (at % 4 == n && name != "EndPayoutAccount").then(|| name.to_owned())
+    };
+    let names: Vec<String> = names.into_iter().enumerate().filter_map(own).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    // The errors whose samples belong to another part.
+    let cases: Vec<serde_json::Value> = serde_json::from_str(CASES).unwrap();
+    let own = |code: &str| {
+        cases.iter().any(|case| {
+            case["refusal"]["code"] == format!("WLT-{code}").as_str()
+                && names.contains(&case["operation"].as_str().unwrap())
+        })
+    };
+    let all: Vec<String> = (1250..=1264).map(|code: u32| code.to_string()).collect();
+    let all: Vec<&str> = all
+        .iter()
+        .map(String::as_str)
+        .filter(|code| !own(code))
+        .collect();
+    let findings = Box::pin(suite::run_only(&Database, &names, &all)).await;
     assert_eq!(findings, Vec::<String>::new());
+}
+
+// Verifies: STL-002, STL-010, STL-021, STL-027, STL-028, STL-035 (C), STL-045 (S), STL-046 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_checks_of_its_interface_part_1() {
+    part(0).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_checks_of_its_interface_part_2() {
+    part(1).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_checks_of_its_interface_part_3() {
+    part(2).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_checks_of_its_interface_part_4() {
+    part(3).await;
 }

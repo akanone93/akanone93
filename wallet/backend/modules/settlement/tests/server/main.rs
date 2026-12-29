@@ -5,6 +5,9 @@
 
 #![allow(
     clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::type_complexity,
+    clippy::large_futures,
     clippy::disallowed_types,
     clippy::struct_excessive_bools,
     clippy::as_conversions,
@@ -14,15 +17,21 @@
 )]
 
 mod carried;
+mod compare;
 mod crash;
 mod database;
 mod delay;
 mod end;
+mod far;
 mod faults;
 mod floats;
 mod interface;
+mod orders;
 mod random;
 mod rows;
+mod samples;
+mod shown;
+mod stops;
 mod world;
 
 use kit_contract::Caller;
