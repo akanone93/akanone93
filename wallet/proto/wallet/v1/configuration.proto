@@ -15,6 +15,10 @@ service ConfigService {
   // Interface version, features, notices and minimum app version.
   rpc GetCapabilities(ConfigServiceGetCapabilitiesRequest) returns (ConfigServiceGetCapabilitiesResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -24,6 +28,10 @@ service ConfigService {
   // The brand for app and pages.
   rpc GetBrand(ConfigServiceGetBrandRequest) returns (ConfigServiceGetBrandResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE

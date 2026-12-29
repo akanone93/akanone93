@@ -34,8 +34,24 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   names all missing items, `WLT-1800` the other ways that the institution offers (`TRF-007`,
   `TRF-031`). For the program of `transfers`: `Rules::ways` comes from `config.features`, and
   `Remittances::sender_lacks` from the verified data of `parties`.
+- F2: the map of rights for all modules is made from the tables of §10.2 (`rights.rs` of
+  `contract-gen`, `BUS-019`). An operation that no row names is refused to every user of a company
+  (`WLT-2150`) and to every person of a shop. A fault of before is gone: every cashier could read
+  the sales report of the shop (`merchant.GetReport`).
+- F2: who acts for a company, a shop or a child in `transfers` needs the right of the table and
+  `party.CheckRight` at every call (`acting.rs`, `TRF-004`).
 
 ## Not built, with the place that was read
+
+- The programs ask `party.CheckRight` for the exact name, for example `company.payments.create`
+  (`kit/program/src/rights.rs`). So the relation that `business` gives a user has to carry these
+  names beside `view`, `operate`, `approve` and `manage`, and that of `merchants` the names
+  `shop.*`. The adapters come with F4; until then every such call is refused.
+- `TRF-083` stays `SPEC`: `risk.KeepAmount` may be asked by `trust` alone, `wallet.SetRestriction`
+  has no source for a network (`wallets.md` §15.2), and no document names who decides about the
+  money or which movement returns a part of it without the approval of the customer.
+- `BUS-102`, and with it `BUS-016`: refused until the guard holds rule, key, suppliers and daily
+  amount (W-0024 no. 27); `wallet/guard` is reserved.
 
 - For companies the engine program (reserved) must give `Engine::with_confirmers`
   (`identity.VerifyApproval`), `MandateGuard::register_company` and `Directory::may_decide` for

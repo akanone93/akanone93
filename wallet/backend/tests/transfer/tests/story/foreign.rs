@@ -5,9 +5,11 @@
 
 use std::time::Duration;
 
+use kit_contract::Refused;
 use transfers::{
-    AbroadReceiver, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked, CodeTarget,
-    Corridor, Down, LocalNow, Network, RemitReport, Remittances, Rules, Settings, TransferFindable,
+    AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
+    CodeTarget, Corridor, Down, LocalNow, Network, RemitReport, Remittances, Rules, Settings,
+    TransferFindable, Wish,
 };
 
 #[derive(Default)]
@@ -60,6 +62,12 @@ impl Remittances for Foreign {
     }
 
     async fn cancel_remittance(&self, _: &str) -> Answered<CancelOutcome> {
+        Err(Down)
+    }
+}
+
+impl Acting for Foreign {
+    async fn may_act(&self, _: &Wish<'_>) -> Answered<Result<(), Refused>> {
         Err(Down)
     }
 }

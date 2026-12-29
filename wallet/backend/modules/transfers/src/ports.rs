@@ -10,7 +10,7 @@ use core::time::Duration;
 use kit_contract::{Admitted, Halted, Names};
 use kit_money::{Currency, Money};
 
-use crate::{Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
+use crate::{Acting, Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
 
 /// The other part gave no usable answer.
 #[derive(Clone, Copy, Debug)]
@@ -331,11 +331,19 @@ pub trait Settings: Send + Sync {
 
 /// Everything around the module.
 pub trait Outside:
-    Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+    Acting + Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
 {
 }
 
 impl<T> Outside for T where
-    T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+    T: Acting
+        + Parties
+        + Wallets
+        + Network
+        + Payments
+        + Settings
+        + Mandates
+        + Calendar
+        + Remittances
 {
 }

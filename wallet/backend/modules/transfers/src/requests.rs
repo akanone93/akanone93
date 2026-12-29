@@ -12,9 +12,10 @@ use kit_ids::{CalendarDate, Instant, MovementId, PartyId, PaymentRequestId};
 use kit_money::Money;
 use serde_json::json;
 
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
 use crate::load::hex_of;
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::{Keys, Once};
 use crate::ports::{Outside, Wallet};
 use crate::queries::{
@@ -193,7 +194,12 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CreateRequest>,
         request: CreateRequestRequest,
     ) -> Result<CreateRequestResponse, Fault> {
-        let party = customer(admitted)?;
+        let wallet = request.wallet_id.to_string();
+        let touches = Touches {
+            wallet: Some(&wallet),
+            amount: request.amount,
+        };
+        let party = self.party_of(admitted, touches).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let payer_of_link = request.payer.is_none();
         if let Some(id) = once.take(tx).await? {
@@ -269,7 +275,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::ListRequests>,
         request: ListRequestsRequest,
     ) -> Result<ListRequestsResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let size = match request.page_size {
             0 => 50,
             size => size.min(100),
@@ -322,7 +328,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::RemindRequest>,
         request: RemindRequestRequest,
     ) -> Result<RemindRequestResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let id = request.request_id.to_string();
         if once.take(tx).await?.is_none() {
@@ -349,7 +355,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CancelRequest>,
         request: CancelRequestRequest,
     ) -> Result<CancelRequestResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         once.take(tx).await?;
         let id = request.request_id.to_string();

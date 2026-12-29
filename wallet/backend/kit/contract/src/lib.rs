@@ -55,7 +55,7 @@ pub use caller::{Caller, Channel};
 pub use calls::CALLS;
 #[doc(hidden)]
 pub use door::unknown_operation;
-pub use door::{Body, Door, enter, leave};
+pub use door::{Body, CompanyError, Door, enter, leave};
 pub use event::EventSet;
 pub use evidence::{ActingFor, Approved, Evidence, KeptApproval, Session, Signed, Strength};
 pub use halt::{Halt, Halted, settle};

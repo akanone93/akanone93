@@ -62,6 +62,10 @@ service SupportService {
   // Starts a conversation. The context is attached only if it was ticked.
   rpc StartConversation(SupportServiceStartConversationRequest) returns (SupportServiceStartConversationResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -72,6 +76,10 @@ service SupportService {
   // Adds a message of the customer to an own conversation.
   rpc SendMessage(SupportServiceSendMessageRequest) returns (SupportServiceSendMessageResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -82,6 +90,10 @@ service SupportService {
   // Takes one part of a file or voice message. No operation gives it out before it is clean.
   rpc UploadFile(SupportServiceUploadFileRequest) returns (SupportServiceUploadFileResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -92,6 +104,10 @@ service SupportService {
   // Marks an own conversation solved.
   rpc SolveConversation(SupportServiceSolveConversationRequest) returns (SupportServiceSolveConversationResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -102,7 +118,11 @@ service SupportService {
   // Own conversations, or for staff those of the own team and of an open customer view.
   rpc ListConversations(SupportServiceListConversationsRequest) returns (SupportServiceListConversationsResponse) {
     option (declaration) = {
-      permission: ["wallet.support.view"]
+      permission: [
+        "wallet.support.view",
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -112,7 +132,11 @@ service SupportService {
   // One conversation with its messages.
   rpc GetConversation(SupportServiceGetConversationRequest) returns (SupportServiceGetConversationResponse) {
     option (declaration) = {
-      permission: ["wallet.support.view"]
+      permission: [
+        "wallet.support.view",
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -122,6 +146,10 @@ service SupportService {
   // Gives the number to call and a code that is used once.
   rpc StartCall(SupportServiceStartCallRequest) returns (SupportServiceStartCallResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -132,6 +160,10 @@ service SupportService {
   // Asks to be called back within opening hours.
   rpc RequestCallback(SupportServiceRequestCallbackRequest) returns (SupportServiceRequestCallbackResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -142,6 +174,10 @@ service SupportService {
   // Whether the institution is calling, and what is asked.
   rpc GetCallState(SupportServiceGetCallStateRequest) returns (SupportServiceGetCallStateResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -162,6 +198,10 @@ service SupportService {
   // Opens an own complaint and gives number and date of answer.
   rpc OpenComplaint(SupportServiceOpenComplaintRequest) returns (SupportServiceOpenComplaintResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -172,6 +212,10 @@ service SupportService {
   // Reopens an answered complaint within the window.
   rpc ReopenComplaint(SupportServiceReopenComplaintRequest) returns (SupportServiceReopenComplaintResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -182,6 +226,10 @@ service SupportService {
   // Withdraws an own complaint.
   rpc WithdrawComplaint(SupportServiceWithdrawComplaintRequest) returns (SupportServiceWithdrawComplaintResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -192,6 +240,10 @@ service SupportService {
   // Answers a question of staff on an own complaint.
   rpc AnswerQuestion(SupportServiceAnswerQuestionRequest) returns (SupportServiceAnswerQuestionResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -202,6 +254,10 @@ service SupportService {
   // Own complaints and disputes, open ones first.
   rpc ListOwnCases(SupportServiceListOwnCasesRequest) returns (SupportServiceListOwnCasesResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -211,7 +267,11 @@ service SupportService {
   // One complaint with its answers.
   rpc GetComplaint(SupportServiceGetComplaintRequest) returns (SupportServiceGetComplaintResponse) {
     option (declaration) = {
-      permission: ["wallet.support.view"]
+      permission: [
+        "wallet.support.view",
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -241,7 +301,12 @@ service SupportService {
   // One dispute with the answers of both sides.
   rpc GetDispute(SupportServiceGetDisputeRequest) returns (SupportServiceGetDisputeResponse) {
     option (declaration) = {
-      permission: ["wallet.support.view"]
+      permission: [
+        "wallet.support.view",
+        "company.user",
+        "shop.manage",
+        "shop.report"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -251,6 +316,10 @@ service SupportService {
   // Opens a dispute about one own movement.
   rpc OpenDispute(SupportServiceOpenDisputeRequest) returns (SupportServiceOpenDisputeResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -261,6 +330,10 @@ service SupportService {
   // Appeals once against the decision.
   rpc AppealDispute(SupportServiceAppealDisputeRequest) returns (SupportServiceAppealDisputeResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -271,6 +344,10 @@ service SupportService {
   // Withdraws an own dispute.
   rpc WithdrawDispute(SupportServiceWithdrawDisputeRequest) returns (SupportServiceWithdrawDisputeResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -281,6 +358,7 @@ service SupportService {
   // The statement of the other side.
   rpc AnswerDispute(SupportServiceAnswerDisputeRequest) returns (SupportServiceAnswerDisputeResponse) {
     option (declaration) = {
+      permission: ["shop.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

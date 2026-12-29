@@ -402,8 +402,10 @@ fn dearer(value: &mut Value) {
     }
 }
 
-fn closed(done: &Result<Value, String>) -> bool {
-    matches!(done, Err(code) if code == "WLT-2150" || code == "WLT-0004")
+/// `WLT-2181` is the code of company software outside its rights (`BUS-101`).
+fn closed(name: &str, done: &Result<Value, String>) -> bool {
+    let software = |code: &str| name.starts_with("Api") && code == "WLT-2181";
+    matches!(done, Err(code) if code == "WLT-2150" || code == "WLT-0004" || software(code))
 }
 
 /// Whether the answer holds nothing but the time and empty lists and totals.
@@ -434,7 +436,7 @@ async fn every_operation_of_a_company_is_closed_without_right_account_and_ceilin
     for operation in operations {
         let name = operation.name;
         let (done, unchanged) = asks_with(operation, "[]").await;
-        if !closed(&done) || !unchanged {
+        if !closed(name, &done) || !unchanged {
             found.push(format!("{name} without a right: {done:?}"));
         }
         // Suppliers belong to the company, not to one account.
@@ -445,13 +447,13 @@ async fn every_operation_of_a_company_is_closed_without_right_account_and_ceilin
         if by_account {
             let (done, unchanged) = asks_with(operation, &elsewhere).await;
             let empty = done.as_ref().is_ok_and(shows_nothing) && unchanged;
-            if !closed(&done) && !empty {
+            if !closed(name, &done) && !empty {
                 found.push(format!("{name} on another account: {done:?}"));
             }
         }
         if WITH_MONEY.contains(&name) {
             let (done, unchanged) = asks_with(operation, &low).await;
-            if !closed(&done) || !unchanged {
+            if !closed(name, &done) || !unchanged {
                 found.push(format!("{name} above the ceiling: {done:?}"));
             }
         }

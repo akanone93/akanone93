@@ -130,6 +130,10 @@ pub(crate) struct State {
     /// The network takes no recall.
     pub(crate) network_down: bool,
     pub(crate) notes_down: bool,
+    /// The answer of `party.CheckRight`; nothing where the part does not answer.
+    pub(crate) may_act: Option<bool>,
+    /// What it was asked.
+    pub(crate) wishes: Vec<Value>,
 }
 
 impl State {
@@ -197,6 +201,8 @@ impl State {
             returns: Returns::Sent,
             network_down: false,
             notes_down: false,
+            may_act: Some(true),
+            wishes: Vec::new(),
             corridor_open: true,
             corridor_items: vec!["payee.name".to_owned()],
             sender_lacks: Vec::new(),

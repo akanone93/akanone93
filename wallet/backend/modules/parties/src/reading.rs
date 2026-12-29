@@ -95,12 +95,13 @@ pub(crate) fn personal(text: String) -> PersonalText {
     PersonalText::new(text)
 }
 
-/// Whether a person may change the data of the party: itself, or one it manages.
+/// Whether a person may change the data of the party: itself, or one it manages, as guardian or
+/// with the right of the table of `business` §10.2.
 pub(crate) fn manages(caller: &Principal, party: &str) -> bool {
     caller.party().is_some_and(|p| p.to_string() == party)
-        || caller
-            .acting_for()
-            .is_some_and(|a| a.whom().as_str() == party && a.holds("manage"))
+        || caller.acting_for().is_some_and(|a| {
+            a.whom().as_str() == party && (a.holds("manage") || a.holds("company.manage"))
+        })
 }
 
 /// The party that a person calls for: itself, or the one it acts for.

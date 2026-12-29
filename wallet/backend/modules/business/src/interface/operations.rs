@@ -1164,7 +1164,7 @@ pub(super) const API_CREATE_PAYMENT: Operation = Operation {
     access: &[
         Access::new(Caller::Business, &[Approval::Session]),
     ],
-    permissions: &[],
+    permissions: &["company.payments.create"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["check_request", "submit_payment"],
@@ -1183,7 +1183,7 @@ pub(super) const API_UPLOAD_FILE: Operation = Operation {
     access: &[
         Access::new(Caller::Business, &[Approval::Session]),
     ],
-    permissions: &[],
+    permissions: &["company.files.create", "company.salary.create"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["store_part", "create_file"],
@@ -1202,7 +1202,7 @@ pub(super) const API_GET_STATUS: Operation = Operation {
     access: &[
         Access::new(Caller::Business, &[Approval::Session]),
     ],
-    permissions: &[],
+    permissions: &["company.files.create", "company.payments.create", "company.salary.create"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &[],

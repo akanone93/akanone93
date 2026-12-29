@@ -17,7 +17,10 @@ service MerchantService {
   // Starts a merchant.
   rpc Apply(MerchantServiceApplyRequest) returns (MerchantServiceApplyResponse) {
     option (declaration) = {
-      permission: ["shop.owner"]
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -28,7 +31,10 @@ service MerchantService {
   // Asks for a larger kind; the old one holds until approval.
   rpc Upgrade(MerchantServiceUpgradeRequest) returns (MerchantServiceUpgradeResponse) {
     option (declaration) = {
-      permission: ["shop.owner"]
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -62,7 +68,10 @@ service MerchantService {
   // The owner accepts the contract.
   rpc AcceptContract(MerchantServiceAcceptContractRequest) returns (MerchantServiceAcceptContractResponse) {
     option (declaration) = {
-      permission: ["shop.owner"]
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -428,7 +437,6 @@ service MerchantService {
     option (declaration) = {
       permission: [
         "shop.report",
-        "shop.user",
         "wallet.merchant.view"
       ]
       feature: ""

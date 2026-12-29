@@ -13,9 +13,10 @@ use kit_money::{Currency, Money};
 use serde_json::Value;
 
 use crate::abroad::RemitTerms;
+use crate::acting::{Touches, wallet_of};
 use crate::check::{Stored, needs_confirmation, typed};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
 use crate::ports::{Endpoint, Outside, QuoteAsk, Quoted, Wallet};
 use crate::queries::{InsertPrepared, Instant as InstantPayments, PreparedOf};
@@ -92,7 +93,12 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::Prepare>,
         request: PrepareRequest,
     ) -> Result<PrepareResponse, Fault> {
-        let party = customer(admitted)?;
+        let wallet = wallet_of(Some(&request.source));
+        let touches = Touches {
+            wallet: wallet.as_deref(),
+            amount: Some(request.amount),
+        };
+        let party = self.party_of(admitted, touches).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             return self.replay(ctx, admitted, &once, &first).await;

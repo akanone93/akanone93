@@ -161,10 +161,12 @@ impl RightsSource for Rights {
         &'a self,
         _: PartyId,
         whom: &'a EntityRef,
-        _: &'static Operation,
+        operation: &'static Operation,
     ) -> Pin<Box<dyn Future<Output = Option<Vec<Code>>> + Send + 'a>> {
         let known = EntityRef::parse(COMPANY).is_ok_and(|company| company == *whom);
-        Box::pin(async move { known.then(Vec::new) })
+        let held = operation.of_others().map(|name| Code::parse(name).unwrap());
+        let held = held.collect();
+        Box::pin(async move { known.then_some(held) })
     }
 }
 

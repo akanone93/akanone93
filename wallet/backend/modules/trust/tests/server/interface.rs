@@ -10,8 +10,8 @@ use std::sync::{Mutex, PoisonError};
 use kit_contract::suite::Bench;
 use kit_contract::testing::{Ask, COMPANY, PERSON};
 use kit_contract::{
-    ActingFor, Admitted, Approval, Body, Call, Caller, Code, Declared, Door, EntityRef, Halted,
-    Language, Operation, Refusal, enter, leave,
+    Admitted, Approval, Body, Call, Caller, Declared, Door, Halted, Language, Operation, Refusal,
+    enter, leave,
 };
 use kit_db::Cause;
 use kit_errors::GeneralError;
@@ -32,21 +32,6 @@ const SHOWN_ONCE: [&str; 2] = [
 /// Refusals that `movement` gives for this module: no operation here does, so their samples
 /// are for the fake and for `movement`.
 const GIVEN_BY_MOVEMENT: [&str; 3] = ["WLT-2411", "WLT-2412", "WLT-2420"];
-
-/// What the request layer adds after it has checked the right of a company.
-fn with_right(call: &Call) -> Call {
-    let principal = call.principal();
-    if principal.caller() != Caller::Business || principal.acting_for().is_none() {
-        return call.clone();
-    }
-    let company = EntityRef::parse(COMPANY).unwrap();
-    let right = ActingFor::proven(company, [Code::parse("manage").unwrap()]);
-    let changed = Call::new(principal.clone().acting(right), call.deadline());
-    match call.key() {
-        Some(key) => changed.with_key(key.clone()),
-        None => changed,
-    }
-}
 
 pub(crate) struct Real {
     world: World,
@@ -172,7 +157,6 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
-        let call = &with_right(call);
         self.ready(call, operation);
         let world = &self.world;
         match operation {
@@ -203,7 +187,7 @@ impl Door for Real {
 
 fn testing<O: Declared>(caller: Caller, shown: Approval) -> Admitted<O> {
     let call = Ask::new(O::OPERATION, caller).unwrap().showing(&[shown]);
-    Admitted::check(&with_right(&call.call().unwrap())).unwrap()
+    Admitted::check(&call.call().unwrap()).unwrap()
 }
 
 async fn stopped(world: &World, caller: Caller) {

@@ -17,6 +17,11 @@ service MovementService {
   // applies is given.
   rpc Quote(MovementServiceQuoteRequest) returns (MovementServiceQuoteResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner",
+        "shop.refund"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -31,6 +36,11 @@ service MovementService {
   // names is checked here: a weaker proof is refused.
   rpc Submit(MovementServiceSubmitRequest) returns (MovementServiceSubmitResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner",
+        "shop.refund"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -49,6 +59,11 @@ service MovementService {
   // Submits a quote with a sealed PIN instead of finished evidence.
   rpc ApproveWithPin(MovementServiceApproveWithPinRequest) returns (MovementServiceApproveWithPinResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner",
+        "shop.refund"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -108,7 +123,12 @@ service MovementService {
   // decides.
   rpc Cancel(MovementServiceCancelRequest) returns (MovementServiceCancelResponse) {
     option (declaration) = {
-      permission: ["wallet.movement.cancel"]
+      permission: [
+        "wallet.movement.cancel",
+        "company.files.create",
+        "company.payments.create",
+        "company.salary.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -168,6 +188,10 @@ service MovementService {
   // items.
   rpc SubmitContainer(MovementServiceSubmitContainerRequest) returns (MovementServiceSubmitContainerResponse) {
     option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -182,6 +206,10 @@ service MovementService {
   // Number and sum of the items of a container for each state.
   rpc GetContainer(MovementServiceGetContainerRequest) returns (MovementServiceGetContainerResponse) {
     option (declaration) = {
+      permission: [
+        "company.files.view",
+        "company.salary.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

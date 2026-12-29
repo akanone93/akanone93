@@ -126,5 +126,24 @@
       "text": "`risk.AssignCase`, `ReturnCase`"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "risk.GetInformationRequest",
+        "risk.AnswerInformationRequest"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Contracts and the end of the company account",
+      "name": "company.owner",
+      "operations": [
+        "risk.GetInformationRequest",
+        "risk.AnswerInformationRequest"
+      ],
+      "text": "`business.RequestClosure`, `market.ApplyAsPartner`, `merchant.Apply`, `Upgrade`, `AcceptContract`, `lending.AcceptOffer`, `CancelLoan`, `SetAutoRepayment`, `AcceptHardshipOption`, `risk.GetInformationRequest`, `AnswerInformationRequest`"
+    }
+  ]
 }

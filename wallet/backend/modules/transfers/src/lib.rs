@@ -8,6 +8,7 @@
 
 mod abroad;
 mod abroad_ports;
+mod acting;
 mod answers;
 mod check;
 mod claims;
@@ -40,6 +41,7 @@ mod schedule_target;
 mod splits;
 
 pub use abroad_ports::*;
+pub use acting::{Acting, Wish};
 pub use claims::ClaimOffer;
 pub use interface::*;
 pub use module::TransferModule;

@@ -10,8 +10,9 @@ use kit_ids::{PartyId, PaymentRequestId};
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
 use crate::ports::{Outside, Wallet};
 use crate::queries::{AddSplit, CloseSplit, SplitView};
@@ -149,7 +150,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CreateSplit>,
         request: CreateSplitRequest,
     ) -> Result<CreateSplitResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(id) = once.take(tx).await? {
             let split = view(tx, &id, &party).await?;
@@ -193,7 +194,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CloseSplit>,
         request: CloseSplitRequest,
     ) -> Result<CloseSplitResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         once.take(tx).await?;
         let id = request.split_id.as_str();

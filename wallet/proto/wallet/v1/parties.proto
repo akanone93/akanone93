@@ -37,7 +37,11 @@ service PartyService {
   // A party with values masked by the server.
   rpc GetMasked(PartyServiceGetMaskedRequest) returns (PartyServiceGetMaskedResponse) {
     option (declaration) = {
-      permission: ["wallet.party.view"]
+      permission: [
+        "wallet.party.view",
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -186,7 +190,10 @@ service PartyService {
   // Adds a relation.
   rpc AddRelation(PartyServiceAddRelationRequest) returns (PartyServiceAddRelationResponse) {
     option (declaration) = {
-      permission: ["wallet.party.edit"]
+      permission: [
+        "wallet.party.edit",
+        "company.manage"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -198,7 +205,10 @@ service PartyService {
   // Accepts a proposed relation.
   rpc AcceptRelation(PartyServiceAcceptRelationRequest) returns (PartyServiceAcceptRelationResponse) {
     option (declaration) = {
-      permission: ["wallet.party.edit"]
+      permission: [
+        "wallet.party.edit",
+        "company.manage"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -210,7 +220,10 @@ service PartyService {
   // Ends, declines or withdraws a relation.
   rpc EndRelation(PartyServiceEndRelationRequest) returns (PartyServiceEndRelationResponse) {
     option (declaration) = {
-      permission: ["wallet.party.edit"]
+      permission: [
+        "wallet.party.edit",
+        "company.manage"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -222,7 +235,11 @@ service PartyService {
   // Relations of a party or an outlet.
   rpc ListRelations(PartyServiceListRelationsRequest) returns (PartyServiceListRelationsResponse) {
     option (declaration) = {
-      permission: ["wallet.party.view"]
+      permission: [
+        "wallet.party.view",
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

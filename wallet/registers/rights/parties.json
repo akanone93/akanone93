@@ -88,5 +88,34 @@
       "text": "Needed as well for `ops.RequestExport` with personal columns"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "See the merchant, messages, help; report fraud",
+      "name": "shop.user",
+      "operations": [
+        "party.GetMasked",
+        "party.ListRelations"
+      ],
+      "text": "`merchant.GetMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+    },
+    {
+      "allows": "See the company, what waits for the own person, messages, help; report fraud",
+      "name": "company.user",
+      "operations": [
+        "party.GetMasked",
+        "party.ListRelations"
+      ],
+      "text": "`business.GetAccount`, `ListWaiting`, `AddComment`, `RemoveUser`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `support.UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop`"
+    },
+    {
+      "allows": "Users, rules, technical users, delivery, own values, record of actions, protection of the company",
+      "name": "company.manage",
+      "operations": [
+        "party.AddRelation",
+        "party.AcceptRelation",
+        "party.EndRelation"
+      ],
+      "text": "`business.ListUsers`, `ListSignIns`, `GetAudit`, `AddUser`, `ChangeUser`, `SuspendUser`, `RemoveUser`, `SetSubstitute`, `ConfirmUsers`, `TryRules`, `SetRules`, `ListChanges`, `DecideChange`, `WithdrawChange`, `SetOptions`, `SetAlertFloor`, `SetDelivery`, `CreateTechnicalUser`, `RevokeTechnicalUser`, `ListTechnicalUsers`, `trust.GetSecurityOverview`, `PutOffPoint`, `SetEmergencyStop`, `LiftEmergencyStop`, `GetProtection`, `SetProtection`, `party.AddRelation`, `AcceptRelation`, `EndRelation`"
+    }
+  ]
 }

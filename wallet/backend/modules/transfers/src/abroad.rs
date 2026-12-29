@@ -12,8 +12,9 @@ use kit_money::Money;
 use serde_json::json;
 
 use crate::abroad_ports::{AbroadReceiver, CancelOutcome, Corridor, RemitReport, RemitStatus};
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
 use crate::ports::{Endpoint, Outside, QuoteAsk};
 use crate::prepare::{Plan, Source};
@@ -317,7 +318,7 @@ impl<O: Outside> TransferModule<O> {
             }
             None
         } else {
-            Some(customer(admitted)?)
+            Some(self.party_of(admitted, Touches::default()).await?)
         };
         let movement = request.movement_id.to_string();
         let (owner, state) = self.stands(ctx, &movement).await?;
@@ -352,7 +353,7 @@ impl<O: Outside> TransferModule<O> {
             }
             None
         } else {
-            Some(customer(admitted)?)
+            Some(self.party_of(admitted, Touches::default()).await?)
         };
         let once = Once::of(&self.keys, admitted, &request)?;
         self.begin(ctx, &once, name).await?;

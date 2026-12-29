@@ -50,5 +50,68 @@
       "text": "`lending.WriteOff`, `ConfirmFraud`, `GetAllowance`, `ReleaseAllowance`"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "lending.ListProducts",
+        "lending.CheckEligibility",
+        "lending.StartApplication",
+        "lending.SaveStep",
+        "lending.SubmitApplication",
+        "lending.WithdrawApplication",
+        "lending.GetApplication",
+        "lending.OpenOffer",
+        "lending.AcceptOffer",
+        "lending.RequestReview",
+        "lending.ListLoans",
+        "lending.GetLoan",
+        "lending.PrepareRepayment",
+        "lending.SetAutoRepayment",
+        "lending.CancelLoan",
+        "lending.RequestHardship",
+        "lending.AcceptHardshipOption"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Offers, applications, loans",
+      "name": "company.loans.view",
+      "operations": [
+        "lending.ListProducts",
+        "lending.CheckEligibility",
+        "lending.GetApplication",
+        "lending.ListLoans",
+        "lending.GetLoan"
+      ],
+      "text": "`lending.ListProducts`, `CheckEligibility`, `GetApplication`, `ListLoans`, `GetLoan`"
+    },
+    {
+      "allows": "Prepare applications and repayments",
+      "name": "company.loans.create",
+      "operations": [
+        "lending.StartApplication",
+        "lending.SaveStep",
+        "lending.SubmitApplication",
+        "lending.WithdrawApplication",
+        "lending.OpenOffer",
+        "lending.RequestReview",
+        "lending.PrepareRepayment",
+        "lending.RequestHardship"
+      ],
+      "text": "`lending.StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `OpenOffer`, `RequestReview`, `PrepareRepayment`, `RequestHardship`"
+    },
+    {
+      "allows": "Contracts and the end of the company account",
+      "name": "company.owner",
+      "operations": [
+        "lending.AcceptOffer",
+        "lending.CancelLoan",
+        "lending.SetAutoRepayment",
+        "lending.AcceptHardshipOption"
+      ],
+      "text": "`business.RequestClosure`, `market.ApplyAsPartner`, `merchant.Apply`, `Upgrade`, `AcceptContract`, `lending.AcceptOffer`, `CancelLoan`, `SetAutoRepayment`, `AcceptHardshipOption`, `risk.GetInformationRequest`, `AnswerInformationRequest`"
+    }
+  ]
 }

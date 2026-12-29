@@ -772,6 +772,7 @@ service BusinessService {
   // Payment by company software.
   rpc ApiCreatePayment(BusinessServiceApiCreatePaymentRequest) returns (BusinessServiceApiCreatePaymentResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -785,6 +786,10 @@ service BusinessService {
   // File upload by company software.
   rpc ApiUploadFile(BusinessServiceApiUploadFileRequest) returns (BusinessServiceApiUploadFileResponse) {
     option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -798,6 +803,11 @@ service BusinessService {
   // State of an order or file.
   rpc ApiGetStatus(BusinessServiceApiGetStatusRequest) returns (BusinessServiceApiGetStatusResponse) {
     option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.payments.create",
+        "company.salary.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

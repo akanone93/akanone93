@@ -11,7 +11,17 @@ use crate::testing::{Ask, Less};
 use crate::{Access, Approval, Assurance, Body, Caller, Door, Module, Operation};
 
 /// The codes of a call that was not let in.
-const KEPT_OUT: [&str; 5] = ["WLT-0003", "WLT-0005", "WLT-0012", "WLT-0013", "WLT-0015"];
+const KEPT_OUT: [&str; 6] = [
+    "WLT-0003", "WLT-0005", "WLT-0012", "WLT-0013", "WLT-0015", "WLT-2150",
+];
+
+/// The code of a missing right.
+const fn closed(caller: Caller) -> &'static str {
+    match caller {
+        Caller::Business => "WLT-2150",
+        _ => "WLT-0005",
+    }
+}
 
 /// Checks every kind of caller of an operation, and an unknown field.
 pub(super) async fn check<B: Bench>(
@@ -25,6 +35,14 @@ pub(super) async fn check<B: Bench>(
         let word = access.caller.word();
         let of = |c: &&&Case| c.answer.is_some() && c.caller.as_deref() == Some(word);
         let case = own.iter().find(of).map_or(good, |case| *case);
+        // No row of a table of rights names the operation: closed to all of these persons.
+        let company = matches!(access.caller, Caller::Business | Caller::Merchant);
+        if company && operation.of_others().next().is_none() {
+            let ask = Ask::by(operation, access);
+            let finding = kept_out(bench, operation, case, &ask, closed(access.caller)).await;
+            findings.extend(finding.map(|found| format!("the caller {word}: {found}")));
+            continue;
+        }
         for (who, ask) in members(operation, access, case) {
             if let Err(finding) = let_in(bench, operation, case, &ask).await {
                 findings.push(format!("{who}: {finding}"));
@@ -129,7 +147,12 @@ fn lacking(
         "WLT-0012",
     );
     let right = caller.acts_for_another() && operation.of_others().next().is_some();
-    lack(right, "without the right", less(Less::Right), "WLT-0005");
+    lack(
+        right,
+        "without the right",
+        less(Less::Right),
+        closed(caller),
+    );
     let feature = !operation.feature.is_empty();
     lack(
         feature,

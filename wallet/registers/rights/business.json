@@ -65,9 +65,11 @@
       "name": "company.payments.create",
       "operations": [
         "business.PreparePayment",
-        "business.WithdrawOrder"
+        "business.WithdrawOrder",
+        "business.ApiCreatePayment",
+        "business.ApiGetStatus"
       ],
-      "text": "`business.PreparePayment`, `WithdrawOrder`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`"
+      "text": "`business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel`"
     },
     {
       "allows": "Decide on payments and standing orders",
@@ -96,9 +98,11 @@
         "business.CorrectLine",
         "business.SubmitFile",
         "business.StopFile",
-        "business.RepeatFailedLines"
+        "business.RepeatFailedLines",
+        "business.ApiUploadFile",
+        "business.ApiGetStatus"
       ],
-      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `movement.SubmitContainer`"
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
     },
     {
       "allows": "Decide on such files",
@@ -127,9 +131,11 @@
         "business.CorrectLine",
         "business.SubmitFile",
         "business.StopFile",
-        "business.RepeatFailedLines"
+        "business.RepeatFailedLines",
+        "business.ApiUploadFile",
+        "business.ApiGetStatus"
       ],
-      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `movement.SubmitContainer`"
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
     },
     {
       "allows": "Decide on salary files, together with `company.salary.view`",

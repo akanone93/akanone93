@@ -15,6 +15,7 @@ service TrustService {
   // The points of the own security that need attention, most important first.
   rpc GetSecurityOverview(TrustServiceGetSecurityOverviewRequest) returns (TrustServiceGetSecurityOverviewResponse) {
     option (declaration) = {
+      permission: ["company.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -24,6 +25,7 @@ service TrustService {
   // Puts one point off for 90 days.
   rpc PutOffPoint(TrustServicePutOffPointRequest) returns (TrustServicePutOffPointResponse) {
     option (declaration) = {
+      permission: ["company.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -34,7 +36,10 @@ service TrustService {
   // Stops everything. Asks for as little as possible.
   rpc SetEmergencyStop(TrustServiceSetEmergencyStopRequest) returns (TrustServiceSetEmergencyStopResponse) {
     option (declaration) = {
-      permission: ["wallet.trust.stop"]
+      permission: [
+        "wallet.trust.stop",
+        "company.manage"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -52,7 +57,10 @@ service TrustService {
   // State, steps and signed order of a stop.
   rpc GetEmergencyStop(TrustServiceGetEmergencyStopRequest) returns (TrustServiceGetEmergencyStopResponse) {
     option (declaration) = {
-      permission: ["wallet.trust.view"]
+      permission: [
+        "wallet.trust.view",
+        "company.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -62,6 +70,7 @@ service TrustService {
   // Ends a running lift, or takes a stop back within trust.undoTime.
   rpc KeepStop(TrustServiceKeepStopRequest) returns (TrustServiceKeepStopResponse) {
     option (declaration) = {
+      permission: ["company.user"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -77,7 +86,10 @@ service TrustService {
   // Ends a stop with the evidence of the person or of two members of staff.
   rpc LiftEmergencyStop(TrustServiceLiftEmergencyStopRequest) returns (TrustServiceLiftEmergencyStopResponse) {
     option (declaration) = {
-      permission: ["wallet.trust.lift"]
+      permission: [
+        "wallet.trust.lift",
+        "company.manage"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -114,7 +126,10 @@ service TrustService {
   // Stop, trusted persons and the choice for first payments.
   rpc GetProtection(TrustServiceGetProtectionRequest) returns (TrustServiceGetProtectionResponse) {
     option (declaration) = {
-      permission: ["wallet.trust.view"]
+      permission: [
+        "wallet.trust.view",
+        "company.manage"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -124,6 +139,7 @@ service TrustService {
   // Chooses how first payments to a payee go.
   rpc SetProtection(TrustServiceSetProtectionRequest) returns (TrustServiceSetProtectionResponse) {
     option (declaration) = {
+      permission: ["company.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -178,6 +194,10 @@ service TrustService {
   // Codes and notices for a quote.
   rpc GetWarning(TrustServiceGetWarningRequest) returns (TrustServiceGetWarningResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.approve",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -187,6 +207,10 @@ service TrustService {
   // Records the answer to a warning.
   rpc AnswerWarning(TrustServiceAnswerWarningRequest) returns (TrustServiceAnswerWarningResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.approve",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -197,6 +221,10 @@ service TrustService {
   // Opens a report and starts the steps that act at once.
   rpc ReportFraud(TrustServiceReportFraudRequest) returns (TrustServiceReportFraudResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -208,6 +236,10 @@ service TrustService {
   // Adds later facts to an own report.
   rpc AddToReport(TrustServiceAddToReportRequest) returns (TrustServiceAddToReportResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -219,6 +251,10 @@ service TrustService {
   // Withdraws an own report.
   rpc WithdrawReport(TrustServiceWithdrawReportRequest) returns (TrustServiceWithdrawReportResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -230,7 +266,11 @@ service TrustService {
   // One report with its steps.
   rpc GetReport(TrustServiceGetReportRequest) returns (TrustServiceGetReportResponse) {
     option (declaration) = {
-      permission: ["wallet.trust.view"]
+      permission: [
+        "wallet.trust.view",
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -250,7 +290,11 @@ service TrustService {
   // Reports of a party.
   rpc ListReports(TrustServiceListReportsRequest) returns (TrustServiceListReportsResponse) {
     option (declaration) = {
-      permission: ["wallet.trust.view"]
+      permission: [
+        "wallet.trust.view",
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

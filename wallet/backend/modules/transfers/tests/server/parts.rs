@@ -3,7 +3,7 @@
 
 //! The answers of the parts around the module, as the tests play them.
 
-use kit_contract::{Admitted, Halted, Refusal, Wire};
+use kit_contract::{Admitted, Halted, Refusal, Refused, Wire};
 use kit_errors::codes::pricing_limits::PricingLimits;
 use kit_errors::{GeneralError, UnknownCode, Unresolved};
 use kit_ids::Instant;
@@ -340,6 +340,22 @@ kit_contract::module_errors! {
 impl Settings for Around {
     fn rules(&self) -> Rules {
         self.state().rules
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Acting for Around {
+    async fn may_act(&self, wish: &Wish<'_>) -> Answered<Result<(), Refused>> {
+        let mut state = self.state();
+        state.wishes.push(crate::acting::said(wish));
+        match state.may_act {
+            Some(true) => Ok(Ok(())),
+            Some(false) => Ok(Err(Refused::of(crate::acting::NoRight::Relation))),
+            None => Err(Down),
+        }
     }
 }
 

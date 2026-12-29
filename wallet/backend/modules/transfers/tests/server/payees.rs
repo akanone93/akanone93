@@ -259,15 +259,20 @@ async fn nothing_of_another_party_and_no_other_role_gets_through() {
         code(world.prepare(2, payment(theirs.clone(), 500)).await),
         "WLT-0004"
     );
-    // A shop, a company or a module has no stated right here yet: not even a key is kept.
+    // Who acts for a shop or a company without the right, and a module: not even a key is kept.
+    world.around.state().may_act = Some(false);
     let keys = world.count("request_key");
     world.around.state().calls.clear();
     let mut context = world.context();
-    for caller in [Caller::Merchant, Caller::Business, Caller::System] {
+    for (caller, wanted) in [
+        (Caller::Merchant, "WLT-1318"),
+        (Caller::Business, "WLT-1318"),
+        (Caller::System, "WLT-0004"),
+    ] {
         let admitted = admitted::<op::Prepare>(caller, 3);
         let asked = request(payment(theirs.clone(), 500));
         let refused = world.module.prepare(&mut context, &admitted, asked).await;
-        assert_eq!(code(refused), "WLT-0004");
+        assert_eq!(code(refused), wanted);
     }
     assert_eq!(world.around.state().calls.len(), 0);
     assert_eq!(world.count("request_key"), keys);
