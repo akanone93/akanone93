@@ -139,6 +139,15 @@ pub struct WalletFacts {
     pub all_sign: bool,
 }
 
+/// For whom a person may be asked to decide.
+#[derive(Clone, Debug, Default)]
+pub struct Asks {
+    /// Other persons, each with the rule under which this one decides for them.
+    pub owners: Vec<(PartyId, String)>,
+    /// The joint wallets that this person holds with others.
+    pub wallets: Vec<WalletId>,
+}
+
 /// Gives the facts of the wallets of customers. Nothing for any other wallet.
 pub trait Directory: Send + Sync {
     /// Asks others, before a transaction, what it needs to know about these wallets.
@@ -171,6 +180,12 @@ pub trait Directory: Send + Sync {
             }
             Ok(all)
         })
+    }
+
+    /// For whom this person may be asked to decide. Whoever is not named here finds nothing in
+    /// the list; [`Directory::may_decide`] still judges each decision.
+    fn asks<'t>(&'t self, _: &'t mut Tx<'_>, _person: PartyId) -> Work<'t, Asks, DbError> {
+        Box::pin(async { Ok(Asks::default()) })
     }
 
     /// Whether this person may decide as the second person for that one under the rule, as a

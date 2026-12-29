@@ -12,15 +12,13 @@ use kit_ids::{Instant, MovementId};
 use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 
 use crate::booking::Authority;
-use crate::content::{Payment, canonical};
 use crate::definitions::{Definition, definition_at};
 use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row, wallet_of};
 use crate::events_out::{publish, publish_waiting};
-use crate::exchange::act;
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::limit_request;
 use crate::queries::{
-    Approved, Bound, FindMore, FindQuote, HashOf, ItemsOf, LockMovement, NoteHold, Step, Use,
+    Approved, Bound, FindMore, HashOf, ItemsOf, LockMovement, NoteHold, Step, Use,
 };
 use crate::reason::reason;
 use crate::stored::{Stored, load};
@@ -306,33 +304,6 @@ impl Engine {
         let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
         publish(tx, &done).await?;
         self.point()
-    }
-
-    /// The canonical content of a stored movement, written again from what would be posted,
-    /// and whether the stronger approval was asked.
-    pub(crate) async fn written(
-        &self,
-        tx: &mut Tx<'_>,
-        stored: &Stored,
-        to: &Receiver,
-    ) -> Result<(String, bool), Fault> {
-        let movement = &stored.movement;
-        let quote = movement.quote_id.ok_or(Fault::Damaged("quote"))?;
-        let found = tx.optional::<FindQuote>((row(quote.to_bytes()),)).await?;
-        let found = found.ok_or(Fault::Damaged("quote"))?;
-        let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
-        let content = canonical(&Payment {
-            exchange: stored.exchange_shown(),
-            act: act(movement.movement_type.as_str()),
-            quote: &quote.to_string(),
-            until: &until.to_string(),
-            amount: movement.amount,
-            to_account: &to.account,
-            to_name: &to.name,
-            charges: stored.fee.checked_add(stored.tax)?,
-            total: movement.total.ok_or(Fault::Damaged("total"))?,
-        });
-        Ok((content, found.13 == "approve_plus"))
     }
 
     /// Compares the content written again with what was approved (MOV-051). Tells whether the

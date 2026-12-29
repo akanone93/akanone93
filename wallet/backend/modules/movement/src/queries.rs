@@ -169,6 +169,11 @@ kit_db::queries! {
     read Changes = "queries/changes.sql": (RowId) -> (Option<String>, String);
     /// The movement with a reference.
     read ByReference = "queries/by_reference.sql": (&'a str) -> (RowId);
+    /// What waits for the decision of this person: under the rules of these payers, from these
+    /// joint wallets, and these claims.
+    read AskedOf = "queries/asked_of.sql": (
+        &'a str, i64, &'a [String], &'a [String], &'a [RowId], &'a [RowId], i64, RowId, i64
+    ) -> (RowId);
     /// The movements of a party, the newest first.
     read ListOwn = "queries/list.sql": (
         &'a str, i64, RowId, i64, Option<&'a str>, Option<&'a str>, Option<&'a str>,

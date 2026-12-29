@@ -149,6 +149,7 @@ wallet.v1.MovementDecision.MOVEMENT_DECISION_APPROVE 1
 wallet.v1.MovementDecision.MOVEMENT_DECISION_CLAIM 3
 wallet.v1.MovementDecision.MOVEMENT_DECISION_DECLINE 2
 wallet.v1.MovementDecision.MOVEMENT_DECISION_UNSPECIFIED 0
+wallet.v1.MovementDetails.content 6 optional MovementContent
 wallet.v1.MovementDetails.expected_at 4 optional string
 wallet.v1.MovementDetails.history 2 repeated MovementTransition
 wallet.v1.MovementDetails.links 3 repeated MovementLink
@@ -399,6 +400,7 @@ wallet.v1.MovementServiceListRequest.state 7 optional MovementState
 wallet.v1.MovementServiceListRequest.structured_reference 2 optional string
 wallet.v1.MovementServiceListRequest.to 11 optional string
 wallet.v1.MovementServiceListRequest.to_amount 9 optional Money
+wallet.v1.MovementServiceListRequest.to_decide 14 bool
 wallet.v1.MovementServiceListResponse.as_of 3 string
 wallet.v1.MovementServiceListResponse.movements 1 repeated Movement
 wallet.v1.MovementServiceListResponse.next_page_token 2 optional string

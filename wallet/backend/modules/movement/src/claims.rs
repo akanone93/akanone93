@@ -16,8 +16,9 @@ use kit_money::Money;
 use pricing_limits::{LimitRequest, PricingFault, PricingRefusal, Reserved};
 use wallets::provider::{PostRequest, ProviderLine};
 
+use crate::asked::claim_content;
 use crate::booking::{Act, CLAIMED, Stopped};
-use crate::content::{Payment, canonical, is_name};
+use crate::content::is_name;
 use crate::engine::{CLAIM, Customer, Fault, row};
 use crate::events_out::publish_waiting;
 use crate::journal::{definition_of, lines};
@@ -43,6 +44,16 @@ pub trait Claims: Send + Sync {
         number: OutsideAccountId,
         person: PartyId,
     ) -> Work<'t, bool, DbError>;
+
+    /// The claims that are offered to this person now, each with the wallet of theirs that
+    /// would get the money. None unless this says so.
+    fn offered<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _person: PartyId,
+    ) -> Work<'t, Vec<(MovementId, WalletId)>, DbError> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
 }
 
 /// What one claimant says.
@@ -331,17 +342,7 @@ impl Engine {
             return Err(Fault::Damaged("name"));
         }
         let until = Instant::from_unix_millis(until_ms).map_err(|_| Fault::Damaged("instant"))?;
-        let content = canonical(&Payment {
-            act: "payment_claim",
-            quote: &stored.movement.movement_id.to_string(),
-            until: &until.to_string(),
-            amount,
-            to_account: &to.number,
-            to_name: &to.name,
-            charges: Money::new(amount.currency(), 0),
-            total: amount,
-            exchange: None,
-        });
+        let (content, _) = claim_content(stored, to, until)?;
         if !self.confirmed(tx, &content, taking.hash).await? {
             return Err(closed());
         }

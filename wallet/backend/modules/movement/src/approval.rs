@@ -213,6 +213,29 @@ impl Engine {
         })
     }
 
+    /// Whether this person may decide it as the second one, and until when it can be decided;
+    /// nothing for a movement that asks nobody else.
+    pub(crate) async fn may_second(
+        &self,
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+        me: PartyId,
+    ) -> Result<Option<(bool, i64)>, Fault> {
+        let need = self.need(tx, stored).await?;
+        let Some((rule, until, named)) = need else {
+            return Ok(None);
+        };
+        let may = if named.is_empty() {
+            let directory = &self.parts.directory;
+            directory.may_decide(tx, stored.party, &rule, me).await?
+        } else {
+            // Named with the quote, and still a holder.
+            let from = self.parts.directory.wallet(tx, stored.source).await?;
+            named.contains(&me) && from.is_some_and(|from| from.holders.contains(&me))
+        };
+        Ok(Some((may, until)))
+    }
+
     /// The movement that this person may decide, with the facts of its receiver.
     async fn waiting_for(
         &self,
@@ -223,19 +246,10 @@ impl Engine {
         let ids = [row(decision.movement.to_bytes())];
         tx.lock::<LockMovement>(&ids).await?;
         let stored = load(tx, decision.movement).await?.ok_or_else(unknown)?;
-        let need = self.need(tx, &stored).await?;
-        let (rule, until, named) = need.ok_or_else(unknown)?;
-        let may = if named.is_empty() {
-            let directory = &self.parts.directory;
-            directory
-                .may_decide(tx, stored.party, &rule, decision.me)
-                .await?
-        } else {
-            // Named with the quote, and still a holder.
-            let from = self.parts.directory.wallet(tx, stored.source).await?;
-            named.contains(&decision.me)
-                && from.is_some_and(|from| from.holders.contains(&decision.me))
-        };
+        let (may, until) = self
+            .may_second(tx, &stored, decision.me)
+            .await?
+            .ok_or_else(unknown)?;
         // The initiator is told that they must differ; a stranger learns nothing.
         if decision.me == stored.party {
             return Err(MovementError::ApprovalInvalid.into());
@@ -356,7 +370,7 @@ impl Engine {
     }
 }
 
-fn receiver(to: WalletFacts) -> Receiver {
+pub(crate) fn receiver(to: WalletFacts) -> Receiver {
     Receiver {
         owner: to.owner,
         account: to.number.clone(),

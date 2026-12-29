@@ -10,6 +10,7 @@
 mod accounted;
 mod api;
 mod approval;
+mod asked;
 mod booking;
 mod booking_calls;
 mod cancel;
@@ -79,7 +80,7 @@ pub use outbound::{
 };
 pub use owed::Stated;
 pub use ports::{
-    COMPANY, COMPANY_ALONE, Configuration, Confirmer, Confirmers, Directory, ExchangeRules,
+    Asks, COMPANY, COMPANY_ALONE, Configuration, Confirmer, Confirmers, Directory, ExchangeRules,
     MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin, ServiceRules, WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
@@ -213,6 +214,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         453,
         "0453_movement_company",
         include_str!("../../../migrations/0453_movement_company.sql"),
+    ),
+    kit_db::Migration::new(
+        454,
+        "0454_movement_asked",
+        include_str!("../../../migrations/0454_movement_asked.sql"),
     ),
 ];
 

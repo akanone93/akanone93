@@ -918,6 +918,8 @@ message MovementDetails {
   optional string expected_at = 4;
   // Its proofs in their order; only for staff.
   repeated MovementRecord records = 5;
+  // What the caller is asked to confirm, while the movement waits for them.
+  optional MovementContent content = 6;
 }
 
 // How a module names a movement whose quote it asked for.
@@ -1185,6 +1187,8 @@ message MovementServiceListRequest {
   optional uint32 page_size = 12;
   // Token of the answer before. Type: token.
   optional string page_token = 13;
+  // Only what waits for the decision of the caller, who is not the payer; with no other filter.
+  bool to_decide = 14;
 }
 
 // Answer of List.

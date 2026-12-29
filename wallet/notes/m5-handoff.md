@@ -21,12 +21,17 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   staff; `movement::Exceptions` offers amount and time with it.
 - F1: mandates and containers of a company (`0453`, `company.rs`, `containers.rs`,
   `container_run.rs`; `MOV-056`, `MOV-080`, `MOV-081`).
+- F1: reading for whoever has to decide (`0454`, `asked.rs`; W-0027 no. 7).
 
 ## Not built, with the place that was read
 
 - For companies the engine program (reserved) must give `Engine::with_confirmers`
   (`identity.VerifyApproval`), `MandateGuard::register_company` and `Directory::may_decide` for
   `COMPANY` and `COMPANY_ALONE`. Without them everything of a company is refused.
+- `TRF-024` stays `SPEC`: the engine program (reserved) must give `Claims::offered` from
+  `transfers::claim_offers`, `Claims::claimant` from `may_claim`, and `Directory::asks` for
+  guardians and joint wallets. Without them the lists are empty. Both halves are tested. The offer
+  of `transfers` had a content that the engine would have refused; the engine alone writes it now.
 - Single payments of a company (`movement.Quote` with `acting_for`): refused; only files and
   mandates are built.
 

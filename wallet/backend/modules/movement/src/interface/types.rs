@@ -559,6 +559,8 @@ kit_contract::message! {
         expected_at: Option<kit_ids::Instant>,
         /// Its proofs in their order; only for staff.
         records: Vec<super::MovementRecord>,
+        /// What the caller is asked to confirm, while the movement waits for them.
+        content: Option<super::MovementContent>,
     }
     /// Where a movement stands.
     pub struct MovementStanding {
@@ -781,6 +783,8 @@ kit_contract::message! {
         page_size: Option<u32>,
         /// Token of the answer before.
         page_token: Option<kit_contract::Token>,
+        /// Only what waits for the decision of the caller, who is not the payer; with no other filter.
+        to_decide: bool,
     }
     /// Answer of List.
     pub struct ListResponse {

@@ -76,6 +76,8 @@ pub(crate) struct Outside {
     pub(crate) alone: Mutex<BTreeSet<(PartyId, PartyId)>>,
     /// What users of companies have signed, by their key.
     pub(crate) signed: Mutex<BTreeMap<String, Signature>>,
+    /// For whom a person may be asked to decide.
+    pub(crate) asks: Mutex<BTreeMap<PartyId, movement::Asks>>,
     /// The mandates of companies that the guard has entered.
     pub(crate) entered: Mutex<Vec<(MandateId, usize)>>,
 }
@@ -169,6 +171,11 @@ impl Directory for Outside {
             .get(&wallet.to_bytes())
             .cloned();
         Box::pin(async move { Ok(found) })
+    }
+
+    fn asks<'t>(&'t self, _: &'t mut Tx<'_>, person: PartyId) -> Work<'t, movement::Asks, DbError> {
+        let asks = self.asks.lock().unwrap().get(&person).cloned();
+        Box::pin(async move { Ok(asks.unwrap_or_default()) })
     }
 
     fn may_decide<'t>(
