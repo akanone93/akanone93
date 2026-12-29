@@ -12,7 +12,7 @@ const MOST_TEXT: usize = 8_000;
 /// The most characters of a cell, so that a row always fits on a page.
 const MOST_CELL: usize = 400;
 /// The most columns of a table.
-const MOST_COLUMNS: usize = 8;
+const MOST_COLUMNS: usize = 9;
 /// The most rows of all tables of a paper.
 const MOST_ROWS: usize = 50_000;
 /// The most parts of a paper.

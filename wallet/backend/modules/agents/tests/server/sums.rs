@@ -56,6 +56,20 @@ async fn the_commission_paid_and_listed_is_the_sum_of_its_items() {
         page = json!({"pageToken": token});
     }
     assert_eq!((items, listed), (120, expected));
+    // The statement is made from the same items, each known to its form (see `outside`).
+    let ask = json!({"period": "2026-11"});
+    let made = world.agent_does("GetStatement", 9, ask).await.unwrap();
+    assert!(made["documentId"].is_string());
+    let paper = world.outside.state().paper.clone().unwrap();
+    assert_eq!(paper.blocks.len(), 2);
+    let Some(kit_document::Block::Table { rows, .. }) = paper.blocks.last() else {
+        unreachable!("no table");
+    };
+    assert_eq!(rows.len(), 120);
+    assert!(
+        rows.iter().all(|row| row[5].starts_with("mov_")),
+        "each names its payout"
+    );
 }
 
 /// Float that came and went at an outlet `ago` days before today.

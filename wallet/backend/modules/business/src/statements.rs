@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::access::{Touches, names_of};
 use crate::billing::hex;
 use crate::formats::{Period, base64, camt053, csv, mt940};
+use crate::forms;
 use crate::module::{accept, acting, one_row, read_answer};
 use crate::once::Once;
 use crate::queries::{
@@ -86,7 +87,9 @@ impl BusinessModule {
                     "render",
                     Moment::BeforeSending,
                 ));
-                self.billing.pdf(&statement).await?
+                let content = forms::statement(&period, &statement);
+                let content = content.ok_or(Fault::Damaged("statement"))?;
+                self.billing.pdf(&content.to_string()).await?
             }
             _ => return Err(Fault::Damaged("format")),
         })

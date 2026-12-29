@@ -18,6 +18,7 @@ mod crash;
 mod delay;
 mod end;
 mod fault;
+pub mod forms;
 mod interface;
 mod module;
 mod orders;

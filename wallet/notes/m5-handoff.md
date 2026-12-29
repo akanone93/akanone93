@@ -9,6 +9,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 |---|---|
 | F1 | ready; what needs the reserved engine program stands below |
 | F2 | ready; what is left out stands below |
+| F3 | ready; the programs of F4 join it, the real key is reserved |
 
 ## Built
 
@@ -49,8 +50,32 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   payer is asked where the network can, and no charge rests on it before that yes. The payer lists and ends it. The document
   stands in the vault only.
 - F2: the choice of a customer lowers `payment.debitMax` and never raises it (`PMT-082`).
+- F3: `kit/document`: a paper in finished words, forms that say which value stands where, the
+  seal and its check. A value that a form does not know, a missing value and a missing word are
+  refusals. `parts/worker` draws the paper (`worker paper <fonts>`, `worker picture <fonts>`): one
+  process for each, no files and no network after the fonts are read; PDF/A-2a and PDF/UA-1, from
+  right to left where the language asks for it. The same paper gives the same bytes.
+- F3: `Press` draws and seals (`PAdES` baseline B-B, ECDSA P-256) through the port `Seal`; without
+  a fitting answer of the key there is no paper. `check` knows only this one form of a seal, the
+  whole file and the certificates of the institution: for `messages::Documents::facts`.
+- F3: forms in `forms.rs` of `accounts`, `business`, `settlement`, `merchants`, `lending`,
+  `savings` and `agents`. The test doubles of these modules fill them with every content that a
+  test makes, so a new value without a place fails there.
 
 ## Not built, with the place that was read
+
+- F3, for the image of `worker`: a folder with the fonts of the installation, one file for each
+  weight, tried in the order of the names. In `wallet/` they cannot lie: `REUSE.toml` marks all of
+  it as proprietary, and the hook refuses files above 500 KB. The repository has Latin, Greek,
+  Arabic and Ethiopic; Japanese of the example `XU` needs a font. A letter without one is refused.
+- F3, for the lead: `Seal` from the key service (K-27, `security.md` §5), one key for each module
+  that issues papers. The time stamp that K-27 names needs a time-stamp authority: no document
+  names its connector, so a seal is as long good as its certificate.
+- F3, for the programs (F4): words from the text pack under `paper.<form>.<field>`
+  (`Form::keys`), names in place of references (`holder`, `agent`, customer and lines of an
+  invoice), the QR address.
+- F3: a password on a PDF (`ACC-052`, `MAY`): refused. `krilla` cannot encrypt, and PDF/A forbids
+  it. No logo of the institution: a paper carries its name and colour.
 
 - For the program of `business` (F4): join `payer_of`, `ask_payer`, `tell_payer`, `keep_document`,
   `read_document` and the job `run_mandates`. No function of `payment_network` asks a payer

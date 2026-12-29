@@ -12,6 +12,8 @@
     reason = "a failed step stops the test; it knows the shape of its data, reads its surroundings and keeps its own state"
 )]
 
+mod face;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,21 +27,24 @@ use kit_document::{
     check,
 };
 
-/// A folder with these fonts, tried in the order of the list.
-fn fonts(name: &str, only: &[&str]) -> PathBuf {
+/// A folder with fonts for these letters, tried in the order of the list.
+fn fonts(name: &str, only: &[(&str, face::Range)]) -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../schema/goldens/fonts");
     fs::create_dir_all(&folder).unwrap();
-    for (at, family) in only.iter().enumerate() {
-        for weight in ["400Regular", "700Bold"] {
-            let file = format!("{family}_{weight}.ttf");
-            fs::copy(from.join(&file), folder.join(format!("{at}-{file}"))).unwrap();
+    for (at, (family, range)) in only.iter().enumerate() {
+        for bold in [false, true] {
+            let file = folder.join(format!("{at}-{bold}.ttf"));
+            fs::write(file, face::font(family, bold, *range)).unwrap();
         }
     }
     folder
 }
 
-const ALL: [&str; 3] = ["NotoSans", "NotoNaskhArabic", "NotoSansEthiopic"];
+const ALL: [(&str, face::Range); 3] = [
+    ("Test Latin", (0x21, 0x3ff)),
+    ("Test Arabic", (0x600, 0x6ff)),
+    ("Test Ethiopic", (0x1200, 0x137f)),
+];
 
 /// A document key that lives only in this test.
 struct TestKey {

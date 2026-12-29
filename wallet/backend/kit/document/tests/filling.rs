@@ -11,7 +11,7 @@
     reason = "a failed step stops the test; it knows the shape of its data"
 )]
 
-use kit_document::{Block, Field, Form, FormFault, House, Look, Mark, Part, Shape, Words};
+use kit_document::{Block, Field, Form, FormFault, House, Look, Mark, Part, Shape};
 use kit_money::Instant;
 use serde_json::{Value, json};
 
@@ -24,6 +24,7 @@ const FORM: Form = Form {
             Field::new("state", Shape::Word),
             Field::new("sum", Shape::Minor).at("offer.sum"),
             Field::new("rate", Shape::Percent),
+            Field::new("count", Shape::Thousandths),
             Field::new("day", Shape::Day),
             Field::new("made", Shape::Moment),
             Field::new("note", Shape::Text).maybe(),
@@ -42,24 +43,20 @@ const FORM: Form = Form {
 };
 
 /// Words that are their own keys, but for the two formats and what is missing on purpose.
-struct Keys;
-
-impl Words for Keys {
-    fn word(&self, key: &str) -> Option<String> {
-        match key {
-            "paper.format.day" => Some("{day}/{month}/{year}".to_owned()),
-            "paper.format.decimal" => Some(",".to_owned()),
-            key if key.ends_with(".unheard") => None,
-            key => Some(key.to_owned()),
-        }
+fn keys(key: &str) -> Option<String> {
+    match key {
+        "paper.format.day" => Some("{day}/{month}/{year}".to_owned()),
+        "paper.format.decimal" => Some(",".to_owned()),
+        key if key.ends_with(".unheard") => None,
+        key => Some(key.to_owned()),
     }
 }
 
 fn content() -> Value {
-    json!({"name": "A", "state": "active", "currency": "ETB", "rate": 98_500, "note": null,
+    json!({"name": "A", "state": "active", "currency": "ETB", "rate": 98_500, "count": "1500", "note": null,
         "day": "2026-12-01", "made": 1_796_160_000_000_i64, "offer": {"id": "x", "sum": -5},
         "lines": [{"id": 1, "text": "one", "amount": "-1234.50"},
-            {"text": "two", "amount": "0.00", "other": {"currency": "RWF", "minorUnits": "7"}}]})
+            {"text": "two", "amount": "0.00", "other": {"currencyCode": "RWF", "minorUnits": "7"}}]})
 }
 
 fn fill(content: &Value) -> Result<kit_document::Paper, FormFault> {
@@ -69,7 +66,7 @@ fn fill(content: &Value) -> Result<kit_document::Paper, FormFault> {
         offset_seconds: 10_800,
         language: "en",
         right_to_left: false,
-        words: &Keys,
+        words: &keys,
     };
     let mark = Mark {
         address: "https://pay.example/v/1",
@@ -93,7 +90,15 @@ fn values_are_written_as_the_language_writes_them() {
     let state = "paper.test.state.active";
     assert_eq!(
         values,
-        ["A", state, "ETB -0,05", "9,85 %", "01/12/2026", &*made]
+        [
+            "A",
+            state,
+            "ETB -0,05",
+            "9,85 %",
+            "1,5",
+            "01/12/2026",
+            &*made
+        ]
     );
     let Some(Block::Table { rows, .. }) = paper.blocks.get(1) else {
         panic!("no table");

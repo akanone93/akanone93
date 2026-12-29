@@ -33,6 +33,7 @@ mod file_stop;
 mod file_upload;
 mod file_xml;
 mod formats;
+pub mod forms;
 mod incoming;
 mod interface;
 mod invoices;

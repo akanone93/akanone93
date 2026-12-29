@@ -397,12 +397,12 @@ pub trait Outside: Send + Sync {
         amount: kit_money::Money,
     ) -> impl Future<Output = Answer<Option<kit_ids::MovementId>>> + Send;
     /// The signed statement, made by the part `worker` and shown through
-    /// `message.GetDocument`; gives the document ID.
+    /// `message.GetDocument`; gives the document ID. It is made from this content (JSON), the
+    /// name of the agent and [`crate::forms::COMMISSION`].
     fn statement(
         &self,
         agent: PartyId,
-        period: &str,
-        lines: &str,
+        content: &str,
     ) -> impl Future<Output = Answer<String>> + Send;
     /// An item of the queue `agent_review`; the same subject again adds nothing.
     fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send;

@@ -72,5 +72,6 @@ queries! {
     read Waiting = "queries/waiting.sql": (i64, &'a str) -> (String, String);
     read ListBatchRows = "queries/list.sql": (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, i64) -> (String, String);
     read Lines = "queries/lines.sql": (&'a str, i64, i64) -> (String, i64);
+    read Paper = "queries/paper.sql": (&'a str, i32) -> (String);
     read ReserveOf = "queries/reserve_of.sql": (&'a str,) -> (String);
 }

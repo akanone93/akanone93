@@ -16,7 +16,16 @@ async fn exported(
     id: &str,
     part: Option<u32>,
 ) -> Result<ExportBatchResponse, String> {
-    let mut request = json!({"batchId": id, "format": "SETTLEMENT_FILE_FORMAT_CSV"});
+    exported_as(world, id, "SETTLEMENT_FILE_FORMAT_CSV", part).await
+}
+
+async fn exported_as(
+    world: &World,
+    id: &str,
+    format: &str,
+    part: Option<u32>,
+) -> Result<ExportBatchResponse, String> {
+    let mut request = json!({"batchId": id, "format": format});
     if let Some(part) = part {
         request["part"] = json!(part);
     }
@@ -91,6 +100,11 @@ async fn the_lines_add_up_and_the_file_holds_no_formula() {
     assert_eq!(text.lines().count(), 2501);
     assert!(text.contains(",\"'-1-1\",") && text.contains(",\"a-b\","));
     assert!(exported(&world, &id, Some(first.parts + 1)).await.is_err());
+    // The page is made from every line, each of them known to the form.
+    let page = exported_as(&world, &id, "SETTLEMENT_FILE_FORMAT_PDF", None).await;
+    assert_eq!(page.unwrap().content.as_str(), "cGFnZQ==");
+    let past = exported_as(&world, &id, "SETTLEMENT_FILE_FORMAT_PDF", Some(2)).await;
+    assert!(past.is_err());
 }
 
 fn hex(bytes: &[u8]) -> String {

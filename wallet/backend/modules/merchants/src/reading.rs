@@ -225,9 +225,11 @@ impl<O: Outside> MerchantModule<O> {
             .await?;
         let about = parse(&about.and_then(|(about,)| about).ok_or(DAMAGED)?)?;
         codes::write(&values, &about, code)?;
+        let shown = json!({"name": about.get("name"), "number": about.get("number")}).to_string();
         let code = answer.get("code").ok_or(DAMAGED)?;
         let (id, content) = (text(code, "id")?, text(code, "content")?);
-        let part = self.outside.poster(id, content, request.position).await?;
+        let part = &self.outside;
+        let part = part.poster(id, &shown, content, request.position).await?;
         Ok(GetPosterResponse {
             last: part.as_ref().is_none_or(|(_, last)| *last),
             part: part.map(|(part, _)| part),

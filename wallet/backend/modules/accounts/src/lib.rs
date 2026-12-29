@@ -8,6 +8,7 @@
 
 mod choices;
 mod fault;
+pub mod forms;
 mod history;
 mod index;
 mod interface;

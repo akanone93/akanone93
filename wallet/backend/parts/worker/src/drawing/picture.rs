@@ -8,8 +8,10 @@ use std::sync::Arc;
 
 use image::{ImageFormat, RgbaImage};
 
+use super::Points;
+
 /// Points of a page to points of the picture: a page is 1,190 wide.
-const SCALE: f32 = 2.0;
+const SCALE: Points = 2.0;
 
 /// The first page of this PDF as PNG. It is called only for what this program has drawn.
 #[must_use]

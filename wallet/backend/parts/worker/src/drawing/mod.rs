@@ -12,6 +12,11 @@ mod write;
 
 use kit_document::Paper;
 
+/// A length or place on a page. The libraries for text and PDF take it in this form; amounts
+/// arrive as finished text.
+#[expect(clippy::disallowed_types, reason = "places on a page, never money")]
+type Points = f32;
+
 pub use fonts::Fonts;
 pub use picture::pictured;
 

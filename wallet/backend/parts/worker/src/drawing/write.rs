@@ -3,7 +3,7 @@
 
 //! Writes the places of a paper as a PDF with the structure that a reader hears.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::num::NonZeroU16;
 use std::ops::Range;
 
@@ -25,13 +25,14 @@ use krilla::text::{Font, GlyphId, KrillaGlyph};
 use krilla::{Document, SerializeSettings};
 use parley::Layout;
 
+use super::Points;
 use super::flow::{Drawn, Flow, Mark, PAGE, Placed, Section};
 
 /// The rows of one group in the structure: PDF/A allows 8,191 children of one element.
 const GROUP: usize = 1_000;
 
 struct Writer {
-    fonts: HashMap<(u64, u32), Font>,
+    fonts: BTreeMap<(u64, u32), Font>,
     /// What was drawn for each numbered text.
     items: Vec<Vec<Identifier>>,
     colour: rgb::Color,
@@ -88,7 +89,7 @@ pub(crate) fn written(paper: &Paper, flow: &Flow) -> Option<Vec<u8>> {
     document.set_metadata(metadata(paper)?);
     let [red, green, blue] = paper.colour;
     let mut writer = Writer {
-        fonts: HashMap::new(),
+        fonts: BTreeMap::new(),
         items: vec![Vec::new(); flow.items],
         colour: rgb::Color::new(red, green, blue),
     };
@@ -120,6 +121,7 @@ fn fill(colour: rgb::Color) -> Fill {
 }
 
 impl Writer {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
     fn draw(&mut self, surface: &mut Surface<'_>, placed: &Placed) -> Option<()> {
         let aside = krilla::tagging::Artifact::with_kind(ArtifactType::Other);
         let tag = match placed.mark {
@@ -163,14 +165,15 @@ impl Writer {
         Some(())
     }
 
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
     fn lines(
         &mut self,
         surface: &mut Surface<'_>,
-        (left, top): (f32, f32),
+        (left, top): (Points, Points),
         text: &str,
         layout: &Layout<()>,
         lines: &Range<usize>,
-        until: Option<f32>,
+        until: Option<Points>,
     ) -> Option<()> {
         let mut y = top;
         for index in lines.clone() {

@@ -16,6 +16,8 @@ workspace = true
 default = []
 # Printing, sealing and checking. The part `worker` never has it: it holds no key.
 press = ["dep:aws-lc-rs", "dep:kit-sandbox", "dep:thiserror", "dep:tokio"]
+# Fills a form without a text pack. For tests only.
+suite = []
 
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"], optional = true }

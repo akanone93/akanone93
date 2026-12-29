@@ -5,11 +5,6 @@
 //! runs only in the program `worker`: one process for one file, without network, database or
 //! file system. A form for which no approved library exists is refused.
 
-#[expect(
-    clippy::disallowed_types,
-    clippy::float_arithmetic,
-    reason = "places on a page in points, as the libraries for text and PDF take them; amounts arrive as finished text"
-)]
 mod drawing;
 
 use std::io::Cursor;

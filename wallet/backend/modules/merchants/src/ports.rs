@@ -380,11 +380,13 @@ pub trait Outside: Send + Sync {
         text: &str,
         signature: &[u8],
     ) -> impl Future<Output = Answer<bool>> + Send;
-    /// The poster of a till, made in the part `worker`. Nothing: the part of the file is past its
+    /// The poster of a till, made in the part `worker` from what is `shown` (JSON) and
+    /// [`crate::forms::POSTER`]; `content` is its QR code. Nothing: the part of the file is past its
     /// end.
     fn poster(
         &self,
         code: &str,
+        shown: &str,
         content: &str,
         position: u32,
     ) -> impl Future<Output = Answer<Option<(FilePart, bool)>>> + Send;

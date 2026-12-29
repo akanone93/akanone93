@@ -140,6 +140,7 @@ impl Sources for Fakes {
         _: AccountFormat,
         _: &'a Language,
     ) -> Asking<'a, Vec<u8>> {
+        kit_document::filled(&accounts::forms::RECEIPT, content).unwrap();
         self.state().tokens.push(token.to_owned());
         self.answer(|_| Some(content.as_bytes().to_vec()))
     }

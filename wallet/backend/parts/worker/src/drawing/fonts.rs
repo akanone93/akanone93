@@ -14,6 +14,8 @@ use parley::style::{
 };
 use parley::{BaseDirection, FontContext, Layout, LayoutContext};
 
+use super::Points;
+
 /// The most bytes of all font files.
 const MOST_FONTS: u64 = 64 << 20;
 
@@ -27,7 +29,7 @@ pub struct Fonts {
 /// How a text is set.
 #[derive(Clone, Copy)]
 pub(crate) struct Face {
-    pub(crate) size: f32,
+    pub(crate) size: Points,
     pub(crate) bold: bool,
     pub(crate) direction: BaseDirection,
 }
@@ -80,7 +82,7 @@ impl Fonts {
     }
 
     /// The text in lines of at most this width; nothing if a letter of it is in no font.
-    pub(crate) fn set(&mut self, text: &str, face: Face, width: f32) -> Option<Layout<()>> {
+    pub(crate) fn set(&mut self, text: &str, face: Face, width: Points) -> Option<Layout<()>> {
         let stack: Vec<FontFamilyName<'_>> = self
             .families
             .iter()

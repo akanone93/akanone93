@@ -6,6 +6,8 @@
 //! does not know, a missing value and a missing word are each a refusal, so that no paper says
 //! less than the module meant.
 
+use core::num::NonZeroU64;
+
 use kit_money::{Currency, Instant, Money};
 use serde_json::{Map, Value};
 
@@ -16,6 +18,16 @@ pub trait Words: Send + Sync {
     /// The text of a key; nothing where the pack has none that was checked by a person.
     fn word(&self, key: &str) -> Option<String>;
 }
+
+impl<F: Fn(&str) -> Option<String> + Send + Sync> Words for F {
+    fn word(&self, key: &str) -> Option<String> {
+        self(key)
+    }
+}
+
+/// The parts of a percent in a millionth share, and of a whole in thousandths.
+const MYRIAD: NonZeroU64 = NonZeroU64::new(10_000).unwrap();
+const THOUSAND: NonZeroU64 = NonZeroU64::new(1_000).unwrap();
 
 /// How a value is written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +40,8 @@ pub enum Shape {
     Count,
     /// Millionths, shown in percent.
     Percent,
+    /// A quantity in thousandths.
+    Thousandths,
     /// An amount as decimal text, in the currency beside it.
     Amount,
     /// An amount in minor units, in the currency beside it.
@@ -259,9 +273,12 @@ impl Reader<'_> {
                 let all: Option<Vec<&str>> = all.iter().map(Value::as_str).collect();
                 all.map(|all| all.join(" · "))
             }),
-            Shape::Count => value.as_u64().map(|count| count.to_string()),
-            Shape::Percent => match value.as_i64() {
-                Some(parts) => Some(self.number(&percent(parts))?),
+            Shape::Count => whole(value).map(|count| count.to_string()),
+            Shape::Percent | Shape::Thousandths => match whole(value) {
+                Some(parts) if field.shape == Shape::Percent => {
+                    Some(self.number(&format!("{} %", decimals(parts, MYRIAD, 2)))?)
+                }
+                Some(parts) => Some(self.number(&decimals(parts, THOUSAND, 0))?),
                 None => None,
             },
             Shape::Day => match text() {
@@ -279,7 +296,7 @@ impl Reader<'_> {
             Shape::Amount | Shape::Minor | Shape::Money => {
                 let as_text = matches!(field.shape, Shape::Amount);
                 let read = if matches!(field.shape, Shape::Money) {
-                    let code = value.get("currency").and_then(Value::as_str);
+                    let code = code_of(value).and_then(Value::as_str);
                     let units = value.get("minorUnits").or_else(|| value.get("minor_units"));
                     code.zip(units)
                         .and_then(|(code, units)| self.amount(Some(code), units))
@@ -306,7 +323,9 @@ impl Reader<'_> {
 
     fn value(&self, field: &Field, from: &Value, alone: bool) -> Result<Option<String>, FormFault> {
         let missing = || FormFault::Value(field.at.to_owned());
-        let Some(value) = find(from, field.at) else {
+        let blank = |value: &&Value| value.as_str().is_some_and(|text| text.trim().is_empty());
+        let found = find(from, field.at).filter(|value| field.needed || !blank(value));
+        let Some(value) = found else {
             return if field.needed {
                 Err(missing())
             } else {
@@ -337,7 +356,12 @@ impl Reader<'_> {
                 title: self.label(field.name)?,
                 number: matches!(
                     field.shape,
-                    Shape::Amount | Shape::Minor | Shape::Money | Shape::Count | Shape::Percent
+                    Shape::Amount
+                        | Shape::Minor
+                        | Shape::Money
+                        | Shape::Count
+                        | Shape::Percent
+                        | Shape::Thousandths
                 ),
                 share: field.share,
             })
@@ -360,15 +384,28 @@ fn is_name(name: &str) -> bool {
     name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
-/// Millionths as percent with at least two decimals: `98500` is `9.85 %`.
-fn percent(parts: i64) -> String {
+/// A whole number, as the interface writes a small one, a large one and a share.
+fn whole(value: &Value) -> Option<i64> {
+    let value = value.get("value").unwrap_or(value);
+    value.as_i64().or_else(|| value.as_str()?.parse().ok())
+}
+
+/// The currency of an amount or of a part of the content.
+fn code_of(value: &Value) -> Option<&Value> {
+    value.get("currency").or_else(|| value.get("currencyCode"))
+}
+
+/// A number of parts of a unit with the decimals that it needs, and at least `least`.
+fn decimals(parts: i64, unit: NonZeroU64, least: usize) -> String {
     let sign = if parts < 0 { "-" } else { "" };
     let parts = parts.unsigned_abs();
-    let mut after = format!("{:04}", parts % 10_000);
-    while after.len() > 2 && after.ends_with('0') {
+    let width = unit.to_string().len().saturating_sub(1);
+    let mut after = format!("{:0width$}", parts % unit);
+    while after.len() > least && after.ends_with('0') {
         after.pop();
     }
-    format!("{sign}{}.{after} %", parts / 10_000)
+    let point = if after.is_empty() { "" } else { "." };
+    format!("{sign}{}{point}{after}", parts / unit)
 }
 
 impl Form {
@@ -416,7 +453,7 @@ impl Form {
         let outer = content.as_object().ok_or(FormFault::Paper)?;
         known(outer, "", &names)?;
         // The currency of a paper is the one beside its first amount.
-        let currency = outer.values().find_map(|inner| inner.get("currency"));
+        let currency = outer.values().find_map(code_of);
         let currency = outer.get("currency").or(currency).and_then(Value::as_str);
         let reader = Reader {
             form: self,

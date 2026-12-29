@@ -13,6 +13,7 @@ mod deposit_jobs;
 mod deposit_row;
 mod deposits;
 mod fault;
+pub mod forms;
 mod goal_change;
 mod goal_money;
 mod goals;

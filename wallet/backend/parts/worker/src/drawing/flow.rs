@@ -10,17 +10,18 @@ use kit_document::{Block, Column, Look, Paper};
 use parley::{BaseDirection, Layout};
 use qrcode::{Color, EcLevel, QrCode};
 
+use super::Points;
 use super::fonts::{Face, Fonts};
 
 /// A4 in points.
-pub(crate) const PAGE: (f32, f32) = (595.28, 841.89);
-const MARGIN: f32 = 48.0;
+pub(crate) const PAGE: (Points, Points) = (595.28, 841.89);
+const MARGIN: Points = 48.0;
 /// Where the lines at the foot begin.
-const FOOT: f32 = 806.0;
+const FOOT: Points = 806.0;
 /// The last place of the text above them.
-const END: f32 = 790.0;
+const END: Points = 790.0;
 /// Space between two columns and between two rows.
-const GAP: f32 = 8.0;
+const GAP: Points = 8.0;
 /// Quiet modules around a QR code (ISO/IEC 18004).
 const QUIET: usize = 4;
 
@@ -32,13 +33,13 @@ pub(crate) enum Drawn {
         layout: Rc<Layout<()>>,
         lines: Range<usize>,
         /// Each line ends at this width instead of beginning at zero.
-        until: Option<f32>,
+        until: Option<Points>,
         coloured: bool,
     },
     /// A thin line of this width.
-    Rule(f32),
+    Rule(Points),
     /// A QR code: the side of one module, and the dark strips as column, row and length.
-    Modules(f32, Vec<(f32, f32, f32)>),
+    Modules(Points, Vec<(Points, Points, Points)>),
 }
 
 /// What a drawn thing means to a reader who hears the paper.
@@ -52,8 +53,8 @@ pub(crate) enum Mark {
 
 /// A drawn thing with its place.
 pub(crate) struct Placed {
-    pub(crate) x: f32,
-    pub(crate) y: f32,
+    pub(crate) x: Points,
+    pub(crate) y: Points,
     pub(crate) drawn: Drawn,
     pub(crate) mark: Mark,
 }
@@ -72,7 +73,7 @@ pub(crate) enum Section {
 pub(crate) struct Bookmark {
     pub(crate) text: String,
     pub(crate) page: usize,
-    pub(crate) y: f32,
+    pub(crate) y: Points,
 }
 
 /// A paper with its places.
@@ -84,14 +85,14 @@ pub(crate) struct Flow {
     pub(crate) items: usize,
     fonts: Fonts,
     right_to_left: bool,
-    y: f32,
+    y: Points,
 }
 
 /// A box across the page: its left side and width.
 #[derive(Clone, Copy)]
 struct Span {
-    x: f32,
-    width: f32,
+    x: Points,
+    width: Points,
 }
 
 const FULL: Span = Span {
@@ -103,7 +104,7 @@ const FULL: Span = Span {
 struct Set {
     text: Rc<str>,
     layout: Rc<Layout<()>>,
-    until: Option<f32>,
+    until: Option<Points>,
     coloured: bool,
 }
 
@@ -114,12 +115,13 @@ fn plain(text: &str) -> String {
 }
 
 /// The places of the columns by their shares of the width.
+#[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
 fn columns(of: &[Column], right_to_left: bool) -> Vec<Span> {
-    let all: f32 = of.iter().map(|c| f32::from(c.share)).sum();
+    let all: Points = of.iter().map(|c| Points::from(c.share)).sum();
     let mut x = FULL.x;
     let last = of.len().saturating_sub(1);
     let spans = of.iter().enumerate().map(|(at, column)| {
-        let whole = FULL.width * f32::from(column.share) / all;
+        let whole = FULL.width * Points::from(column.share) / all;
         let gap = if at == last { 0.0 } else { GAP };
         let span = Span {
             x,
@@ -157,7 +159,7 @@ impl Flow {
         Some(flow)
     }
 
-    fn face(&self, size: f32, bold: bool) -> Face {
+    fn face(&self, size: Points, bold: bool) -> Face {
         let direction = if self.right_to_left {
             BaseDirection::Rtl
         } else {
@@ -172,7 +174,7 @@ impl Flow {
 
     /// Sets a text in a box. Numbers run from left to right in every language and stand at the
     /// end of their box.
-    fn set(&mut self, text: &str, mut face: Face, width: f32, number: bool) -> Option<Set> {
+    fn set(&mut self, text: &str, mut face: Face, width: Points, number: bool) -> Option<Set> {
         if number {
             face.direction = BaseDirection::Ltr;
         }
@@ -186,13 +188,13 @@ impl Flow {
         })
     }
 
-    fn put(&mut self, x: f32, y: f32, drawn: Drawn, mark: Mark) {
+    fn put(&mut self, x: Points, y: Points, drawn: Drawn, mark: Mark) {
         if let Some(page) = self.pages.last_mut() {
             page.push(Placed { x, y, drawn, mark });
         }
     }
 
-    fn put_all(&mut self, set: Set, x: f32, y: f32, mark: Mark) {
+    fn put_all(&mut self, set: Set, x: Points, y: Points, mark: Mark) {
         let lines = 0..set.layout.len();
         let drawn = Drawn::Lines {
             text: set.text,
@@ -210,7 +212,8 @@ impl Flow {
     }
 
     /// Goes to a new page unless this height still fits.
-    fn room(&mut self, height: f32) {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn room(&mut self, height: Points) {
         if self.y + height > END && self.y > MARGIN {
             self.new_page();
         }
@@ -230,6 +233,7 @@ impl Flow {
         });
     }
 
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
     fn head(&mut self, paper: &Paper) -> Option<()> {
         let poster = paper.look == Look::Poster;
         let small = self.face(if poster { 16.0 } else { 10.0 }, false);
@@ -251,6 +255,7 @@ impl Flow {
         Some(())
     }
 
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
     fn block(&mut self, block: &Block, look: Look) -> Option<()> {
         let size = if look == Look::Poster { 18.0 } else { 10.0 };
         match block {
@@ -269,7 +274,8 @@ impl Flow {
         }
     }
 
-    fn heading(&mut self, text: &str, size: f32) -> Option<()> {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn heading(&mut self, text: &str, size: Points) -> Option<()> {
         let face = self.face(size, true);
         let mut set = self.set(text, face, FULL.width, false)?;
         set.coloured = true;
@@ -287,11 +293,12 @@ impl Flow {
     }
 
     /// A paragraph; it goes on to the next page line by line.
-    fn text(&mut self, text: &str, size: f32) -> Option<()> {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn text(&mut self, text: &str, size: Points) -> Option<()> {
         let face = self.face(size, false);
         let set = self.set(text, face, FULL.width, false)?;
         let number = self.number();
-        let heights: Vec<f32> = set
+        let heights: Vec<Points> = set
             .layout
             .lines()
             .map(|l| l.metrics().line_height)
@@ -339,7 +346,8 @@ impl Flow {
         numbers
     }
 
-    fn pairs(&mut self, pairs: &[[String; 2]], size: f32) -> Option<()> {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn pairs(&mut self, pairs: &[[String; 2]], size: Points) -> Option<()> {
         let column = |share, number| Column {
             title: String::new(),
             number,
@@ -363,13 +371,14 @@ impl Flow {
         Some(())
     }
 
-    fn room_for_row(&mut self, height: f32) -> Option<()> {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn room_for_row(&mut self, height: Points) -> Option<()> {
         self.room(height);
         (self.y + height <= END).then_some(())
     }
 
     /// The headings of a table with the line below them.
-    fn headings(&mut self, of: &[Column], spans: &[Span], size: f32) -> Option<Vec<Set>> {
+    fn headings(&mut self, of: &[Column], spans: &[Span], size: Points) -> Option<Vec<Set>> {
         let face = self.face(size, true);
         of.iter()
             .zip(spans)
@@ -377,10 +386,15 @@ impl Flow {
             .collect()
     }
 
-    fn table(&mut self, of: &[Column], rows: &[Vec<String>], size: f32) -> Option<()> {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn table(&mut self, of: &[Column], rows: &[Vec<String>], size: Points) -> Option<()> {
         let spans = columns(of, self.right_to_left);
         let head = self.headings(of, &spans, size)?;
-        let head_height = head.iter().map(|s| s.layout.height()).fold(0.0, f32::max) + 6.0;
+        let head_height = head
+            .iter()
+            .map(|s| s.layout.height())
+            .fold(0.0, Points::max)
+            + 6.0;
         self.room(head_height + 40.0);
         let titles = self.row(head.into_iter().zip(spans.iter().copied()).collect());
         self.below_head(head_height);
@@ -392,7 +406,7 @@ impl Flow {
                 cells.push((self.set(text, face, span.width, column.number)?, *span));
             }
             let heights = cells.iter().map(|(set, _)| set.layout.height());
-            let height = heights.fold(0.0, f32::max);
+            let height = heights.fold(0.0, Points::max);
             if self.y + height > END {
                 self.new_page();
                 let head = self.headings(of, &spans, size)?;
@@ -412,16 +426,18 @@ impl Flow {
         Some(())
     }
 
-    fn below_head(&mut self, height: f32) {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn below_head(&mut self, height: Points) {
         self.y += height;
         self.put(FULL.x, self.y - 3.0, Drawn::Rule(FULL.width), Mark::Aside);
         self.y += 2.0;
     }
 
-    fn code(&mut self, address: &str, short: &str, meaning: &str, side: f32) -> Option<()> {
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+    fn code(&mut self, address: &str, short: &str, meaning: &str, side: Points) -> Option<()> {
         let code = QrCode::with_error_correction_level(address, EcLevel::M).ok()?;
         let width = code.width();
-        let modules = f32::from(u16::try_from(width.checked_add(QUIET.checked_mul(2)?)?).ok()?);
+        let modules = Points::from(u16::try_from(width.checked_add(QUIET.checked_mul(2)?)?).ok()?);
         let module = side / modules;
         self.room_for_row(side + 24.0)?;
         let strips = strips(&code.to_colors(), width)?;
@@ -457,6 +473,7 @@ impl Flow {
     }
 
     /// The issuer and the page number at the foot of every page.
+    #[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
     fn foot(&mut self, issuer: &str) -> Option<()> {
         let of = self.pages.len();
         for index in 0..of {
@@ -493,8 +510,9 @@ impl Flow {
 }
 
 /// The dark modules of every row as strips, with the quiet zone around them.
-fn strips(colours: &[Color], width: usize) -> Option<Vec<(f32, f32, f32)>> {
-    let place = |at: usize| Some(f32::from(u16::try_from(at.checked_add(QUIET)?).ok()?));
+#[expect(clippy::float_arithmetic, reason = "places on a page, never money")]
+fn strips(colours: &[Color], width: usize) -> Option<Vec<(Points, Points, Points)>> {
+    let place = |at: usize| Some(Points::from(u16::try_from(at.checked_add(QUIET)?).ok()?));
     let mut strips = Vec::new();
     for (y, row) in colours.chunks(width.max(1)).enumerate() {
         let mut from = None;

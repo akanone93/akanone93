@@ -18,6 +18,7 @@ suite = ["kit-contract/suite"]
 
 [dependencies]
 kit-class = { path = "../../kit/class" }
+kit-document = { path = "../../kit/document" }
 kit-events = { path = "../../kit/events" }
 kit-flow = { path = "../../kit/flow" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
@@ -28,6 +29,7 @@ kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
+kit-document = { path = "../../kit/document", features = ["suite"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-flow = { path = "../../kit/flow", features = ["crash"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
