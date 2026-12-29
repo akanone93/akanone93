@@ -37,6 +37,7 @@ use tower::Service as _;
 use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
 use crate::ask::OnWork;
 use crate::ground::{Asked, Audit, Told};
+use crate::news::{self, Intake};
 use crate::purposed::Held;
 use crate::tls::{CertificateSource, Time, caller};
 
@@ -72,6 +73,8 @@ pub struct Served<F, A> {
     /// The registered purposes (`ARC-088`); without them every call without a person to the
     /// vault is refused.
     pub purposes: Option<Arc<Purposes>>,
+    /// Where events go; nothing in a program that takes none.
+    pub intake: Option<Arc<Intake>>,
 }
 
 /// The certificate of the other side of one connection.
@@ -312,6 +315,36 @@ where
         }
     }
 
+    /// Takes one event of another program. Whoever may not send it learns nothing but that.
+    async fn news(
+        self: Arc<Self>,
+        ctx: RequestContext,
+        body: Bytes,
+    ) -> Result<Bytes, ConnectError> {
+        let started = self.time.now();
+        let asked = self.asked(None, &body, started);
+        let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));
+        let intake = self.intake.as_ref();
+        let news = intake
+            .zip(peer)
+            .and_then(|(intake, peer)| intake.read(&peer, &body));
+        let (Some(intake), Some(news)) = (intake, news) else {
+            let told = Told {
+                operation: None,
+                module: None,
+                refused: Some(Class::PermissionDenied),
+            };
+            self.audit.record(&asked, told).await;
+            return Err(refusal(Class::PermissionDenied));
+        };
+        let given = header(&ctx, "connect-timeout-ms").and_then(|text| text.parse().ok());
+        let time = given.map_or(DEFAULT_TIME, Duration::from_millis);
+        if intake.take(&news, asked.hash, time).await {
+            return Ok(Bytes::from_static(b"{}"));
+        }
+        Err(refusal(Class::Unavailable))
+    }
+
     /// The trace of the caller, which is a part of the cell, or a new one.
     fn trace(&self, ctx: &RequestContext, header: Option<&str>, now: Instant) -> Trace {
         let peer = ctx.extensions().get().and_then(|o| self.peer(o, now));
@@ -329,9 +362,8 @@ where
     A: Audit,
 {
     fn lookup(&self, path: &str) -> Option<MethodDescriptor> {
-        self.0
-            .operation(path)
-            .map(|_| MethodDescriptor::unary(false))
+        let event = path == news::PATH && self.0.intake.is_some();
+        (event || self.0.operation(path).is_some()).then(|| MethodDescriptor::unary(false))
     }
 
     fn call_unary(
@@ -341,6 +373,13 @@ where
         request: Payload,
         format: CodecFormat,
     ) -> UnaryResult {
+        if path == news::PATH && self.0.intake.is_some() && matches!(format, CodecFormat::Json) {
+            let served = self.0.clone();
+            return Box::pin(async move {
+                let answer = served.news(ctx, request.encoded()?).await?;
+                Ok(Response::new(EncodedBody::from(answer)))
+            });
+        }
         let (Some(operation), CodecFormat::Json) = (self.0.operation(path), format) else {
             return unimplemented_unary(path);
         };

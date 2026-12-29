@@ -17,7 +17,7 @@ use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
 
-use crate::around::{Alerts, Around};
+use crate::around::Around;
 use crate::chosen::{HOUSE, House};
 use crate::net::{Net, Reach};
 
@@ -224,7 +224,7 @@ impl Program for Service {
         match self.served {
             Served::Joined(module, known) => {
                 let net = Net::new(&self.common, module, known.reach, random.clone())?;
-                let alerts = Alerts::new(module, known.house.institution, random.clone());
+                let alerts = self.common.alerts(module, &random)?;
                 let around = Around {
                     net,
                     house: known.house,

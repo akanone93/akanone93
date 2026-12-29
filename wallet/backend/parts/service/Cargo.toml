@@ -29,6 +29,7 @@ kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
+kit-jobs = { path = "../../kit/jobs" }
 kit-money = { path = "../../kit/money" }
 kit-program = { path = "../../kit/program" }
 kit-request = { path = "../../kit/request" }
@@ -46,6 +47,7 @@ savings = { path = "../../modules/savings" }
 support = { path = "../../modules/support" }
 transfers = { path = "../../modules/transfers" }
 trust = { path = "../../modules/trust" }
+tokio = { version = "~1.54", default-features = false, features = ["rt"] }
 
 [dev-dependencies]
 connectors = { path = "../../modules/connectors" }

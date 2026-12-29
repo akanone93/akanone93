@@ -20,6 +20,7 @@ path = "src/main.rs"
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
+kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 kit-program = { path = "../../kit/program" }
 kit-request = { path = "../../kit/request" }

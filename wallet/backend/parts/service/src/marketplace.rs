@@ -10,14 +10,16 @@ use std::sync::Arc;
 
 use aws_lc_rs::hmac;
 use kit_contract::shared::queue::QueueItem;
-use kit_contract::{Code, Hash, PersonalText, Token, Value, Wire as _};
+use kit_contract::{Code, Hash, Module, PersonalText, Token, Value, Wire as _};
 use kit_db::{Database, DbError, Tx, Work};
 use kit_ids::{
     Instant, MandateId, MiniAppId, MovementId, OfferId, PartnerId, PartyId, Random, SystemClock,
 };
 use kit_money::Money;
+use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use marketplace::{
@@ -28,7 +30,7 @@ use marketplace::{
 };
 
 use crate::absent::absent_boxed;
-use crate::around::{Alerts, Around};
+use crate::around::Around;
 use crate::net::{Net, step};
 
 /// Everything around `marketplace`.
@@ -201,12 +203,14 @@ impl Company for Peers {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<marketplace::MarketEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Marketplace, &database, &around.alerts, &random);
     common
         .check(
             marketplace::Storage,
@@ -226,6 +230,20 @@ pub(crate) async fn serve(
     let module = MarketModule::new(clock, random.clone(), settings, peers.clone(), peers)
         .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?;
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        advance_rollouts => |ctx| done(module.advance_rollouts(&mut ctx).await);
+        deletions_due => |ctx| done(module.deletions_due(&mut ctx).await);
+        expire_points => |ctx| done(module.expire_points(&mut ctx).await);
+        expire_requests => |ctx| done(module.expire_requests(&mut ctx).await);
+        forget_calls => |ctx| done(module.forget_calls(&mut ctx).await);
+        pay_benefits => |ctx| done(module.pay_benefits(&mut ctx).await);
+        report_points_value => |ctx| done(module.report_points_value(&mut ctx).await);
+        send_marketing => |ctx| done(module.send_marketing(&mut ctx).await);
+        send_notices => |ctx| done(module.send_notices(&mut ctx).await);
+        settle_referrals => |ctx| done(module.settle_referrals(&mut ctx).await);
+        suspend_overdue => |ctx| done(module.suspend_overdue(&mut ctx).await);
+        wind_down => |ctx| done(module.wind_down(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: marketplace::Storage,
@@ -233,5 +251,5 @@ pub(crate) async fn serve(
         operations: marketplace::OPERATIONS,
         door: move |host| marketplace::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

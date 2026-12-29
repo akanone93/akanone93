@@ -53,6 +53,10 @@ pub struct Settings {
     pub retention_claim: u32,
     /// `consent.incidentNoticePeriod`.
     pub incident_notice_period: Duration,
+    /// `incidents.supervisorHours` of the country pack; not known means at once.
+    pub supervisor_hours: Option<u32>,
+    /// `incidents.fraudReportHours` of the country pack; not known means at once.
+    pub fraud_report_hours: Option<u32>,
     /// `consent.majorityGrace`.
     pub majority_grace: Duration,
     /// `consent.reminderPoints`, in percent of the deadline.
@@ -71,6 +75,8 @@ impl Default for Settings {
             retention_lease: Duration::from_mins(5),
             retention_claim: 10,
             incident_notice_period: Duration::from_hours(72),
+            supervisor_hours: None,
+            fraud_report_hours: None,
             majority_grace: Duration::from_secs(30 * DAY),
             reminder_points: [50, 80],
         }

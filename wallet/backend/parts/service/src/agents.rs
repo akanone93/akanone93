@@ -12,7 +12,7 @@ use agents::{
     Outside, PayOut, PayOutcome, Purpose, Quote, QuoteAsk, Relation, Supervision, Unanswered,
     Values,
 };
-use kit_contract::{PersonalText, Principal, Token};
+use kit_contract::{Module, PersonalText, Principal, Token};
 use kit_db::Database;
 use kit_ids::{
     ApplicationId, Clock as _, Instant, MovementId, OutletId, PartyId, Random, StaffId,
@@ -20,6 +20,7 @@ use kit_ids::{
 };
 use kit_money::Money;
 use kit_program::ask::NotDone;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use serde_json::json;
@@ -264,13 +265,18 @@ impl Outside for Peers {
     }
 }
 
+/// How much one step of a job takes on.
+const PAGE: u32 = 100;
+
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     _: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<agents::AgentEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Agents, &database, &around.alerts, &random);
     common
         .check(agents::Storage, &database, random.as_ref(), agents::QUERIES)
         .await?;
@@ -282,6 +288,9 @@ pub(crate) async fn serve(
     };
     let module = AgentModule::new(peers, Arc::new(SystemClock), random.clone());
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        tend => |ctx| done(module.tend(&mut ctx, PAGE).await);
+    );
     let offer = Offer {
         database,
         module: agents::Storage,
@@ -289,5 +298,5 @@ pub(crate) async fn serve(
         operations: agents::OPERATIONS,
         door: move |host| agents::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

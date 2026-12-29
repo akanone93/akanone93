@@ -19,6 +19,7 @@ use kit_request::Part;
 use kit_sandbox::Rules;
 
 use crate::keys::Signers;
+use crate::news::ToRisk;
 
 /// The settings of this program alone.
 const OWN: [&str; 2] = ["risk.currency", "risk.homeCountry"];
@@ -109,7 +110,7 @@ impl Program for RiskProgram {
         self.common.rules(&[])
     }
 
-    async fn serve(self) -> Result<(), StartFault> {
+    async fn serve(mut self) -> Result<(), StartFault> {
         let random: Arc<dyn Random> = Arc::new(SystemRandom);
         let keys =
             module_keys(&self.common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
@@ -141,6 +142,8 @@ impl Program for RiskProgram {
         ));
         // Without a release that both signatures carry there is no decision.
         reload(&module, &database, random.as_ref()).await;
+        let inbox = Arc::new(ToRisk(module.clone()));
+        self.common.receives(Module::Risk, &database, inbox);
         let rules = follow(module.clone(), database.clone(), random.clone());
         let offer = Offer {
             database,

@@ -200,7 +200,7 @@ impl Installation {
         let file = format!(
             "cell.id = {CELL}\ncell.environment = test\ncell.institution = {INSTITUTION}\n\
              server.listen = {listen}\nserver.health = {health}\nserver.shutdownGrace = 5s\n\
-             database.address = {database}\ndatabase.name = {name}\n\
+             database.address = {database}\ndatabase.name = {name}\ninstitution = ins_01m8qedc00e008000000000001\n\
              certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n\
              pack.file = {at}/pack.json\n"
         );

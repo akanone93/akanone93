@@ -12,7 +12,7 @@ use kit_errors::GeneralError;
 use kit_ids::{CellId, Instant};
 use proofs::{Env, Word as _};
 
-use crate::table::{Part, may_call, permits, reads};
+use crate::table::{Part, may_call, permits, reads, tells};
 
 /// The longest life of the certificate of a program.
 pub const LONGEST_CERTIFICATE: Duration = Duration::from_secs(3600);
@@ -125,6 +125,27 @@ pub fn admit_follower(
     })
 }
 
+/// Admits a program that the call table does not let call this one, for its events alone.
+///
+/// # Errors
+/// `WLT-0005` as [`admit`], for a program of the edge or this program itself, and where no module
+/// of this program gets the events of one there.
+pub fn admit_teller(
+    certificate: &impl Certificate,
+    home: Home,
+    now: Instant,
+) -> Result<Peer, GeneralError> {
+    let part = named(certificate, home, now)?;
+    if matches!(part, Part::Edge(_)) || part == home.part || !tells(part, home.part) {
+        return Err(GeneralError::NotAllowed);
+    }
+    Ok(Peer {
+        part,
+        home,
+        follows_only: true,
+    })
+}
+
 /// The program that a certificate of this cell names, if it is valid now.
 fn named(certificate: &impl Certificate, home: Home, now: Instant) -> Result<Part, GeneralError> {
     let refused = GeneralError::NotAllowed;
@@ -156,7 +177,7 @@ impl Peer {
         self.home.cell
     }
 
-    /// Whether this program may ask the lists and nothing else.
+    /// Whether this program may ask the lists and tell its events, and nothing else.
     #[must_use]
     pub const fn follows_only(&self) -> bool {
         self.follows_only

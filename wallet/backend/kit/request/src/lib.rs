@@ -16,6 +16,7 @@
 //! The network itself stands behind [`Certificate`], [`Registers`] and [`SharedCount`].
 
 mod b64;
+#[cfg(feature = "store")]
 mod copies;
 mod count;
 mod edge;
@@ -23,6 +24,7 @@ mod handed;
 mod handler;
 mod input;
 mod limits;
+#[cfg(feature = "store")]
 mod lists;
 pub mod output;
 mod pass;
@@ -30,11 +32,14 @@ mod passed;
 mod peer;
 mod pool;
 mod purpose;
+#[cfg(feature = "store")]
 mod recorded;
+#[cfg(feature = "store")]
 mod register;
 mod table;
 
 pub use b64::{from_base64, to_base64url};
+#[cfg(feature = "store")]
 pub use copies::{COPIES_MIGRATION, check_with_copies, copy_checks};
 pub use count::{Counter, SharedCount, Window};
 pub use edge::{Edge, EdgeLimits, SLOWEST_REQUEST};
@@ -42,6 +47,7 @@ pub use handed::staff_signatures;
 pub use handler::{Reply, serve};
 pub use input::{Holder, MAX_PAGE, Visible, deadline, found, page, page_size, read_body};
 pub use limits::{Asker, Expensive, Floods, RequestLimits};
+#[cfg(feature = "store")]
 pub use lists::{
     CheckedList, LONGEST_LIST, ListFault, ListItem, ListKeys, ListOwner, check_list, last_list,
     list_bytes, list_checks, list_of_text, list_text, make_list, write_list,
@@ -52,10 +58,15 @@ pub use pass::{
 };
 pub use passed::Passed;
 pub use peer::{
-    Certificate, Home, LIST_OPERATIONS, LONGEST_CERTIFICATE, Peer, admit, admit_follower, network,
+    Certificate, Home, LIST_OPERATIONS, LONGEST_CERTIFICATE, Peer, admit, admit_follower,
+    admit_teller, network,
 };
 pub use pool::{Outside, OutsideFault, Pool, Slot, Work};
 pub use purpose::{Granted, PurposeRefusal, Purposes, Rule};
+#[cfg(feature = "store")]
 pub use recorded::{Refused, record_refusal, use_pass, use_purpose};
+#[cfg(feature = "store")]
 pub use register::{PASS_MIGRATION, UseFault, forget_passes, pass_checks, record};
-pub use table::{Edge as EdgePart, Part, belongs, may_call, passes_on, permits, registered};
+pub use table::{
+    Edge as EdgePart, Part, belongs, may_call, passes_on, permits, registered, senders_to,
+};

@@ -4,7 +4,9 @@
 //! The ports of `consent` whose other side is not joined yet: every answer is "not known",
 //! which the module refuses.
 
-use consent::{ConsentPurpose, Person, Ports, Processing, Settings, StepRule, Text};
+use consent::{
+    Answer, ConsentPurpose, Outside, Person, Ports, Processing, Settings, StepRule, Text,
+};
 use kit_ids::{Instant, PartyId};
 
 pub(crate) struct Absent;
@@ -54,5 +56,24 @@ impl Ports for Absent {
     }
     fn holders(&self) -> Vec<String> {
         Vec::new()
+    }
+}
+
+impl Outside for Absent {
+    fn tell_receiver<'a>(&'a self, _: &'a str, _: &'a str) -> Answer<'a, bool> {
+        Box::pin(async { false })
+    }
+    fn build_copy<'a>(&'a self, _: &'a str, _: &'a [String]) -> Answer<'a, Option<String>> {
+        Box::pin(async { None })
+    }
+    fn find_affected<'a>(
+        &'a self,
+        _: &'a [String],
+        _: &'a str,
+    ) -> Answer<'a, Option<Vec<PartyId>>> {
+        Box::pin(async { None })
+    }
+    fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
+        Box::pin(async { false })
     }
 }

@@ -7,11 +7,17 @@
 use std::sync::Arc;
 
 use jiff::civil::Date;
+use kit_contract::Module;
 use kit_db::Database;
-use kit_ids::{ApplicationId, CalendarDate, DeviceId, Instant, LoanId, MovementId, PartyId};
+use kit_ids::{
+    ApplicationId, CalendarDate, Clock as _, DeviceId, Instant, LoanId, MovementId, PartyId,
+};
 use kit_ids::{Random, StaffId, SystemClock};
+use kit_jobs::Step;
 use kit_money::Money;
+use kit_program::alerts::Alerts;
 use kit_program::config::ConfigFault;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use lending::decision::Assessment;
@@ -24,8 +30,8 @@ use lending::product::Terms;
 use lending::{CodeKey, LendingModule, Parts};
 
 use crate::absent::absent_boxed;
-use crate::around::{Alerts, Around};
-use crate::chosen::House;
+use crate::around::Around;
+use crate::chosen::{Chosen, House};
 use crate::net::{Net, step, text};
 
 /// Everything around `lending`.
@@ -210,13 +216,24 @@ impl Lender for Peers {
     }
 }
 
+/// Which of these times of the day has passed last; nothing before the first.
+fn slot(hours: &[u32], minute: u16) -> Option<u8> {
+    let passed = hours
+        .iter()
+        .filter(|hour| **hour <= u32::from(minute))
+        .count();
+    u8::try_from(passed.checked_sub(1)?).ok()
+}
+
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<lending::LendingEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Lending, &database, &around.alerts, &random);
     common
         .check(
             lending::Storage,
@@ -225,6 +242,9 @@ pub(crate) async fn serve(
             lending::QUERIES,
         )
         .await?;
+    let register = include_str!("../../../../registers/settings/lending.json");
+    let hours = Chosen::delivered(register)?.minutes("lending.debitHours")?;
+    let house = around.house.clone();
     let peers = Arc::new(Peers {
         net: around.net,
         house: around.house,
@@ -253,6 +273,18 @@ pub(crate) async fn serve(
         clock: Arc::new(SystemClock),
     });
     let module = Arc::new(module);
+    let days = Arc::new((module.clone(), house, hours));
+    let work = kit_program::jobs!(jobs, days;
+        day_end => |ctx| {
+            let (today, _) = days.1.now(SystemClock.now());
+            done(days.0.close_day(&mut ctx, today.plus_days(-1)?).await)
+        };
+        run_debits => |ctx| match slot(&days.2, days.1.now(SystemClock.now()).1) {
+            Some(slot) => done(days.0.run_debits(&mut ctx, slot).await),
+            None => Some(Step::Idle),
+        };
+        tidy => |ctx| done(days.0.tidy(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: lending::Storage,
@@ -260,5 +292,5 @@ pub(crate) async fn serve(
         operations: lending::OPERATIONS,
         door: move |host| lending::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

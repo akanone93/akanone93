@@ -7,8 +7,11 @@
 use std::pin::Pin;
 use std::sync::Arc;
 
+use kit_contract::Module;
 use kit_db::Database;
 use kit_ids::{BusinessDate, PartyId, Random, ReportId, StaffId, SystemClock};
+use kit_jobs::Step;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use reporting::{
@@ -102,7 +105,7 @@ impl Alerts for Absent {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
@@ -132,6 +135,17 @@ pub(crate) async fn serve(
         alerts: absent,
         key: FileKey::new(&keys.seal).ok_or_else(fault)?,
     }));
+    let alerts = common.alerts(Module::Reporting, &random)?;
+    common.delivers::<reporting::ReportEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Reporting, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        run_due => |ctx| {
+            let pass = module.run_due(&mut ctx).await.ok()?;
+            // A step that failed did not stop the others, and the job was not well.
+            pass.faults.is_empty().then_some(Step::Idle)
+        };
+        expire => |ctx| done(module.expire(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: reporting::Storage,
@@ -139,5 +153,5 @@ pub(crate) async fn serve(
         operations: reporting::OPERATIONS,
         door: move |host| reporting::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

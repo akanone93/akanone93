@@ -6,12 +6,14 @@
 use core::future::Future;
 use std::sync::Arc;
 
-use kit_contract::{Admitted, Declared, Halted, Wire as _};
+use kit_contract::{Admitted, Declared, Halted, Module, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
 use kit_ids::{CalendarDate, Clock as _, Random, SystemClock};
 use kit_money::{Currency, Money};
+use kit_program::alerts::Alerts;
 use kit_program::ask::{NotDone, confirmation};
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use payments::{
@@ -24,7 +26,7 @@ use payments::{
 use serde_json::json;
 
 use crate::absent::absent;
-use crate::around::{Alerts, Around};
+use crate::around::Around;
 use crate::chosen::{Chosen, House};
 use crate::net::{
     self, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text, halted, keyed,
@@ -431,13 +433,18 @@ impl Staff for Peers {
     }
 }
 
+/// How much one step of a job takes on.
+const PAGE: u16 = 100;
+
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<payments::PaymentEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Payments, &database, &around.alerts, &random);
     common
         .check(
             payments::Storage,
@@ -456,6 +463,10 @@ pub(crate) async fn serve(
     let clock = Arc::new(SystemClock);
     let module = PaymentModule::new(clock, random.clone(), peers, &keys.mark, &keys.seal);
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        run_auto_pays => |ctx| done(module.run_auto_pays(&mut ctx, PAGE).await);
+        run_debits => |ctx| done(module.run_debits(&mut ctx, PAGE).await);
+    );
     let offer = Offer {
         database,
         module: payments::Storage,
@@ -463,5 +474,5 @@ pub(crate) async fn serve(
         operations: payments::OPERATIONS,
         door: move |host| payments::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

@@ -10,6 +10,7 @@ use std::sync::Arc;
 use kit_contract::Module;
 use kit_ids::{Random, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
+use kit_program::jobs::done;
 use kit_program::part::{COMMON, Common, Offer, module_keys};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
@@ -60,7 +61,7 @@ fn configured(settings: &Settings) -> Result<People, ConfigFault> {
     })
 }
 
-async fn parties(common: Common, random: Arc<dyn Random>) -> Result<(), StartFault> {
+async fn parties(mut common: Common, random: Arc<dyn Random>) -> Result<(), StartFault> {
     let keys = module_keys(&common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
     let masters = masters(&common.keys).ok_or(StartFault::Keys("the master keys of persons"))?;
     let database = common.database(random.as_ref())?;
@@ -87,6 +88,8 @@ async fn parties(common: Common, random: Arc<dyn Random>) -> Result<(), StartFau
         parties::Settings::default(),
         Arc::new(parties::EventOutbox),
     ));
+    let alerts = common.alerts(Module::Parties, &random)?;
+    common.delivers::<parties::PartyEvent>(&database, &alerts)?;
     let offer = Offer {
         database,
         module: parties::Storage,
@@ -97,7 +100,7 @@ async fn parties(common: Common, random: Arc<dyn Random>) -> Result<(), StartFau
     Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
-async fn consent(common: Common, random: Arc<dyn Random>) -> Result<(), StartFault> {
+async fn consent(mut common: Common, random: Arc<dyn Random>) -> Result<(), StartFault> {
     let keys = module_keys(&common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
     let database = common.database(random.as_ref())?;
     common
@@ -116,6 +119,12 @@ async fn consent(common: Common, random: Arc<dyn Random>) -> Result<(), StartFau
         Arc::new(Absent),
         secrets,
     ));
+    let alerts = common.alerts(Module::Consent, &random)?;
+    common.delivers::<consent::ConsentEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Consent, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        sweep => |ctx| done(module.sweep(&mut ctx, &Absent).await);
+    );
     let offer = Offer {
         database,
         module: consent::Storage,
@@ -123,7 +132,7 @@ async fn consent(common: Common, random: Arc<dyn Random>) -> Result<(), StartFau
         operations: consent::OPERATIONS,
         door: move |host| consent::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }
 
 impl Program for People {

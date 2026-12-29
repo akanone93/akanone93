@@ -8,13 +8,16 @@ use core::future::Future;
 use std::sync::Arc;
 
 use jiff::civil::Date;
+use kit_contract::Module;
 use kit_db::Database;
 use kit_ids::{
     CalendarDate, Clock as _, MandateId, Masked, PartyId, PrivateTextId, QuoteId, Random,
     SavingsGroupId, SavingsId, SystemClock, WalletId, mask_name,
 };
 use kit_money::{Currency, Money};
+use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use savings::{
@@ -25,7 +28,7 @@ use savings::{
 use serde_json::json;
 
 use crate::absent::absent;
-use crate::around::{Alerts, Around};
+use crate::around::Around;
 use crate::chosen::{Chosen, House};
 use crate::net::{Look, Net, Opening, QuoteBody, step};
 
@@ -305,12 +308,14 @@ impl Outside for Peers {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     _: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<savings::SavingsEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Savings, &database, &around.alerts, &random);
     common
         .check(
             savings::Storage,
@@ -328,6 +333,12 @@ pub(crate) async fn serve(
     };
     let module = SavingsModule::new(peers, Arc::new(SystemClock), random.clone());
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        run_rules => |ctx| done(module.run_rules(&mut ctx).await);
+        run_deposits => |ctx| done(module.run_deposits(&mut ctx).await);
+        run_groups => |ctx| done(module.run_groups(&mut ctx).await);
+        run_insurance => |ctx| done(module.run_insurance(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: savings::Storage,
@@ -335,5 +346,5 @@ pub(crate) async fn serve(
         operations: savings::OPERATIONS,
         door: move |host| savings::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

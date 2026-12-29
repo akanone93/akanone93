@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use kit_contract::{Value, Wire as _};
-use kit_ids::{BusinessZone, CalendarDate, Instant, InstitutionId};
+use kit_ids::{BusinessZone, CalendarDate, Instant};
 use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
 
@@ -170,7 +170,6 @@ impl Chosen {
 
 /// The settings of [`House`], for the list of known settings.
 pub(crate) const HOUSE: &[&str] = &[
-    "institution",
     "currency",
     "country",
     "language",
@@ -185,7 +184,6 @@ pub(crate) const HOUSE: &[&str] = &[
 /// `configuration` replace it.
 #[derive(Clone)]
 pub(crate) struct House {
-    pub(crate) institution: InstitutionId,
     pub(crate) currency: Currency,
     pub(crate) country: String,
     pub(crate) language: String,
@@ -214,10 +212,7 @@ impl House {
         let days = settings.text("weekend")?.split(' ');
         let days = days.map(|day| day.parse().ok().filter(|day| (1..=7).contains(day)));
         let days = days.collect::<Option<_>>();
-        let institution = InstitutionId::parse(settings.text("institution")?);
         Ok(Self {
-            institution: institution
-                .map_err(|_| ConfigFault::Invalid("institution", "an identifier"))?,
             currency: currency.map_err(|_| ConfigFault::Invalid("currency", "a currency"))?,
             country: country.to_owned(),
             language: settings.text("language")?.to_owned(),

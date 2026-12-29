@@ -14,6 +14,7 @@ use crate::fault::Fault;
 use crate::give::word;
 use crate::hold::staff;
 use crate::incident::demanded;
+use crate::informed::Told;
 use crate::jobs::{alert, content};
 use crate::module::{ConsentModule, cause};
 use crate::ports::Outside;
@@ -40,6 +41,12 @@ impl ConsentModule {
         ));
         ctx.transaction_boxed(cause("consent.IncidentDue"), |tx| {
             Box::pin(async move {
+                if let Some(receiver) = what.strip_prefix("receiver:") {
+                    self.receiver_due(tx, &Told { id, receiver }, point, task)
+                        .await?;
+                    task.finish(tx, Storage).await?;
+                    return Ok(());
+                }
                 let row = tx.optional::<Incident>((id,)).await?;
                 let (.., notified) = row.ok_or(Fault::Damaged("incident"))?;
                 let sent = match what.split_once(':') {

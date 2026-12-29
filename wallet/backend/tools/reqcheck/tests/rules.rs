@@ -12,7 +12,8 @@ use std::sync::OnceLock;
 
 use reqcheck::checks::Finding;
 use reqcheck::rules::{
-    abilities, against_list, error_codes, interfaces, quarantine, real_data, suites,
+    abilities, against_list, alerts, edge, error_codes, interfaces, one_movement, quarantine,
+    real_data, suites,
 };
 use reqcheck::tree::Tree;
 
@@ -160,4 +161,84 @@ fn a_new_ability_of_a_part_changes_its_row() {
     }
     let wrong = abilities::findings(&now, &old);
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+fn one_file(path: &str, text: &str) -> Tree {
+    let mut tree = Tree {
+        files: BTreeMap::new(),
+        root: None,
+    };
+    tree.files.insert(path.to_owned(), text.to_owned());
+    tree
+}
+
+// Verifies: ARC-097.
+#[test]
+fn an_operation_names_its_steps_and_never_two_movements() {
+    let found = one_movement::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+
+    // An operation that pays the shop and charges a fee as two movements.
+    let operation = |steps: &str| {
+        format!(
+            "const PAY: Operation = Operation {{\n    full_name: \"shop.Pay\",\n    \
+             effect: Effect::Acts,\n    steps: &[{steps}],\n}};\n"
+        )
+    };
+    let path = "wallet/backend/modules/shop/src/interface/operations.rs";
+    let with = |steps: &str, listed: &str| {
+        let mut tree = one_file(path, &operation(steps));
+        let register = "wallet/registers/money-steps.tsv".to_owned();
+        tree.files.insert(register, listed.to_owned());
+        one_movement::findings(&tree).len()
+    };
+    let two = "shop.Pay\tpay_shop\tmoves\nshop.Pay\tcharge_fee\tmoves\n";
+    assert_eq!(with("\"pay_shop\", \"charge_fee\"", two), 1);
+    assert_eq!(with("\"pay_shop\"", "shop.Pay\tpay_shop\tmoves\n"), 0);
+    // Neither a step that nobody has judged, nor none at all, nor one that is gone.
+    assert_eq!(with("\"pay_shop\"", ""), 1);
+    assert_eq!(with("", ""), 1);
+    assert_eq!(with("\"store\"", "shop.Pay\tpay_shop\tmoves\n"), 1);
+}
+
+/// `ARC-080` for the parts of the edge that are built.
+#[test]
+fn a_part_of_the_edge_holds_no_database() {
+    let found = edge::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+    let with = |crates: Option<&str>| {
+        let mut tree = one_file("wallet/docs/architecture.md", "| Edge | `door` | — |\n");
+        let part = "wallet/backend/parts/door/Cargo.toml".to_owned();
+        tree.files.insert(part, String::new());
+        if let Some(crates) = crates {
+            let list = "wallet/registers/parts/door.crates".to_owned();
+            tree.files.insert(list, crates.to_owned());
+        }
+        edge::findings(&tree).len()
+    };
+    assert_eq!(with(Some("hyper\n")), 0);
+    assert_eq!(with(Some("hyper\ntokio_postgres\n")), 1);
+    assert_eq!(with(None), 1);
+}
+
+// Verifies: QLT-043.
+#[test]
+fn every_alert_has_a_runbook_and_every_runbook_an_alert() {
+    let found = alerts::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+    let with = |code: &str, row: &str| {
+        let path = "wallet/backend/modules/shop/src/work.rs";
+        let mut tree = one_file(path, &format!("self.staff.raise(\n  \"{code}\", id);"));
+        let row = format!("| Alert |\n{row}\n");
+        tree.files.insert("wallet/docs/runbooks.md".to_owned(), row);
+        alerts::findings(&tree).len()
+    };
+    let row = "| `shop.closed` | Nobody can buy | Open the shop | [shop](shop.md) |";
+    assert_eq!(with("closed", row), 0);
+    assert_eq!(with("shop.closed", row), 0);
+    assert_eq!(with("shop.open", row), 2);
+    assert_eq!(
+        with("closed", "| `shop.closed` | Nobody can buy | — | — |"),
+        1
+    );
 }

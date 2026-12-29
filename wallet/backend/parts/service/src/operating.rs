@@ -20,6 +20,7 @@ use kit_ids::{
 };
 use kit_money::Currency;
 use kit_program::ask::Asking;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use operations::{
@@ -350,7 +351,7 @@ impl Peers for Absent {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
@@ -387,6 +388,12 @@ pub(crate) async fn serve(
         Arc::new(SystemClock),
         random.clone(),
     ));
+    let alerts = common.alerts(Module::Operations, &random)?;
+    common.delivers::<operations::OpsEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Operations, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        tick => |ctx| done(module.tick(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: operations::Storage,
@@ -394,5 +401,5 @@ pub(crate) async fn serve(
         operations: operations::OPERATIONS,
         door: move |host| operations::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

@@ -12,9 +12,11 @@ use configuration::checks::Documents;
 use configuration::pack::Pack;
 use configuration::sign::{Cell, Changes, KeyList, Outcome, Pending, Proposal, Unreachable};
 use configuration::{Compile, Configuration, QUERIES, Reader, Rulebook, Storage};
+use kit_contract::Module;
 use kit_db::Database;
 use kit_ids::{Clock, Random, StaffChangeId, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
+use kit_program::jobs::done;
 use kit_program::part::{COMMON, Common, Offer, context, hex};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
@@ -143,7 +145,7 @@ impl Program for Staff {
         self.common.rules(std::slice::from_ref(&self.pack))
     }
 
-    async fn serve(self) -> Result<(), StartFault> {
+    async fn serve(mut self) -> Result<(), StartFault> {
         let random: Arc<dyn Random> = Arc::new(SystemRandom);
         let cell = Cell {
             id: self.common.home.cell,
@@ -171,6 +173,18 @@ impl Program for Staff {
                 }
             }
         };
+        let alerts = self.common.alerts(Module::Configuration, &random)?;
+        self.common
+            .delivers::<configuration::ConfigEvent>(&database, &alerts)?;
+        let jobs = self
+            .common
+            .jobs(Module::Configuration, &database, &alerts, &random);
+        let work = kit_program::jobs!(jobs, module;
+            activate_due => |ctx| done(module.activate_due(&mut ctx).await);
+        );
+        let work = async move {
+            tokio::join!(refresh, work);
+        };
         let offer = Offer {
             database,
             module: Storage,
@@ -178,6 +192,6 @@ impl Program for Staff {
             operations: configuration::OPERATIONS,
             door: move |host| configuration::DbDoor(module.clone(), host),
         };
-        Box::pin(self.common.serve(offer, random, refresh)).await
+        Box::pin(self.common.serve(offer, random, work)).await
     }
 }

@@ -58,7 +58,9 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "transfer"
 );
-kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = []);
+kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = [
+    "risk" => ["transfer.payeeAdded.v1"],
+]);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[

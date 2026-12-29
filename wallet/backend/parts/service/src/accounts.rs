@@ -12,16 +12,19 @@ use accounts::{
     CoreAccount, History, Hold, Item, Keys, Movement, Reading, Settings, SourceDown, Sources,
     Target,
 };
-use kit_contract::{Code, Language, Value, Wire as _};
+use kit_contract::{Code, Language, Module, Value, Wire as _};
 use kit_db::Database;
 use kit_ids::{CalendarDate, Instant, MovementId, PartyId, Random, SystemClock};
+use kit_jobs::Step;
 use kit_money::{Currency, Rate};
+use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 
 use crate::absent::absent_boxed;
-use crate::around::{Alerts, Around};
+use crate::around::Around;
 use crate::chosen::{Chosen, House};
 use crate::net::{Held, Line, Net};
 
@@ -167,12 +170,14 @@ impl Sources for Peers {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<accounts::AccountEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Accounts, &database, &around.alerts, &random);
     common
         .check(
             accounts::Storage,
@@ -191,6 +196,16 @@ pub(crate) async fn serve(
     let keys = Keys::new(&keys.mark, &keys.seal);
     let clock = Arc::new(SystemClock);
     let module = Arc::new(AccountModule::new(clock, random.clone(), peers, keys));
+    let work = kit_program::jobs!(jobs, module;
+        make_papers => |ctx| match module.make_papers(&mut ctx).await {
+                Ok(0) => Some(Step::Idle),
+                Ok(_) => Some(Step::Busy),
+                Err(_) => None,
+            };
+        begin_monthly => |ctx| done(module.begin_monthly(&mut ctx).await);
+        expire_papers => |ctx| done(module.expire_papers(&mut ctx).await);
+        prepare_older => |ctx| done(module.prepare_older(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: accounts::Storage,
@@ -198,5 +213,5 @@ pub(crate) async fn serve(
         operations: accounts::OPERATIONS,
         door: move |host| accounts::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

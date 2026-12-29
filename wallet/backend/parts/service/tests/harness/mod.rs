@@ -35,7 +35,7 @@ fn home(part: Part) -> Home {
 }
 
 /// What the institution of a test has chosen.
-pub const HOUSE: &str = "institution = ins_01m8qedc00e008000000000001\ncurrency = ETB\n\
+pub const HOUSE: &str = "currency = ETB\n\
     country = ET\nlanguage = en\ntimeZone = Africa/Addis_Ababa\nweekend = 7\n\
     town = Town\nwebAddress = https://pay.example.test/\npointsCurrency = XPA\n";
 
@@ -105,6 +105,7 @@ impl Installation {
             "{named}cell.id = {CELL}\ncell.environment = test\n\
              server.listen = {listen}\nserver.health = {health}\nserver.shutdownGrace = 5s\n\
              database.address = {database}\ndatabase.name = {name}\n\
+             institution = ins_01m8qedc00e008000000000001\n\
              certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n{more}",
         );
         std::fs::write(folder.join("service.conf"), file).unwrap();

@@ -11,6 +11,7 @@ use kit_ids::{ConsentId, Instant};
 use crate::fault::{Fault, read};
 use crate::give::word;
 use crate::hold::{staff, text};
+use crate::informed::{NOTICE, Told};
 use crate::module::ConsentModule;
 use crate::once::row_of;
 use crate::privacy::uuid;
@@ -142,7 +143,7 @@ impl ConsentModule {
     }
 
     /// CNS-081: at half and at the end of the period of one notice.
-    async fn watch(
+    pub(crate) async fn watch(
         &self,
         tx: &mut Tx<'_>,
         id: &str,
@@ -210,6 +211,11 @@ impl ConsentModule {
             .await?;
         self.open_notices(tx, &id, found, &rules.unwrap_or_default())
             .await?;
+        let leader = request.leader_id.map(|leader| leader.to_string());
+        let leader = leader.unwrap_or(staff(admitted)?.0);
+        let of = (&*class, Some(&*leader));
+        self.inform(tx, (&id, found), of, (&request.concerns, true))
+            .await?;
         let answer = RecordIncidentResponse {
             incident: self.kept(tx, &id).await?.incident,
         };
@@ -241,6 +247,13 @@ impl ConsentModule {
         for sent in &request.sent {
             if sent.sent_at > self.clock.now() {
                 return Err(Fault::invalid("sentAt"));
+            }
+            if sent.form.as_str() == NOTICE {
+                let receipt = self.sealed("receipt", id, &sent.receipt)?;
+                let receiver = sent.receiver.as_str();
+                self.told(tx, &Told { id, receiver }, sent.sent_at, &receipt)
+                    .await?;
+                continue;
             }
             let key = (id, sent.receiver.as_str(), sent.form.as_str());
             if tx.optional::<StepSent>(key).await?.is_none() {
@@ -298,6 +311,11 @@ impl ConsentModule {
         let stored = tx.optional::<IncidentMeta>((id,)).await?;
         let (old_class, old_categories, _) = stored.ok_or(ConsentError::RecordNotFound)?;
         let class = class(request.incident_class.as_ref(), &old_class)?;
+        let leader = request.leader_id.map(|leader| leader.to_string());
+        let of = (&*class, leader.as_deref());
+        let found = old.incident.found_at;
+        self.inform(tx, (id, found), of, (&request.concerns, false))
+            .await?;
         self.record_sent(tx, id, request).await?;
         let mut categories: Vec<String> = request
             .categories

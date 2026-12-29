@@ -7,6 +7,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use kit_contract::Module;
 use kit_contract::{Language, PersonalText};
 use kit_db::Database;
 use kit_ids::{PartyId, Random, SystemClock};
@@ -87,7 +88,7 @@ impl People for Nobody {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     keys: ModuleKeys,
     random: Arc<dyn Random>,
@@ -111,6 +112,8 @@ pub(crate) async fn serve(
         Arc::new(SystemClock),
         random.clone(),
     ));
+    let alerts = common.alerts(Module::Messages, &random)?;
+    common.delivers::<messages::MessageEvent>(&database, &alerts)?;
     let offer = Offer {
         database,
         module: messages::Storage,

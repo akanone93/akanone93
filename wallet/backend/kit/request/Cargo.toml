@@ -12,13 +12,19 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["store"]
+# What a part with tables keeps: used passes, copies, lists and the record of a call. A part of
+# the edge leaves it out and holds no way to a database (ARC-080).
+store = ["dep:kit-db", "dep:kit-record"]
+
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-contract = { path = "../contract" }
-kit-db = { path = "../db" }
+kit-db = { path = "../db", optional = true }
 kit-errors = { path = "../errors", features = ["json"] }
 kit-ids = { path = "../ids" }
-kit-record = { path = "../record" }
+kit-record = { path = "../record", optional = true }
 proofs = { path = "../../../proofs" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }

@@ -7,14 +7,16 @@
 use core::future::Future;
 use std::sync::Arc;
 
-use kit_contract::{FilePart, Token};
+use kit_contract::{FilePart, Module, Token};
 use kit_db::Database;
 use kit_ids::{
     ApplicationId, MerchantId, MovementId, PartyId, QuoteId, Random, StaffId, SystemClock,
     WalletId, WebBase,
 };
+use kit_program::alerts::Alerts;
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use merchants::{
@@ -23,7 +25,7 @@ use merchants::{
 };
 
 use crate::absent::absent;
-use crate::around::{Alerts, Around};
+use crate::around::Around;
 use crate::chosen::{Chosen, House};
 use crate::net::{Net, Opening, step};
 
@@ -193,12 +195,14 @@ impl Outside for Peers {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     _: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<merchants::MerchantEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Merchants, &database, &around.alerts, &random);
     common
         .check(
             merchants::Storage,
@@ -215,6 +219,10 @@ pub(crate) async fn serve(
     };
     let module = MerchantModule::new(peers, Arc::new(SystemClock), random.clone());
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        tend => |ctx| done(module.tend(&mut ctx).await);
+        watch_sales => |ctx| done(module.watch_sales(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: merchants::Storage,
@@ -222,5 +230,5 @@ pub(crate) async fn serve(
         operations: merchants::OPERATIONS,
         door: move |host| merchants::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

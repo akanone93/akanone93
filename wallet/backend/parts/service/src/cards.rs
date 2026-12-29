@@ -14,23 +14,26 @@ use cards::ports::{
     Proof, Reserved, Said, Session, Settings,
 };
 use cards::{CardModule, Parts};
+use kit_contract::Module;
 use kit_db::Database;
 use kit_ids::{CardId, PartyId, Random, SystemClock};
 use kit_money::Money;
+use kit_program::alerts::Alerts as StaffAlerts;
 use kit_program::ask::{NotDone, confirmation};
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use serde_json::json;
 
 use crate::absent::absent_boxed;
-use crate::around::{self, Around};
+use crate::around::Around;
 use crate::chosen::Chosen;
 use crate::net::{APPROVE_ONLINE, Net, step, text};
 
 /// Everything around `cards`.
 struct Peers {
     net: Arc<Net>,
-    alerts: around::Alerts,
+    alerts: StaffAlerts,
     settings: Settings,
 }
 
@@ -168,12 +171,14 @@ impl Configuration for Peers {
 }
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     _: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<cards::CardEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Cards, &database, &around.alerts, &random);
     common
         .check(cards::Storage, &database, random.as_ref(), cards::QUERIES)
         .await?;
@@ -194,6 +199,9 @@ pub(crate) async fn serve(
         random: random.clone(),
     });
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        run_due => |ctx| done(module.run_due(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: cards::Storage,
@@ -201,5 +209,5 @@ pub(crate) async fn serve(
         operations: cards::OPERATIONS,
         door: move |host| cards::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

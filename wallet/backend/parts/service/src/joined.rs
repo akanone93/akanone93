@@ -9,14 +9,19 @@ use core::future::Future;
 use core::pin::Pin;
 use std::sync::Arc;
 
-use kit_contract::Code;
+use kit_contract::{Code, Module};
 use kit_db::{Database, Tx};
 use kit_ids::{PartyId, Random, SystemClock};
+use kit_jobs::Step;
 use kit_money::{Currency, Money};
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use reach::window::{Asked, Portfolio};
 use reach::{Configuration, GapSettings, LanguageEntry, UssdSettings, WindowSettings};
+
+/// How many persons one page of a job holds.
+const PAGE: u32 = 100;
 
 struct Absent;
 
@@ -56,7 +61,7 @@ impl Portfolio for Absent {
 }
 
 pub(crate) async fn trust(
-    common: Common,
+    mut common: Common,
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
@@ -72,6 +77,8 @@ pub(crate) async fn trust(
         trust::Keys::new(&keys.mark),
         trust::Timing::default(),
     ));
+    let alerts = common.alerts(Module::Trust, &random)?;
+    common.delivers::<trust::TrustEvent>(&database, &alerts)?;
     let offer = Offer {
         database,
         module: trust::Storage,
@@ -83,7 +90,7 @@ pub(crate) async fn trust(
 }
 
 pub(crate) async fn support(
-    common: Common,
+    mut common: Common,
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
@@ -105,6 +112,17 @@ pub(crate) async fn support(
         random.clone(),
         database.clone(),
     ));
+    let alerts = common.alerts(Module::Support, &random)?;
+    common.delivers::<support::SupportEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Support, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        sweep => |ctx| {
+            // The compiler cannot see that this work may change its thread, so it keeps one.
+            let handle = tokio::runtime::Handle::current();
+            let work = move || done(handle.block_on(module.sweep(&mut ctx)));
+            tokio::task::spawn_blocking(work).await.ok()?
+        };
+    );
     let offer = Offer {
         database,
         module: support::Storage,
@@ -112,11 +130,11 @@ pub(crate) async fn support(
         operations: support::OPERATIONS,
         door: move |host| support::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }
 
 pub(crate) async fn reach(
-    common: Common,
+    mut common: Common,
     database: Database,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
@@ -127,6 +145,8 @@ pub(crate) async fn reach(
     }
     let absent = Arc::new(Absent);
     let module = Arc::new(reach::ReachModule::new(absent.clone(), absent));
+    let alerts = common.alerts(Module::Reach, &random)?;
+    common.delivers::<reach::ReachEvent>(&database, &alerts)?;
     let offer = Offer {
         database,
         module: reach::Storage,
@@ -138,7 +158,7 @@ pub(crate) async fn reach(
 }
 
 pub(crate) async fn insights(
-    common: Common,
+    mut common: Common,
     database: Database,
     currency: Currency,
     keys: &ModuleKeys,
@@ -160,6 +180,31 @@ pub(crate) async fn insights(
     )
     .map_err(|_| StartFault::Serve("the settings of insights"))?;
     let module = Arc::new(module);
+    let alerts = common.alerts(Module::Insights, &random)?;
+    common.delivers::<insights::InsightEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Insights, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        sync_due => |ctx| {
+            let mut after = None;
+            loop {
+                let passed = module.sync_due(&mut ctx, after.as_deref(), PAGE).await.ok()?;
+                after = passed.next;
+                if after.is_none() {
+                    break Some(Step::Idle);
+                }
+            }
+        };
+        sweep => |ctx| {
+            let mut after = None;
+            loop {
+                let swept = module.sweep(&mut ctx, after.as_deref(), PAGE).await.ok()?;
+                after = swept.next;
+                if after.is_none() {
+                    break Some(Step::Idle);
+                }
+            }
+        };
+    );
     let offer = Offer {
         database,
         module: insights::Storage,
@@ -167,5 +212,5 @@ pub(crate) async fn insights(
         operations: insights::OPERATIONS,
         door: move |host| insights::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

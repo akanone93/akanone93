@@ -346,6 +346,15 @@ kit_contract::message! {
         /// Receipt of the sending.
         receipt: Option<kit_contract::Token>,
     }
+    /// One receiver that an incident must be told to, with its deadline.
+    pub struct ConsentIncidentReceiver {
+        /// Who is told.
+        receiver: kit_contract::Code,
+        /// Last instant to tell it.
+        due_at: kit_ids::Instant,
+        /// When it was told.
+        told_at: Option<kit_ids::Instant>,
+    }
     /// One condition that finds persons concerned.
     pub struct ConsentIncidentFilter {
         /// Field of the records.
@@ -396,6 +405,10 @@ kit_contract::message! {
         incident_class: kit_contract::Code,
         /// The notices that are owed.
         steps: Vec<super::ConsentIncidentStep>,
+        /// Who leads the work.
+        leader_id: Option<kit_ids::StaffId>,
+        /// Everybody who must be told.
+        receivers: Vec<super::ConsentIncidentReceiver>,
     }
     /// Request of Give.
     pub struct GiveRequest {
@@ -699,6 +712,10 @@ kit_contract::message! {
         incident_class: Option<kit_contract::Code>,
         /// Finds the persons concerned in the records.
         filter: Vec<super::ConsentIncidentFilter>,
+        /// Who leads the work; whoever records it if absent.
+        leader_id: Option<kit_ids::StaffId>,
+        /// Whom it concerns: data, persons, supervisor, networks, fraud, platform; everybody if empty.
+        concerns: Vec<kit_contract::Code>,
     }
     /// Answer of `RecordIncident`.
     pub struct RecordIncidentResponse {
@@ -733,6 +750,10 @@ kit_contract::message! {
         incident_class: Option<kit_contract::Code>,
         /// Notices that were sent.
         sent: Vec<super::ConsentIncidentSent>,
+        /// Who leads the work from now on.
+        leader_id: Option<kit_ids::StaffId>,
+        /// Whom it concerns besides those already named.
+        concerns: Vec<kit_contract::Code>,
     }
     /// Answer of `UpdateIncident`.
     pub struct UpdateIncidentResponse {

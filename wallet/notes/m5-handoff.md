@@ -144,3 +144,36 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 - `movement.owed`: who may start what stands twice, in `owed.rs` `fits` and in `owed_fits` (0450).
 - `Constraint` `owed_split` means "draw again", not a fault.
+
+- F4, jobs: `registers/parts/jobs.tsv` names them with rhythm, longest delay and effect;
+  `kit_program::jobs` starts exactly those, lets them rest under a stop order and alerts staff.
+  `ARC-107`, `ARC-108` stay `SPEC`: the jobs of the engine, `identity` and `staff` (reserved) run
+  in loops of their own and do not stand in the register, and the signal to the watch for day
+  closing, cover, reconciliation and permits is missing. `onboarding` has no program.
+- F4, events: `Common::delivers` and `Common::receives` (`kit_program::news`), with
+  `events.receivers = risk 127.0.0.1:9001` in the file of the sender. Every program of `service`,
+  `people` and `staff` delivers; `risk` takes. **For the lead:** the engine and `identity` need one
+  line for each module, `common.delivers::<movement::MovementEvent>(&database, &alerts)?`, and the
+  receiver `risk` in `published!` of `movement`, `pricing-limits` and `identity`; the engine
+  needs `common.receives` for the two events of `risk`. `ARC-106` stays `SPEC` until then.
+- F4, `messages` gets no events yet: no document gives the rules and texts of an institution to
+  its program (`Book`), so it would take an event over and send nothing.
+- `transfer.payeeAdded` names the saved payee (`pye_`), `risk.Decide` the receiver of the money. So
+  `payee_added_age` is never known, and its rule never fires. Proposed: one more field, the
+  receiver, in the event. `risk` does not read yet: `party.merged`, `party.erased`,
+  `onboarding.started`, `trust.*`, `support.disputeDecided`, `agent.*`, `merchant.*`, `ops.*`.
+- F4, `ARC-105` stays `SPEC`: ports without another side stand in `absent!` of each file of
+  `parts/service/src`. The largest: purposes for changing calls to connectors are not
+  registered; phone numbers are not readable for `transfers` and `payments`; `movement.Get`
+  answers customers only; no operation reads a mandate; `settlement`, `ledger` and `pricing-limits`
+  serve nothing over the network; the engine refuses the kind `fee` and types that a module
+  makes; `risk` has no kind of decision for loans; the queue of staff (`operations`) is not open to
+  `marketplace`; the text shown is missing for `consent.Give`; rights of a standing relation cannot
+  be changed (`party`), which `business` needs; `transfers` cannot ask `business` who acts for a
+  company (module map), so it refuses (`BUS-002`); `merchants` cannot review, tell or dispute.
+- F4, not built: the edge programs. `callback`: `connector.ReceiveCallback` is not open to it
+  (`connectors.md` §15, an access right), and no document says how it gets the key of a
+  connector program for which it seals. `business`: needs the sign-in of the business portal
+  (reserved). `portal`: open; it needs a decision only about its own key for browser sessions.
+- The modules answer over the network one operation each in `parts/service/tests`; their whole
+  suites do not run over the network yet.

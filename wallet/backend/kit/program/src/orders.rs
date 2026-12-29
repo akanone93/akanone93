@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_contract::{Effect, Operation};
+use kit_contract::{Effect, Module, Operation};
 use kit_errors::Class;
 use kit_ids::{Clock as _, SystemClock};
 use kit_request::{Home, Part};
@@ -179,6 +179,22 @@ impl Orders {
         };
         let age = state.last_answer.and_then(|at| now.since(at));
         age.is_some_and(|age| age <= CONTACT_MS)
+    }
+
+    /// Whether the jobs of a module rest: while a stop order holds the module or its part,
+    /// while the cell changes nothing, and before anybody has said that neither is so.
+    #[must_use]
+    pub fn rests(&self, module: Module) -> bool {
+        let Some(level) = self.level() else {
+            return !NEITHER_SIGN_IN_NOR_MONEY.contains(&module.package());
+        };
+        let part = Part::home(module).map(|part| format!("part:{}", part.name()));
+        let held = [part, Some(format!("module:{}", module.name()))];
+        let free = held.into_iter().flatten().all(|scope| {
+            let scope = Scope::read(&scope).ok();
+            scope.and_then(|scope| self.held(&scope)) == Some(Held::No)
+        });
+        matches!(level, ServiceLevel::Closed | ServiceLevel::ReadOnly) || !free
     }
 
     /// What an operation of this program by this person is refused with, if it is.

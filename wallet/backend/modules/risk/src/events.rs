@@ -109,11 +109,16 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
             RiskModule::queue_rating(tx, e.text("partyId")?).await?;
         }
         // A factor of the rating may have changed, or a registration reached a level.
-        "party.levelChanged"
-        | "party.relationAdded"
-        | "party.relationEnded"
-        | "onboarding.levelReached" => {
+        "party.levelChanged" | "onboarding.levelReached" => {
             RiskModule::queue_rating(tx, e.text("partyId")?).await?;
+        }
+        // Of its two sides, those that are parties: the other one may be a wallet or a shop.
+        "party.relationAdded" | "party.relationEnded" => {
+            for side in [e.text("fromRef")?, e.text("toRef")?] {
+                if side.starts_with("pty_") {
+                    RiskModule::queue_rating(tx, side).await?;
+                }
+            }
         }
         "identity.pinChanged" => {
             observe(
@@ -140,7 +145,7 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
             observe(tx, e.mark(e.text("partyId")?, "limit_raise", "", false)).await?;
         }
         "transfer.payeeAdded" => {
-            let name = format!("payee_added:{}", e.text("payeeRef")?);
+            let name = format!("payee_added:{}", e.text("payeeId")?);
             observe(tx, e.mark(e.text("partyId")?, &name, "", true)).await?;
         }
         "movement.completed" | "movement.received" => movement(tx, e).await?,

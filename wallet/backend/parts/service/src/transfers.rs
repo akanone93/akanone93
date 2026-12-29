@@ -7,11 +7,12 @@
 use core::future::Future;
 use std::sync::Arc;
 
-use kit_contract::{Admitted, Halted, Names, Refused, Value, Wire as _};
+use kit_contract::{Admitted, Halted, Module, Names, Refused, Value, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
 use kit_ids::{Clock as _, Random, SystemClock};
 use kit_program::ask::{NotDone, confirmation};
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use serde_json::json;
@@ -513,13 +514,18 @@ impl Remittances for Peers {
     }
 }
 
+/// How much one step of a job takes on.
+const PAGE: u16 = 100;
+
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<transfers::TransferEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Transfers, &database, &around.alerts, &random);
     common
         .check(
             transfers::Storage,
@@ -536,6 +542,11 @@ pub(crate) async fn serve(
     });
     let module = TransferModule::new(Arc::new(SystemClock), random.clone(), peers, &keys.mark);
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        run_schedules => |ctx| done(module.run_schedules(&mut ctx, PAGE).await);
+        expire_requests => |ctx| done(module.expire_requests(&mut ctx, PAGE).await);
+        lapse_recalls => |ctx| done(module.lapse_recalls(&mut ctx, PAGE).await);
+    );
     let offer = Offer {
         database,
         module: transfers::Storage,
@@ -543,5 +554,5 @@ pub(crate) async fn serve(
         operations: transfers::OPERATIONS,
         door: move |host| transfers::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

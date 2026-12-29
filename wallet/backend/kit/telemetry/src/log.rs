@@ -98,6 +98,12 @@ impl Field {
         Self("about", json!(word))
     }
 
+    /// What customers notice of it: words of a register.
+    #[must_use]
+    pub fn effect(words: &'static str) -> Self {
+        Self("effect", json!(words))
+    }
+
     /// A count.
     #[must_use]
     pub fn count(count: u64) -> Self {

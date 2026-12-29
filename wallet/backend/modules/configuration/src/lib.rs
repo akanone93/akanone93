@@ -60,7 +60,7 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "config"
 );
-kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = [
+kit_events::published!(ConfigEvent: source = "configuration", module = crate::Storage, subscribers = [
     "messages" => ["config.priceChangeScheduled.v1"],
 ]);
 

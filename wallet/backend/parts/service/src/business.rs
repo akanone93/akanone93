@@ -12,7 +12,7 @@ use business::{
     BusinessSignIn, Debits, Denied, Engine, Facts, FileWork, Incoming, Notice, Others,
     OutsideAccount, Parcel, Quoted, Secrets, Settings, Statement, Taken, TaxRule, Unavailable,
 };
-use kit_contract::{EntityRef, KeptApproval, Masked};
+use kit_contract::{EntityRef, KeptApproval, Masked, Module};
 use kit_db::{Database, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{
@@ -22,6 +22,7 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 use kit_program::ask::NotDone;
 use kit_program::config::ConfigFault;
+use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 
@@ -247,12 +248,14 @@ impl FileWork for Peers {}
 impl Debits for Peers {}
 
 pub(crate) async fn serve(
-    common: Common,
+    mut common: Common,
     database: Database,
     around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
+    common.delivers::<business::BusinessEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Business, &database, &around.alerts, &random);
     common
         .check(
             business::Storage,
@@ -275,6 +278,18 @@ pub(crate) async fn serve(
         .with_files(peers.clone(), secrets)
         .with_debits(peers);
     let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        run_due => |ctx| done(module.run_due(&mut ctx).await);
+        run_orders => |ctx| done(module.run_orders(&mut ctx).await);
+        run_suppliers => |ctx| done(module.run_suppliers(&mut ctx).await);
+        run_mandates => |ctx| done(module.run_mandates(&mut ctx).await);
+        run_debits => |ctx| done(module.run_debits(&mut ctx).await);
+        remind_due => |ctx| done(module.remind_due(&mut ctx).await);
+        register_due => |ctx| done(module.register_due(&mut ctx).await);
+        warn_due => |ctx| done(module.warn_due(&mut ctx).await);
+        make_exports => |ctx| done(module.make_exports(&mut ctx).await);
+        deliver_due => |ctx| done(module.deliver_due(&mut ctx).await);
+    );
     let offer = Offer {
         database,
         module: business::Storage,
@@ -282,5 +297,5 @@ pub(crate) async fn serve(
         operations: business::OPERATIONS,
         door: move |host| business::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

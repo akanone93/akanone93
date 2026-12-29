@@ -89,6 +89,96 @@ async fn risk_runs_and_refuses_a_module_without_its_line() {
     assert_eq!(denied(&db, "risk"), "3");
 }
 
+/// The event of a new payee as `transfers` sends it, with one field changed.
+fn payee_added(id: &str, field: &str, value: &str) -> Vec<u8> {
+    let mut event = serde_json::json!({
+        "specversion": "1.0",
+        "id": id,
+        "type": "transfer.payeeAdded.v1",
+        "source": format!("{}/transfers", harness::CELL),
+        "subject": "pty_01m8qedc00e008000000000007",
+        "time": "2026-12-01T10:00:00.000Z",
+        "sequence": "1",
+        "cause": "cau_01m8qedc00e008000000000003",
+        "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+        "data": {"partyId": "pty_01m8qedc00e008000000000007", "payeeId": "pye_01m8qedc00e008000000000005", "kind": "wallet"},
+    });
+    if !field.is_empty() {
+        event[field] = value.into();
+    }
+    event.to_string().into_bytes()
+}
+
+// Verifies: ARC-021, ARC-076.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_event_is_taken_once_and_only_from_the_part_of_its_module() {
+    let db = database().await;
+    let installation = Installation::new(&db, Module::Risk, BINARY, OWN);
+    let _child = installation.start();
+    let deliver = ("wallet.v1.EventService", "Deliver");
+    let part = |module| Part::home(module).unwrap();
+    let good = payee_added("evt_01m8qedc00e008000000000001", "", "");
+    let send = |from: Module, body: Vec<u8>| {
+        let installation = &installation;
+        async move {
+            let sent = installation.ask_with(part(from), None, deliver, &[], &body);
+            sent.await.map(|answer| answer.status)
+        }
+    };
+    let noted = || db.ask("SELECT count(*) FROM risk.kit_inbox");
+    // Another module, another cell, another module in the source, and no event at all.
+    let forged = [
+        (Module::Agents, good.clone()),
+        (
+            Module::Transfers,
+            payee_added(
+                "evt_01m8qedc00e008000000000001",
+                "source",
+                "cel_01m8qedc00e008000000000009/transfers",
+            ),
+        ),
+        (
+            Module::Transfers,
+            payee_added("evt_01m8qedc00e008000000000001", "type", "party.changed.v1"),
+        ),
+        (Module::Transfers, b"{}".to_vec()),
+    ];
+    for (from, body) in forged {
+        assert_eq!(send(from, body).await, Ok(403), "{from:?}");
+    }
+    // A module that no document names as a sender does not get a connection.
+    assert!(send(Module::Savings, good.clone()).await.is_err());
+    assert_eq!(noted(), "0");
+    assert_eq!(send(Module::Transfers, good.clone()).await, Ok(200));
+    assert_eq!(send(Module::Transfers, good).await, Ok(200));
+    assert_eq!(noted(), "1");
+    let marks = db.ask("SELECT count(*) FROM risk.mark WHERE name LIKE 'payee_added:pye_%'");
+    assert_eq!(marks, "1");
+    // Another event with the same number is a fault of the sender and changes nothing.
+    let second = payee_added("evt_01m8qedc00e008000000000002", "", "");
+    assert_eq!(send(Module::Transfers, second).await, Ok(503));
+    assert_eq!(noted(), "1");
+    // A relation has two sides, and a party among them is rated again.
+    let relation = serde_json::json!({
+        "relationId": "rel_01m8qedc00e008000000000001", "kind": "owner_of",
+        "fromRef": "pty_01m8qedc00e008000000000007", "toRef": "mer_01m8qedc00e008000000000001",
+    });
+    let mut told: serde_json::Value = serde_json::from_slice(&payee_added(
+        "evt_01m8qedc00e008000000000004",
+        "type",
+        "party.relationAdded.v1",
+    ))
+    .unwrap();
+    told["source"] = format!("{}/parties", harness::CELL).into();
+    told["subject"] = "rel_01m8qedc00e008000000000001".into();
+    told["data"] = relation;
+    assert_eq!(
+        send(Module::Parties, told.to_string().into_bytes()).await,
+        Ok(200)
+    );
+    assert_eq!(noted(), "2");
+}
+
 // Verifies: ARC-004.
 #[test]
 fn without_its_currency_the_program_does_not_start() {
