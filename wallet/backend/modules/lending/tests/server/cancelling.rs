@@ -151,7 +151,7 @@ async fn another_payer_sees_a_masked_name_and_the_amount_due_only() {
 async fn a_repayment_at_a_lender_is_booked_only_when_it_has_accepted() {
     for (says, captured) in [(Accepted::Yes, true), (Accepted::No, false)] {
         let world = World::staged("a loan").await;
-        world.outside.change_terms(|terms| terms.connected = true);
+        world.at_lender();
         let movement = payment(&world, 1, 5_000, date(2026, 12, 1), Paid::Repayment);
         world.outside.get().lender_says = None;
         let mut context = world.context();

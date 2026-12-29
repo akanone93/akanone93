@@ -33,6 +33,7 @@ mod guarantee;
 mod guarantee_view;
 mod hardship;
 mod interface;
+mod lender;
 mod loan;
 mod loans;
 pub mod modes;
@@ -138,6 +139,11 @@ pub const MIGRATIONS: &[Migration] = &[
         411,
         "0411_lending_bureau",
         include_str!("../../../migrations/0411_lending_bureau.sql"),
+    ),
+    Migration::new(
+        412,
+        "0412_lending_provider",
+        include_str!("../../../migrations/0412_lending_provider.sql"),
     ),
 ];
 

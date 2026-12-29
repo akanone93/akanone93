@@ -403,7 +403,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 |---|---|---|---|---|
 | `LND-150` | As `ClosureParticipant`, the module **MUST** list as obligations every loan not `repaid` or `cancelled`, remaining write-off claims and accepted guarantees; at closing it **MUST** withdraw open applications. | I | High | WIP |
 | `LND-151` | In `connected` mode, the module **MUST** refresh a loan by `GetLoan` and `ListInstalments` when shown and older than `lending.providerCacheAge`, show the age of the data, and on failure show the last copy marked as old. | C, F | Medium | WIP |
-| `LND-152` | If `loan_provider` `CreateLoan` gives no clear answer, then the module **MUST** keep `disbursing`, ask by `GetLoan` with the same key and **MUST NOT** send a second creation. | F, C | High | SPEC |
+| `LND-152` | If `loan_provider` `CreateLoan` gives no clear answer, then the module **MUST** keep `disbursing`, ask by `GetLoan` with the same key and **MUST NOT** send a second creation. | F, C | High | WIP |
 
 ## 6. Operations
 
@@ -632,7 +632,15 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | Accrued interest, fees and penalties are booked by `interest` movements with the account `income` or `charity`, `_back` for a reversal | `movement` books; the database notes each charge once | Movement definitions |
 | The first allowance, and any change above the review share of the last booked one, waits | What has no comparison is large | `lending.provisionReview` |
 | A contact has the kind `call`, `visit` or `message` with the borrower; no other kind is recorded | `LND-085` | - |
-| In `connected` mode, while no copy of a loan and no payment through the lender is built, an offer is not accepted and a repayment not quoted (`WLT-1973`), a loan is not shown (`WLT-1972`) and the day-end charges nothing | What the lender has to do is not replaced here | - |
+| In `connected` mode the day-end charges nothing; cancellation, help and guarantees are refused (`WLT-1973`) while `ChangeLoan` is not built | What the lender has to do is not replaced here | - |
+| `CreateLoan` is sent at most once for a loan: that it is about to go out is stored first, and from then on only `GetLoan` is asked | `LND-152`; a stop between the two costs an offer, never a second loan | - |
+| The proof that the lender never had the creation (`not_sent` after `not_found_after`) and a refusal end the loan as `cancelled`; "not known yet" does neither | Only a clear answer ends the waiting (connectors §4) | - |
+| Money goes out only for a loan whose principal is the signed one and whose cost is not above the signed total; anything else stays `disbursing` and alerts staff | The contract was signed here | - |
+| With `pays_out: provider` the payout waits for the payment with the reference of the lender | connector types §17 | - |
+| A payout that fails after the creation ends the loan here and alerts staff to end it at the lender | `ChangeLoan` is not built | - |
+| The answers of `GetLoan` and `ListLoans` carry the time of the lender and `outdated` where it did not answer; a list asks it no more after the first silence | `LND-151` | - |
+| A repayment at a lender is quoted only from an answer of now; settlement and any amount other than what is due need their capability | `LND-001`, `LND-069` | - |
+| The day-end takes 50 loans in one transaction and eight of these at once; a page with a loan that cannot be handled is done loan by loan | `LND-121`; one damaged loan holds back no other | - |
 | A write-off takes the whole claim to the smallest unit; both signers have to be unrelated and within their limit; the database does what follows from the signed row | `LND-093`, `LND-110` | - |
 | An agent and another person get only the amount due and the first letter of each word of the name; they cannot ask a quote above what is due | `LND-067` | - |
 | A repayment booked on a written off loan takes that part of the write-off back; a `loan_recovery` posts nothing more | `LND-093` | - |

@@ -281,15 +281,3 @@ async fn loans_written_together_end_as_loans_written_alone() {
     assert!(ends[0].contains("instalmentDue"), "{}", ends[0]);
     assert_eq!(ends[0], ends[1]);
 }
-
-// Verifies: LND-151.
-#[tokio::test]
-async fn a_lender_that_keeps_the_loans_is_not_replaced_here() {
-    let world = World::staged("offered").await;
-    world.outside.change_terms(|terms| terms.connected = true);
-    let request = json!({"applicationId": crate::world::app(1), "contractHash": "0".repeat(64),
-        "amount": {"currencyCode": "XAF", "minorUnits": "100000"}});
-    let accepted = world.keyed(1, "AcceptOffer", request).await;
-    assert_eq!(accepted, Err("WLT-1973".to_owned()));
-    assert_eq!(world.count("lending.loan"), 0);
-}

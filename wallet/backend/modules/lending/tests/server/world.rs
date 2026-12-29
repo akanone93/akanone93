@@ -232,7 +232,10 @@ impl World {
             }
             "the lender does this" => {
                 world.loan();
-                world.outside.change_terms(|terms| terms.connected = true);
+                world.at_lender();
+                world
+                    .outside
+                    .change_terms(|terms| terms.capabilities.clear());
             }
             "two loans" => {
                 world.loan();
@@ -321,6 +324,16 @@ impl World {
         self.loan_of(1);
     }
 
+    /// The loan of the fixture as one that a lender has made and keeps.
+    pub(crate) fn at_lender(&self) {
+        self.outside.change_terms(|terms| terms.connected = true);
+        self.by_the_owner(
+            "INSERT INTO lending.creation (loan_id, sent, state, provider_ref, lines, cause_id) \
+             SELECT id, true, 'created', 'lender-1', schedule, gen_random_uuid() \
+             FROM lending.loan WHERE id = 'lon_01m8qedc00e008000000000001'",
+        );
+    }
+
     /// The same from another application, with the number of its ID.
     pub(crate) fn loan_of(&self, number: u8) {
         self.offered(number, "true");
@@ -399,6 +412,7 @@ impl World {
             "decision",
             "offer",
             "loan",
+            "creation",
             "removal",
             "hardship",
             "reschedule",

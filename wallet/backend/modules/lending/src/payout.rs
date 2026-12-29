@@ -15,7 +15,9 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{LoanId, MovementId};
 
 use crate::fault::{Fault, refusal};
+use crate::lender::Kept;
 use crate::loan::{Loan, read_loan};
+use crate::modes::PaysOut;
 use crate::offer::{Line, date, lines};
 use crate::ports::{Known, Moved, Payment};
 use crate::queries::{Activate, PayoutFailed, StartPayout, WaitingPayouts};
@@ -104,12 +106,28 @@ impl LendingModule {
         Ok(schedule)
     }
 
-    async fn settle(&self, ctx: &mut Context, loan: &Loan, moved: Moved) -> Result<(), Fault> {
+    /// Ends the payout; `at_lender` is the schedule of a loan that a lender keeps.
+    async fn settle(
+        &self,
+        ctx: &mut Context,
+        loan: &Loan,
+        moved: Moved,
+        at_lender: Option<Vec<Line>>,
+    ) -> Result<(), Fault> {
         let end = match moved {
             Moved::Pending => return Ok(()),
-            Moved::Ended(code) => End::Failed(code),
+            Moved::Ended(code) => {
+                if at_lender.is_some() {
+                    // The lender still keeps a loan that nobody has received.
+                    self.outside.signals.raise("lending.madeNotPaid", &loan.id);
+                }
+                End::Failed(code)
+            }
             Moved::Completed { movement, on } => {
-                let schedule = self.paid_schedule(loan, on).await?;
+                let schedule = match at_lender {
+                    Some(lines) => lines,
+                    None => self.paid_schedule(loan, on).await?,
+                };
                 let text = serde_json::to_string(&schedule);
                 End::Paid(movement, on, text.map_err(|_| Fault::Damaged)?)
             }
@@ -125,6 +143,22 @@ impl LendingModule {
             Box::pin(async move { finish(tx, &id, &end).await })
         })
         .await
+    }
+
+    /// Whether the money for the payout is here: that of a lender that pays out has to arrive.
+    async fn funded(&self, loan: &Loan, made: &Kept) -> Result<bool, Fault> {
+        if self.terms().await?.pays_out == PaysOut::WalletSystem {
+            return Ok(true);
+        }
+        let reference = made.reference.as_deref().ok_or(Fault::Damaged)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "lending.Payout",
+            "arrived",
+            Moment::BeforeSending,
+        ));
+        let amount = loan.money(loan.paid_out)?;
+        let arrived = self.outside.movements.arrived(reference, amount).await;
+        Ok(arrived == Some(true))
     }
 
     async fn advance(&self, ctx: &mut Context, id: LoanId) -> Result<(), Fault> {
@@ -149,6 +183,16 @@ impl LendingModule {
             }
         } else if loan.state != "disbursing" {
             return Ok(());
+        }
+        let mut at_lender = None;
+        if let Some(kept) = self.kept(ctx, &loan.id).await? {
+            let Some(made) = self.created(ctx, &loan, kept).await? else {
+                return Ok(());
+            };
+            if !self.funded(&loan, &made).await? {
+                return Ok(());
+            }
+            at_lender = made.lines;
         }
         let movements = &self.outside.movements;
         self.boundaries.step_boundary(Boundary::new(
@@ -180,7 +224,7 @@ impl LendingModule {
             }
         };
         match moved {
-            Some(moved) => self.settle(ctx, &loan, moved).await,
+            Some(moved) => self.settle(ctx, &loan, moved, at_lender).await,
             None => Ok(()),
         }
     }

@@ -207,10 +207,13 @@ async fn the_day_end_keeps_the_rate_of_a_million_loans_in_half_an_hour() {
         let started = std::time::Instant::now();
         let done = world.call_as(ask, "RunDayEnd", json!({"businessDate": day}));
         assert_eq!(done.await.unwrap()["loans"], LOANS + 1);
-        times.push(started.elapsed().as_secs_f64());
+        times.push(started.elapsed());
     }
     // One loan of ten is due, late or changes on a day; the others only count interest.
-    let took = times[1].mul_add(0.9, times[2] * 0.1);
-    let limit = f64::from(LOANS) * 1800.0 / 1_000_000.0;
-    assert!(took <= limit, "{took} s of {limit} for {LOANS}: {times:?}");
+    let took = (times[1] * 9 + times[2]) / 10;
+    let limit = std::time::Duration::from_millis(u64::from(LOANS) * 1_800 / 1_000);
+    assert!(
+        took <= limit,
+        "{took:?} of {limit:?} for {LOANS}: {times:?}"
+    );
 }

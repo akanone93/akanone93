@@ -176,6 +176,12 @@ pub struct Terms {
     pub hardship_answer_days: u16,
     /// `lending.mode` is `connected`: a lender keeps the loans.
     pub connected: bool,
+    /// What the lender of the `connected` mode says that it can do.
+    pub capabilities: Vec<crate::modes::Capability>,
+    /// The feature `pays_out` of the lender.
+    pub pays_out: crate::modes::PaysOut,
+    /// `lending.providerCacheAge` in seconds.
+    pub copy_seconds: u32,
     /// The law permits bureau records without consent (LND-130).
     pub bureau_by_law: bool,
     /// `lending.bureauCorrectionTime` in days.

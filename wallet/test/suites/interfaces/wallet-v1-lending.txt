@@ -349,6 +349,7 @@ wallet.v1.LendingServiceGetLoanRequest.loan_id 1 string
 wallet.v1.LendingServiceGetLoanResponse.as_of 3 string
 wallet.v1.LendingServiceGetLoanResponse.instalments 2 repeated LendingInstalment
 wallet.v1.LendingServiceGetLoanResponse.loan 1 LendingLoan
+wallet.v1.LendingServiceGetLoanResponse.outdated 4 bool
 wallet.v1.LendingServiceInviteGuarantorRequest.application_id 1 string
 wallet.v1.LendingServiceInviteGuarantorResponse.code 1 string
 wallet.v1.LendingServiceInviteGuarantorResponse.expires_at 2 string
@@ -366,6 +367,7 @@ wallet.v1.LendingServiceListLoansRequest.party_id 1 optional string
 wallet.v1.LendingServiceListLoansResponse.as_of 3 string
 wallet.v1.LendingServiceListLoansResponse.entries 1 repeated LendingLoan
 wallet.v1.LendingServiceListLoansResponse.next_page_token 2 optional string
+wallet.v1.LendingServiceListLoansResponse.outdated 4 bool
 wallet.v1.LendingServiceListProductsRequest.language 1 optional string
 wallet.v1.LendingServiceListProductsResponse.as_of 2 string
 wallet.v1.LendingServiceListProductsResponse.products 1 repeated LendingProduct

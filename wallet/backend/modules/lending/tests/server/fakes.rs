@@ -15,12 +15,14 @@ use kit_money::{Currency, Ppm};
 use lending::accrual::Part;
 use lending::cost::CostMethod;
 use lending::decision::{Assessment, Policy, Rule, Score};
+use lending::modes::{Capability, PaysOut};
 use lending::ports::Received;
 use lending::ports::{
     Accepted, Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known,
     Later, Lender, Moved, Movements, Notices, Parties, Payment, Reminders, Right, Risk, RiskAnswer,
     RiskAsk, Signals, Staff, Stores, Written,
 };
+use lending::ports::{Copy, Creation, Instalment, Made};
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
 use lending::{LendingInterestMethod, LendingProductKind, LendingRhythm, LendingTermUnit};
@@ -160,6 +162,12 @@ pub(crate) fn terms() -> Terms {
         cancellation_return_days: 30,
         hardship_answer_days: 5,
         connected: false,
+        capabilities: vec![
+            Capability::PartialRepayment,
+            Capability::EarlySettlementQuote,
+        ],
+        pays_out: PaysOut::WalletSystem,
+        copy_seconds: 900,
         bureau_by_law: false,
         correction_days: 20,
         ussd_max_amount: 500_000,
@@ -221,6 +229,14 @@ pub(crate) struct State {
     pub(crate) lender_has: Option<Accepted>,
     pub(crate) lender_says: Option<Accepted>,
     pub(crate) lender_got: Vec<(String, i64)>,
+    /// What the lender answers to a creation and to the question about it.
+    pub(crate) creates: Option<Made>,
+    pub(crate) made: Option<Made>,
+    pub(crate) creations: Vec<Creation>,
+    /// The loan at the lender, and how often it was asked for.
+    pub(crate) copy: Option<Copy>,
+    pub(crate) copied: usize,
+    pub(crate) arrived: Option<bool>,
     /// The key and change of each provision movement.
     pub(crate) provisions: Vec<(String, i64)>,
     /// Every movement that was sent.
@@ -290,6 +306,12 @@ impl Default for Fakes {
             lender_has: Some(Accepted::Absent),
             lender_says: Some(Accepted::Yes),
             lender_got: Vec::new(),
+            creates: Some(made(&[50_000, 50_000])),
+            made: Some(Made::Pending),
+            creations: Vec::new(),
+            copy: Some(copy()),
+            copied: 0,
+            arrived: Some(true),
         })))
     }
 }
@@ -567,6 +589,10 @@ impl Movements for Fakes {
         Box::pin(ready(state.answers.then_some(())))
     }
 
+    fn arrived<'a>(&'a self, _: &'a str, _: Money) -> Later<'a, Option<bool>> {
+        Box::pin(ready(self.get().arrived))
+    }
+
     fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>> {
         let state = self.get();
         let found = state.repayments.get(&movement).cloned();
@@ -596,8 +622,61 @@ impl Movements for Fakes {
     }
 }
 
+fn instalments(principals: &[i64]) -> Vec<Instalment> {
+    let first = date(2026, 12, 31);
+    let days = (0_i64..).map(|n| first.saturating_add(jiff::Span::new().months(n)));
+    let one = |(principal, due_on): (&i64, Date)| Instalment {
+        due_on,
+        principal: *principal,
+        interest: 1_000,
+        fees: 0,
+        penalty: 0,
+        paid: 0,
+    };
+    principals.iter().zip(days).map(one).collect()
+}
+
+/// A loan that the lender has made with these principals and 1000 interest for each.
+pub(crate) fn made(principals: &[i64]) -> Made {
+    Made::Created {
+        reference: "lender-1".to_owned(),
+        instalments: instalments(principals),
+    }
+}
+
+/// The loan as the lender keeps it at the start of the tests.
+pub(crate) fn copy() -> Copy {
+    Copy {
+        currency: "XAF".to_owned(),
+        state: "active".to_owned(),
+        principal_left: 100_000,
+        interest_due: 0,
+        penalty_due: 0,
+        days_late: 0,
+        settlement: Some(100_300),
+        instalments: instalments(&[50_000, 50_000]),
+        as_of: 1_796_115_540_000,
+    }
+}
+
 impl Lender for Fakes {
-    fn repay<'a>(&'a self, key: &'a str, _: LoanId, amount: Money) -> Later<'a, Option<Accepted>> {
+    fn create(&self, ask: Creation) -> Later<'_, Option<Made>> {
+        let mut state = self.get();
+        state.creations.push(ask);
+        Box::pin(ready(state.creates.clone()))
+    }
+
+    fn made(&self, _: LoanId) -> Later<'_, Option<Made>> {
+        Box::pin(ready(self.get().made.clone()))
+    }
+
+    fn copy<'a>(&'a self, _: &'a str, _: Date) -> Later<'a, Option<Copy>> {
+        let mut state = self.get();
+        state.copied = state.copied.saturating_add(1);
+        Box::pin(ready(state.copy.clone()))
+    }
+
+    fn repay<'a>(&'a self, key: &'a str, _: &'a str, amount: Money) -> Later<'a, Option<Accepted>> {
         let mut state = self.get();
         state
             .lender_got

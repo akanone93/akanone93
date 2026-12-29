@@ -17,7 +17,9 @@ use crate::access::{Borrower, Wish};
 use crate::accrual::{Owed, Rate, Step, accrue, allocate, unpaid};
 use crate::application::changed;
 use crate::fault::{Fault, refusal};
+use crate::lender::able;
 use crate::loan::{Loan, read_loan};
+use crate::modes::Capability;
 use crate::offer::date;
 use crate::penalty::{Penalty, charge, penalise, take_back};
 use crate::ports::{Paid, Payment, Received};
@@ -70,6 +72,15 @@ pub(crate) fn positions(loan: &Loan, rate: Rate, today: Date) -> Result<(Owed, O
     let mut settle = after(loan, &whole, loan.outstanding);
     settle.penalty = settle.penalty.saturating_add(penalty);
     Ok((due, settle))
+}
+
+/// What can be paid on a loan.
+struct Quotable {
+    loan: Loan,
+    terms: Arc<Terms>,
+    due: Owed,
+    settle: Owed,
+    partial: bool,
 }
 
 fn open_for_payment(loan: &Loan) -> Result<(), Fault> {
@@ -268,6 +279,54 @@ impl LendingModule {
         Ok((rate_of(&product), terms, product))
     }
 
+    /// What a loan owes now, by this module or by the lender that keeps it (LND-069).
+    async fn quotable(
+        &self,
+        ctx: &mut Context,
+        loan: Loan,
+        asked: Option<kit_money::Money>,
+        other: bool,
+    ) -> Result<Quotable, Fault> {
+        let today = self.today()?;
+        if !self.terms().await?.connected {
+            open_for_payment(&loan)?;
+            let (rate, terms, product) = self.rate(&loan).await?;
+            let (due, settle) = positions(&loan, rate, today)?;
+            let partial = product.partial_repayment;
+            return Ok(Quotable {
+                loan,
+                terms,
+                due,
+                settle,
+                partial,
+            });
+        }
+        // Only an answer of now says what is owed at the lender.
+        let shown = self.copied(ctx, loan, 0, true).await?;
+        open_for_payment(&shown.loan)?;
+        let (due, whole) = shown.positions(today)?;
+        let (_, terms, product) = self.rate(&shown.loan).await?;
+        if asked.is_none() && !other {
+            able(&terms, Capability::EarlySettlementQuote)?;
+        }
+        let total = due.total().ok_or(Fault::Damaged)?;
+        if asked.is_some_and(|asked| asked.minor_units() != total) {
+            able(&terms, Capability::PartialRepayment)?;
+        }
+        Ok(Quotable {
+            loan: shown.loan,
+            due,
+            settle: match whole {
+                Some(whole) => whole,
+                // Without a quote of the lender nothing above what is due is taken.
+                None if asked.is_some() || other => due,
+                None => return Err(LendingError::ProviderUnavailable.into()),
+            },
+            partial: product.partial_repayment,
+            terms,
+        })
+    }
+
     /// The borrower sees the parts. An agent and another person see only the amount due and
     /// a masked name (LND-067).
     pub(crate) async fn quote(
@@ -285,13 +344,13 @@ impl LendingModule {
         };
         let loan = self.loan(ctx, request.loan_id).await?;
         let other = who.is_none_or(|who| who.id().to_string() != loan.borrower);
-        open_for_payment(&loan)?;
-        let (rate, terms, product) = self.rate(&loan).await?;
-        // The lender keeps the loan and only it can quote it (LND-069).
-        if terms.connected {
-            return Err(LendingError::CapabilityMissing.into());
-        }
-        let (due, settle) = positions(&loan, rate, self.today()?)?;
+        let Quotable {
+            loan,
+            terms,
+            due,
+            settle,
+            partial,
+        } = self.quotable(ctx, loan, request.amount, other).await?;
         let due_total = due.total().ok_or(Fault::Damaged)?;
         let settlement = settle.total().ok_or(Fault::Damaged)?;
         let mut shown = settle;
@@ -304,7 +363,7 @@ impl LendingModule {
             if asked.minor_units() > most {
                 return Err(LendingError::AboveSettlement.into());
             }
-            if asked.minor_units() < due_total && !product.partial_repayment {
+            if asked.minor_units() < due_total && !partial {
                 return Err(LendingError::PartialNotAllowed.into());
             }
             let owed = if asked.minor_units() > due_total {

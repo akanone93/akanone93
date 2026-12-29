@@ -489,9 +489,10 @@ async fn works_beside_one_another_end_each_for_itself() {
         })
     });
     let ended = can_move(work).await;
-    assert_eq!(ended.len(), 3);
-    assert_eq!((&ended[0], &ended[2]), (&Ok(1), &Ok(3)));
-    assert!(ended[1].is_err());
+    assert!(
+        matches!(ended.as_slice(), [Ok(1), Err(_), Ok(3)]),
+        "{ended:?}"
+    );
     assert_eq!(attempts.load(Ordering::Relaxed), 4);
     assert_eq!(amount(&mut ctx, id(1)).await, Some(1));
     assert_eq!(amount(&mut ctx, id(2)).await, None);

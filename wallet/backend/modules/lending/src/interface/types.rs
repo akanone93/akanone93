@@ -622,6 +622,8 @@ kit_contract::message! {
         next_page_token: Option<kit_contract::Token>,
         /// When read.
         as_of: kit_ids::Instant,
+        /// A lender keeps the loan and did not answer: the last copy.
+        outdated: bool,
     }
     /// Request of `lending.GetLoan`.
     pub struct GetLoanRequest {
@@ -636,6 +638,8 @@ kit_contract::message! {
         instalments: Vec<super::LendingInstalment>,
         /// When read.
         as_of: kit_ids::Instant,
+        /// A lender keeps the loan and did not answer: the last copy.
+        outdated: bool,
     }
     /// Request of `lending.PrepareRepayment`.
     pub struct PrepareRepaymentRequest {

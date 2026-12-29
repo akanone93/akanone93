@@ -20,6 +20,7 @@ mod fakes;
 mod flows;
 mod guarantor;
 mod hardship;
+mod lender;
 mod payout;
 mod products;
 mod repayment;

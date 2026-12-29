@@ -101,7 +101,13 @@ queries! {
     read Untold = "queries/untold.sql": (i64,) -> (String, String, String, bool);
     write Told = "queries/told.sql": (&'a str, &'a str, bool) -> ();
     write InsertProvider = "queries/insert_provider.sql": (&'a str, &'a str, i64) -> ();
-    read ReadProvider = "queries/read_provider.sql": (&'a str,) -> (String, bool);
+    write InsertCreation = "queries/insert_creation.sql": (&'a str, &'a str) -> ();
+    write SendCreation = "queries/send_creation.sql": (&'a str,) -> ();
+    write AnswerCreation = "queries/answer_creation.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    read ReadCreation = "queries/read_creation.sql": (&'a str,) -> (String,);
+    write KeepCopy = "queries/keep_copy.sql": (&'a str, &'a str, i64, i64) -> ();
+    write OutdateCopy = "queries/outdate_copy.sql": (&'a str,) -> ();
+    read ReadProvider = "queries/read_provider.sql": (&'a str,) -> (String, bool, String);
     write AnswerProvider = "queries/answer_provider.sql": (&'a str, &'a str) -> ();
     write ProviderReported = "queries/provider_reported.sql": (&'a str,) -> ();
     read OpenProvider = "queries/open_provider.sql": (i64,) -> (String,);

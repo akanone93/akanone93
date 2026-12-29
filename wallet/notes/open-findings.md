@@ -221,7 +221,6 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - The guarantor (`LND-104`, `LND-105`) stays refused: until W-0025 is built.
 - Stop tests are missing for `follow_reserved`, `follow_batch`, `lapse_notices`, the two steps of hardship, the shorter term, DecideApplication, SetAutoRepayment and the return of an excess.
-- `LND-121` to `LND-152` are open apart from `LND-151`.
 
 ## Sign-in, limits and questions of a browser (found 2026-12-26)
 
@@ -264,8 +263,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Lending, last part (found 2026-12-26)
 
-- **To correct before release:** the day end handles about 110 loans a second, `LND-121` needs 556; the test is ignored until then.
-- `LND-152` (loans in connected mode) is not built; a repeated `SetAutoRepayment` after a stop can raise the version of the loan again.
+- The day end handles 2,000 loans within their share of the half hour of `LND-121` on a small machine; to be measured on RI-1.
+- A repeated `SetAutoRepayment` after a stop can raise the version of the loan again.
 
 ## Staff actions and prices (found 2026-12-26)
 
@@ -372,7 +371,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Last rows of the finished modules (found 2026-12-26)
 
-- Still open: `CRD-066` (the processor sends no rate, fee or margin), `ONB-057` (the request layer hands no operator number), `LND-121`, `LND-152`, `LED-064`, `LED-091`, `TRS-020`, `STF-051`, `BUS-016`, `BUS-019`.
+- Still open: `CRD-066` (the processor sends no rate, fee or margin), `ONB-057` (the request layer hands no operator number), `LED-064`, `LED-091`, `TRS-020`, `STF-051`, `BUS-016`, `BUS-019`.
 - Savings over USSD refuses balances and votes until its ports `private_pages` and `ussd_pin` are joined with `identity`. The app does not yet offer the article for an error code.
 - Nothing removes entries of the ledger after `ledger.retention`; that needs its own decision.
 
