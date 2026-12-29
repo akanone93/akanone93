@@ -1,0 +1,186 @@
+{
+  "module": "merchants",
+  "settings": [
+    {
+      "bounds": "country pack rules",
+      "change": "Dated",
+      "default": "delivered list",
+      "keys": [
+        "merchant.categories"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10,000; 1–500",
+      "change": "Live",
+      "default": "200, 50",
+      "keys": [
+        "merchant.shopsMax",
+        "merchant.tillsMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "8–24 h",
+      "change": "Live",
+      "default": "18 h",
+      "keys": [
+        "merchant.shiftMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "merchant.dynamicCodeLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–365 d",
+      "change": "Live",
+      "default": "90 d",
+      "keys": [
+        "merchant.linkLifetimeMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 upwards",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "merchant.presentedNoApprovalMax"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–365 d",
+      "change": "Four-eyes",
+      "default": "90 d",
+      "keys": [
+        "merchant.refundPeriod"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–200",
+      "change": "Live",
+      "default": "200",
+      "keys": [
+        "merchant.priceListMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–90 d",
+      "change": "Four-eyes",
+      "default": "14 d",
+      "keys": [
+        "merchant.newMerchantDays"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0.1–10%",
+      "change": "Four-eyes",
+      "default": "1% of payments of 90 d, at least 3 disputes",
+      "keys": [
+        "merchant.disputeRatioMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any",
+      "change": "Four-eyes",
+      "default": "delivered values",
+      "keys": [
+        "merchant.riskThresholds"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–45 d, scheme rule first",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "merchant.evidencePeriod"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "merchant.keyOverlapMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–15 attempts within 72 h",
+      "change": "Live",
+      "default": "1 min, 5 min, 30 min, 2 h, 12 h, 24 h",
+      "keys": [
+        "merchant.webhookSchedule"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "merchant.noticeKept"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "merchant.ussdHistory"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

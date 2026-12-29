@@ -377,6 +377,90 @@
     },
     {
       "acts": [
+        "change:merchant_contract:code"
+      ],
+      "operation": "merchant.AcceptContract"
+    },
+    {
+      "acts": [
+        "change:merchant_access:text"
+      ],
+      "operation": "merchant.AddCashier"
+    },
+    {
+      "acts": [
+        "change:merchant_shop:text"
+      ],
+      "operation": "merchant.AddShop"
+    },
+    {
+      "acts": [
+        "change:merchant_till:code"
+      ],
+      "operation": "merchant.AddTill"
+    },
+    {
+      "acts": [
+        "change:merchant_category:code"
+      ],
+      "operation": "merchant.ChangeCategory"
+    },
+    {
+      "acts": [
+        "change:merchant_name:text"
+      ],
+      "operation": "merchant.ChangeName"
+    },
+    {
+      "acts": [
+        "change:merchant_close:code"
+      ],
+      "operation": "merchant.Close"
+    },
+    {
+      "acts": [
+        "change:merchant_key:text"
+      ],
+      "operation": "merchant.CreateKey"
+    },
+    {
+      "acts": [
+        "change:merchant_webhook:text"
+      ],
+      "operation": "merchant.PutWebhook"
+    },
+    {
+      "acts": [
+        "change:merchant_access_end:text"
+      ],
+      "operation": "merchant.RemoveAccess"
+    },
+    {
+      "acts": [
+        "change:merchant_key_end:code"
+      ],
+      "operation": "merchant.RevokeKey"
+    },
+    {
+      "acts": [
+        "change:merchant_access_change:text"
+      ],
+      "operation": "merchant.UpdateAccess"
+    },
+    {
+      "acts": [
+        "change:merchant_shop_change:code"
+      ],
+      "operation": "merchant.UpdateShop"
+    },
+    {
+      "acts": [
+        "change:merchant_till_change:code"
+      ],
+      "operation": "merchant.UpdateTill"
+    },
+    {
+      "acts": [
         "change:migration_go_back:code"
       ],
       "operation": "migration.GoBack"

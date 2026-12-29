@@ -143,6 +143,33 @@ marketplace.market_profile.name	logs	partner_share	consent	partner
 marketplace.market_profile.phone	logs	partner_share	consent	partner
 marketplace.market_service_list_mini_apps_request.search	logs	service	contract
 marketplace.market_service_prepare_payment_response.partner_name	movements	payments	contract	customer
+merchants.merchant_checkout.content	cases	service	contract
+merchants.merchant_checkout.description	cases	service	contract
+merchants.merchant_checkout.public_name	cases	service	contract
+merchants.merchant_checkout.shop_name	cases	service	contract
+merchants.merchant_code.content	cases	service	contract
+merchants.merchant_key.addresses	cases	service	contract
+merchants.merchant_key.name	cases	service	contract
+merchants.merchant_link.description	cases	service	contract
+merchants.merchant_price_item.name	cases	service	contract
+merchants.merchant_record.proposed_name	cases	service	contract
+merchants.merchant_record.public_name	cases	service	contract
+merchants.merchant_service_add_shop_request.address_text	cases	service	contract
+merchants.merchant_service_add_shop_request.name	cases	service	contract
+merchants.merchant_service_apply_request.address_text	cases	service	contract
+merchants.merchant_service_apply_request.public_name	cases	service	contract
+merchants.merchant_service_apply_request.shop_name	cases	service	contract
+merchants.merchant_service_change_name_request.public_name	cases	service	contract
+merchants.merchant_service_create_key_request.addresses	cases	service	contract
+merchants.merchant_service_create_key_request.name	cases	service	contract
+merchants.merchant_service_create_link_request.description	cases	service	contract
+merchants.merchant_service_create_online_payment_request.description	cases	service	contract
+merchants.merchant_service_update_shop_request.address_text	cases	service	contract
+merchants.merchant_service_update_shop_request.name	cases	service	contract
+merchants.merchant_shop.address_text	cases	service	contract
+merchants.merchant_shop.name	cases	service	contract
+merchants.merchant_target.public_name	cases	service	contract
+merchants.merchant_target.shop_name	cases	service	contract
 messages.message_service_confirm_email_request.code	messages	service	contract
 messages.message_service_list_inbox_request.search	messages	service	contract
 messages.message_service_preview_template_response.text	messages	service	contract
