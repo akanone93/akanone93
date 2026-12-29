@@ -13,9 +13,9 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Item | Value |
 |---|---|
-| Stage | Waves 0 to 6 in work. The leading session stopped on 2026-12-27; **start with [notes/handover.md](notes/handover.md)** |
-| Next | The code after [W-0026](docs/adr/w-0026-answers-from-the-documents.md), then a customer who signs in and pays through the real programs. Areas money (M2) and people (M3) go on in their own sessions |
-| Built | 1,989 of 2,512 rows are `WIP` (79 %, with area money), none is `DONE` |
+| Stage | Last part. **Start with [areas/finish.md](areas/finish.md)**: tasks F1 to F12 for the building session, L1 to L8 for the leading one |
+| Next | F1 on `feat/m5-finish`; the leading session joins and keeps the critical work for the end |
+| Built | 2,171 of 2,512 rows are built (86 %), three of them `DONE` |
 
 ## Packages in work
 
@@ -27,6 +27,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Date | Decision | Consequence |
 |---|---|---|
+| 2026-12-29 | One building session gets a fixed list of scoped tasks and works through it alone; the most critical work stays with the leading session and is done at the end | [finish.md](areas/finish.md), [W-0027](docs/adr/w-0027-answers-money-and-products.md) |
 | 2026-12-27 | Every session searches all documents before it asks, and asks only what they leave open; the platform's server checks the hardware proof of a phone | [Conventions](docs/conventions.md) §7, [W-0026](docs/adr/w-0026-answers-from-the-documents.md), CR-0013 |
 | 2026-12-25 | Four open accesses are decided by the leading session after an analysis | [W-0021](docs/adr/w-0021-four-open-accesses.md) |
 | 2026-12-23 | The list of libraries is approved, but only safe ones may be used | Safety check of each library before its first use, [ADR W-0013](docs/adr/w-0013-dependencies.md) §7 |
@@ -92,6 +93,12 @@ Small gaps and contradictions of the documents that the leading session has clos
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-29 — M2, M3 and M4 joined, the last tasks divided
+
+- Joined: transfers, payments, movement, agents, merchants, settlement, lending, savings, pricing-limits and accounts from `feat/m4-products`, which contains the other two. No row of a requirement was reworded, no new outside library, nothing in guard, watch or `proofs`.
+- The questions of these tasks are answered from the documents: W-0027. Five stay open and refused.
+- Left out by nobody any more: every open row stands in F1 to F12, in L1 to L8 or needs the real world.
 
 ### 2026-12-27 — Four questions answered from the documents
 

@@ -111,19 +111,9 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - Linux on x86_64 only. The limits of the file reader are constants without a row in the registry.
 - Library versions younger than 14 days had entered the lock files unseen, because the check of age runs only with `make wallet-store`. All were set back on 2026-12-25; `aws-lc-rs` and `aws-lc-sys` reach the age on 2026-12-26. A helper that adds a library runs the check of age.
 
-Waiting for the maintainer since task M1, because no document answers it:
-
-- `settlement.EndPayoutAccount`: the caller is a module (`merchants`, `agents`), the approval is
-  `session`, which no module has. Who must confirm the end of a payout account? Refused until then.
-- May a guardian close the wallet of a child (`wallet.Close`), or only staff? Refused until then.
-- May another holder of a joint wallet with `signing` `all` read the payment that waits for them
-  (`movement.Get`, `List`)? `MOV-052` says that the second person sees the same content, the
-  operations answer the payer only. Refused until then, so the app cannot show it yet.
-- `wallet.SetHolders` has no form for "no other holder", so a joint wallet that had one is never
-  closed by a person. How is the outside account of an heir (`xac_`) checked before an estate is
-  paid to it (`WAL-072`)? Refused until then.
-- May `account_bank_link` stand in the list of changes that a person can confirm
-  (`wallet/proofs`, `content/declared.rs`)? The list is empty; without it no account is linked.
+The questions of task M1 are answered in [W-0027](../docs/adr/w-0027-answers-money-and-products.md), except how the outside
+account of an heir (`xac_`) is checked before an estate is paid to it (`WAL-072`): refused until then.
+The code follows in the tasks F1 and F2 and in L2 of [finish.md](../areas/finish.md).
 
 Found while task M1 was checked, in files that it does not touch (for the lead):
 
@@ -420,3 +410,17 @@ The documents are changed; of the code points 1, 2, 3 and 5 are. What waits: the
 4. Guard, PIN service and watch refuse the lift of a person; it is the act `change` with the subject `trust_stop_lift` (`GRD-018`). Side of the guard.
 5. Done on 2026-12-27: `staff` enters the persons and keys of the ceremony list, and module and shared check give them the two rights of access administration as the guard does. Left: the PIN service lets a ceremony key administer without end (side of the guard). `STF-061` against this rule: once two persons have held a right, a renewed list gives it to nobody, so with fewer than two administrators left the renewal restores nothing (`staff.md` `STF-061`; `proofs.md` §4 and `has` in the guard). `STF-061` decides, because it names the exact case: a renewed list has to make administrators again, so the count of holders has to begin anew with each list, in `staff`, the shared check and the guard. Until then more is refused than asked. A new cell still needs the signed setting `staff.managedComputers=optional` before anybody signs in, and its release needs rights that the ceremony does not give. A part that reads an ended assignment for the first time does not count it as held. `parts/staffing/tests/real.rs` still writes the first person and assignment by SQL.
 6. `identity`: the port `attested` takes the proven keys of the platform's assertion in place of a proof of its own, and `phone_key_proof` of `identity.proto` is no longer read (a published field stays, `DLV-005`). The simulator of the platform signs such an assertion. Waits for CR-0013 only in `live`.
+
+## Tasks M2 to M4 after joining (2026-12-29)
+
+Joined with tests and lints, not reviewed line by line. For the review:
+
+- `transfers` and `payments` start runs of mandates without a person beside them. The engine and its database hold payee, highest amount, rhythm and end; no intruder test proves it yet (`BRC-001`).
+- The role of `movement` can call `answer`, `resolve`, `note_report`, `accept_claim`, `receive_payment` and `put_reversal` with invented facts: the database checks sums and states, not signatures.
+- `movement` has no way to give the watch a signal or a security event (`MOV-034/a`, `MOV-051/a`).
+- No program builds `accounts`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace` or `settlement` yet; events between them are carried by hand in the tests (F4, L3).
+- Loans kept by an outside lender are proven against a stand-in only.
+- `movement-fake` refuses `movement.Replay` on purpose; its suite stays red until L3 decides the access.
+- The attacks that nobody has tried stand in [parked.md](parked.md) (F10).
+- `reqcheck` (`VER-021`) also reads `portal/kit/sample/dist`, a build output that git ignores: with that folder the test is red, without it green. It should read only files of the repository (F7).
+- The signature of an online shop (`MER-090`) covers a text of its own form (`ShopCall::signed_text`); whether the edge makes it from HTTP Message Signatures has to be shown with F4.

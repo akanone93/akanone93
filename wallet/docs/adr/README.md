@@ -32,6 +32,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0024](w-0024-answers-business.md) | Answers to the open questions of business banking, marketplace and insights | Accepted |
 | [W-0025](w-0025-guarantor-view.md) | What a guarantor sees before the answer | Accepted |
 | [W-0026](w-0026-answers-from-the-documents.md) | Four questions that the documents answer; search before asking | Accepted |
+| [W-0027](w-0027-answers-money-and-products.md) | Answers to the open questions of money, partners and products | Accepted |
 
 ## Form
 

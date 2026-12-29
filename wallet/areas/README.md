@@ -5,6 +5,9 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Two sessions build the wallet system
 
+**Since 2026-12-29 the tasks and rules of [finish.md](finish.md) count.** This file explains orders and helpers;
+where the two differ, `finish.md` holds.
+
 The maintainer split the work on 2026-12-24 between two sessions under different accounts. Each has
 one area, one branch and one list of orders: [money.md](money.md) on `feat/wallet-money`,
 [people.md](people.md) on `feat/wallet-people`. They meet only in the repository.
