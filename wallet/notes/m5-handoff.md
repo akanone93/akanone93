@@ -40,8 +40,24 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   the sales report of the shop (`merchant.GetReport`).
 - F2: who acts for a company, a shop or a child in `transfers` needs the right of the table and
   `party.CheckRight` at every call (`acting.rs`, `TRF-004`).
+- F2: `wallet.SetHolders` with `no_other_holder` (W-0027 no. 9). The confirmation of every holder
+  is kept until the last one makes the change (`0457`, `WAL-042`); before, a change that needed all
+  holders could never be made through the interface.
 
 ## Not built, with the place that was read
+
+- **Needs a decision:** `AGT-081`, `AGT-082` from the float (W-0027 no. 1) stay `SPEC` and refused.
+  Whether the service is in the class of the outlet, whether the source is its float and whether the
+  limits of the assistant hold is known to `agents` alone. `payments` and `transfers` may not call
+  `agents` ([module-map](../docs/module-map.md) §1), W-0027 does not say that they may, and a check
+  that the page makes itself can be left out. Proposed: both get the call to one new operation
+  `agent.ServeFromFloat` (`session` of `payment.PrepareBill`, `PrepareAirtime`, `transfer.Prepare`),
+  asked with the quote before it is given out. It checks right `assist`, hours, device, place,
+  class, open shift, float and limits, and records the service, the sender of a claim and who gets
+  the receipt and token. The stop button waits for no. 2 in any case. A cash-in by another person
+  records the sender already (`AGT-052`).
+- No event and no message tells the other holders that a change of a joint wallet waits for their
+  confirmation: `wallets.md` §7 and `messages.md` name none. The answer names them (`waiting_for`).
 
 - The programs ask `party.CheckRight` for the exact name, for example `company.payments.create`
   (`kit/program/src/rights.rs`). So the relation that `business` gives a user has to carry these

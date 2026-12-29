@@ -78,8 +78,10 @@ kit_db::queries! {
         (&'a str, &'a str, RowId, &'a str, &'a str) -> (Option<String>);
     /// Changes holders and who must approve.
     write SetHolders = "queries/set_holders.sql": (
-        RowId, &'a str, i64, &'a [String], &'a [Option<String>], &'a str, &'a [String]
+        RowId, &'a str, i64, &'a [String], &'a [Option<String>], &'a str, bool, i64
     ) -> (String);
+    /// The holders whose confirmation a change still waits for.
+    read HoldersWaiting = "queries/holders_waiting.sql": (RowId, &'a str, i64) -> (String);
     /// Wallets as they are shown.
     read Views = "queries/views.sql": (&'a [RowId]) -> (
         RowId, String, String, String, String, String, String, String, i64, Option<i64>,

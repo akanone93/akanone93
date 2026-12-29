@@ -121,10 +121,12 @@ fn blocked(world: &World) {
 
 async fn situation(given: &str) -> World {
     let world = World::with(settings()).await;
-    let joint = given == "a joint wallet with the owner alone";
+    let shared = given == "a joint wallet of the person with another holder";
+    let joint = shared || given == "a joint wallet with the owner alone";
     let first = Made {
         purpose: if joint { "joint" } else { "main" },
         signing: if joint { "any_one" } else { "single" },
+        others: if shared { &[(OTHER, "active")] } else { &[] },
         ..Made::main("01", PERSON, "471930582684")
     };
     let account = world.made(&first).await;
