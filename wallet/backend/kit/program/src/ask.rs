@@ -62,6 +62,14 @@ tokio::task_local! {
 pub struct OnWork {
     operation: String,
     pass: Option<Arc<str>>,
+    confirmation: Option<Arc<Value>>,
+}
+
+/// The confirmation that the request in hand carries, to be handed on with a mandate. It is
+/// what the person sent, and proves nothing before its receiver has checked it.
+#[must_use]
+pub fn confirmation() -> Option<Value> {
+    OnWork::now()?.confirmation.as_deref().cloned()
 }
 
 impl OnWork {
@@ -71,6 +79,7 @@ impl OnWork {
         Self {
             operation: name.to_owned(),
             pass: None,
+            confirmation: None,
         }
     }
 
@@ -79,7 +88,18 @@ impl OnWork {
         Self {
             operation: operation.to_owned(),
             pass: Some(pass.into()),
+            confirmation: None,
         }
+    }
+
+    /// With the confirmation in the field of this request that its declaration names.
+    pub(crate) fn confirmed(mut self, field: &str, request: &[u8]) -> Self {
+        if !field.is_empty() {
+            let mut request: Value = serde_json::from_slice(request).unwrap_or(Value::Null);
+            let given = request.get_mut(field).map(Value::take);
+            self.confirmation = given.map(Arc::new);
+        }
+        self
     }
 
     /// Does the work under this name.
@@ -153,6 +173,20 @@ pub struct Question<'a> {
     pub time: Duration,
 }
 
+/// The form of a UUID over the first 32 digits.
+fn grouped(hex: &str) -> Option<UuidText> {
+    let group = |from, to| hex.get(from..to);
+    let text = format!(
+        "{}-{}-4{}-8{}-{}",
+        group(0, 8)?,
+        group(8, 12)?,
+        group(13, 16)?,
+        group(17, 20)?,
+        group(20, 32)?
+    );
+    UuidText::parse(&text).ok()
+}
+
 /// The key of one intention: the same parts give the same key, so that a repeat after a
 /// lost answer has one effect.
 #[must_use]
@@ -167,16 +201,17 @@ pub fn intention(parts: &[&str]) -> Option<UuidText> {
     for byte in hash.as_ref() {
         write!(hex, "{byte:02x}").ok()?;
     }
-    let group = |from, to| hex.get(from..to);
-    let text = format!(
-        "{}-{}-4{}-8{}-{}",
-        group(0, 8)?,
-        group(8, 12)?,
-        group(13, 16)?,
-        group(17, 20)?,
-        group(20, 32)?
-    );
-    UuidText::parse(&text).ok()
+    grouped(&hex)
+}
+
+/// The key with these bytes; those that tell the kind of a UUID are set.
+#[must_use]
+pub fn key_of(bytes: [u8; 16]) -> Option<UuidText> {
+    let mut hex = String::new();
+    for byte in bytes {
+        write!(hex, "{byte:02x}").ok()?;
+    }
+    grouped(&hex)
 }
 
 /// The connections of one module to the modules that it asks.
@@ -391,7 +426,12 @@ mod tests {
     async fn work_in_hand_goes_with_its_task_and_ends_with_it() {
         assert!(OnWork::now().is_none());
         let named = OnWork::purpose("lending.RunDayEnd").during(async {
-            let inner = OnWork::passed("transfer.Prepare", "pass").during(async { OnWork::now() });
+            let inner = OnWork::passed("transfer.CreateSchedule", "pass")
+                .confirmed("confirmation", b"{\"confirmation\":{\"key\":\"k\"}}")
+                .during(async {
+                    assert_eq!(confirmation(), Some(json!({"key": "k"})));
+                    OnWork::now()
+                });
             let inner = inner.await.unwrap();
             assert_eq!(inner.pass.as_deref(), Some("pass"));
             OnWork::now().unwrap()

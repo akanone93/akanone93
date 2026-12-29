@@ -42,6 +42,21 @@ impl CalendarDate {
     }
 }
 
+impl CalendarDate {
+    /// The date this many days later, or earlier for a negative number.
+    #[must_use]
+    pub fn plus_days(self, days: i32) -> Option<Self> {
+        let span = jiff::Span::new().try_days(days).ok()?;
+        self.0.checked_add(span).ok().map(Self)
+    }
+
+    /// The day of the week, Monday being 1.
+    #[must_use]
+    pub fn weekday(self) -> i8 {
+        self.0.weekday().to_monday_one_offset()
+    }
+}
+
 impl fmt::Display for CalendarDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.0)
@@ -91,6 +106,16 @@ impl ClosingTime {
 pub struct BusinessZone(TimeZone);
 
 impl BusinessZone {
+    /// The local date and the minute of the local day.
+    #[must_use]
+    pub fn local(&self, at: Instant) -> (CalendarDate, u16) {
+        let local = Timestamp::from(at).to_zoned_datetime(self.0.clone());
+        let hour = u16::from(local.hour().unsigned_abs());
+        let minute = u16::from(local.minute().unsigned_abs());
+        let minute = hour.saturating_mul(60).saturating_add(minute);
+        (CalendarDate(local.date()), minute)
+    }
+
     /// Looks up a zone by its exact IANA name.
     ///
     /// # Errors

@@ -183,6 +183,12 @@ pub struct Offer<M, F> {
     pub door: F,
 }
 
+/// Where a program writes its lines.
+#[must_use]
+pub fn lines() -> Arc<dyn Sink> {
+    Arc::new(Lines)
+}
+
 impl Common {
     /// Reads the settings of [`COMMON`]; `user` holds without `database.user`.
     ///

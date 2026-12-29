@@ -274,6 +274,7 @@ where
             match header(&ctx, "wallet-pass").zip(passed.as_deref()) {
                 Some((pass, checked)) => {
                     let named = OnWork::passed(checked.operation(), pass);
+                    let named = named.confirmed(operation.confirmation, &request);
                     named.during(work).await
                 }
                 None => OnWork::purpose(operation.full_name).during(work).await,

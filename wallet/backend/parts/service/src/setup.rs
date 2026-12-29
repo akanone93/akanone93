@@ -8,16 +8,20 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use kit_contract::Module;
+use kit_db::Database;
 use kit_ids::{Random, SystemRandom};
 use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
-use kit_program::part::{COMMON, Common, module_keys};
+use kit_program::part::{COMMON, Common, ModuleKeys, module_keys};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
 
+use crate::around::{Alerts, Around};
+use crate::chosen::{HOUSE, House};
+use crate::net::{Net, Reach};
+
 /// The modules that this program can serve.
-#[derive(Clone, Copy)]
 enum Served {
     Messages,
     Operations,
@@ -26,6 +30,20 @@ enum Served {
     Support,
     Reach,
     Insights,
+    /// A module that asks others, with all that it was told about them.
+    Joined(Module, Box<Known>),
+}
+
+/// The modules that ask others, with their names and sign-ins at the database.
+const JOINED: &[(&str, Module, &str)] = &[
+    ("payments", Module::Payments, "payment"),
+    ("transfers", Module::Transfers, "transfer"),
+];
+
+/// What such a module knows of the other parts and of the institution.
+struct Known {
+    reach: Reach,
+    house: House,
 }
 
 pub(crate) struct Service {
@@ -36,7 +54,29 @@ pub(crate) struct Service {
     risk: Option<SocketAddr>,
 }
 
+fn joined(settings: &Settings) -> Result<Option<Service>, ConfigFault> {
+    let named = settings.text("module")?;
+    let Some((_, module, user)) = JOINED.iter().find(|(name, ..)| *name == named) else {
+        return Ok(None);
+    };
+    let around = Known {
+        reach: Reach::read(settings, *module)?,
+        house: House::read(settings)?,
+    };
+    let part = Part::home(*module);
+    let part = part.ok_or(ConfigFault::Invalid("module", "a module with a part"))?;
+    Ok(Some(Service {
+        common: Common::read(settings, part, user)?,
+        served: Served::Joined(*module, Box::new(around)),
+        currency: None,
+        risk: None,
+    }))
+}
+
 fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
+    if let Some(service) = joined(settings)? {
+        return Ok(service);
+    }
     let (served, module, user) = match settings.text("module")? {
         "messages" => (Served::Messages, Module::Messages, "message"),
         "operations" => (Served::Operations, Module::Operations, "operations"),
@@ -46,9 +86,7 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
         "reach" => (Served::Reach, Module::Reach, "reach"),
         "insights" => (Served::Insights, Module::Insights, "insight"),
         _ => {
-            let expected =
-                "`messages`, `operations`, `reporting`, `trust`, `support`, `reach` or `insights`";
-            return Err(ConfigFault::Invalid("module", expected));
+            return Err(ConfigFault::Invalid("module", "a module of this program"));
         }
     };
     let invalid = ConfigFault::Invalid("module", "a module with a part");
@@ -77,13 +115,41 @@ fn configured(settings: &Settings) -> Result<Service, ConfigFault> {
     })
 }
 
+/// Serves a module of [`JOINED`].
+async fn join(
+    module: Module,
+    common: Common,
+    database: Database,
+    around: Around,
+    keys: &ModuleKeys,
+    random: Arc<dyn Random>,
+) -> Result<(), StartFault> {
+    match module {
+        Module::Payments => {
+            Box::pin(crate::payments::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Transfers => {
+            Box::pin(crate::transfers::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        _ => Err(ConfigFault::Invalid("module", "a module of this program").into()),
+    }
+}
+
 impl Program for Service {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
         let known: Vec<&'static str> = COMMON
             .iter()
             .copied()
-            .chain(["module", "currency", "risk.address"])
+            .chain(["module"])
+            .chain(HOUSE.iter().copied())
+            .chain(crate::net::known())
             .collect();
         let settings = Settings::load(&path, &known)?;
         Ok(configured(&settings)?)
@@ -94,6 +160,9 @@ impl Program for Service {
         if let (Some(network), Some(risk)) = (rules.network.as_mut(), self.risk) {
             network.connect.push(risk.port());
         }
+        if let (Some(network), Served::Joined(_, around)) = (rules.network.as_mut(), &self.served) {
+            network.connect.extend(around.reach.ports());
+        }
         rules
     }
 
@@ -103,6 +172,16 @@ impl Program for Service {
             module_keys(&self.common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
         let database = self.common.database(random.as_ref())?;
         match self.served {
+            Served::Joined(module, known) => {
+                let net = Net::new(&self.common, module, known.reach, random.clone())?;
+                let alerts = Alerts::new(module, known.house.institution, random.clone());
+                let around = Around {
+                    net,
+                    house: known.house,
+                    alerts,
+                };
+                Box::pin(join(module, self.common, database, around, &keys, random)).await
+            }
             Served::Messages => {
                 Box::pin(crate::messaging::serve(self.common, database, keys, random)).await
             }

@@ -6,12 +6,18 @@
 //! sign-in at the database. Where the other side of a port does not exist yet, the port
 //! refuses.
 
+mod absent;
+mod around;
 mod asked;
+mod chosen;
 mod joined;
 mod messaging;
+mod net;
 mod operating;
+mod payments;
 mod reports;
 mod setup;
+mod transfers;
 
 use std::process::ExitCode;
 

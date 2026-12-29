@@ -50,7 +50,9 @@ events! {
     RequestRefused = "request_refused", Info;
     OutcomeUnknown = "outcome_unknown", Warning;
     CallFailed = "call_failed", Warning;
+    AlertRaised = "alert_raised", Error;
     JobDone = "job_done", Info;
+    JobLate = "job_late", Error;
     JobFailed = "job_failed", Error;
     DependencyDown = "dependency_down", Error;
     DependencyUp = "dependency_up", Info;
@@ -88,6 +90,12 @@ impl Field {
     pub fn took(time: Duration) -> Self {
         let millis = u64::try_from(time.as_millis()).unwrap_or(u64::MAX);
         Self("ms", json!(millis))
+    }
+
+    /// What an alert is about: a word that the documents fix.
+    #[must_use]
+    pub fn about(word: &'static str) -> Self {
+        Self("about", json!(word))
     }
 
     /// A count.
