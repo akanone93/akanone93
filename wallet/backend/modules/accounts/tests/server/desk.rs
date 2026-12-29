@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 use std::collections::BTreeMap;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use accounts::*;
 use kit_class::{Personal, Purpose};
@@ -44,6 +44,9 @@ pub(crate) struct Table {
     pub(crate) ends: Instant,
     /// The amount that a top-up quote names in place of the one asked for.
     pub(crate) other_amount: Option<i64>,
+    /// The program stops before (odd) or after (even) this effect outside; each call has two.
+    pub(crate) stop: Option<usize>,
+    pub(crate) calls: usize,
     /// The ports that do not answer.
     pub(crate) down: Vec<&'static str>,
     pub(crate) files: BTreeMap<String, Vec<u8>>,
@@ -72,6 +75,8 @@ impl Default for Desk {
             settles: true,
             ends: at("2026-12-01T09:20:04.120Z"),
             other_amount: None,
+            stop: None,
+            calls: 0,
             down: Vec::new(),
             files: BTreeMap::new(),
             pdf: b"%PDF-1".to_vec(),
@@ -83,7 +88,7 @@ impl Default for Desk {
 
 impl Desk {
     pub(crate) fn state(&self) -> MutexGuard<'_, Table> {
-        self.0.lock().unwrap()
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn say<T: Send + 'static>(
@@ -92,11 +97,17 @@ impl Desk {
         answer: impl FnOnce(&mut Table) -> Option<T>,
     ) -> Asking<'_, T> {
         let mut table = self.state();
+        table.calls += 1;
+        let (before, after) = (table.calls * 2 - 1, table.calls * 2);
+        let stop = table.stop;
+        assert!(stop != Some(before), "a stop before {port}");
         let answer = if table.down.contains(&port) {
             None
         } else {
             answer(&mut table)
         };
+        drop(table);
+        assert!(stop != Some(after), "a stop after {port}");
         Box::pin(core::future::ready(answer.ok_or(SourceDown)))
     }
 }

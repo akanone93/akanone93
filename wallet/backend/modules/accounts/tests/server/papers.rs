@@ -3,6 +3,8 @@
 
 //! Statements and letters: only with sums that agree, one paper for one request, one fee.
 
+use std::sync::Arc;
+
 use accounts::*;
 use kit_class::Personal;
 use kit_contract::testing::PERSON;
@@ -529,4 +531,49 @@ async fn a_large_file_comes_in_parts_that_an_answer_can_carry() {
     assert_eq!(letters, [65_536, 65_536, 2_264]);
     let past = fetched(&world, begun.id, Some(3)).await;
     assert_eq!(past.unwrap_err(), "WLT-0002");
+}
+
+/// A letter from the request to the file.
+async fn whole_letter(world: &World) {
+    letter(world, 1).await.unwrap();
+    world.desk.state().charged = Charged::Reserved(MovementId::parse(FEE_MOVEMENT).unwrap());
+    paid(world).await;
+    for _ in 0..4 {
+        world.make().await;
+        world.wait(61);
+    }
+}
+
+// Verifies: ACC-056 (F), ACC-057 (I), ACC-052 (I).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_at_any_call_outside_leaves_one_letter_and_one_fee() {
+    for stop in 1..60 {
+        let world = Arc::new(active().await);
+        world.desk.state().stop = Some(stop);
+        let mut first = tokio::task::JoinSet::new();
+        let running = Arc::clone(&world);
+        first.spawn(async move { whole_letter(&running).await });
+        let done = first.join_next().await.unwrap();
+        world.desk.state().stop = None;
+        world.wait(61);
+        whole_letter(&world).await;
+        let end =
+            "count(*) || ' ' || min(state) || ' ' || min(fee_order) || ' ' || bool_and(fee_done)";
+        assert_eq!(world.of_paper(end), "1 ready book true", "stop {stop}");
+        assert_eq!(world.events("statementReady"), 1, "stop {stop}");
+        let table = world.desk.state();
+        let orders = table.done.iter().filter(|d| *d != "charge");
+        // A repeat of the order names the same movement.
+        for order in orders {
+            assert_eq!(*order, format!("Book {FEE_MOVEMENT}"), "stop {stop}");
+        }
+        // The one file that is given out is the one whose hash is kept.
+        assert_eq!(table.files.len(), 1, "stop {stop}");
+        drop(table);
+        if done.is_ok() {
+            assert!(stop > 10, "too few calls");
+            return;
+        }
+    }
+    panic!("never ran through");
 }
