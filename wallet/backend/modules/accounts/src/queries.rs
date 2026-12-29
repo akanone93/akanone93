@@ -53,6 +53,8 @@ kit_db::queries! {
         (&'a str, &'a str, i64, Option<&'a str>, i64) -> (String);
     read LinksOfMovement = "queries/links_of_movement.sql": (&'a str, Option<&'a str>) -> (String);
     write CountVerification = "queries/count_verification.sql": (i32) -> (bool);
+    write PaperChange = "queries/paper_change.sql": (&'a str, &'a str) -> (Option<String>);
+    read PaperReading = "queries/paper_reading.sql": (&'a str, &'a str) -> (Option<String>);
     write TakeKey = "queries/take_key.sql":
         (&'a str, &'a str, RowId, &'a str) -> (String, Option<Vec<u8>>);
     write KeepAnswer = "queries/keep_answer.sql":

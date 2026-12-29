@@ -13,11 +13,16 @@ mod index;
 mod interface;
 mod linking;
 mod links;
+mod making;
 mod module;
+mod papers;
 mod queries;
 mod receipt;
 mod seal;
+mod sharing;
+mod sheet;
 mod sources;
+mod statements;
 mod store;
 mod totals;
 mod view;
@@ -25,7 +30,9 @@ mod view;
 pub use interface::*;
 pub use linking::{Approvals, LinkApproval, LinkQuestion};
 pub use links::NewLink;
+pub use papers::*;
 pub use seal::Keys;
+pub use sharing::MiniLine;
 pub use sources::*;
 pub use view::AccountModule;
 
@@ -53,6 +60,11 @@ pub const MIGRATIONS: &[Migration] = &[
         162,
         "0162_accounts_linking",
         include_str!("../../../migrations/0162_accounts_linking.sql"),
+    ),
+    Migration::new(
+        163,
+        "0163_accounts_papers",
+        include_str!("../../../migrations/0163_accounts_papers.sql"),
     ),
 ];
 

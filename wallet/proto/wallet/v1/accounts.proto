@@ -90,7 +90,7 @@ service AccountService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["request_statement"]
     };
   }
@@ -110,7 +110,7 @@ service AccountService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["prepare_document"]
     };
   }
@@ -209,7 +209,7 @@ service AccountService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["prepare_top_up"]
     };
   }

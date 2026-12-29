@@ -16,9 +16,9 @@ kit_contract::fake! {
         reads Search fn search(SearchRequest) -> SearchResponse;
         reads GetReceipt fn get_receipt(GetReceiptRequest) -> GetReceiptResponse;
         reads VerifyDocument fn verify_document(VerifyDocumentRequest) -> VerifyDocumentResponse;
-        writes RequestStatement fn request_statement(RequestStatementRequest) -> RequestStatementResponse;
+        acts RequestStatement fn request_statement(RequestStatementRequest) -> RequestStatementResponse;
         reads GetStatement fn get_statement(GetStatementRequest) -> GetStatementResponse;
-        writes PrepareDocument fn prepare_document(PrepareDocumentRequest) -> PrepareDocumentResponse;
+        acts PrepareDocument fn prepare_document(PrepareDocumentRequest) -> PrepareDocumentResponse;
         acts LinkBankAccount fn link_bank_account(LinkBankAccountRequest) -> LinkBankAccountResponse;
         writes UnlinkBankAccount fn unlink_bank_account(UnlinkBankAccountRequest) -> UnlinkBankAccountResponse;
         writes SetNickname fn set_nickname(SetNicknameRequest) -> SetNicknameResponse;
@@ -28,7 +28,7 @@ kit_contract::fake! {
         reads GetPreferences fn get_preferences(GetPreferencesRequest) -> GetPreferencesResponse;
         writes SetPreferences fn set_preferences(SetPreferencesRequest) -> SetPreferencesResponse;
         reads Share fn share(ShareRequest) -> ShareResponse;
-        writes PrepareTopUp fn prepare_top_up(PrepareTopUpRequest) -> PrepareTopUpResponse;
+        acts PrepareTopUp fn prepare_top_up(PrepareTopUpRequest) -> PrepareTopUpResponse;
         writes RequestMiniStatement fn request_mini_statement(RequestMiniStatementRequest) -> RequestMiniStatementResponse;
         reads ListDocuments fn list_documents(ListDocumentsRequest) -> ListDocumentsResponse;
         reads ListBankAccounts fn list_bank_accounts(ListBankAccountsRequest) -> ListBankAccountsResponse;

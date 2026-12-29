@@ -241,8 +241,12 @@ async fn a_viewer_reads_and_changes_nothing() {
             .unwrap()
     };
     let admitted = ask::<op::RequestStatement>(Caller::Customer);
-    let done = change!(world, request_statement, admitted, request);
-    assert_eq!(done.unwrap_err(), "WLT-1754");
+    let mut context = world.context();
+    let done = world
+        .module
+        .request_statement(&mut context, &admitted, request)
+        .await;
+    assert_eq!(refusal(done.unwrap_err()), "WLT-1754");
 }
 
 // Verifies: ACC-023.

@@ -19,12 +19,15 @@
 )]
 
 mod database;
+mod desk;
 mod fixtures;
 mod history;
 mod linking;
 mod links;
+mod papers;
 mod receipts;
 mod rights;
+mod sharing;
 mod suite;
 mod view;
 mod world;

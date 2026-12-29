@@ -14,16 +14,6 @@ use kit_ids::Instant;
 
 use crate::world::*;
 
-/// Operations of a later step.
-const LATER: [&str; 6] = [
-    "RequestStatement",
-    "GetStatement",
-    "PrepareDocument",
-    "Share",
-    "PrepareTopUp",
-    "RequestMiniStatement",
-];
-
 macro_rules! reads {
     ($self:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {{
         let (admitted, request) = enter::<op::$op>($call, $request)?;
@@ -107,6 +97,22 @@ impl Door for Real {
             "SetPreferences" => writes!(self, call, request, SetPreferences, set_preferences),
             "ListDocuments" => reads!(self, call, request, ListDocuments, list_documents),
             "ListBankAccounts" => reads!(self, call, request, ListBankAccounts, list_bank_accounts),
+            "RequestStatement" => {
+                acts!(self, call, request, RequestStatement, request_statement)
+            }
+            "GetStatement" => reads!(self, call, request, GetStatement, get_statement),
+            "PrepareDocument" => acts!(self, call, request, PrepareDocument, prepare_document),
+            "Share" => reads!(self, call, request, Share, share),
+            "PrepareTopUp" => acts!(self, call, request, PrepareTopUp, prepare_top_up),
+            "RequestMiniStatement" => {
+                writes!(
+                    self,
+                    call,
+                    request,
+                    RequestMiniStatement,
+                    request_mini_statement
+                )
+            }
             "ImportEntries" => writes!(self, call, request, ImportEntries, import_entries),
             "RebuildIndex" => acts!(self, call, request, RebuildIndex, rebuild_index),
             _ => Err(kit_contract::unknown_operation()),
@@ -130,7 +136,8 @@ impl Approvals for Yes {
 const COUNT: &str = "SELECT (SELECT count(*) FROM accounts.link) + (SELECT count(*) FROM \
     accounts.entry) + (SELECT count(*) FROM accounts.note) + (SELECT count(*) FROM \
     accounts.preference) + (SELECT count(*) FROM accounts.request) + (SELECT count(*) FROM \
-    accounts.document)";
+    accounts.document) + (SELECT count(*) FROM accounts.paper) + (SELECT count(*) FROM \
+    accounts.mini)";
 
 fn count(world: &World) -> usize {
     world.db.ask(COUNT).parse().unwrap()
@@ -165,12 +172,56 @@ async fn prefer(world: &World) {
     change!(world, set_preferences, admitted, request).unwrap();
 }
 
+/// What the samples of statements, letters and top-ups take for granted.
+async fn papers_given(world: &World, given: &str) {
+    match given {
+        "a statement is ready" => {
+            world.paper("rpt_01m8qedc00e008000000000001");
+            world.make().await;
+        }
+        "production has failed" => {
+            world.paper("rpt_01m8qedc00e008000000000001");
+            world.desk.state().closing += 1;
+            world.make().await;
+        }
+        "no balance was ever read" => {
+            world.fakes.state().balances.remove(WALLET);
+        }
+        "the reading of the bank account is older than allowed" => {
+            world.bank(1);
+            let mut old = reading("XAF", 9900, 10_000);
+            old.as_of = at("2026-12-01T08:55:00.000Z");
+            world
+                .fakes
+                .state()
+                .balances
+                .insert("core-1".to_owned(), old);
+        }
+        "the bank account is dormant" => {
+            world.bank(1);
+            world.dormant();
+        }
+        "three were sent today" => {
+            for key in 1..=3 {
+                assert_eq!(world.mini(key).await, "");
+            }
+        }
+        _ => {}
+    }
+}
+
 async fn stage(given: &str) -> World {
     let world = World::new().await.approving(Yes);
     world.fakes.state().history = Vec::new();
+    let views = given == "the person may only view the account";
     for party in [PERSON, COMPANY] {
+        let (right, relation) = if views {
+            (AccountRight::Viewer, Some("rel_01m8qedc00e008000000000001"))
+        } else {
+            (AccountRight::Owner, None)
+        };
         world
-            .linked(party, WALLET, AccountKind::Wallet, "XAF")
+            .held(party, WALLET, AccountKind::Wallet, "XAF", right, relation)
             .await;
     }
     world
@@ -198,6 +249,7 @@ async fn stage(given: &str) -> World {
     if given == "the link is removed" {
         unlink(&world).await;
     }
+    papers_given(&world, given).await;
     if given == "the batch was taken over" {
         import(&world).await;
     }
@@ -263,29 +315,43 @@ impl Bench for Built {
     }
 }
 
-#[tokio::test]
-async fn the_module_passes_the_suite_for_what_is_built() {
-    let built: Vec<Operation> = OPERATIONS
-        .iter()
-        .filter(|o| !LATER.contains(&o.name))
-        .cloned()
+/// The operations whose place in the list has this rest by six, so that parts run at once.
+async fn part(rest: usize) {
+    let own: Vec<Operation> = (OPERATIONS.iter().enumerate())
+        .filter(|(at, _)| at % 6 == rest)
+        .map(|(_, operation)| *operation)
         .collect();
-    let built: &'static [Operation] = built.leak();
-    let cases: serde_json::Value = serde_json::from_str(CASES).unwrap();
-    let cases: Vec<&serde_json::Value> = cases
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|c| !LATER.contains(&c["operation"].as_str().unwrap()))
-        .collect();
-    let cases = serde_json::to_string(&cases).unwrap();
-    // Errors that only an operation of a later step gives.
-    let later = ["1750", "1751", "1753", "1754", "1756", "1757", "1758"];
+    let own: &'static [Operation] = own.leak();
+    let cases: Vec<serde_json::Value> = serde_json::from_str(CASES).unwrap();
+    let mine = |case: &&serde_json::Value| own.iter().any(|o| case["operation"] == o.name);
+    let cases: Vec<&serde_json::Value> = cases.iter().filter(mine).collect();
+    let seen = |code: &str| cases.iter().any(|case| case["refusal"]["code"] == code);
+    // The errors whose samples belong to another part; every error has one, or the suite of
+    // the fake, which runs whole, says so.
     let elsewhere: Vec<_> = <AccountError as kit_contract::ContractError>::codes()
         .into_iter()
-        .filter(|code| later.iter().any(|end| code.to_string().ends_with(end)))
+        .filter(|code| !seen(&code.to_string()))
         .collect();
-    let bench = Built(built);
-    let found = kit_contract::suite::run::<_, AccountError>(&bench, built, &cases, &elsewhere);
+    let cases = serde_json::to_string(&cases).unwrap();
+    let bench = Built(own);
+    let found = kit_contract::suite::run::<_, AccountError>(&bench, own, &cases, &elsewhere);
     assert_eq!(found.await, Vec::<String>::new());
+}
+
+macro_rules! parts {
+    ($($name:ident = $rest:literal;)*) => {$(
+        #[tokio::test]
+        async fn $name() {
+            part($rest).await;
+        }
+    )*};
+}
+
+parts! {
+    the_module_passes_the_suite_1 = 0;
+    the_module_passes_the_suite_2 = 1;
+    the_module_passes_the_suite_3 = 2;
+    the_module_passes_the_suite_4 = 3;
+    the_module_passes_the_suite_5 = 4;
+    the_module_passes_the_suite_6 = 5;
 }

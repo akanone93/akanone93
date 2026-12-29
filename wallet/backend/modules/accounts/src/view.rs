@@ -21,6 +21,7 @@ use crate::totals::{oldest, totals};
 use crate::{
     Account, AccountBalanceStale, AccountError, AccountEvent, AccountHold, AccountKind,
     AccountReading, AccountRight, AccountStatus, Approvals, Keys, ListRequest, ListResponse,
+    Papers,
 };
 
 /// The module over its database.
@@ -30,6 +31,7 @@ pub struct AccountModule {
     pub(crate) sources: Arc<dyn Sources>,
     pub(crate) keys: Keys,
     pub(crate) approvals: Option<Arc<dyn Approvals>>,
+    pub(crate) papers: Option<Arc<dyn Papers>>,
 }
 
 impl core::fmt::Debug for AccountModule {
@@ -178,7 +180,15 @@ impl AccountModule {
             sources,
             keys,
             approvals: None,
+            papers: None,
         }
+    }
+
+    /// Wires what statements, letters, sharing and top-ups need. Without it they stay refused.
+    #[must_use]
+    pub fn with_papers(mut self, papers: Arc<dyn Papers>) -> Self {
+        self.papers = Some(papers);
+        self
     }
 
     /// The reference by which the source knows the thing of a link.

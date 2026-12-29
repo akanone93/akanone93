@@ -30,6 +30,19 @@ impl Row {
         texts.into_iter().map(|(text,)| Self::read(&text)).collect()
     }
 
+    /// The rows of a list.
+    pub(crate) fn rows(self) -> Vec<Self> {
+        match self.0 {
+            Value::Array(rows) => rows.into_iter().map(Self).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The first row of a list.
+    pub(crate) fn first(&self) -> Option<Self> {
+        self.0.get(0).cloned().map(Self)
+    }
+
     pub(crate) fn opt(&self, name: &'static str) -> Option<&str> {
         self.0.get(name).and_then(Value::as_str)
     }
