@@ -61,6 +61,9 @@ Operations, errors, events and settings that the rows of F13 to F16 need are add
 and generated (`docs/interfaces-howto.md`). Who may call them and with which approval follows the nearest
 existing operation; where none fits, it is refused and stands in the hand-off.
 
+The four products approved in [W-0028](../docs/adr/w-0028-one-running-system.md) have no rows yet and are not
+built by this session.
+
 After F16: finish what the hand-off lists as left out, oldest first. Then write the last hand-off and stop.
 
 ## Reserved for the leading session
