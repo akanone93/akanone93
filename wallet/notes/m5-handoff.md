@@ -55,6 +55,9 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   the institution, shares of the others and money that comes back; random runs pay no loss twice.
 - F14: the claim of another institution whose customer paid somebody here (`received_claim.rs`):
   `support.RegisterClaim`, `support.DecideClaim`, two staff, one payment.
+- F8: the menus for bills, airtime, data, merchants, the last token, sending, claiming and
+  requests (`reach.md` §15), the question of a warning before the PIN (`reach/src/ussd/warning.rs`)
+  and a session that ends at any moment (`menus.rs`), against the simulator of the gateway.
 - F14: the mark that more care is needed (`0461`, `parties/src/care.rs`): `party.SetCare`,
   `party.EndCare`, `party.GetCare`.
 - F3: `kit/document`: a paper in finished words, forms that say which value stands where, the
@@ -208,3 +211,20 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   `support` to ask `party.GetCare`; the line in the register of calls is not made.
 - F14: `PTY-110`: clearer warnings, the offer of a longer wait and the human contact are not built
   in `trust` and `support`; until then the mark is stored and told, and changes nothing.
+- F5, rows that stay `SPEC`: `SCR-123` needs the official technique list, which is not in the
+  repository; `SCR-130` is work of `watch`; `SCR-162` needs every part; `QLT-053`: a movement type
+  is still code; `ARC-080`: four programs of the edge are missing; `ARC-096`: no target `wasm32` in
+  the toolchain; `ARC-061`: the texts of the languages besides English are missing; `ARC-016`,
+  `ARC-062`, `ARC-073`, `ARC-075`, `ARC-102`, `MKT-125`, `STF-051`, `SCR-061`, `SCR-116`,
+  `PLT-022`, `RCV-011`: no test proves the whole row.
+- F6, rows that stay `SPEC`: `ACC-024`, `ACC-063` to `ACC-065`, `ONB-015`, `PLT-023`, `PMT-023`,
+  `PMT-067` to `PMT-069`, `TRF-005`, `TRF-009`, `TRF-032`, `TRF-077`, `TRS-004`, `TRS-021`,
+  `TRS-077`, `TRS-078`, `ARC-104`, `RCH-006`, `RCH-010`, `RCH-034`, `RCH-035`, `RCH-037`,
+  `RCH-041`, `RCH-043`, `RCH-044`. The pages exist; what is missing is a run on a device with the
+  runtime of the platform, which does not run the wallet plugins in this repository yet.
+- F6: the page of disputes for merchants shows "Add a file" as coming; the platform needs a way to
+  upload a file from a page. `mk/wallet-plugins.mk` is not included by the root `Makefile`, which
+  lies outside `wallet/`.
+- F8: `ONB-057` stays refused: the request layer hands no number of the operator to a call over
+  USSD (`onboarding/src/start.rs`). The menus stand in the document and run in the simulator; the
+  platform does not render the wallet plugins as menus yet.

@@ -294,7 +294,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | WIP |
 | `TRS-045` | The module **MUST** report per warning and week: shown, stopped, told by someone, gone on, later reported as fraud. If more than `trust.warningShare` of all payments of a day carry a warning, then staff **MUST** be told, because a warning that is seen often is not read. | I, U | Medium | WIP |
 | `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the first language of the institution, never none. | U, E, A | High | WIP |
-| `TRS-047` | On USSD the question of the warning **MUST** be a step of its own before the PIN, with "Stop" as choice 1. | E | High | SPEC |
+| `TRS-047` | On USSD the question of the warning **MUST** be a step of its own before the PIN, with "Stop" as choice 1. | E | High | WIP |
 
 ### 5.5 Reports
 

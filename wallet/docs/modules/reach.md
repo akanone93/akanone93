@@ -302,6 +302,7 @@ Languages, releases of the plugins with their text packs and length preview, Isl
 | The key of a step is a UUID of version 8 from the SHA-256 of session and step | The same input makes the same key | `RCH-058` |
 | A broken session is offered only to the same person with an unchanged SIM and number; unknown counts as changed | A new owner of a number gets nothing of the old one | `RCH-056` |
 | The platform notes what the PIN is given for before the call that carries the envelope; after a break it shows that result, or says that it follows by SMS, and asks no PIN again | A break between PIN and answer must not make a second movement | `RCH-057` |
+| A page after `A` asks for the amount, a page ending in `C` is confirmed with the PIN; both belong to every choice of the page above them. Page `W` comes between them, once for each quote, with "Stop" as 1; where nobody can say whether a warning holds, the payment ends there | `TRS-047`, and unknown is never a yes | `TRF-080`, `PMT-070` |
 | A direct code is `*service*1*phone*whole amount#`; every other form opens the menu with a note | Only what is known is filled in | `RCH-060` |
 | The choice `off` refuses USSD also where no opt-in is needed; settings that cannot be told and a session limit outside its bounds refuse | What is not known is not allowed | `RCH-064` |
 | Preferences and window are those of the signed-in person; no request names another, and somebody who acts for a customer joins or leaves no window | An agent sets nobody else's | `RCH-076` |
@@ -335,16 +336,28 @@ The tree describes the USSD pages of the plugins: their order, numbers, inputs a
 | `P` ▲ | Enter PIN to see this page | PIN | `identity.VerifyUssdPin` | customer, agent |
 | `W` | {warning}. 1 Stop 2 Go on | choice | `trust.AnswerWarning` | customer |
 | `1` | 1 Send 2 Pay 3 Cash 4 Balance 5 Airtime 98 More | choice | — | customer |
-| `1.1` | Send to: 1 Saved 2 Phone 3 Bank account | choice | `transfer.ListPayees` | customer |
-| `1.1.1` | Choose receiver: {list} | choice | `transfer.ListPayees` | customer |
+| `1.1` | Send to: 1 Saved 2 Phone 3 Bank account 4 Wallet number 5 Own accounts 98 More | choice | `transfer.ListPayees` | customer |
+| `1.1.1` | Choose receiver: {the last five receivers} | choice | `transfer.ListPayees` | customer |
 | `1.1.2` | Enter phone number | phone | `transfer.CheckPayee` | customer |
 | `1.1.3` | Enter account number | text | `transfer.CheckPayee` | customer |
+| `1.1.4` | Enter wallet number | text | `transfer.CheckPayee` | customer |
+| `1.1.5` | Choose account: {own accounts} | choice | `account.List` | customer |
+| `1.1.98` | 1 Claim money 2 Requests to me | choice | — | customer |
+| `1.1.98.1` ● | {money that waits for the number}. Choose one | choice | `identity.ListOpenApprovals` | customer |
+| `1.1.98.1.C` ▲ | Receive {amount} from {masked name}. Enter PIN | PIN | `movement.DecideApproval` | customer |
+| `1.1.98.2` ● | {requests}. Choose one | choice | `transfer.ListRequests` | customer |
+| `1.1.98.2.A` ● | {masked name} asks for {amount}. 1 Pay 2 Decline | choice | `transfer.AnswerRequest`, `transfer.Prepare` | customer |
+| `1.1.98.2.C` ▲ | Send {amount} to {number} {masked name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.1.A` | Enter amount | amount | `transfer.Prepare` | customer |
 | `1.1.C` ▲ | Send {amount} to {number} {masked name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.1.R` | Sent. Ref {reference} | end | `movement.Get` | customer |
-| `1.2` | 1 Bill 2 Merchant code 3 Saved billers | choice | `payment.ListBillers` | customer |
-| `1.2.1` | Enter bill number | text | `payment.GetBill` | customer |
+| `1.2` | 1 Bill 2 Merchant code 3 Saved billers 4 Last token | choice | — | customer |
+| `1.2.1` | Enter biller code | digits | `payment.ListBillers` | customer |
+| `1.2.1.1` | Enter bill number | text | `payment.GetBill` | customer |
 | `1.2.2` | Enter merchant code | digits | `payment.PrepareMerchant` | customer |
+| `1.2.3` | Choose biller: {saved billers} | choice | `payment.ListSavedBillers`, `payment.GetBill` | customer |
+| `1.2.4` ● | Prepaid token: {token} | end | `payment.ListPurchases`, `payment.GetToken` | customer |
+| `1.2.A` | Enter amount | amount | `payment.PrepareBill`, `payment.PrepareMerchant` | customer |
 | `1.2.C` ▲ | Pay {amount} to {number of the till or biller} {name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.2.T` | Prepaid token: {token} | end | `payment.GetToken` | customer |
 | `1.3` | 1 Take cash 2 Code for cash 3 Find agent | choice | — | customer |
@@ -355,7 +368,10 @@ The tree describes the USSD pages of the plugins: their order, numbers, inputs a
 | `1.4` ● | Balance {amount}. 1 Last movements 2 Statement by SMS | choice | `account.List` | customer |
 | `1.4.1` ● | {last movements} | choice | `account.ListEntries` | customer |
 | `1.4.2` ● | Statement sent by SMS | end | `account.RequestStatement` | customer |
-| `1.5` | 1 My number 2 Other number | choice | `payment.PrepareAirtime` | customer |
+| `1.5` | 1 My number 2 Other number 3 Data | choice | — | customer |
+| `1.5.2` | Enter phone number | phone | — | customer |
+| `1.5.3` | Choose bundle: {bundles} | choice | `payment.ListProducts`, `payment.PrepareAirtime` | customer |
+| `1.5.A` | Enter amount | amount | `payment.PrepareAirtime` | customer |
 | `1.5.C` ▲ | Airtime {amount} for {number}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.98` | 1 Waiting approvals 2 Cards 3 Loans 4 Savings 5 Security 6 Help | choice | — | customer |
 | `1.98.1` ● | {waiting requests}. Choose one | choice | `identity.ListOpenApprovals`, `business.ListWaiting` | customer |

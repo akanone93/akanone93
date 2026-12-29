@@ -12,6 +12,7 @@ mod privacy;
 mod release;
 mod secret;
 mod session;
+mod warning;
 
 pub use alphabet::{Alphabet, alphabet, fits, is_clean, units};
 pub use dial::{Dialled, dialled};
@@ -27,4 +28,7 @@ pub use release::{Finding, Language, MenuText, SecretText, check_release};
 pub use secret::{ActWords, PageWords, SecretPage, asks_for_pin, secret_page};
 pub use session::{
     Answered, Interrupted, NEAR_LIMIT_MS, Resume, Return, Times, answered, resume, step_key,
+};
+pub use warning::{
+    BeforeConfirm, Warned, WarningWords, before_confirm, warning_answer, warning_page,
 };

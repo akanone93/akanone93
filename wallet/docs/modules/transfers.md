@@ -408,8 +408,8 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-080` | USSD **MUST** offer: send to phone number, wallet number and own accounts, the last five payees, claiming a transfer and confirming a request, with the same name check, confirmations and refusals. | E | Medium | SPEC |
-| `TRF-081` | If a USSD session ends before approval, then nothing **MUST** be sent; if it ends after submission, then the result **MUST** be sent by message. | F | High | SPEC |
+| `TRF-080` | USSD **MUST** offer: send to phone number, wallet number and own accounts, the last five payees, claiming a transfer and confirming a request, with the same name check, confirmations and refusals. | E | Medium | WIP |
+| `TRF-081` | If a USSD session ends before approval, then nothing **MUST** be sent; if it ends after submission, then the result **MUST** be sent by message. | F | High | WIP |
 | `TRF-082` | As a `ClosureParticipant`, the module **MUST** list as obligations: waiting claim transfers sent, transfers abroad not paid out or returned, and recalls `asked` against the customer. At closing it **MUST** cancel schedules, open requests and splits and remove payees. | I | High | WIP |
 
 ## 6. Operations
