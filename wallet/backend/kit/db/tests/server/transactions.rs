@@ -460,3 +460,51 @@ async fn boxed_work_can_borrow_and_still_move_between_threads() {
         Some(label)
     );
 }
+
+/// Each work runs beside the others, is repeated alone and fails alone; the results keep the
+/// order of the items.
+#[tokio::test]
+async fn works_beside_one_another_end_each_for_itself() {
+    fn can_move<T: Send>(value: T) -> T {
+        value
+    }
+    let database = migrated().await;
+    let mut ctx = database.context("part_one");
+    let (attempts, met) = (AtomicU32::new(0), Barrier::new(3));
+    let work = ctx.transactions_boxed(CHANGE, vec![1_u8, 2, 3], |tx, number| {
+        let (attempts, met) = (&attempts, &met);
+        Box::pin(async move {
+            tx.run::<AddItem>((id(number), &format!("item {number}"), i64::from(number)))
+                .await?;
+            let first = attempts.fetch_add(1, Ordering::Relaxed) < 3;
+            if first {
+                // Nobody gets past here unless all are open at the same time.
+                met.wait().await;
+            }
+            match number {
+                1 if first => tx.optional::<FailWith>(("40P01",)).await.map(|_| number),
+                2 => tx.optional::<FailWith>(("23514",)).await.map(|_| number),
+                _ => Ok::<_, DbError>(number),
+            }
+        })
+    });
+    let ended = can_move(work).await;
+    assert_eq!(ended.len(), 3);
+    assert_eq!((&ended[0], &ended[2]), (&Ok(1), &Ok(3)));
+    assert!(ended[1].is_err());
+    assert_eq!(attempts.load(Ordering::Relaxed), 4);
+    assert_eq!(amount(&mut ctx, id(1)).await, Some(1));
+    assert_eq!(amount(&mut ctx, id(2)).await, None);
+    assert_eq!(amount(&mut ctx, id(3)).await, Some(3));
+    // More works than connections wait for one, and none is left out.
+    let many: Vec<u8> = (10..40).collect();
+    let work = ctx.transactions_boxed(CHANGE, many.clone(), |tx, number| {
+        Box::pin(async move {
+            tx.run::<AddItem>((id(number), &format!("item {number}"), 1))
+                .await?;
+            Ok::<_, DbError>(number)
+        })
+    });
+    let ended: Result<Vec<u8>, DbError> = work.await.into_iter().collect();
+    assert_eq!(ended, Ok(many));
+}

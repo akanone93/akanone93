@@ -39,7 +39,7 @@ queries! {
     read LoanOf = "queries/loan_of.sql": (&'a str,) -> (String,);
     read UnsentContracts = "queries/unsent_contracts.sql": (i64,) -> (String, String, String);
     write ContractSent = "queries/contract_sent.sql": (&'a str,) -> ();
-    read ReadLoan = "queries/read_loan.sql": (&'a str,) -> (String,);
+    read ReadLoan = "queries/read_loan.sql": (&'a [&'a str],) -> (String,);
     read WaitingPayouts = "queries/waiting_payouts.sql": (i64,) -> (String,);
     write StartPayout = "queries/start_payout.sql": (&'a str,) -> ();
     write Activate = "queries/activate.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
@@ -62,6 +62,10 @@ queries! {
     write InsertPenalty = "queries/insert_penalty.sql": (&'a str,) -> ();
     read PenaltyAt = "queries/penalty_at.sql": (&'a str, &'a str) -> (String, i64);
     read DueLoans = "queries/due_loans.sql": (&'a str, &'a str, i64) -> (String,);
+    write LockBorrowers = "queries/lock_borrowers.sql": (&'a [&'a str],) -> (i64,);
+    write InsertAccruals = "queries/insert_accruals.sql": (&'a str, &'a str) -> ();
+    write MarkDays = "queries/mark_days.sql": (&'a str, &'a str) -> ();
+    write InsertReminders = "queries/insert_reminders.sql": (&'a str,) -> (String,);
     write SetArrears = "queries/set_arrears.sql": (&'a str, i32, &'a str) -> ();
     write MarkDay = "queries/mark_day.sql": (&'a str, &'a str) -> ();
     write InsertReminder = "queries/insert_reminder.sql": (&'a str, &'a str, i32) -> (bool,);

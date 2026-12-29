@@ -47,6 +47,7 @@ pub mod product;
 mod products;
 mod providing;
 mod queries;
+mod quiet;
 mod reading;
 mod repayment;
 mod row;

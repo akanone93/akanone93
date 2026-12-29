@@ -7,12 +7,12 @@
 use std::sync::Arc;
 
 use jiff::civil::Date;
-use kit_db::{Cause, Context};
+use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 
 use crate::arrears::settle_day;
 use crate::fault::Fault;
-use crate::loan::read_loan;
+use crate::loan::{Loan, read_loan};
 use crate::offer::date;
 use crate::once::Once;
 use crate::penalty::penalise;
@@ -21,7 +21,37 @@ use crate::queries::{DueLoans, LockBorrower};
 use crate::repayment::{rate_of, write_accrual};
 use crate::{LendingError, LendingModule, RunDayEndRequest, RunDayEndResponse};
 
-const PAGE: i64 = 100;
+/// The loans that are read at once: eight transactions beside one another.
+const PAGE: i64 = 400;
+
+/// What a day does to a loan that waits for it, under the lock of its borrower.
+pub(crate) async fn day_work(
+    tx: &mut Tx<'_>,
+    loan: Loan,
+    on: Date,
+    terms: &Terms,
+) -> Result<(), Fault> {
+    let id = loan.id.clone();
+    let product = terms.version(&loan.product_code, loan.product_version);
+    let product = product.ok_or(LendingError::ProductNotAvailable)?;
+    let rate = rate_of(product);
+    let loan = if crate::advance::fall_due(tx, &loan, product, on).await? {
+        read_loan(tx, &id).await?
+    } else {
+        loan
+    };
+    let steps = crate::accrual::accrue(&loan, rate, on, false)?;
+    for step in &steps {
+        write_accrual(tx, &id, step, false).await?;
+    }
+    let loan = if steps.is_empty() {
+        loan
+    } else {
+        read_loan(tx, &id).await?
+    };
+    penalise(tx, &loan, rate.1, on).await?;
+    settle_day(tx, &id, on, terms).await
+}
 
 impl LendingModule {
     async fn day_of(
@@ -42,25 +72,10 @@ impl LendingModule {
                 let borrower = read_loan(tx, &id).await?.borrower;
                 tx.optional::<LockBorrower>((&borrower,)).await?;
                 let loan = read_loan(tx, &id).await?;
-                let done = loan.day_done.as_deref().map(date).transpose()?;
-                let running = matches!(loan.state.as_str(), "active" | "overdue" | "restructured");
-                if !running || done.is_some_and(|done| done >= on) {
+                if !crate::quiet::waits(&loan, on)? {
                     return Ok::<_, Fault>(false);
                 }
-                let product = terms.version(&loan.product_code, loan.product_version);
-                let product = product.ok_or(LendingError::ProductNotAvailable)?;
-                let rate = rate_of(product);
-                let loan = if crate::advance::fall_due(tx, &loan, product, on).await? {
-                    read_loan(tx, &id).await?
-                } else {
-                    loan
-                };
-                for step in crate::accrual::accrue(&loan, rate, on, false)? {
-                    write_accrual(tx, &id, &step, false).await?;
-                }
-                let loan = read_loan(tx, &id).await?;
-                penalise(tx, &loan, rate.1, on).await?;
-                settle_day(tx, &id, on, &terms).await?;
+                day_work(tx, loan, on, &terms).await?;
                 Ok(true)
             })
         })
@@ -90,7 +105,10 @@ impl LendingModule {
                 .await?;
             let Some((last,)) = page.last() else { break };
             after.clone_from(last);
-            for (id,) in &page {
+            let page: Vec<String> = page.into_iter().map(|(id,)| id).collect();
+            let (together, alone) = self.day_of_pages(ctx, &page, on, &terms).await;
+            loans = loans.saturating_add(together);
+            for id in &alone {
                 match self.day_of(ctx, id, on, &terms).await {
                     Ok(true) => loans = loans.saturating_add(1),
                     Ok(false) => {}
