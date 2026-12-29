@@ -13,6 +13,7 @@ mod carried;
 mod change;
 mod close;
 mod compare;
+mod contradicted;
 mod crash;
 mod delay;
 mod end;
@@ -30,6 +31,7 @@ mod store;
 mod work;
 
 pub use admin::{Agreement, Refused, Resumed};
+pub use contradicted::Contradicted;
 pub use interface::*;
 pub use module::SettlementModule;
 pub use ports::*;
@@ -84,6 +86,11 @@ pub const MIGRATIONS: &[Migration] = &[
         177,
         "0177_settlement_reading",
         include_str!("../../../migrations/0177_settlement_reading.sql"),
+    ),
+    Migration::new(
+        452,
+        "0452_settlement_contradiction",
+        include_str!("../../../migrations/0452_settlement_contradiction.sql"),
     ),
 ];
 

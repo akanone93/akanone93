@@ -14,8 +14,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F1: what is owed (`0450`, `movement/src/owed.rs`, `owed_booking.rs`): `card_payment`,
   `dispute_credit`, `dispute_credit_back`, `chargeback`, `debt_recovery` (`MOV-103`, `MOV-104`,
   `STL-014`).
-
 - F1: the engine as `ClosureParticipant` (`closure.rs`, `MOV-094`).
+- F1: the notice of a payment that waits long (`0451`, `tell_waiting`): `movement.pending` with
+  `noticeDue`, once.
+- F1: a contradiction opens one exception in `settlement` (`0452`, `contradicted.rs`) and alerts
+  staff; `movement::Exceptions` offers amount and time with it.
 
 ## Not built, with the place that was read
 
@@ -24,6 +27,12 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - `card_withdrawal`, and clearings against a hold of a card: refused (`movement.md` §15.7).
 - A statement is not bound to the card or the shop that the module names; the connector gives no
   such field (`connectors.md`).
+
+- `MOV-026` stays `SPEC`: the engine program (reserved) must give `with_exceptions` an adapter to
+  `SettlementModule::contradicted`. Both halves are tested.
+- `MOV-091` stays `SPEC`: `messages` takes no events of `movement` yet, so no message goes out.
+  `Configuration::pending_notice_ms` has the default of the setting until the engine program
+  (reserved) reads it.
 
 ## Traps
 

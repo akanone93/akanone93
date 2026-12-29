@@ -97,6 +97,11 @@ impl Configuration for Outside {
         }
     }
 
+    fn pending_notice_ms(&self) -> i64 {
+        // Below its bound, which the engine keeps.
+        1
+    }
+
     fn submit_wait_ms(&self) -> u64 {
         if self.screen.load(Ordering::SeqCst) == 3 {
             1_000

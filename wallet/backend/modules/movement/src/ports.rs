@@ -76,6 +76,12 @@ pub trait Configuration: Send + Sync {
     /// `movement.submitWait` in milliseconds (MOV-018).
     fn submit_wait_ms(&self) -> u64;
 
+    /// `movement.pendingNoticeAge` in milliseconds (MOV-091), kept within its bounds of ten
+    /// seconds to one hour. A program that does not say it has the default of the setting.
+    fn pending_notice_ms(&self) -> i64 {
+        60_000
+    }
+
     /// The share of an amount that the receiving side leaves to the institution, for a type
     /// whose definition books one; nothing by default, and then the type is off.
     fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {

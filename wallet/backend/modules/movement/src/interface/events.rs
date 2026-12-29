@@ -196,6 +196,8 @@ kit_contract::message! {
         expected_at: Option<kit_ids::Instant>,
         /// Whether the outcome is unknown.
         unknown: bool,
+        /// Whether it has waited longer than the time after which the customer is told.
+        notice_due: bool,
     }
     /// movement.received: an incoming payment was credited.
     pub struct MovementReceived {

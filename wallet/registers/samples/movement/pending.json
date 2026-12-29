@@ -17,6 +17,7 @@
     "structuredReference": "INV-2026-77",
     "route": "bank_1",
     "expectedAt": "2026-12-01T09:30:04.120Z",
-    "unknown": true
+    "unknown": true,
+    "noticeDue": true
   }
 }

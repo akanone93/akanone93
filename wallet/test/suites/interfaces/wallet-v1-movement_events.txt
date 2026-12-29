@@ -87,6 +87,7 @@ wallet.v1.MovementPending.channel 5 string
 wallet.v1.MovementPending.expected_at 8 optional string
 wallet.v1.MovementPending.movement_id 1 string
 wallet.v1.MovementPending.movement_type 3 string
+wallet.v1.MovementPending.notice_due 10 bool
 wallet.v1.MovementPending.quote_id 2 optional string
 wallet.v1.MovementPending.route 7 optional string
 wallet.v1.MovementPending.state 4 MovementState

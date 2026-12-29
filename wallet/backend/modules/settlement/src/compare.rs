@@ -66,7 +66,7 @@ fn crossing(c: &Crossing) -> Value {
 
 impl<O: Outside> SettlementModule<O> {
     /// What every change of the comparison is given.
-    fn given(&self, day: &Day) -> Value {
+    pub(crate) fn given(&self, day: &Day) -> Value {
         let profile = match day.profile {
             Profile::Plain => "plain",
             Profile::Mirror => "mirror",
@@ -80,7 +80,7 @@ impl<O: Outside> SettlementModule<O> {
             "lateAt": day.late_at.to_string()})
     }
 
-    async fn day(&self, source: &str, date: &str) -> Result<Day, Fault> {
+    pub(crate) async fn day(&self, source: &str, date: &str) -> Result<Day, Fault> {
         let day = self.outside.day(source, date).await.ok_or_else(down)?;
         let fits = day.tolerance >= 0 && day.auto_match_max >= 0;
         if fits { Ok(day) } else { Err(DAMAGED) }

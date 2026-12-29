@@ -209,6 +209,8 @@ message MovementPending {
   optional string expected_at = 8;
   // Whether the outcome is unknown.
   bool unknown = 9;
+  // Whether it has waited longer than the time after which the customer is told.
+  bool notice_due = 10;
 }
 
 // movement.received: an incoming payment was credited.

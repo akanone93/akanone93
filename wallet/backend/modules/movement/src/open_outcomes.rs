@@ -7,6 +7,7 @@
 use kit_db::{Cause, Context, RowId, Work};
 use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
+use kit_money::{Currency, Money};
 
 use crate::engine::{Fault, row};
 use crate::queries::{Excepted, Unexcepted, UnknownQueue};
@@ -24,6 +25,10 @@ pub struct Contradiction {
     pub carried_out: bool,
     /// The hash of its signed statement.
     pub proof: [u8; 32],
+    /// What was to arrive.
+    pub amount: Money,
+    /// When it was heard, in milliseconds.
+    pub at_ms: i64,
 }
 
 /// The reconciliation exceptions of `settlement`.
@@ -94,12 +99,16 @@ impl Engine {
                 return Ok(());
             };
             after = last.0;
-            for (id, connector, carried_out, proof) in open {
+            for (id, connector, carried_out, proof, currency, units, at_ms) in open {
+                let currency = Currency::parse(&currency);
+                let currency = currency.map_err(|_| Fault::Damaged("currency"))?;
                 let offered = Contradiction {
                     movement: movement_id(id)?,
                     connector,
                     carried_out,
                     proof: *proof.as_bytes(),
+                    amount: Money::new(currency, units),
+                    at_ms,
                 };
                 if exceptions.open(&offered).await.is_ok() {
                     self.boundaries.step_boundary(Boundary::new(

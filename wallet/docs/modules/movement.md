@@ -377,7 +377,7 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 | `movement.awaitingApproval` | Another person must act | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, who may approve, approver ID, deadline |
 | `movement.mandateChanged` | A mandate became `active` or `ended`, or was declined by a second person | Mandate ID, party ID, owner module, receiver as a masked text, largest amount, rhythm, state |
 | `movement.held` | Waiting for staff | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amounts, reason class |
-| `movement.pending` | Outcome not yet final | Movement ID, quote ID, movement type, state, channel, structured reference, Type, route, expected time, whether unknown |
+| `movement.pending` | Outcome not yet final | Movement ID, quote ID, movement type, state, channel, structured reference, Type, route, expected time, whether unknown, whether the notice is due |
 | `movement.received` | An incoming payment was credited | Movement ID, quote ID, movement type, state, channel, structured reference, Type, amount, network |
 | `movement.linked` | A return, refund or reversal of a movement was completed | Movement ID, quote ID, movement type, state, channel, structured reference, Movement IDs, relation, amount |
 
@@ -417,7 +417,7 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 | `movement.sendWindow` | 15 min; instant networks 2 min; files with a cut-off time: the cut-off | 30 s–24 h | Institution, by exit | Four-eyes |
 | `movement.enquirySchedule` | 5 s, 15 s, 1 min, 5 min, 15 min, then every 30 min | first ≤ 60 s | Institution, by network | Live |
 | `movement.unknownAlertAge` | 15 min | 1 min–24 h | Institution, by network | Live |
-| `movement.pendingNoticeAge` | 60 s | Movement ID, quote ID, movement type, state, channel, structured reference, 10 s–1 h | Institution | Live |
+| `movement.pendingNoticeAge` | 60 s | 10 s–1 h | Institution | Live |
 
 Route rules, switched-off types and restrictions by role or channel are configuration documents of the kinds `routes`, `features` and `products` ([configuration](configuration.md#15-kinds-of-documents)), not settings of this module.
 
@@ -537,6 +537,7 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | What a payer lacks is found when the movement is booked, in one transaction with its journal: every earlier payer is empty up to what is held or kept as its minimum, or the database refuses and it is drawn again, five times. `1320` and `1330` have one account for each owner, which is never below zero | A debt that was not needed would take money twice | — |
 | `debt_recovery` takes the least of what is asked, what is owed and what is free; with nothing to take it is refused with the amount zero. A merchant pays its debt from `2210` only | `MOV-104`: never below what the merchant holds; reserve and wallet stay for new chargebacks | — |
 | All chargebacks and credits of one original, together with what was given back in other ways, stay within its amount. A chargeback of a payment that was credited names the credit and ends it on `1330`; the holder gets nothing twice | `MOV-044` | — |
+| `movement.pending` is written when a payment becomes `pending` and once more, with `noticeDue`, when it has waited longer than `movement.pendingNoticeAge` since it left. Only the second causes the message | Other modules must know the movement at once; a customer whose payment ends in seconds is not alarmed (`MOV-091`) | — |
 | Closing a customer: the engine lists every movement that is not final and every debt on `1320` of the person, also as a merchant. It has nothing to end, so `Close` only refuses with `WLT-1108` while anything is listed | `MOV-094`; the records stay | — |
 | The part of the engine program that reads statements answers nothing for clearings and chargebacks yet, so both are refused there | Deny by default | Its method `stated` |
 | `claim_transfer`: the destination is a saved payee of the kind `alias` with a phone number; the claimant sends `claim` with their own wallet and an approval of the act `payment_claim` over the movement ID, the amount, their wallet and name, charges zero, valid until the claim ends | [proofs](../contracts/proofs.md) has the act, this names its values | — |

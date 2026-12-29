@@ -74,6 +74,7 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
             route: movement.route.clone(),
             expected_at: movement.deadline_at,
             unknown: movement.outcome == MovementOutcome::Unknown,
+            notice_due: false,
         }),
         _ => return Err(Fault::Damaged("state")),
     };
@@ -81,6 +82,25 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
     if movement.state == MovementState::Completed {
         publish_linked(tx, stored).await?;
     }
+    Ok(())
+}
+
+/// Writes `movement.pending` once more, with the word that the customer is to be told.
+pub(crate) async fn publish_notice(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
+    let movement = &stored.movement;
+    let event = MovementEvent::Pending(MovementPending {
+        movement_id: movement.movement_id,
+        quote_id: movement.quote_id,
+        movement_type: movement.movement_type.clone(),
+        state: movement.state,
+        channel: movement.initiator.channel.clone(),
+        structured_reference: movement.structured_reference.clone(),
+        route: movement.route.clone(),
+        expected_at: movement.deadline_at,
+        unknown: movement.outcome == MovementOutcome::Unknown,
+        notice_due: true,
+    });
+    kit_events::write(tx, movement.movement_id, &event).await?;
     Ok(())
 }
 

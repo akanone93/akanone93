@@ -221,7 +221,11 @@ kit_db::queries! {
     /// The discount of a quote.
     read Discount = "queries/discount.sql": (RowId) -> (i64);
     /// Contradictions for which no exception is open yet.
-    read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (RowId, String, bool, Digest);
+    read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (
+        RowId, String, bool, Digest, String, i64, i64
+    );
+    /// Whether the customer is told now that it waits; true once.
+    write TellPending = "queries/tell_pending.sql": (RowId, i64, i64) -> (bool);
     /// Notes that the exception is open.
     write Excepted = "queries/excepted.sql": (RowId) -> ();
     /// Movements that are neither final nor in a staff queue, the oldest first.
