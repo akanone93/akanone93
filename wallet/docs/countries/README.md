@@ -47,7 +47,7 @@ A cell has one home country and may serve further places ([W-0020](../adr/w-0020
 
 | Mark | Keys of §6 |
 |---|---|
-| `customer` | `languages.*`, `levels.<n>.documents`, `registers.identity`, `limits.windows`, `loans.*` without `loans.licence`, `products.coolingOffDays`, `complaints.*`, `liability.*`, `debits.*`, `disclosure.required`, `texts.required`, `authentication.*`, `dormancy.*`, `ages.*`, `notices.*`, `fees.increaseNoticeDays`, `access.*`, `calendar.timeZone` as said below |
+| `customer` | `languages.*`, `levels.<n>.documents`, `registers.identity`, `limits.windows`, `loans.*` without `loans.licence`, `products.coolingOffDays`, `complaints.*`, `liability.*`, `tricked.*`, `debits.*`, `disclosure.required`, `texts.required`, `authentication.*`, `dormancy.*`, `ages.*`, `notices.*`, `fees.increaseNoticeDays`, `fees.yearlyStatement`, `access.*`, `calendar.timeZone` as said below |
 | `outlet` | `agents.*`, `limits.cash*`, `money.cashStep` |
 | `seller` | `taxes.documents` |
 | Each entry by itself | `taxes.list`, `services.forbidden`, `holidays.list` |
@@ -165,11 +165,14 @@ A pack together with its base **MUST** contain every key of section 6. A missing
 | `fees.max` (list by movement type and band), `fees.freeServices` | list | `max`, `set` (may add) | pricing |
 | `fees.notAbove` (movement type that must not cost more than another) | list | `set` (may add) | pricing |
 | `fees.increaseNoticeDays` | day | `min` | pricing, message |
+| `fees.yearlyStatement` | bool | `fixed` when true | report, message |
 | `taxes.list` (name, base, rate or amount, threshold, payer, account) | list | `fixed` | pricing, ledger, report |
 | `taxes.documents` (kind of paper, registered before or after it is handed out, period to make up for a failure) | list | `fixed` | business, merchant, connector |
 | `taxes.residenceReports` (standard, day, receiver) | list | `set` (may add) | report, onboarding |
 | `complaints.ackHours`, `complaints.deadlines` (by category), `complaints.deadlineUnit` | hour, list, code | `max`, `max`, `fixed` | support |
 | `liability.reportDays`, `liability.customerMax` (by time of the report), `liability.creditDays`, `liability.creditMax` | day, list, businessDay, minor | `min`, `max`, `max`, `min` | support, card, trust |
+| `tricked.refund` (whether a payment made under deception is refunded), `tricked.reportDays`, `tricked.decideDays`, `tricked.refundHours` | bool, day, businessDay, hour | `fixed` when true, `min`, `max`, `max` | support, trust |
+| `tricked.refundMax`, `tricked.excessMax`, `tricked.receiverShare` (part of the receiving institution), `tricked.refusalReasons` | minor, minor, percent, list | `min`, `max`, `fixed`, `fixed` | support, settlement |
 | `debits.allowed`, `debits.withoutConfirmation`, `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | bool, bool, day, month, day | `fixed`, `fixed`, `min`, `min`, `min` | payment, business, guard |
 | `complaints.refundDays`, `complaints.reversalHours`, `complaints.fraudNotifyMinutes`, `complaints.escalationBody` | businessDay, hour, count, text | `max` (body `fixed`) | support, movement, trust |
 | `disclosure.required` | list | `set` (may add) | message, config, lending |
@@ -184,6 +187,9 @@ A pack together with its base **MUST** contain every key of section 6. A missing
 | `access.standard`, `access.required` (interface for third parties by law) | code, bool | `fixed` | marketplace, connector |
 | `products.coolingOffDays` (by kind of product other than a loan) | day | `min` | savings, marketplace, account |
 | `recalls.holdDays` (how long money is kept back after a report of fraud from a network) | day | `fixed` | transfer |
+| `networks.fraudRegister` (register of accounts reported as fraud) | code | `fixed` | transfer, risk, connector |
+| `transfers.partyData` (fields of payer and payee by kind, amount and way), `transfers.partyDataMissing` (`book`, `hold` or `return`) | list, code | `set` (may add), `fixed` | transfer, movement, connector |
+| `safeguarding.packHours`, `safeguarding.bankShareMax`, `safeguarding.insurerFile` | hour, percent, code | `max`, `max`, `fixed` | wallet, report |
 | `names.paymentScript` (script of a second name that networks compare) | code | `fixed` | party, transfer |
 | `loans.coolingOffDays`, `.reviewDays`, `.keyFactsRequired`, `.rateChangeNoticeDays`, `.licence`, `.contactHours` | businessDay, day, bool, businessDay, text, list | `min`, `min`, `fixed`, `min`, `fixed`, `max` | lending |
 | `data.location`, `data.transferRule`, `data.law`, `data.authority` | code, text, text, text | `fixed` | consent, ops, configuration (bounds of the residency table) |
@@ -191,6 +197,7 @@ A pack together with its base **MUST** contain every key of section 6. A missing
 | `incidents.steps` (class of incident, receiver, start of the clock, deadline in hours, business days, months or `without_delay`, form) | list | `set` (may add) | consent, watch |
 | `retention.transactions`, `.identity`, `.logs`, `.complaints` | year | `min` | consent, ledger |
 | `aml.strHours`, `aml.cashReportThresholdPerson`, `aml.cashReportThresholdBusiness`, `aml.cashReportDays` | hour, minor, minor, day | `max` | risk, report |
+| `aml.modelReviewMonths`, `aml.alertHours` (by severity) | month, list | `max`, `max` | risk |
 | `dormancy.inactiveMonths`, `.dormantMonths`, `.unclaimedYears`, `.transferTo`, `.noticeRule` | month, month, year, text, text | `max` (periods of the law are `fixed`) | wallet, account |
 | `reporting.calendar` (report, period, due day, receiver) | list | `set` (may add) | report |
 | `registers.identity` (name, operator, number format, use) | list | `fixed` | onboarding, connector |

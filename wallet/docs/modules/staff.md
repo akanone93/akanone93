@@ -231,6 +231,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 |---|---|---|---|---|
 | `STF-060` | The first staff key list of a cell **MUST** be made in the key ceremony, name at least four persons in at least two groups, and be signed by two custodians. No built-in account **MUST** exist. The persons on it **MUST** be able to administer persons and rights, and nothing else, until two persons hold this right by signed assignments. | S, R | High | WIP |
 | `STF-061` | If fewer than two access administrators remain, then the list **MUST** be renewed by two of the three custodians in a ceremony. | F, R | High | WIP |
+| `STF-062` | The portals, the safety console and this module **MUST** read class, effect and life of the signature of each sensitive action from one generated table, made from [operations](operations.md) §17, and **MUST** pass the same signed samples. An action that the table does not hold **MUST** be refused. | U, C, S | High | SPEC |
 
 ## 6. Operations
 

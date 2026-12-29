@@ -83,6 +83,9 @@ The codes `level0` to `level3` are shared by all modules and are not changed. Th
 | `networks.identityLookup` | register number | `defined` | this file | |
 | `names.paymentScript` | none | `defined` | this file | |
 | `recalls.holdDays` | 0 | `defined` | this file | Nothing is held back |
+| `networks.fraudRegister` | none | `defined` | this file | | |
+| `transfers.partyData`, `transfers.partyDataMissing` | none | `defined` | this file | | |
+| `safeguarding.packHours`, `safeguarding.bankShareMax`, `safeguarding.insurerFile` | 72; none; none | `defined` | this file | | |
 | `access.standard`, `access.required` | none; false | `defined` | this file | |
 
 ## 6. Fees, taxes and duties
@@ -92,6 +95,7 @@ The codes `level0` to `level3` are shared by all modules and are not changed. Th
 | `fees.max` (transfer) | 200 per payment | `defined` | this file | |
 | `fees.freeServices` | balance enquiry | `defined` | this file | |
 | `fees.notAbove` | none | `defined` | this file | |
+| `fees.yearlyStatement` | false | `defined` | this file | | |
 | `fees.increaseNoticeDays` | 45 | `defined` | this file | |
 | `taxes.list`: tide tax on the amount | 0.2% of the amount of a transfer, paid by the source | `defined` | this file | |
 | `taxes.list`: service tax on the fee | 17.5% of every fee, paid by whoever pays the fee | `defined` | this file | |
@@ -114,6 +118,8 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `complaints.fraudNotifyMinutes` | 90 | `defined` | this file | |
 | `complaints.escalationBody` | Testland Ombud | `defined` | this file | |
 | `liability.reportDays`, `liability.customerMax`, `liability.creditDays`, `liability.creditMax` | none | `defined` | this file | A dispute is decided by staff; no credit follows by rule |
+| `tricked.refund` | false | `defined` | this file | | Such a case is taken and decided by staff; no refund follows from the pack |
+| `tricked.reportDays`, `tricked.decideDays`, `tricked.refundHours`, `tricked.refundMax`, `tricked.excessMax`, `tricked.receiverShare`, `tricked.refusalReasons` | none | `defined` | this file | | |
 | `debits.allowed`, `debits.withoutConfirmation` | false; false | `defined` | this file | The function is off |
 | `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | none | `defined` | this file | |
 | `products.coolingOffDays` | none | `defined` | this file | |
@@ -168,6 +174,7 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `aml.strHours` | 6 | `defined` | this file | |
 | `aml.cashReportThresholdPerson` / `...Business` | 7,000 / 70,000 | `defined` | this file | Below the daily cash limit, so both act |
 | `aml.cashReportDays` | 2 | `defined` | this file | |
+| `aml.modelReviewMonths`, `aml.alertHours` | 12; high 24, medium 72, low 240 | `defined` | this file | | |
 | `incidents.fraudReportHours` | 4 | `defined` | this file | |
 | `reporting.calendar` | every Sunday for the week before; 13th month report within 3 days of its end | `defined` | this file | |
 

@@ -378,6 +378,10 @@ A card with a fee as an example:
 | `ARC-102` | When money has been booked, the module that owns the service **MUST** complete its record. A reason against it that appears later **MUST** lead to a case for staff or to a movement back, never to a record that contradicts the ledger. | F, P | High | SPEC |
 | `ARC-103` | Each business day, every module **MUST** compare its records with the movements they name, in both directions, and report each difference. A record that is still open `flow.staffAfter` after its movement became final **MUST** stand in the list of failed jobs. | I, F | High | WIP |
 | `ARC-104` | While a step is open, the app, the portals and USSD **MUST** show that it is in progress and which amount is reserved, never a success or a failure. Another tap **MUST** lead to the same step. | E, F | High | SPEC |
+| `ARC-105` | Every part of §4 **MUST** be a program of the release, and **MUST NOT** hold a port that answers in the place of another part. The build **MUST** write a register of every port of every program with the part, the operation and the adapter behind it, and **MUST** fail on a port without one. | U, S | High | SPEC |
+| `ARC-106` | Every part **MUST** deliver the events of its modules while it runs, and every receiver that the documents name **MUST** take them in the running cell. The build **MUST** fail on a named receiver that no program subscribes, and on an event of a delivered message rule that no program brings to `messages`. | U, E | High | SPEC |
+| `ARC-107` | Every job **MUST** stand in one register with its module, program, rhythm, longest delay and what customers notice when it is missing. A program **MUST** start every job registered for it, and the build **MUST** fail on a job that no program starts. | U, E | High | SPEC |
+| `ARC-108` | If a job has not succeeded within its longest delay, or not at all since its program started, then staff **MUST** be alerted with its name and effect. For day closing, cover, reconciliation and what follows a permit, the watch **MUST** get a signal. | F, E | High | SPEC |
 
 ## 12. Technology
 
@@ -455,6 +459,8 @@ wallet/
 | `ARC-099/a` | The payout of a loan is completed, and its event is lost | 30 s pass | `lending` has asked the engine with its key; the loan is `active`, and no second payout exists |
 | `ARC-101/a` | A card with a fee of ETB 100.00; the processor refuses it | The answer arrives | The reservation has ended, no fee is booked, and the card is `cancelled` |
 | `ARC-103/a` | A record of `savings` says `opening`, and its movement has been `completed` for 2 h | The daily comparison runs | The difference is reported with both IDs, and the record stands in the list of failed jobs |
+| `ARC-105/a` | The program of `lending` is linked with a port to `risk` that always answers "down" | The release is built | The build fails and names program, port and operation |
+| `ARC-108/a` | The day end of `lending` runs daily with a longest delay of 26 h; its database role was withdrawn | 26 h have passed since the last success | Staff see "interest and arrears are not worked out" with the name of the job |
 | `ARC-080/a` | The program `api` with a planted fault that lets the attacker run code | The attacker reads memory, files and environment and tries all addresses | Found are the day's key for sealed calls and the calls of customers who are active at that moment. No stored data, no signing key, no way to a payment |
 | `ARC-081/a` | A planted fault in `service` for `messages` | It tries to start a shell | The program ends, a clean one takes its place within 5 s, and the watch shows the attempt with part, instance and build |
 | `ARC-087/a` | A taken-over `service` for `cards` | It asks `people` for the name of a customer who is not signed in | The request has no pass of this person and no registered purpose and is refused and recorded |

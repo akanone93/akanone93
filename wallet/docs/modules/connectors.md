@@ -525,6 +525,9 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `CNX-110` | A call and its enquiries, callbacks, files and returns **MUST** stay with the connector that the caller chose until the call is final, also after another one has taken over. | P, F | High | WIP |
 | `CNX-111` | When a release makes one connector `active` and another `draining`, both **MUST** take effect in one step, and a call **MUST NOT** be refused or sent twice because of it. | F, E | High | WIP |
 | `CNX-112` | If a connector has open calls, callbacks not handled or files not processed, or has been `draining` for less than `connector.drainMinimum`, then its change to `retired` **MUST** be refused with `WLT-1616`. | I | High | WIP |
+| `CNX-113` | The type `registry` **MUST** be able to look up, enter and withdraw accounts and numbers reported as fraud, as the feature `fraud_entries`. It **MUST** send only the number, the institution, the reason code and the reference, never a name or a story. | C, S | High | SPEC |
+| `CNX-114` | Where a network asks for a structured address, the connector **MUST** send town and country in fields of their own and **MUST** refuse before sending when one is missing. It **MUST NOT** hide them in free lines. | C, U | Medium | SPEC |
+| `CNX-115` | The document of every connector **MUST** name the supplier, the function, the classes and places of the data, subcontractors, whether a service stops without it, and the plan for leaving with the day of its last test. The report `suppliers` **MUST** list them for the authority. Without them the connector **MUST NOT** become active in `live`. | U, I | High | SPEC |
 
 ## 6. Operations
 

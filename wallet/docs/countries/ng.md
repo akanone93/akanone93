@@ -19,6 +19,7 @@ State of research: 2026-12-22. Every value has `verified` = `no` (see [README](R
 | USSD | CBN, Regulatory Framework for the Use of USSD, April 2018 | <https://www.cbn.gov.ng/Out/2018/BPSD/USSD%20Regulatory%20Framework.pdf> |
 | CPR | CBN Consumer Protection Regulations, December 2019 | <https://www.cbn.gov.ng/Out/2019/CCD/CBN%20Consumer%20Protection%20Regulations.pdf> |
 | GTC | CBN, exposure draft of the Guide to Charges, April 2026 | <https://www.cbn.gov.ng/Out/2026/CCD/Signed%20Guide%20to%20Charges%20April%202026.pdf> |
+| AMLS | CBN, Baseline Standards for Automated Anti-Money Laundering Solutions, 10 March 2026 | <https://www.cbn.gov.ng/Out/2026/CCD/CBN%20issues%20Baseline%20Standards%20for%20Automated%20Anti-Money%20Laundering%20Solution.pdf> |
 | APP | CBN, exposure draft of the Guidelines for Handling Authorised Push Payment Fraud, 2025 | <https://www.cbn.gov.ng/Out/2025/CCD/Exposure%20draft%20of%20the%20Guidelines%20for%20Handling%20Authorised%20Push%20Payment%20Fraud.pdf> |
 | DOR | CBN, Guidelines on Dormant Accounts and Unclaimed Balances, July 2024 | <https://www.cbn.gov.ng/Out/2024/FPRD/Circular_Guidelines%20on%20Mgt%20of%20dormant%20account%20and%20unclaimed%20funds-combined.pdf> |
 | DORC | CBN circular FPR/DIR/PUB/CIR/001/014, 12 March 2026, dormant accounts | <https://www.cbn.gov.ng/Out/2026/CCD/Dormant_Account_Clarification_Circular.pdf> |
@@ -125,6 +126,9 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `networks.holidays` | "none" | `assumed` | none | To be confirmed |
 | `names.paymentScript` | "none" | `assumed` | none | To be confirmed |
 | `recalls.holdDays` | 0 | `assumed` | none | Cautious value: money is not held back without a known rule; to be confirmed |
+| `networks.fraudRegister` | "none" | `assumed` | none | To be confirmed |
+| `transfers.partyData`, `transfers.partyDataMissing` | name and account of both, address or identity number of the payer; hold | `assumed` | none | Follows the present Recommendation 16; to be confirmed |
+| `safeguarding.packHours`, `safeguarding.bankShareMax`, `safeguarding.insurerFile` | 48; "none"; "none" | `assumed` | none | The deposit insurer covers customers of a pool account where each is known; format to be supplied |
 | `access.standard`, `access.required` | "none"; false | `assumed` | none | To be confirmed |
 | Instant payment opt-out | Customer can switch instant payments off and on with two factors; default is on | `read` | IP 1 | From 2026-07-01 |
 | Fraud monitoring | Real-time monitoring of money in and out | `read` | IP 3 | From 2026-07-01 |
@@ -139,6 +143,7 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `fees.max` (cash-out at the institution's own agent) | NGN 100 per NGN 20,000 | `read` | GTC 11.1.2 | Exposure draft; other agents may add a disclosed surcharge |
 | `fees.freeServices` | Cash-in at the institution's own agent; wallet opening; reactivation; e-mail alerts | `read` | GTC 3.2, 10.14.2, 11.1 | Exposure draft |
 | `fees.notAbove` | "none" | `assumed` | none | To be confirmed |
+| `fees.yearlyStatement` | false | `assumed` | none | To be confirmed |
 | `fees.increaseNoticeDays` | 30 | `assumed` | none | CPR 3.2.5 requires notice of changes but the section read gives no period |
 | `taxes.list`: VAT | 7.5% on service fees | `reported` | TAX | |
 | `taxes.list`: stamp duty | NGN 50 on an electronic transfer of NGN 10,000 or more, paid by the sender; salary payments and transfers within one institution exempt | `reported` | TAX | From 2026-01-01; replaces the levy formerly taken from the receiver |
@@ -161,6 +166,12 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `complaints.refundDays` (push payment fraud) | 16 working days from the first report; 48 hours after the investigation ends | `read` | APP 8.0 ii, vi | Exposure draft, not in force |
 | `complaints.fraudNotifyMinutes` | 30 to notify the other institutions | `read` | APP 8.0 iii | Exposure draft |
 | `liability.reportDays`, `liability.customerMax`, `liability.creditDays`, `liability.creditMax` | "none" | `assumed` | none | Without a value, no credit follows by rule and staff decide; to be confirmed |
+| `tricked.refund` | true | `read` | APP | Exposure draft of November 2025, not in force |
+| `tricked.reportDays` | 3 (24 hours, and 48 hours more with a reason) | `read` | APP | Exposure draft |
+| `tricked.decideDays`, `tricked.refundHours` | 14; 48, and within 16 working days of the report | `read` | APP 8.0 | Exposure draft |
+| `tricked.refundMax`, `tricked.excessMax` | "none"; 0 | `assumed` | none | The draft read names neither; to be confirmed |
+| `tricked.receiverShare` | 50% where neither side is at fault; an institution that did not freeze in time bears all | `read` | APP | Exposure draft |
+| `tricked.refusalReasons` | own fraud, negligence, late report | `read` | APP | Exposure draft; it does not say "gross" |
 | `debits.allowed`, `debits.withoutConfirmation` | false; false | `assumed` | none | Cautious value: the function is off; to be confirmed |
 | `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | "none" | `assumed` | none | Without effect while debits are off; to be confirmed |
 | `products.coolingOffDays` | "none" | `assumed` | none | To be confirmed |
@@ -222,6 +233,8 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `aml.strHours` | 24 after the transaction is judged suspicious | `reported` | AML | Sources differ; some state other periods |
 | `aml.cashReportThresholdPerson` / `...Business` | NGN 5,000,000 / 10,000,000 | `reported` | AML | |
 | `aml.cashReportDays` | 7 | `reported` | AML | Sources differ on what the 7 days apply to |
+| `aml.modelReviewMonths` | 12 | `read` | AMLS | Banks from 18 months, others from 24 months after that day |
+| `aml.alertHours` | high 24, medium 72, low 240 | `assumed` | none | The standard asks for set times and names none |
 | Records | at least 5 years | `reported` | AML | |
 | Returns on agents | monthly, by the 10th of the next month, signed by the chief executive and the chief compliance officer | `read` | AGB 12.1, 12.4 | |
 

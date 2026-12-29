@@ -400,6 +400,9 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | WIP |
 | `TRF-077` | When a note from a sender who is not known to the receiver holds a link or a phone number, the app **MUST** show it as plain text that cannot be activated, with a warning. | U, E | High | SPEC |
 | `TRF-083` | When a network reports a received payment as fraud and asks for the money, the module **MUST** have what is still there held for at most `recalls.holdDays`, tell the customer with the reason, and send back all or a part after the decision. When the hold ends without a decision, the money **MUST** be free again without an act of staff. | F, E | High | SPEC |
+| `TRF-084` | Where `networks.fraudRegister` names a register of reported accounts, the receiving account **MUST** be looked up there before the confirmation. A confirmed entry **MUST** stop the payment, a suspected one **MUST** go to the rules of `risk`, and no answer **MUST** count as unknown, never as clean. | E, C, F | High | SPEC |
+| `TRF-085` | The fields of payer and payee that `transfers.partyData` names for the kind, amount and way of a transfer **MUST** be complete before the confirmation and **MUST** travel with the payment; otherwise the module **MUST** refuse with `WLT-1811` and name them. Town and country **MUST** be fields of their own. | E, C | High | SPEC |
+| `TRF-086` | If a received payment lacks such a field, then it **MUST** be treated as `transfers.partyDataMissing` says: booked with a question to the sending institution, held until the answer, or returned. An institution that leaves them out again and again **MUST** be named to compliance. | I, C | High | SPEC |
 
 ### 5.8 Channels and closing
 
@@ -555,6 +558,8 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | `TRF-070/a` | ETB 200.00 received and ETB 150.00 already sent back | ETB 100.00 is prepared | `WLT-1840` with 50.00 possible |
 | `TRF-073/a` | A recall `asked` on a movement | A second recall is requested | `WLT-1841` |
 | `TRF-075/a` | A recall to another bank, unanswered for 7 d | The deadline passes and an acceptance arrives on day 9 | `no_answer`, then `accepted` with the money credited once |
+| `TRF-085/a` | A transfer abroad; the pack asks for the town of the payee | The customer leaves it empty | `WLT-1811` names `payee.town`; nothing is prepared |
+| `TRF-086/a` | A payment of XUS 700.00 arrives without the name of the payer; the pack says `hold` | It is received | The receiver cannot use it; the question goes to the sending institution |
 
 ## 14. Decisions taken here
 

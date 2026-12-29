@@ -107,6 +107,9 @@ The agent rules of the National Bank were not found.
 | `networks.holidays` | "none" | `assumed` | none | To be confirmed |
 | `names.paymentScript` | "none" | `assumed` | none | To be confirmed |
 | `recalls.holdDays` | 0 | `assumed` | none | Cautious value: money is not held back without a known rule; to be confirmed |
+| `networks.fraudRegister` | "none" | `assumed` | none | To be confirmed |
+| `transfers.partyData`, `transfers.partyDataMissing` | name and account of both, address or identity number of the payer; hold | `assumed` | none | Follows the present Recommendation 16; to be confirmed |
+| `safeguarding.packHours`, `safeguarding.bankShareMax`, `safeguarding.insurerFile` | 48; "none"; "none" | `assumed` | none | To be confirmed |
 | `access.standard`, `access.required` | "none"; false | `assumed` | none | To be confirmed |
 
 ## 6. Fees, taxes and duties
@@ -116,6 +119,7 @@ The agent rules of the National Bank were not found.
 | `fees.max` | none found | `assumed` | none | The institution's published fees apply |
 | `fees.freeServices` | none found | `assumed` | none | |
 | `fees.notAbove` | "none" | `assumed` | none | To be confirmed |
+| `fees.yearlyStatement` | false | `assumed` | none | To be confirmed |
 | `fees.increaseNoticeDays` | 30 | `assumed` | none | |
 | `taxes.list`: VAT | 15% on service charges, commissions and fees | `reported` | VAT, VAT-B | Banks report collecting it from 2024-10-01. The proclamation is also reported to exempt "financial services"; the scope is disputed |
 | `taxes.list`: stamp duty, excise, levy on transfers | none | `assumed` | none | Not found |
@@ -135,6 +139,8 @@ The agent rules of the National Bank were not found.
 | `complaints.reversalHours` | 24 | `assumed` | none | |
 | `complaints.fraudNotifyMinutes` | 30 | `assumed` | none | A directive on push payment fraud is reported as planned |
 | `liability.reportDays`, `liability.customerMax`, `liability.creditDays`, `liability.creditMax` | "none" | `assumed` | none | Without a value, no credit follows by rule and staff decide; to be confirmed |
+| `tricked.refund` | false | `assumed` | none | A directive on push payment fraud is reported as planned |
+| `tricked.reportDays`, `tricked.decideDays`, `tricked.refundHours`, `tricked.refundMax`, `tricked.excessMax`, `tricked.receiverShare`, `tricked.refusalReasons` | "none" | `assumed` | none | Without effect while the refund is off; to be confirmed |
 | `debits.allowed`, `debits.withoutConfirmation` | false; false | `assumed` | none | Cautious value: the function is off; to be confirmed |
 | `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | "none" | `assumed` | none | Without effect while debits are off; to be confirmed |
 | `products.coolingOffDays` | "none" | `assumed` | none | To be confirmed |
@@ -190,6 +196,7 @@ The agent rules of the National Bank were not found.
 | `aml.strHours` | 24 | `assumed` | none | |
 | `aml.cashReportThresholdPerson` / `...Business` | ETB 300,000 / 300,000 | `assumed` | AML-T mentions 300,000 birr, without a legal source | |
 | `aml.cashReportDays` | 3 business days | `assumed` | none | |
+| `aml.modelReviewMonths`, `aml.alertHours` | 12; high 24, medium 72, low 240 | `assumed` | none | To be confirmed |
 | Freeze power | the Financial Intelligence Service can freeze suspicious transactions for up to 7 days | `reported` | AML | |
 | `reporting.calendar` | to be supplied | `assumed` | none | Only the reports above are planned |
 

@@ -424,3 +424,4 @@ Joined with tests and lints, not reviewed line by line. For the review:
 - The attacks that nobody has tried stand in [parked.md](parked.md) (F10).
 - `reqcheck` (`VER-021`) also reads `portal/kit/sample/dist`, a build output that git ignores: with that folder the test is red, without it green. It should read only files of the repository (F7).
 - The signature of an online shop (`MER-090`) covers a text of its own form (`ShopCall::signed_text`); whether the edge makes it from HTTP Message Signatures has to be shown with F4.
+- No program delivers events or runs jobs, and 80 keys of the country packs change nothing ([audit-2](audit-2.md); F4, F13).

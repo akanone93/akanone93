@@ -310,6 +310,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | `OPS-110` | Every queue and search action **MUST** be usable by keyboard alone, with a command palette and saved filters. | E, A | Low | SPEC |
 | `OPS-111` | The address of a portal page **MUST NOT** contain personal values; it contains only IDs and filter codes. | S | High | WIP |
+| `OPS-112` | When the maker is asked for help, the cell **MUST** make a package with versions, digests of the settings, state of the parts, error codes and IDs, without personal data, amounts or secrets, and two staff **MUST** release it. The maker **MUST NOT** need an access to `live`. | S, E | High | SPEC |
 
 ## 6. Operations
 

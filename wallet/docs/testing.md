@@ -850,6 +850,7 @@ Every week `cargo mutants` changes the code of the crates named in `QLT-050` in 
 | `VER-151` | The release process **MUST** refuse to sign a release while a condition of the gate Release does not hold. | U, S | High | SPEC |
 | `VER-152` | An institution **MUST** start in `live` only when every condition of its gate holds and the four signatures of §14.1 exist. | I, R | High | SPEC |
 | `VER-153` | Every release **MUST** carry the evidence package of §14.2, produced by the release process and not by hand. For any requirement ID it **MUST** show text, tests, results and review without access to the source. | U, R | High | SPEC |
+| `VER-154` | The matrix **MUST** show for each row whether its proof ran with the real programs or with a fake, and `reqcheck` **MUST** count both. A row that names another part **MUST NOT** be `DONE` while its proof used a fake for this part. | U | High | SPEC |
 
 ### 16.17 Tests in live
 

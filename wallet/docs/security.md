@@ -791,6 +791,7 @@ Customers lose more money through deception than through a break-in, and program
 | `SCR-170` | Copies **MUST** be written by an identity that can only add. Neither a person who administers a cell nor any part of it **MUST** be able to change or delete a copy before its time. | S, F | High | SPEC |
 | `SCR-171` | When `vault` is restored, every erasure made since the copy **MUST** be applied again before anyone can use the database. The list of erasures **MUST** be kept in the archive and hold only party ID and time. | F, I, S | High | SPEC |
 | `SCR-172` | When an institution, part, machine, disk, connector or name leaves service, its keys **MUST** be destroyed, its rights, credentials and network rules ended, and its data deleted after the legal period, with a signed record. Domains and sender names known to customers **MUST** be kept for 5 years. | R, I | High | SPEC |
+| `SCR-173` | A part at the edge **MUST** set the network address of a caller itself, from the connection or from a named proxy in front of it, and **MUST** remove every such value that came with the request. A program inside **MUST** take it only from a part at the edge. | S, U | High | SPEC |
 
 ## 11. Settings
 

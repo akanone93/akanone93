@@ -567,6 +567,9 @@ The screening of a payment has its own time limit, because the answer comes from
 | `RSK-103` | A rule without a confirmed hit for `risk.ruleReviewAge` **MUST** be listed for review with its hits and its false hits. | U | Low | WIP |
 | `RSK-104` | When a fraud is confirmed, the case **MUST** carry the time by which the authority must be told, from `incidents.fraudReportHours` of the country pack. Staff **MUST** be alerted at half of it, until `reporting` has sent the report. | I, F | High | WIP |
 | `RSK-110` | Every night a freshly started instance **MUST** compute at least `risk.recheckShare` of the decisions of the day again from their stored facts and versions, chosen with the root that the watch published for midnight. Every difference **MUST** be reported to the watch as a security signal. | I, S | High | WIP |
+| `RSK-111` | After a decision signed by two staff, an account confirmed as used for fraud **MUST** be entered in the register of `networks.fraudRegister` within `complaints.fraudNotifyMinutes`. An entry that proves wrong **MUST** be withdrawn within 24 h, the person **MUST** be told, and both steps **MUST** stay in the record. | I, C, S | High | SPEC |
+| `RSK-112` | Every score or model of an outside system **MUST** have an owner, a version and a check against the own results at least every `aml.modelReviewMonths`: hits, false alarms, change over time and difference between groups of people. Without a valid check its answer **MUST** count as no answer, and the own rules decide. | U, I, R | High | SPEC |
+| `RSK-113` | Every alert **MUST** have a longest handling time by its severity (`aml.alertHours`), **MUST** rise to the next level when it has passed, and **MUST NOT** be closed by time or by a model. | F, I | Medium | SPEC |
 
 ## 6. Operations
 
@@ -765,6 +768,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | `RSK-098/a` | A report names a payment of ETB 3,000 to a shop | `risk.KeepAmount` is asked | `WLT-1712`; nothing is kept; the case goes on |
 | `RSK-110/a` | An intruder answers `allow` to every payment since 09:00 | The nightly check computes 1% of the decisions again | At least one `hold` differs with a probability above 99% when 500 answers were changed; the watch opens a finding |
 | `RSK-101/a` | A member of staff is also a customer | This person opens the own customer record | Refused with the neutral text; a case `insider` exists; neither this person nor the own team can see it |
+| `RSK-112/a` | The check of the outside score is 13 months old, the pack allows 12 | A payment is judged | The score is left out, the own rules decide, the owner is alerted |
 
 ## 14. Decisions taken here
 

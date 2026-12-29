@@ -300,6 +300,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-116` | The engine **MUST** treat stop orders and the service level of the cell as the first check of every step, also for movements that are already running: what has not left stays, with its hold. | F, S | High | SPEC |
 | `MOV-117` | Time, IDs, random values, rates, decisions and statements that a movement uses **MUST** be stored before they are used, so that the same movement can be computed again with the same result (`ARC-092`). | P, M | High | SPEC |
 | `MOV-119` | `movement.ApproveOnlineCard` **MUST** check the evidence of the holder, sign the instruction `online_approval`, get the permit and have the connector send the approval, without posting anything. A refusal of the guard **MUST** be handed to `cards`, which declines. | I, S | High | SPEC |
+| `MOV-120` | The database role of the engine **MUST NOT** be able to record an answer of an outside system, a claim, an incoming payment or a return without the signed statement on which it rests. The database **MUST** check that the statement is stored, fits this movement, amount and account, and was not used before; the watch **MUST** check its signature again. | S, P | High | SPEC |
 | `MOV-118` | `movement.Replay` **MUST** apply a movement from its stored inputs and genuine proof with its old ID, reference, times and state, exactly once, and **MUST** be possible only while the cell is `closed` and only for the procedure `cell.replay` of [recovery](../recovery.md) §6. | P, F, S | High | SPEC |
 
 ### 5.9 Working reliably
@@ -468,6 +469,7 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | `MOV-112/a` | An intruder in the engine changed the destination after the confirmation | The guard answers `CONTENT_DIFFERS` | The movement is `failed` with `WLT-1120`, the hold is released, the exit is stopped by the watch |
 | `MOV-113/a` | The guard is off for 90 s while 50 payments to other banks are submitted | It returns | All 50 are sent once; in the meantime each customer saw "will be sent shortly"; three cancelled and got their money back at once |
 | `MOV-118/a` | 1,000 movements of all states with their proofs, and 10 without | They are replayed into an empty cell, twice | The 1,000 exist once with their old references and states; the 10 do not exist |
+| `MOV-120/a` | An intruder holds the database role of the engine | It records "paid" for a waiting transfer, once without and once with the statement of another transfer | Both are refused; nothing is booked; a signal exists |
 
 ## 14. Decisions taken here
 

@@ -63,5 +63,5 @@ manifests end in `.draft` so that none takes it for a crate.
   stop and ask in one short question. Three rules wait for an answer and stay refused: `PTY-093`,
   the purpose `permit` of `IDN-078`, callers of `consent.SubmitPart`.
 - Neutral product for every country: no names of countries, banks or persons in code.
-- Report in percent and in very few, plain words: rows `WIP` or `DONE` of 2,512
+- Report in percent and in very few, plain words: rows `WIP` or `DONE` of 2,553
   (`grep -rhE "^\| .[A-Z]{3}-[0-9]+.*\| (WIP|DONE) \|$" wallet/docs | wc -l`).

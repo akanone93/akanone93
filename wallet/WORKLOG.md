@@ -13,9 +13,9 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Item | Value |
 |---|---|
-| Stage | Last part. **Start with [areas/finish.md](areas/finish.md)**: tasks F1 to F12 for the building session, L1 to L8 for the leading one |
+| Stage | Last part. **Start with [areas/finish.md](areas/finish.md)**: tasks F1 to F16 for the building session, L1 to L8 for the leading one |
 | Next | F1 on `feat/m5-finish`; the leading session joins and keeps the critical work for the end |
-| Built | 2,171 of 2,512 rows are built (86 %), three of them `DONE` |
+| Built | 2,171 of 2,553 rows are built (85 %), three of them `DONE`. 41 rows were added on 2026-12-29 ([W-0028](docs/adr/w-0028-one-running-system.md)) |
 
 ## Packages in work
 
@@ -27,6 +27,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Date | Decision | Consequence |
 |---|---|---|
+| 2026-12-29 | The missing requirements that finish the system are looked for and added; products beyond that stay a choice of the maintainer | [W-0028](docs/adr/w-0028-one-running-system.md), [audit-2](notes/audit-2.md) |
 | 2026-12-29 | One building session gets a fixed list of scoped tasks and works through it alone; the most critical work stays with the leading session and is done at the end | [finish.md](areas/finish.md), [W-0027](docs/adr/w-0027-answers-money-and-products.md) |
 | 2026-12-27 | Every session searches all documents before it asks, and asks only what they leave open; the platform's server checks the hardware proof of a phone | [Conventions](docs/conventions.md) §7, [W-0026](docs/adr/w-0026-answers-from-the-documents.md), CR-0013 |
 | 2026-12-25 | Four open accesses are decided by the leading session after an analysis | [W-0021](docs/adr/w-0021-four-open-accesses.md) |

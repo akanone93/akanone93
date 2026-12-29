@@ -116,6 +116,8 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-060` | The app **MUST** support every Android and iOS version the platform supports. | E | Medium | SPEC |
 | `QLT-061` | The portals **MUST** work in the two latest major versions of Chrome, Edge, Firefox and Safari, from 360 px width; dense work pages are designed for 1,280 px and more. | E | Medium | SPEC |
 | `QLT-062` | Crash-free sessions of the app **MUST** be at least 99.8%, and the share of sessions without a frozen screen at least 99.9%. Rollouts stop automatically below these values. | E, R | High | SPEC |
+| `QLT-063` | Every release **MUST** carry the instructions for installation, daily work, key ceremony, change of version, recovery and leaving the product. A person who did not write them **MUST** have carried out each one with the text alone on the reference installation. | R, E | High | SPEC |
+| `QLT-064` | Every release **MUST** name the day until which it gets security corrections. The operations portal **MUST** warn staff from 180 d before this day. | U, R | Medium | SPEC |
 
 ## 3. Metrics that matter
 

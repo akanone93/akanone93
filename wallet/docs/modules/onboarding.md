@@ -293,6 +293,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | WIP |
 | `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | WIP |
 | `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | WIP |
+| `ONB-081` | If a `ClosureParticipant` does not answer, or has not finished its duties `flow.staffAfter` after the closing began, then the closing **MUST** stay open, name the module and alert staff. It **MUST NOT** count silence as "nothing is open". | F, I | High | SPEC |
 
 ## 6. Operations
 

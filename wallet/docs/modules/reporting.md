@@ -190,6 +190,9 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-035` | The module **MUST** remind the owner `report.reminderBefore` the due time, mark `overdue` after it, publish `report.overdue` and alert the compliance officer. | I | High | WIP |
 | `RPT-036` | A sent report and its receipt **MUST** be kept for `report.retention` and **MUST NOT** be removed earlier. | S | High | WIP |
 | `RPT-059` | Where `taxes.residenceReports` names a report, the module **MUST** make it from the confirmed declarations of tax residence and the balances of the period, and **MUST** list customers whose declaration is missing or contradicts their place. | U, I | High | WIP |
+| `RPT-060` | What arrives after the extract of its day was made **MUST** go into the next extract, marked with its own day. The sum over all extracts **MUST** equal the ledger. | P, F | Medium | SPEC |
+| `RPT-061` | The module **MUST** offer the definitions `cash_transactions`, `risk_assessment`, `rating_changes`, `alert_service`, `tricked_refunds` and `suppliers`. The report of cash above the threshold of the pack **MUST** be prepared by itself in time for `aml.cashReportDays`. | I, U | High | SPEC |
+| `RPT-062` | Where `fees.yearlyStatement` is on, each customer **MUST** get once a year a statement of all fees, taxes and interest by service. Its sums **MUST** equal the ledger. | P, E | Medium | SPEC |
 
 ### 5.5 Suspicious-activity reports
 
@@ -343,6 +346,8 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | `regulator_complaints` | regulator | Complaints, age, outcome | quarter | C |
 | `regulator_fraud` | regulator | Fraud cases and losses | quarter | S |
 | `suspicious_activity` | regulator | Report from a case | on demand | S |
+| `cash_transactions` | regulator | Cash above the thresholds of the pack, by person and business | day | S |
+| `tricked_refunds` | regulator | Payments made under deception: cases, amounts, refunds, shares, refusals by reason, times | quarter | S |
 | `agent_network` | agents | Outlets, active, areas, status | week | C |
 | `agent_cash` | agents | Cash-in, cash-out, float level and shortage | day | C |
 | `agent_commission` | agents | Commission earned, paid, taken back | month | C |
@@ -353,6 +358,9 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | `risk_decisions` | risk | Allow, challenge, hold, refuse by rule | day | C |
 | `risk_queue` | risk | Age and outcome of risk items | day | C |
 | `screening_summary` | risk | Hits, true and false | month | C |
+| `risk_assessment` | risk | Movements, customers and alerts by product, channel, area and rating | quarter | C |
+| `rating_changes` | risk | Changes of ratings by reason and trigger | month | S |
+| `alert_service` | risk | Alerts by severity, age and handling time; checks of outside models | month | C |
 | `customer_growth` | customers | Registrations, levels, funnel | week | O |
 | `customer_activity` | customers | Active customers by 30 and 90 days | month | O |
 | `customer_closures` | customers | Closures and reasons codes | month | C |
@@ -361,6 +369,7 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | `system_health` | operations | Success rates, latency, connectors, failed jobs | day | O |
 | `complaint_handling` | operations | Complaints, deadlines, reasons | month | C |
 | `staff_access` | operations | Searches, views, exports by role | month | S |
+| `suppliers` | operations | Outside systems with supplier, function, data, places and plan for leaving | on demand | C |
 | `campaign_results` | marketing | Sent, delivered, read, effect | per campaign | C |
 | `product_use` | marketing | Use by feature and channel | month | O |
 | `points_and_offers` | marketing | Points issued, redeemed, offers used | month | C |

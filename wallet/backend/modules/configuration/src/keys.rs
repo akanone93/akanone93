@@ -184,6 +184,23 @@ pub const KEYS: &[Key] = &[
     key("ages.customerMin", Rule::Min, false, false, Mark::Customer),
     key("notices.customerChangeDays", Rule::Min, false, false, Mark::Customer),
     key("levels.<n>.name", Rule::Free, false, false, Mark::Home),
+    key("tricked.refund", Rule::Fixed, false, false, Mark::Customer),
+    key("tricked.reportDays", Rule::Min, false, false, Mark::Customer),
+    key("tricked.decideDays", Rule::Max, false, false, Mark::Customer),
+    key("tricked.refundHours", Rule::Max, false, false, Mark::Customer),
+    key("tricked.refundMax", Rule::Min, false, false, Mark::Customer),
+    key("tricked.excessMax", Rule::Max, false, false, Mark::Customer),
+    key("tricked.receiverShare", Rule::Fixed, false, false, Mark::Customer),
+    key("tricked.refusalReasons", Rule::Fixed, false, false, Mark::Customer),
+    key("networks.fraudRegister", Rule::Fixed, false, false, Mark::Home),
+    key("transfers.partyData", Rule::MayAdd, false, false, Mark::Home),
+    key("transfers.partyDataMissing", Rule::Fixed, false, false, Mark::Home),
+    key("safeguarding.packHours", Rule::Max, false, false, Mark::Home),
+    key("safeguarding.bankShareMax", Rule::Max, false, false, Mark::Home),
+    key("safeguarding.insurerFile", Rule::Fixed, false, false, Mark::Home),
+    key("fees.yearlyStatement", Rule::Fixed, false, false, Mark::Customer),
+    key("aml.modelReviewMonths", Rule::Max, false, false, Mark::Home),
+    key("aml.alertHours", Rule::Max, false, true, Mark::Home),
 ];
 
 /// What is known of a key; nothing for an unknown one.

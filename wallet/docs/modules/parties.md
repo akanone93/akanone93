@@ -451,6 +451,8 @@ stateDiagram-v2
 | `PTY-106` | A text longer than `party.textMaxLength`, or with control characters other than line breaks, **MUST** be refused with `WLT-1301`; text **MUST** be returned exactly as stored and be shown as plain text only. | U, S | Medium | WIP |
 | `PTY-107` | An entry **MUST** be deleted when its owning module calls `party.DeletePrivate` or `expires_at` is reached; a missing or deleted entry **MUST** be answered with `WLT-1320`, and the caller **MUST** then show the masked value alone. | I, E | Medium | WIP |
 | `PTY-108` | Where the pack names `names.paymentScript`, a person **MUST** have a payment name in this script besides the official one, and networks, name checks and receipts of transfers **MUST** use it. | U, E | Medium | WIP |
+| `PTY-109` | A person **MUST** be able to state, and staff with the consent of the person to enter, that more care is needed: a code from the list of the institution, the wished way of contact and an end. The system **MUST NOT** ask for a diagnosis or a cause. The person **MUST** see and be able to remove the mark at any time. | E, S | High | SPEC |
+| `PTY-110` | The mark **MUST** be readable only for `support` and `trust` with a purpose of their own, and **MUST NOT** reach prices, loans, insurance, advertising or a report about single persons. It **MUST** lead to clearer warnings, the offer of a longer waiting time and a human contact, and **MUST NOT** lead to a refusal or a worse condition. | S, U | High | SPEC |
 
 ## 6. Operations
 

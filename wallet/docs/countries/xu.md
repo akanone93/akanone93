@@ -93,6 +93,10 @@ There are no agents (`services.forbidden`). The keys exist, because a pack holds
 | `networks.identityLookup` | name check of Bond Instant on the payment name | `defined` | this file | From `XB` |
 | `names.paymentScript` | `Kana` | `defined` | this file | From `XB`. The networks compare this name, not the official one |
 | `recalls.holdDays` | 7 | `defined` | this file | From `XB`. Counted in full days of 24 hours from the report of the network |
+| `networks.fraudRegister` | Bond Fraud Register | `defined` | this file | | |
+| `transfers.partyData` | across the border, every amount: name, account, town and country of both, date of birth of the payer | `defined` | this file | | |
+| `transfers.partyDataMissing` | hold | `defined` | this file | | |
+| `safeguarding.packHours`, `safeguarding.bankShareMax`, `safeguarding.insurerFile` | 48; 60%; format 1 of the Bond insurer | `defined` | this file | | |
 | `access.standard`, `access.required` | Bond Open Access 1; true | `defined` | this file | From `XB` |
 
 ## 6. Fees, taxes and duties
@@ -102,6 +106,7 @@ There are no agents (`services.forbidden`). The keys exist, because a pack holds
 | `fees.max` (`p2p_transfer`) | 0.00 | `defined` | this file | |
 | `fees.max` (`bank_transfer_out`) | 10.00 for an amount up to 1,000.00; 20.00 above | `defined` | this file | |
 | `fees.notAbove` | `instant_out` not above `bank_transfer_out` | `defined` | this file | From `XB`. For every amount |
+| `fees.yearlyStatement` | true | `defined` | this file | | |
 | `fees.freeServices` | balance enquiry, statement, end of a contract | `defined` | this file | |
 | `fees.increaseNoticeDays` | 60 | `defined` | this file | |
 | `taxes.list`: service duty | 6% of every fee, paid by whoever pays the fee | `defined` | this file | Place `customer` |
@@ -126,6 +131,11 @@ Worked example. A `bank_transfer_out` of `XUS` 2,000.00 with a fee of 20.00 paid
 | `liability.customerMax` | 50.00 for a report within 2 business days; 500.00 for a later one | `defined` | this file | From the same day |
 | `liability.creditDays` | 10 | `defined` | this file | Business days from the report |
 | `liability.creditMax` | 5,000.00 | `defined` | this file | |
+| `tricked.refund` | true | `defined` | this file | | |
+| `tricked.reportDays`, `tricked.decideDays`, `tricked.refundHours` | 90; 10; 48 | `defined` | this file | | |
+| `tricked.refundMax`, `tricked.excessMax` | 85,000.00; 100.00 | `defined` | this file | | |
+| `tricked.receiverShare` | 50% | `defined` | this file | | |
+| `tricked.refusalReasons` | own fraud, gross negligence, late report | `defined` | this file | | |
 | `debits.allowed` | true | `defined` | this file | From `XB` |
 | `debits.withoutConfirmation` | true | `defined` | this file | From `XB`. The institution must execute a debit on a mandate that only the payee holds |
 | `debits.refundDays` | 56 | `defined` | this file | From `XB`. The 56th day after the debit is the last one |
@@ -194,6 +204,7 @@ A month ends on the same day of the next month at the same time, or on the last 
 | `aml.strHours` | 72 | `defined` | this file | |
 | `aml.cashReportThresholdPerson` / `...Business` | 10,000.00 / 10,000.00 | `defined` | this file | Above the daily cash limit, so that only several days together reach it |
 | `aml.cashReportDays` | 15 | `defined` | this file | |
+| `aml.modelReviewMonths`, `aml.alertHours` | 12; high 24, medium 120, low 240 | `defined` | this file | | |
 | `incidents.fraudReportHours` | 24 | `defined` | this file | |
 | `reporting.calendar` | each month by the 5th business day; each quarter by the last day of the next month; receiver Union Supervision | `defined` | this file | |
 
@@ -258,6 +269,8 @@ The pack `xv` names the base `XB`. A key that is neither in this table nor in th
 | `liability.reportDays` | 90 | `defined` | this file | |
 | `liability.customerMax` | 0.00 for every report in time | `defined` | this file | |
 | `liability.creditDays` | 5 | `defined` | this file | |
+| `tricked.reportDays`, `tricked.decideDays`, `tricked.refundHours` | 395; 5; 24 | `defined` | this file | | |
+| `tricked.excessMax`, `tricked.refusalReasons` | 0.00; own fraud, late report | `defined` | this file | | |
 | `debits.refundDays` | 70 | `defined` | this file | Replaces the 56 of `XB` |
 | `products.coolingOffDays` | 30 | `defined` | this file | |
 | `loans.coolingOffDays` | 5 business days | `defined` | this file | The only point in which `XV` asks for less: the 10 of the home country hold |

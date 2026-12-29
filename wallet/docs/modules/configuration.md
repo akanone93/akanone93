@@ -319,6 +319,10 @@ sequenceDiagram
 | `CFG-110` | Processes **MUST** read settings from memory and refresh them on a change event and, as a fallback, every `config.pollInterval`. | I, L | Medium | WIP |
 | `CFG-111` | If a new snapshot cannot be loaded, or a change event is lost, repeated or late, then the process **MUST** keep the last valid snapshot, retry until it has the current snapshot number, alert on failure and never go back to an older one. | F, P | High | WIP |
 | `CFG-112` | A process **MUST NOT** start to serve with a missing or invalid snapshot of an institution it serves; it **MUST** say which document and check fail. | F, U | High | WIP |
+| `CFG-113` | Every key of a country pack, every setting and every kind of document **MUST** have a reader in a program, and a test in which a changed value changes what the system does. The build **MUST** fail on one that lacks either. | U, I | High | SPEC |
+| `CFG-114` | While a key has no reader, `config.Validate` **MUST** name it as without effect, and an institution **MUST NOT** change to `live` with a pack that states a value for it. | U, S | High | SPEC |
+| `CFG-115` | Every kind of §15 **MUST** have a written format, a check by its owner module, a trial where prices, limits or decisions follow from it, and a form in the operations portal. A release **MUST NOT** need a file written by hand. | U, E | High | SPEC |
+| `CFG-116` | The software release **MUST** carry a complete, signed set of first documents for each test country: fees, limits, products, roles, message rules, texts and report calendar. A cell from `walletctl cell create` **MUST** carry out a transfer, a loan and a card payment with this set alone. | E | Medium | SPEC |
 
 ## 6. Operations
 
@@ -447,6 +451,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `CFG-111/a` | Snapshot 42 has a document that an instance cannot parse | The change event arrives | The instance keeps 41, alerts and reports not ready for changes after 10 s |
 | `CFG-063/a` | Home country with a complaint period of 10 days; the region of a customer has 7 | The customer complains | The date of the answer is 7 days ahead; a customer of another region gets 10 |
 | `CFG-065/a` | The pack forbids `cash_out` | A member of staff switches it on | `WLT-1562`; no page and no menu shows it |
+| `CFG-113/a` | `dormancy.inactiveMonths` is read by nobody | The build runs | It fails and names the key |
+| `CFG-114/a` | The pack states 12 for a key without a reader | The institution is to become `live` | Refused; the checklist names the key |
 
 ## 14. Decisions taken here
 
@@ -539,7 +545,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | Agents | Limits for agents |
 | Fees | Largest fees, notice periods |
 | Taxes | Taxes and duties |
-| Complaints | Deadlines and escalation |
+| Complaints | Deadlines and escalation; refund of a payment made under deception (`tricked.*`) |
 | Data | Retention periods; places where data may be stored, processed and copied (`data.location`, `data.transferRule`), which bound the residency table |
 | Incidents | Deadlines for the authorities |
 | Wallets | Dormancy |

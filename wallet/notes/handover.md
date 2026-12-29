@@ -12,10 +12,10 @@ Everything that is needed to go on stands in the repository. **The tasks and who
 
 | Question | Answer |
 |---|---|
-| Rows built | 2,171 of 2,512 (86 %), three of them `DONE`. The independent reviews are parked |
+| Rows built | 2,171 of 2,553 (85 %), three of them `DONE`; 41 rows were added by [W-0028](../docs/adr/w-0028-one-running-system.md). The independent reviews are parked |
 | Branches | `claude/cool-cerf-suik3f` and `plux3_cld` are equal and hold everything, also the tasks M2, M3 and M4 |
 | What runs as real programs together | Watch, guard, PIN service, people, identity, services, staff, risk, connector, engine. A transfer between two wallets completes with the real fraud check and the real level of the customer, called inside the program of the engine, not yet over the network |
-| What does not work yet from end to end | No customer signs in through the real programs; no approval reaches the engine; no phone can be registered; eleven modules are built and tested but run in no program |
+| What does not work yet from end to end | No customer signs in through the real programs; no approval reaches the engine; no phone can be registered; eleven modules are built and tested but run in no program; no program delivers events or runs a job, and 80 legal keys change nothing ([audit-2](audit-2.md)) |
 
 ## 2. The four questions are answered
 
