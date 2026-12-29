@@ -12,6 +12,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod coming;
 mod door;
 mod help;
 mod interface;
