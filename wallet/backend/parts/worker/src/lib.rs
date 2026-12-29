@@ -5,8 +5,17 @@
 //! runs only in the program `worker`: one process for one file, without network, database or
 //! file system. A form for which no approved library exists is refused.
 
+#[expect(
+    clippy::disallowed_types,
+    clippy::float_arithmetic,
+    reason = "places on a page in points, as the libraries for text and PDF take them; amounts arrive as finished text"
+)]
+mod drawing;
+
 use std::io::Cursor;
 use std::sync::Arc;
+
+pub use drawing::{Fonts, drawn, pictured};
 
 use calamine::{Reader as _, Xlsx};
 use image::{ImageFormat, ImageReader, Limits};
@@ -16,6 +25,11 @@ use quick_xml::events::Event;
 
 /// The largest file that the program reads.
 pub const MOST_INPUT: usize = 20 << 20;
+/// What the kernel gives the process that draws a paper.
+pub const DRAWING: Bounds = Bounds {
+    memory: 2 << 30,
+    cpu_seconds: 50,
+};
 /// The most pixels of a picture along one side.
 const MOST_SIDE: u32 = 10_000;
 /// The most bytes that one picture may take when unpacked.
