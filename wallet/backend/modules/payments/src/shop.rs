@@ -7,6 +7,7 @@
 
 use kit_contract::{Admitted, PersonalText, UuidText, Wire};
 use kit_db::{Cause, Context, Digest};
+use kit_flow::{Boundary, Moment};
 use kit_money::Money;
 use serde_json::json;
 
@@ -338,6 +339,8 @@ impl<O: Outside> PaymentModule<O> {
         let quote = self.quote_of(admitted, once, &ask).await?;
         let (id, quoted, plan) = (purchase.as_str(), &quote, &plan);
         let ussd = crate::pay::over_ussd(admitted);
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "hold_shop", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 if once.claim(tx).await?.is_some() {

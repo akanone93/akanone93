@@ -177,7 +177,8 @@ Plux is built in phases, each finished only when every requirement in it is veri
 | P5 | Action engine, state, data sources, local database, animation | Planned |
 | P6–P9 | Device security (DPoP, attestation), Plux Functions, localisation and accessibility, enterprise operations | Planned |
 | P10–P12 | Dev app and live debugging, Plux Studio, AI generation · **Plux 1.0** | Planned |
-| P13–P15 | Payments, collaboration, multi-tenant operation | Planned |
+| P16 | Super-app and partner mini-apps | Planned |
+| P13–P15 | Payments, collaboration, multi-tenant operation | Parked, to be reviewed |
 
 Current focus and hand-off notes: [work log](docs/WORKLOG.md).
 

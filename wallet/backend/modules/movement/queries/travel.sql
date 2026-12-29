@@ -9,3 +9,4 @@ LEFT JOIN movement.sent AS s ON s.movement_id = m.id
 LEFT JOIN movement.enquiry AS e ON e.movement_id = m.id
 LEFT JOIN movement.verdict AS v ON v.movement_id = m.id
 WHERE m.id = ANY ($1)
+LIMIT cardinality($1)

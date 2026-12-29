@@ -54,7 +54,7 @@ kit_contract::message! {
         /// State.
         state: super::RiskRatingState,
         /// Next review.
-        review_date: kit_ids::CalendarDate,
+        review_date: kit_ids::BusinessDate,
     }
     /// `risk.alertRaised`: an hourly or daily rule matched.
     pub struct RiskAlertRaised {

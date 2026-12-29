@@ -1,13 +1,24 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 Plux contributors
 # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
-# check.sh <crate>…: format, clippy and the tests of the crates, the test runs side by side. For the lead, after a merge.
-cd "$(git rev-parse --show-toplevel)/wallet/backend" || exit 1
-export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-2}
-short() { grep -vE "^running|^$|^\.+|result: ok. 0 passed" | cut -c1-240 | head -20; }
-P=(); for m in "$@"; do P+=(-p "$m"); done
-cargo fmt --all --check | head -3
-nice cargo clippy -q "${P[@]}" --all-targets --all-features --message-format short -- -D warnings 2>&1 | grep -E "error|warning" | cut -c1-240 | head -12
-nice cargo test -q "${P[@]}" --all-features --no-run 2>&1 | grep -E "^error" | head -5
-for m in "$@"; do (r=$(nice cargo test -q -p "$m" --all-features 2>&1 | short); echo "== $m
-$r") & done; wait
+# check.sh "<crate> [options]" ...: tests of these crates, lints of the workspace, the
+# generated files and the list of libraries. Shows only what is wrong; ends with `end`.
+# Needs a running Docker daemon.
+set -u
+root=$(git rev-parse --show-toplevel)
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-3}"
+export PATH="/usr/local/go/bin:$HOME/go/bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
+faults() { grep -E "^error|panicked|test result: F|FAILED|left:|right:|-->" -A5 | cut -c1-260 | head -40; }
+cd "$root/wallet/backend" || exit 2
+for crate in "$@"; do
+	# The options of a crate stand in the same word.
+	read -ra words <<<"$crate"
+	echo "== ${words[0]}"
+	cargo test -q --locked --no-fail-fast -p "${words[@]}" 2>&1 | faults
+done
+echo "== clippy"
+cargo clippy -q --locked --workspace --all-targets --all-features -- -D warnings 2>&1 | faults
+cd "$root" || exit 2
+make wallet-registers-check wallet-fakes-check wallet-errors-rust-check 2>&1 | grep -E "^error|differ|stale|\*\*\*"
+python3 -B wallet/supply-chain/check.py 2>&1 | tail -2
+echo end

@@ -594,6 +594,18 @@ pub struct Declaration {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     pub confirmation: ::buffa::alloc::string::String,
+    /// Further permissions and rights that open nothing by themselves and widen
+    /// the answer for a caller who one of `permission` has admitted: the module
+    /// learns which of them the signed session holds, and without them it answers
+    /// less. Each stands in the permission table of the module.
+    ///
+    /// Field 10: `widens`
+    #[serde(
+        rename = "widens",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub widens: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -609,6 +621,7 @@ impl ::core::fmt::Debug for Declaration {
             .field("effect", &self.effect)
             .field("act", &self.act)
             .field("confirmation", &self.confirmation)
+            .field("widens", &self.widens)
             .finish()
     }
 }
@@ -684,6 +697,9 @@ impl ::buffa::Message for Declaration {
         if !self.confirmation.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.confirmation) as u64;
         }
+        for v in &self.widens {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -726,6 +742,9 @@ impl ::buffa::Message for Declaration {
         }
         if !self.confirmation.is_empty() {
             ::buffa::types::put_string_field(9u32, &self.confirmation, buf);
+        }
+        for v in &self.widens {
+            ::buffa::types::put_string_field(10u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -817,6 +836,17 @@ impl ::buffa::Message for Declaration {
                 )?;
                 ::buffa::types::merge_string(&mut self.confirmation, buf)?;
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.widens.push(__elem);
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -833,6 +863,7 @@ impl ::buffa::Message for Declaration {
         self.effect = ::buffa::EnumValue::from(0);
         self.act.clear();
         self.confirmation.clear();
+        self.widens.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

@@ -4,16 +4,19 @@
 //! A database of its own for each test, made from the template, and a module on it.
 
 use core::time::Duration;
+use kit_ids::Instant;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kit_contract::testing::Ask;
-use kit_contract::{Admitted, Approval, Caller, Declared, UuidText, Value, Wire};
+use kit_contract::{Admitted, Approval, Caller, Declared, Halt, Module, UuidText, Value, Wire};
 use kit_db::{Cause, Context};
-use kit_ids::{SeededRandom, SystemClock};
+use kit_ids::{Clock, SeededRandom, SystemClock};
 use kit_testdb::TestDb;
 use risk::{
     Basis, Catalog, DecideResponse, Later, Observation, Person, Ports, Release, RiskApi,
-    RiskConfirmation, RiskModule, RiskOutcome, RuleVersion, ScreenAnswer, Settings, Signature, op,
+    RiskConfirmation, RiskError, RiskModule, RiskOutcome, RuleVersion, ScreenAnswer, Settings,
+    Signature, op,
 };
 
 /// A cause, without which the database takes no change.
@@ -40,11 +43,45 @@ pub(crate) struct Around {
     pub(crate) person: Mutex<Option<Person>>,
     pub(crate) entry: Mutex<Vec<String>>,
     pub(crate) parties: Mutex<Vec<String>>,
+    pub(crate) restricted: Mutex<Vec<String>>,
+    pub(crate) told: Mutex<Vec<String>>,
+    pub(crate) profile: Mutex<Option<risk::Profile>>,
+    pub(crate) alerted: Mutex<Vec<bool>>,
+    pub(crate) report_due: Mutex<Vec<String>>,
+    pub(crate) suspect: Mutex<Vec<String>>,
+    /// Who reported, and who holds the wallet at the receiver.
+    pub(crate) reporter: Mutex<Option<String>>,
+    pub(crate) receiver: Mutex<Option<String>>,
+    /// Every call to restrict or free, in order.
+    pub(crate) restrictions: Mutex<Vec<String>>,
+    /// Whether the part that restricts gives no answer.
+    pub(crate) mute: AtomicBool,
+    /// Whether the file store takes nothing.
+    pub(crate) no_files: Mutex<bool>,
+    /// Whether every proof of a person is taken, for the samples.
+    pub(crate) lenient: Mutex<bool>,
+    /// Who leads whom; `None` where nobody knows.
+    pub(crate) teams: Mutex<Option<Vec<(String, String)>>>,
+}
+
+impl Around {
+    fn answers(&self) -> bool {
+        !self.mute.load(Ordering::SeqCst)
+    }
 }
 
 impl Ports for Around {
     fn settings(&self) -> Arc<Settings> {
         Arc::new(self.settings.lock().unwrap().clone())
+    }
+
+    fn led_by<'a>(&'a self, staff: &'a str) -> Later<'a, Option<Vec<String>>> {
+        let teams = self.teams.lock().unwrap();
+        let led = teams.as_ref().map(|all| {
+            let own = all.iter().filter(|(leader, _)| leader == staff);
+            own.map(|(_, member)| member.clone()).collect()
+        });
+        Box::pin(core::future::ready(led))
     }
 
     fn protection_evidence<'a>(
@@ -53,12 +90,14 @@ impl Ports for Around {
         _: &'a str,
         evidence: &'a [RiskConfirmation],
     ) -> Later<'a, bool> {
-        let good = evidence.iter().all(|e| e.evidence.as_str() == "Z29vZA==");
+        let lenient = *self.lenient.lock().unwrap();
+        let good = lenient || evidence.iter().all(|e| e.evidence.as_str() == "Z29vZA==");
         Box::pin(core::future::ready(good))
     }
 
     fn person_answered<'a>(&'a self, _: &'a str, proof: &'a str) -> Later<'a, bool> {
-        Box::pin(core::future::ready(proof == "cGFzcw=="))
+        let lenient = *self.lenient.lock().unwrap();
+        Box::pin(core::future::ready(lenient || proof == "cGFzcw=="))
     }
 
     fn account_of<'a>(&'a self, _: &'a str) -> Later<'a, Option<String>> {
@@ -78,6 +117,14 @@ impl Ports for Around {
             sent.push(body.to_owned());
         }
         Box::pin(core::future::ready(taken))
+    }
+
+    fn fraud_report_due(&self, case: &str, _: &str) {
+        self.report_due.lock().unwrap().push(case.to_owned());
+    }
+
+    fn decisions_differ(&self, decisions: &[String]) {
+        self.suspect.lock().unwrap().extend_from_slice(decisions);
     }
 
     fn signals_differ(&self, count: i64) {
@@ -110,6 +157,73 @@ impl Ports for Around {
 
     fn surge(&self, rules: &[String]) {
         self.surged.lock().unwrap().extend_from_slice(rules);
+    }
+
+    fn restrict_party<'a>(&'a self, party: &'a str) -> Later<'a, bool> {
+        self.restricted.lock().unwrap().push(party.to_owned());
+        Box::pin(core::future::ready(true))
+    }
+
+    fn tell_owner<'a>(&'a self, owner: &'a str, _: &'a str) -> Later<'a, bool> {
+        self.told.lock().unwrap().push(owner.to_owned());
+        Box::pin(core::future::ready(true))
+    }
+
+    fn profile<'a>(&'a self, _: &'a str) -> Later<'a, Option<risk::Profile>> {
+        let profile = self.profile.lock().unwrap().clone();
+        Box::pin(core::future::ready(profile))
+    }
+
+    fn tell_authorised<'a>(&'a self, _: &'a str, most: bool) -> Later<'a, bool> {
+        self.alerted.lock().unwrap().push(most);
+        Box::pin(core::future::ready(true))
+    }
+
+    fn keep_text<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a kit_contract::PersonalText,
+    ) -> Later<'a, Option<String>> {
+        let kept = "nte_01m8qedc00e008000000000009".to_owned();
+        Box::pin(core::future::ready(Some(kept)))
+    }
+
+    fn keep_file<'a>(&'a self, _: &'a str, _: &'a risk::RiskFilePart) -> Later<'a, Option<String>> {
+        let refused = *self.no_files.lock().unwrap();
+        let kept = (!refused).then(|| "doc_01m8qedc00e008000000000001".to_owned());
+        Box::pin(core::future::ready(kept))
+    }
+
+    fn reported<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        _: &'a risk::RiskConfirmation,
+    ) -> Later<'a, Option<String>> {
+        let found = self.reporter.lock().unwrap().clone();
+        Box::pin(core::future::ready(found))
+    }
+
+    fn receiver_of<'a>(&'a self, _: &'a str) -> Later<'a, Option<String>> {
+        let found = self.receiver.lock().unwrap().clone();
+        Box::pin(core::future::ready(found))
+    }
+
+    fn restrict_amount<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        amount: i64,
+        _: Instant,
+    ) -> Later<'a, Option<i64>> {
+        let mut made = self.restrictions.lock().unwrap();
+        made.push(format!("restrict {amount}"));
+        Box::pin(core::future::ready(self.answers().then_some(amount)))
+    }
+
+    fn free_amount<'a>(&'a self, _: &'a str) -> Later<'a, bool> {
+        self.restrictions.lock().unwrap().push("free".to_owned());
+        Box::pin(core::future::ready(self.answers()))
     }
 
     fn screen<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Option<ScreenAnswer>> {
@@ -202,6 +316,11 @@ pub(crate) struct World {
 
 impl World {
     pub(crate) async fn new(rules: &[String]) -> Self {
+        Self::timed(rules, Arc::new(SystemClock)).await
+    }
+
+    /// A world whose module reads this clock.
+    pub(crate) async fn timed(rules: &[String], clock: Arc<dyn Clock>) -> Self {
         let db = TestDb::new(risk::MIGRATIONS).await;
         let mut settings = Settings::new("XAF", "CM");
         settings.decision_deadline_ms = 20_000;
@@ -219,9 +338,22 @@ impl World {
             person: Mutex::new(None),
             entry: Mutex::new(Vec::new()),
             parties: Mutex::new(Vec::new()),
+            restricted: Mutex::new(Vec::new()),
+            told: Mutex::new(Vec::new()),
+            profile: Mutex::new(None),
+            alerted: Mutex::new(Vec::new()),
+            report_due: Mutex::new(Vec::new()),
+            suspect: Mutex::new(Vec::new()),
+            reporter: Mutex::new(None),
+            receiver: Mutex::new(None),
+            restrictions: Mutex::new(Vec::new()),
+            mute: AtomicBool::new(false),
+            no_files: Mutex::new(false),
+            lenient: Mutex::new(false),
+            teams: Mutex::new(Some(Vec::new())),
         });
         let module = RiskModule::new(
-            Arc::new(SystemClock),
+            clock,
             Arc::new(SeededRandom::new(7)),
             around.clone(),
             &[9; 32],
@@ -243,6 +375,25 @@ impl World {
         self.db
             .psql("postgres", &["BEGIN", CAUSE, replica, statement, "COMMIT"])
             .unwrap();
+    }
+
+    /// A statement of the module's own role that the database must take.
+    pub(crate) fn allowed(&self, statement: &str) {
+        let role = "SET LOCAL ROLE risk_write";
+        let run = ["BEGIN", CAUSE, role, statement, "COMMIT"];
+        self.db.psql("postgres", &run).unwrap();
+    }
+
+    /// A statement of the module's own role that the database must refuse, with this code
+    /// and this text; any other failure is not a refusal.
+    pub(crate) fn denied(&self, statement: &str, code: &str, text: &str) {
+        let role = "SET LOCAL ROLE risk_write";
+        let run = ["BEGIN", CAUSE, role, statement, "COMMIT"];
+        let error = self.db.psql("postgres", &run).unwrap_err();
+        assert!(
+            error.contains(code) && error.contains(text),
+            "{statement}: {error}"
+        );
     }
 
     /// Puts these rules in force as a release whose silent run has passed.
@@ -287,7 +438,29 @@ impl World {
         .unwrap();
     }
 
+    /// `risk.Decide` as this module asks it.
+    pub(crate) async fn ask(
+        &self,
+        module: Module,
+        key: u32,
+        request: &Value,
+    ) -> Result<DecideResponse, Halt<RiskError>> {
+        let ask = Ask::new(op::Decide::OPERATION, Caller::System).unwrap();
+        let call = ask.from_module(module).call().unwrap();
+        let text = format!("00000000-0000-4000-8000-{key:012}");
+        let call = call.with_key(UuidText::parse(&text).unwrap());
+        let admitted = Admitted::<op::Decide>::check(&call).unwrap();
+        let request = <op::Decide as Declared>::Request::accept(request.clone()).unwrap();
+        let mut ctx = self.context();
+        self.module.decide(&mut ctx, &admitted, request).await
+    }
+
+    /// The question of the module that asks this kind.
     pub(crate) async fn decide(&self, key: u32, request: &Value) -> DecideResponse {
+        let text = serde_json::to_string(request).unwrap();
+        if text.contains("KIND_STAFF_ACTION") {
+            return self.ask(Module::Operations, key, request).await.unwrap();
+        }
         let admitted = admitted::<op::Decide>(Caller::System, key, &[]);
         let request = <op::Decide as Declared>::Request::accept(request.clone()).unwrap();
         let mut ctx = self.context();

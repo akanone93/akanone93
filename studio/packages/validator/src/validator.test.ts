@@ -85,6 +85,21 @@ describe("ValidatorHost", () => {
     expect(sent.map((m) => m.type)).toEqual(["validate", "cancel", "validate"]);
   });
 
+  test("two askers about the same content share one check, until the project changes [STU-065] (E-A-x5-01)", async () => {
+    const calls: string[] = [];
+    const { host } = await pair(engine(calls));
+    const canvas = host.validatePage("a.page.json", "1");
+    const graph = host.validatePage("a.page.json", "1");
+    expect((await Promise.all([canvas, graph])).map((r) => r.length)).toEqual([1, 1]);
+    expect(calls).toEqual(["a.page.json"]);
+    const before = host.validatePage("a.page.json", "1");
+    before.catch(() => undefined);
+    const loaded = host.load([{ path: "app.json", data: "{}" }]);
+    expect((await host.validatePage("a.page.json", "1")).length).toBe(1);
+    await loaded;
+    expect(calls.slice(1)).toEqual(["load", "a.page.json"]);
+  });
+
   test("different pages do not cancel each other", async () => {
     const { host } = await pair(engine([]));
     const results = await Promise.all([host.validatePage("a", "{}"), host.validatePage("b", "{}")]);
@@ -143,6 +158,22 @@ describe("ValidatorHost", () => {
     expect(a).toEqual({ name: "import", args: ["openapi", "[]"] });
     expect(b).toEqual({ name: "collections", args: ["[]", "[]", ""] });
     expect(calls).toEqual(["tool:import", "tool:collections"]);
+  });
+
+  test("a plugin check answers problems, and a newer one of the same manifest supersedes it [DAT-001]", async () => {
+    const asked: (readonly string[])[] = [];
+    const { host } = await pair({
+      ...engine([]),
+      tool: (_, args) => {
+        asked.push(args);
+        return '[{"code":"PLX-1170","severity":"error","file":"p.json","path":"/a","message":"m"}]';
+      },
+    });
+    const old = host.checkPlugin("p.json", "{}", "");
+    const now = host.checkPlugin("p.json", '{"a":1}', "{}");
+    await expect(old).rejects.toBeInstanceOf(ValidatorCancelled);
+    expect(await now).toEqual([{ code: "PLX-1170", severity: "error", file: "p.json", path: "/a", message: "m" }]);
+    expect(asked).toEqual([["p.json", '{"a":1}', "{}"]]);
   });
 
   test("language-service requests never supersede each other", async () => {

@@ -97,6 +97,9 @@ const (
 	// ERROR_CODE_DECRYPT_FAILED is a wrapped key that does not decrypt: the
 	// wrong key, or a ciphertext or tag that was altered.
 	ErrorCode_ERROR_CODE_DECRYPT_FAILED ErrorCode = 5
+	// ERROR_CODE_KEY_USE_REFUSED is a key asked to do what it is not for: an
+	// agreement key asked to sign, or any other key asked to derive.
+	ErrorCode_ERROR_CODE_KEY_USE_REFUSED ErrorCode = 6
 )
 
 // Enum value maps for ErrorCode.
@@ -108,6 +111,7 @@ var (
 		3: "ERROR_CODE_UNSUPPORTED_ALGORITHM",
 		4: "ERROR_CODE_INTERNAL",
 		5: "ERROR_CODE_DECRYPT_FAILED",
+		6: "ERROR_CODE_KEY_USE_REFUSED",
 	}
 	ErrorCode_value = map[string]int32{
 		"ERROR_CODE_UNSPECIFIED":           0,
@@ -116,6 +120,7 @@ var (
 		"ERROR_CODE_UNSUPPORTED_ALGORITHM": 3,
 		"ERROR_CODE_INTERNAL":              4,
 		"ERROR_CODE_DECRYPT_FAILED":        5,
+		"ERROR_CODE_KEY_USE_REFUSED":       6,
 	}
 )
 
@@ -155,6 +160,7 @@ type Request struct {
 	//	*Request_PublicKey
 	//	*Request_Wrap
 	//	*Request_Unwrap
+	//	*Request_Derive
 	Request       isRequest_Request `protobuf_oneof:"request"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -233,6 +239,15 @@ func (x *Request) GetUnwrap() *UnwrapRequest {
 	return nil
 }
 
+func (x *Request) GetDerive() *DeriveRequest {
+	if x != nil {
+		if x, ok := x.Request.(*Request_Derive); ok {
+			return x.Derive
+		}
+	}
+	return nil
+}
+
 type isRequest_Request interface {
 	isRequest_Request()
 }
@@ -253,6 +268,10 @@ type Request_Unwrap struct {
 	Unwrap *UnwrapRequest `protobuf:"bytes,4,opt,name=unwrap,proto3,oneof"`
 }
 
+type Request_Derive struct {
+	Derive *DeriveRequest `protobuf:"bytes,5,opt,name=derive,proto3,oneof"`
+}
+
 func (*Request_Sign) isRequest_Request() {}
 
 func (*Request_PublicKey) isRequest_Request() {}
@@ -260,6 +279,8 @@ func (*Request_PublicKey) isRequest_Request() {}
 func (*Request_Wrap) isRequest_Request() {}
 
 func (*Request_Unwrap) isRequest_Request() {}
+
+func (*Request_Derive) isRequest_Request() {}
 
 // Response is the one message the helper answers with.
 type Response struct {
@@ -271,6 +292,7 @@ type Response struct {
 	//	*Response_Error
 	//	*Response_Wrap
 	//	*Response_Unwrap
+	//	*Response_Derive
 	Response      isResponse_Response `protobuf_oneof:"response"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -358,6 +380,15 @@ func (x *Response) GetUnwrap() *UnwrapResponse {
 	return nil
 }
 
+func (x *Response) GetDerive() *DeriveResponse {
+	if x != nil {
+		if x, ok := x.Response.(*Response_Derive); ok {
+			return x.Derive
+		}
+	}
+	return nil
+}
+
 type isResponse_Response interface {
 	isResponse_Response()
 }
@@ -382,6 +413,10 @@ type Response_Unwrap struct {
 	Unwrap *UnwrapResponse `protobuf:"bytes,5,opt,name=unwrap,proto3,oneof"`
 }
 
+type Response_Derive struct {
+	Derive *DeriveResponse `protobuf:"bytes,6,opt,name=derive,proto3,oneof"`
+}
+
 func (*Response_Sign) isResponse_Response() {}
 
 func (*Response_PublicKey) isResponse_Response() {}
@@ -391,6 +426,8 @@ func (*Response_Error) isResponse_Response() {}
 func (*Response_Wrap) isResponse_Response() {}
 
 func (*Response_Unwrap) isResponse_Response() {}
+
+func (*Response_Derive) isResponse_Response() {}
 
 // SignRequest asks the token to sign with a named key.
 type SignRequest struct {
@@ -822,6 +859,112 @@ func (x *UnwrapResponse) GetPlaintext() []byte {
 	return nil
 }
 
+// DeriveRequest asks the token for an ECDH exchange (USSD-032) with a named
+// P-256 key, using CKM_ECDH1_DERIVE with CKD_NULL. The helper answers it
+// only for the agreement keys it was configured with, and never signs with
+// one of those.
+type DeriveRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// key_ref names the agreement key, as for signing keys.
+	KeyRef string `protobuf:"bytes,1,opt,name=key_ref,json=keyRef,proto3" json:"key_ref,omitempty"`
+	// peer_public_key is the other side's key, an uncompressed SEC1 point of
+	// 65 bytes.
+	PeerPublicKey []byte `protobuf:"bytes,2,opt,name=peer_public_key,json=peerPublicKey,proto3" json:"peer_public_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeriveRequest) Reset() {
+	*x = DeriveRequest{}
+	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeriveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeriveRequest) ProtoMessage() {}
+
+func (x *DeriveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeriveRequest.ProtoReflect.Descriptor instead.
+func (*DeriveRequest) Descriptor() ([]byte, []int) {
+	return file_plux_internal_pkcs11_v1_helper_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeriveRequest) GetKeyRef() string {
+	if x != nil {
+		return x.KeyRef
+	}
+	return ""
+}
+
+func (x *DeriveRequest) GetPeerPublicKey() []byte {
+	if x != nil {
+		return x.PeerPublicKey
+	}
+	return nil
+}
+
+// DeriveResponse carries the shared secret.
+type DeriveResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// secret is the x-coordinate of the shared point, 32 bytes. The caller
+	// derives a key from it and clears it.
+	Secret        []byte `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeriveResponse) Reset() {
+	*x = DeriveResponse{}
+	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeriveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeriveResponse) ProtoMessage() {}
+
+func (x *DeriveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeriveResponse.ProtoReflect.Descriptor instead.
+func (*DeriveResponse) Descriptor() ([]byte, []int) {
+	return file_plux_internal_pkcs11_v1_helper_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DeriveResponse) GetSecret() []byte {
+	if x != nil {
+		return x.Secret
+	}
+	return nil
+}
+
 // Error is a failed request.
 type Error struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -834,7 +977,7 @@ type Error struct {
 
 func (x *Error) Reset() {
 	*x = Error{}
-	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[10]
+	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -846,7 +989,7 @@ func (x *Error) String() string {
 func (*Error) ProtoMessage() {}
 
 func (x *Error) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[10]
+	mi := &file_plux_internal_pkcs11_v1_helper_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -859,7 +1002,7 @@ func (x *Error) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Error.ProtoReflect.Descriptor instead.
 func (*Error) Descriptor() ([]byte, []int) {
-	return file_plux_internal_pkcs11_v1_helper_proto_rawDescGZIP(), []int{10}
+	return file_plux_internal_pkcs11_v1_helper_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Error) GetCode() ErrorCode {
@@ -880,21 +1023,23 @@ var File_plux_internal_pkcs11_v1_helper_proto protoreflect.FileDescriptor
 
 const file_plux_internal_pkcs11_v1_helper_proto_rawDesc = "" +
 	"\n" +
-	"$plux/internal/pkcs11/v1/helper.proto\x12\x17plux.internal.pkcs11.v1\"\x9a\x02\n" +
+	"$plux/internal/pkcs11/v1/helper.proto\x12\x17plux.internal.pkcs11.v1\"\xdc\x02\n" +
 	"\aRequest\x12:\n" +
 	"\x04sign\x18\x01 \x01(\v2$.plux.internal.pkcs11.v1.SignRequestH\x00R\x04sign\x12J\n" +
 	"\n" +
 	"public_key\x18\x02 \x01(\v2).plux.internal.pkcs11.v1.PublicKeyRequestH\x00R\tpublicKey\x12:\n" +
 	"\x04wrap\x18\x03 \x01(\v2$.plux.internal.pkcs11.v1.WrapRequestH\x00R\x04wrap\x12@\n" +
-	"\x06unwrap\x18\x04 \x01(\v2&.plux.internal.pkcs11.v1.UnwrapRequestH\x00R\x06unwrapB\t\n" +
-	"\arequest\"\xd8\x02\n" +
+	"\x06unwrap\x18\x04 \x01(\v2&.plux.internal.pkcs11.v1.UnwrapRequestH\x00R\x06unwrap\x12@\n" +
+	"\x06derive\x18\x05 \x01(\v2&.plux.internal.pkcs11.v1.DeriveRequestH\x00R\x06deriveB\t\n" +
+	"\arequest\"\x9b\x03\n" +
 	"\bResponse\x12;\n" +
 	"\x04sign\x18\x01 \x01(\v2%.plux.internal.pkcs11.v1.SignResponseH\x00R\x04sign\x12K\n" +
 	"\n" +
 	"public_key\x18\x02 \x01(\v2*.plux.internal.pkcs11.v1.PublicKeyResponseH\x00R\tpublicKey\x126\n" +
 	"\x05error\x18\x03 \x01(\v2\x1e.plux.internal.pkcs11.v1.ErrorH\x00R\x05error\x12;\n" +
 	"\x04wrap\x18\x04 \x01(\v2%.plux.internal.pkcs11.v1.WrapResponseH\x00R\x04wrap\x12A\n" +
-	"\x06unwrap\x18\x05 \x01(\v2'.plux.internal.pkcs11.v1.UnwrapResponseH\x00R\x06unwrapB\n" +
+	"\x06unwrap\x18\x05 \x01(\v2'.plux.internal.pkcs11.v1.UnwrapResponseH\x00R\x06unwrap\x12A\n" +
+	"\x06derive\x18\x06 \x01(\v2'.plux.internal.pkcs11.v1.DeriveResponseH\x00R\x06deriveB\n" +
 	"\n" +
 	"\bresponse\"\x80\x01\n" +
 	"\vSignRequest\x12\x17\n" +
@@ -919,21 +1064,27 @@ const file_plux_internal_pkcs11_v1_helper_proto_rawDesc = "" +
 	"\akey_ref\x18\x01 \x01(\tR\x06keyRef\x12\x18\n" +
 	"\awrapped\x18\x02 \x01(\fR\awrapped\".\n" +
 	"\x0eUnwrapResponse\x12\x1c\n" +
-	"\tplaintext\x18\x01 \x01(\fR\tplaintext\"Y\n" +
+	"\tplaintext\x18\x01 \x01(\fR\tplaintext\"P\n" +
+	"\rDeriveRequest\x12\x17\n" +
+	"\akey_ref\x18\x01 \x01(\tR\x06keyRef\x12&\n" +
+	"\x0fpeer_public_key\x18\x02 \x01(\fR\rpeerPublicKey\"(\n" +
+	"\x0eDeriveResponse\x12\x16\n" +
+	"\x06secret\x18\x01 \x01(\fR\x06secret\"Y\n" +
 	"\x05Error\x126\n" +
 	"\x04code\x18\x01 \x01(\x0e2\".plux.internal.pkcs11.v1.ErrorCodeR\x04code\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage*^\n" +
 	"\tAlgorithm\x12\x19\n" +
 	"\x15ALGORITHM_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11ALGORITHM_ED25519\x10\x01\x12\x1f\n" +
-	"\x1bALGORITHM_ECDSA_P256_SHA256\x10\x02*\xc3\x01\n" +
+	"\x1bALGORITHM_ECDSA_P256_SHA256\x10\x02*\xe3\x01\n" +
 	"\tErrorCode\x12\x1a\n" +
 	"\x16ERROR_CODE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aERROR_CODE_INVALID_REQUEST\x10\x01\x12\x1c\n" +
 	"\x18ERROR_CODE_KEY_NOT_FOUND\x10\x02\x12$\n" +
 	" ERROR_CODE_UNSUPPORTED_ALGORITHM\x10\x03\x12\x17\n" +
 	"\x13ERROR_CODE_INTERNAL\x10\x04\x12\x1d\n" +
-	"\x19ERROR_CODE_DECRYPT_FAILED\x10\x05BAZ?github.com/nightCode42/plux3/backend/internal/pkcs11pb;pkcs11pbb\x06proto3"
+	"\x19ERROR_CODE_DECRYPT_FAILED\x10\x05\x12\x1e\n" +
+	"\x1aERROR_CODE_KEY_USE_REFUSED\x10\x06BAZ?github.com/nightCode42/plux3/backend/internal/pkcs11pb;pkcs11pbb\x06proto3"
 
 var (
 	file_plux_internal_pkcs11_v1_helper_proto_rawDescOnce sync.Once
@@ -948,7 +1099,7 @@ func file_plux_internal_pkcs11_v1_helper_proto_rawDescGZIP() []byte {
 }
 
 var file_plux_internal_pkcs11_v1_helper_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_plux_internal_pkcs11_v1_helper_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_plux_internal_pkcs11_v1_helper_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_plux_internal_pkcs11_v1_helper_proto_goTypes = []any{
 	(Algorithm)(0),            // 0: plux.internal.pkcs11.v1.Algorithm
 	(ErrorCode)(0),            // 1: plux.internal.pkcs11.v1.ErrorCode
@@ -962,26 +1113,30 @@ var file_plux_internal_pkcs11_v1_helper_proto_goTypes = []any{
 	(*WrapResponse)(nil),      // 9: plux.internal.pkcs11.v1.WrapResponse
 	(*UnwrapRequest)(nil),     // 10: plux.internal.pkcs11.v1.UnwrapRequest
 	(*UnwrapResponse)(nil),    // 11: plux.internal.pkcs11.v1.UnwrapResponse
-	(*Error)(nil),             // 12: plux.internal.pkcs11.v1.Error
+	(*DeriveRequest)(nil),     // 12: plux.internal.pkcs11.v1.DeriveRequest
+	(*DeriveResponse)(nil),    // 13: plux.internal.pkcs11.v1.DeriveResponse
+	(*Error)(nil),             // 14: plux.internal.pkcs11.v1.Error
 }
 var file_plux_internal_pkcs11_v1_helper_proto_depIdxs = []int32{
 	4,  // 0: plux.internal.pkcs11.v1.Request.sign:type_name -> plux.internal.pkcs11.v1.SignRequest
 	6,  // 1: plux.internal.pkcs11.v1.Request.public_key:type_name -> plux.internal.pkcs11.v1.PublicKeyRequest
 	8,  // 2: plux.internal.pkcs11.v1.Request.wrap:type_name -> plux.internal.pkcs11.v1.WrapRequest
 	10, // 3: plux.internal.pkcs11.v1.Request.unwrap:type_name -> plux.internal.pkcs11.v1.UnwrapRequest
-	5,  // 4: plux.internal.pkcs11.v1.Response.sign:type_name -> plux.internal.pkcs11.v1.SignResponse
-	7,  // 5: plux.internal.pkcs11.v1.Response.public_key:type_name -> plux.internal.pkcs11.v1.PublicKeyResponse
-	12, // 6: plux.internal.pkcs11.v1.Response.error:type_name -> plux.internal.pkcs11.v1.Error
-	9,  // 7: plux.internal.pkcs11.v1.Response.wrap:type_name -> plux.internal.pkcs11.v1.WrapResponse
-	11, // 8: plux.internal.pkcs11.v1.Response.unwrap:type_name -> plux.internal.pkcs11.v1.UnwrapResponse
-	0,  // 9: plux.internal.pkcs11.v1.SignRequest.algorithm:type_name -> plux.internal.pkcs11.v1.Algorithm
-	0,  // 10: plux.internal.pkcs11.v1.PublicKeyResponse.algorithm:type_name -> plux.internal.pkcs11.v1.Algorithm
-	1,  // 11: plux.internal.pkcs11.v1.Error.code:type_name -> plux.internal.pkcs11.v1.ErrorCode
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	12, // 4: plux.internal.pkcs11.v1.Request.derive:type_name -> plux.internal.pkcs11.v1.DeriveRequest
+	5,  // 5: plux.internal.pkcs11.v1.Response.sign:type_name -> plux.internal.pkcs11.v1.SignResponse
+	7,  // 6: plux.internal.pkcs11.v1.Response.public_key:type_name -> plux.internal.pkcs11.v1.PublicKeyResponse
+	14, // 7: plux.internal.pkcs11.v1.Response.error:type_name -> plux.internal.pkcs11.v1.Error
+	9,  // 8: plux.internal.pkcs11.v1.Response.wrap:type_name -> plux.internal.pkcs11.v1.WrapResponse
+	11, // 9: plux.internal.pkcs11.v1.Response.unwrap:type_name -> plux.internal.pkcs11.v1.UnwrapResponse
+	13, // 10: plux.internal.pkcs11.v1.Response.derive:type_name -> plux.internal.pkcs11.v1.DeriveResponse
+	0,  // 11: plux.internal.pkcs11.v1.SignRequest.algorithm:type_name -> plux.internal.pkcs11.v1.Algorithm
+	0,  // 12: plux.internal.pkcs11.v1.PublicKeyResponse.algorithm:type_name -> plux.internal.pkcs11.v1.Algorithm
+	1,  // 13: plux.internal.pkcs11.v1.Error.code:type_name -> plux.internal.pkcs11.v1.ErrorCode
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_plux_internal_pkcs11_v1_helper_proto_init() }
@@ -994,6 +1149,7 @@ func file_plux_internal_pkcs11_v1_helper_proto_init() {
 		(*Request_PublicKey)(nil),
 		(*Request_Wrap)(nil),
 		(*Request_Unwrap)(nil),
+		(*Request_Derive)(nil),
 	}
 	file_plux_internal_pkcs11_v1_helper_proto_msgTypes[1].OneofWrappers = []any{
 		(*Response_Sign)(nil),
@@ -1001,6 +1157,7 @@ func file_plux_internal_pkcs11_v1_helper_proto_init() {
 		(*Response_Error)(nil),
 		(*Response_Wrap)(nil),
 		(*Response_Unwrap)(nil),
+		(*Response_Derive)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1008,7 +1165,7 @@ func file_plux_internal_pkcs11_v1_helper_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_internal_pkcs11_v1_helper_proto_rawDesc), len(file_plux_internal_pkcs11_v1_helper_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

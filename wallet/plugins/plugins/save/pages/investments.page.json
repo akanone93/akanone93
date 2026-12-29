@@ -1,0 +1,298 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "page",
+  "id": "01d0c450-6c00-7000-9000-c24df3a52099",
+  "key": "investments",
+  "route": "save-investments",
+  "pageKind": "screen",
+  "title": {
+    "$t": "01d0c450-6c00-7000-9000-fb6551a91ad8"
+  },
+  "state": [
+    {
+      "id": "01d0c450-6c00-7000-9000-acdfe3193b99",
+      "name": "busy",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-acb9a7e5330a",
+      "name": "failureCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000cffb6ace7",
+      "name": "failureKind",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "root": {
+    "id": "01d0c450-6c00-7000-9000-6b05d5e3f199",
+    "type": "Scaffold",
+    "slots": {
+      "appBar": {
+        "id": "01d0c450-6c00-7000-9000-ac94abeb2840",
+        "type": "AppBar",
+        "slots": {
+          "title": {
+            "id": "01d0c450-6c00-7000-9000-8178ad0c56e8",
+            "type": "Text",
+            "props": {
+              "data": {
+                "$t": "01d0c450-6c00-7000-9000-fb6551a91ad8"
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "id": "01d0c450-6c00-7000-9000-e981227a488b",
+        "type": "SingleChildScrollView",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-89e11bcdfb20",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-0b3537dd778d",
+                "type": "Column",
+                "props": {
+                  "crossAxisAlignment": "stretch"
+                },
+                "children": [
+                  {
+                    "id": "01d0c450-6c00-7000-9000-fedbbba366fe",
+                    "type": "OfflineBanner",
+                    "props": {
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-093ec4144a34"
+                      },
+                      "visible": {
+                        "$expr": "data.savingsListHoldings.error != null && data.savingsListHoldings.error.kind == \"network\""
+                      }
+                    },
+                    "testId": "state-offline"
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-fe11024b0696",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-bbf734465fc0"
+                      }
+                    },
+                    "testId": "state-unknown",
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-b3a3c23324fa",
+                    "type": "SkeletonLoader",
+                    "props": {
+                      "lines": 3
+                    },
+                    "testId": "state-loading",
+                    "visible": {
+                      "$expr": "data.savingsListHoldings.loading && data.savingsListHoldings.value == null"
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-dc1d601c16a0"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-ac9135e24ab9",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-99f44e010c4b"
+                      }
+                    },
+                    "testId": "state-empty",
+                    "visible": {
+                      "$expr": "!data.savingsListHoldings.loading && data.savingsListHoldings.error == null && size(data.savingsListHoldings.value ?? []) == 0"
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-7573c9de344a",
+                    "type": "ErrorState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-26ba07750015"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-07c9fa1151b3",
+                        "args": {
+                          "code": {
+                            "$expr": "page.failureCode != \"\" ? page.failureCode : (data.savingsListHoldings.error?.code ?? \"\")"
+                          }
+                        }
+                      },
+                      "retryLabel": {
+                        "$t": "01d0c450-6c00-7000-9000-37aa5719dab3"
+                      }
+                    },
+                    "testId": "state-error",
+                    "visible": {
+                      "$expr": "(data.savingsListHoldings.error != null && data.savingsListHoldings.error.kind != \"network\" && data.savingsListHoldings.error.status != 403) || page.failureKind == \"refused\""
+                    },
+                    "events": {
+                      "onRetry": {
+                        "steps": [
+                          {
+                            "action": "refreshData",
+                            "id": "again",
+                            "input": {
+                              "source": "savingsListHoldings"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-32d8587a7dc6",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-f9620d3a429b"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-d6560f00f28c"
+                      }
+                    },
+                    "testId": "state-denied",
+                    "visible": {
+                      "$expr": "data.savingsListHoldings.error?.status == 403 || page.failureKind == \"denied\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-29e5fe5411ed",
+                    "type": "SizedBox",
+                    "props": {
+                      "height": 12.0
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-230676db925e",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-94c1a7396977"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-ee12194a8429",
+                    "type": "Column",
+                    "props": {
+                      "crossAxisAlignment": "stretch"
+                    },
+                    "children": [
+                      {
+                        "id": "01d0c450-6c00-7000-9000-1ccb8f7f3cbf",
+                        "type": "ForEach",
+                        "props": {
+                          "items": {
+                            "$expr": "data.savingsListHoldings.value ?? []"
+                          }
+                        },
+                        "slots": {
+                          "item": {
+                            "id": "01d0c450-6c00-7000-9000-3b612d9688f1",
+                            "type": "ListTile",
+                            "slots": {
+                              "title": {
+                                "id": "01d0c450-6c00-7000-9000-78e53dc3af8e",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.instrumentCode"
+                                  }
+                                }
+                              },
+                              "subtitle": {
+                                "id": "01d0c450-6c00-7000-9000-3d22155fe795",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.valueDate"
+                                  }
+                                }
+                              },
+                              "trailing": {
+                                "id": "01d0c450-6c00-7000-9000-9427e456feae",
+                                "type": "MoneyText",
+                                "props": {
+                                  "value": {
+                                    "$expr": "item.value"
+                                  }
+                                }
+                              }
+                            },
+                            "semantics": {
+                              "label": {
+                                "$t": "01d0c450-6c00-7000-9000-8c43fa2c360e"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-42d2d53cba09",
+                        "type": "TextButton",
+                        "props": {
+                          "enabled": {
+                            "$expr": "data.savingsListHoldings.hasMore"
+                          }
+                        },
+                        "testId": "more-savingslistholdings",
+                        "events": {
+                          "onPressed": {
+                            "steps": [
+                              {
+                                "action": "refreshData",
+                                "id": "more",
+                                "input": {
+                                  "source": "savingsListHoldings",
+                                  "more": true
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "slots": {
+                          "child": {
+                            "id": "01d0c450-6c00-7000-9000-d41599d1e029",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-5a5cb2fd3163"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": {
+    "secure": true
+  }
+}

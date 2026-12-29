@@ -22,11 +22,15 @@
 //! Each module declares its states that wait for another part ([`WaitingState`]) and compares
 //! its records with their movements each business day ([`compare`]).
 
+mod boundary;
 mod compare;
 mod settings;
 mod step;
 mod waiting;
 
+#[cfg(feature = "crash")]
+pub use boundary::Watch;
+pub use boundary::{Boundaries, Boundary, Moment};
 pub use compare::{Difference, Finding, MovementView, RecordView, compare, list_for_staff};
 pub use settings::Settings;
 pub use step::{Begun, Open, Step, begin, end, still_open};

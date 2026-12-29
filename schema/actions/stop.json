@@ -5,6 +5,11 @@
   "phase": "P4",
   "category": "control",
   "description": "Ends the run, returning an optional result or failing with a custom error.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "T",

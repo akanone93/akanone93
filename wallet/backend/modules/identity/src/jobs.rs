@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Call, Principal, Token};
 use kit_db::{At, Cause, Context, Database, DbError, Reason, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId};
 use kit_jobs::{Job, Plan, Ran, Runner, Running, Task, Trouble};
 use pin::{EndPhoneRequest, PinApi};
@@ -13,6 +14,7 @@ use pin::{EndPhoneRequest, PinApi};
 use crate::complete::uuid;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::PhoneKeys;
+use crate::recovery_jobs::{Due, Finish, Half};
 
 const END_PHONE: Plan = Plan::new("identity.EndPhone").with_attempts(u32::MAX);
 const UNCONFIRMED: Reason = Reason::new("unconfirmed");
@@ -60,6 +62,11 @@ where
         if !confirmed {
             return Err(Fault::General(kit_errors::GeneralError::ChangedMeanwhile));
         }
+        self.0.boundaries.step_boundary(Boundary::new(
+            "identity.jobs",
+            "end 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(END_PHONE.name()), |tx| {
             Box::pin(async move { Ok::<_, Fault>(task.finish(tx, crate::Storage).await?) })
         })
@@ -122,7 +129,9 @@ where
     /// Every `DbError` around the job.
     pub async fn run_job(&self, database: &Database) -> Result<Option<Ran>, DbError> {
         let job = EndPhone(self);
-        let jobs: [&dyn Job; 1] = [&job];
+        let due = Due(self);
+        let finish = Finish(self);
+        let jobs: [&dyn Job; 4] = [&job, &Half(self.boundaries.clone()), &due, &finish];
         Runner::new(crate::Storage, database, &*self.clock, &jobs)
             .run_next()
             .await

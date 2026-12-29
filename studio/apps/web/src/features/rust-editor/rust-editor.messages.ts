@@ -21,6 +21,17 @@ export function rustEditorMessages(i18n: I18n) {
       message: "Close the Rust editor",
       comment: "Accessible name of the button that closes the full-screen Rust editor.",
     }),
+    discardTitle: i18n._({
+      id: "rustEditor.discardTitle",
+      message: "Discard your changes to the source?",
+      comment:
+        "Title of the question asked when the Rust editor is closed after its source or its dependencies were changed.",
+    }),
+    discardBody: i18n._({
+      id: "rustEditor.discardBody",
+      message: "The editor does not save the source or its dependencies. Copy what you want to keep first.",
+      comment: "Explains what closing the Rust editor loses.",
+    }),
     source: i18n._({
       id: "rustEditor.source",
       message: "Uploaded source",

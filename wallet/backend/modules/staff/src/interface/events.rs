@@ -139,6 +139,15 @@ kit_contract::message! {
         /// Number of rights.
         count: u32,
     }
+    /// `staff.rightEndsSoon`: a right ends unless it is used.
+    pub struct StaffRightEndsSoon {
+        /// The person.
+        person_id: kit_ids::StaffId,
+        /// Right.
+        right: kit_contract::Code,
+        /// End without use.
+        ends_at: kit_ids::Instant,
+    }
 }
 
 kit_contract::events! {
@@ -170,5 +179,7 @@ kit_contract::events! {
         EmergencyEnded(StaffEmergencyEnded) = "staff.emergencyEnded.v1";
         /// `staff.reviewDue`.
         ReviewDue(StaffReviewDue) = "staff.reviewDue.v1";
+        /// `staff.rightEndsSoon`.
+        RightEndsSoon(StaffRightEndsSoon) = "staff.rightEndsSoon.v1";
     }
 }

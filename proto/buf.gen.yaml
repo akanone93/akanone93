@@ -30,6 +30,7 @@ plugins:
       - plux.internal.pkcs11.v1
       - plux.internal.fn.v1
       - plux.internal.render.v1
+      - plux.internal.runtime.v1
   - local: ["../studio/node_modules/.bin/protoc-gen-es"]
     out: ../studio/packages/api/src/gen
     opt:
@@ -40,3 +41,4 @@ plugins:
       - plux.internal.pkcs11.v1
       - plux.internal.fn.v1
       - plux.internal.render.v1
+      - plux.internal.runtime.v1

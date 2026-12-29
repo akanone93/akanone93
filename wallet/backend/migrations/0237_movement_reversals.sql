@@ -32,7 +32,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     SELECT coalesce((SELECT g.given FROM movement.given_back AS g WHERE g.original_id = m.id), 0),
         coalesce((SELECT greatest(b.available, 0) FROM ledger.journal AS j
             JOIN ledger.line AS l ON l.journal_id = j.id AND l.side = 'credit'
-            JOIN ledger.account AS a ON a.id = l.account_id AND a.code NOT IN ('4000', '2500')
+            JOIN ledger.account AS a ON a.id = l.account_id AND a.code <> '4000' AND a.code NOT LIKE '2500%'
             CROSS JOIN LATERAL ledger.balance_now(a.id) AS b
             WHERE j.movement_id = m.id LIMIT 1), 0),
         coalesce((SELECT q.rule FROM movement.quote_give_back AS q
@@ -165,7 +165,7 @@ BEGIN
                 FROM ledger.journal AS j WHERE j.movement_id = NEW.id)
             AND (SELECT sum(l.amount) FILTER (WHERE l.side = 'credit') = NEW.received
                     AND sum(l.amount) FILTER (WHERE l.side = 'debit'
-                        AND a.code NOT IN ('4000', '2500')) = NEW.amount
+                        AND a.code <> '4000' AND a.code NOT LIKE '2500%') = NEW.amount
                 FROM ledger.journal AS j JOIN ledger.line AS l ON l.journal_id = j.id
                 JOIN ledger.account AS a ON a.id = l.account_id
                 WHERE j.movement_id = NEW.id)
@@ -256,7 +256,9 @@ ALTER TABLE movement.quote DROP CONSTRAINT quote_sums, ADD CONSTRAINT quote_sums
     END);
 ALTER TABLE movement.shop_quote
     ADD COLUMN fee_back bigint NOT NULL DEFAULT 0 CHECK (fee_back >= 0),
-    ADD COLUMN tax_back bigint NOT NULL DEFAULT 0 CHECK (tax_back >= 0);
+    ADD COLUMN tax_back bigint NOT NULL DEFAULT 0 CHECK (tax_back >= 0),
+    -- The tax that went back before this refund: each tax has an account of its own.
+    ADD COLUMN tax_from bigint NOT NULL DEFAULT 0 CHECK (tax_from >= 0);
 
 -- Whether `p_back` is what the rule gives with `p_amount` of `p_got`, after `p_given` went back.
 CREATE FUNCTION movement.give_back_fits(
@@ -283,11 +285,12 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
                 AND r.state NOT IN ('refused', 'failed', 'cancelled', 'expired')
         UNION ALL
         SELECT CASE WHEN a.code = '4000' THEN l.amount ELSE 0 END,
-                CASE WHEN a.code = '2500' THEN l.amount ELSE 0 END
+                CASE WHEN a.code LIKE '2500%' THEN l.amount ELSE 0 END
             FROM movement.reversal AS v
             JOIN ledger.journal AS j ON j.movement_id = v.movement_id
             JOIN ledger.line AS l ON l.journal_id = j.id AND l.side = 'debit'
-            JOIN ledger.account AS a ON a.id = l.account_id AND a.code IN ('4000', '2500')
+            JOIN ledger.account AS a ON a.id = l.account_id
+                AND (a.code = '4000' OR a.code LIKE '2500%')
             WHERE v.original_id = p_id
     )
     SELECT (m.fee - coalesce((SELECT sum(b.fee) FROM back AS b), 0))::bigint,
@@ -304,7 +307,7 @@ BEGIN
     -- The merchant pays fee and tax out of the amount.
     IF q.movement_type = 'merchant_payment' AND NEW.original_id IS NULL
         AND q.total = q.amount AND q.received + q.fee + q.tax = q.amount
-        AND NEW.fee_back = 0 AND NEW.tax_back = 0 THEN
+        AND NEW.fee_back = 0 AND NEW.tax_back = 0 AND NEW.tax_from = 0 THEN
         RETURN NEW;
     END IF;
     -- A refund goes from the merchant of a completed payment back to its payer, without charges
@@ -317,7 +320,7 @@ BEGIN
                 AND m.state = 'completed' AND s.merchant_id = NEW.merchant_id
                 AND m.destination_party = q.party AND m.party = q.destination_party
                 AND m.source = q.destination AND m.currency = q.currency
-                AND NEW.fee_back <= m.fee AND NEW.tax_back <= m.tax) THEN
+                AND NEW.fee_back <= m.fee AND NEW.tax_from + NEW.tax_back <= m.tax) THEN
         RETURN NEW;
     END IF;
     RAISE EXCEPTION 'not a payment to a merchant or its refund' USING ERRCODE = 'check_violation';
@@ -327,11 +330,11 @@ $$;
 DROP FUNCTION movement.put_shop(uuid, uuid, text, uuid, bigint);
 CREATE FUNCTION movement.put_shop(
     p_quote uuid, p_merchant uuid, p_account text, p_original uuid, p_until bigint,
-    p_fee_back bigint, p_tax_back bigint)
+    p_back bigint[])
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     INSERT INTO movement.shop_quote
-        (quote_id, merchant_id, account, original_id, until_ms, fee_back, tax_back)
-    VALUES (p_quote, p_merchant, p_account, p_original, p_until, p_fee_back, p_tax_back);
+        (quote_id, merchant_id, account, original_id, until_ms, fee_back, tax_back, tax_from)
+    VALUES (p_quote, p_merchant, p_account, p_original, p_until, p_back[1], p_back[2], p_back[3]);
 $$;
 
 CREATE OR REPLACE FUNCTION movement.count_refund() RETURNS trigger
@@ -384,10 +387,11 @@ BEGIN
     SELECT * INTO s FROM movement.shop_quote WHERE quote_id = NEW.quote_id;
     SELECT sum(l.amount) FILTER (WHERE l.side = 'credit') = NEW.received
             AND sum(l.amount) FILTER (WHERE l.side = 'debit'
-                AND a.code NOT IN ('4000', '2500')) = NEW.amount
+                AND a.code <> '4000' AND a.code NOT LIKE '2500%') = NEW.amount
             AND coalesce(sum(l.amount) FILTER (WHERE l.side = 'debit' AND a.code = '4000'), 0)
                 = s.fee_back
-            AND coalesce(sum(l.amount) FILTER (WHERE l.side = 'debit' AND a.code = '2500'), 0)
+            AND coalesce(sum(l.amount) FILTER (WHERE l.side = 'debit'
+                AND a.code LIKE '2500%'), 0)
                 = s.tax_back
         INTO booked
         FROM ledger.journal AS j JOIN ledger.line AS l ON l.journal_id = j.id
@@ -422,4 +426,4 @@ ALTER TABLE movement.quote_give_back ENABLE ALWAYS TRIGGER guard_give_back;
 
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA movement FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION movement.charges_left(uuid),
-    movement.put_shop(uuid, uuid, text, uuid, bigint, bigint, bigint) TO movement_write;
+    movement.put_shop(uuid, uuid, text, uuid, bigint, bigint[]) TO movement_write;

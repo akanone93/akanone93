@@ -4,25 +4,39 @@
 //! Versions, approvals, activation and the snapshot in memory, against PostgreSQL.
 
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
-#![allow(clippy::arithmetic_side_effects, clippy::as_conversions)]
+#![allow(
+    clippy::arithmetic_side_effects,
+    clippy::as_conversions,
+    reason = "small fixed numbers, and an overflow stops the test; the values are small and fixed"
+)]
 #![allow(
     clippy::similar_names,
     clippy::format_collect,
-    clippy::duration_suboptimal_units
+    clippy::duration_suboptimal_units,
+    reason = "the names follow the terms of the documents; short test texts are built; durations are written as the documents give them"
 )]
-#![allow(clippy::needless_pass_by_value, clippy::single_match_else)]
+#![allow(
+    clippy::needless_pass_by_value,
+    clippy::single_match_else,
+    reason = "helpers take their fixtures whole; the two cases are read side by side"
+)]
 
 use std::sync::Arc;
 
 mod institution;
 mod life;
+mod missing;
+mod owner;
 mod release;
+mod released;
 mod signing;
 mod staff;
+mod switch;
 mod transfer;
+mod wire;
 
 use configuration::checks::Documents;
-use configuration::sign::Content;
+use configuration::sign::{Content, Subject};
 use configuration::values::Pack;
 use configuration::{
     Compile, ConfigApi, ConfigEffect, ConfigError, ConfigState, Configuration, GetVersionRequest,
@@ -169,7 +183,7 @@ impl World {
             },
         };
         let signed = staff::sign(
-            &content,
+            &Subject::Release(content),
             self.environment,
             signer,
             signer.bytes().last().unwrap(),

@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react";
 import { frameId, ProvisionalArrow } from "@plux/canvas";
 import { Button, Icon, Menu } from "@plux/ui";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { handleAnchor, type Point, screenAt, toCanvas, toWorld, type WorldRect } from "./link-drag.ts";
 import { linkMessages } from "./links.messages.ts";
 import { type ApplyMode, linkRecipe, triggersOf } from "./links.ts";
@@ -45,7 +45,7 @@ interface Drop {
  * beside it, which lists the screens and opens the same picker. Nothing is written until the picker
  * is confirmed, and then the same recipe as the Actions tab runs through the edit pipeline.
  */
-export function LinkLayer(props: LinkLayerProps) {
+export const LinkLayer = memo(function LinkLayer(props: LinkLayerProps) {
   const m = linkMessages(useLingui().i18n);
   const [at, setAt] = useState<Point | undefined>(undefined);
   const [drop, setDrop] = useState<Drop | undefined>(undefined);
@@ -202,4 +202,4 @@ export function LinkLayer(props: LinkLayerProps) {
       )}
     </>
   );
-}
+});

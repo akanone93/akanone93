@@ -186,7 +186,7 @@ The check needs the public key. It comes from the enrolment of §2.3, never from
 
 A phone has two keys that matter here. Both belong to the runtime of the platform and lie in secure hardware. The **approval key** signs only after finger or face. The **phone key**, which the platform calls request key, needs no prompt and signs every request.
 
-1. The page of the plugin `access` reads the public keys, their thumbprints and hardware proofs from the runtime and sends them with `identity.RegisterDevice`.
+1. The page of the plugin `access` reads the public keys and their thumbprints from the runtime and sends them with `identity.RegisterDevice`. The platform's server has checked the hardware proofs, and its signed assertion with this call names the thumbprints of the proven keys. `identity` goes on only if every key that the page has sent is named ([W-0026](../adr/w-0026-answers-from-the-documents.md)).
 2. `identity` answers with a content of the act `phone_add` with the model of the phone and the thumbprints of both keys. The page compares the thumbprints with those of the runtime. If one differs, then it opens no confirmation.
 3. The runtime shows the content, and the customer enters the PIN. The sealed envelope binds the PIN to the signed bytes and names the thumbprint of the phone key by itself. The PIN service refuses if this thumbprint is not the one in the content, so the PIN proof of §3 names exactly these keys.
 4. `identity` stores public keys, content, `shown` and PIN proof, and passes them to the guard, which checks them itself and enters the keys into its own register.
@@ -207,6 +207,9 @@ Every request of the app carries a pass, made by the runtime of the platform wit
 | `op`, `bh` | Operation and SHA-256 of the content |
 | `iat`, `nonce` | Time; 16 random bytes |
 | `sig` | Signature of the phone key over the members above. On USSD there is no such key: the member is empty, and the assertion of the platform, whose `rh` covers the request, takes its place |
+| `key` | The public key of the phone or browser, as the point of 65 bytes. It is plain data beside the signed members; on USSD there is none |
+
+The key in `key` counts only if its thumbprint is the one in `cnf` of the signed token, and only a point of P-256 in this form is read. No part therefore keeps the keys of persons: it keeps the keys that sign tokens and what has ended.
 
 The **session token** is a statement of the type `wallet-session`, signed by `identity`:
 
@@ -221,7 +224,28 @@ The **session token** is a statement of the type `wallet-session`, signed by `id
 
 The token of staff is the type `wallet-staff-session`, signed by `staff`, with `sub` as a staff ID, `cnf` as the browser key and `sid`. It names no right.
 
-A pass is valid for 60 s and for the operation it names, with the calls to other parts that belong to this operation by the generated call table. A part that is taken over can therefore only do for a person what this person is asking for at this moment. Browsers of staff and companies make the same pass with a key that the browser cannot give away.
+A pass is valid for 60 s and for the operation it names, with the calls to other parts that belong to this operation by the generated call table. A call that only reads belongs to it if the module map leads there. A call that changes something in another module belongs to it only if the register of calls names it for this operation, also where the called step asks for an approval of its own, or if the document of the called operation names the pass (`session` of). The register is `registers/calls/<module>.tsv`, one line `operation<TAB>called operation`, also for a call through a third module; the generator refuses an unknown name, an operation that changes nothing, one that no person calls and a module that no chain of the module map reaches, and writes the table. What a module does by its own steps, without the person, carries a purpose (`ARC-088`), not the pass. A part that is taken over can therefore only do for a person what this person is asking for at this moment. Browsers of staff and companies make the same pass with a key that the browser cannot give away.
+
+**Calls without a person.** The receiving part holds such a call to the rule of its caller, purpose and operation (`ARC-088`): it returns only the registered members of the answer, counts and records their records, and refuses above the rate, of which each instance has its share. The rules of a part are the file `purposes` in its folder of keys: `instances <number>`, then `<operation> <module> <purpose> <records per minute> <member,member>` in each line, a member inside another as `data.phone`. Every call without a person to `party`, `consent`, `identity`, `onboarding` and `staff` needs a rule, `party.CheckRight` apart; a part without the file refuses them all. Other operations are held to a rule as soon as one names them.
+
+**Without a token.** Two passes have no `token`: that of `identity.BlockAccess`, signed by a phone key, so that taking away works without sign-in, and that of `identity.CompleteSignIn`, signed by a browser key, because a sign-in by scanned code ends before there is a token. The member is left out, the key is that of `key`, and no other operation, no module and no other channel (the app for the first, `business` for the second) takes such a pass. It names nobody: `identity` finds the active phone key with this thumbprint itself, or compares the browser key with the one that began the sign-in.
+
+**What a part hands on.** Beside the person, the receiving part tells its module only what it has checked itself, never from a field of the request: that a browser key signed the pass (`chan` is `business`, or the token is of staff), the thumbprint of the phone key of a pass without a token, and the two staff signatures that came with the call (§4). A public operation is told nothing of who asks; `identity.CompleteSignIn` alone learns which browser key signed. A module that acts below the pass of a member of staff needs a line of the register, also for reading, and both signatures.
+
+**Signed lists.** `identity` and `staff` tell every part what it needs to refuse, each in lists of its own. A list is a canonical object with a signature of the key of lists of its owner, which is installed in each part:
+
+| Member | Content |
+|---|---|
+| `cell`, `env` | As in §1.1 |
+| `owner` | `identity` or `staff` |
+| `n` | Number of the list of this owner, rising without gaps. A part takes only the next number and fetches a gap. It goes on from a later number only where that list is more than 10 min old, so that no end in a list left out can still matter |
+| `at` | Up to when the owner has told everything; it never goes back and lies at most 1 s ahead |
+| `items` | List, left out if empty: `token;<name>;<public key>` and `token_end;<name>` for the keys that sign session tokens; `session;<ses_>` and `thumbprint;<thumbprint>` for an ended session or key; `person;<pty_>` and `person_back;<pty_>`, from `identity` alone |
+| `sig` | Signature over the members above |
+
+What has ended is what `identity.WatchEnded` names; a part keeps it for 10 min after it was last told, longer than any token lives. An owner publishes more often than every 5 s, also without an entry: a part refuses every person of an owner whose last list is older than that.
+
+**Delivery of lists.** The owner signs a list and keeps its bytes with its number and time in its own database, in one transaction; rows are only added, and those older than 20 min are removed. A list has at most 48 KiB. Each part fetches from a number on, over the connections between the parts, with `identity.WatchEnded` and `staff.WatchLists`, and reads nothing before it has checked the signature, owner, cell and environment. These two calls are taken from every program other than an edge on its certificate alone, without a purpose rule and without a record of success.
 
 ### 2.5 Confirmation on USSD
 
@@ -303,6 +327,12 @@ Evidence of an approval with a PIN has `method` `pin`, `content`, `shown`, the s
 
 The PIN service sets a PIN without the old one only against the proofs of a recovery, which it checks itself ([identity](../modules/identity.md) §4.6). It then sends the guard the new `pin_set`, so that the quiet period of [guard](../modules/guard.md) §4.4 starts, whatever `identity` says.
 
+**Proofs of the kinds `branch` and `review`.** The proof of these two kinds for the PIN service is a canonical object with `content` and `signatures`, each `credential;nonce;authenticatorData;clientDataJSON;signature` in Base64 for web addresses; two signatures of one credential are refused (`IDN-101`, `IDN-102`). Both sides test against this sample:
+
+```json
+{"content":"c2FtcGxl","signatures":["AQ;AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI;Aw;BA;BQ","EQ;EhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhI;Ew;FA;FQ"]}
+```
+
 ## 4. Signature of staff
 
 Staff sign with a security key or a platform authenticator that checks its owner (WebAuthn). What they sign is the hash of the content they were shown. The person who prepares signs first; every further signature is an approving one. For the classes `S3` and `S4` ([staff](../modules/staff.md) §4.4) at least one approving signature carries the web origin of the safety console, and the complete content names persons, accounts and files only by ID, because the console holds no personal value.
@@ -320,6 +350,8 @@ Staff sign with a security key or a platform authenticator that checks its owner
 The challenge of the ceremony is `SHA-256("wallet staff 1" ‖ 0x00 ‖ nonce ‖ content)`, with a nonce of 32 bytes. Evidence holds `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature`. The receiver checks the origin (address of the operations portal or of the safety console of this cell), challenge, the marks for presence and check of the person, the signature, and that the signer had the right at that time.
 
 A person signs a statement of two persons as follows: each signs the same payload with the own key, and both signatures travel as a list. The first is that of the person who has prepared it.
+
+Two signatures that come with a call travel beside the pass of a member of staff, separated by `,`, each as `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature` in base64url, joined by `;`. The receiving part refuses another number, two contents, one credential or nonce twice, a challenge that is not that of the content, a content outside its time, and an `op` that is neither the called operation nor registered below it. It holds no staff key list for the signatures themselves: the module that acts checks each signature, origin, right and person, and compares the digest.
 
 The public keys come from the **staff key list**: entries of staff ID, credential ID, public key, rights that concern money or protection, first and last day. Each entry is added or ended by a content of the kind `access`. Each part that checks staff signatures keeps its own copy of the list and checks every new entry itself:
 
@@ -339,7 +371,7 @@ The list of a key ceremony is the statement `wallet-staff-keys`. It exists twice
 | `before` | SHA-256 of the payload of the list with the number `n` − 1; absent in the first |
 | `keys` | One text for each key: staff ID, credential ID (base64url), public key (base64url, uncompressed point), first day, last day, joined by `;` |
 
-The list brings only the first keys of a new cell or of a rebuild. It names no right: rights come from roles and assignments, each with its own signatures.
+The list brings only the first keys of a new cell or of a rebuild. It names no right: rights come from roles and assignments, each with its own signatures. One thing follows from the list itself: until two persons hold the right to administer persons and rights by signed assignments, the persons on the list may do this work, and nothing else. Whoever has lost this right does not get it back by the list ([W-0026](../adr/w-0026-answers-from-the-documents.md)).
 
 ## 5. Mandate and container
 
@@ -439,7 +471,7 @@ How much money of an account is proven. The watch computes it from proven moveme
 
 `stop` and `tighten` act as soon as they are read. `lift` and every step to a wider level act only together with two staff signatures of the kind `stop_lift` that the receiving part checks itself.
 
-One exception: a stop with the scope `party:<id>` and the reason `own_stop`, which the person has asked for, is also lifted by the evidence of this person: `approve+` over the content of the lift, given with a phone whose key was active before the stop. The order carries the evidence, and every receiving part checks it itself. The app of the person checks the signature of the order in the same way before it shows a stop as confirmed.
+One exception: a stop with the scope `party:<id>` and the reason `own_stop`, which the person has asked for, is also lifted by the evidence of this person: `approve+` over the content of the lift, given with a phone whose key was active before the stop. The content is of the act `change` (§2.1). The order carries the evidence, and every receiving part checks it itself. The app of the person checks the signature of the order in the same way before it shows a stop as confirmed.
 
 ## 11. Cause and record
 
@@ -547,12 +579,12 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-007` | An approval **MUST** count for one use only: the ID in `ref` is marked as used in the transaction of its first use, in `identity` and again in the guard. | P, F, S | High | WIP |
 | `PRF-008` | A staff signature **MUST** be checked by the part that acts on it, against its own copy of the staff key list, for the exact digest of what will be done. Two signatures of one person, or of the person who prepared the content, **MUST** count as one. | S, U | High | WIP |
 | `PRF-009` | A connector program and its gate **MUST** each refuse a request marked `value` without a valid instruction and a valid permit that fit each other and the request, with the detail `PERMIT_INVALID`. Nothing **MUST** reach the external system. | C, S | High | WIP |
-| `PRF-010` | When a statement of the type `wallet-stop` with a higher number arrives, a part **MUST** act on it within 1 s and confirm it. A gap in the numbers **MUST** be treated as a stop of the whole scope until the missing orders are read. | F, S | High | SPEC |
+| `PRF-010` | When a statement of the type `wallet-stop` with a higher number arrives, a part **MUST** act on it within 1 s and confirm it. A gap in the numbers **MUST** be treated as a stop of the whole scope until the missing orders are read. | F, S | High | WIP |
 | `PRF-011` | A change of data without a cause, or with a cause that does not fit its rows, **MUST** be refused by the database for all parts, and **MUST** raise an alarm in the watch when it appears nevertheless. | I, S | High | WIP |
-| `PRF-012` | A record **MUST NOT** contain a name, a number of a phone, account, card or document, an address, a text of a person or a secret. The type of a record **MUST** make this impossible to compile. | U, S | High | SPEC |
+| `PRF-012` | A record **MUST NOT** contain a name, a number of a phone, account, card or document, an address, a text of a person or a secret. The type of a record **MUST** make this impossible to compile. | U, S | High | WIP |
 | `PRF-013` | Every movement type **MUST** have a proof class of §13. The build **MUST** compare the table with the delivered definitions and fail on a difference. | U | High | WIP |
 | `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same signed bytes. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | WIP |
-| `PRF-016` | A pass **MUST** be accepted for at most 60 s, for its operation and content, with a nonce not seen before by the first part that changes something. | S, P | High | SPEC |
+| `PRF-016` | A pass **MUST** be accepted for at most 60 s, for its operation and content, with a nonce not seen before by the first part that changes something. | S, P | High | WIP |
 | `PRF-017` | The page of a confirmation on USSD is written by one function and written again by every part that checks it. Replaced by `PRF-018` and `PRF-020`: content and release are checked, not the text. | P, S, U | High | WITHDRAWN |
 | `PRF-018` | On USSD the gateway **MUST** bind the PIN to the content and to the text that it has written and sent itself, never to a text or hash that somebody else names. `identity`, the engine and the guard **MUST** each compute the content for the channel `ussd` again from the facts they act on, and **MUST** refuse if one byte differs. | P, S, U | High | WIP |
 | `PRF-019` | Every `act`, row, `type` and `code` **MUST** stand in a closed list of the library of `PRF-002`, and a content with another one, or with a value not in the form of its type, **MUST** be refused. A content **MUST NOT** hold a title, a label, a sentence or a language. The build **MUST** fail for a movement type that a person can confirm, or a declaration of an operation, without an act. | U, P, S | High | WIP |
@@ -597,3 +629,20 @@ A new movement type names its class in its definition. A definition without a cl
 | Statements are JSON Web Signatures | Connectors are written in several languages, and every language has a library for them | Decision record |
 | Compact list of strings instead of numbers in payloads | One canonical form without rules for numbers | — |
 | The permit repeats amount, connector and key | A connector needs no understanding of the rest | — |
+| A pass is the canonical object of `token`, `op`, `bh`, `iat`, `nonce`, `sig`; the signature covers `wallet pass 1`, a zero byte and the same object without `sig` | §2.4 names the members, not their bytes; a fixed prefix keeps the signature from counting elsewhere | Vectors of the platform's runtime |
+| A part that is asked for another operation than that of the pass does not compare `bh` with what it receives; the module compares where the two name the same thing | It does not receive the content of the request and should not | `ARC-087` |
+| A pass of an operation that changes nothing, or of which that is not known, never leads to a change | A request to see something cannot be turned into one to do something | §2.4 |
+| A nonce counts once for the operation of the pass; a step below is accepted again only with the same idempotency key | A repeat of a step is needed (`ARC-098`), a second effect is not | `PRF-016` |
+| On USSD the assertion must cover the bytes that the phone would have signed; a menu without PIN gives no session | Operation, time and nonce would otherwise be anybody's words | §2.5 |
+| A module that runs in a process of its own has the identity `service/<module>` or `staff/<module>`; `operations` does not call `reporting` | The part `business` and the module of that name must differ; the two "every module" rows are otherwise a cycle (`ARC-004`) | Module map |
+| Each module of an instance has a chain of its own, named `<instance>.<module>`, and the database holds its head | Modules have schemas of their own; a chain cannot begin again or lose a record that the watch lacks | Decision record |
+| The head of a chain is locked last: a record is the last statement of its transaction | One order of locks | — |
+| Above 1,000,000 records that wait, work is refused; signals and the stop have 1,000,000 more | A full disk must not end in changes without a record | Table `kit_record_limit` |
+| A record of a signal also carries principal and trace | `SCR-120` | — |
+| A trace begins at the edge with a new ID; an ID from outside is never taken over | It could join two persons | `QLT-040` |
+| The public key of a pass is its member `key`, which `sig` does not cover | Every way that carries a pass carries the key with it | §2.4 |
+| A pass without a token is taken for `identity.BlockAccess` and `identity.CompleteSignIn` alone | §2.4 | W-0022 no. 2, 6 |
+| `party.CheckRight` is asked for the rights that the declaration names; for an operation that only reads and names none it is asked for `view`; a change that names none is refused to who acts for another | There is nothing that could be asked, and an unknown right is no right | `PTY-061` |
+| A part without the file of its purposes refuses every call without a person to a module of the vault; `party.CheckRight` needs no rule, as the module map opens it to every module and it answers with a relation alone. No document registers rates yet, so no rule comes with the source | Stricter reading; a rate that nobody has decided is none | `ARC-088` |
+| A request names an approval of another phone in the header `wallet-approval` (an `apr_` ID), only beside the own pass of a person. The ID is no evidence: it counts only after `identity.VerifyApproval` has checked it for the content that the acting part computed, one use, same person and session | `identity` §4.7 | — |
+| The content of an operation with a mark is made by the program from a declaration of its own (`Marked`), and `identity.VerifyApproval` is asked by the module of the operation itself, without the pass: the register of calls has no line for it, so `identity` does not see the session | `ARC-036`; an operation without a declaration gets no approval | Line in the register of calls; the declaration from the generator |

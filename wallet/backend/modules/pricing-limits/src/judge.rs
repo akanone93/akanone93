@@ -10,7 +10,7 @@ use kit_money::{Money, MoneyError};
 
 use crate::Code;
 use crate::claim::{Check, Claim};
-use crate::error::{LimitRefusal, PricingError, PricingRefusal, Reached};
+use crate::error::{LimitRefusal, PricingFault, PricingRefusal, Reached};
 use crate::limit::{Effect, Measure, Owner, Scope, Side};
 use crate::period::Period;
 use crate::request::LimitRequest;
@@ -54,7 +54,7 @@ impl Verdict {
     ///
     /// # Errors
     /// The refusal of the strictest limit.
-    pub fn into_result(self) -> Result<Vec<Demand>, PricingError> {
+    pub fn into_result(self) -> Result<Vec<Demand>, PricingFault> {
         match self.refusal {
             Some(refusal) => Err(PricingRefusal::Limit(Box::new(refusal)).into()),
             None => Ok(self.demands),
@@ -70,12 +70,12 @@ struct Exceeded<'a> {
     resets_at: Option<Instant>,
 }
 
-fn overflow() -> PricingError {
+fn overflow() -> PricingFault {
     MoneyError::Overflow.into()
 }
 
 impl CounterState {
-    pub(crate) fn taken(&self, measure: Measure) -> Result<i64, PricingError> {
+    pub(crate) fn taken(&self, measure: Measure) -> Result<i64, PricingFault> {
         match measure {
             // The number of receivers holds those of reserved movements already.
             Measure::Receivers => Ok(self.used),
@@ -90,7 +90,7 @@ impl Claim {
         &self,
         state: &CounterState,
         at: Instant,
-    ) -> Result<Option<Instant>, PricingError> {
+    ) -> Result<Option<Instant>, PricingFault> {
         let Some(counter) = &self.counter else {
             return Ok(None);
         };
@@ -101,7 +101,7 @@ impl Claim {
         let end = start.checked_add(length).ok_or_else(overflow)?;
         let end = Instant::from_unix_millis(end);
         end.map(Some)
-            .map_err(|_| PricingError::Request { field: "at" })
+            .map_err(|_| PricingFault::Request { field: "at" })
     }
 }
 
@@ -114,7 +114,7 @@ impl Claim {
 pub(crate) fn judge(
     request: &LimitRequest,
     claims: &[(&Claim, CounterState)],
-) -> Result<Verdict, PricingError> {
+) -> Result<Verdict, PricingFault> {
     let mut refused: Option<Exceeded<'_>> = None;
     let mut demands: Vec<Demand> = Vec::new();
     check_minimum(request, claims)?;
@@ -132,7 +132,7 @@ pub(crate) fn judge(
                 continue;
             }
             if check.is_free_movement {
-                return Err(PricingError::ChangedMeanwhile);
+                return Err(PricingFault::ChangedMeanwhile);
             }
             if check.effect != Effect::Refuse {
                 if !request.fulfilled.contains(&check.effect) {
@@ -171,7 +171,7 @@ pub(crate) fn judge(
 fn check_minimum(
     request: &LimitRequest,
     claims: &[(&Claim, CounterState)],
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let below = claims.iter().flat_map(|(claim, _)| {
         claim.checks.iter().filter_map(move |check| {
             let minimum = check.minimum.filter(|minimum| claim.value < *minimum)?;
@@ -183,7 +183,7 @@ fn check_minimum(
     };
     let currency = check
         .currency
-        .ok_or(PricingError::Request { field: "amount" })?;
+        .ok_or(PricingFault::Request { field: "amount" })?;
     if check.side == Side::Receiver && !request.receiver_approves {
         let refusal = LimitRefusal {
             limit: check.limit.clone(),
@@ -219,7 +219,7 @@ impl Exceeded<'_> {
             .then_with(|| self.check.limit.cmp(&other.check.limit))
     }
 
-    fn refusal(&self, request: &LimitRequest) -> Result<LimitRefusal, PricingError> {
+    fn refusal(&self, request: &LimitRequest) -> Result<LimitRefusal, PricingFault> {
         Ok(LimitRefusal {
             limit: self.check.limit.clone(),
             scope: self.check.scope,
@@ -229,7 +229,7 @@ impl Exceeded<'_> {
         })
     }
 
-    fn reached(&self, request: &LimitRequest) -> Result<Reached, PricingError> {
+    fn reached(&self, request: &LimitRequest) -> Result<Reached, PricingFault> {
         let check = self.check;
         if check.side == Side::Receiver && !request.receiver_approves {
             return Ok(Reached::Receiver);

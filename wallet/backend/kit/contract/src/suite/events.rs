@@ -35,6 +35,17 @@ fn sample<E: EventSet>(kind: &str, text: &str) -> Result<(), String> {
     }
 }
 
+/// A code, or a word with a number such as `block:7`, as the reader of events takes it.
+fn is_subject(text: &str) -> bool {
+    let numbered = text.split_once(':').is_some_and(|(word, number)| {
+        (1..=20).contains(&word.len())
+            && word.bytes().all(|sign| sign.is_ascii_lowercase())
+            && (1..=19).contains(&number.len())
+            && number.bytes().all(|sign| sign.is_ascii_digit())
+    });
+    numbered || Code::parse(text).is_ok()
+}
+
 fn envelope(name: &str, value: Value) -> Result<Value, Misfit> {
     let wrong = |field| Misfit {
         field,
@@ -45,7 +56,10 @@ fn envelope(name: &str, value: Value) -> Result<Value, Misfit> {
     let _: EventId = fields.take("id")?;
     let kind: Code = fields.take("type")?;
     let _: Code = fields.take("source")?;
-    let _: Code = fields.take("subject")?;
+    let subject: Anything = fields.take("subject")?;
+    if !subject.0.as_str().is_some_and(is_subject) {
+        return Err(wrong("subject"));
+    }
     let _: Instant = fields.take("time")?;
     let sequence: u64 = fields.take("sequence")?;
     let _: CauseId = fields.take("cause")?;

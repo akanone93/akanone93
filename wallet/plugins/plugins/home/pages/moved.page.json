@@ -1,0 +1,585 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "page",
+  "id": "01d0c450-6c00-7000-9000-9f6b9f348655",
+  "key": "moved",
+  "route": "home-moved",
+  "pageKind": "screen",
+  "title": {
+    "$t": "01d0c450-6c00-7000-9000-d2c907514534"
+  },
+  "state": [
+    {
+      "id": "01d0c450-6c00-7000-9000-ccbf74c2a150",
+      "name": "busy",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-643b5baeb0d4",
+      "name": "failureCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-290707094911",
+      "name": "failureKind",
+      "type": "string",
+      "default": ""
+    }
+  ],
+  "root": {
+    "id": "01d0c450-6c00-7000-9000-28c9836da65a",
+    "type": "Scaffold",
+    "slots": {
+      "appBar": {
+        "id": "01d0c450-6c00-7000-9000-db0a0ab8252f",
+        "type": "AppBar",
+        "slots": {
+          "title": {
+            "id": "01d0c450-6c00-7000-9000-e3b771f2877a",
+            "type": "Text",
+            "props": {
+              "data": {
+                "$t": "01d0c450-6c00-7000-9000-d2c907514534"
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "id": "01d0c450-6c00-7000-9000-bee761987bcd",
+        "type": "SingleChildScrollView",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-0114503bfab6",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-fa37de273a51",
+                "type": "Column",
+                "props": {
+                  "crossAxisAlignment": "stretch"
+                },
+                "children": [
+                  {
+                    "id": "01d0c450-6c00-7000-9000-900368384992",
+                    "type": "OfflineBanner",
+                    "props": {
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-093ec4144a34"
+                      },
+                      "visible": {
+                        "$expr": "data.movementList.error != null && data.movementList.error.kind == \"network\""
+                      }
+                    },
+                    "testId": "state-offline"
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-e60a502b8904",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-bbf734465fc0"
+                      }
+                    },
+                    "testId": "state-unknown",
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-25c5b95562cc",
+                    "type": "SkeletonLoader",
+                    "props": {
+                      "lines": 3
+                    },
+                    "testId": "state-loading",
+                    "visible": {
+                      "$expr": "data.movementList.loading && data.movementList.value == null"
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-dc1d601c16a0"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-1fee2c4bb954",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-99f44e010c4b"
+                      }
+                    },
+                    "testId": "state-empty",
+                    "visible": {
+                      "$expr": "!data.movementList.loading && data.movementList.error == null && size(data.movementList.value ?? []) == 0"
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-d85fba44f114",
+                    "type": "ErrorState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-26ba07750015"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-07c9fa1151b3",
+                        "args": {
+                          "code": {
+                            "$expr": "page.failureCode != \"\" ? page.failureCode : (data.movementList.error?.code ?? \"\")"
+                          }
+                        }
+                      },
+                      "retryLabel": {
+                        "$t": "01d0c450-6c00-7000-9000-37aa5719dab3"
+                      }
+                    },
+                    "testId": "state-error",
+                    "visible": {
+                      "$expr": "(data.movementList.error != null && data.movementList.error.kind != \"network\" && data.movementList.error.status != 403) || page.failureKind == \"refused\""
+                    },
+                    "events": {
+                      "onRetry": {
+                        "steps": [
+                          {
+                            "action": "refreshData",
+                            "id": "again",
+                            "input": {
+                              "source": "movementList"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-f266947d8345",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-f9620d3a429b"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-d6560f00f28c"
+                      }
+                    },
+                    "testId": "state-denied",
+                    "visible": {
+                      "$expr": "data.movementList.error?.status == 403 || page.failureKind == \"denied\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-9cb7e78d2d18",
+                    "type": "SizedBox",
+                    "props": {
+                      "height": 12.0
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-a63488a733c3",
+                    "type": "OutlinedButton",
+                    "testId": "check",
+                    "events": {
+                      "onPressed": {
+                        "steps": [
+                          {
+                            "action": "refreshData",
+                            "id": "again",
+                            "input": {
+                              "source": "movementList"
+                            },
+                            "onSuccess": "known",
+                            "onError": "still"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "known",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            },
+                            "next": "end"
+                          },
+                          {
+                            "action": "stop",
+                            "id": "still"
+                          },
+                          {
+                            "action": "stop",
+                            "id": "end"
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "child": {
+                        "id": "01d0c450-6c00-7000-9000-460fdf06ec84",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-9a41816309a8"
+                          }
+                        }
+                      }
+                    },
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-74393171a3c0",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-d863ca8a08dc"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-2afe2a9df630",
+                    "type": "Column",
+                    "props": {
+                      "crossAxisAlignment": "stretch"
+                    },
+                    "children": [
+                      {
+                        "id": "01d0c450-6c00-7000-9000-39f18ac73ff7",
+                        "type": "ForEach",
+                        "props": {
+                          "items": {
+                            "$expr": "data.accountList.value ?? []"
+                          }
+                        },
+                        "slots": {
+                          "item": {
+                            "id": "01d0c450-6c00-7000-9000-546a101a831f",
+                            "type": "ListTile",
+                            "slots": {
+                              "title": {
+                                "id": "01d0c450-6c00-7000-9000-1e86c7aedc01",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.nickname"
+                                  }
+                                }
+                              },
+                              "subtitle": {
+                                "id": "01d0c450-6c00-7000-9000-9ece4a66b33e",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.maskedNumber"
+                                  }
+                                }
+                              }
+                            },
+                            "semantics": {
+                              "label": {
+                                "$t": "01d0c450-6c00-7000-9000-eb707af12f8c"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-b302f4049736",
+                        "type": "TextButton",
+                        "props": {
+                          "enabled": {
+                            "$expr": "data.accountList.hasMore"
+                          }
+                        },
+                        "testId": "more-accountlist",
+                        "events": {
+                          "onPressed": {
+                            "steps": [
+                              {
+                                "action": "refreshData",
+                                "id": "more",
+                                "input": {
+                                  "source": "accountList",
+                                  "more": true
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "slots": {
+                          "child": {
+                            "id": "01d0c450-6c00-7000-9000-67e49a59688e",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-42698535606b"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-095ec61c9ab2",
+                    "type": "Column",
+                    "props": {
+                      "crossAxisAlignment": "stretch"
+                    },
+                    "children": [
+                      {
+                        "id": "01d0c450-6c00-7000-9000-6a144548a03d",
+                        "type": "ForEach",
+                        "props": {
+                          "items": {
+                            "$expr": "data.movementList.value ?? []"
+                          }
+                        },
+                        "slots": {
+                          "item": {
+                            "id": "01d0c450-6c00-7000-9000-9f7d1f5d0bd3",
+                            "type": "ListTile",
+                            "slots": {
+                              "title": {
+                                "id": "01d0c450-6c00-7000-9000-a84b6d7a3472",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.reference"
+                                  }
+                                }
+                              },
+                              "subtitle": {
+                                "id": "01d0c450-6c00-7000-9000-76e7d7bf54c5",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.state"
+                                  }
+                                }
+                              },
+                              "trailing": {
+                                "id": "01d0c450-6c00-7000-9000-942b23080685",
+                                "type": "MoneyText",
+                                "props": {
+                                  "value": {
+                                    "$expr": "item.total"
+                                  }
+                                }
+                              }
+                            },
+                            "semantics": {
+                              "label": {
+                                "$t": "01d0c450-6c00-7000-9000-eb707af12f8c"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-03827ec47a98",
+                        "type": "TextButton",
+                        "props": {
+                          "enabled": {
+                            "$expr": "data.movementList.hasMore"
+                          }
+                        },
+                        "testId": "more-movementlist",
+                        "events": {
+                          "onPressed": {
+                            "steps": [
+                              {
+                                "action": "refreshData",
+                                "id": "more",
+                                "input": {
+                                  "source": "movementList",
+                                  "more": true
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "slots": {
+                          "child": {
+                            "id": "01d0c450-6c00-7000-9000-aceccfa968a8",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-42698535606b"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-04b9d6f231ac",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-92c92c676b6a"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "bottomNavigationBar": {
+        "id": "01d0c450-6c00-7000-9000-13b72a5b6510",
+        "type": "SafeArea",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-a7c09b06a4fb",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-7332439b56c8",
+                "type": "FilledButton",
+                "props": {
+                  "enabled": {
+                    "$expr": "page.failureKind != \"unknown\""
+                  }
+                },
+                "testId": "goback",
+                "events": {
+                  "onPressed": {
+                    "steps": [
+                      {
+                        "action": "setState",
+                        "id": "busy",
+                        "input": {
+                          "path": "page.busy",
+                          "value": true
+                        },
+                        "next": "clear"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "clear",
+                        "input": {
+                          "path": "page.failureCode",
+                          "value": ""
+                        },
+                        "next": "reset"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "reset",
+                        "input": {
+                          "path": "page.failureKind",
+                          "value": ""
+                        },
+                        "next": "call"
+                      },
+                      {
+                        "action": "apiCall",
+                        "id": "call",
+                        "input": {
+                          "operation": "migration.goBack"
+                        },
+                        "onSuccess": "done",
+                        "onError": "failed"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "done",
+                        "input": {
+                          "path": "page.busy",
+                          "value": false
+                        },
+                        "next": "ok"
+                      },
+                      {
+                        "action": "showSnackbar",
+                        "id": "ok",
+                        "input": {
+                          "message": {
+                            "$t": "01d0c450-6c00-7000-9000-c76c3b7b11bb"
+                          }
+                        },
+                        "next": "finish"
+                      },
+                      {
+                        "action": "stop",
+                        "id": "finish"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "failed",
+                        "input": {
+                          "path": "page.busy",
+                          "value": false
+                        },
+                        "next": "code"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "code",
+                        "input": {
+                          "path": "page.failureCode",
+                          "value": {
+                            "$expr": "steps.call.error?.code ?? \"\""
+                          }
+                        },
+                        "next": "kind"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "kind",
+                        "input": {
+                          "path": "page.failureKind",
+                          "value": {
+                            "$expr": "steps.call.error?.status == 403 ? \"denied\" : (steps.call.error?.kind == \"network\" || steps.call.error?.kind == \"timeout\" ? \"unknown\" : \"refused\")"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "slots": {
+                  "child": {
+                    "id": "01d0c450-6c00-7000-9000-6682c058e2d8",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-478dddc5f507"
+                      }
+                    }
+                  }
+                },
+                "x-confirm": {
+                  "function": "confirmation",
+                  "acts": [
+                    "change:migration_go_back:code"
+                  ],
+                  "method": "either",
+                  "challenge": "application",
+                  "verify": "application",
+                  "rows": []
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": {
+    "secure": true
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000010",
+  "key": "wallet",
+  "kind": "plugin",
+  "name": "Wallet",
+  "schemaVersion": "1.0.0",
+  "team": "t",
+  "icon": {
+    "monogram": {
+      "text": "W",
+      "background": "#101010"
+    }
+  },
+  "entryPage": "01f0c450-6c00-7000-8000-000000000011",
+  "pages": [
+    "01f0c450-6c00-7000-8000-000000000011",
+    "01f0c450-6c00-7000-8000-000000000012"
+  ],
+  "channels": {
+    "ussd": {
+      "enabled": true,
+      "label": "My money"
+    }
+  },
+  "dataSources": [
+    {
+      "id": "01f0c450-6c00-7000-8000-000000000100",
+      "kind": "rest",
+      "name": "balance",
+      "type": "string",
+      "mock": "Birr 100",
+      "config": {
+        "baseUrl": "apiBaseUrl",
+        "path": "/v1/balance"
+      }
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "api.bank.example"
+    ]
+  }
+}

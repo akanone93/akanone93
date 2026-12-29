@@ -49,6 +49,7 @@ const (
 	ByPage        = ext.ByPage
 	ByDeviceClass = ext.ByDeviceClass
 	ByLocale      = ext.ByLocale
+	ByChannel     = ext.ByChannel
 )
 
 // Buckets is the number of histogram buckets.

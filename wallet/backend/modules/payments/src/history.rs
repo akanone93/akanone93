@@ -17,6 +17,7 @@ use crate::{
     ListPurchasesResponse, PaymentBillerFlagged, PaymentError, PaymentEvent, PaymentKind,
     PaymentPurchase, PaymentPurchaseState, op,
 };
+use kit_flow::{Boundary, Moment};
 
 type Row = <PurchasePage as kit_db::Query>::Row;
 
@@ -143,6 +144,11 @@ impl<O: Outside> PaymentModule<O> {
         let window = i64::try_from(rules.biller_window.as_secs()).unwrap_or(i64::MAX);
         let sample = i64::from(rules.minimum_sample);
         let share = i64::from(rules.failure_share);
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.MeasureBillers",
+            "measure_billers",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("payment.MeasureBillers"), |tx| {
             Box::pin(async move {
                 for (id, value) in tx.all::<Flag>((window, sample, share)).await? {

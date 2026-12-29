@@ -72,6 +72,18 @@ describe("link creation [STU-040] [STU-047]", () => {
     expect(linksOf(node(appended, "c"))).toEqual([{ event: "onPressed", step: 1, route: "home" }]);
   });
 
+  test("a link added after other steps is reached from them, and removing it leaves no step pointing at it", () => {
+    const root = page();
+    linkRecipe("c", "onPressed", "home", "n1", "append")(root);
+    const steps = () => node(root, "c")?.events?.onPressed.steps;
+    expect(steps()).toEqual([
+      { action: "showToast", id: "t", next: "n1" },
+      { action: "navigate", id: "n1", input: { route: "home" } },
+    ] as never);
+    removeLinkRecipe("c", { event: "onPressed", step: 1, route: "home" })(root);
+    expect(steps()).toEqual([{ action: "showToast", id: "t" }] as never);
+  });
+
   test("an unknown node is left alone", () => {
     const root = page();
     linkRecipe("zzz", "onPressed", "home", "n1")(root);

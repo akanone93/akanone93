@@ -179,7 +179,7 @@ impl Payees for Sea {
         let currency = if self.paid_home.load(Ordering::SeqCst) {
             crate::world::etb()
         } else {
-            crate::exchange::usd()
+            crate::fixtures::usd()
         };
         let found = self.payee(tx, owner, account);
         Box::pin(async move { Ok(found.await?.map(|payee| (payee, currency))) })

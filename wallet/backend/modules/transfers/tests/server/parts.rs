@@ -150,6 +150,9 @@ impl Network for Around {
 
     async fn bank(&self, code: &str) -> Answered<Option<Bank>> {
         let next_batch = "2026-12-02".to_owned();
+        if self.state().banks_gone {
+            return Ok(None);
+        }
         Ok(match code {
             "BANKA" => Some(Bank {
                 instant: Some((birr(1), birr(1_000_000))),

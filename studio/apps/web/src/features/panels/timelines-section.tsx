@@ -5,7 +5,7 @@ import { useLingui } from "@lingui/react";
 import { Icon } from "@plux/ui";
 import { createContext, type ReactElement, useContext } from "react";
 import { timelineMessages } from "../plugin-canvas/timelines.messages.ts";
-import { addTimelineRecipe, removeTimelineRecipe, timelinesOf } from "../plugin-canvas/timelines.ts";
+import { addTimelineRecipe, firstTrack, removeTimelineRecipe, timelinesOf } from "../plugin-canvas/timelines.ts";
 
 /**
  * The timelines of a page (PC-30, ANI-002): each with its length and tracks, opened on the canvas to scrub, play and
@@ -21,6 +21,8 @@ export const TimelineOpenContext = createContext<((page: string, id: string) => 
 export function TimelinesSection(p: {
   readonly pageId: string;
   readonly page: unknown;
+  /** The selected widget, when exactly one is: a new timeline starts on it. */
+  readonly selected?: string | undefined;
   readonly canEdit: boolean;
   readonly change: Change;
   readonly newId: () => string;
@@ -29,6 +31,8 @@ export function TimelinesSection(p: {
   const open = useContext(TimelineOpenContext);
   const list = timelinesOf(p.page);
   const names = list.map((t) => t.name);
+  const root = typeof p.page === "object" && p.page !== null && "root" in p.page ? p.page.root : undefined;
+  const animatable = firstTrack(root, p.selected) !== undefined;
   return (
     <div className="forms-section">
       {list.map((t) => (
@@ -60,7 +64,8 @@ export function TimelinesSection(p: {
           </div>
         </div>
       ))}
-      {p.canEdit && (
+      {p.canEdit && !animatable && <p className="page-note">{m.nothingToAnimate}</p>}
+      {p.canEdit && animatable && (
         <button
           type="button"
           className="form-add"
@@ -70,7 +75,7 @@ export function TimelinesSection(p: {
               n += 1;
             }
             const id = p.newId();
-            p.change(addTimelineRecipe(id, n === 1 ? "intro" : `intro${n}`), "timelines:add");
+            p.change(addTimelineRecipe(id, n === 1 ? "intro" : `intro${n}`, p.selected), "timelines:add");
             open?.(p.pageId, id);
           }}
         >

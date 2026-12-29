@@ -38,8 +38,12 @@ fn findings(crates: &[Source]) -> Vec<String> {
         if folder != "kit/db" {
             for library in LIBRARIES {
                 // The test of the first payment opens the database of the PIN service,
-                // which is of the other workspace and has its own.
-                if folder == "tests/payment" && library == "tokio-postgres" {
+                // which is of the other workspace and has its own. The judge of the crash
+                // tests looks at the database from outside, past the program that it kills.
+                // The server of the tests prepares databases before any module exists; below,
+                // no crate takes it for its product code.
+                let tests = ["tests/payment", "tools/crash", "kit/testdb"];
+                if tests.contains(&folder.as_str()) && library == "tokio-postgres" {
                     continue;
                 }
                 if manifest
@@ -49,6 +53,13 @@ fn findings(crates: &[Source]) -> Vec<String> {
                     found.push(format!("{folder} uses {library}"));
                 }
             }
+        }
+        let product = manifest.split("[dev-dependencies]").next();
+        if !folder.starts_with("tests/")
+            && folder != "tools/crash"
+            && product.is_some_and(|own| own.contains("\nkit-testdb"))
+        {
+            found.push(format!("{folder} takes the server of the tests"));
         }
         let modules = code.split("module = \"").skip(1);
         let names = modules.filter_map(|rest| {

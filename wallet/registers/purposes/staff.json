@@ -6,7 +6,7 @@
     },
     {
       "module": "operations",
-      "only": "every module of the cell, only with the pass of the staff person who asks"
+      "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
     {
       "module": "reporting",
@@ -33,7 +33,6 @@
         "staff",
         "configuration",
         "risk",
-        "watch",
         "messages",
         "onboarding",
         "accounts",
@@ -180,6 +179,8 @@
     "staff.EndSession",
     "staff.ListSessions",
     "staff.StartDisplay",
+    "staff.DeclareRelative",
+    "staff.ConfirmRelative",
     "staff.ListPeople",
     "staff.GetPerson",
     "staff.InvitePerson",

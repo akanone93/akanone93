@@ -30,6 +30,13 @@
     "role": "textField",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "native",
+      "mapping": "input",
+      "input": "text"
+    }
+  },
   "props": [
     {
       "name": "value",

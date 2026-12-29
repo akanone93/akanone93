@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use kit_contract::{Confirmation, Refused};
-use kit_db::{DbError, Tx, Work};
+use kit_db::{Context, DbError, Tx, Work};
 use kit_ids::{DeviceId, MandateId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use pricing_limits::{CheckedFees, LimitRules, LimitSide, Packs, ReferenceRates};
@@ -130,6 +130,16 @@ pub struct WalletFacts {
 
 /// Gives the facts of the wallets of customers. Nothing for any other wallet.
 pub trait Directory: Send + Sync {
+    /// Asks others, before a transaction, what it needs to know about these wallets.
+    fn learn<'a>(
+        &'a self,
+        _: &'a mut Context,
+        _purpose: &'a str,
+        _: &'a [WalletId],
+    ) -> Work<'a, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// The facts of this wallet.
     fn wallet<'t>(
         &'t self,
@@ -237,5 +247,16 @@ pub trait Screening: Send + Sync {
         _amount: Money,
     ) -> Work<'t, Screened, DbError> {
         Box::pin(async { Ok(Screened::Missing) })
+    }
+
+    /// As [`Screening::screen`], for this movement: a repeat asks under the same key.
+    fn screen_movement<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        _movement: kit_ids::MovementId,
+        parties: (PartyId, PartyId),
+        amount: Money,
+    ) -> Work<'t, Screened, DbError> {
+        self.screen(tx, parties.0, parties.1, amount)
     }
 }

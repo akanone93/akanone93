@@ -66,14 +66,37 @@ pub(crate) fn url(bytes: &[u8]) -> String {
 /// Compares the answer of the browser with the one text that it must begin with (the limited
 /// check of `WebAuthn` §5.8.1.2). A page inside a page of another origin is refused.
 fn from_origin(client: &[u8], kind: &str, challenge: &str, trust: &Trust) -> bool {
-    [&trust.portal, &trust.console].into_iter().any(|origin| {
-        let start = format!(
-            r#"{{"type":"{kind}","challenge":"{challenge}","origin":"{origin}","crossOrigin":false"#
-        );
-        client
-            .strip_prefix(start.as_bytes())
-            .is_some_and(|rest| rest == b"}" || (rest.starts_with(b",") && rest.ends_with(b"}")))
-    })
+    [&trust.portal, &trust.console]
+        .into_iter()
+        .any(|origin| starts_at(client, kind, challenge, origin))
+}
+
+fn starts_at(client: &[u8], kind: &str, challenge: &str, origin: &str) -> bool {
+    let start = format!(
+        r#"{{"type":"{kind}","challenge":"{challenge}","origin":"{origin}","crossOrigin":false"#
+    );
+    client
+        .strip_prefix(start.as_bytes())
+        .is_some_and(|rest| rest == b"}" || (rest.starts_with(b",") && rest.ends_with(b"}")))
+}
+
+/// Whether a signature that [`signed`] has accepted was made at this origin.
+pub(crate) fn signed_at(signature: &StaffSignature, challenge: &str, origin: &str) -> bool {
+    decode(&signature.client_data_json)
+        .is_some_and(|client| starts_at(&client, "webauthn.get", challenge, origin))
+}
+
+/// Whether the key has signed some challenge at one of the two origins: then a signature that
+/// does not fit covers another content.
+pub(crate) fn genuine(signature: &StaffSignature, public: &[u8], trust: &Trust) -> bool {
+    let client = decode(&signature.client_data_json);
+    let challenge = client.as_deref().and_then(|client| {
+        let rest = client.strip_prefix(br#"{"type":"webauthn.get","challenge":""#)?;
+        let text = core::str::from_utf8(rest).ok()?;
+        text.split_once('"')
+            .map(|(challenge, _)| challenge.to_owned())
+    });
+    challenge.is_some_and(|challenge| signed(signature, &challenge, public, trust))
 }
 
 /// Whether the data of the authenticator is for this relying party and carries these marks.
@@ -82,6 +105,12 @@ fn marked(authenticator: &[u8], marks: u8, trust: &Trust) -> bool {
     authenticator.len() >= 37
         && authenticator.starts_with(party.as_bytes())
         && authenticator.get(32).is_some_and(|m| m & marks == marks)
+}
+
+/// The signature counter in the data of the authenticator. Trust it only once [`signed`] said yes.
+pub(crate) fn counter(signature: &StaffSignature) -> Option<u32> {
+    let data = decode(&signature.authenticator_data)?;
+    Some(u32::from_be_bytes(data.get(33..37)?.try_into().ok()?))
 }
 
 /// Whether the key with this public key has signed this challenge, at one of the two origins,

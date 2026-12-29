@@ -7,7 +7,8 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './ui/app.css';
-import { StrictMode } from 'react';
+import { CSPProvider } from '@base-ui/react/csp-provider';
+import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { EmptyPage, type EmptyPageProps, Frame, type FrameProps } from './app/frame';
@@ -19,7 +20,6 @@ export function start(frame: FrameProps, page: EmptyPageProps): void {
   if (!root) return;
   document.documentElement.lang = en.lang;
   document.documentElement.dir = en.dir;
-  document.title = `${page.title} · ${frame.name}`;
   const router = createBrowserRouter([
     {
       path: '/',
@@ -32,7 +32,25 @@ export function start(frame: FrameProps, page: EmptyPageProps): void {
   ]);
   createRoot(root).render(
     <StrictMode>
-      <RouterProvider router={router} />
+      <CSPProvider disableStyleElements>
+        <RouterProvider router={router} />
+      </CSPProvider>
+    </StrictMode>,
+  );
+}
+
+/** Draws an application that reads its address itself. */
+export function mount(app: ReactNode): void {
+  const root = document.getElementById('root');
+  if (!root) return;
+  document.documentElement.lang = en.lang;
+  document.documentElement.dir = en.dir;
+  const router = createBrowserRouter([{ path: '*', element: app }]);
+  createRoot(root).render(
+    <StrictMode>
+      <CSPProvider disableStyleElements>
+        <RouterProvider router={router} />
+      </CSPProvider>
     </StrictMode>,
   );
 }

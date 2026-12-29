@@ -47,7 +47,7 @@ impl Engine {
         rules: &Rules,
         request: &QuoteRequest,
         definition: &crate::definitions::Definition,
-        (from, to): (&WalletFacts, &Receiver),
+        (from, to, destination): (&WalletFacts, &Receiver, RowId),
         arrives: Option<Money>,
     ) -> Result<Priced, Fault> {
         let amount: PositiveMoney = request.amount.require_positive()?;
@@ -79,14 +79,21 @@ impl Engine {
             to,
             false,
         )?;
+        // A limit on the largest balance of a receiving wallet needs what it holds now.
+        let balance = if to.limits.is_some() {
+            let destination = crate::stored::wallet(destination)?;
+            Some(self.parts.wallets.balance(tx, destination).await?.booked)
+        } else {
+            None
+        };
         let verdict = self
             .parts
             .pricing
-            .check_limits(tx, &rules.limits, &rules.rates, &limits, None)
+            .check_limits(tx, &rules.limits, &rules.rates, &limits, balance)
             .await?;
         if let Some(refusal) = verdict.refusal {
             return Err(
-                pricing_limits::PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into(),
+                pricing_limits::PricingFault::from(PricingRefusal::Limit(Box::new(refusal))).into(),
             );
         }
         if verdict
@@ -118,6 +125,13 @@ impl Engine {
             return Err(MovementError::TypeNotAvailable.into());
         }
         let asker = customer.asker();
+        let ends = [&request.source, &request.destination];
+        let named: Vec<_> = ends
+            .iter()
+            .filter_map(|e| wallet_of(e, "source").ok())
+            .collect();
+        let directory = &self.parts.directory;
+        directory.learn(ctx, "movement.Quote", &named).await?;
         let (asker, request) = (&asker, &request);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(self.quote_in(tx, asker, request, None))
@@ -149,10 +163,14 @@ impl Engine {
                 return self.merchants.is_some() && customer.key.is_some();
             }
             matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
-                // A debit of a payee has no person at it; nothing else goes out without one.
+                // Without a person at it only what a mandate for a payee outside carries.
                 || (outbound(d.name)
                     && self.outbound.is_some()
-                    && customer.key.is_some() != (d.name == crate::debit::NETWORK_DEBIT))
+                    && if customer.key.is_some() {
+                        d.name != crate::debit::NETWORK_DEBIT
+                    } else {
+                        crate::debit::carries_out(&customer.device, d.name)
+                    })
         })
     }
 
@@ -200,7 +218,14 @@ impl Engine {
             .await?;
         let arrives = exchange.as_ref().map(|(given, ..)| given.received);
         let mut priced = self
-            .price(tx, &rules, request, definition, (&from, &to), arrives)
+            .price(
+                tx,
+                &rules,
+                request,
+                definition,
+                (&from, &to, destination),
+                arrives,
+            )
             .await?;
         if let Some(shop) = &shop
             && !shop.allows(&priced, request.amount)
@@ -209,24 +234,14 @@ impl Engine {
         }
         // The payer of a refunded payment gets the charges back on top of the amount.
         if let Some(shop) = &shop {
-            let (fee, tax) = shop.back;
+            let (fee, tax, _) = shop.back;
             let back = Money::new(request.amount.currency(), fee.saturating_add(tax));
             priced.price.receiver_gets = priced.price.receiver_gets.checked_add(back)?;
         }
         let received = arrives.unwrap_or(priced.price.receiver_gets);
         let expected = self.expected(name, received, day, new.now)?;
-        // The ledger refuses what the unsettled account does not hold.
-        let held = match shop.as_ref().and_then(ShopTerms::refunds) {
-            Some(merchant) => Self::unsettled(tx, merchant, request.amount).await?,
-            None => Money::new(request.amount.currency(), 0),
-        };
-        if available
-            .checked_add(held)?
-            .checked_cmp(priced.price.source_pays)?
-            .is_lt()
-        {
-            return Err(insufficient(source, available));
-        }
+        let pays = priced.price.source_pays;
+        Self::enough(tx, shop.as_ref(), (source, available), pays).await?;
         let ends = ((source, destination), (customer.party, to.owner));
         let judged = self
             .governed_quote(tx, &rules, (customer, request), ends)
@@ -264,6 +279,24 @@ impl Engine {
             service: owned.map(|(module, payee)| (module, payee.lifetime_ms, payee.most_captures)),
         };
         self.store(tx, customer, &rules, &drawn).await
+    }
+
+    /// Refuses more than the source holds; for a refund also counts what is not settled yet.
+    async fn enough(
+        tx: &mut Tx<'_>,
+        shop: Option<&ShopTerms>,
+        (source, available): (WalletId, Money),
+        pays: Money,
+    ) -> Result<(), Fault> {
+        // The ledger refuses what the unsettled account does not hold.
+        let held = match shop.and_then(ShopTerms::refunds) {
+            Some(merchant) => Self::unsettled(tx, merchant, pays).await?,
+            None => Money::new(pays.currency(), 0),
+        };
+        if available.checked_add(held)?.checked_cmp(pays)?.is_lt() {
+            return Err(insufficient(source, available));
+        }
+        Ok(())
     }
 
     /// The row of the destination; with the payee of a service or the merchant behind it.

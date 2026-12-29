@@ -20,6 +20,7 @@ use crate::payee::outside_kind;
 use crate::queries::ReversalOf;
 use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, Services, Travel, Uses};
 use crate::quote::code;
+use crate::taxes::{TAX_MARK, Taxes, cut, taxes};
 use crate::{
     Movement, MovementCharge, MovementEndpoint, MovementEndpointKind, MovementInitiator,
     MovementInitiatorKind, MovementOutcome, MovementPayer, MovementProofClass, MovementState,
@@ -63,6 +64,8 @@ pub(crate) struct Stored {
     pub(crate) destination_party: PartyId,
     pub(crate) fee: Money,
     pub(crate) tax: Money,
+    /// What is due of each tax, by its name.
+    pub(crate) taxes: Taxes,
     pub(crate) approval_hash: [u8; 32],
     pub(crate) created_ms: i64,
     /// Present for an exchange.
@@ -188,7 +191,7 @@ pub(crate) fn charges(
         .zip(payers)
         .map(|((charge, units), who)| {
             Ok(MovementCharge {
-                code: code(charge)?,
+                code: code(charge.strip_prefix(TAX_MARK).unwrap_or(charge))?,
                 amount: Money::new(currency, *units),
                 payer: match who.as_str() {
                     "source" => MovementPayer::Source,
@@ -288,6 +291,7 @@ fn as_booked(stored: &mut Stored, captured: i64) -> Result<(), Fault> {
     }
     stored.fee = part(stored.fee)?;
     stored.tax = part(stored.tax)?;
+    stored.taxes = cut(&stored.taxes, 0, stored.tax.minor_units())?;
     let total = amount.checked_add(stored.fee)?.checked_add(stored.tax)?;
     stored.movement.amount = amount;
     stored.movement.received = amount;
@@ -350,6 +354,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         destination_party,
         fee: Money::new(currency, fee),
         tax: Money::new(currency, tax),
+        taxes: taxes(&more.0, &more.1)?,
         approval_hash,
         created_ms,
         exchange: None,

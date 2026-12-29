@@ -1,0 +1,227 @@
+enum wallet.v1.InsightBudgetState
+enum wallet.v1.InsightDecision
+enum wallet.v1.InsightDirection
+enum wallet.v1.InsightPeriod
+enum wallet.v1.InsightRecurringState
+enum wallet.v1.InsightSource
+enum wallet.v1.InsightState
+message wallet.v1.InsightBudget
+message wallet.v1.InsightCategoryAmount
+message wallet.v1.InsightCurrencyView
+message wallet.v1.InsightEntry
+message wallet.v1.InsightExample
+message wallet.v1.InsightForecastDay
+message wallet.v1.InsightMonthView
+message wallet.v1.InsightPart
+message wallet.v1.InsightReceiverAmount
+message wallet.v1.InsightRecurring
+message wallet.v1.InsightServiceDeleteBudgetRequest
+message wallet.v1.InsightServiceDeleteBudgetResponse
+message wallet.v1.InsightServiceDismissTipRequest
+message wallet.v1.InsightServiceDismissTipResponse
+message wallet.v1.InsightServiceExportRequest
+message wallet.v1.InsightServiceExportResponse
+message wallet.v1.InsightServiceGetCreditScoreRequest
+message wallet.v1.InsightServiceGetCreditScoreResponse
+message wallet.v1.InsightServiceGetForecastRequest
+message wallet.v1.InsightServiceGetForecastResponse
+message wallet.v1.InsightServiceGetOverviewRequest
+message wallet.v1.InsightServiceGetOverviewResponse
+message wallet.v1.InsightServiceGetQualityRequest
+message wallet.v1.InsightServiceGetQualityResponse
+message wallet.v1.InsightServiceGetSpendingRequest
+message wallet.v1.InsightServiceGetSpendingResponse
+message wallet.v1.InsightServiceGetYearSummaryRequest
+message wallet.v1.InsightServiceGetYearSummaryResponse
+message wallet.v1.InsightServiceListBudgetsRequest
+message wallet.v1.InsightServiceListBudgetsResponse
+message wallet.v1.InsightServiceListRecurringRequest
+message wallet.v1.InsightServiceListRecurringResponse
+message wallet.v1.InsightServiceRecalculateRequest
+message wallet.v1.InsightServiceRecalculateResponse
+message wallet.v1.InsightServiceSetBudgetRequest
+message wallet.v1.InsightServiceSetBudgetResponse
+message wallet.v1.InsightServiceSetCategoryRequest
+message wallet.v1.InsightServiceSetCategoryResponse
+message wallet.v1.InsightServiceSetRecurringRequest
+message wallet.v1.InsightServiceSetRecurringResponse
+message wallet.v1.InsightTotals
+service wallet.v1.InsightService
+wallet.v1.InsightBudget.amount 3 Money
+wallet.v1.InsightBudget.carried 11 Money
+wallet.v1.InsightBudget.carry_over 8 bool
+wallet.v1.InsightBudget.category 2 optional string
+wallet.v1.InsightBudget.etag 13 string
+wallet.v1.InsightBudget.id 1 string
+wallet.v1.InsightBudget.limit 10 Money
+wallet.v1.InsightBudget.period 4 InsightPeriod
+wallet.v1.InsightBudget.period_end 7 string
+wallet.v1.InsightBudget.period_start 6 string
+wallet.v1.InsightBudget.spent 12 Money
+wallet.v1.InsightBudget.start_day 5 uint32
+wallet.v1.InsightBudget.state 9 InsightBudgetState
+wallet.v1.InsightBudgetState.INSIGHT_BUDGET_STATE_ACTIVE 1
+wallet.v1.InsightBudgetState.INSIGHT_BUDGET_STATE_ENDED 3
+wallet.v1.InsightBudgetState.INSIGHT_BUDGET_STATE_PAUSED 2
+wallet.v1.InsightBudgetState.INSIGHT_BUDGET_STATE_UNSPECIFIED 0
+wallet.v1.InsightCategoryAmount.amount 3 Money
+wallet.v1.InsightCategoryAmount.average 4 optional Money
+wallet.v1.InsightCategoryAmount.category 1 string
+wallet.v1.InsightCategoryAmount.difference 5 optional Money
+wallet.v1.InsightCategoryAmount.direction 2 InsightDirection
+wallet.v1.InsightCurrencyView.average_income 4 optional Money
+wallet.v1.InsightCurrencyView.average_spending 3 optional Money
+wallet.v1.InsightCurrencyView.categories 5 repeated InsightCategoryAmount
+wallet.v1.InsightCurrencyView.income 2 Money
+wallet.v1.InsightCurrencyView.receivers 6 repeated InsightReceiverAmount
+wallet.v1.InsightCurrencyView.spending 1 Money
+wallet.v1.InsightDecision.INSIGHT_DECISION_CONFIRM 1
+wallet.v1.InsightDecision.INSIGHT_DECISION_DISMISS 2
+wallet.v1.InsightDecision.INSIGHT_DECISION_UNSPECIFIED 0
+wallet.v1.InsightDirection.INSIGHT_DIRECTION_IN 1
+wallet.v1.InsightDirection.INSIGHT_DIRECTION_OUT 2
+wallet.v1.InsightDirection.INSIGHT_DIRECTION_UNSPECIFIED 0
+wallet.v1.InsightEntry.amount 4 Money
+wallet.v1.InsightEntry.booked_on 6 string
+wallet.v1.InsightEntry.category 2 string
+wallet.v1.InsightEntry.direction 5 InsightDirection
+wallet.v1.InsightEntry.entry_id 1 string
+wallet.v1.InsightEntry.etag 9 string
+wallet.v1.InsightEntry.excluded 7 bool
+wallet.v1.InsightEntry.parts 8 repeated InsightPart
+wallet.v1.InsightEntry.receiver_key 10 optional string
+wallet.v1.InsightEntry.source 3 InsightSource
+wallet.v1.InsightExample.amount 2 Money
+wallet.v1.InsightExample.category 1 string
+wallet.v1.InsightExample.example 3 bool
+wallet.v1.InsightForecastDay.date 1 string
+wallet.v1.InsightForecastDay.expected 2 Money
+wallet.v1.InsightForecastDay.high 4 Money
+wallet.v1.InsightForecastDay.low 3 Money
+wallet.v1.InsightMonthView.categories 2 repeated InsightCategoryAmount
+wallet.v1.InsightMonthView.month 1 string
+wallet.v1.InsightPart.amount 2 Money
+wallet.v1.InsightPart.category 1 string
+wallet.v1.InsightPeriod.INSIGHT_PERIOD_CUSTOM 2
+wallet.v1.InsightPeriod.INSIGHT_PERIOD_MONTH 1
+wallet.v1.InsightPeriod.INSIGHT_PERIOD_UNSPECIFIED 0
+wallet.v1.InsightReceiverAmount.amount 3 Money
+wallet.v1.InsightReceiverAmount.average 4 optional Money
+wallet.v1.InsightReceiverAmount.difference 5 optional Money
+wallet.v1.InsightReceiverAmount.direction 2 InsightDirection
+wallet.v1.InsightReceiverAmount.receiver_key 1 string
+wallet.v1.InsightRecurring.id 1 string
+wallet.v1.InsightRecurring.interval_days 3 uint32
+wallet.v1.InsightRecurring.last_date 5 string
+wallet.v1.InsightRecurring.next_date 6 string
+wallet.v1.InsightRecurring.receiver_key 2 string
+wallet.v1.InsightRecurring.state 7 InsightRecurringState
+wallet.v1.InsightRecurring.usual_amount 4 Money
+wallet.v1.InsightRecurringState.INSIGHT_RECURRING_STATE_CONFIRMED 2
+wallet.v1.InsightRecurringState.INSIGHT_RECURRING_STATE_DETECTED 1
+wallet.v1.InsightRecurringState.INSIGHT_RECURRING_STATE_DISMISSED 3
+wallet.v1.InsightRecurringState.INSIGHT_RECURRING_STATE_STOPPED 4
+wallet.v1.InsightRecurringState.INSIGHT_RECURRING_STATE_UNSPECIFIED 0
+wallet.v1.InsightService rpc DeleteBudget ( InsightServiceDeleteBudgetRequest ) returns ( InsightServiceDeleteBudgetResponse )
+wallet.v1.InsightService rpc DismissTip ( InsightServiceDismissTipRequest ) returns ( InsightServiceDismissTipResponse )
+wallet.v1.InsightService rpc Export ( InsightServiceExportRequest ) returns ( InsightServiceExportResponse )
+wallet.v1.InsightService rpc GetCreditScore ( InsightServiceGetCreditScoreRequest ) returns ( InsightServiceGetCreditScoreResponse )
+wallet.v1.InsightService rpc GetForecast ( InsightServiceGetForecastRequest ) returns ( InsightServiceGetForecastResponse )
+wallet.v1.InsightService rpc GetOverview ( InsightServiceGetOverviewRequest ) returns ( InsightServiceGetOverviewResponse )
+wallet.v1.InsightService rpc GetQuality ( InsightServiceGetQualityRequest ) returns ( InsightServiceGetQualityResponse )
+wallet.v1.InsightService rpc GetSpending ( InsightServiceGetSpendingRequest ) returns ( InsightServiceGetSpendingResponse )
+wallet.v1.InsightService rpc GetYearSummary ( InsightServiceGetYearSummaryRequest ) returns ( InsightServiceGetYearSummaryResponse )
+wallet.v1.InsightService rpc ListBudgets ( InsightServiceListBudgetsRequest ) returns ( InsightServiceListBudgetsResponse )
+wallet.v1.InsightService rpc ListRecurring ( InsightServiceListRecurringRequest ) returns ( InsightServiceListRecurringResponse )
+wallet.v1.InsightService rpc Recalculate ( InsightServiceRecalculateRequest ) returns ( InsightServiceRecalculateResponse )
+wallet.v1.InsightService rpc SetBudget ( InsightServiceSetBudgetRequest ) returns ( InsightServiceSetBudgetResponse )
+wallet.v1.InsightService rpc SetCategory ( InsightServiceSetCategoryRequest ) returns ( InsightServiceSetCategoryResponse )
+wallet.v1.InsightService rpc SetRecurring ( InsightServiceSetRecurringRequest ) returns ( InsightServiceSetRecurringResponse )
+wallet.v1.InsightServiceDeleteBudgetRequest.budget_id 1 string
+wallet.v1.InsightServiceDeleteBudgetRequest.etag 2 string
+wallet.v1.InsightServiceDeleteBudgetResponse.budget 1 InsightBudget
+wallet.v1.InsightServiceDismissTipRequest.tip_code 1 string
+wallet.v1.InsightServiceDismissTipResponse.tip_code 1 string
+wallet.v1.InsightServiceExportRequest.months 1 optional uint32
+wallet.v1.InsightServiceExportRequest.position 2 uint32
+wallet.v1.InsightServiceExportResponse.part 1 FilePart
+wallet.v1.InsightServiceExportResponse.parts 2 uint32
+wallet.v1.InsightServiceGetCreditScoreRequest.refresh 1 bool
+wallet.v1.InsightServiceGetCreditScoreResponse.as_of 3 string
+wallet.v1.InsightServiceGetCreditScoreResponse.factor_codes 4 repeated string
+wallet.v1.InsightServiceGetCreditScoreResponse.scale 2 uint32
+wallet.v1.InsightServiceGetCreditScoreResponse.score 1 uint32
+wallet.v1.InsightServiceGetForecastRequest.account_id 1 string
+wallet.v1.InsightServiceGetForecastResponse.available_from 5 optional string
+wallet.v1.InsightServiceGetForecastResponse.days 1 repeated InsightForecastDay
+wallet.v1.InsightServiceGetForecastResponse.incomplete 2 bool
+wallet.v1.InsightServiceGetForecastResponse.made_at 3 string
+wallet.v1.InsightServiceGetForecastResponse.missing 4 repeated string
+wallet.v1.InsightServiceGetOverviewResponse.as_of 7 optional string
+wallet.v1.InsightServiceGetOverviewResponse.calculated 2 repeated string
+wallet.v1.InsightServiceGetOverviewResponse.consent_purpose 4 optional string
+wallet.v1.InsightServiceGetOverviewResponse.data_used 3 repeated string
+wallet.v1.InsightServiceGetOverviewResponse.examples 5 repeated InsightExample
+wallet.v1.InsightServiceGetOverviewResponse.state 1 InsightState
+wallet.v1.InsightServiceGetOverviewResponse.totals 6 repeated InsightTotals
+wallet.v1.InsightServiceGetQualityResponse.corrected_share 1 Ppm
+wallet.v1.InsightServiceGetQualityResponse.forecast_errors 4 repeated Money
+wallet.v1.InsightServiceGetQualityResponse.rules_version 3 optional uint32
+wallet.v1.InsightServiceGetQualityResponse.test_share 2 optional Ppm
+wallet.v1.InsightServiceGetSpendingRequest.category 2 optional string
+wallet.v1.InsightServiceGetSpendingRequest.month 1 optional string
+wallet.v1.InsightServiceGetSpendingRequest.page_size 4 optional uint32
+wallet.v1.InsightServiceGetSpendingRequest.page_token 5 optional string
+wallet.v1.InsightServiceGetSpendingRequest.receiver_key 3 optional string
+wallet.v1.InsightServiceGetSpendingResponse.as_of 6 optional string
+wallet.v1.InsightServiceGetSpendingResponse.comparable_from 3 optional string
+wallet.v1.InsightServiceGetSpendingResponse.currencies 2 repeated InsightCurrencyView
+wallet.v1.InsightServiceGetSpendingResponse.entries 4 repeated InsightEntry
+wallet.v1.InsightServiceGetSpendingResponse.month 1 string
+wallet.v1.InsightServiceGetSpendingResponse.next_page_token 5 optional string
+wallet.v1.InsightServiceGetYearSummaryRequest.year 1 uint32
+wallet.v1.InsightServiceGetYearSummaryResponse.months 4 repeated InsightMonthView
+wallet.v1.InsightServiceGetYearSummaryResponse.saved_months_tenths 2 optional uint32
+wallet.v1.InsightServiceGetYearSummaryResponse.tip_codes 3 repeated string
+wallet.v1.InsightServiceGetYearSummaryResponse.totals 1 repeated InsightTotals
+wallet.v1.InsightServiceListBudgetsResponse.budgets 1 repeated InsightBudget
+wallet.v1.InsightServiceListRecurringResponse.recurring 1 repeated InsightRecurring
+wallet.v1.InsightServiceRecalculateRequest.party_id 1 string
+wallet.v1.InsightServiceRecalculateResponse.party_id 1 string
+wallet.v1.InsightServiceRecalculateResponse.state 2 InsightState
+wallet.v1.InsightServiceSetBudgetRequest.amount 3 Money
+wallet.v1.InsightServiceSetBudgetRequest.budget_id 1 optional string
+wallet.v1.InsightServiceSetBudgetRequest.carry_over 8 bool
+wallet.v1.InsightServiceSetBudgetRequest.category 2 optional string
+wallet.v1.InsightServiceSetBudgetRequest.etag 10 optional string
+wallet.v1.InsightServiceSetBudgetRequest.from_date 6 optional string
+wallet.v1.InsightServiceSetBudgetRequest.paused 9 bool
+wallet.v1.InsightServiceSetBudgetRequest.period 4 InsightPeriod
+wallet.v1.InsightServiceSetBudgetRequest.start_day 5 optional uint32
+wallet.v1.InsightServiceSetBudgetRequest.to_date 7 optional string
+wallet.v1.InsightServiceSetBudgetResponse.budget 1 InsightBudget
+wallet.v1.InsightServiceSetCategoryRequest.all_of_receiver 3 bool
+wallet.v1.InsightServiceSetCategoryRequest.category 2 optional string
+wallet.v1.InsightServiceSetCategoryRequest.entry_id 1 string
+wallet.v1.InsightServiceSetCategoryRequest.etag 5 string
+wallet.v1.InsightServiceSetCategoryRequest.parts 4 repeated InsightPart
+wallet.v1.InsightServiceSetCategoryResponse.changed 2 uint32
+wallet.v1.InsightServiceSetCategoryResponse.entry 1 InsightEntry
+wallet.v1.InsightServiceSetRecurringRequest.decision 2 InsightDecision
+wallet.v1.InsightServiceSetRecurringRequest.recurring_id 1 string
+wallet.v1.InsightServiceSetRecurringResponse.recurring 1 InsightRecurring
+wallet.v1.InsightSource.INSIGHT_SOURCE_BILLER_KIND 3
+wallet.v1.InsightSource.INSIGHT_SOURCE_CUSTOMER 6
+wallet.v1.InsightSource.INSIGHT_SOURCE_DEFAULT 7
+wallet.v1.InsightSource.INSIGHT_SOURCE_MERCHANT_CATEGORY 2
+wallet.v1.InsightSource.INSIGHT_SOURCE_PAYEE 4
+wallet.v1.InsightSource.INSIGHT_SOURCE_TYPE 1
+wallet.v1.InsightSource.INSIGHT_SOURCE_UNSPECIFIED 0
+wallet.v1.InsightSource.INSIGHT_SOURCE_WORDS 5
+wallet.v1.InsightState.INSIGHT_STATE_BUILDING 2
+wallet.v1.InsightState.INSIGHT_STATE_ERASING 4
+wallet.v1.InsightState.INSIGHT_STATE_OFF 1
+wallet.v1.InsightState.INSIGHT_STATE_READY 3
+wallet.v1.InsightState.INSIGHT_STATE_UNSPECIFIED 0
+wallet.v1.InsightTotals.income 2 Money
+wallet.v1.InsightTotals.spending 1 Money

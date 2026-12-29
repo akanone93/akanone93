@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Caller, EntityRef};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::engine::{Customer, Fault, row};
@@ -46,6 +47,11 @@ impl Engine {
         }
         let id = request.movement_id;
         let cause = Cause::operation("movement.Cancel");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Cancel",
+            "cancel",
+            Moment::BeforeChange,
+        ));
         let held = ctx
             .transaction_boxed(cause, |tx| Box::pin(self.withdraw(tx, &customer, id)))
             .await?;

@@ -9,11 +9,14 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use identity::{IdentityLevel, IdentityPinState, Outside, Sim, TokenClaims};
+use identity::{
+    Declaration, IdentityCodePurpose, IdentityPinState, IdentityRole, KeyEnrolment, Outside,
+    RiskQuestion, ServiceLevel, Sim, StopState, TokenClaims,
+};
 use kit_contract::testing::admitted;
-use kit_contract::{Base64, Caller, Code, Confirmation, PersonalText, Refused};
+use kit_contract::{Caller, Code, Confirmation, EntityRef, PersonalText, Refused, SessionToken};
 use kit_db::{Database, DbError, Tx, Work};
-use kit_ids::{ApprovalId, DeviceId, MandateId, PartyId, SessionId};
+use kit_ids::{ApprovalId, DeviceId, Instant, MandateId, PartyId, StaffId};
 use kit_money::Money;
 use ledger::LedgerEvent;
 use movement::{MandateGuard, Screened, Screening};
@@ -35,6 +38,15 @@ pub(crate) struct Around {
 }
 
 impl Outside for Around {
+    /// Nobody of the staff stands in this story.
+    async fn related_to(&self, _: StaffId, _: PartyId) -> Option<bool> {
+        None
+    }
+
+    async fn masked_name(&self, _: PartyId) -> Option<PersonalText> {
+        None
+    }
+
     /// Real: `party.FindByValue`.
     async fn person_of(&self, phone: &PersonalText) -> Option<PartyId> {
         let request = FindByValueRequest {
@@ -82,29 +94,43 @@ impl Outside for Around {
         Some(Sim { changed_at: None })
     }
 
-    async fn send_code(&self, _: &PersonalText, code: &str) -> Option<()> {
+    async fn send_code(&self, _: &PersonalText, code: &str, _: IdentityCodePurpose) -> Option<()> {
         self.sent.lock().unwrap().push(code.to_owned());
         Some(())
     }
 
-    async fn allows(&self, _: PartyId, _: SessionId) -> Option<bool> {
+    async fn stops(&self, _: Option<PartyId>, _: Option<&str>) -> Option<StopState> {
+        Some(StopState {
+            stopped: identity::Stopped::No,
+            level: ServiceLevel::Normal,
+        })
+    }
+
+    async fn decide(&self, _: &RiskQuestion) -> Option<String> {
+        Some("allow".to_owned())
+    }
+
+    async fn check_right(&self, _: PartyId, _: IdentityRole, _: &EntityRef) -> Option<bool> {
+        None
+    }
+
+    async fn receives(&self, _: &EntityRef) -> Option<bool> {
+        None
+    }
+
+    async fn change_phone(&self, _: PartyId, _: &PersonalText, _: &str) -> Option<Instant> {
+        None
+    }
+
+    async fn token(&self, _: &TokenClaims, _: &str) -> Option<SessionToken> {
+        SessionToken::parse("eyJhbGciOiJFUzI1NiJ9.eyJzIjoxfQ.c2ln").ok()
+    }
+
+    async fn register_key(&self, _: PartyId, _: DeviceId, _: &KeyEnrolment) -> Option<bool> {
         Some(true)
     }
 
-    async fn token(&self, _: &TokenClaims) -> Option<Base64> {
-        Base64::parse("dG9rZW4=").ok()
-    }
-
-    async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
-        Some(true)
-    }
-
-    async fn declared(
-        &self,
-        _: &str,
-        _: &[u8],
-        _: &proofs::Binding,
-    ) -> Option<(proofs::Content, IdentityLevel)> {
+    async fn declared(&self, _: &str, _: &[u8], _: &proofs::Binding) -> Option<Declaration> {
         None
     }
 

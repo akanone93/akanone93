@@ -11,6 +11,6 @@
     "allowImportingTsExtensions": true,
     "types": ["bun", "vite/client"]
   },
-  "include": ["kit", "operations", "business", "e2e", "playwright.config.ts"],
+  "include": ["kit", "operations", "business", "public", "e2e", "playwright.config.ts"],
   "exclude": ["**/node_modules", "**/dist"]
 }

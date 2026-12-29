@@ -60,11 +60,14 @@ Commands:
   tokens      revoke an access token
   notifications  inbox, subscriptions and channels for events
   webhooks    outbound webhooks (Standard Webhooks)
+  ussd        codes, adapters, simulate, debug and more of the USSD channel
+  sms         list and check the SMS templates of a project
   rollout     create | show | pause | resume | abort | list staged rollouts with health gates
   flags       list | get | set | delete an environment's feature flags
   experiment  create | start | stop | results | holdout | promote experiments
   dsr         export | erase | status of data subject requests; map of where personal data is stored
   audit       reconstruct what a user saw (a signed, read-only reconstruction release); list reconstructions
+  ai          page | refine | list | show | accept | reject | cancel | status | usage | provider | model | policy: ask a model for a change and review it
   search      full-text search over the apps, plugins, pages, components, templates, translation keys and functions
   git         export | import an app's source through a Git repository
   analytics   query rollups; show and change retention; set the OTLP export
@@ -94,6 +97,11 @@ func main() {
 
 // run executes the command given by args and returns the process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
+	if last := len(args) - 1; last > 0 && (args[last] == "-h" || args[last] == "--help") {
+		// The usage a command is asked for is its answer, not an error: it goes
+		// to standard output, as plux help <command> prints it.
+		stderr = stdout
+	}
 	if len(args) > 0 {
 		switch args[0] {
 		case "validate":
@@ -104,6 +112,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return codegenCmd(args[1:], stdout, stderr)
 		case "test":
 			return newEnv(stdout, stderr).testCmd(args[1:])
+		case "version", "--version":
+			return version(args[1:], stdout, stderr)
 		}
 		e := newEnv(stdout, stderr)
 		if len(args) == 2 && args[0] == "help" {
@@ -121,9 +131,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	switch args[0] {
-	case "version", "--version":
-		_, _ = fmt.Fprintln(stdout, name, buildinfo.Get())
-		return exitOK
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return exitOK
@@ -133,17 +140,34 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
+const versionUsage = "Usage: plux version\n\nPrints the version, commit, commit date, Go version and platform of the binary.\n"
+
+// version prints the binary's build information.
+func version(args []string, stdout, stderr io.Writer) int {
+	switch {
+	case len(args) == 0:
+		_, _ = fmt.Fprintln(stdout, name, buildinfo.Get())
+		return exitOK
+	case len(args) == 1 && isHelp(args[0]):
+		_, _ = fmt.Fprint(stdout, versionUsage)
+		return exitOK
+	default:
+		_, _ = fmt.Fprint(stderr, versionUsage)
+		return exitUsage
+	}
+}
+
 // groups are the commands whose first argument names a subcommand. Asked for
 // help, a group prints the usage it prints when called without a subcommand;
 // it is listed here, not found by trying, so that help never runs a command
 // that acts without arguments (login, whoami, doctor).
 var groups = map[string]bool{
-	"access": true, "admin": true, "analytics": true, "approvals": true, "audit": true, "breakglass": true,
+	"access": true, "admin": true, "ai": true, "analytics": true, "approvals": true, "audit": true, "breakglass": true,
 	"completion": true, "compliance": true, "config": true, "control": true, "dsr": true, "experiment": true,
 	"flags": true, "freeze": true, "git": true, "golden": true, "grants": true, "l10n": true, "license": true,
 	"native": true, "notifications": true, "policies": true, "release": true, "render-worker": true,
-	"restrictions": true, "roles": true, "rollout": true, "security": true, "sessions": true, "teams": true,
-	"tokens": true, "webhooks": true,
+	"restrictions": true, "roles": true, "rollout": true, "security": true, "sessions": true, "sms": true, "teams": true,
+	"tokens": true, "ussd": true, "webhooks": true,
 }
 
 // isHelp reports whether a group's first argument asks for its usage.
@@ -156,7 +180,7 @@ func isHelp(arg string) bool {
 // error.
 func (e env) help(cmd string) int {
 	switch cmd {
-	case "validate", "build", "codegen", "test":
+	case "validate", "build", "codegen", "test", "version":
 		return run([]string{cmd, "-h"}, e.stdout, e.stdout)
 	}
 	// Both streams go to standard output: the usage is the answer asked for.
@@ -191,6 +215,6 @@ func (e env) commands() map[string]func([]string) int {
 		"login": e.login, "logout": e.logout, "whoami": e.whoami, "init": e.initProject, "doctor": e.doctor,
 		"diff": e.diff, "publish": e.publish, "pull": e.pull, "release": e.release, "export": e.export,
 		"import": e.importCmd, "mock": e.mockCmd, "keys": e.keys, "native": e.native, "security": e.security, "config": e.config, "create": e.create, "completion": e.completion, "fn": e.fn, "l10n": e.l10n, "golden": e.golden, "render-worker": e.renderWorker, "license": e.license, "admin": e.admin, "roles": e.roles, "policies": e.policies, "approvals": e.approvals, "breakglass": e.breakglass, "freeze": e.freeze, "compliance": e.compliance, "grants": e.grants, "restrictions": e.restrictions, "access": e.access, "teams": e.teams, "sessions": e.sessions, "tokens": e.tokens, "notifications": e.notifications, "webhooks": e.webhooks, "dsr": e.dsr, "rollout": e.rollout, "audit": e.audit, "flags": e.flags, "experiment": e.experiment, "dev": e.dev,
-		"search": e.search, "git": e.git, "analytics": e.analytics, "control": e.control,
+		"ai": e.ai, "search": e.search, "git": e.git, "analytics": e.analytics, "control": e.control, "ussd": e.ussd, "sms": e.sms,
 	}
 }

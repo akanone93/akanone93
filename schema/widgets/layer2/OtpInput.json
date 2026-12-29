@@ -23,6 +23,13 @@
     "role": "textField",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "input",
+      "input": "otp"
+    }
+  },
   "props": [
     {
       "name": "length",

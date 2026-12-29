@@ -9,6 +9,7 @@ Every interface of the wallet system uses these types and rules. The definitions
 | `Money` | `currency_code` (ISO 4217, three letters), `minor_units` (signed 64-bit integer) | `minor_units` counts the smallest unit of the currency: 2 decimals for ETB and NGN, 0 for RWF, 3 for KWD. JSON carries the integer as a string. An amount in a request is positive; direction is given by the operation |
 | `Rate` | `base`, `quote` (currency codes), `value` (decimal string, at most 12 decimals), `valid_until` | 1 unit of `base` costs `value` units of `quote` |
 | `Ppm` | 32-bit integer | Parts per million: 1.5% is `15000`. Used for every percentage |
+| `SessionToken` | text of 32 to 4,000 characters of base64url and dots | The signed token of a session of a person or of staff (word `session token` in a `.proto` comment). A secret: it stands in no log, error or `Debug`. `Token`, of at most 500 characters, is for page tokens and versions |
 | `Points` | `Money` with a private currency code of the form `XP` plus one letter, without decimals. The codes that ISO 4217 has given away (`XPD`, `XPF`, `XPT`) are not used | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
 
 - The number of decimals of a currency comes from the ISO 4217 table shipped with the release, never from the caller.
@@ -149,7 +150,7 @@ Every request is handled for one principal. Each part builds it itself from sour
 | `acting_for` | Party or outlet for which the person acts: a company, a merchant, an agent outlet, a child account; checked with `party.CheckRight` |
 | `role` | `customer`, `agent`, `merchant`, `business`, `partner`, `staff`, `system` |
 | `phone_key` | Thumbprint in the session token; the pass is signed with this key |
-| `device_id`, `assurance` | Assertion of the platform (`sub`, `al`); a hint, never proof of a person |
+| `device_id`, `assurance` | Assertion of the platform (`sub`, `al`); a hint, never proof of a person. For a new phone also the thumbprints of the keys whose hardware proof the platform has checked |
 | `channel` | `app`, `ussd`, `ops`, `business`, `partner`, `system`; from the part of the edge that received the request |
 | `approval` | Evidence that the person confirmed this exact content ([proofs](proofs.md) §2) |
 | `purpose` | For jobs and events without a person: one of the purposes of the module (`ARC-088`) |

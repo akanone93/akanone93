@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plux.dev/schema/v1/registry/gateway-profile.schema.json",
+  "title": "Plux gateway profile",
+  "description": "What an operator's or provider's connection is like (USSD-003, ADR-0129). Files: schema/ussd/profiles/<id>.json.",
+  "type": "object",
+  "required": ["id", "title", "description", "kind", "country", "capabilities", "limits", "fields"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "kind": { "enum": ["http", "smpp", "africastalking", "simulator"] },
+    "country": { "type": "string", "pattern": "^[A-Z]{2}$" },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["push", "sms", "deliveryReports", "simSwap", "ucs2"] }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "charsGsm": { "type": "integer", "minimum": 1 },
+        "charsUcs2": { "type": "integer", "minimum": 1 },
+        "responseMs": { "type": "integer", "minimum": 1 },
+        "sessionMs": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "label", "description", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+          "label": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["string", "integer", "boolean", "duration", "secret"] },
+          "required": { "type": "boolean" },
+          "default": { "type": "string" }
+        }
+      }
+    },
+    "http": {
+      "type": "object",
+      "description": "The mapping of the operator's HTTP requests and replies. A string of the form ${name} takes the value of that field."
+    },
+    "smpp": { "type": "object", "description": "The SMPP settings of an smpp profile." }
+  }
+}

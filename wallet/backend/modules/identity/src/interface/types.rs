@@ -487,6 +487,13 @@ kit_contract::codes! {
         /// Too many tokens were asked for.
         TokenRateReached = "IDENTITY_SIGNAL_KIND_TOKEN_RATE_REACHED", "token_rate_reached";
     }
+    /// Which side of a spread of attempts was seen.
+    pub enum IdentityAttemptSpread {
+        /// One phone tries many numbers.
+        ManyNumbers = "IDENTITY_ATTEMPT_SPREAD_MANY_NUMBERS", "many_numbers";
+        /// Many phones try one number.
+        ManyPhones = "IDENTITY_ATTEMPT_SPREAD_MANY_PHONES", "many_phones";
+    }
 }
 
 kit_contract::message! {
@@ -597,7 +604,7 @@ kit_contract::message! {
     /// A session token.
     pub struct IdentityToken {
         /// The statement wallet-session.
-        token: kit_contract::Base64,
+        token: kit_contract::SessionToken,
         /// End.
         expires_at: kit_ids::Instant,
     }
@@ -705,8 +712,8 @@ kit_contract::message! {
         read_until: Option<kit_ids::Instant>,
         /// End of the cooling-off.
         cooling_off_until: Option<kit_ids::Instant>,
-        /// State of the PIN.
-        pin_state: super::IdentityPinState,
+        /// State of the PIN; absent while the PIN service gives no answer.
+        pin_state: Option<super::IdentityPinState>,
     }
     /// One entry of the login history.
     pub struct IdentitySignal {
@@ -990,6 +997,8 @@ kit_contract::message! {
     pub struct WatchEndedRequest {
         /// Position of the answer before; the last 10 min if absent.
         after: Option<kit_contract::Token>,
+        /// Number from which on the signed lists are asked. With it the answer holds the lists alone.
+        lists_from: Option<u64>,
     }
     /// Answer of `WatchEnded`.
     pub struct WatchEndedResponse {
@@ -997,6 +1006,8 @@ kit_contract::message! {
         ended: Vec<super::IdentityEnded>,
         /// Position for the next call.
         position: kit_contract::Token,
+        /// The signed lists from the asked number on, in their order.
+        lists: Vec<kit_contract::Base64>,
     }
     /// Request of `SwitchRole`.
     pub struct SwitchRoleRequest {
@@ -1465,6 +1476,18 @@ kit_contract::message! {
     pub struct GetRecoveryResponse {
         /// The recovery.
         recovery: super::IdentityRecovery,
+    }
+    /// Request of `GetCodeOwner`.
+    pub struct GetCodeOwnerRequest {
+        /// The code on the person's own phone, scanned or typed.
+        code: kit_contract::Token,
+        /// Why the name is asked for.
+        reason_code: kit_contract::Code,
+    }
+    /// Answer of `GetCodeOwner`.
+    pub struct GetCodeOwnerResponse {
+        /// The name as the server masks it.
+        masked_name: kit_contract::PersonalText,
     }
     /// Request of `ConfirmPerson`.
     pub struct ConfirmPersonRequest {

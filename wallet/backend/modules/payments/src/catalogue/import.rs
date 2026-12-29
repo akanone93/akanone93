@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use kit_contract::Wire;
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::BillerId;
 use serde_json::{Value, json};
 
@@ -148,6 +149,11 @@ impl<O: Outside> PaymentModule<O> {
 
     async fn store(&self, ctx: &mut Context, rows: &Rows, rules: &Rules) -> Result<bool, Fault> {
         let bound = rules.catalogue_max_removal;
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.ImportCatalogue",
+            "store",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("payment.ImportCatalogue"), |tx| {
             Box::pin(async move {
                 tx.all::<LockCatalogue>(()).await?;
@@ -181,6 +187,11 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<bool, kit_contract::Refusal<PaymentError>> {
         let rules = self.rules();
         let every = i64::try_from(rules.catalogue_refresh.as_secs()).unwrap_or(i64::MAX);
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.ImportCatalogue",
+            "refresh_catalogue",
+            Moment::BeforeChange,
+        ));
         let fresh = ctx
             .transaction_boxed(Cause::operation("payment.ImportCatalogue"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.all::<Refreshed>((every,)).await?) })

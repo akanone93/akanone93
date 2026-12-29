@@ -7,6 +7,7 @@
 use core::fmt::Write as _;
 
 use kit_db::{Cause, Context, Digest};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{OutsideAccountId, PartyId, PayeeId};
 
 use crate::fault::{Fault, invalid, not_found};
@@ -101,6 +102,11 @@ impl<O: Outside> TransferModule<O> {
         party: &str,
         hash: Digest,
     ) -> Result<Option<Payee>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.AddPayee",
+            "held",
+            Moment::BeforeChange,
+        ));
         let row = ctx
             .transaction_boxed(Cause::operation("transfer.AddPayee"), |tx| {
                 Box::pin(
@@ -115,6 +121,11 @@ impl<O: Outside> TransferModule<O> {
     async fn put(&self, ctx: &mut Context, party: &str, new: &NewPayee) -> Result<Payee, Fault> {
         let owner = PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?;
         let payee_id = PayeeId::parse(&new.id).map_err(|_| Fault::Damaged("payee"))?;
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.AddPayee",
+            "put",
+            Moment::BeforeChange,
+        ));
         let row = ctx
             .transaction_boxed(Cause::operation("transfer.AddPayee"), |tx| {
                 Box::pin(async move {
@@ -237,6 +248,11 @@ impl<O: Outside> TransferModule<O> {
             let masked = payee.masked.clone();
             let (id, to) = (payee.id.as_str(), wallet.wallet_id.as_str());
             let (owner, masked) = (wallet.owner.as_str(), masked.as_str());
+            self.boundaries.step_boundary(Boundary::new(
+                "transfer.Prepare",
+                "with_wallet",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("transfer.Prepare"), |tx| {
                 Box::pin(async move {
                     tx.run::<ChangeTarget>((id, Some(owner), Some(to), None, masked))
@@ -283,6 +299,11 @@ impl<O: Outside> TransferModule<O> {
     }
 
     async fn void_check(&self, ctx: &mut Context, payee: &str) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.Prepare",
+            "void_check",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.Prepare"), |tx| {
             Box::pin(async move {
                 tx.run::<DropCheck>((payee,)).await?;

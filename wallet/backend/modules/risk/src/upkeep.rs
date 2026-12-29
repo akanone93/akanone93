@@ -6,6 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 
 use crate::fault::{Fault, refusal};
@@ -15,9 +16,6 @@ use crate::queries::{
 };
 use crate::{RiskError, RiskModule};
 
-/// Entries younger than this stay out of the buckets, so that a late commit is not passed.
-const FOLD_DELAY: core::time::Duration = core::time::Duration::from_secs(60);
-
 impl RiskModule {
     /// One run of the background work. The program calls it again and again.
     ///
@@ -26,7 +24,7 @@ impl RiskModule {
     pub async fn keep_up(&self, ctx: &mut Context) -> Result<(), Refusal<RiskError>> {
         let settings = self.ports.settings();
         let before = self.clock.now().unix_millis();
-        let delay = i64::try_from(FOLD_DELAY.as_millis()).unwrap_or(i64::MAX);
+        let delay = i64::from(settings.fold_delay_seconds).saturating_mul(1_000);
         let before = Instant::from_unix_millis(before.saturating_sub(delay));
         if let Ok(before) = before {
             self.fold(ctx, before, settings.upkeep_batch).await?;
@@ -36,6 +34,14 @@ impl RiskModule {
         self.check_daily(ctx).await.map_err(refusal)?;
         self.watch_rules(ctx).await.map_err(refusal)?;
         self.screen_due(ctx).await.map_err(refusal)?;
+        self.rate_due(ctx).await.map_err(refusal)?;
+        self.monitor(ctx).await.map_err(refusal)?;
+        self.follow_suspicions(ctx).await.map_err(refusal)?;
+        self.end_requests(ctx).await.map_err(refusal)?;
+        self.reject_overdue(ctx).await.map_err(refusal)?;
+        self.free_due(ctx).await.map_err(refusal)?;
+        self.tend_cases(ctx).await.map_err(refusal)?;
+        self.alert_fraud_reports(ctx).await.map_err(refusal)?;
         Ok(())
     }
 
@@ -54,6 +60,11 @@ impl RiskModule {
     }
 
     async fn accepted(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.upkeep",
+            "accepted 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.SendReport"), |tx| {
             Box::pin(async move {
                 tx.run::<ReportAccepted>((id,)).await?;
@@ -71,6 +82,11 @@ impl RiskModule {
             .await?;
         for (id, owner) in due {
             if self.ports.tell_owner(&owner, &uuid(id)).await {
+                self.boundaries.step_boundary(Boundary::new(
+                    "risk.upkeep",
+                    "send_notices 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("risk.TellOwner"), |tx| {
                     Box::pin(async move {
                         tx.run::<AddNotice>((id,)).await?;
@@ -87,6 +103,11 @@ impl RiskModule {
     async fn check_daily(&self, ctx: &mut Context) -> Result<(), Fault> {
         let settings = self.ports.settings();
         let (zone, sample) = (settings.zone_offset_seconds, settings.signal_sample);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.upkeep",
+            "check_daily 1",
+            Moment::BeforeChange,
+        ));
         let differ = ctx
             .transaction_boxed(Cause::operation("risk.CheckSignals"), |tx| {
                 Box::pin(async move {

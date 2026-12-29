@@ -27,8 +27,8 @@ SELECT kit.keep('identity.approval', 'history');
 CREATE TABLE identity.approval_state (
     no bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     approval_id uuid NOT NULL REFERENCES identity.approval (id),
-    state text NOT NULL CHECK (state IN ('open', 'partial', 'granted', 'used', 'refused',
-        'cancelled', 'expired')),
+    state text NOT NULL CHECK (state IN ('review', 'open', 'partial', 'granted', 'used',
+        'refused', 'cancelled', 'expired')),
     at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     cause_id uuid NOT NULL
 );
@@ -47,7 +47,9 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended(NEW.approval_id::text, 1));
     SELECT s.state INTO was FROM identity.approval_state AS s
     WHERE s.approval_id = NEW.approval_id ORDER BY s.no DESC LIMIT 1;
-    IF NOT ((was IS NULL AND NEW.state = 'open')
+    -- Nothing leads out of a review towards a use: no staff decides an approval here yet.
+    IF NOT ((was IS NULL AND NEW.state IN ('open', 'review'))
+        OR (was = 'review' AND NEW.state IN ('refused', 'cancelled', 'expired'))
         OR (was = 'open' AND NEW.state IN ('partial', 'granted', 'used', 'refused',
             'cancelled', 'expired'))
         OR (was = 'partial' AND NEW.state IN ('granted', 'refused', 'cancelled', 'expired'))
@@ -160,6 +162,8 @@ CREATE TABLE identity.approval_refused (
     party_id uuid NOT NULL,
     operation text NOT NULL CHECK (char_length(operation) BETWEEN 1 AND 100),
     reason text NOT NULL CHECK (reason ~ '^[a-z][a-z0-9_]{0,63}$'),
+    -- Keyed hash of the request and the reason.
+    request bytea CHECK (octet_length(request) = 32),
     at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     cause_id uuid NOT NULL
 );
@@ -175,7 +179,7 @@ BEGIN
     SELECT a.id, 'cancelled' FROM identity.approval AS a
     WHERE a.party_id = NEW.party_id AND a.created_at > transaction_timestamp() - interval '1 day'
         AND (SELECT s.state FROM identity.approval_state AS s WHERE s.approval_id = a.id
-            ORDER BY s.no DESC LIMIT 1) IN ('open', 'partial', 'granted');
+            ORDER BY s.no DESC LIMIT 1) IN ('review', 'open', 'partial', 'granted');
     RETURN NULL;
 END;
 $$;

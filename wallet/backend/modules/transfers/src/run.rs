@@ -7,27 +7,25 @@
 
 use kit_contract::Halted;
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, MovementId, QuoteId, ScheduleId};
-use kit_money::{Currency, Money};
+use kit_money::Money;
 
-use crate::fault::{Fault, unbuilt};
+use crate::fault::Fault;
 use crate::module::TransferModule;
-use crate::once::Once;
 use crate::payee::Refusal as TransferRefusal;
-use crate::ports::{Endpoint, Outside};
+use crate::ports::Outside;
 use crate::queries::{
     Activate, ClaimRuns, EndRun, Ended, Ending, Finish, MarkRun, OpenRuns, RunMovement, RunQuoted,
-    RunRow, ScheduleRow, Waiting,
+    RunRow, Waiting,
 };
 use crate::records::code;
 use crate::row::Row;
 use crate::run_ports::{LocalNow, MandateStanding, RunAsk, Standing};
-use crate::{
-    TransferError, TransferEvent, TransferNameResult, TransferScheduleFailed,
-    TransferSchedulePaused,
-};
+use crate::schedule_target::{currency_of, target_end};
+use crate::{TransferEvent, TransferScheduleFailed, TransferSchedulePaused};
 
-const NAME: &str = "transfer.RunSchedules";
+pub(crate) const NAME: &str = "transfer.RunSchedules";
 
 /// How an attempt or a run ends.
 #[derive(Clone, Copy, Default)]
@@ -47,24 +45,17 @@ fn ended<'a>(state: &'a str, reason: &'a str) -> End<'a> {
     }
 }
 
-fn wallet(id: &str) -> Endpoint {
-    Endpoint {
-        kind: "wallet".to_owned(),
-        reference: id.to_owned(),
-    }
-}
-
 /// The attempt as it is stored.
 fn run_ask(row: &Row, number: i32) -> Result<RunAsk, Fault> {
-    let currency =
-        Currency::parse(row.text("currency")?).map_err(|_| Fault::Damaged("currency"))?;
+    let currency = currency_of(row)?;
     Ok(RunAsk {
         party_id: row.text("party")?.to_owned(),
         mandate_id: row.text("mandate_id")?.to_owned(),
         execution: u32::try_from(number).map_err(|_| Fault::Damaged("number"))?,
-        source: wallet(row.text("source_wallet_id")?),
-        destination: wallet(row.text("target_wallet_id")?),
+        source: target_end(row.text("source_wallet_id")?),
+        destination: target_end(row.text("target_ref")?),
         amount: Money::new(currency, row.number("amount")?),
+        movement_type: row.text("movement_type")?.to_owned(),
     })
 }
 
@@ -103,6 +94,8 @@ impl<O: Outside> TransferModule<O> {
             }
         }
         let most = i32::from(page);
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "run_schedules", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::job(NAME), |tx| {
             Box::pin(async move {
                 tx.optional::<Finish>((most,)).await?;
@@ -126,6 +119,11 @@ impl<O: Outside> TransferModule<O> {
         for (id, mandate) in waiting {
             if self.outside.mandate(&mandate).await.ok() == Some(MandateStanding::Active) {
                 let (id, mandate) = (id.as_str(), mandate.as_str());
+                self.boundaries.step_boundary(Boundary::new(
+                    NAME,
+                    "learn_mandates",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::job(NAME), |tx| {
                     Box::pin(async move {
                         tx.run::<Activate>((id, mandate)).await?;
@@ -147,6 +145,11 @@ impl<O: Outside> TransferModule<O> {
         for (id, mandate) in open {
             if self.outside.end_mandate(&mandate).await.is_ok() {
                 let id = id.as_str();
+                self.boundaries.step_boundary(Boundary::new(
+                    NAME,
+                    "end_mandates",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::job(NAME), |tx| {
                     Box::pin(async move {
                         tx.run::<Ended>((id,)).await?;
@@ -164,6 +167,8 @@ impl<O: Outside> TransferModule<O> {
         let run = i32::try_from(self.rules().run_minute).unwrap_or(0);
         let minute = i32::try_from(now.minute).map_err(|_| Fault::Damaged("time"))?;
         let (today, closed, most) = (now.date.as_str(), closed.as_str(), i32::from(page));
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "open_runs", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::job(NAME), |tx| {
             Box::pin(async move {
                 let missed = tx
@@ -207,6 +212,8 @@ impl<O: Outside> TransferModule<O> {
         let lease = i32::try_from(rules.run_lease.as_secs()).unwrap_or(i32::MAX);
         let minute = i32::try_from(now.minute).map_err(|_| Fault::Damaged("time"))?;
         let (today, retries, most) = (now.date.as_str(), retries.as_str(), i32::from(page));
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "claim", Moment::BeforeChange));
         let taken = ctx
             .transaction_boxed(Cause::job(NAME), |tx| {
                 Box::pin(async move {
@@ -249,13 +256,24 @@ impl<O: Outside> TransferModule<O> {
             let reason = if state == "due" { "missed" } else { "no_funds" };
             return self.close(ctx, &row, ended(stop, reason)).await;
         }
-        let refused = self.cannot_run(ctx, &row).await?;
+        // A run that is refused is stored as an attempt too, with the type it would have had.
+        let (movement_type, refused) = match self.may_run(ctx, now, &row).await? {
+            Ok(movement_type) => (movement_type, None),
+            Err(reason) if row.text("schedule_target")?.starts_with("xac_") => {
+                ("bank_transfer_out", Some(reason))
+            }
+            Err(reason) => ("p2p_transfer", Some(reason)),
+        };
         let minute = i32::try_from(now.minute).map_err(|_| Fault::Damaged("time"))?;
         let attempt = row.small("attempt")?;
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "run_one", Moment::BeforeChange));
         let marked = ctx
             .transaction_boxed(Cause::job(NAME), |tx| {
                 Box::pin(async move {
-                    let marked = tx.run::<MarkRun>((id, number, attempt, minute)).await?;
+                    let marked = tx
+                        .run::<MarkRun>((id, number, attempt, minute, movement_type))
+                        .await?;
                     Ok::<_, Fault>(marked)
                 })
             })
@@ -274,60 +292,6 @@ impl<O: Outside> TransferModule<O> {
             }
             None => self.drive(ctx, now, &row).await,
         }
-    }
-
-    /// Why this schedule must stop before anything is sent (TRF-046). A part that does not
-    /// answer is no reason: the run is taken up again.
-    async fn cannot_run(
-        &self,
-        ctx: &mut Context,
-        row: &Row,
-    ) -> Result<Option<&'static str>, Fault> {
-        let mandate = row.text("schedule_mandate")?;
-        if self.outside.mandate(mandate).await? == MandateStanding::Ended {
-            return Ok(Some("mandate_ended"));
-        }
-        let (party, payee) = (row.text("party")?, row.text("schedule_payee")?);
-        let target = match self.load(ctx, party, payee).await {
-            Ok(target) => target,
-            Err(Fault::Own(TransferError::PayeeNotUsable)) => {
-                return Ok(Some("payee_not_usable"));
-            }
-            Err(fault) => return Err(fault),
-        };
-        let held = self
-            .schedule_target_of(ctx, party, row.text("schedule_id")?)
-            .await?;
-        let wallet = target.wallet.as_ref().ok_or_else(unbuilt)?;
-        if !wallet.may_receive {
-            return Ok(Some("payee_not_usable"));
-        }
-        if wallet.wallet_id != held {
-            return Ok(Some("payee_changed"));
-        }
-        let number = row.number("number")?.to_be_bytes();
-        let attempt = row.number("attempt")?.to_be_bytes();
-        let identity = [row.text("schedule_id")?.as_bytes(), &number, &attempt];
-        let once = Once::job(&self.keys, NAME, &identity);
-        let check = self.name_check(ctx, party, &once, &target, None).await?;
-        Ok(match check.result {
-            TransferNameResult::Match | TransferNameResult::NotPossible => None,
-            _ => Some("name_changed"),
-        })
-    }
-
-    /// The wallet that the approval of the schedule names.
-    async fn schedule_target_of(
-        &self,
-        ctx: &mut Context,
-        party: &str,
-        id: &str,
-    ) -> Result<String, Fault> {
-        let row = ctx
-            .read_boxed(|rx| Box::pin(rx.optional::<ScheduleRow>((id, Some(party)))))
-            .await?;
-        let row = Row::read(&row.ok_or(Fault::Damaged("schedule"))?.0)?;
-        Ok(row.text("target_wallet_id")?.to_owned())
     }
 
     /// Carries on a submitted attempt from what is stored.
@@ -367,6 +331,8 @@ impl<O: Outside> TransferModule<O> {
                 return Err(Fault::Damaged("quote"));
             }
             let quote = quoted.quote_id.as_str();
+            self.boundaries
+                .step_boundary(Boundary::new(NAME, "drive", Moment::BeforeChange));
             let stored = ctx
                 .transaction_boxed(Cause::job(NAME), |tx| {
                     Box::pin(async move {
@@ -425,6 +391,8 @@ impl<O: Outside> TransferModule<O> {
                 movement_of(&movement)?;
                 let (id, number) = (row.text("schedule_id")?, row.small("number")?);
                 let movement = movement.as_str();
+                self.boundaries
+                    .step_boundary(Boundary::new(NAME, "settle", Moment::BeforeChange));
                 ctx.transaction_boxed(Cause::job(NAME), |tx| {
                     Box::pin(async move {
                         tx.run::<RunMovement>((id, number, movement)).await?;
@@ -450,6 +418,8 @@ impl<O: Outside> TransferModule<O> {
     async fn close(&self, ctx: &mut Context, row: &Row, end: End<'_>) -> Result<(), Fault> {
         let (id, number) = (row.text("schedule_id")?, row.small("number")?);
         let after = i32::try_from(self.rules().pause_after).unwrap_or(1);
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "close", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::job(NAME), |tx| {
             Box::pin(async move {
                 let params = (

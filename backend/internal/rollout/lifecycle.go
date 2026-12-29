@@ -32,15 +32,23 @@ type closing struct {
 
 // Tick does the scheduled work of one organisation (REL-052, REL-053): it
 // starts the rollouts that are due, moves the active ones on, ends the ones
-// past their end, finishes the ones being closed and evaluates health gates.
+// past their end and the ones their channel overtook, finishes the ones being closed and evaluates health gates.
 // It is idempotent: each step is a conditional update, so a second scheduler
 // that runs at the same moment does nothing a first has not already done. The
 // failures of single rollouts are returned joined; the others still ran.
 func (s *Service) Tick(ctx context.Context, org string) error {
 	var rows []dbgen.Rollout
+	overtaken := map[pgtype.UUID]int64{}
 	err := s.inOrg(ctx, org, func(ctx context.Context, tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		var err error
-		rows, err = dbgen.New(tx).ListOpenRollouts(ctx)
+		if rows, err = q.ListOpenRollouts(ctx); err != nil {
+			return err //nolint:wrapcheck // one statement
+		}
+		past, err := q.ListOvertakenRollouts(ctx)
+		for _, o := range past {
+			overtaken[o.ID] = o.ReleaseSequence
+		}
 		return err //nolint:wrapcheck // one statement
 	})
 	if err != nil {
@@ -48,7 +56,13 @@ func (s *Service) Tick(ctx context.Context, org string) error {
 	}
 	var errs []error
 	for _, row := range rows {
-		if err := s.step(ctx, org, row); err != nil && !errors.Is(err, errLost) {
+		step := s.step
+		if serves, ok := overtaken[row.ID]; ok {
+			step = func(ctx context.Context, org string, row dbgen.Rollout) error {
+				return s.giveWay(ctx, org, row, serves)
+			}
+		}
+		if err := step(ctx, org, row); err != nil && !errors.Is(err, errLost) {
 			errs = append(errs, fmt.Errorf("rollout: %s: %w", storage.ID(row.ID), err))
 		}
 	}
@@ -58,6 +72,16 @@ func (s *Service) Tick(ctx context.Context, org string) error {
 
 // Job returns Tick as the scheduler's per-organisation job.
 func (s *Service) Job() func(ctx context.Context, org string) error { return s.Tick }
+
+// giveWay ends a rollout whose channel moved on to its candidate or beyond: a
+// person rolled back, or promoted something newer, and that is what every
+// device gets. The channel is left as it is (revert).
+func (s *Service) giveWay(ctx context.Context, org string, row dbgen.Rollout, serves int64) error {
+	return s.closeOut(ctx, org, row.ID, closing{
+		action: "revert", state: StateAborted,
+		reason: fmt.Sprintf("the channel serves release %d, so release %d is no longer newer", serves, row.CandidateSequence),
+	})
+}
 
 // step does what one open rollout is due.
 func (s *Service) step(ctx context.Context, org string, row dbgen.Rollout) error {

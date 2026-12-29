@@ -123,6 +123,7 @@ One file per module in `docs/modules/`, always with these sections in this order
 | Approval (customer side) | `none` (public), `session` (signed in), `approve` (payment-grade approval of the exact content), `approve+` (approval plus a second factor or a second person) |
 | Approval (staff side) | `permission` (the named permission), `four-eyes` (two people sign), `reason` (a written reason is recorded); combined with `+`. How they are signed is fixed in [staff](modules/staff.md) §4.4: an operation with `permission` that only reads or stops is of class `S0`, one that changes something of class `S1`; `four-eyes` is `S2`, or `S3` or `S4` where [staff](modules/staff.md) §15 names the action |
 | Several approvals in one row | For one kind of caller at most one approval stands without words; it is demanded before the module sees the call. Every other one carries the words that say when it counts; the module compares the content and refuses a weaker approval with `WLT-0012`. Of two that differ, the lighter one is demanded first, whichever stands without words. Each heavier one has an example in which the lighter one is refused. Operations with different approvals stand in rows of their own |
+| Pass of a module | `session` of `module.Operation`, several joined by a comma, behind `system`: the module brings the pass of exactly these operations of its own, and no other pass is taken. A change that a module makes below the pass of another operation stands in the register of calls ([proofs](contracts/proofs.md) §2.4) |
 | Operations of a permission | The operations that the right opens; after the first one the package is left out. An operation with `four-eyes` that stands in the row of one right is prepared and signed with this right by two persons. Where another row says "signs", only the right of that row signs. "Drafts of" names the kinds of [configuration](modules/configuration.md) §15 for which this right, instead of `wallet.config.edit`, opens `config.PutDraft`, `Validate`, `Withdraw` and `Submit`. An operation that no row names is refused to everybody (`STF-027`) |
 | Operations of a right of a company or shop | As above, for persons of a company, shop or partner. Each right opens exactly the operations of its row (`BUS-019`, `MER-016`) |
 | Set by | `Installation`, `Country`, `Institution`, `Product`, `Customer` |
@@ -159,7 +160,14 @@ One file per module in `docs/modules/`, always with these sections in this order
 
 **A package is done when** all its steps are done: no fake is left, its journeys pass from end to end, and the intruder in its part stays within its row (`DLV-015`).
 
-## 7. Changing the specification
+## 7. Questions and changes to the specification
+
+**Search first, ask last.** The documents answer almost every question. Before anything is asked, or recorded as open:
+
+- Search all documents, not only the file of the module: the wallet documents with contracts and decision records, `docs/` of the plugin platform for everything that belongs to the phone, the plugins or the way of a call, and the requests in `coordination/`. Look also at how the other side has built it already.
+- If one place is general and another names the exact case, the exact one holds. If a document gives a job to one side, the other side does not do it again.
+- If the documents answer, then follow them, write the place beside the decision, and do not ask.
+- Only what remains is asked: the question in one plain sentence, the places that were read, what is missing or contradicts, the options, and a recommendation. A recommendation against a document says so.
 
 1. If the code cannot or should not follow the text, work stops and the difference is described: the text, the need, option A (change the text), option B (change the code), a recommendation.
 2. The maintainer decides. The text and the code change in the same pull request.

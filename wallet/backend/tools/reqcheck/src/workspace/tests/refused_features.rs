@@ -30,6 +30,7 @@ fn refuses_the_sources_of_tests_outside_of_tests() {
 }
 
 // Verifies: VER-030.
+// Verifies: SCR-020.
 #[test]
 fn refuses_random_values_from_elsewhere_than_the_operating_system() {
     for manifest in [

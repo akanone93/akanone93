@@ -12,9 +12,12 @@
 )]
 
 mod commission;
+mod country;
+mod document;
 mod exchange;
 mod fees;
 mod limits;
 mod nights;
 mod price;
 mod support;
+mod trial;

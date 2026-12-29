@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react";
 import { frameId } from "@plux/canvas";
 import { Icon, type IconName } from "@plux/ui";
-import { type CSSProperties, type ReactNode, useCallback, useMemo, useState } from "react";
+import { type CSSProperties, memo, type ReactNode, useCallback, useMemo, useState } from "react";
 import type { PreviewRender } from "../preview/switches.ts";
 import {
   addPartRecipe,
@@ -153,7 +153,7 @@ export function useShownDrawers(
  * The page parts of the selected page (PC-12): the chips, and what a click on one does — the part is added to the
  * page's scaffold as one undo step and selected; a drawer is shown or hidden.
  */
-export function PagePartsHost(props: {
+export const PagePartsHost = memo(function PagePartsHost(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly roots: readonly (Node | undefined)[];
@@ -200,4 +200,4 @@ export function PagePartsHost(props: {
       onToggleDrawer={(side) => scaffold !== undefined && props.onToggleDrawer(scaffold.id, side)}
     />
   );
-}
+});

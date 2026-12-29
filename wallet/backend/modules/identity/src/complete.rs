@@ -5,19 +5,25 @@
 //! of the sign-in into a session with its first token.
 
 use core::time::Duration;
+use kit_flow::{Boundaries, Boundary, Moment};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_contract::{Admitted, Base64, Call, Halt, Module, NoStore, Principal, Token, UuidText};
+use kit_contract::{
+    Admitted, Base64, Call, Halt, Module, NoStore, Principal, SessionToken, Token, UuidText,
+};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::{DeviceId, Instant, PartyId, SessionId};
 use pin::{CheckPinRequest, PinApi, PinEnvelope, PinMaker, PinPhone, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Entry, Reference, SignedBytes, Word};
 
 use crate::confirm::{Sent, enrolled};
-use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
+use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
+use crate::pace::Pace;
 use crate::queries::{ActivateSession, AddSignal, EndedKey, FindDevice, LockAccess};
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
+use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySealedPin};
@@ -53,7 +59,8 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         request: CompleteSignInRequest,
     ) -> Result<CompleteSignInResponse, Halt<IdentityError>> {
         let session = request.session_id;
-        self.finish(ctx, admitted.deadline(), &request)
+        let browser = admitted.principal().browser_key();
+        self.finish(ctx, (admitted.deadline(), browser), &request)
             .await
             .map_err(|fault| fault.halt(session))
     }
@@ -61,11 +68,17 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     async fn finish(
         &self,
         ctx: &mut Context,
-        deadline: Instant,
+        (deadline, browser): (Instant, Option<&kit_contract::Hash>),
         request: &CompleteSignInRequest,
     ) -> Result<CompleteSignInResponse, Fault> {
         let session = request.session_id;
         let found = self.find(ctx, session).await?;
+        if matches!(found.path.as_str(), "web" | "external") {
+            let external = found.path == "external";
+            return self
+                .finish_web(ctx, request, (found.expires_at, external), browser)
+                .await;
+        }
         if request.passkey.is_some() {
             return Err(IdentityError::PasskeyInvalid.into());
         }
@@ -92,23 +105,33 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let confirmed = match confirmed {
             Ok(confirmed) => confirmed,
             Err(fault) => {
-                failed(ctx, session, &phone, &fault).await?;
+                failed(&self.boundaries, ctx, session, &phone, &fault).await?;
                 return Err(fault);
             }
         };
-        if self.outside.allows(confirmed.party, session).await != Some(true) {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        let signing = SigningIn {
+            session,
+            party: confirmed.party,
+            device: Some(confirmed.device),
+            channel: IdentityChannel::App,
+            way: confirmed.way,
+        };
+        self.sign_in_allowed(ctx, signing).await?;
         let claims = TokenClaims {
             session,
             party: confirmed.party,
-            device: confirmed.device,
+            device: Some(confirmed.device),
             key: confirmed.key.clone(),
-            with_device: confirmed.way == IdentityWay::Device,
+            way: confirmed.way,
+            channel: IdentityChannel::App,
+            until: None,
             at: self.clock.now(),
+            role: crate::IdentityRole::Customer,
+            acting_for: None,
         };
         // The token is made before the session, so that nothing is left half done without it.
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims, Pace::SignIn).await?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let times = self.activate(ctx, session, &confirmed).await?;
         answer(
             (session, IdentityPath::KnownDevice),
@@ -180,8 +203,10 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     content: content.map_err(|_| WRONG)?,
                     purpose: PinPurpose::SignIn,
                     proofs: Vec::new(),
+                    recovery: None,
                 };
                 self.with_pin(
+                    ctx,
                     deadline,
                     (session.to_bytes(), operation),
                     case,
@@ -239,6 +264,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     /// without the phone can neither try a PIN nor lock it.
     pub(crate) async fn with_pin(
         &self,
+        ctx: &mut Context,
         deadline: Instant,
         of: ([u8; 16], &'static str),
         case: Case,
@@ -261,7 +287,9 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &phone.public)
             .verify(signed.as_bytes(), &signature)
             .map_err(|_| WRONG)?;
-        let proof = self.check_pin(deadline, of, case, (phone, sealed)).await?;
+        let proof = self
+            .check_pin(ctx, deadline, of, case, (phone, sealed))
+            .await?;
         Ok(Sent {
             content,
             shown,
@@ -275,13 +303,17 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
 
     pub(crate) async fn check_pin(
         &self,
+        ctx: &mut Context,
         deadline: Instant,
         (id, operation): ([u8; 16], &'static str),
         case: Case,
         (phone, sealed): (&Phone, &IdentitySealedPin),
     ) -> Result<String, Fault> {
         let Case {
-            purpose, proofs, ..
+            purpose,
+            proofs,
+            recovery,
+            ..
         } = case;
         let caller = Principal::module(self.trust.cell, Module::Identity, operation)
             .ok_or_else(Fault::damaged)?;
@@ -302,14 +334,19 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 content: sealed.content.clone(),
                 shown: sealed.shown.clone(),
             },
-            approval_id: None,
+            approval_id: recovery,
             proofs,
         };
-        let answer = self
-            .pin
-            .check_pin(&mut (), &admitted, request)
-            .await
-            .map_err(|halt| Fault::Below(Halt::pass(halt)))?;
+        let answer = match self.pin.check_pin(&mut (), &admitted, request).await {
+            Ok(answer) => answer,
+            Err(halt) => {
+                let halted = halt.pass();
+                let of = (phone.party, Some(phone.device));
+                let envelope = sealed.envelope.as_str();
+                self.pin_refused(ctx, of, envelope, &halted).await?;
+                return Err(Fault::Below(halted));
+            }
+        };
         let proof = base64(answer.pin_proof.as_str()).ok_or(WRONG)?;
         String::from_utf8(proof).map_err(|_| WRONG)
     }
@@ -325,6 +362,11 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let person = row(confirmed.party.to_bytes());
         let phone = row(confirmed.device.to_bytes());
         let seconds = self.session_seconds();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.complete",
+            "activate 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             Box::pin(async move {
                 let access = tx.lock::<LockAccess>(&[person]).await?;
@@ -373,6 +415,7 @@ pub(crate) async fn become_active(
 
 /// Notes a sign-in that was refused after a proof was tried.
 pub(crate) async fn failed(
+    bounds: &Boundaries,
     ctx: &mut Context,
     session: SessionId,
     phone: &Phone,
@@ -390,6 +433,11 @@ pub(crate) async fn failed(
         row(phone.party.to_bytes()),
         Some(row(phone.device.to_bytes())),
     );
+    bounds.step_boundary(Boundary::new(
+        "identity.complete",
+        "failed 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
         Box::pin(async move {
             // The phone of a new sign-in is not yet one of the person.
@@ -415,6 +463,8 @@ pub(crate) struct Case {
     pub(crate) content: proofs::Content,
     pub(crate) purpose: PinPurpose,
     pub(crate) proofs: Vec<pin::PinProof>,
+    /// The recovery to which the proofs belong.
+    pub(crate) recovery: Option<kit_ids::ApprovalId>,
 }
 
 /// The end of a token that is made at this time.
@@ -443,7 +493,7 @@ pub(crate) fn uuid(hash: &[u8; 32]) -> Option<UuidText> {
 pub(crate) fn answer(
     (session, path): (SessionId, IdentityPath),
     confirmed: &Confirmed,
-    token: Base64,
+    token: SessionToken,
     (at, (created_at, signed_in, expires_at)): (Instant, (Instant, Instant, Instant)),
 ) -> Result<CompleteSignInResponse, Fault> {
     let until = token_end(at)?;

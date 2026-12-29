@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use kit_contract::EntityRef;
 use kit_db::{DbError, RowId, Tx, Work};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MerchantId, MovementId, PartyId, WalletId};
 use kit_money::Money;
 use ledger::LedgerSide;
@@ -16,6 +17,7 @@ use crate::queries::{ChargesLeft, PutShop, RefundBack, RefundRoom, Refunded, Rev
 use crate::queries::{MerchantWallet, UnsettledOf};
 use crate::quote::Priced;
 use crate::stored::{Stored, load};
+use crate::taxes::{Taxes, cut, tax_lines, taxes};
 use crate::{
     Fault, MovementEndpoint, MovementEndpointKind, MovementError, MovementRelation, MovementState,
     QuoteRequest,
@@ -97,8 +99,8 @@ pub(crate) struct ShopTerms {
     shop: Shop,
     /// Of a refund: the payment, and the last instant of refunds.
     refund: Option<(Box<Stored>, i64)>,
-    /// The fee and the tax that a refund gives back.
-    pub(crate) back: (i64, i64),
+    /// The fee and the tax that a refund gives back, and the tax that went back before it.
+    pub(crate) back: (i64, i64, i64),
 }
 
 impl ShopTerms {
@@ -164,6 +166,11 @@ impl Engine {
         };
         let amount = stored.movement.amount;
         let cause = Cause::operation("movement.Submit");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Submit",
+            "unsettled_drawn",
+            Moment::BeforeChange,
+        ));
         let held =
             ctx.transaction_boxed(cause, |tx| Box::pin(Self::unsettled(tx, merchant, amount)));
         Ok(held.await?.minor_units())
@@ -223,7 +230,7 @@ impl Engine {
                 ShopTerms {
                     shop,
                     refund: None,
-                    back: (0, 0),
+                    back: (0, 0, 0),
                 },
             ));
         }
@@ -296,8 +303,9 @@ impl Engine {
             None => (None, None),
         };
         let account = terms.shop.account.code();
-        let (fee, tax) = terms.back;
-        tx.optional::<PutShop>((quote, merchant, account, original, until, fee, tax))
+        let back = [terms.back.0, terms.back.1, terms.back.2];
+        let refund = (original, until);
+        tx.optional::<PutShop>((quote, merchant, account, refund.0, refund.1, &back))
             .await?;
         Ok(())
     }
@@ -307,17 +315,24 @@ impl Engine {
         &self,
         ctx: &mut Context,
         stored: &Stored,
-    ) -> Result<(i64, i64), Fault> {
+    ) -> Result<(i64, Taxes), Fault> {
         if stored.movement.movement_type.as_str() != REFUND {
-            return Ok((0, 0));
+            return Ok((0, Taxes::new()));
         }
         let quote = stored.movement.quote_id.ok_or(Fault::Damaged("quote"))?;
         let id = crate::engine::row(quote.to_bytes());
         let cause = Cause::operation("movement.Submit");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Submit",
+            "refund_charges",
+            Moment::BeforeChange,
+        ));
         let found = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.optional::<RefundBack>((id,)).await?) })
         });
-        found.await?.ok_or(Fault::Damaged("refund"))
+        let (fee, tax, first, codes, amounts) = found.await?.ok_or(Fault::Damaged("refund"))?;
+        let last = first.checked_add(tax).ok_or(Fault::Damaged("tax"))?;
+        Ok((fee, cut(&taxes(&codes, &amounts)?, first, last)?))
     }
 
     /// Before the booking: the merchant is still active, with the same account and the same
@@ -422,10 +437,10 @@ async fn refund_back(
     original: &Stored,
     room: Money,
     amount: Money,
-) -> Result<(i64, i64), Fault> {
+) -> Result<(i64, i64, i64), Fault> {
     let charged = original.fee.minor_units() != 0 || original.tax.minor_units() != 0;
     if !charged || amount.minor_units() <= 0 {
-        return Ok((0, 0));
+        return Ok((0, 0, 0));
     }
     let id = crate::engine::row(original.movement.movement_id.to_bytes());
     let state = tx.optional::<ReversalState>((id,)).await?;
@@ -437,9 +452,11 @@ async fn refund_back(
     let charges = (original.fee, original.tax);
     let (back_fee, back_tax) =
         crate::reversal::charges_back(&rule, charges, got, (before, amount))?;
+    let gone = original.tax.minor_units().checked_sub(open_tax);
     Ok((
         back_fee.minor_units().min(open_fee.max(0)),
         back_tax.minor_units().min(open_tax.max(0)),
+        gone.ok_or(Fault::Damaged("tax"))?,
     ))
 }
 
@@ -447,11 +464,17 @@ async fn refund_back(
 /// top of the amount.
 pub(crate) fn give_charges_back(
     stored: &Stored,
-    (fee, tax): (i64, i64),
+    (fee, taxes): &(i64, Taxes),
     lines: &mut Vec<ProviderLine>,
 ) -> Result<(), Fault> {
     let currency = stored.movement.amount.currency();
-    let back = Money::new(currency, fee).checked_add(Money::new(currency, tax))?;
+    let zero = Money::new(currency, 0);
+    let mut tax = zero;
+    for units in taxes.values() {
+        tax = tax.checked_add(Money::new(currency, *units))?;
+    }
+    let fee = Money::new(currency, *fee);
+    let back = fee.checked_add(tax)?;
     if back.minor_units() == 0 {
         return Ok(());
     }
@@ -460,18 +483,17 @@ pub(crate) fn give_charges_back(
         .find(|line| line.side == LedgerSide::Credit)
         .ok_or(Fault::Damaged("refund"))?;
     payer.amount = payer.amount.checked_add(back)?;
-    for (account, units) in [("4000", fee), ("2500", tax)] {
-        if units > 0 {
-            lines.push(ProviderLine {
-                place: ProviderPlace::Account(ProviderAccount {
-                    account_code: crate::quote::code(account)?,
-                    owner_ref: None,
-                }),
-                side: LedgerSide::Debit,
-                amount: Money::new(currency, units),
-            });
-        }
+    if fee.checked_cmp(zero)?.is_gt() {
+        lines.push(ProviderLine {
+            place: ProviderPlace::Account(ProviderAccount {
+                account_code: crate::quote::code("4000")?,
+                owner_ref: None,
+            }),
+            side: LedgerSide::Debit,
+            amount: fee,
+        });
     }
+    lines.extend(tax_lines(taxes, tax, LedgerSide::Debit)?);
     Ok(())
 }
 

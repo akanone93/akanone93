@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use kit_contract::{Admitted, Halt, Refusal};
+use kit_contract::{Admitted, Halt, Refusal, Refused};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{Instant, StaffChangeId};
@@ -15,10 +15,25 @@ use crate::activate::{advance, free, halt, hold};
 use crate::checks::Documents;
 use crate::life::Fault;
 use crate::module::{Configuration, damaged, database, etag_number, id, in_force, row};
-use crate::queries::{Approve, OpenChanges, Sealed, SealedMembers, Signatures, Submission};
+use crate::queries::{
+    Approve, OpenChanges, Sealed, SealedMembers, Signatures, Submission, Unsilent,
+};
 use crate::sealed::{Release, releases};
-use crate::sign::{Outcome, Proposal, Signature, effect_of, signed, waited, word};
+use crate::sign::{
+    Content, Outcome, Proposal, Signature, Subject, effect_of, signed, waited, word,
+};
 use crate::{ConfigEffect, ConfigError, ConfigState, op};
+
+/// What the module of the rules would say, which this module says in its place.
+mod unready {
+    kit_contract::module_errors! {
+        /// The refusals of the module of the rules that stand in this one.
+        pub enum Unready(kit_errors::codes::risk::Risk) {
+            /// The silent run of a rule set is missing.
+            RulesNotReady = RULES_NOT_READY, FailedPrecondition, No;
+        }
+    }
+}
 
 fn unreachable_staff() -> GeneralError {
     let after = Duration::from_secs(5);
@@ -100,6 +115,13 @@ impl Configuration {
             return Err(Fault::Stopped(ConfigError::VersionState.into()));
         }
         free(tx, release).await?;
+        // Returning to earlier content needs no silent run (CFG-052).
+        if !self.is_rollback(tx, release).await?
+            && !tx.all::<Unsilent>((release,)).await?.is_empty()
+        {
+            let unready = Refused::of(unready::Unready::RulesNotReady);
+            return Err(Fault::Stopped(Refusal::Passed(unready)));
+        }
         let found = stored(tx, release).await?;
         let before = in_force(tx).await?;
         let documents = found
@@ -116,12 +138,12 @@ impl Configuration {
             .and_then(|at| Instant::from_unix_millis(at).ok())
             .ok_or_else(|| Fault::Stopped(damaged(())))?;
         Ok(Proposal {
-            content: crate::sign::Content {
+            content: Subject::Release(Content {
                 release: id(release)?.to_string(),
                 digest: crate::sign::digest_of(&found.members),
                 not_before,
                 effect,
-            },
+            }),
             preparer: preparer.to_owned(),
         })
     }
@@ -161,7 +183,9 @@ impl Configuration {
             })
             .await;
         let proposal = halt(proposal)?;
-        let content = proposal.content.clone();
+        let Subject::Release(content) = proposal.content.clone() else {
+            return Err(Halt::from(damaged(())));
+        };
         let change = self.changes.prepare(proposal).await;
         let change = change.map_err(|_| Halt::from(Refusal::from(unreachable_staff())))?;
         let change = RowId::new(change.to_bytes());
@@ -184,7 +208,9 @@ impl Configuration {
 
     /// Takes what `staff` says of every open change: signatures that hold make a release
     /// approved; a change that ended, or signatures that do not hold, return it to draft
-    /// (CFG-043). Returns how many became approved. A program calls it every few seconds.
+    /// (CFG-043). Returns how many became approved. The clearings of emergency switches and
+    /// the statements of activation are settled in the same call. A program calls it every
+    /// few seconds.
     ///
     /// # Errors
     /// `WLT-0010` while `staff` does not answer, or the database.
@@ -216,6 +242,8 @@ impl Configuration {
                 Err(Fault::Database(error)) => return Err(database(error)),
             }
         }
+        self.collect_clearings(ctx).await?;
+        self.collect_activations(ctx).await?;
         Ok(approved)
     }
 

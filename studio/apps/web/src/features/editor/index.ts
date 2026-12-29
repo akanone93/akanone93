@@ -30,9 +30,11 @@ export {
   type EditorProviderProps,
   editableWhile,
   useCanEdit,
+  useContents,
   useEditor,
   useEditSession,
   useLock,
+  useSessionContents,
   useUndoManager,
 } from "./editor-provider.tsx";
 export { applyPatch, type JsonPatchOp, type JsonValue, PatchError, toJsonPatch } from "./json-patch.ts";

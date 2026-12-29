@@ -31,6 +31,8 @@ configuration = { path = "../../modules/configuration" }
 identity = { path = "../../modules/identity" }
 kit-contract = { path = "../../kit/contract", features = ["suite"] }
 kit-events = { path = "../../kit/events" }
+kit-request = { path = "../../kit/request" }
+kit-flow = { path = "../../kit/flow" }
 kit-testdb = { path = "../../kit/testdb" }
 ledger = { path = "../../modules/ledger" }
 movement = { path = "../../modules/movement", features = ["crash"] }

@@ -17,6 +17,8 @@ export interface InstancePreview {
   readonly isolated: string | undefined;
   readonly isolate: (id: string | undefined) => void;
   readonly open: (component: string) => void;
+  /** The names of the events the component of an instance declares (SCH-030); none for a node that is no instance. */
+  readonly eventsOf: (node: unknown) => readonly string[];
 }
 export const InstancePreviewContext = createContext<InstancePreview | null>(null);
 

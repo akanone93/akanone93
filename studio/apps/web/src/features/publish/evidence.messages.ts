@@ -55,10 +55,10 @@ export function evidenceMessages(i18n: I18n) {
       message: "No accessibility findings",
       comment: "Shown when a build has no accessibility diagnostics.",
     }),
-    a11yFindings: (count: string) =>
+    a11yFindings: (count: number) =>
       i18n._({
         id: "publish.evidence.a11yFindings",
-        message: "{count} accessibility findings",
+        message: "{count, plural, one {# accessibility finding} other {# accessibility findings}}",
         values: { count },
         comment: "Count of accessibility diagnostics of a build.",
       }),
@@ -77,10 +77,10 @@ export function evidenceMessages(i18n: I18n) {
       message: "First version: every document is new.",
       comment: "Shown when a plugin has no earlier version to diff against.",
     }),
-    jsonDiffSummary: (plugin: string, count: string) =>
+    jsonDiffSummary: (plugin: string, count: number) =>
       i18n._({
         id: "publish.evidence.jsonDiffSummary",
-        message: "{plugin}: {count} changed documents",
+        message: "{plugin}: {count, plural, one {# changed document} other {# changed documents}}",
         values: { plugin, count },
         comment: "Summary of the JSON diff of one plugin.",
       }),

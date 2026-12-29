@@ -5,7 +5,7 @@
 
 use kit_db::{Cause, Context, Tx};
 use pricing_limits::{
-    Group, Limit, LimitRules, OwnChange, OwnLimitChange, Period, PricingError, PricingRefusal,
+    Group, Limit, LimitRules, OwnChange, OwnLimitChange, Period, PricingFault, PricingRefusal,
     Reached, ReferenceRates, Remaining, TemporaryGrant, Verdict,
 };
 
@@ -19,7 +19,7 @@ async fn set(
     rules: &LimitRules,
     time: &str,
     maximum: Option<i64>,
-) -> Result<OwnChange, PricingError> {
+) -> Result<OwnChange, PricingFault> {
     let module = &module(time);
     let change = &OwnLimitChange {
         party: code("sender"),
@@ -95,7 +95,7 @@ async fn a_waiting_raise_is_cancelled_and_two_changes_leave_the_stricter_one() {
     set(&mut context, &rules, NOON, Some(5_000)).await.unwrap();
     let party = code("sender");
     let module = &module(NOON);
-    let dropped: Result<u64, PricingError> = context
+    let dropped: Result<u64, PricingFault> = context
         .transaction_boxed(
             Cause::operation("pricing.CancelLimitRaise"),
             |tx: &mut Tx<'_>| Box::pin(module.cancel_waiting_raises(tx, &party)),
@@ -154,7 +154,7 @@ async fn staff_grant_a_higher_limit_to_one_customer_for_a_time_with_two_people()
             place,
         };
         let rules = &rules;
-        let done: Result<(), PricingError> = context
+        let done: Result<(), PricingFault> = context
             .transaction_boxed(
                 Cause::operation("pricing.GrantTemporaryLimit"),
                 |tx: &mut Tx<'_>| Box::pin(module.grant_temporary_limit(tx, rules, grant)),
@@ -192,7 +192,7 @@ async fn what_is_left_and_when_it_is_free_come_from_the_counters() {
     let request = movement("p2p_transfer", units("XOF", 1), NOON);
     let (module, rates) = (&module(NOON), &ReferenceRates::default());
     let (rules, request) = (&rules, &request);
-    let left: Result<Vec<Remaining>, PricingError> = context
+    let left: Result<Vec<Remaining>, PricingFault> = context
         .transaction_boxed(
             Cause::operation("pricing.GetRemainingLimits"),
             |tx: &mut Tx<'_>| Box::pin(module.remaining_limits(tx, rules, rates, request, None)),
@@ -215,7 +215,7 @@ async fn an_amount_below_the_minimum_names_the_smallest_amount() {
     let rules = &rules(vec![least], empty_place());
     let request = &movement("p2p_transfer", units("XOF", 99), NOON);
     let (module, rates) = (&module(NOON), &ReferenceRates::default());
-    let answer: Result<Verdict, PricingError> = context
+    let answer: Result<Verdict, PricingFault> = context
         .transaction_boxed(
             Cause::operation("pricing.CheckLimits"),
             |tx: &mut Tx<'_>| Box::pin(module.check_limits(tx, rules, rates, request, None)),

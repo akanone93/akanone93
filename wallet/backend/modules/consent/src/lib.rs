@@ -6,22 +6,32 @@
 //! Other modules see [`ConsentApi`], its types and [`ConsentError`]. The operations stand in
 //! `docs/modules/consent.md`.
 
+mod deletion;
 mod fault;
 mod give;
+mod hold;
+mod holders;
+mod incident;
 mod interface;
 mod jobs;
 mod module;
+mod notices;
 mod once;
 mod parts;
 mod ports;
 mod privacy;
 mod queries;
 mod reads;
+mod register;
+mod retention;
 mod secrets;
 
+pub use holders::{Action, CATEGORIES, Holders, Item, RetentionRule};
+pub use incident::{Due, StepRule};
 pub use interface::*;
 pub use module::ConsentModule;
 pub use ports::{Answer, Outside, Person, Ports, Settings, Text};
+pub use register::Processing;
 pub use secrets::Secrets;
 
 use kit_contract::{Code, UuidText};
@@ -36,11 +46,28 @@ kit_db::module!(
 kit_events::published!(ConsentEvent: source = "consent", module = crate::Storage, subscribers = []);
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    130,
-    "0130_consent",
-    include_str!("../../../migrations/0130_consent.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        130,
+        "0130_consent",
+        include_str!("../../../migrations/0130_consent.sql"),
+    ),
+    Migration::new(
+        131,
+        "0131_consent_retention",
+        include_str!("../../../migrations/0131_consent_retention.sql"),
+    ),
+    Migration::new(
+        132,
+        "0132_consent_deletion",
+        include_str!("../../../migrations/0132_consent_deletion.sql"),
+    ),
+    Migration::new(
+        133,
+        "0133_consent_incidents",
+        include_str!("../../../migrations/0133_consent_incidents.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

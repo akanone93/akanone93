@@ -26,7 +26,8 @@ void main() {
 
   for (final c in _list('manifests')) {
     test(
-      'verifies the ${c['name']} manifest as ADR-0029 requires [SEC-052] [SEC-055] [BND-008]',
+      'verifies the ${c['name']} manifest as ADR-0029 requires [SEC-052] [SEC-055] [BND-008]'
+      '${'${c['name']}'.startsWith('ussd') ? ' [USSD-036]' : ''}',
       () async {
         final context = VerificationContext(
           keys: keys,
@@ -63,6 +64,21 @@ void main() {
         expect(m.bundles.length, 2);
         expect(m.appBundle.hashRef, startsWith('sha256:'));
         expect(m.expires.isAfter(m.issuedAt), isTrue);
+        if (c['name'] == 'ussd') {
+          expect(m.ussdRefused, isFalse);
+          expect(m.ussd!.dial, '*847#');
+          expect(m.ussd!.forPage('loans/apply', 'loans'), '*847*2*1#');
+          expect(m.ussd!.forPage('loans/other', 'loans'), '*847*2#');
+          expect(m.ussd!.forPage('pay', 'pay'), '*847#');
+        } else if (c['name'] == 'ussd-invalid-dial') {
+          // Verifies: USSD-036. The member is ignored as a whole and the
+          // release stays usable.
+          expect(m.ussd, isNull);
+          expect(m.ussdRefused, isTrue);
+        } else {
+          expect(m.ussd, isNull);
+          expect(m.ussdRefused, isFalse);
+        }
         if (c['name'] == 'kill-switch') {
           expect(m.control.killSwitches, ['loans']);
           expect(m.control.message, 'Maintenance');

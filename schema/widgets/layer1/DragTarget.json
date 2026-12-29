@@ -34,6 +34,12 @@
     "role": "none",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "Dragging has no equivalent on a keypad."
+    }
+  },
   "typeParameters": [
     "T"
   ],

@@ -228,3 +228,57 @@ kit_db::queries! {
         Option<i64>, Option<String>, Option<String>, Option<String>, Option<i64>
     );
 }
+
+kit_db::queries! {
+    module = "wallet", list = CONNECTED;
+    /// Records a movement in connected mode or finds it.
+    write RunBegin = "queries/run_begin.sql": (RowId, &'a str) -> (String);
+    /// Ends a movement, if its steps allow it.
+    write RunEnd = "queries/run_end.sql": (RowId, &'a str, Option<&'a str>) -> (String);
+    /// Records a step before its call or finds it.
+    write StepRecord = "queries/step_record.sql":
+        (RowId, i32, RowId, &'a str, &'a str) -> (String, RowId, String, Option<String>, Option<i64>);
+    /// Moves a step on.
+    write StepMove = "queries/step_move.sql":
+        (RowId, i32, &'a str, Option<&'a [u8]>, Option<&'a str>, Option<i64>) -> (String);
+    /// Sets the part of a refused posting aside.
+    write StepPark = "queries/step_park.sql": (RowId, i32) -> (String);
+    /// The number of the next prolonging.
+    write StepNext = "queries/step_next.sql": (RowId) -> (i32);
+    /// Records a hold that is asked for.
+    write HoldAsk = "queries/hold_ask.sql": (RowId, RowId, i64, &'a str, i64) -> (String);
+    /// Stores the answer about a hold.
+    write HoldAnswer = "queries/hold_answer.sql":
+        (RowId, &'a str, Option<&'a [u8]>, i64) -> (String);
+    /// Uses, releases or marks a hold.
+    write HoldMove = "queries/hold_move.sql": (RowId, &'a str) -> (String);
+    /// Ties the wallet of the provider to a wallet.
+    write TieRemote = "queries/tie_remote.sql": (RowId, &'a str) -> (String);
+    /// Keeps the last balance of the provider.
+    write NoteBalance = "queries/note_balance.sql":
+        (RowId, &'a str, i64, i64, i64, i64) -> (bool);
+    /// The hold of a movement.
+    read HoldRead = "queries/hold_read.sql":
+        (RowId) -> (String, RowId, Option<String>, i64, i64, String, bool);
+    /// Holds that end before a time.
+    read HoldsDue = "queries/holds_due.sql": (i64, i64) -> (RowId);
+    /// The last balance of a wallet.
+    read LastBalance = "queries/last_balance.sql": (RowId) -> (String, i64, i64, i64);
+    /// The active restrictions that the provider states.
+    read ProviderRestrictions = "queries/provider_restrictions.sql": (RowId) -> (RowId, String);
+    /// Whether a change under this key may have reached the provider.
+    read KeyBusy = "queries/key_busy.sql": (RowId) -> (i64);
+    /// The reference of a wallet at the provider.
+    read RemoteWallet = "queries/remote_wallet.sql": (RowId) -> (String);
+    /// Wallets whose balance was not read since a time.
+    read WatchDue = "queries/watch_due.sql": (i64, i64) -> (RowId);
+}
+
+kit_db::queries! {
+    module = "wallet", list = BOTH;
+    /// Fixes the period in which both currencies are shown.
+    write FixPeriod = "queries/fix_period.sql": (&'a str, &'a str, &'a str) -> (String);
+    /// An amount in the other currency, inside the period.
+    read BothCurrencies = "queries/both_currencies.sql":
+        (&'a str, i64, &'a str) -> (String, String, bool, i64);
+}

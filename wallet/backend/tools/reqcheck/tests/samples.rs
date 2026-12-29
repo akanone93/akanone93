@@ -30,6 +30,8 @@ fn findings(sample: &Path) -> Vec<String> {
 }
 
 // Verifies: VER-014
+// Verifies: SCR-114.
+// Verifies: DLV-001, BRC-002.
 #[test]
 fn each_faulty_sample_gives_exactly_its_finding() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/samples");

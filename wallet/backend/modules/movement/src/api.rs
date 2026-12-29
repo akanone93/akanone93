@@ -9,7 +9,7 @@ use core::future::{Future, ready};
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Refused, Store};
 use kit_db::{Context, DbError};
 use kit_errors::{Failure, GeneralError, ToRead, UnknownCode, Unresolved};
-use pricing_limits::PricingError;
+use pricing_limits::PricingFault;
 
 use crate::engine::{Engine, Fault};
 use crate::{
@@ -45,7 +45,7 @@ fn refusal(fault: Fault) -> Refusal<MovementError> {
         }
         Fault::Wallet(Wallet::Refused(error)) => Refused::of(error),
         Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Refused::of(error),
-        Fault::Pricing(PricingError::Refused(error)) => Refused::from(Failure::from(error)),
+        Fault::Pricing(PricingFault::Refused(error)) => Refused::from(Failure::from(error)),
         Fault::Database(error) => failed(error),
         Fault::Pin(refused) | Fault::Booking(refused) => *refused,
         other => Failure::internal(other).into(),

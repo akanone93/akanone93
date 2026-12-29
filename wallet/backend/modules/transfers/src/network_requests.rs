@@ -6,6 +6,7 @@
 
 use kit_contract::PersonalText;
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_money::Money;
 use serde_json::json;
 
@@ -191,6 +192,11 @@ impl<O: Outside> TransferModule<O> {
         .to_string();
         let (row, day) = (row.as_str(), i64::from(rules.requests_per_day));
         let (id, payer, amount) = (id.as_str(), payer.as_str(), asked.amount);
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.NetworkRequest",
+            "keep_network_request",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("transfer.NetworkRequest"), |tx| {
             Box::pin(async move {
                 let word = tx.optional::<AddNetworkRequest>((row, day)).await?;

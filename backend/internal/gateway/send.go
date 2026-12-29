@@ -107,12 +107,13 @@ func streaming(resp *http.Response) bool {
 func (g *Gateway) Proxy(w http.ResponseWriter, r *http.Request, p *Plan, fail func(http.ResponseWriter, error)) {
 	start := time.Now()
 	status := 0
-	ctx, cancel := context.WithCancel(r.Context())
-	defer cancel()
+	ctx, cancel := context.WithCancelCause(r.Context())
+	defer cancel(nil)
 	// The timeout bounds the wait for the answer's headers and, for an
 	// answer that is not a stream, its body; a stream lives as long as
 	// its connection.
-	timer := time.AfterFunc(p.Timeout, cancel)
+	// Its cause tells a slow upstream from a device that hung up.
+	timer := time.AfterFunc(p.Timeout, func() { cancel(context.DeadlineExceeded) })
 	defer timer.Stop()
 
 	var once sync.Once
@@ -160,6 +161,9 @@ func (g *Gateway) Proxy(w http.ResponseWriter, r *http.Request, p *Plan, fail fu
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			once.Do(func() {
 				status = http.StatusBadGateway
+				if errors.Is(context.Cause(ctx), context.DeadlineExceeded) {
+					err = context.DeadlineExceeded
+				}
 				fail(w, transportError(err, p.Upstream))
 			})
 		},

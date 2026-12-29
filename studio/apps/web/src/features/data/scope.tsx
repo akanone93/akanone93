@@ -68,7 +68,8 @@ export function useDataContext(): DataContext {
   return ctx;
 }
 
-export function usePluginIds(app: string) {
+/** The app's plugins for the area's choice, by name; the id stands in for a plugin without one. */
+export function usePluginChoices(app: string) {
   const { session } = useApp();
   return useQuery({
     queryKey: ["data-plugins", app],
@@ -76,8 +77,8 @@ export function usePluginIds(app: string) {
       (
         await createClient(PluginService, session.transport).listPlugins({ appId: app, page: { pageSize: 100 } })
       ).plugins
-        .map((p) => p.id)
-        .sort(),
+        .map((p) => ({ id: p.id, key: p.key, name: p.name || p.key || p.id }))
+        .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
   });
 }
 
@@ -128,13 +129,13 @@ export function DataScope({
   const m = dataMessages(useLingui().i18n);
   const app = (useParams({ strict: false }) as { app?: string }).app ?? "";
   const chosen = (useSearch({ strict: false }) as { plugin?: string }).plugin;
-  const ids = usePluginIds(app);
+  const plugins = usePluginChoices(app);
   const appDocs = useAppDocuments(app);
-  const docs = usePluginDocuments(app, chosen ?? ids.data?.[0] ?? "");
+  const docs = usePluginDocuments(app, chosen ?? plugins.data?.[0]?.id ?? "");
   const [undo] = useState(() => new UndoManager({ depth: limitDefault("studio.undoDepth"), blocked: () => undefined }));
   const [editorSessionId] = useState(() => tabEditorSession(tabStorage()));
-  const plugin = chosen ?? ids.data?.[0];
-  if (ids.isPending) {
+  const plugin = chosen ?? plugins.data?.[0]?.id;
+  if (plugins.isPending) {
     return shell(
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
         <Spinner />

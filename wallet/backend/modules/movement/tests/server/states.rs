@@ -103,6 +103,7 @@ fn every_journal_balances_for_all_amounts() {
         Amount::Tax => t,
         Amount::Margin | Amount::Discount => m,
         Amount::AmountLessMargin | Amount::AmountLessDiscount => a - m,
+        Amount::Sum(_) => panic!("no delivered type has one"),
     };
     for definition in DEFINITIONS {
         for (a, f, t, m) in [(1, 0, 0, 0), (100_000, 500, 75, 30), (7, 3, 1, 7)] {

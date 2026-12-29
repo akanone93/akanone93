@@ -7,6 +7,7 @@
 use kit_contract::Admitted;
 use kit_contract::PersonalText;
 use kit_db::{Cause, Context, Digest, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 use kit_money::{Currency, Money};
 
@@ -172,6 +173,11 @@ impl<O: Outside> TransferModule<O> {
         let id = asked.id.as_str();
         let (quote_id, expires) = (quote.quote_id.to_string(), quote.expires_at.to_string());
         let (quote_id, expires) = (quote_id.as_str(), expires.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.HoldRequest",
+            "hold",
+            Moment::BeforeChange,
+        ));
         let held = ctx
             .transaction_boxed(Cause::operation("transfer.HoldRequest"), |tx| {
                 Box::pin(async move {
@@ -193,6 +199,11 @@ impl<O: Outside> TransferModule<O> {
         movement: Option<&str>,
         completed: bool,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MovementEvent",
+            "move_request",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.MovementEvent"), |tx| {
             Box::pin(async move {
                 let paid = tx
@@ -252,6 +263,11 @@ impl<O: Outside> TransferModule<O> {
         id: &str,
         block: bool,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.AnswerRequest",
+            "decline",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.AnswerRequest"), |tx| {
             Box::pin(async move {
                 let word = tx.optional::<CloseRequest>((id, party, "declined")).await?;

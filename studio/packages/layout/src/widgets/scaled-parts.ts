@@ -5,31 +5,40 @@
  * The parts of the Layer 2 components that draw their texts themselves — a chart's axis, a PIN pad's keys, a picker's
  * field and rows — laid out as the runtime lays them out at another text scale (A11Y-005, build log row 516), for the
  * canvas to draw them where and as large as they are there. Each part is named `<id>#<name>`. Without a text scale the
- * components are their outer box only, whose texts the canvas places itself.
+ * PIN pad and the pickers are their outer box only, whose texts the canvas places itself; a chart always has its parts.
  */
 
 import { BoxConstraints } from "../flutter/constraints.ts";
 import { expanded } from "../flutter/cupertino.ts";
 import { Axis, CrossAxisAlignment, MainAxisSize, RenderFlex } from "../flutter/flex.ts";
-import { Alignment, EdgeInsets, TextDirection } from "../flutter/geometry.ts";
+import { EdgeInsets, TextDirection } from "../flutter/geometry.ts";
 import { buildInputDecorator, decoratorIcon, RenderEditableLine } from "../flutter/material/input-decorator.ts";
 import { buildListTile } from "../flutter/material/list-tile.ts";
 import { m3TextStyle, type TextRole, VisualDensity } from "../flutter/material/theme.ts";
 import { type RenderParagraph, TextOverflow } from "../flutter/paragraph.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
-import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
+import { RenderPadding } from "../flutter/shifted-box.ts";
 import { RenderSingleChildScroll } from "../flutter/single-child-scroll.ts";
+import { RenderStack } from "../flutter/stack.ts";
+import { TextPainter } from "../flutter/text-painter.ts";
+import { TextScaler } from "../flutter/text-style.ts";
 import { TextScaledBox } from "../measured-text.ts";
+import { chartAxis, chartLabels, chartNumber, chartSeries, labelPart, tickPart } from "../paint/chart-axis.ts";
 import { pickerEntries, pickerHint } from "../paint/secure-pickers.ts";
-import type { ParagraphOptions, WidgetContext, WidgetNode } from "./screen.ts";
+import { M3_TYPE_SCALE, typeScaleOf } from "../paint/text-style.ts";
+import { layoutTextStyle, type ParagraphOptions, type WidgetContext, type WidgetNode } from "./screen.ts";
 
 /** Whether the canvas needs the parts of a component: on a painted screen at another text scale. */
 const scaled = (ctx: WidgetContext): boolean => ctx.paint !== undefined && (ctx.textScale ?? 1) !== 1;
 
 const direction = (ctx: WidgetContext): TextDirection => ctx.textDirection ?? TextDirection.ltr;
 
-function part<T extends RenderBox>(node: WidgetNode, name: string, box: T): T {
+/** `box` as the part `<id>#<name>` of `node`, which its painter draws in: on a painted screen only. */
+export function part<T extends RenderBox>(node: WidgetNode, ctx: WidgetContext, name: string, box: T): T {
+  if (ctx.paint === undefined) {
+    return box;
+  }
   box.debugId = `${node.id}#${name}`;
   return box;
 }
@@ -43,28 +52,47 @@ function sized(width: number, height: number, child: RenderBox | null = null): R
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }), child });
 }
 
+/** The size of `text` on one line in the theme's `labelSmall`, which the runtime writes a chart's axes in, scaled. */
+function axisTextSize(text: string, ctx: WidgetContext, scale: number): { width: number; height: number } {
+  const type = { ...(typeScaleOf(ctx.paint).labelSmall ?? M3_TYPE_SCALE.labelSmall), italic: false };
+  const painter = new TextPainter({
+    engine: ctx.engine,
+    text: { text, style: layoutTextStyle(type, ctx.theme) },
+    textDirection: TextDirection.ltr,
+    textScaler: TextScaler.linear(scale),
+    maxLines: 1,
+  });
+  painter.layout();
+  const { width, height } = painter;
+  painter.dispose();
+  return { width, height };
+}
+
 /**
- * The drawing of a `BarChart` or `LineChart`, 220 high. At another text scale its foot holds `#axis`: as wide as the
- * longest of the chart's labels and as high as one, both of which the runtime's painter fits its plot to.
+ * The drawing of a `BarChart` or `LineChart` (`#drawing`), 220 high. On a painted screen it holds a box as large as each
+ * number of its value axis (`#tick<i>`) and each of its labels (`#label<i>`), which the runtime's painter fits its plot
+ * to; they say their size only, not where the texts are.
  */
 export function chartDrawing(node: WidgetNode, ctx: WidgetContext): RenderBox {
-  const given = node.props?.["labels"];
-  const labels = Array.isArray(given) ? given.filter((l): l is string => typeof l === "string") : [];
-  if (!scaled(ctx) || labels.length === 0) {
+  if (ctx.paint === undefined) {
     return sized(0, 220);
   }
-  const lines = labels.map((l) => line(ctx, l, "labelSmall", { maxLines: 1 }));
-  const width = Math.max(...lines.map((l) => l.getMaxIntrinsicWidth(Number.POSITIVE_INFINITY)));
-  const height = Math.max(...lines.map((l) => l.getMaxIntrinsicHeight(Number.POSITIVE_INFINITY)));
-  const scale = lines[0]?.textScaler.textScaleFactor ?? 1;
-  const axis = part(node, "axis", new TextScaledBox(BoxConstraints.tightFor({ width, height }), scale));
-  return sized(0, 220, new RenderPositionedBox({ alignment: Alignment.bottomLeft, child: axis }));
+  const props = node.props ?? {};
+  const scale = ctx.textScale ?? 1;
+  const box = (text: string, name: string): RenderBox =>
+    part(node, ctx, name, new TextScaledBox(BoxConstraints.tightFor(axisTextSize(text, ctx, scale)), scale));
+  const ticks = chartAxis(chartSeries(props)).ticks;
+  const children = [
+    ...ticks.map((t, i) => box(chartNumber(t, ctx.locale), tickPart(i))),
+    ...chartLabels(props).map((l, i) => box(l, labelPart(i))),
+  ];
+  return part(node, ctx, "drawing", sized(0, 220, new RenderStack({ children, textDirection: TextDirection.ltr })));
 }
 
 /** A key of a `SecurePinPad`, 80 by 60 whatever the text scale: `#key`, which says the scale its digit is drawn at. */
 export function pinKey(node: WidgetNode, ctx: WidgetContext): RenderBox {
   return scaled(ctx)
-    ? part(node, "key", new TextScaledBox(BoxConstraints.tightFor({ width: 80, height: 60 }), ctx.textScale ?? 1))
+    ? part(node, ctx, "key", new TextScaledBox(BoxConstraints.tightFor({ width: 80, height: 60 }), ctx.textScale ?? 1))
     : sized(80, 60);
 }
 
@@ -74,9 +102,9 @@ function pickerField(node: WidgetNode, ctx: WidgetContext): RenderBox {
   const field = buildInputDecorator({
     // A space keeps one line's height and draws nothing under the hint.
     input: new RenderEditableLine(line(ctx, " ", "bodyLarge")),
-    prefixIcon: decoratorIcon(part(node, "icon", sized(24, 24)), VisualDensity.standard),
+    prefixIcon: decoratorIcon(part(node, ctx, "icon", sized(24, 24)), VisualDensity.standard),
     suffixIcon: null,
-    hint: part(node, "hint", line(ctx, pickerHint(node.props ?? {}), "bodyLarge", options)),
+    hint: part(node, ctx, "hint", line(ctx, pickerHint(node.props ?? {}), "bodyLarge", options)),
     isEmpty: true,
     subtext: null,
     outline: false,
@@ -88,7 +116,7 @@ function pickerField(node: WidgetNode, ctx: WidgetContext): RenderBox {
     density: VisualDensity.standard,
     textDirection: direction(ctx),
   });
-  return part(node, "field", field);
+  return part(node, ctx, "field", field);
 }
 
 /** A picker's rows: a two-line list tile for each entry, the selected one with a check. */
@@ -97,16 +125,16 @@ function pickerRows(node: WidgetNode, ctx: WidgetContext): RenderBox[] {
   const kind = node.type === "CurrencyPicker" ? "currency" : "country";
   return pickerEntries(props, kind).map((entry, i) => {
     const tile = buildListTile({
-      leading: part(node, `lead${i}`, line(ctx, entry.lead, "labelSmall")),
-      title: part(node, `name${i}`, line(ctx, entry.name, "bodyLarge")),
-      subtitle: part(node, `code${i}`, line(ctx, entry.code, "bodyMedium")),
-      trailing: entry.code === props["value"] ? part(node, `check${i}`, sized(24, 24)) : null,
+      leading: part(node, ctx, `lead${i}`, line(ctx, entry.lead, "labelSmall")),
+      title: part(node, ctx, `name${i}`, line(ctx, entry.name, "bodyLarge")),
+      subtitle: part(node, ctx, `code${i}`, line(ctx, entry.code, "bodyMedium")),
+      trailing: entry.code === props["value"] ? part(node, ctx, `check${i}`, sized(24, 24)) : null,
       isDense: false,
       isThreeLine: false,
       visualDensity: VisualDensity.standard,
       textDirection: direction(ctx),
     });
-    return part(node, `row${i}`, tile);
+    return part(node, ctx, `row${i}`, tile);
   });
 }
 

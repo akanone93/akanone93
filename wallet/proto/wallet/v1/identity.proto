@@ -115,7 +115,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["end_session"]
     };
   }
@@ -150,7 +150,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["register_device"]
     };
   }
@@ -219,7 +219,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["end_sessions"]
     };
   }
@@ -252,7 +252,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["change:identity_passkey:text"]
       steps: ["add_passkey"]
     };
@@ -263,7 +263,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["remove_passkey"]
     };
   }
@@ -297,7 +297,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["ask_second_proof"]
     };
   }
@@ -352,7 +352,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["record_reading"]
     };
   }
@@ -362,7 +362,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["payer_code"]
       steps: ["make_payer_code"]
     };
@@ -373,7 +373,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["end_payer_code"]
     };
   }
@@ -384,7 +384,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["redeem_payer_code"]
     };
   }
@@ -394,7 +394,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["scan_web_code"]
     };
   }
@@ -479,6 +479,17 @@ service IdentityService {
       effect: EFFECT_READS
     };
   }
+  // The masked name of the person to whom a shown code belongs.
+  rpc GetCodeOwner(IdentityServiceGetCodeOwnerRequest) returns (IdentityServiceGetCodeOwnerResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.code_owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_code_view"]
+    };
+  }
   // Signs that a person is present with an identity document.
   rpc ConfirmPerson(IdentityServiceConfirmPersonRequest) returns (IdentityServiceConfirmPersonResponse) {
     option (declaration) = {
@@ -486,7 +497,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["change:identity_person:code"]
       steps: ["confirm_person"]
     };
@@ -499,7 +510,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["decide_recovery"]
     };
   }
@@ -1351,7 +1362,7 @@ message IdentityProgress {
 
 // A session token.
 message IdentityToken {
-  // The statement wallet-session. Type: base64.
+  // The statement wallet-session. Type: session token.
   string token = 1;
   // End. Type: instant.
   string expires_at = 2;
@@ -1465,8 +1476,8 @@ message IdentityAccess {
   optional string read_until = 5;
   // End of the cooling-off. Type: instant.
   optional string cooling_off_until = 6;
-  // State of the PIN.
-  IdentityPinState pin_state = 7;
+  // State of the PIN; absent while the PIN service gives no answer.
+  optional IdentityPinState pin_state = 7;
 }
 
 // One entry of the login history.
@@ -1839,6 +1850,8 @@ message IdentityServiceSignOutResponse {
 message IdentityServiceWatchEndedRequest {
   // Position of the answer before; the last 10 min if absent. Type: token.
   optional string after = 1;
+  // Number from which on the signed lists are asked. With it the answer holds the lists alone.
+  optional uint64 lists_from = 2;
 }
 
 // Answer of WatchEnded.
@@ -1847,6 +1860,8 @@ message IdentityServiceWatchEndedResponse {
   repeated IdentityEnded ended = 1;
   // Position for the next call. Type: token.
   string position = 2;
+  // The signed lists from the asked number on, in their order. Type: base64.
+  repeated string lists = 3;
 }
 
 // Request of SwitchRole.
@@ -2376,6 +2391,20 @@ message IdentityServiceGetRecoveryResponse {
   IdentityRecovery recovery = 1;
 }
 
+// Request of GetCodeOwner.
+message IdentityServiceGetCodeOwnerRequest {
+  // The code on the person's own phone, scanned or typed. Type: token.
+  string code = 1;
+  // Why the name is asked for. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of GetCodeOwner.
+message IdentityServiceGetCodeOwnerResponse {
+  // The name as the server masks it. Type: personal.
+  string masked_name = 1;
+}
+
 // Request of ConfirmPerson.
 message IdentityServiceConfirmPersonRequest {
   // The person.
@@ -2548,4 +2577,14 @@ message IdentityServiceGetSecurityStateResponse {
   IdentityPinState pin_state = 7;
   // The ways in which the person can confirm.
   repeated IdentityMethod methods = 8;
+}
+
+// Which side of a spread of attempts was seen.
+enum IdentityAttemptSpread {
+  // Not given; refused.
+  IDENTITY_ATTEMPT_SPREAD_UNSPECIFIED = 0;
+  // One phone tries many numbers.
+  IDENTITY_ATTEMPT_SPREAD_MANY_NUMBERS = 1;
+  // Many phones try one number.
+  IDENTITY_ATTEMPT_SPREAD_MANY_PHONES = 2;
 }

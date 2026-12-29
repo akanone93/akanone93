@@ -6,6 +6,7 @@
 //! a stop or a silent part loses nothing.
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 use kit_money::{Currency, Money};
 
@@ -54,6 +55,11 @@ impl<O: Outside> TransferModule<O> {
         }
         let (booked, minor) = (credited.movement_id.as_str(), amount.minor_units());
         let currency = amount.currency().code();
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.ReturnCredited",
+            "credit_return_of",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.ReturnCredited"), |tx| {
             Box::pin(async move {
                 tx.run::<AddRemitReturn>((movement, booked, minor, currency))

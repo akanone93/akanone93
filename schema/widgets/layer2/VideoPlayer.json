@@ -28,6 +28,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD cannot show video."
+    }
+  },
   "package": "plux_player",
   "props": [
     {

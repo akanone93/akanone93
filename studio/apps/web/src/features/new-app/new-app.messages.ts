@@ -179,7 +179,8 @@ export function newAppMessages(i18n: I18n) {
     archiveTooManyFiles: (count: number, max: number) =>
       i18n._({
         id: "newApp.archive.too-many-files",
-        message: "The archive holds {count} files; no organisation can import more than {max}.",
+        message:
+          "The archive holds {count, plural, one {{count} file} other {{count} files}}; no organisation can import more than {max}.",
         values: { count, max },
         comment: "Error when the archive has more files than any limit allows.",
       }),
@@ -218,7 +219,8 @@ export function newAppMessages(i18n: I18n) {
     localesHint: (max: number) =>
       i18n._({
         id: "newApp.locales.hint",
-        message: "Choose up to {max} languages. The default language is always supported.",
+        message:
+          "Choose up to {max, plural, one {# language} other {# languages}}. The default language is always supported.",
         values: { max },
         comment: "Hint on the languages step; max is the largest number of languages an app may support.",
       }),
@@ -269,7 +271,7 @@ export function newAppMessages(i18n: I18n) {
     localesTooMany: (max: number) =>
       i18n._({
         id: "newApp.locales.too-many",
-        message: "Choose at most {max} languages.",
+        message: "Choose at most {max, plural, one {# language} other {# languages}}.",
         values: { max },
         comment: "Error when more languages are chosen than an app may support.",
       }),

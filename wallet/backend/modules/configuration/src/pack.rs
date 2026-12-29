@@ -124,6 +124,7 @@ fn entry(one: &Value, at: &str, faults: &mut Vec<String>) -> Option<(String, Opt
         && is_date(text(entry, "verifiedOn"));
     let found = PackValue {
         value,
+        unit: text(entry, "unit").to_owned(),
         from: from.to_owned(),
         verified,
         source: (
@@ -260,6 +261,7 @@ impl Pack {
                 .filter(|key| !pack.states(key))
                 .map(|key| format!("pack.{key}: missing")),
         );
+        faults.extend(pack.proofs_left().err());
         if faults.is_empty() {
             Ok(pack)
         } else {
@@ -267,10 +269,39 @@ impl Pack {
         }
     }
 
+    /// `IDN-131`: with every way of proof that the country, its base or one of its places
+    /// forbids, each purpose keeps a permitted way; otherwise the pack is refused here.
+    fn proofs_left(&self) -> Result<(), String> {
+        const KEY: &str = "authentication.factorsForbidden";
+        let base = self.base.as_ref().map(|base| &base.values);
+        let held = [Some(&self.values), base].into_iter().flatten();
+        let forbidden: BTreeSet<String> = held
+            .chain(self.places.values())
+            .filter_map(|values| values.get(KEY))
+            .flatten()
+            .filter_map(|held| match &held.value {
+                Setting::List(words) => Some(words.iter().cloned()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        let forbidden: Vec<String> = forbidden.into_iter().collect();
+        identity::check_factors(&forbidden)
+            .map(drop)
+            .map_err(|purpose| format!("pack.{KEY}: no way left: {purpose}"))
+    }
+
     fn states(&self, key: &str) -> bool {
         self.values.contains_key(key)
             || self.none.contains(key)
             || self.base.as_ref().is_some_and(|b| b.states(key))
+    }
+
+    /// Whether the pack, or its base where the pack is silent, says `none` for this key.
+    #[must_use]
+    pub fn unlimited(&self, key: &str) -> bool {
+        let inherited = || self.base.as_ref().is_some_and(|base| base.unlimited(key));
+        self.none.contains(key) || (!self.values.contains_key(key) && inherited())
     }
 
     /// The value of the country that applies on a day.

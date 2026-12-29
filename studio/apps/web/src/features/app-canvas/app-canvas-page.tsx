@@ -16,6 +16,7 @@ import { canvasViewKey, rememberedView, rememberView } from "../../lib/canvas-vi
 import { useApp } from "../../lib/use-app.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import type { RouterContext } from "../../router.tsx";
+import { aiMessages } from "../ai/index.ts";
 import { DevLinkBar, DevLinkProvider } from "../devices/dev-link.tsx";
 import { tabEditorSession } from "../editor/document-transport.ts";
 import { EditorProvider, useEditor, useEditSession } from "../editor/editor-provider.tsx";
@@ -842,7 +843,8 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
       setDialogue(null);
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["app", appId] })]);
     },
-    onError: () => setMessage(m.failed),
+    // An open dialog says why itself: it covers the page's message.
+    onError: (error) => setMessage(dialogue === null ? withReason(m.failed, error) : null),
   });
   const appEdit = useEditSession();
   // "Make entry plugin" opens the app there on devices too: `entryRoute` names the plugin's entry screen, and the app
@@ -1003,6 +1005,9 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             onState={() => setOverlay("state")}
             onLogic={() => setOverlay("logic")}
             onVariables={() => setOverlay("variables")}
+            onNavigation={() => setOverlay("navigation")}
+            onTypes={() => setOverlay("types")}
+            onHostEvents={() => setOverlay("hostEvents")}
             appLockHolder={appLockHolder}
             reveal={problemReveal.reveal}
           />
@@ -1053,6 +1058,8 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             appId={appId}
             documents={documents}
             project={project.data}
+            editorSessionId={editorSession}
+            onOpen={setOverlay}
             onClose={() => setOverlay(undefined)}
           />
           <MoveScreenDialog
@@ -1135,12 +1142,29 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
       <PluginDialogs
         dialogue={dialogue}
         messages={m}
+        fromPrompt={aiMessages(i18n).fromPrompt}
         summary={one}
         taken={new Set(list.map((s) => s.plugin?.key ?? ""))}
         selectedBoxes={boxes.filter((b) => selected.has(b.id))}
         teams={teams}
-        close={() => setDialogue(null)}
-        onCreate={(name, key) => mutation.mutate(() => plugins.createPlugin({ appId, key, name, starter: true }))}
+        close={() => {
+          mutation.reset();
+          setDialogue(null);
+        }}
+        saving={mutation.isPending}
+        refusal={mutation.isError ? withReason(m.failed, mutation.error) : undefined}
+        onCreate={(name, key, describe) =>
+          mutation.mutate(async () => {
+            const { plugin } = await plugins.createPlugin({ appId, key, name, starter: true });
+            if (describe && plugin !== undefined) {
+              await navigate({
+                to: "/o/$org/apps/$app/plugins/$plugin",
+                params: { org: orgKey, app: appId, plugin: plugin.id },
+                search: { ask: "screens" },
+              });
+            }
+          })
+        }
         onSettings={(id, name, description, tags, owningTeamId) =>
           mutation.mutate(() =>
             plugins.updatePlugin({ id, name, metadata: { description, setTags: true, tags, owningTeamId } }),

@@ -10,6 +10,7 @@ use crate::queries::{ResultTold, UntoldResults};
 use crate::records::uuid;
 use crate::tokens::NAME;
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 
 impl<O: Outside> PaymentModule<O> {
     /// The results of payments over USSD that have ended, each once (PMT-071). A message that
@@ -28,6 +29,11 @@ impl<O: Outside> PaymentModule<O> {
                 .outside
                 .payment_result(&party, purchase.as_str(), paid, key);
             if sent.await.is_ok() {
+                self.boundaries.step_boundary(Boundary::new(
+                    NAME,
+                    "send_results",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                     Box::pin(async move { Ok::<_, Fault>(tx.run::<ResultTold>((id,)).await?) })
                 })

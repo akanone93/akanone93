@@ -10,9 +10,10 @@ use std::sync::PoisonError;
 use kit_contract::{Admitted, Approval, KeptApproval};
 use kit_db::{Cause, Context, DbError, Digest, ProofClass, RowId, Tx, Work};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, MovementId, OutsideAccountId, PartyId, WalletId};
 use kit_money::Money;
-use pricing_limits::{LimitRequest, PricingError, PricingRefusal, Reserved};
+use pricing_limits::{LimitRequest, PricingFault, PricingRefusal, Reserved};
 use wallets::provider::{PostRequest, ProviderLine};
 
 use crate::booking::{Act, CLAIMED, Stopped};
@@ -183,6 +184,11 @@ impl Engine {
         ctx: &mut Context,
         id: MovementId,
     ) -> Result<Stored, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Get",
+            "read_claim",
+            Moment::BeforeChange,
+        ));
         let stored = ctx
             .transaction_boxed(Cause::operation("movement.Get"), |tx| {
                 Box::pin(async move { load(tx, id).await })
@@ -394,7 +400,7 @@ impl Engine {
             Reserved::Yes => Ok(pricing.confirm_limits(tx, taking.limits).await?),
             Reserved::No(verdict) => Err(match verdict.refusal {
                 Some(refusal) => {
-                    PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into()
+                    PricingFault::from(PricingRefusal::Limit(Box::new(refusal))).into()
                 }
                 None => closed(),
             }),

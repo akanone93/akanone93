@@ -24,6 +24,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD cannot take a drawn signature. Use a PIN step on USSD."
+    }
+  },
   "package": "plux_media",
   "props": [
     {

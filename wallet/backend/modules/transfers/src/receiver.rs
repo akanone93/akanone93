@@ -6,6 +6,7 @@
 //! get the same answer.
 
 use kit_db::{Cause, Context, Digest};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, mask_account, mask_name, mask_phone};
 
 use crate::fault::{Fault, invalid, not_found};
@@ -131,6 +132,11 @@ impl<O: Outside> TransferModule<O> {
         let hour = i64::from(rules.lookups_per_hour);
         let day = i64::from(rules.lookups_per_day);
         let party_id = PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?;
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.ResolveReceiver",
+            "count",
+            Moment::BeforeChange,
+        ));
         let allowed = ctx
             .transaction_boxed(Cause::operation("transfer.ResolveReceiver"), |tx| {
                 Box::pin(async move {

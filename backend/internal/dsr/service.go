@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,6 +36,13 @@ type Options struct {
 	IDs   IDs
 	// Limits reads an organisation's limits (dsr.exportBytes).
 	Limits LimitsFunc
+	// UserData reaches what is kept for the end users of the apps.
+	UserData UserData
+	// NumberHash finds what is kept by the number of an end user.
+	NumberHash NumberHash
+	// Institutions reaches what the institutions keep for them. It is nil
+	// where no app has a storage delegate.
+	Institutions Institutions
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }
@@ -47,8 +55,8 @@ type Service struct {
 
 // NewService returns the service.
 func NewService(o Options) (*Service, error) {
-	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil {
-		return nil, errors.New("dsr: a database, an audit log, identifiers and limits are required")
+	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.UserData == nil || o.NumberHash == nil {
+		return nil, errors.New("dsr: a database, an audit log, identifiers, limits, the user data and the number hash are required")
 	}
 	now := o.Now
 	if now == nil {
@@ -111,7 +119,7 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 	if err := p.Authorize(auth.DSRManage); err != nil {
 		return Erasure{}, fmt.Errorf("dsr: %w", err)
 	}
-	sub, err := resolve(p.OrganizationID, subject)
+	sub, err := s.resolve(ctx, p, subject)
 	if err != nil {
 		return Erasure{}, err
 	}
@@ -120,7 +128,17 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 		return Erasure{}, fmt.Errorf("dsr: %w", err)
 	}
 	var out Erasure
-	for _, x := range executors(sub.kind) {
+	// The institution comes first: one that does not answer stops the
+	// erasure while Plux still holds its part, so that repeating it leaves
+	// one complete request.
+	n, err := s.eraseInstitutions(ctx, p, sub, requestID)
+	if err != nil {
+		return Erasure{}, err
+	}
+	if n > 0 {
+		out.Erased = append(out.Erased, StoreCount{Store: StorageDelegates, Rows: n})
+	}
+	for _, x := range executors(sub.kind, s.o) {
 		n, err := s.eraseStore(ctx, p, sub, requestID, x)
 		if err != nil {
 			return Erasure{}, err
@@ -136,6 +154,34 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 	return out, s.reportNothingLeft(ctx, p, sub, &out)
 }
 
+// resolve validates a subject and computes the hash that names it from then
+// on. A plain hash of an end user's identity, which may be a customer number,
+// could be guessed, so theirs is made of a pseudonym under a key of the app.
+func (s *Service) resolve(ctx context.Context, p auth.Principal, subject Subject) (resolved, error) {
+	sub, err := resolve(p.OrganizationID, subject)
+	if err != nil || sub.kind != KindEndUser {
+		return sub, err
+	}
+	var name []byte
+	if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		name, err = s.o.UserData.Pseudonym(ctx, dbgen.New(tx), p.OrganizationID, sub.app, sub.user)
+		return err //nolint:wrapcheck // wrapped below
+	}); err != nil {
+		return resolved{}, fmt.Errorf("dsr: find the end user: %w", err)
+	}
+	if name == nil {
+		return resolved{}, notFound(sub.kind)
+	}
+	sub.hash = subjectHash(sub.org, sub.kind, hex.EncodeToString(name))
+	return sub, nil
+}
+
+// notFound says that nothing is held about a subject of a kind.
+func notFound(kind Kind) error {
+	return plxerr.New(plxerr.SubjectNotFound, "no data is held about this %s", strings.ReplaceAll(string(kind), "_", " "))
+}
+
 // eraseStore deletes one store's rows of the subject in a transaction of
 // their own and writes the tombstone in it, so a row is never gone without
 // its tombstone.
@@ -147,15 +193,44 @@ func (s *Service) eraseStore(ctx context.Context, p auth.Principal, sub resolved
 		if n, err = x.erase(ctx, q, sub); err != nil {
 			return fmt.Errorf("dsr: erase %s: %w", x.store, err)
 		}
-		if n == 0 {
-			return nil
-		}
-		return q.InsertDsrTombstone(ctx, dbgen.InsertDsrTombstoneParams{
-			OrganizationID: sub.org, RequestID: storage.MustUUID(requestID), SubjectKind: string(sub.kind),
-			SubjectHash: sub.hash, Store: x.store, RowCount: n, ErasedAt: storage.Timestamp(s.now()),
-		})
+		return s.bury(ctx, q, sub, requestID, x.store, n)
 	})
 	return n, err
+}
+
+// bury writes the tombstone of a store that lost n rows.
+func (s *Service) bury(ctx context.Context, q *dbgen.Queries, sub resolved, requestID, store string, n int64) error {
+	if n == 0 {
+		return nil
+	}
+	if err := q.InsertDsrTombstone(ctx, dbgen.InsertDsrTombstoneParams{
+		OrganizationID: sub.org, RequestID: storage.MustUUID(requestID), SubjectKind: string(sub.kind),
+		SubjectHash: sub.hash, Store: store, RowCount: n, ErasedAt: storage.Timestamp(s.now()),
+	}); err != nil {
+		return fmt.Errorf("dsr: tombstone of %s: %w", store, err)
+	}
+	return nil
+}
+
+// eraseInstitutions passes the erasure of an end user on to the institution
+// and records its answer as a tombstone, also that of a part of its
+// delegates when another part fails.
+func (s *Service) eraseInstitutions(ctx context.Context, p auth.Principal, sub resolved, requestID string) (int64, error) {
+	if s.o.Institutions == nil || sub.kind != KindEndUser {
+		return 0, nil
+	}
+	n, failed := s.o.Institutions.Erase(ctx, p.OrganizationID, sub.app, sub.user)
+	if n > 0 {
+		if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+			return s.bury(ctx, dbgen.New(tx), sub, requestID, StorageDelegates, n)
+		}); err != nil {
+			return 0, err
+		}
+	}
+	if failed != nil {
+		return 0, fmt.Errorf("dsr: erase %s: %w", StorageDelegates, failed)
+	}
+	return n, nil
 }
 
 // recordErasure writes the request and its audit entry.
@@ -178,7 +253,7 @@ func (s *Service) reportNothingLeft(ctx context.Context, p auth.Principal, sub r
 			return fmt.Errorf("dsr: %w", err)
 		}
 		if n == 0 {
-			return plxerr.New(plxerr.SubjectNotFound, "no data is held about this %s", sub.kind)
+			return notFound(sub.kind)
 		}
 		out.AlreadyErased = true
 		return nil

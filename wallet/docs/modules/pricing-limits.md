@@ -151,10 +151,10 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-050` | Before a version can become `checked`, it **MUST** pass a trial run over the movements of the last 30 days, or over the reference data if there are fewer, and show: number of movements affected, change in income and commission, and new refusals. | I | Medium | SPEC |
-| `PRL-051` | The module **MUST** calculate only with versions that `config` reports as active, and **MUST** switch from one version to the next at the exact time of activation. A quote made before keeps its version. | I, F | High | SPEC |
-| `PRL-052` | Where the country pack asks for notice of fee increases, the start date **MUST** respect it, and customers **MUST** be informed before it. | U, E | High | SPEC |
-| `PRL-053` | Going back to an earlier version **MUST** be a new version with the old content. | U | Medium | SPEC |
+| `PRL-050` | Before a version can become `checked`, it **MUST** pass a trial run over the movements of the last 30 days, or over the reference data if there are fewer, and show: number of movements affected, change in income and commission, and new refusals. | I | Medium | WIP |
+| `PRL-051` | The module **MUST** calculate only with versions that `config` reports as active, and **MUST** switch from one version to the next at the exact time of activation. A quote made before keeps its version. | I, F | High | WIP |
+| `PRL-052` | Where the country pack asks for notice of fee increases, the start date **MUST** respect it, and customers **MUST** be informed before it. | U, E | High | WIP |
+| `PRL-053` | Going back to an earlier version **MUST** be a new version with the old content. | U | Medium | WIP |
 
 ## 6. Operations
 
@@ -162,8 +162,8 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 |---|---|---|---|
 | `pricing.Calculate` | `system` | Charges, tax, commission, rate for a planned movement | `none` |
 | `pricing.CheckLimits`, `ReserveLimits`, `ConfirmLimits`, `ReleaseLimits` | `system` | Limits along the life of a movement | `none` |
-| `pricing.BookCommission`, `TakeBackCommission` | `system (movement)` | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
-| `pricing.ReturnLimits` | `system (movement)` | Counters are freed for a movement that was reversed or returned as a whole | `none` |
+| `pricing.BookCommission`, `TakeBackCommission` | `system` (`movement`) | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
+| `pricing.ReturnLimits` | `system` (`movement`) | Counters are freed for a movement that was reversed or returned as a whole | `none` |
 | `pricing.GetRemainingLimits` | `customer`, `agent`, `merchant`, `business`, `staff` | What is still possible | `session`, `permission` |
 | `pricing.GetFeeList`, `GetRates` | `public` | Public fees and rates | `none` |
 | `pricing.SetOwnLimit`, `CancelLimitRaise` | `customer` | Own limits | `approve` |
@@ -252,7 +252,18 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | A quote does not reserve a limit | Otherwise open quotes would block other payments | — |
 | Two changes of an own limit at once leave the lower value in force; a higher one that waits beside it can be cancelled | The stricter reading of a race | — |
 | Hours that are longer hold at once, shorter ones wait | The stricter reading of "a wider choice" in `PRL-054` | — |
+| Notice of a fee increase is the longest of all served places, in days of 24 hours, counted from when customers can be informed | The stricter reading of `PRL-052` for a schedule that serves several places | A notice per place in the schedule |
+| A rise for the notice is every new or higher charge that a customer pays, also where the total does not rise, fewer free movements, and a higher exchange margin | The stricter reading of `PRL-052` | — |
 | A grant of staff is of two people other than the customer; the newest running grant of a limit holds | One exception per limit, never two added up | — |
 | A rate entered or confirmed by two people also lifts a suspension; one person can suspend | Refusing needs less than allowing | — |
 | A movement that is given back in part keeps counting for its pair | Never more commission after a partial return | — |
 | A counter is changed only by the functions of its owner: triggers refuse every other change, because a module role cannot have rights on single columns | The rule that protects money stands in the database | a change of the kit |
+| A trial runs over the reference data where the history is shorter than 30 days; a missing fact fails the whole trial | A trial that skips a movement proves nothing | — |
+| Reading fee, limit, rate and commission documents into rules is not built: the owner hook of `configuration` is ready, and without an owner these kinds cannot be drafted | The format of the documents is not defined yet | — |
+| A price document is read strictly: unknown field, fraction, negative amount or unknown word refuses it; `when` is a list of tests `{fact, in or notIn}` or `{fact, from, to}` that all hold; the document name is its `code` | A rule that is read differently than written moves money | Format of §2 |
+| Taxes stay in the country packs, not in `fees` documents; a `limits` document states only limits of the owners `institution` and `product` | One source for what the law sets | §2.1, §2.4 |
+| A tax of a pack is booked to account `2500` of the ledger, owner `tax`, sub-account by the `name` in `taxes.list`; a name without an entry is no tax | One account per tax (ledger.md) | `taxes.list` |
+| `level<N>.balanceMax` counts the receiving wallet after every type that credits it; `paymentMax`, `dayMax`, `monthMax` every type that debits the customer, on every channel; `p2pDayMax` customer to customer; `merchantDayMax` to a merchant; `cashIn*`, `cashOut*` cash at an agent, branch or machine; `bill*` to a biller; `contactless*` the channel contactless; `ussdDayMax` every debit on ussd. The table of types is `counted.rs`; a type that no special row names counts in the general ones only | The keys name no types | `limits.*` |
+| `none` is no limit; an absent key is a limit of 0 in each currency in which money moves; a pack that cannot be read gives no rules | Stricter reading | `limits.*` |
+| Notice (`PRL-052`) is computed for `fees` only; whether a higher exchange margin is a fee increase is open | The requirement names fee increases | - |
+| Without products, packs, calendar or movements from the host the owner gives no word, and the version stays unchecked | Unknown is refused | - |

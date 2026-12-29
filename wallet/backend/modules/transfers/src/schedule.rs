@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Approval, Declared};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::ScheduleId;
 use kit_money::{Currency, Money};
 use serde_json::json;
@@ -14,13 +15,13 @@ use serde_json::json;
 use crate::fault::{Fault, invalid, not_found, unbuilt};
 use crate::module::{TransferModule, customer};
 use crate::once::Once;
-use crate::ports::Outside;
+use crate::ports::{Endpoint, Outside};
 use crate::queries::{AddSchedule, ApprovalUsed, ChangeSchedule, SetMandate};
 use crate::row::Row;
 use crate::run_ports::{MandateTerms, Mandated};
 use crate::{
     ChangeScheduleRequest, ChangeScheduleResponse, CreateScheduleRequest, CreateScheduleResponse,
-    TransferError, TransferEvent, TransferFrequency, TransferNameResult, TransferScheduleCreated,
+    TransferDayRule, TransferError, TransferEvent, TransferFrequency, TransferScheduleCreated,
     TransferSource, op,
 };
 
@@ -29,7 +30,7 @@ struct Checked {
     today: String,
     source: String,
     payee: String,
-    target: String,
+    target: Endpoint,
     currency: Currency,
     limit: Money,
 }
@@ -81,11 +82,11 @@ fn own_mandate(mandated: &Mandated, party: &str, asked: &MandateTerms) -> Result
 }
 
 /// The terms of the mandate that replaces the one of this schedule.
-fn changed_terms(row: &Row, target: &str, limit: Money) -> Result<MandateTerms, Fault> {
+fn changed_terms(row: &Row, target: &Endpoint, limit: Money) -> Result<MandateTerms, Fault> {
     let frequency = TransferFrequency::of(row.text("frequency")?);
     let count = row.number("count").ok();
     Ok(MandateTerms {
-        destination: target.to_owned(),
+        destination: target.clone(),
         most: limit,
         rhythm: frequency.ok_or(Fault::Damaged("frequency"))?,
         executions: count.and_then(|c| u32::try_from(c).ok()),
@@ -113,32 +114,6 @@ fn amounts(amount: Money, limit: Money, currency: Currency) -> Result<(), Fault>
 }
 
 impl<O: Outside> TransferModule<O> {
-    /// The wallet that a schedule pays: a usable own payee with a wallet, whose name check
-    /// counts and matches or cannot be made. Accounts outside have no mandate yet.
-    async fn schedule_target(
-        &self,
-        ctx: &mut Context,
-        party: &str,
-        once: &Once,
-        payee: &str,
-        currency: Currency,
-    ) -> Result<String, Fault> {
-        let target = self.load(ctx, party, payee).await?;
-        let wallet = target.wallet.as_ref().ok_or_else(unbuilt)?;
-        if !wallet.may_receive {
-            return Err(TransferError::PayeeNotUsable.into());
-        }
-        if wallet.currency != currency {
-            return Err(invalid("amount"));
-        }
-        let wallet = wallet.wallet_id.clone();
-        let check = self.name_check(ctx, party, once, &target, None).await?;
-        match check.result {
-            TransferNameResult::Match | TransferNameResult::NotPossible => Ok(wallet),
-            _ => Err(TransferError::NameConfirmationNeeded.into()),
-        }
-    }
-
     pub(crate) async fn create_schedule_of(
         &self,
         ctx: &mut Context,
@@ -182,9 +157,15 @@ impl<O: Outside> TransferModule<O> {
         amounts(request.amount, limit, currency)?;
         let payee = request.payee_id.to_string();
         let target = self
-            .schedule_target(ctx, party, once, &payee, currency)
+            .schedule_target(
+                ctx,
+                party,
+                once,
+                (&payee, request.non_business_day),
+                request.amount,
+            )
             .await?;
-        if target == source {
+        if target.reference == source {
             return Err(invalid("receiver"));
         }
         Ok(Checked {
@@ -219,7 +200,7 @@ impl<O: Outside> TransferModule<O> {
         let end = request.end_date.map(|d| d.to_string());
         let row = json!({
             "id": id, "party_id": party, "source_wallet_id": source, "payee_id": payee,
-            "target_wallet_id": target, "amount": request.amount.minor_units(),
+            "target_ref": target.reference, "amount": request.amount.minor_units(),
             "amount_limit": limit.minor_units(), "currency": currency.code(),
             "frequency": request.frequency.code(), "start_date": request.start_date.to_string(),
             "month_day": request.day_of_month, "end_date": end, "count": request.count,
@@ -228,6 +209,8 @@ impl<O: Outside> TransferModule<O> {
         })
         .to_string();
         let row = row.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(name, "new_schedule", Moment::BeforeChange));
         let stored = ctx
             .transaction_boxed(Cause::operation(name), |tx| {
                 Box::pin(async move {
@@ -268,6 +251,11 @@ impl<O: Outside> TransferModule<O> {
         let first = first.map_err(|_| Fault::Damaged("date"))?;
         let schedule_id = ScheduleId::parse(id).map_err(|_| Fault::Damaged("schedule"))?;
         let party_id = kit_ids::PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?;
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.CreateSchedule",
+            "keep_mandate",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.CreateSchedule"), |tx| {
             Box::pin(async move {
                 let set = tx
@@ -322,7 +310,7 @@ impl<O: Outside> TransferModule<O> {
         row: &Row,
         approval: &str,
         request: &ChangeScheduleRequest,
-    ) -> Result<(Money, Money, Currency), Fault> {
+    ) -> Result<(Money, Money), Fault> {
         if request.etag.as_str() != format!("e{}", row.number("etag")?) {
             return Err(Fault::General(GeneralError::ChangedMeanwhile));
         }
@@ -345,7 +333,7 @@ impl<O: Outside> TransferModule<O> {
             }
         });
         amounts(amount, limit, old.currency())?;
-        Ok((amount, limit, old.currency()))
+        Ok((amount, limit))
     }
 
     async fn apply_change(
@@ -359,13 +347,15 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<(), Fault> {
         let changed = Fault::General(GeneralError::ChangedMeanwhile);
         let (id, party) = (row.text("id")?, row.text("party_id")?);
-        let (amount, limit, currency) = self.may_change(ctx, row, approval, request).await?;
+        let rule = TransferDayRule::of(row.text("day_rule")?);
+        let rule = rule.ok_or(Fault::Damaged("day_rule"))?;
+        let (amount, limit) = self.may_change(ctx, row, approval, request).await?;
         let kept = row.text("payee_id")?.to_owned();
         let payee = request.payee_id.map_or(kept, |payee| payee.to_string());
         let target = self
-            .schedule_target(ctx, party, once, &payee, currency)
+            .schedule_target(ctx, party, once, (&payee, rule), amount)
             .await?;
-        if target == row.text("source_wallet_id")? {
+        if target.reference == row.text("source_wallet_id")? {
             return Err(invalid("receiver"));
         }
         let former = row.text("mandate_id")?;
@@ -379,7 +369,12 @@ impl<O: Outside> TransferModule<O> {
             return Err(Fault::Damaged("mandate"));
         }
         let etag = row.small("etag")?;
-        let (payee, target, new) = (payee.as_str(), target.as_str(), &mandated);
+        let (payee, target, new) = (payee.as_str(), target.reference.as_str(), &mandated);
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.ChangeSchedule",
+            "apply_change",
+            Moment::BeforeChange,
+        ));
         let written = ctx
             .transaction_boxed(Cause::operation("transfer.ChangeSchedule"), |tx| {
                 Box::pin(async move {

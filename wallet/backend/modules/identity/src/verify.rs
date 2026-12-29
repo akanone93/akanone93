@@ -8,16 +8,21 @@ use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Admitted, Code, Halt, Module};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, PartyId};
 use pin::PinApi;
 use proofs::{ActCode, Content, Word};
 
+use crate::approval::RAISES_LIMIT;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::proof::Proof;
 use crate::queries::UsedBy;
-use crate::queries::{AddApproval, AddEvidence, AddProofOf, AddRefused, AddState, ApprovalRow};
+use crate::queries::{
+    AddApproval, AddEvidence, AddProofOf, AddRefused, AddState, AnyLimited, ApprovalRow,
+};
 use crate::queries::{FindAccess, FindApproval, FindQuestion, LockAccessAlone};
 use crate::secrets::base64;
+use crate::stops::{Gives, OPEN_UNDER_OWN_STOP};
 use crate::{IdentityError, IdentityLevel, IdentityMethod};
 use crate::{VerifyApprovalRequest, VerifyApprovalResponse, op};
 
@@ -27,6 +32,8 @@ const CONFIRMATIONS: usize = 3;
 /// Why a confirmation was not taken. The reason of a failed check goes to the watch only.
 pub(crate) enum Stop {
     Wrong(&'static str),
+    /// Every proof is good, but the access is not open: said only then (`IDN-056`).
+    Blocked,
     Fault(Fault),
 }
 
@@ -48,6 +55,8 @@ pub(crate) struct Claim {
 
 /// What is stored already: the answer of this same request, or an approval that waits.
 enum Known {
+    /// The access is not open: nothing is stored or answered, only the proofs are checked.
+    Shut,
     Answered(VerifyApprovalResponse),
     Open(Option<RowId>),
 }
@@ -115,6 +124,7 @@ fn standing_of(
         return Ok(None);
     };
     let fits = *party == row(claim.party.to_bytes())
+        && (subject == "guardian") == (claim.content.act() == ActCode::PhoneAdd)
         && hash.as_slice() == claim.hash
         && level == level_code(claim.level)
         && named.is_none_or(|named| row(named.to_bytes()) == *id)
@@ -170,7 +180,11 @@ fn claim_of(module: Option<Module>, request: &VerifyApprovalRequest) -> Result<C
     let other = content
         .for_party()
         .is_some_and(|named| Word::write(named) != party.to_string());
-    if !of_a_part(content.act()) || other {
+    // The one `phone_add` that is confirmed here is the yes of a guardian, for the child that
+    // `for` names (`IDN-130`); the stored question is checked against it.
+    let guardians =
+        operation == "identity.AnswerApproval" && content.act() == ActCode::PhoneAdd && other;
+    if !guardians && (!of_a_part(content.act()) || other) {
         return Err(Stop::Wrong("content"));
     }
     Ok(Claim {
@@ -203,8 +217,27 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         match self.verify(ctx, deadline, module, &request).await {
             Ok(Outcome::Used(response)) => Ok(response),
             Ok(Outcome::More(kinds)) => Err(IdentityError::MoreProofNeeded { kinds }.into()),
+            Err(Stop::Blocked) => {
+                let noted = self
+                    .note_refusal(
+                        ctx,
+                        party,
+                        (&operation, request.action_key.as_str()),
+                        "access",
+                    )
+                    .await;
+                noted.map_err(|fault| Halt::from(fault.refusal()))?;
+                Err(IdentityError::AccessBlocked.into())
+            }
             Err(Stop::Wrong(reason)) => {
-                let noted = self.note_refusal(ctx, party, &operation, reason).await;
+                let noted = self
+                    .note_refusal(
+                        ctx,
+                        party,
+                        (&operation, request.action_key.as_str()),
+                        reason,
+                    )
+                    .await;
                 noted.map_err(|fault| Halt::from(fault.refusal()))?;
                 Err(Halt::from(GeneralError::ApprovalRequired))
             }
@@ -218,13 +251,22 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         party: PartyId,
-        operation: &str,
+        (operation, action): (&str, &str),
         reason: &'static str,
     ) -> Result<(), Fault> {
         let person = row(party.to_bytes());
+        // The same request refused for the same reason is one signal.
+        let cause = [person.as_bytes(), action.as_bytes(), reason.as_bytes()];
+        let once = self.secrets.hash("refused", &cause);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "note_refusal 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
             Box::pin(async move {
-                tx.run::<AddRefused>((person, operation, reason)).await?;
+                let values = (person, operation, reason, &once[..]);
+                tx.run::<AddRefused>(values).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -251,14 +293,21 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 })
             })
             .await?;
-        if access.is_none_or(|(state, ..)| state != "open") {
-            return Err(Stop::Wrong("access"));
+        match access.map(|(state, ..)| state) {
+            Some(state) if state == "open" => {}
+            Some(_) => return Ok(Known::Shut),
+            None => return Err(Stop::Wrong("access")),
         }
         let known = standing_of(found.as_ref(), claim, request.approval_id)?;
         let used = found.is_some_and(|found| found.10 == "used");
         let Some(id) = known.filter(|_| used) else {
             return Ok(Known::Open(known));
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "known 1",
+            Moment::BeforeChange,
+        ));
         let stored = ctx
             .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(repeated(tx, id, claim, key).await) })
@@ -275,9 +324,13 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         request: &VerifyApprovalRequest,
     ) -> Result<Outcome, Stop> {
         let claim = claim_of(module, request)?;
-        let known = match self.known(ctx, request, &claim).await? {
-            Known::Answered(stored) => return Ok(Outcome::Used(stored)),
-            Known::Open(known) => known,
+        let (known, shut) = match self.known(ctx, request, &claim).await? {
+            Known::Answered(stored) => {
+                self.may_confirm(ctx, &claim).await?;
+                return Ok(Outcome::Used(stored));
+            }
+            Known::Open(known) => (known, false),
+            Known::Shut => (None, true),
         };
         let answering = claim.operation == "identity.AnswerApproval";
         let now = self.proof_time()?;
@@ -291,6 +344,15 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         for confirmation in &request.confirmations {
             proofs.push(self.proof(ctx, deadline, &claim, confirmation).await?);
         }
+        if shut {
+            let none = proofs.is_empty();
+            return Err(if none {
+                Stop::Wrong("confirmation")
+            } else {
+                Stop::Blocked
+            });
+        }
+        self.may_confirm(ctx, &claim).await?;
         if answering {
             let id = known.ok_or(Stop::Wrong("approval"))?;
             return self.keep_answer(ctx, id, &claim, proofs).await;
@@ -299,6 +361,19 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             proofs.extend(self.stored_proofs(ctx, id, &claim).await?);
         }
         self.use_once(ctx, request, &claim, proofs).await
+    }
+
+    /// Asked once every proof holds, so that a stranger learns nothing about a stop.
+    async fn may_confirm(&self, ctx: &mut Context, claim: &Claim) -> Result<(), Fault> {
+        let open = OPEN_UNDER_OWN_STOP.contains(&claim.operation.as_str());
+        let gives = if claim.operation == RAISES_LIMIT {
+            Gives::NamedNewMeans
+        } else if open {
+            Gives::Access
+        } else {
+            Gives::Named
+        };
+        self.may_give(ctx, (Some(claim.party), None), gives).await
     }
 
     /// The signature of another phone, kept for the question that it answers.
@@ -315,7 +390,13 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let sealed = self
             .seal_for_person(claim.party, id, &proof.bytes)
             .ok_or_else(Fault::damaged)?;
-        let device = proof.device;
+        // Another person answers with a phone only.
+        let device = proof.device.ok_or(Stop::Wrong("method"))?;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "keep_answer 1",
+            Moment::BeforeChange,
+        ));
         let asked = proof.key.is_some()
             && ctx
                 .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
@@ -352,17 +433,36 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if proofs.is_empty() {
             return Err(Stop::Wrong("confirmation"));
         }
+        // A proof that waits for a second one is kept with its phone: refused before anything
+        // is written.
+        let waits = proofs.len() <= usize::from(claim.level == IdentityLevel::ApprovePlus);
+        if waits && proofs.iter().any(|proof| proof.device.is_none()) {
+            return Err(Stop::Wrong("method"));
+        }
         let new = ApprovalId::new(&*self.clock, &*self.random);
         let reference = Word::write(&claim.content.binding().reference);
         let person = row(claim.party.to_bytes());
+        // Money is never released with a phone that the platform rates below the level.
+        let act = Word::write(&claim.content.act());
+        let money = request.movement_id.is_some() || kit_contract::PAYMENTS.contains(&act.as_str());
+        let devices: Vec<RowId> = proofs.iter().filter_map(|proof| proof.device).collect();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "use_once 1",
+            Moment::BeforeChange,
+        ));
         let outcome = ctx
             .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
                 let (proofs, reference) = (&proofs, reference.as_str());
+                let devices = devices.as_slice();
                 Box::pin(async move {
                     let done: Result<Outcome, Stop> = async {
+                        if money && tx.optional::<AnyLimited>((devices,)).await?.is_some() {
+                            return Err(Fault::General(GeneralError::AssuranceTooLow).into());
+                        }
                         let access = tx.lock::<LockAccessAlone>(&[person]).await?;
                         if access.first().is_none_or(|(state,)| state != "open") {
-                            return Err(Stop::Wrong("access"));
+                            return Err(Stop::Blocked);
                         }
                         let found = tx.optional::<FindApproval>((reference,)).await?;
                         let id = match standing_of(found.as_ref(), claim, request.approval_id)? {
@@ -476,7 +576,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         for proof in proofs.iter().take(1) {
             let sealed = self.seal_for_person(claim.party, id, &proof.bytes);
             let sealed = sealed.ok_or_else(Fault::damaged)?;
-            tx.run::<AddProofOf>((id, proof.device, &sealed)).await?;
+            let device = proof.device.ok_or_else(Fault::damaged)?;
+            tx.run::<AddProofOf>((id, device, &sealed)).await?;
         }
         Ok(())
     }

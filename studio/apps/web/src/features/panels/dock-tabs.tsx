@@ -4,7 +4,8 @@
 import { Icon, type IconName, Tooltip } from "@plux/ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@plux/ui/components/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@plux/ui/components/tabs";
-import { type ReactElement, type ReactNode, useCallback, useState } from "react";
+import { memo, type ReactElement, type ReactNode, useCallback, useState } from "react";
+import { useHandler } from "../../lib/steady.ts";
 import { useFold } from "./fold.tsx";
 
 /** A per-viewer switch kept in this browser (a folded dock, a closed section); it falls back when storage is blocked. */
@@ -45,6 +46,38 @@ export interface Pane {
   readonly panel: ReactNode;
 }
 
+/** A pane's tab on the rail: it changes with its name and figure, not with what its pane shows. */
+const RailTab = memo(function RailTab(
+  p: Pick<Pane, "value" | "label" | "icon"> & { readonly meta: string | undefined; readonly onPick: () => void },
+): ReactElement {
+  return (
+    <TabsTrigger value={p.value} className="dock-rail-tab" onClick={p.onPick}>
+      <Icon name={p.icon} />
+      <span className="dock-rail-label">{p.label}</span>
+      {p.meta !== undefined && p.meta !== "0" && (
+        <span className="dock-rail-meta" aria-hidden="true">
+          {p.meta}
+        </span>
+      )}
+    </TabsTrigger>
+  );
+});
+
+/** The button in a dock's header that folds it to its rail. */
+const FoldButton = memo(function FoldButton(p: {
+  readonly side: "start" | "end";
+  readonly label: string;
+  readonly onFold: () => void;
+}): ReactElement {
+  return (
+    <Tooltip content={p.label}>
+      <button type="button" className="dock-fold" aria-label={p.label} onClick={p.onFold}>
+        <Icon name={p.side === "start" ? "panel-start-close" : "panel-end-close"} />
+      </button>
+    </Tooltip>
+  );
+});
+
 /**
  * A dock as a design tool lays it out: a bold rail on the primary colour along the dock's start (the editor's mark on
  * top, a labelled tab per pane, the open one raised in white), and beside it the dock's header (which editor, what it
@@ -81,13 +114,16 @@ export function DockTabs({
   /** The dock's side: its rail runs along the canvas's outer edge, the start (left dock) or the end (right dock). */
   readonly side?: "start" | "end";
 }): ReactElement {
+  const change = useHandler((v: unknown) => {
+    onValueChange?.(String(v));
+    onFold?.(false);
+  });
+  const unfold = useHandler(() => folded && onFold?.(false));
+  const fold = useHandler(() => onFold?.(true));
   return (
     <Tabs
       {...(value === undefined ? { defaultValue } : { value })}
-      onValueChange={(v) => {
-        onValueChange?.(String(v));
-        onFold?.(false);
-      }}
+      onValueChange={change}
       orientation="vertical"
       className="dock-tabs"
       data-side={side}
@@ -98,20 +134,7 @@ export function DockTabs({
         </span>
         <TabsList variant="line" className="dock-rail">
           {panes.map((p) => (
-            <TabsTrigger
-              key={p.value}
-              value={p.value}
-              className="dock-rail-tab"
-              onClick={() => folded && onFold?.(false)}
-            >
-              <Icon name={p.icon} />
-              <span className="dock-rail-label">{p.label}</span>
-              {p.meta !== undefined && p.meta !== "0" && (
-                <span className="dock-rail-meta" aria-hidden="true">
-                  {p.meta}
-                </span>
-              )}
-            </TabsTrigger>
+            <RailTab key={p.value} value={p.value} label={p.label} icon={p.icon} meta={p.meta} onPick={unfold} />
           ))}
         </TabsList>
       </div>
@@ -122,11 +145,7 @@ export function DockTabs({
         <header className="dock-head">
           <div className="min-w-0 flex-1">{head}</div>
           {onFold !== undefined && foldLabel !== undefined && (
-            <Tooltip content={foldLabel}>
-              <button type="button" className="dock-fold" aria-label={foldLabel} onClick={() => onFold(true)}>
-                <Icon name={side === "start" ? "panel-start-close" : "panel-end-close"} />
-              </button>
-            </Tooltip>
+            <FoldButton side={side} label={foldLabel} onFold={fold} />
           )}
         </header>
         {panes.map((p) => (

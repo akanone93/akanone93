@@ -30,6 +30,11 @@
     "role": "list",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "typeParameters": [
     "T"
   ],

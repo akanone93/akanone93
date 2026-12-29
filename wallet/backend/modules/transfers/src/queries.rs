@@ -67,7 +67,7 @@ queries! {
     write OpenRuns = "queries/open_runs.sql": (&'a str, i32, i32, &'a str, i32) -> (String);
     write ClaimRuns = "queries/claim_runs.sql": (&'a str, i32, &'a str, i32, i32) -> (String);
     read RunRow = "queries/run.sql": (&'a str, i32) -> (String);
-    write MarkRun = "queries/mark_run.sql": (&'a str, i32, i32, i32) -> ();
+    write MarkRun = "queries/mark_run.sql": (&'a str, i32, i32, i32, &'a str) -> ();
     write RunQuoted = "queries/run_quote.sql": (&'a str, i32, &'a str, i32) -> ();
     write RunMovement = "queries/run_movement.sql": (&'a str, i32, &'a str) -> ();
     write EndRun = "queries/end_run.sql": (&'a str, i32, &'a str, Option<&'a str>, Option<&'a str>, i32, Option<&'a str>) -> (String);

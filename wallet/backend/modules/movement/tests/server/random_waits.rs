@@ -89,7 +89,7 @@ fn what_is_booked_is_what_the_module_gave_and_a_cancellation_alone_moves_nothing
             };
             assert_eq!(world.state_of(&waits), wanted);
             let (captured, released, _) = shop.held(&waits);
-            let charges = shop.credited(&waits, "4000") + shop.credited(&waits, "2500");
+            let charges = shop.credited(&waits, "4000") + shop.credited(&waits, "2500.service");
             assert_eq!(captured, given + charges);
             // The charges go with the part that was given, never more.
             let most = (total - units) * given / units;

@@ -94,7 +94,7 @@ impl Wallets {
 
     /// What became of the change of this module with this key. `NotKnown` only while no first
     /// request with the key is running.
-    pub(super) async fn outcome(
+    pub(crate) async fn outcome(
         &self,
         tx: &mut Tx<'_>,
         key: &IdempotencyKey,

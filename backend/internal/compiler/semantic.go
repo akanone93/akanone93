@@ -21,6 +21,7 @@ import (
 func semantic(u *unit) {
 	u.checkDecls()
 	u.checkAppSecureUI()
+	u.checkChannels()
 	for _, c := range u.shared {
 		if u.inFocus(c.file) {
 			u.checkComponent(c)
@@ -94,8 +95,9 @@ func (u *unit) checkPage(pg *page) {
 	if len(doc.Title) > 0 {
 		pg.title = u.checkRaw(vctx{file: file, ptr: "/title", scope: pg.scope, pl: pl, code: plxerr.PropTypeMismatch, from: doc.ID}, doc.Title, &texpr{name: "string"})
 	}
+	u.checkPageChannel(pg)
 	for _, n := range pg.nodes {
-		u.checkNode(n)
+		u.unused(n.offDevice && !u.channelOn(pg.plugin), func() { u.checkNode(n) })
 	}
 	u.checkAnimations(pg)
 	for i, name := range []string{"onInit", "onEnter", "onResume", "onLeave", "onDispose"} {
@@ -139,7 +141,7 @@ func (u *unit) checkComponent(c *component) {
 	c.state = u.checkState(c.plugin, c.doc.State, c.file, c.root.scope)
 	c.forms = u.checkForms(c.plugin, c.doc.Forms, c.doc.State, c.file, c.doc.ID)
 	for _, n := range c.nodes {
-		u.checkNode(n)
+		u.unused(n.offDevice && !u.channelOn(c.plugin), func() { u.checkNode(n) })
 	}
 }
 

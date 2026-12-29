@@ -1,0 +1,16 @@
+message wallet.v1.MessageDelivered
+message wallet.v1.MessageFailed
+message wallet.v1.MessageRead
+message wallet.v1.MessageSent
+wallet.v1.MessageDelivered.channel 2 MessageChannel
+wallet.v1.MessageDelivered.message_id 1 string
+wallet.v1.MessageFailed.message_id 1 string
+wallet.v1.MessageFailed.reason_code 2 string
+wallet.v1.MessageRead.message_id 1 string
+wallet.v1.MessageRead.party_id 2 string
+wallet.v1.MessageRead.read_at 3 string
+wallet.v1.MessageSent.channel 5 MessageChannel
+wallet.v1.MessageSent.message_id 1 string
+wallet.v1.MessageSent.party_id 2 string
+wallet.v1.MessageSent.template_key 3 string
+wallet.v1.MessageSent.topic 4 MessageTopic

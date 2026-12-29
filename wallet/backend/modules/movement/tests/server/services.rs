@@ -19,8 +19,6 @@ use movement::{
 use crate::sea::uuid;
 use crate::world::{CELL, Person, World, code, key, money};
 
-pub(crate) const PARTNER: &str = "ptn_01jv000000e00800000000000p";
-
 struct Shown;
 
 impl kit_class::Purpose for Shown {
@@ -71,7 +69,10 @@ fn request(who: &Person, kind: &str, units: i64, service_step: bool) -> QuoteReq
     QuoteRequest {
         movement_type: code(kind),
         source: endpoint(MovementEndpointKind::Wallet, who.wallet.to_string()),
-        destination: endpoint(MovementEndpointKind::Partner, PARTNER.to_owned()),
+        destination: endpoint(
+            MovementEndpointKind::Partner,
+            crate::fixtures::PARTNER.to_owned(),
+        ),
         amount_mode: MovementAmountMode::Send,
         amount: money(units),
         parts: Vec::new(),
@@ -255,7 +256,7 @@ async fn parts_are_captured_once_and_together_book_exactly_what_was_approved() {
     assert_eq!(shop.credited(&waits, "2420"), 10_001);
     assert_eq!(
         captured,
-        10_001 + shop.credited(&waits, "4000") + shop.credited(&waits, "2500")
+        10_001 + shop.credited(&waits, "4000") + shop.credited(&waits, "2500.service")
     );
     // Above the rest, a part of the rest released, and another module.
     for (result, units) in [(Captured, 20_000), (Released, 1), (Captured, 0)] {
@@ -306,7 +307,7 @@ async fn parts_are_captured_once_and_together_book_exactly_what_was_approved() {
     assert_eq!(world.state_of(&waits), "completed");
     assert_eq!(shop.held(&waits), (total, 0, "captured".to_owned()));
     assert_eq!(shop.credited(&waits, "2420"), 30_000);
-    let charges = shop.credited(&waits, "4000") + shop.credited(&waits, "2500");
+    let charges = shop.credited(&waits, "4000") + shop.credited(&waits, "2500.service");
     assert_eq!(charges, total - 30_000);
     assert_eq!(world.available(alice.wallet).await, 100_000 - total);
 }
@@ -344,7 +345,7 @@ async fn a_cancellation_goes_to_the_module_and_only_its_report_frees_the_money()
     world.work().await;
     assert_eq!(world.state_of(&partly), "completed");
     assert_eq!(shop.credited(&partly, "2420"), 5_000);
-    let booked = 5_000 + shop.credited(&partly, "4000") + shop.credited(&partly, "2500");
+    let booked = 5_000 + shop.credited(&partly, "4000") + shop.credited(&partly, "2500.service");
     assert_eq!(world.available(alice.wallet).await, 100_000 - booked);
     let events = format!(
         "SELECT count(*) FROM movement.kit_outbox WHERE subject::text = '{}'",

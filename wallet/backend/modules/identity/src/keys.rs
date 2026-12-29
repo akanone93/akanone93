@@ -6,15 +6,18 @@
 use kit_contract::{Admitted, Halt};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{DeviceId, PartyId, SessionId};
 use proofs::{Line, PersonKey, PhoneAdd, Reference, RowKey, RowValue, Word};
 
 use crate::confirm::{Sent, content_of, enrolled};
 use crate::devices::view;
+use crate::enrolment::enrolment_of;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddApprovalKey, EndApprovalKey, FindSession, LockAccess};
 use crate::queries::{LockDevice, SetPhoneGuardState, UsableKeys};
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityError, ReplaceKeyRequest, ReplaceKeyResponse, op};
 
@@ -72,6 +75,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         caller: &Caller,
         request: &ReplaceKeyRequest,
     ) -> Result<ReplaceKeyResponse, Fault> {
+        self.may_give(ctx, (Some(caller.party), None), Gives::Access)
+            .await?;
         let public = base64(request.approval_key.as_str()).ok_or(Fault::invalid("approval_key"))?;
         let new = PersonKey::new(&public).map_err(|_| Fault::invalid("approval_key"))?;
         let enrolment = self
@@ -88,7 +93,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             thumbprint: proofs::Word::write(&new.thumbprint()),
             enrolment,
         };
-        store(ctx, caller.party, &key).await?;
+        store(&self.boundaries, ctx, caller.party, &key).await?;
         let of = (caller.party, device);
         self.hand_over(ctx, of, &key.enrolment).await?;
         let device = view(ctx, device, Some(device)).await?;
@@ -162,12 +167,25 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         (party, device): (PartyId, DeviceId),
         enrolment: &[u8],
     ) -> Result<(), Fault> {
-        let answer = self.outside.register_key(party, device, enrolment).await;
+        let Some(given) = enrolment_of(ctx, device, enrolment).await? else {
+            return Ok(());
+        };
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.keys",
+            "hand_over 2",
+            Moment::BeforeSending,
+        ));
+        let answer = self.outside.register_key(party, device, &given).await;
         let Some(entered) = answer else {
             return Ok(());
         };
         let state = if entered { "entered" } else { "refused" };
         let id = row(device.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.keys",
+            "hand_over 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(CAUSE, |tx| {
             Box::pin(async move {
                 tx.run::<SetPhoneGuardState>((id, state)).await?;
@@ -188,9 +206,19 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
 }
 
 /// Ends the approval key before and adds the new one, or changes nothing.
-async fn store(ctx: &mut Context, party: PartyId, key: &NewKey) -> Result<(), Fault> {
+async fn store(
+    bounds: &Boundaries,
+    ctx: &mut Context,
+    party: PartyId,
+    key: &NewKey,
+) -> Result<(), Fault> {
     let person = row(party.to_bytes());
     let phone = row(key.device.to_bytes());
+    bounds.step_boundary(Boundary::new(
+        "identity.keys",
+        "store 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(CAUSE, |tx| {
         Box::pin(async move {
             let access = tx.lock::<LockAccess>(&[person]).await?;

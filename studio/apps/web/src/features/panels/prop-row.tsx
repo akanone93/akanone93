@@ -65,6 +65,8 @@ export function PropRow(props: {
   /** The size class that overrides the value here ("M", "E"), or undefined. */
   readonly override?: string | undefined;
   readonly wide?: boolean;
+  /** The editor takes the line under the name, as it does under a long name. */
+  readonly stacked?: boolean;
   readonly resetLabel: string;
   readonly onReset?: (() => void) | undefined;
   readonly extra?: ReactNode;
@@ -104,8 +106,9 @@ export function PropRow(props: {
       </FoldRow>
     );
   }
+  const stacked = props.stacked === true || label.length > LONG_LABEL;
   return (
-    <div className="prop-row" data-set={props.set || undefined} data-long={label.length > LONG_LABEL || undefined}>
+    <div className="prop-row" data-set={props.set || undefined} data-long={stacked || undefined}>
       <Tooltip content={props.name}>
         <div className="prop-name">
           <span className="prop-dot" aria-hidden="true" />

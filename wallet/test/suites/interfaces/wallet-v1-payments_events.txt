@@ -1,0 +1,56 @@
+message wallet.v1.PaymentAutoPayFailed
+message wallet.v1.PaymentAutoPayUpcoming
+message wallet.v1.PaymentBillDue
+message wallet.v1.PaymentBillMismatchReported
+message wallet.v1.PaymentBillPaid
+message wallet.v1.PaymentBillerFlagged
+message wallet.v1.PaymentDebitAnnounced
+message wallet.v1.PaymentDebitExecuted
+message wallet.v1.PaymentDebitRefused
+message wallet.v1.PaymentTokenMissing
+message wallet.v1.PaymentTokenReady
+wallet.v1.PaymentAutoPayFailed.reason_code 3 string
+wallet.v1.PaymentAutoPayFailed.run_id 1 string
+wallet.v1.PaymentAutoPayFailed.saved_biller_id 2 string
+wallet.v1.PaymentAutoPayUpcoming.amount 3 Money
+wallet.v1.PaymentAutoPayUpcoming.pay_date 4 string
+wallet.v1.PaymentAutoPayUpcoming.run_id 1 string
+wallet.v1.PaymentAutoPayUpcoming.saved_biller_id 2 string
+wallet.v1.PaymentBillDue.amount 2 Money
+wallet.v1.PaymentBillDue.due_date 3 string
+wallet.v1.PaymentBillDue.saved_biller_id 1 string
+wallet.v1.PaymentBillMismatchReported.biller_id 2 string
+wallet.v1.PaymentBillMismatchReported.lookup_id 1 string
+wallet.v1.PaymentBillPaid.amount 4 Money
+wallet.v1.PaymentBillPaid.biller_id 2 string
+wallet.v1.PaymentBillPaid.movement_id 3 string
+wallet.v1.PaymentBillPaid.purchase_id 1 string
+wallet.v1.PaymentBillerFlagged.biller_id 1 string
+wallet.v1.PaymentBillerFlagged.measure 2 string
+wallet.v1.PaymentBillerFlagged.value 3 uint32
+wallet.v1.PaymentDebitAnnounced.amount 4 Money
+wallet.v1.PaymentDebitAnnounced.day 5 string
+wallet.v1.PaymentDebitAnnounced.debit_id 1 string
+wallet.v1.PaymentDebitAnnounced.mandate_id 6 optional string
+wallet.v1.PaymentDebitAnnounced.party_id 2 string
+wallet.v1.PaymentDebitAnnounced.payee_name_hash 3 string
+wallet.v1.PaymentDebitAnnounced.reason 7 optional string
+wallet.v1.PaymentDebitExecuted.amount 4 Money
+wallet.v1.PaymentDebitExecuted.day 5 string
+wallet.v1.PaymentDebitExecuted.debit_id 1 string
+wallet.v1.PaymentDebitExecuted.mandate_id 6 optional string
+wallet.v1.PaymentDebitExecuted.party_id 2 string
+wallet.v1.PaymentDebitExecuted.payee_name_hash 3 string
+wallet.v1.PaymentDebitExecuted.reason 7 optional string
+wallet.v1.PaymentDebitRefused.amount 4 Money
+wallet.v1.PaymentDebitRefused.day 5 string
+wallet.v1.PaymentDebitRefused.debit_id 1 string
+wallet.v1.PaymentDebitRefused.mandate_id 6 optional string
+wallet.v1.PaymentDebitRefused.party_id 2 string
+wallet.v1.PaymentDebitRefused.payee_name_hash 3 string
+wallet.v1.PaymentDebitRefused.reason 7 optional string
+wallet.v1.PaymentTokenMissing.biller_id 2 string
+wallet.v1.PaymentTokenMissing.movement_id 3 string
+wallet.v1.PaymentTokenMissing.purchase_id 1 string
+wallet.v1.PaymentTokenReady.movement_id 2 string
+wallet.v1.PaymentTokenReady.purchase_id 1 string

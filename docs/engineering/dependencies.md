@@ -164,7 +164,7 @@ The native Android and iOS hosts embed the Plux module with the Flutter SDK's ow
 | `typescript` | Type-checking | In use (dev) |
 | `@types/bun` | Bun type definitions | In use (dev) |
 | `react` 19.3.1, `react-dom` 19.3.1 | The Studio UI (ADR-0014); about 68.7 kB gzip together in the initial bundle | In use (P11 S0.1; MIT) |
-| `vite` 8.3.5, `@vitejs/plugin-react` 6.1.2 | Dev server and production build of `studio/apps/web`; not shipped | In use (P11 S0.1; MIT) |
+| `vite` 8.3.7, `@vitejs/plugin-react` 6.1.2 | Dev server and production build of `studio/apps/web`; not shipped | In use (P11 S0.1; MIT) |
 | `@base-ui/react` 1.9.0 | Accessible primitives under shadcn's components in `@plux/ui` (ADR-0014, [0103](../adr/0103-shadcn-stock-design.md)) | In use (P11 S0.2; MIT) |
 | `lucide-react` 1.60.0 | The icons behind `@plux/ui` Icon and shadcn's components, shadcn's icon library ([0103](../adr/0103-shadcn-stock-design.md)); tree-shaken per icon | In use (P11; ISC) |
 | `class-variance-authority` 0.7.1 (with `clsx` 2.1.1) | The variants of shadcn's components ([0103](../adr/0103-shadcn-stock-design.md)) | In use (P11; Apache-2.0, MIT) |
@@ -210,7 +210,7 @@ The native Android and iOS hosts embed the Plux module with the Flutter SDK's ow
 | `@axe-core/playwright` 4.14.0, `axe-core` 4.14.0 | Accessibility checks, WCAG 2.1 AA, in the end-to-end tests (dev only; never shipped) | In use (P11 S0.1; MPL-2.0) |
 | `impeccable` 4.7.0 | Design-gate detector, gating from S3 (O-4) (dev only) | In use (P11 S0.1; Apache-2.0) |
 | `monaco-editor` 0.57.0 (exact pin; MIT) with its two runtime dependencies `dompurify` 3.4.15 (Apache-2.0 OR MPL-2.0, used under Apache-2.0) and `marked` 14.0.0 (MIT) | The full-screen JSON editor and its diff view (STU-063, STU-064; ADR-0014, decisions A4.6 table). Loaded lazily with the first overlay, so it is not in the initial JavaScript (STU-122); its two workers are Studio's own build assets admitted by the Trusted Types worker policy, and the features that would need other policies are off | In use (P11 S5.1; MIT) |
-| `hono` 4.13.16 | The BFF in `studio/apps/bff`; server only, not in the web bundle | In use (P11 S0.1; MIT) |
+| `hono` 4.13.26 | The BFF in `studio/apps/bff`; server only, not in the web bundle | In use (P11 S0.1; MIT) |
 
 Planned for P11 (ADR-0014): React, TanStack Router and Query, shadcn/ui on Base UI, Tailwind CSS, Connect-ES.
 

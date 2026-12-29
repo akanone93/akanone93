@@ -57,9 +57,11 @@ pub struct Ask {
     caller: Caller,
     approval: Vec<Approval>,
     module: Option<Module>,
+    passes: &'static [&'static str],
     connector: String,
     another: bool,
     only: Option<&'static str>,
+    wider: Option<&'static str>,
     less: Option<Less>,
 }
 
@@ -81,9 +83,11 @@ impl Ask {
             caller: access.caller,
             approval: access.needs.to_vec(),
             module: access.modules.first().copied(),
+            passes: access.passes,
             connector: connector.to_owned(),
             another: false,
             only: None,
+            wider: None,
             less: None,
         }
     }
@@ -101,9 +105,11 @@ impl Ask {
             caller,
             approval,
             module: Module::ALL.first().copied(),
+            passes: &[],
             connector: "sample".to_owned(),
             another: false,
             only: None,
+            wider: None,
             less: None,
         }
     }
@@ -126,6 +132,14 @@ impl Ask {
     #[must_use]
     pub const fn holding(mut self, name: &'static str) -> Self {
         self.only = Some(name);
+        self
+    }
+
+    /// The same session with this permission or right besides, whether or not the declaration
+    /// names it.
+    #[must_use]
+    pub const fn holding_also(mut self, name: &'static str) -> Self {
+        self.wider = Some(name);
         self
     }
 
@@ -177,16 +191,38 @@ impl Ask {
                 let module = self.module?;
                 let purpose = module.purposes().first()?;
                 let principal = Principal::module(cell, module, purpose)?;
-                Some(match self.approved() {
+                let principal = match self.approved() {
                     Some(approved) => principal.handing_on(PartyId::parse(PERSON).ok()?, approved),
                     None => principal,
-                })
+                };
+                self.with_pass(principal, module)
             }
             Caller::Connector if self.another => Some(Principal::connector(cell, "another")),
             Caller::Connector => Some(Principal::connector(cell, &self.connector)),
             Caller::Public => Some(Principal::public(cell, Channel::App)),
             Caller::Staff => Some(Principal::staff(cell, self.signed()?)),
             role => self.person(cell, role),
+        }
+    }
+
+    /// A module that is called with the session of a person, with the pass of its own
+    /// operation where the declaration names passes.
+    fn with_pass(&self, principal: Principal, module: Module) -> Option<Principal> {
+        if self.approval != [Approval::Session] || self.less == Some(Less::SignIn) {
+            return Some(principal);
+        }
+        let role = match module {
+            Module::Merchants => Caller::Merchant,
+            Module::Agents => Caller::Agent,
+            _ => Caller::Customer,
+        };
+        let principal = principal.for_person(self.session()?, role, None)?;
+        let own = |name: &&&str| {
+            name.split_once('.').map(|(package, _)| package) == Some(module.package())
+        };
+        match self.passes.iter().find(own) {
+            Some(name) => principal.under(name),
+            None => Some(principal),
         }
     }
 
@@ -246,7 +282,8 @@ impl Ask {
 
     fn signed(&self) -> Option<Signed> {
         let person = if self.another { OTHER_STAFF } else { STAFF };
-        let granted = self.held(self.operation.of_staff());
+        let mut granted = self.held(self.operation.of_staff());
+        granted.extend(self.wider.and_then(|name| Code::parse(name).ok()));
         let mut signed = Signed::proven(StaffId::parse(person).ok()?, granted);
         if self.approval.contains(&Approval::FourEyes) {
             signed = signed.proven_twice(StaffId::parse(SECOND_STAFF).ok()?)?;
@@ -258,7 +295,8 @@ impl Ask {
     }
 
     fn acting_for(&self) -> Option<ActingFor> {
-        let rights = self.held(self.operation.of_others());
+        let mut rights = self.held(self.operation.of_others());
+        rights.extend(self.wider.and_then(|name| Code::parse(name).ok()));
         Some(ActingFor::proven(EntityRef::parse(COMPANY).ok()?, rights))
     }
 

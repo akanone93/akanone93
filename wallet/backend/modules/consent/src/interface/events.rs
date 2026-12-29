@@ -64,8 +64,6 @@ kit_contract::message! {
         r#type: super::ConsentRequestType,
         /// Finished or refused.
         state: super::ConsentRequestState,
-        /// The result file.
-        file_ref: Option<kit_contract::Token>,
     }
     /// `consent.partRequested`: a module must deliver or delete its part.
     pub struct ConsentPartRequested {

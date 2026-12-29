@@ -15,7 +15,7 @@ pub(super) const DECIDE: Operation = Operation {
     full_name: "risk.Decide",
     effect: Effect::Acts,
     access: &[
-        Access::modules(&[Module::Agents, Module::Identity, Module::Lending, Module::Merchants, Module::Movement, Module::Onboarding, Module::Risk, Module::Support, Module::Trust], &[Approval::None]),
+        Access::modules(&[Module::Agents, Module::Identity, Module::Lending, Module::Merchants, Module::Movement, Module::Onboarding, Module::Operations, Module::Risk, Module::Support, Module::Trust], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",
@@ -192,7 +192,7 @@ pub(super) const OPEN_CASE: Operation = Operation {
         Access::modules(&[Module::Agents, Module::Identity, Module::Lending, Module::Merchants, Module::Movement, Module::Onboarding, Module::Risk, Module::Support, Module::Trust], &[Approval::None]),
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],
-    permissions: &["wallet.risk.decide"],
+    permissions: &["wallet.risk.decide", "wallet.risk.open_aml", "wallet.risk.open_insider"],
     feature: "",
     assurance: Assurance::Al0,
     steps: &["open_case"],

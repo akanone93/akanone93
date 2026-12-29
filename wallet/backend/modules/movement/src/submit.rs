@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Approval, Approved, Declared, Strength, UuidText};
 use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
 
 use crate::engine::{Asker, Customer, Fault, row};
@@ -190,6 +191,11 @@ impl Engine {
     ) -> Result<MovementError, Fault> {
         let quote = row(request.quote_id.to_bytes());
         let cause = Cause::operation("movement.Submit");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Submit",
+            "no_room",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause, |tx| Box::pin(Self::refund_refused(tx, quote)))
             .await
     }

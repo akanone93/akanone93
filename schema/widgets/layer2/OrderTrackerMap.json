@@ -24,6 +24,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD cannot show a map. Show the order's status on USSD."
+    }
+  },
   "package": "plux_maps",
   "props": [
     {

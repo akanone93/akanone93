@@ -10,6 +10,7 @@
 
 mod activate;
 mod api;
+mod attest;
 mod base64;
 pub mod brand;
 pub mod calendar;
@@ -25,11 +26,14 @@ pub mod keys;
 mod life;
 mod maintenance;
 mod module;
+mod owner;
 pub mod pack;
 mod package;
 mod preview;
+mod prices;
 mod queries;
 mod reader;
+mod released;
 mod schema;
 mod sealed;
 mod secret;
@@ -37,21 +41,28 @@ pub mod sign;
 mod signing;
 mod snapshots;
 mod switch;
+mod switched;
 mod transfer;
 mod validate;
 pub mod values;
+mod wire;
 
 pub use interface::*;
 pub use module::Configuration;
+pub use owner::{Answer, Draft, Notice, Owner, Word};
+pub use prices::Prices;
 pub use reader::{
     Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, STALE_AFTER, Snapshot, Stored,
 };
+pub use released::{Bound, Ceiling, Unreleased, Wanted};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "config"
 );
-kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = []);
+kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = [
+    "messages" => ["config.priceChangeScheduled.v1"],
+]);
 
 use kit_db::Migration;
 
@@ -87,6 +98,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0105_configuration_institution",
         include_str!("../../../migrations/0105_configuration_institution.sql"),
     ),
+    Migration::new(
+        106,
+        "0106_configuration_evidence",
+        include_str!("../../../migrations/0106_configuration_evidence.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -95,6 +111,8 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::LIFE,
     queries::ACTIVATION,
     queries::SIGNING,
+    queries::SWITCH,
+    queries::ATTEST,
     queries::TRANSFER,
     queries::INSTITUTION,
 ];

@@ -9,6 +9,7 @@ use core::future::Future;
 
 use kit_contract::{Admitted, Wire};
 use kit_db::{Cause, Context, Digest, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BillerId, CalendarDate};
 use kit_money::Money;
 use serde_json::{Value, json};
@@ -129,6 +130,11 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<(), Fault> {
         let limit = i32::try_from(self.rules().lookups_per_hour).unwrap_or(0);
         let key = kit_db::RowId::new(key);
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.CountCheck",
+            "count_check",
+            Moment::BeforeChange,
+        ));
         let allowed = ctx
             .transaction_boxed(Cause::operation("payment.CountCheck"), |tx| {
                 Box::pin(async move {
@@ -217,6 +223,8 @@ impl<O: Outside> PaymentModule<O> {
         let hash = self.reference_hash(&id, &reference.identity);
         let lifetime = i64::try_from(self.rules().bill_lifetime.as_secs()).unwrap_or(0);
         let (id, held, lookup) = (id.as_str(), held.as_str(), lookup.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "store_lookup", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 if let Some(first) = once.claim(tx).await? {

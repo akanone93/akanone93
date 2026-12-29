@@ -213,6 +213,18 @@ func TestDeviceVerificationVectors(t *testing.T) {
 		ok("runtime-too-old", with(func(m *SignedManifest) { m.AppBundle.MinRuntime = "9.0.0" }), func(c *manifestCase) {
 			c.Error = code(plxerr.UnsupportedRequiredFeature)
 		}),
+		// Verifies: USSD-036. Both verify; the device ignores the whole
+		// ussd member of the second, whose strings are not dial strings.
+		ok("ussd", with(func(m *SignedManifest) {
+			m.Ussd = &SignedUssd{Dial: "*847#", Pages: []SignedDialPage{
+				{Page: "loans/apply", Dial: "*847*2*1#"}, {Plugin: "loans", Dial: "*847*2#"},
+			}}
+		}), nil),
+		ok("ussd-invalid-dial", with(func(m *SignedManifest) {
+			m.Ussd = &SignedUssd{Dial: "*847#", Pages: []SignedDialPage{
+				{Plugin: "cards", Dial: "*847*A#"}, {Plugin: "loans", Dial: "*847;2#"}, {Plugin: "pay", Dial: "*847#*2#"},
+			}}
+		}), nil),
 		ok("kill-switch", with(func(m *SignedManifest) { m.Control.KillSwitches = []string{"loans"}; m.Control.Message = "Maintenance" }), nil),
 	}
 	signedHash := func(name string, h []byte, ref string, valid bool, damage bool) bundleSignatureCase {

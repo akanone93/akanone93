@@ -10,13 +10,13 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
 use kit_db::Context;
-use kit_ids::{DeviceId, FixedClock, Instant, PartyId, SeededRandom};
+use kit_ids::{CardId, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
-    Answer, Audience, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
+    Answer, Audience, Book, Cards, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
     MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing,
-    Step, Timing, Waiting,
+    Step, Timing, Waiting, Words,
 };
 
 pub(crate) struct Texts {
@@ -129,6 +129,35 @@ impl Book for Texts {
         };
         let stored = self.stored.lock().unwrap().get(&at).cloned();
         stored.or_else(|| added.map(str::to_owned))
+    }
+
+    fn words(&self, _: &str, language: &Language) -> Option<Words> {
+        let list = |words: &[&str]| words.iter().map(|w| (*w).to_owned()).collect();
+        let (secrets, asks, negations): (&[&str], &[&str], &[&str]) = match language.as_str() {
+            "en" => (
+                &["pin", "password", "code"],
+                &["send", "reply", "tell"],
+                &["never"],
+            ),
+            "de" => (&["kennwort", "geheimzahl"], &["sende", "schick"], &["nie"]),
+            "fr" => (
+                &["code secret", "mot de passe"],
+                &["envoyez", "donnez"],
+                &["jamais"],
+            ),
+            "ru" => (
+                &["пароль", "пинкод"],
+                &["отправьте", "сообщите"],
+                &["никогда"],
+            ),
+            "zh" => (&["密码", "验证码"], &["发送", "告诉"], &["请勿", "不要"]),
+            _ => return None,
+        };
+        Some(Words {
+            secrets: list(secrets),
+            asks: list(asks),
+            negations: list(negations),
+        })
     }
 
     fn timing(&self) -> Timing {
@@ -273,6 +302,28 @@ impl Documents for Files {
     }
 }
 
+/// `card.GetMasked` as the test sets it: the digits of a card, or no answer ever; a card that
+/// is not here is unknown.
+#[derive(Default)]
+pub(crate) struct Deck {
+    pub(crate) cards: Mutex<BTreeMap<CardId, Option<String>>>,
+    pub(crate) asked: Mutex<Vec<CardId>>,
+}
+
+impl Cards for Deck {
+    fn last_four(&self, card: CardId) -> Waiting<'_, Option<PersonalText>> {
+        self.asked.lock().unwrap().push(card);
+        let found = self.cards.lock().unwrap().get(&card).cloned();
+        Box::pin(async move {
+            match found {
+                Some(Some(digits)) => Some(PersonalText::new(digits)),
+                Some(None) => core::future::pending().await,
+                None => None,
+            }
+        })
+    }
+}
+
 /// The audience: everybody listed, for the one known criterion.
 #[derive(Default)]
 pub(crate) struct Listed(pub(crate) Mutex<Vec<PartyId>>);
@@ -292,6 +343,7 @@ pub(crate) struct World {
     pub(crate) module: Arc<MessageModule>,
     pub(crate) files: Arc<Files>,
     pub(crate) audience: Arc<Listed>,
+    pub(crate) deck: Arc<Deck>,
     /// `push-1`, `sms-1` and `sms-2`.
     pub(crate) providers: Vec<Arc<Line>>,
     pub(crate) mail: Arc<Line>,
@@ -322,6 +374,7 @@ impl World {
         let mail = Arc::new(Line::new("mail-1", MessageChannel::Email));
         let files = Arc::new(Files::default());
         let audience = Arc::new(Listed::default());
+        let deck = Arc::new(Deck::default());
         let module = Arc::new(
             MessageModule::new(
                 book.clone(),
@@ -338,6 +391,7 @@ impl World {
             )
             .with_audience(audience.clone())
             .with_documents(files.clone())
+            .with_cards(deck.clone())
             .with_counter(db.context("message", "stf_1")),
         );
         Self {
@@ -347,6 +401,7 @@ impl World {
             module,
             files,
             audience,
+            deck,
             providers,
             mail,
             clock,

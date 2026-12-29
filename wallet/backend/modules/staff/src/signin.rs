@@ -3,9 +3,10 @@
 
 //! Sign-in and sessions (STF-001 to STF-006).
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
-use kit_contract::{Admitted, Token, UuidText};
+use kit_contract::{Admitted, Code, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::{CredentialId, Instant, SessionId, StaffId};
 use proofs::{Hash, PersonKey, Word as _};
@@ -15,12 +16,12 @@ use crate::changes::{code, person_changed, session_ended, tell};
 use crate::fault::Fault;
 use crate::module::{Core, asking, id, staff_row, standing, uuid_row};
 use crate::queries::{
-    AddCeremony, AddRefusal, AddSession, CountRefusals, EndDead, EndSessions, KeyByCredential,
-    KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, Session, SessionRow, SetState,
-    TouchSession, UseCeremony, UseKey,
+    AddCeremony, AddRefusal, AddSession, CountKey, CountRefusals, EndDead, EndSessions,
+    KeyByCredential, KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, RightsNow,
+    Session, SessionRow, SetState, TouchSession, UseCeremony, UseKey,
 };
 use crate::settings::Rules;
-use crate::webauthn::{decode, encode, signed, url};
+use crate::webauthn::{counter, decode, encode, signed, url};
 use crate::{
     BeginSignInRequest, BeginSignInResponse, EndSessionRequest, EndSessionResponse,
     FinishSignInRequest, FinishSignInResponse, ListSessionsRequest, ListSessionsResponse, Outside,
@@ -31,12 +32,14 @@ use crate::{
 /// What a request cannot show is written so.
 const UNKNOWN: &str = "unknown";
 /// The life of a token in milliseconds (proofs.md §2.4).
-const TOKEN_LIFE: i64 = 5 * 60 * 1000;
+pub(crate) const TOKEN_LIFE: i64 = 5 * 60 * 1000;
 
 /// A session that was made or renewed and still has no token.
-struct Made {
-    view: StaffSession,
-    claims: TokenClaims,
+pub(crate) struct Made {
+    pub(crate) view: StaffSession,
+    pub(crate) claims: TokenClaims,
+    /// `identity.keyOverlap`, in seconds.
+    pub(crate) overlap: u32,
 }
 
 /// What a session may still do, or why it ends.
@@ -94,8 +97,19 @@ async fn record<O: Outside, T>(
     Ok(Err(error))
 }
 
+/// Takes the counter of a checked signature of this key.
+pub(crate) async fn counted(
+    tx: &mut Tx<'_>,
+    key: RowId,
+    signature: &StaffSignature,
+) -> Result<bool, Fault> {
+    let count = i64::from(counter(signature).ok_or(Fault::Damaged)?);
+    let taken = tx.optional::<CountKey>((key, count)).await?;
+    Ok(taken == Some((true,)))
+}
+
 /// Refuses keys that a stop order of the watch names; without the orders nobody is let in.
-fn not_stopped<O: Outside>(core: &Core<O>, keys: [&[u8]; 2]) -> Verdict<()> {
+fn not_stopped<O: Outside>(core: &Core<O>, keys: &[&[u8]]) -> Verdict<()> {
     let stopped = core.outside.stopped().ok_or(StaffError::ListsTooOld)?;
     let named = stopped.iter().any(|s| keys.contains(&s.as_slice()));
     if named {
@@ -117,6 +131,11 @@ impl<O: Outside + 'static> Core<O> {
         self.random.fill(&mut challenge);
         let ceremony = SessionId::new(&*self.clock, &*self.random).to_bytes();
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "begin_sign_in 1",
+            Moment::BeforeChange,
+        ));
         let made: Verdict<Instant> = ctx
             .transaction_boxed(Cause::operation("staff.BeginSignIn"), move |tx| {
                 let (core, browser) = (Arc::clone(&core), browser.clone());
@@ -159,6 +178,11 @@ impl<O: Outside + 'static> Core<O> {
         request: FinishSignInRequest,
     ) -> Result<FinishSignInResponse, Fault> {
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "finish_sign_in 1",
+            Moment::BeforeChange,
+        ));
         let made = ctx
             .transaction_boxed(Cause::operation("staff.FinishSignIn"), move |tx| {
                 let (core, request) = (Arc::clone(&core), request.clone());
@@ -166,11 +190,24 @@ impl<O: Outside + 'static> Core<O> {
             })
             .await?;
         let (view, token, token_expires_at) = self.tokened(ctx, made?).await?;
+        let rights = self.rights_now(ctx, view.id).await?;
         Ok(FinishSignInResponse {
             session: view,
             token,
             token_expires_at,
+            rights,
         })
+    }
+
+    /// The names of the own rights that count now, for the portal to display. No part decides
+    /// from them (STF-020), and the token does not carry them.
+    async fn rights_now(&self, ctx: &mut Context, session: SessionId) -> Result<Vec<Code>, Fault> {
+        let row = RowId::new(session.to_bytes());
+        let rows = ctx
+            .read_boxed(move |rx| Box::pin(async move { rx.all::<RightsNow>((row,)).await }))
+            .await?;
+        let names = rows.into_iter().map(|(name,)| Code::parse(&name));
+        names.collect::<Result<_, _>>().map_err(|_| Fault::Damaged)
     }
 
     /// Checks one answer to a ceremony and opens the session. The ceremony is used up whatever
@@ -228,10 +265,15 @@ impl<O: Outside + 'static> Core<O> {
             let why = (StaffError::KeyNotAccepted, None);
             return record(self, tx, shown, why).await;
         }
+        // A counter that does not rise tells of a copy of the key: refused and reported.
+        if !counted(tx, key, signature).await? {
+            let why = (StaffError::KeyNotAccepted, Some("KEY_COUNTER_BACK"));
+            return record(self, tx, shown, why).await;
+        }
         let browser = PersonKey::new(browser)
             .map_err(|_| Fault::Damaged)?
             .thumbprint();
-        if let Err(error) = not_stopped(self, [browser.as_bytes(), &thumbprint]) {
+        if let Err(error) = not_stopped(self, &[browser.as_bytes(), &thumbprint, &credential]) {
             return record(self, tx, shown, (error, None)).await;
         }
         if state != "active" || *dormant {
@@ -282,7 +324,11 @@ impl<O: Outside + 'static> Core<O> {
             browser_key: browser,
             at: self.clock.now(),
         };
-        Ok(Made { view, claims })
+        Ok(Made {
+            view,
+            claims,
+            overlap: rules.set.key_overlap,
+        })
     }
 
     /// The open sessions of a locked person, after those that are over have been ended.
@@ -302,31 +348,6 @@ impl<O: Outside + 'static> Core<O> {
         Ok(still.into_iter().map(|(session,)| session).collect())
     }
 
-    /// The token of a session, which is given only if the session is still open afterwards.
-    async fn tokened(
-        &self,
-        ctx: &mut Context,
-        made: Made,
-    ) -> Result<(StaffSession, Token, Instant), Fault> {
-        let token = self.outside.token(&made.claims).await;
-        let row = RowId::new(made.claims.session.to_bytes());
-        let open = ctx
-            .transaction_boxed(Cause::operation("staff.FinishSignIn"), move |tx| {
-                Box::pin(async move {
-                    let found = tx.optional::<Session>((row,)).await?;
-                    Ok::<_, Fault>(found.is_some_and(|session| session.8))
-                })
-            })
-            .await?;
-        let token = token.ok_or_else(Fault::unanswered)?;
-        if !open {
-            return Err(StaffError::StaffNotSignedIn.into());
-        }
-        let ends = made.claims.at.unix_millis().saturating_add(TOKEN_LIFE);
-        let ends = Instant::from_unix_millis(ends).map_err(|_| Fault::Damaged)?;
-        Ok((made.view, token, ends))
-    }
-
     pub(crate) async fn renew_token(
         self: Arc<Self>,
         ctx: &mut Context,
@@ -336,16 +357,23 @@ impl<O: Outside + 'static> Core<O> {
         let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
         let row = RowId::new(request.session_id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "renew_token 1",
+            Moment::BeforeChange,
+        ));
         let made = ctx
             .transaction_boxed(Cause::operation("staff.RenewToken"), move |tx| {
                 let core = Arc::clone(&core);
                 Box::pin(async move { core.renew(tx, who, row).await })
             })
             .await?;
-        let (_, token, token_expires_at) = self.tokened(ctx, made?).await?;
+        let (view, token, token_expires_at) = self.tokened(ctx, made?).await?;
+        let rights = self.rights_now(ctx, view.id).await?;
         Ok(RenewTokenResponse {
             token,
             token_expires_at,
+            rights,
         })
     }
 
@@ -376,7 +404,7 @@ impl<O: Outside + 'static> Core<O> {
         let within = rank < usize::try_from(rules.set.sessions_max).unwrap_or(0);
         let verdict = rules
             .surroundings()
-            .and_then(|()| not_stopped(self, [&browser, &thumbprint]))
+            .and_then(|()| not_stopped(self, &[&browser, &thumbprint]))
             .and_then(|()| accepted.then_some(()).ok_or(StaffError::KeyNotAccepted))
             .and_then(|()| within.then_some(()).ok_or(StaffError::StaffNotSignedIn));
         if let Err(error) = verdict {
@@ -391,7 +419,11 @@ impl<O: Outside + 'static> Core<O> {
             browser_key: Hash::read(&url(&browser)).map_err(|_| Fault::Damaged)?,
             at: self.clock.now(),
         };
-        Ok(Ok(Made { view, claims }))
+        Ok(Ok(Made {
+            view,
+            claims,
+            overlap: rules.set.key_overlap,
+        }))
     }
 
     pub(crate) async fn end_session(
@@ -429,6 +461,11 @@ impl<O: Outside + 'static> Core<O> {
             None => [0; 16],
         };
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "list_sessions 1",
+            Moment::BeforeChange,
+        ));
         let mut rows = ctx
             .transaction_boxed(Cause::operation("staff.ListSessions"), move |tx| {
                 let core = Arc::clone(&core);

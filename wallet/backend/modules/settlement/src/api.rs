@@ -141,7 +141,16 @@ impl<O: Outside> SettlementApi for SettlementModule<O> {
     }
 
     unbuilt!(reads export_batch(op::ExportBatch, ExportBatchRequest) -> ExportBatchResponse);
-    unbuilt!(acts end_payout_account(op::EndPayoutAccount, EndPayoutAccountRequest) -> EndPayoutAccountResponse);
+    async fn end_payout_account(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::EndPayoutAccount>,
+        request: EndPayoutAccountRequest,
+    ) -> Result<EndPayoutAccountResponse, Halt<SettlementError>> {
+        let done = self.end_account(ctx, admitted, &request).await;
+        done.map_err(|fault| Halt::from(Refusal::from(fault)))
+    }
+
     unbuilt!(reads list_positions(op::ListPositions, ListPositionsRequest) -> ListPositionsResponse);
     unbuilt!(reads get_position(op::GetPosition, GetPositionRequest) -> GetPositionResponse);
     unbuilt!(acts pay_counterparty(op::PayCounterparty, PayCounterpartyRequest) -> PayCounterpartyResponse);

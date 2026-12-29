@@ -11,7 +11,7 @@ use kit_money::{Currency, Money, PositiveMoney};
 use crate::Code;
 use crate::calculate::FreeMovements;
 use crate::condition::Truth;
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::facts::{CodeField, NumberField};
 use crate::limit::{Effect, Limit, Measure, Owner, Scope, Side};
 use crate::limit_rules::{LimitRules, ReferenceRates};
@@ -107,8 +107,8 @@ impl PartialOrd for CounterKey {
 
 const INSTITUTION: &str = "institution";
 
-fn missing(scope: Scope) -> PricingError {
-    PricingError::Request {
+fn missing(scope: Scope) -> PricingFault {
+    PricingFault::Request {
         field: scope.as_str(),
     }
 }
@@ -118,7 +118,7 @@ fn counter_value(
     scope: Scope,
     side: &LimitSide,
     request: &LimitRequest,
-) -> Result<Code, PricingError> {
+) -> Result<Code, PricingFault> {
     match scope {
         Scope::Institution => Code::parse(INSTITUTION),
         Scope::Pair => {
@@ -148,7 +148,7 @@ impl LimitRules {
         rates: &ReferenceRates,
         source: &Personal,
         receiver: &Personal,
-    ) -> Result<Vec<Claim>, PricingError> {
+    ) -> Result<Vec<Claim>, PricingFault> {
         let mut claims = Vec::new();
         let sides = [
             (Side::Source, request.source.as_ref(), request.sent, source),
@@ -186,11 +186,11 @@ impl LimitRules {
         places: &Places,
         chosen: &[(Code, DayWindow)],
         at: Instant,
-    ) -> Result<Counted, PricingError> {
+    ) -> Result<Counted, PricingFault> {
         let Some(hours) = &limit.hours else {
             return self.calendar().end_of(limit.period, at).map(Counted::Until);
         };
-        let place = places.customer.as_ref().ok_or(PricingError::Request {
+        let place = places.customer.as_ref().ok_or(PricingFault::Request {
             field: "places.customer",
         })?;
         let own = chosen
@@ -221,7 +221,7 @@ struct Applying<'a> {
 }
 
 impl Applying<'_> {
-    fn limits(&self, claims: &mut Vec<Claim>) -> Result<(), PricingError> {
+    fn limits(&self, claims: &mut Vec<Claim>) -> Result<(), PricingFault> {
         let of_packs = self.rules.packs().limits(&self.party.places)?;
         for limit in of_packs.into_iter().chain(&self.rules.set().limits) {
             if limit.side != self.side || !limit.group.counts(&self.request.movement_type) {
@@ -253,7 +253,7 @@ impl Applying<'_> {
         limit: &Limit,
         value: i64,
         claims: &mut Vec<Claim>,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         let (places, at) = (&self.party.places, self.request.at);
         let Counted::Until(ends) =
             self.rules
@@ -279,7 +279,7 @@ impl Applying<'_> {
         let receiver = match limit.measure {
             Measure::Receivers => {
                 let name = self.request.counterparty.clone();
-                Some(name.ok_or(PricingError::Request {
+                Some(name.ok_or(PricingFault::Request {
                     field: "counterparty",
                 })?)
             }
@@ -304,7 +304,7 @@ impl Applying<'_> {
         &self,
         check: &Check,
         ends: Option<Instant>,
-    ) -> Result<Option<CounterKey>, PricingError> {
+    ) -> Result<Option<CounterKey>, PricingFault> {
         if check.period == Period::Movement {
             return Ok(None);
         }
@@ -321,7 +321,7 @@ impl Applying<'_> {
 
     /// Own limits. The day is counted for every group, also without a limit, so that a limit
     /// that is set in the afternoon knows the morning.
-    fn own_limits(&self, claims: &mut Vec<Claim>) -> Result<(), PricingError> {
+    fn own_limits(&self, claims: &mut Vec<Claim>) -> Result<(), PricingFault> {
         let currency = self.rules.set().own_currency;
         let groups = &self.rules.set().own_groups;
         let value = self
@@ -372,7 +372,7 @@ impl Applying<'_> {
 
     /// The free movement that the price has promised. It is taken like an amount, so that two
     /// movements at the same time cannot both be the last free one.
-    fn free_movement(&self, claims: &mut Vec<Claim>) -> Result<(), PricingError> {
+    fn free_movement(&self, claims: &mut Vec<Claim>) -> Result<(), PricingFault> {
         let Some(free) = self.request.free.as_ref().filter(|free| free.left > 0) else {
             return Ok(());
         };

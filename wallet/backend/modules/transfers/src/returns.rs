@@ -5,6 +5,7 @@
 //! together with every other return never more than that payment.
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, QuoteId};
 use kit_money::{Currency, Money};
 
@@ -103,6 +104,11 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<(), Fault> {
         let (quote_id, expires) = (quote.quote_id.to_string(), quote.expires_at.to_string());
         let (quote_id, expires) = (quote_id.as_str(), expires.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.HoldReturn",
+            "hold_return",
+            Moment::BeforeChange,
+        ));
         let held = ctx
             .transaction_boxed(Cause::operation("transfer.HoldReturn"), |tx| {
                 Box::pin(async move {
@@ -172,6 +178,11 @@ impl<O: Outside> TransferModule<O> {
         quote: &str,
         movement: Option<&str>,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MovementEvent",
+            "return_moved",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.MovementEvent"), |tx| {
             Box::pin(async move {
                 let recall = tx.optional::<ReturnMoved>((quote, movement)).await?;

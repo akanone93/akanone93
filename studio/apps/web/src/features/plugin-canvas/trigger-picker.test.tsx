@@ -133,4 +133,40 @@ describe("Actions tab navigate path (F6)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add link" }));
     expect(applied).toBe(0);
   });
+
+  test("Set state writes the value in the entry's type, or as the PXL expression chosen for it (E-A-x1-01) [STU-065]", async () => {
+    const written: unknown[] = [];
+    const apply = (recipe: (root: unknown) => void) => {
+      const w: { id: string; events?: { onPressed: { steps: { input: { value: unknown } }[] } } } = { id: "w" };
+      recipe(w);
+      written.push(w.events?.onPressed.steps[0]?.input.value);
+    };
+    const states = new Map([
+      ["plugin.lightsOn", { type: "bool" }],
+      ["plugin.name", { type: "string" }],
+    ]);
+    const node = { id: "w", type: "ElevatedButton" };
+    render(withI18n(<ActionsTab nodeId="w" node={node} routes={routes} states={states} canEdit apply={apply} />));
+    fireEvent.click(await screen.findByRole("radio", { name: "Set state" }));
+    const write = (path: string, value: string, pxl = false) => {
+      fireEvent.change(screen.getByRole("textbox", { name: "State path" }), { target: { value: path } });
+      if (pxl) {
+        const toggle = screen.getByRole("button", { name: "PXL expression" });
+        expect(toggle.getAttribute("aria-pressed")).toBe("false");
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      }
+      const field = pxl ? "Value: PXL expression" : "Value";
+      fireEvent.change(screen.getByRole("textbox", { name: field }), { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Add action" }));
+    };
+    write("plugin.lightsOn", "true");
+    write("plugin.lightsOn", "event ?? false");
+    expect(written).toEqual([true, { $expr: "event ?? false" }]);
+    write("plugin.name", "event");
+    write("plugin.name", "event", true);
+    // The choice is the action's, not the panel's: the next value starts as a literal again.
+    write("plugin.name", "3");
+    expect(written.slice(2)).toEqual(["event", { $expr: "event" }, "3"]);
+  });
 });

@@ -6,6 +6,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, createRouterTransport, type ServiceImpl } from "@connectrpc/connect";
 import {
   type AdvanceReleaseRequestRequest,
+  AiProviderService,
   AnalyticsService,
   type ApplyChangeSetRequest,
   AppProjectService,
@@ -45,6 +46,8 @@ import {
   IdentityService,
   InboxItemSchema,
   InstallationService,
+  KeyStorage,
+  KillSwitchScope,
   LanguageServerService,
   LicenseService,
   LockSchema,
@@ -87,8 +90,11 @@ import {
   orgAdmin,
   refuse as refuseAdmin,
 } from "./test-admin.ts";
+import { type AiFixture, aiServices } from "./test-ai.ts";
+import { type AiAdminFixture, aiProviderAdmin } from "./test-ai-admin.ts";
 import { type AppsGridFixture, createAppsGrid } from "./test-apps.ts";
 import { type ProjectsData, projectsHandlers } from "./test-projects.ts";
+import { type UssdFixture, ussdFailures, ussdServices } from "./test-ussd.ts";
 
 export const orgA = "0192f000-0000-7000-8000-00000000000a";
 export const orgB = "0192f000-0000-7000-8000-00000000000b";
@@ -97,7 +103,15 @@ export const orgNew = "0192f000-0000-7000-8000-0000000000c0";
 
 /** The Devices and security area (STU-115): what the device, security and manifest RPCs return, and what they receive. */
 export interface SecurityData {
-  devices?: { id: string; platform: string; hostBuild: string; assuranceLevel: string; revoked?: boolean }[];
+  devices?: {
+    id: string;
+    platform: string;
+    hostBuild: string;
+    assuranceLevel: string;
+    revoked?: boolean;
+    keyStorage?: KeyStorage;
+    installedSequence?: bigint;
+  }[];
   profile?: string;
   version?: number;
   settings?: Record<string, unknown>;
@@ -109,6 +123,8 @@ export interface SecurityData {
   profiles?: { profile: string; environmentId: string; expectedVersion: bigint; overrides: string }[];
   /** The step-up RPCs the Studio called, in order. */
   stepUps?: string[];
+  /** The account has no security key, so no step-up can begin. */
+  noKey?: boolean;
   putDocuments?: { path: string; content: string; ifRevision: bigint }[];
   /** Every read fails. */
   failing?: boolean;
@@ -118,6 +134,8 @@ export interface SecurityData {
     values: GatewayValue[];
     provider?: GatewayProvider | undefined;
     calls: string[];
+    /** Creating an upstream and setting a value are refused with this reason. */
+    refuse?: string;
   };
 }
 
@@ -134,6 +152,8 @@ export interface ApprovalsData {
     approvalsRequired?: number;
     diff?: string;
     risk?: string;
+    /** The evidence's reports by kind, each sent as JSON. */
+    reports?: { kind: string; content: unknown }[];
     /** When the request was opened, in milliseconds; the server lists newest first. */
     createdAt?: number;
     decisions?: { id: string; decider: string; decision: string; comment: string; auditSequence?: number }[];
@@ -266,6 +286,7 @@ export interface ReleasesFixture {
   releases: { sequence: number; notes?: string; rollbackOf?: number }[];
   rollouts?: {
     id: string;
+    channel?: string;
     candidate: number;
     state: number;
     basisPoints: number;
@@ -274,6 +295,17 @@ export interface ReleasesFixture {
     lastCheck?: unknown;
   }[];
   killed?: string[];
+  /** Switches of another scope than a plugin, as scope and target. */
+  switches?: { scope: number; target: string }[];
+  /** The channels of every environment beside `production`, and the release `production` serves. */
+  channels?: string[];
+  live?: number;
+  /** The release the newest signed manifest of `production` names; that of `live` when absent. */
+  signed?: number;
+  /** The plugin versions of every release. */
+  versions?: { pluginKey: string; version: number; bundleSha256: string }[];
+  /** The server's refusal of a roll back or a kill switch, as its message. */
+  refuseAction?: string;
   calls?: string[];
   failing?: boolean;
   /** The server's refusal of a promotion, as its message (e.g. a PLX-8001 approval hold). */
@@ -292,6 +324,8 @@ export interface ExperimentsFixture {
   }[];
   calls?: string[];
   failing?: boolean;
+  /** Creating, updating and deleting a flag are refused with this server reason, its code first. */
+  refuseFlag?: string;
 }
 
 /** The functions of the Functions area (STU-110): versions, aliases, metrics, logs and stored-test results. */
@@ -324,6 +358,12 @@ export interface FunctionsFixture {
 }
 
 export interface UpstreamData {
+  /** The text channel pages (STU-139 to STU-145). */
+  ussd?: UssdFixture;
+  /** The assistant (AI-005). */
+  ai?: AiFixture;
+  /** The administration of AI (AI-001). */
+  aiAdmin?: AiAdminFixture;
   /** What the server's check of the whole app (ValidateDraft without a plugin) reports (#258, #259). */
   appDiagnostics?: { code: string; severity: number; file: string; path: string; message: string }[];
   /** Project import and export, the sample apps, the shell settings and onboarding (STU-024, STU-015, GEN-004). */
@@ -399,6 +439,8 @@ export interface UpstreamData {
     calls: string[];
     refuse?: Partial<Record<"register" | "delete" | "approve" | "deny", string>>;
   };
+  /** The one open invitation (P4) and what accepting it sent: the invitation, the name and the password's length. */
+  invitation?: { email: string; accepted: string[] };
   permissions?: string[];
   installationAdmin?: boolean;
   csrfToken?: string;
@@ -428,6 +470,8 @@ export interface UpstreamData {
   /** The app's plugins (ids) and their documents, for ListPlugins and ListDocuments. */
   pluginDocuments?: Record<string, { kind: string; path: string; json: unknown }[]>;
   appDocuments?: { kind: string; path: string; json: unknown }[];
+  /** Holds back the whole project's listing until it settles, as a large app's takes longer than the plugin's. */
+  listingHeld?: Promise<void>;
   /** A production channel serves a release (STU-074). */
   productionRelease?: boolean;
   /** Collects every ApplyChangeSet the upstream receives. */
@@ -463,6 +507,8 @@ export interface UpstreamData {
     reason: string;
     author: string;
     editorSession?: string;
+    /** The AI proposal the write came from. */
+    proposal?: string;
     documents: { path: string; json: unknown }[];
   }[];
   /** The apps grid and the app settings (STU-020 to STU-025): replaces the apps that `creation` lists. */
@@ -474,6 +520,8 @@ export interface UpstreamData {
   createdDocuments?: string[];
   /** PutDocument answers with these codes, one per call and in order, before it stores anything again. */
   putFailures?: Code[];
+  /** PutDocument of a new document is refused with this server reason, its code first. */
+  putRefusal?: string;
   /**
    * Creating organisations, apps and plugins (STU-015). The created ones are listed afterwards and, for an
    * organisation, join the user's memberships. With this set, ListOrganizations returns only the user's memberships.
@@ -711,633 +759,688 @@ export function createUpstream(state: UpstreamData) {
       throw new ConnectError(message, Code.PermissionDenied);
     }
   };
-  return createRouterTransport(({ service }) => {
-    const admin = state.admin ?? {};
-    service(IdentityService, {
-      ...identityAdmin(admin),
-      beginStepUp: () => {
-        state.security?.stepUps?.push("begin");
-        return { requestId: "su-1", optionsJson: JSON.stringify({ challenge: "AQ", userVerification: "required" }) };
-      },
-      completeStepUp: (req) => {
-        state.security?.stepUps?.push(`complete:${req.requestId}`);
-        if (state.release?.stepUp !== undefined) {
-          state.release.stepUp.done = true;
-        }
-        return {};
-      },
-      ...identityFactors(state),
-      getCurrentUser: (_req, ctx) => {
-        if (state.signedIn === false) {
-          throw new ConnectError("no session", Code.Unauthenticated);
-        }
-        if (state.unreachable !== undefined && state.unreachable > 0) {
-          state.unreachable -= 1;
-          throw new ConnectError("HTTP 502", Code.Unavailable);
-        }
-        return create(GetCurrentUserResponseSchema, {
-          user: create(UserSchema, { id: "u1", displayName: "Ada", email: "ada@example.org" }),
-          memberships: [...(state.memberships ?? [orgA, orgB]), ...createdOrganisations.map((o) => o.id)].map((id) =>
-            create(MemberSchema, { organizationId: id, userId: "u1" }),
-          ),
-          // As the server: permissions only for the organisation the call names.
-          permissions: ctx.requestHeader.has(ORGANIZATION_HEADER) ? (state.permissions ?? []) : [],
-          installationAdmin: state.installationAdmin ?? false,
-          csrfToken: state.csrfToken ?? "",
-        });
-      },
-    });
-    service(OrgService, {
-      ...orgAdmin(admin),
-      createOrganization: (req) => {
-        state.creation?.calls.push(`organisation:${req.key}:${req.name}`);
-        refuse("organisation");
-        const organization = { id: orgNew, key: req.key, name: req.name };
-        createdOrganisations.push(organization);
-        return { organization };
-      },
-      listOrganizations: () => {
-        const member = new Set([...(state.memberships ?? [orgA, orgB]), ...createdOrganisations.map((o) => o.id)]);
-        return {
-          organizations: [
-            create(OrganizationSchema, { id: orgA, key: "alpha", name: "Alpha Org" }),
-            create(OrganizationSchema, { id: orgB, key: "beta", name: "Beta Org" }),
-            ...createdOrganisations.map((o) => create(OrganizationSchema, o)),
-          ].filter((o) => state.creation === undefined || member.has(o.id)),
-        };
-      },
-    });
-    // As the server: preferences are a person's in one organisation, so a call must name it.
-    const inOrganisation = (header: Headers) => {
-      if (!header.has(ORGANIZATION_HEADER)) {
-        throw new ConnectError("this call acts in an organisation", Code.InvalidArgument);
-      }
-    };
-    service(PreferencesService, {
-      getPreferences: (_req, ctx) => {
-        inOrganisation(ctx.requestHeader);
-        return { preferences: create(PreferencesSchema, stored) };
-      },
-      getOnboarding: () => ({
-        steps: state.projects?.onboarding ?? [
-          { key: "create_app", done: true },
-          { key: "edit_screen", done: true },
-          { key: "pair_device", done: true },
-          { key: "publish_release", done: true },
-          { key: "invite_member", done: true },
-        ],
-      }),
-      updatePreferences: (req, ctx) => {
-        inOrganisation(ctx.requestHeader);
-        Object.assign(stored, { ...req.preferences });
-        state.updates?.push({ paths: req.updateMask?.paths ?? [], ...stored });
-        return { preferences: create(PreferencesSchema, stored) };
-      },
-    });
-    service(GovernanceService, {
-      ...governanceAdmin(admin),
-      explainAccess: (req) => {
-        refuseAdmin(admin, "explainAccess");
-        state.explained?.push({
-          permission: req.permission,
-          ...(req.userId !== "" && { userId: req.userId }),
-          ...(req.appId !== "" && { appId: req.appId }),
-          ...(req.environment !== "" && { environment: req.environment }),
-        });
-        return { decision: "deny", ...admin.explain };
-      },
-    });
-    service(NotificationService, {
-      listInbox: (req) => {
-        const items = (state.inbox ?? []).filter((i) => !req.unreadOnly || !i.read);
-        return {
-          items: items.map((i) => create(InboxItemSchema, i)),
-          unread: BigInt(items.filter((i) => !i.read).length),
-        };
-      },
-      markRead: (req) => {
-        for (const item of state.inbox ?? []) {
-          if (req.ids.includes(item.id)) {
-            item.read = true;
+  return createRouterTransport(
+    ({ service }) => {
+      const admin = state.admin ?? {};
+      service(IdentityService, {
+        ...identityAdmin(admin),
+        beginStepUp: () => {
+          state.security?.stepUps?.push("begin");
+          if (state.security?.noKey === true) {
+            throw new ConnectError(
+              "PLX-8033: a step-up needs a security key; register one first",
+              Code.FailedPrecondition,
+            );
           }
-        }
-        return {};
-      },
-    });
-    service(AppService, {
-      getApp: (req) =>
-        grid?.getApp(req.id) ?? {
-          app: { id: "app1", name: "App", defaultPluginKey: "", hostFonts: state.hostFonts ?? [] },
+          return { requestId: "su-1", optionsJson: JSON.stringify({ challenge: "AQ", userVerification: "required" }) };
         },
-      listAppLimits: () => grid?.listAppLimits() ?? { limits: [] },
-      updateApp: (req) => {
-        const changed = grid?.updateApp(req);
-        if (changed !== undefined) {
-          return changed;
+        completeStepUp: (req) => {
+          state.security?.stepUps?.push(`complete:${req.requestId}`);
+          if (state.release?.stepUp !== undefined) {
+            state.release.stepUp.done = true;
+          }
+          return {};
+        },
+        ...identityFactors(state),
+        acceptInvitation: (req) => {
+          state.invitation?.accepted.push(`${req.invitation}:${req.displayName}:${req.password.length}`);
+          if (state.invitation === undefined) {
+            throw new ConnectError("PLX-8002: the invitation is not valid", Code.InvalidArgument);
+          }
+          return {
+            user: create(UserSchema, { id: "u9", displayName: req.displayName, email: state.invitation.email }),
+          };
+        },
+        getCurrentUser: (_req, ctx) => {
+          if (state.signedIn === false) {
+            throw new ConnectError("no session", Code.Unauthenticated);
+          }
+          if (state.unreachable !== undefined && state.unreachable > 0) {
+            state.unreachable -= 1;
+            throw new ConnectError("HTTP 502", Code.Unavailable);
+          }
+          return create(GetCurrentUserResponseSchema, {
+            user: create(UserSchema, { id: "u1", displayName: "Ada", email: "ada@example.org" }),
+            memberships: [...(state.memberships ?? [orgA, orgB]), ...createdOrganisations.map((o) => o.id)].map((id) =>
+              create(MemberSchema, { organizationId: id, userId: "u1" }),
+            ),
+            // As the server: permissions only for the organisation the call names.
+            permissions: ctx.requestHeader.has(ORGANIZATION_HEADER) ? (state.permissions ?? []) : [],
+            installationAdmin: state.installationAdmin ?? false,
+            csrfToken: state.csrfToken ?? "",
+          });
+        },
+      });
+      service(OrgService, {
+        ...orgAdmin(admin),
+        createOrganization: (req) => {
+          state.creation?.calls.push(`organisation:${req.key}:${req.name}`);
+          refuse("organisation");
+          const organization = { id: orgNew, key: req.key, name: req.name };
+          createdOrganisations.push(organization);
+          return { organization };
+        },
+        listOrganizations: () => {
+          const member = new Set([...(state.memberships ?? [orgA, orgB]), ...createdOrganisations.map((o) => o.id)]);
+          return {
+            organizations: [
+              create(OrganizationSchema, { id: orgA, key: "alpha", name: "Alpha Org" }),
+              create(OrganizationSchema, { id: orgB, key: "beta", name: "Beta Org" }),
+              ...createdOrganisations.map((o) => create(OrganizationSchema, o)),
+            ].filter((o) => state.creation === undefined || member.has(o.id)),
+          };
+        },
+      });
+      // As the server: preferences are a person's in one organisation, so a call must name it.
+      const inOrganisation = (header: Headers) => {
+        if (!header.has(ORGANIZATION_HEADER)) {
+          throw new ConnectError("this call acts in an organisation", Code.InvalidArgument);
         }
-        if (req.setHostFonts) {
-          state.hostFonts = req.hostFonts.map((f) => ({ family: f.family, assetId: f.assetId }));
-        }
-        return {
-          app: { id: req.id, name: req.name, defaultPluginKey: req.defaultPluginKey, hostFonts: state.hostFonts ?? [] },
-        };
-      },
-      listEnvironments: () => ({
-        environments: [
-          { id: "env-prod", key: "production", production: true },
-          { id: "env-dev", key: "development", production: false },
-        ],
-      }),
-      listChannels: () => ({
-        channels: [
-          {
-            id: "ch",
-            environmentId: "env-prod",
-            key: "production",
-            releaseSequence: state.productionRelease === true ? 3n : 0n,
-          },
-        ],
-      }),
-      createApp: (req) => {
-        state.creation?.calls.push(`app:${req.organizationId}:${req.key}:${req.name}`);
-        refuse("app");
-        const app = { id: `app-${req.key}`, key: req.key, name: req.name };
-        createdApps.push(app);
-        return { app: { ...app, organizationId: req.organizationId, defaultPluginKey: "", hostFonts: [] } };
-      },
-      listApps: (req) => (grid === undefined ? { apps: createdApps } : grid.listApps(req)),
-      listTrash: () => ({ items: state.trash ?? [] }),
-      restoreFromTrash: (req) => {
-        state.restored?.push(req.id);
-        return {};
-      },
-      ...appAdmin(admin),
-    });
-    service(TemplateService, {
-      listLibraryTemplates: (req) => libraryList(state.library, "template", req.visibility, req.query),
-      listTemplateVersions: (req) => libraryVersions(state.library, req.id),
-      getTemplate: (req) => ({
-        template: { id: req.id, name: req.id, parameters: state.library?.parameters ?? [] },
-      }),
-      createTemplate: (req) => {
-        state.library?.calls?.push(`createTemplate:${req.draft?.key ?? ""}`);
-        state.library?.created?.push({
-          key: req.draft?.key ?? "",
-          content: new TextDecoder().decode(req.draft?.content ?? new Uint8Array()),
-        });
-        return { item: { id: "newt" }, version: { version: 1 } };
-      },
-      instantiate: (req) => {
-        state.library?.calls?.push(`instantiate:${req.templateId}:${req.key}:${req.session}`);
-        return { created: [`plugins/p/pages/${req.key}.page.json`], diagnostics: [] };
-      },
-      setTemplateVisibility: (req) => libraryVisibility(state.library, "template", req.id, req.visibility),
-      exportTemplate: (req) => {
-        state.library?.calls?.push(`exportTemplate:${req.id}:${req.version}`);
-        return { file: new TextEncoder().encode("{}"), fileName: `${req.id}.plux-template` };
-      },
-      importTemplate: (req) => {
-        state.library?.calls?.push(`importTemplate:${req.file.length}`);
-        return { item: { id: "imported", kind: "template", name: "Imported template" } };
-      },
-    });
-    service(ComponentService, {
-      listLibraryComponents: (req) => libraryList(state.library, "component", req.visibility, req.query),
-      listComponentVersions: (req) => libraryVersions(state.library, req.id),
-      setComponentVisibility: (req) => libraryVisibility(state.library, "component", req.id, req.visibility),
-      exportComponent: (req) => {
-        state.library?.calls?.push(`exportComponent:${req.id}:${req.version}`);
-        return { file: new TextEncoder().encode("{}"), fileName: `${req.id}.plux-component` };
-      },
-      importComponent: (req) => {
-        state.library?.calls?.push(`importComponent:${req.file.length}`);
-        return { item: { id: "imported", kind: "component", name: "Imported component" } };
-      },
-      listUsages: () => ({
-        usages:
-          state.library?.sites?.map((l) => ({ kind: "node", pluginKey: "p", location: l })) ??
-          Array.from({ length: state.library?.usages ?? 0 }, () => ({ kind: "node", pluginKey: "p" })),
-      }),
-      reviseComponent: (req) => {
-        state.library?.calls?.push(`revise:${req.id}:${req.expectedVersion}:${req.draft?.content.length ?? 0}`);
-        return { item: { id: req.id }, version: { version: req.expectedVersion + 1 } };
-      },
-      createComponent: (req) => {
-        state.library?.calls?.push(`createComponent:${req.draft?.key ?? ""}`);
-        return { item: { id: "newc" }, version: { version: 1 } };
-      },
-      listComponentAdoptions: () => ({ adoptions: state.library?.adoptions ?? [] }),
-      adoptComponentVersion: (req) => {
-        state.library?.calls?.push(`adopt:${req.appId}:${req.version}`);
-        if (state.library?.adoptRefusal !== undefined) {
-          throw new ConnectError(state.library.adoptRefusal, Code.FailedPrecondition);
-        }
-        return { conflicts: state.library?.conflicts ?? [] };
-      },
-    });
-    service(PluginService, {
-      createPlugin: (req) => {
-        state.creation?.calls.push(`plugin:${req.appId}:${req.key}:${req.name}${req.starter ? ":starter" : ""}`);
-        refuse("plugin");
-        const plugin = { id: `plugin-${req.key}`, key: req.key, name: req.name };
-        createdPlugins.push(plugin);
-        return { plugin: create(PluginSchema, plugin) };
-      },
-      listPluginSummaries: () => ({
-        summaries: [...(state.summaries ?? []), ...createdPlugins].map((p) => ({
-          plugin: {
-            id: p.id,
-            key: p.key,
-            name: p.name,
-            latestVersion: BigInt(p.latestVersion ?? 0),
-            description: p.description ?? "",
-          },
-          linksOut: p.linksOut ?? [],
-          linksIn: p.linksIn ?? [],
-          ...(p.publishedAt === undefined ? {} : { publishedAt: { seconds: BigInt(p.publishedAt), nanos: 0 } }),
-          bundleSize: BigInt(p.bundleSize ?? 0),
-          screens: BigInt(p.screens ?? 0),
-          versions: BigInt(p.versions ?? 0),
-          validationErrors: BigInt(p.validationErrors ?? 0),
-          functionsUsed: p.functionsUsed ?? [],
-          unpublishedChanges: p.unpublishedChanges ?? false,
-          lockHolder: p.lockHolder ?? "",
-        })),
-      }),
-      deletePlugin: (req) => {
-        state.pluginCalls?.push(`delete:${req.id}`);
-        return {};
-      },
-      archivePlugin: (req) => {
-        state.pluginCalls?.push(`archive:${req.id}`);
-        return {};
-      },
-      listPluginLimits: (req) => grid?.listPluginLimits(req.pluginId) ?? { limits: [] },
-      listPlugins: () => ({
-        plugins:
-          state.appsGrid?.plugins !== undefined
-            ? state.appsGrid.plugins.map((p) => create(PluginSchema, p))
-            : Object.keys(state.pluginDocuments ?? {}).map((id) => create(PluginSchema, { id, key: id })),
-      }),
-      // The editing lock: free until taken, then held by the session that took it.
-      getLock: (req) =>
-        state.lockHeldElsewhere === true
-          ? {
-              lock: create(LockSchema, {
-                appId: req.appId,
-                pluginId: req.pluginId,
-                session: "another-tab",
-                holder: { kind: "user", id: "someone-else", display: "Ana" },
-                expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
-              }),
+      };
+      service(PreferencesService, {
+        getPreferences: (_req, ctx) => {
+          inOrganisation(ctx.requestHeader);
+          return { preferences: create(PreferencesSchema, stored) };
+        },
+        getOnboarding: () => ({
+          steps: state.projects?.onboarding ?? [
+            { key: "create_app", done: true },
+            { key: "edit_screen", done: true },
+            { key: "pair_device", done: true },
+            { key: "publish_release", done: true },
+            { key: "invite_member", done: true },
+          ],
+        }),
+        updatePreferences: (req, ctx) => {
+          inOrganisation(ctx.requestHeader);
+          Object.assign(stored, { ...req.preferences });
+          state.updates?.push({ paths: req.updateMask?.paths ?? [], ...stored });
+          return { preferences: create(PreferencesSchema, stored) };
+        },
+      });
+      service(GovernanceService, {
+        ...governanceAdmin(admin),
+        explainAccess: (req) => {
+          refuseAdmin(admin, "explainAccess");
+          state.explained?.push({
+            permission: req.permission,
+            ...(req.userId !== "" && { userId: req.userId }),
+            ...(req.appId !== "" && { appId: req.appId }),
+            ...(req.environment !== "" && { environment: req.environment }),
+          });
+          return { decision: "deny", ...admin.explain };
+        },
+      });
+      service(NotificationService, {
+        listInbox: (req) => {
+          const items = (state.inbox ?? []).filter((i) => !req.unreadOnly || !i.read);
+          return {
+            items: items.map((i) => create(InboxItemSchema, i)),
+            unread: BigInt(items.filter((i) => !i.read).length),
+          };
+        },
+        markRead: (req) => {
+          for (const item of state.inbox ?? []) {
+            if (req.ids.includes(item.id)) {
+              item.read = true;
             }
-          : {},
-      acquireLock: (req) => {
-        state.acquired?.push({ pluginId: req.pluginId, scope: req.scope });
-        if (state.lockHeldElsewhere === true) {
-          throw new ConnectError("the lock is held by someone else", Code.FailedPrecondition);
-        }
-        return {
+          }
+          return {};
+        },
+      });
+      service(AppService, {
+        getApp: (req) =>
+          grid?.getApp(req.id) ?? {
+            app: { id: "app1", name: "App", defaultPluginKey: "", hostFonts: state.hostFonts ?? [] },
+          },
+        listAppLimits: () => grid?.listAppLimits() ?? { limits: [] },
+        updateApp: (req) => {
+          const changed = grid?.updateApp(req);
+          if (changed !== undefined) {
+            return changed;
+          }
+          if (req.setHostFonts) {
+            state.hostFonts = req.hostFonts.map((f) => ({ family: f.family, assetId: f.assetId }));
+          }
+          return {
+            app: {
+              id: req.id,
+              name: req.name,
+              defaultPluginKey: req.defaultPluginKey,
+              hostFonts: state.hostFonts ?? [],
+            },
+          };
+        },
+        listEnvironments: () => ({
+          environments: [
+            { id: "env-prod", key: "production", production: true },
+            { id: "env-dev", key: "development", production: false },
+          ],
+        }),
+        listChannels: () => ({
+          channels: [
+            {
+              id: "ch",
+              environmentId: "env-prod",
+              key: "production",
+              releaseSequence: state.productionRelease === true ? 3n : BigInt(state.releases?.live ?? 0),
+              signedReleaseSequence: BigInt(state.releases?.signed ?? state.releases?.live ?? 0),
+            },
+            ...(state.releases?.channels ?? []).map((key) => ({ id: `ch-${key}`, environmentId: "env-dev", key })),
+          ],
+        }),
+        createApp: (req) => {
+          state.creation?.calls.push(`app:${req.organizationId}:${req.key}:${req.name}`);
+          refuse("app");
+          const app = { id: `app-${req.key}`, key: req.key, name: req.name };
+          createdApps.push(app);
+          return { app: { ...app, organizationId: req.organizationId, defaultPluginKey: "", hostFonts: [] } };
+        },
+        listApps: (req) => (grid === undefined ? { apps: createdApps } : grid.listApps(req)),
+        listTrash: () => ({ items: state.trash ?? [] }),
+        restoreFromTrash: (req) => {
+          state.restored?.push(req.id);
+          return {};
+        },
+        ...appAdmin(admin),
+      });
+      service(TemplateService, {
+        listLibraryTemplates: (req) => libraryList(state.library, "template", req.visibility, req.query),
+        listTemplateVersions: (req) => libraryVersions(state.library, req.id),
+        getTemplate: (req) => ({
+          template: { id: req.id, name: req.id, parameters: state.library?.parameters ?? [] },
+        }),
+        createTemplate: (req) => {
+          state.library?.calls?.push(`createTemplate:${req.draft?.key ?? ""}`);
+          state.library?.created?.push({
+            key: req.draft?.key ?? "",
+            content: new TextDecoder().decode(req.draft?.content ?? new Uint8Array()),
+          });
+          return { item: { id: "newt" }, version: { version: 1 } };
+        },
+        instantiate: (req) => {
+          state.library?.calls?.push(`instantiate:${req.templateId}:${req.key}:${req.session}`);
+          return { created: [`plugins/p/pages/${req.key}.page.json`], diagnostics: [] };
+        },
+        setTemplateVisibility: (req) => libraryVisibility(state.library, "template", req.id, req.visibility),
+        exportTemplate: (req) => {
+          state.library?.calls?.push(`exportTemplate:${req.id}:${req.version}`);
+          return { file: new TextEncoder().encode("{}"), fileName: `${req.id}.plux-template` };
+        },
+        importTemplate: (req) => {
+          state.library?.calls?.push(`importTemplate:${req.file.length}`);
+          return { item: { id: "imported", kind: "template", name: "Imported template" } };
+        },
+      });
+      service(ComponentService, {
+        listLibraryComponents: (req) => libraryList(state.library, "component", req.visibility, req.query),
+        listComponentVersions: (req) => libraryVersions(state.library, req.id),
+        setComponentVisibility: (req) => libraryVisibility(state.library, "component", req.id, req.visibility),
+        exportComponent: (req) => {
+          state.library?.calls?.push(`exportComponent:${req.id}:${req.version}`);
+          return { file: new TextEncoder().encode("{}"), fileName: `${req.id}.plux-component` };
+        },
+        importComponent: (req) => {
+          state.library?.calls?.push(`importComponent:${req.file.length}`);
+          return { item: { id: "imported", kind: "component", name: "Imported component" } };
+        },
+        listUsages: () => ({
+          usages:
+            state.library?.sites?.map((l) => ({ kind: "node", pluginKey: "p", location: l })) ??
+            Array.from({ length: state.library?.usages ?? 0 }, () => ({ kind: "node", pluginKey: "p" })),
+        }),
+        reviseComponent: (req) => {
+          state.library?.calls?.push(`revise:${req.id}:${req.expectedVersion}:${req.draft?.content.length ?? 0}`);
+          return { item: { id: req.id }, version: { version: req.expectedVersion + 1 } };
+        },
+        createComponent: (req) => {
+          state.library?.calls?.push(`createComponent:${req.draft?.key ?? ""}`);
+          return { item: { id: "newc" }, version: { version: 1 } };
+        },
+        listComponentAdoptions: () => ({ adoptions: state.library?.adoptions ?? [] }),
+        adoptComponentVersion: (req) => {
+          state.library?.calls?.push(`adopt:${req.appId}:${req.version}`);
+          if (state.library?.adoptRefusal !== undefined) {
+            throw new ConnectError(state.library.adoptRefusal, Code.FailedPrecondition);
+          }
+          return { conflicts: state.library?.conflicts ?? [] };
+        },
+      });
+      service(PluginService, {
+        createPlugin: (req) => {
+          state.creation?.calls.push(`plugin:${req.appId}:${req.key}:${req.name}${req.starter ? ":starter" : ""}`);
+          refuse("plugin");
+          const plugin = { id: `plugin-${req.key}`, key: req.key, name: req.name };
+          createdPlugins.push(plugin);
+          return { plugin: create(PluginSchema, plugin) };
+        },
+        listPluginSummaries: () => ({
+          summaries: [...(state.summaries ?? []), ...createdPlugins].map((p) => ({
+            plugin: {
+              id: p.id,
+              key: p.key,
+              name: p.name,
+              latestVersion: BigInt(p.latestVersion ?? 0),
+              description: p.description ?? "",
+            },
+            linksOut: p.linksOut ?? [],
+            linksIn: p.linksIn ?? [],
+            ...(p.publishedAt === undefined ? {} : { publishedAt: { seconds: BigInt(p.publishedAt), nanos: 0 } }),
+            bundleSize: BigInt(p.bundleSize ?? 0),
+            screens: BigInt(p.screens ?? 0),
+            versions: BigInt(p.versions ?? 0),
+            validationErrors: BigInt(p.validationErrors ?? 0),
+            functionsUsed: p.functionsUsed ?? [],
+            unpublishedChanges: p.unpublishedChanges ?? false,
+            lockHolder: p.lockHolder ?? "",
+          })),
+        }),
+        deletePlugin: (req) => {
+          state.pluginCalls?.push(`delete:${req.id}`);
+          return {};
+        },
+        archivePlugin: (req) => {
+          state.pluginCalls?.push(`archive:${req.id}`);
+          return {};
+        },
+        listPluginLimits: (req) => grid?.listPluginLimits(req.pluginId) ?? { limits: [] },
+        listPlugins: () => ({
+          plugins:
+            state.appsGrid?.plugins !== undefined
+              ? state.appsGrid.plugins.map((p) => create(PluginSchema, p))
+              : Object.keys(state.pluginDocuments ?? {}).map((id) => create(PluginSchema, { id, key: id })),
+        }),
+        // The editing lock: free until taken, then held by the session that took it.
+        getLock: (req) =>
+          state.lockHeldElsewhere === true
+            ? {
+                lock: create(LockSchema, {
+                  appId: req.appId,
+                  pluginId: req.pluginId,
+                  session: "another-tab",
+                  holder: { kind: "user", id: "someone-else", display: "Ana" },
+                  expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
+                }),
+              }
+            : {},
+        acquireLock: (req) => {
+          state.acquired?.push({ pluginId: req.pluginId, scope: req.scope });
+          if (state.lockHeldElsewhere === true) {
+            throw new ConnectError("the lock is held by someone else", Code.FailedPrecondition);
+          }
+          return {
+            lock: create(LockSchema, {
+              appId: req.appId,
+              pluginId: req.pluginId,
+              session: req.session,
+              expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
+            }),
+          };
+        },
+        renewLock: (req) => ({
           lock: create(LockSchema, {
             appId: req.appId,
             pluginId: req.pluginId,
             session: req.session,
             expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
           }),
-        };
-      },
-      renewLock: (req) => ({
-        lock: create(LockSchema, {
-          appId: req.appId,
-          pluginId: req.pluginId,
-          session: req.session,
-          expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
         }),
-      }),
-      releaseLock: () => ({}),
-      // "Request edit" while someone else holds the lock: the holder is asked on their next heartbeat (SRV-041).
-      requestLock: (req) => ({
-        lock: create(LockSchema, {
-          appId: req.appId,
-          pluginId: req.pluginId,
-          session: "another-tab",
-          holder: { kind: "user", id: "someone-else", display: "Ana" },
-          expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
+        releaseLock: () => ({}),
+        // "Request edit" while someone else holds the lock: the holder is asked on their next heartbeat (SRV-041).
+        requestLock: (req) => ({
+          lock: create(LockSchema, {
+            appId: req.appId,
+            pluginId: req.pluginId,
+            session: "another-tab",
+            holder: { kind: "user", id: "someone-else", display: "Ana" },
+            expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
+          }),
         }),
-      }),
-    });
-    if (state.release !== undefined) {
-      const jobView = (id: string) => ({
-        id,
-        state: state.release?.jobState ?? "succeeded",
-        percent: 100,
-        version: 1n,
-        diagnostics: state.release?.evidence?.diagnostics?.[id] ?? [],
       });
-      const startedJobs: string[] = [];
-      service(ReleaseRequestService, releaseRequestHandlers(state.release));
-      service(PublishService, {
-        publish: (req, ctx) => {
-          state.release?.keys?.push(ctx.requestHeader.get("Idempotency-Key") ?? "");
-          state.release?.acknowledgeWarnings?.push(req.acknowledgeWarnings);
-          state.release?.companions?.push(`${req.pluginId}:${req.companionPluginIds.join(",")}`);
-          startedJobs.unshift(`job-${req.pluginId}`);
-          return { job: { id: `job-${req.pluginId}`, state: "running", percent: 40 } };
-        },
-        getPublishJob: (req) => {
-          state.release?.jobReads?.push("get");
-          return { job: jobView(req.jobId) };
-        },
-        listPublishJobs: () => {
-          state.release?.jobReads?.push("list");
-          return { jobs: [...new Set(startedJobs)].map(jobView) };
-        },
-      });
-    }
-    service(ReleaseService, {
-      ...releaseHandlers(state.releases),
-      listPluginVersions: (req) => ({
-        versions:
-          state.pluginVersions?.[req.pluginId] !== undefined
-            ? (state.pluginVersions[req.pluginId] ?? []).map((v) =>
-                create(PluginVersionSchema, {
-                  id: `v${v.version}`,
-                  pluginId: req.pluginId,
-                  version: BigInt(v.version),
-                  publishedBy: { kind: "user", id: "u", display: v.by },
-                  createdAt: { seconds: BigInt(v.at), nanos: 0 },
-                }),
-              )
-            : state.release?.evidence !== undefined
-              ? (state.release.evidence.versions[versionsKey(req)] ?? []).map((v) =>
+      if (state.release !== undefined) {
+        const jobView = (id: string) => ({
+          id,
+          state: state.release?.jobState ?? "succeeded",
+          percent: 100,
+          version: 1n,
+          diagnostics: state.release?.evidence?.diagnostics?.[id] ?? [],
+        });
+        const startedJobs: string[] = [];
+        service(ReleaseRequestService, releaseRequestHandlers(state.release));
+        service(PublishService, {
+          publish: (req, ctx) => {
+            state.release?.keys?.push(ctx.requestHeader.get("Idempotency-Key") ?? "");
+            state.release?.acknowledgeWarnings?.push(req.acknowledgeWarnings);
+            state.release?.companions?.push(`${req.pluginId}:${req.companionPluginIds.join(",")}`);
+            startedJobs.unshift(`job-${req.pluginId}`);
+            return { job: { id: `job-${req.pluginId}`, state: "running", percent: 40 } };
+          },
+          getPublishJob: (req) => {
+            state.release?.jobReads?.push("get");
+            return { job: jobView(req.jobId) };
+          },
+          listPublishJobs: () => {
+            state.release?.jobReads?.push("list");
+            return { jobs: [...new Set(startedJobs)].map(jobView) };
+          },
+        });
+      }
+      service(ReleaseService, {
+        ...releaseHandlers(state.releases),
+        listPluginVersions: (req) => ({
+          versions:
+            state.pluginVersions?.[req.pluginId] !== undefined
+              ? (state.pluginVersions[req.pluginId] ?? []).map((v) =>
                   create(PluginVersionSchema, {
                     id: `v${v.version}`,
+                    pluginId: req.pluginId,
                     version: BigInt(v.version),
-                    bundleSize: BigInt(v.size),
-                    sourceSnapshotId: v.snapshot,
-                    released: v.released ?? true,
+                    publishedBy: { kind: "user", id: "u", display: v.by },
+                    createdAt: { seconds: BigInt(v.at), nanos: 0 },
                   }),
                 )
-              : state.published === undefined
-                ? []
-                : [
-                    create(PluginVersionSchema, { id: "v1", version: 1n, sourceSnapshotId: "snap-1", released: true }),
-                    create(PluginVersionSchema, { id: "v0", version: 0n, sourceSnapshotId: "snap-0", released: true }),
-                  ],
-      }),
-    });
-    service(AppProjectService, {
-      ...projectsHandlers(state.projects ?? { calls: [] }, (app) => createdApps.push(app)),
-      listAppSummaries: (req) => summaries.listAppSummaries(req),
-      exportApp: (req) => {
-        state.appsGrid?.calls.push(`export:${req.appId}`);
-        return { filename: "app.plux", archive: new Uint8Array([80, 75]), sha256: "" };
-      },
-      duplicateApp: (req) => {
-        state.appsGrid?.calls.push(`duplicate:${req.appId}:${req.key}:${req.name}`);
-        return {
-          app: { id: `app-${req.key}`, key: req.key, name: req.name },
-          documents: 1,
-          setupToDo: state.appsGrid?.setupToDo ?? [],
-        };
-      },
-    });
-    service(AssetService, {
-      listAssets: (req) => ({
-        assets: [
-          ...(state.appsGrid?.assets?.[req.appId] ?? []).map((a) =>
-            create(AssetSchema, {
-              id: a.id,
-              name: a.name,
-              mediaType: a.mediaType,
-              size: 1n,
-              variants: [{ kind: "original", artifact: { urls: [a.url] } }],
-            }),
-          ),
-          ...(state.assets ?? []).map((name, i) =>
-            create(AssetSchema, { id: `asset-${i}`, name, mediaType: "image/png", size: 1n }),
-          ),
-          ...(state.fontAssets ?? []).map((name, i) =>
-            create(AssetSchema, { id: `font-${i}`, name, mediaType: "font/ttf", size: 1n }),
-          ),
-          ...(state.svgAssets ?? []).map((a, i) =>
-            create(AssetSchema, {
-              id: `svg-${i}`,
-              name: a.name,
-              mediaType: "image/svg+xml",
-              size: 1n,
-              processing: a.processing ?? "ready",
-              diagnostics: a.problem === undefined ? [] : [{ message: a.problem }],
-              variants: [
-                { kind: "vector", artifact: { urls: [`https://plux.example/v1/objects/assets/v${i}`] } },
-                { kind: "original", artifact: { urls: [`https://plux.example/v1/objects/assets/s${i}`] } },
-              ],
-            }),
-          ),
-        ],
-      }),
-      beginAssetUpload: (req) => {
-        state.uploaded?.push(req.name);
-        // A font is listed with the fonts, as the server types a file from its bytes; anything else as an SVG.
-        if (/\.(ttf|otf)$/.test(req.name)) {
-          state.fontAssets = [...(state.fontAssets ?? []), req.name];
+              : state.release?.evidence !== undefined
+                ? (state.release.evidence.versions[versionsKey(req)] ?? []).map((v) =>
+                    create(PluginVersionSchema, {
+                      id: `v${v.version}`,
+                      version: BigInt(v.version),
+                      bundleSize: BigInt(v.size),
+                      sourceSnapshotId: v.snapshot,
+                      released: v.released ?? true,
+                    }),
+                  )
+                : state.published === undefined
+                  ? []
+                  : [
+                      create(PluginVersionSchema, {
+                        id: "v1",
+                        version: 1n,
+                        sourceSnapshotId: "snap-1",
+                        released: true,
+                      }),
+                      create(PluginVersionSchema, {
+                        id: "v0",
+                        version: 0n,
+                        sourceSnapshotId: "snap-0",
+                        released: true,
+                      }),
+                    ],
+        }),
+      });
+      service(AppProjectService, {
+        ...projectsHandlers(state.projects ?? { calls: [] }, (app) => createdApps.push(app)),
+        listAppSummaries: (req) => summaries.listAppSummaries(req),
+        exportApp: (req) => {
+          state.appsGrid?.calls.push(`export:${req.appId}`);
+          return { filename: "app.plux", archive: new Uint8Array([80, 75]), sha256: "" };
+        },
+        duplicateApp: (req) => {
+          state.appsGrid?.calls.push(`duplicate:${req.appId}:${req.key}:${req.name}`);
+          return {
+            app: { id: `app-${req.key}`, key: req.key, name: req.name },
+            documents: 1,
+            setupToDo: state.appsGrid?.setupToDo ?? [],
+          };
+        },
+      });
+      service(AssetService, {
+        listAssets: (req) => ({
+          assets: [
+            ...(state.appsGrid?.assets?.[req.appId] ?? []).map((a) =>
+              create(AssetSchema, {
+                id: a.id,
+                name: a.name,
+                mediaType: a.mediaType,
+                size: 1n,
+                variants: [{ kind: "original", artifact: { urls: [a.url] } }],
+              }),
+            ),
+            ...(state.assets ?? []).map((name, i) =>
+              create(AssetSchema, { id: `asset-${i}`, name, mediaType: "image/png", size: 1n }),
+            ),
+            ...(state.fontAssets ?? []).map((name, i) =>
+              create(AssetSchema, { id: `font-${i}`, name, mediaType: "font/ttf", size: 1n }),
+            ),
+            ...(state.svgAssets ?? []).map((a, i) =>
+              create(AssetSchema, {
+                id: `svg-${i}`,
+                name: a.name,
+                mediaType: "image/svg+xml",
+                size: 1n,
+                processing: a.processing ?? "ready",
+                diagnostics: a.problem === undefined ? [] : [{ message: a.problem }],
+                variants: [
+                  { kind: "vector", artifact: { urls: [`https://plux.example/v1/objects/assets/v${i}`] } },
+                  { kind: "original", artifact: { urls: [`https://plux.example/v1/objects/assets/s${i}`] } },
+                ],
+              }),
+            ),
+          ],
+        }),
+        beginAssetUpload: (req) => {
+          state.uploaded?.push(req.name);
+          // A font is listed with the fonts, as the server types a file from its bytes; anything else as an SVG.
+          if (/\.(ttf|otf)$/.test(req.name)) {
+            state.fontAssets = [...(state.fontAssets ?? []), req.name];
+            return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
+          }
+          state.svgAssets = [...(state.svgAssets ?? []), { name: req.name, processing: "pending" }];
           return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
-        }
-        state.svgAssets = [...(state.svgAssets ?? []), { name: req.name, processing: "pending" }];
-        return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
-      },
-      uploadAssetChunk: (req) => ({ received: req.offset + BigInt(req.chunk.length) }),
-      finishAssetUpload: () => ({}),
-    });
-    service(DocumentService, {
-      validateDraft: () => ({
-        diagnostics: (state.appDiagnostics ?? []).map((d) => ({
-          code: d.code,
-          severity: d.severity,
-          message: d.message,
-          location: { file: d.file, path: d.path },
-        })),
-      }),
-      listSnapshots: () => ({
-        snapshots: (state.snapshots ?? []).map((x) => ({
-          id: x.id,
-          revision: BigInt(x.revision),
-          reason: x.reason,
-          actor: { kind: "user", id: "u", display: x.author },
-          editorSessionId: x.editorSession ?? "",
-          createdAt: { seconds: BigInt(1_700_000_000 + x.revision * 60), nanos: 0 },
-        })),
-      }),
-      compareSnapshots: (req) => {
-        const evidence = state.release?.evidence;
-        if (evidence !== undefined) {
-          if (evidence.failing === true) {
-            throw new ConnectError("unavailable", Code.Unavailable);
+        },
+        uploadAssetChunk: (req) => ({ received: req.offset + BigInt(req.chunk.length) }),
+        finishAssetUpload: (req) => {
+          const name = req.uploadId.replace(/^up-/, "");
+          const i = (state.svgAssets ?? []).findIndex((a) => a.name === name);
+          return i < 0 ? {} : { asset: { id: `svg-${i}`, name } };
+        },
+      });
+      service(DocumentService, {
+        validateDraft: () => ({
+          diagnostics: (state.appDiagnostics ?? []).map((d) => ({
+            code: d.code,
+            severity: d.severity,
+            message: d.message,
+            location: { file: d.file, path: d.path },
+          })),
+        }),
+        listSnapshots: () => ({
+          snapshots: (state.snapshots ?? []).map((x) => ({
+            id: x.id,
+            revision: BigInt(x.revision),
+            reason: x.reason,
+            actor: { kind: "user", id: "u", display: x.author },
+            editorSessionId: x.editorSession ?? "",
+            proposalId: x.proposal ?? "",
+            createdAt: { seconds: BigInt(1_700_000_000 + x.revision * 60), nanos: 0 },
+          })),
+        }),
+        compareSnapshots: (req) => {
+          const evidence = state.release?.evidence;
+          if (evidence !== undefined) {
+            if (evidence.failing === true) {
+              throw new ConnectError("unavailable", Code.Unavailable);
+            }
+            return {
+              changes: (evidence.changes ?? []).map((c) => ({
+                path: c.path,
+                change: c.change,
+                patch: c.patch.map((o) => ({
+                  op: o.op,
+                  path: o.path,
+                  value: o.value === undefined ? new Uint8Array() : new TextEncoder().encode(JSON.stringify(o.value)),
+                })),
+              })),
+            };
+          }
+          const find = (id: string) => (state.snapshots ?? []).find((x) => x.id === id)?.documents ?? [];
+          const [a, b] = [find(req.fromId), find(req.toId)];
+          const paths = [...new Set([...a, ...b].map((d) => d.path))].sort();
+          return {
+            changes: paths.flatMap((path) => {
+              const x = a.find((d) => d.path === path);
+              const y = b.find((d) => d.path === path);
+              const change = x === undefined ? "added" : y === undefined ? "removed" : "changed";
+              return JSON.stringify(x?.json) === JSON.stringify(y?.json) ? [] : [{ path, change, patch: [] }];
+            }),
+          };
+        },
+        restoreSnapshot: (req) => {
+          state.restoredSnapshots?.push({ id: req.id, paths: [...req.paths] });
+          return { snapshotId: "restored" };
+        },
+        getSnapshot: (req) => ({
+          documents: (req.id === "snap-1"
+            ? (state.published ?? [])
+            : ((state.snapshots ?? []).find((x) => x.id === req.id)?.documents ?? [])
+          )
+            .filter((d) => req.paths.length === 0 || req.paths.includes(d.path))
+            .map((d) =>
+              create(DocumentSchema, { path: d.path, content: new TextEncoder().encode(JSON.stringify(d.json)) }),
+            ),
+        }),
+        // Autosave: applies the patch to the stored document and returns it one revision on.
+        patchDocument: (req) => {
+          requireSession(req.session);
+          requireStepSession(req);
+          const stored =
+            patched.get(req.path) ??
+            created.get(req.path) ??
+            [...(state.documents ?? []), ...(state.appDocuments ?? [])].find((d) => d.path === req.path);
+          const doc = stored === undefined ? undefined : { ...stored };
+          const ops = req.patch.map((o) => ({
+            op: o.op as JsonPatchOp["op"],
+            path: o.path,
+            ...(o.value.length > 0 && { value: JSON.parse(new TextDecoder().decode(o.value)) as JsonValue }),
+          }));
+          state.sent?.push({ path: req.path, pluginId: req.pluginId, stepId: req.stepId, ops });
+          refusePatch(state.patchRefusal, req.path);
+          if (doc !== undefined) {
+            doc.json = applyPatch(doc.json as JsonValue, ops);
+            patched.set(req.path, doc);
           }
           return {
-            changes: (evidence.changes ?? []).map((c) => ({
-              path: c.path,
-              change: c.change,
-              patch: c.patch.map((o) => ({
-                op: o.op,
-                path: o.path,
-                value: o.value === undefined ? new Uint8Array() : new TextEncoder().encode(JSON.stringify(o.value)),
-              })),
-            })),
-          };
-        }
-        const find = (id: string) => (state.snapshots ?? []).find((x) => x.id === id)?.documents ?? [];
-        const [a, b] = [find(req.fromId), find(req.toId)];
-        const paths = [...new Set([...a, ...b].map((d) => d.path))].sort();
-        return {
-          changes: paths.flatMap((path) => {
-            const x = a.find((d) => d.path === path);
-            const y = b.find((d) => d.path === path);
-            const change = x === undefined ? "added" : y === undefined ? "removed" : "changed";
-            return JSON.stringify(x?.json) === JSON.stringify(y?.json) ? [] : [{ path, change, patch: [] }];
-          }),
-        };
-      },
-      restoreSnapshot: (req) => {
-        state.restoredSnapshots?.push({ id: req.id, paths: [...req.paths] });
-        return { snapshotId: "restored" };
-      },
-      getSnapshot: (req) => ({
-        documents: (req.id === "snap-1"
-          ? (state.published ?? [])
-          : ((state.snapshots ?? []).find((x) => x.id === req.id)?.documents ?? [])
-        )
-          .filter((d) => req.paths.length === 0 || req.paths.includes(d.path))
-          .map((d) =>
-            create(DocumentSchema, { path: d.path, content: new TextEncoder().encode(JSON.stringify(d.json)) }),
-          ),
-      }),
-      // Autosave: applies the patch to the stored document and returns it one revision on.
-      patchDocument: (req) => {
-        requireSession(req.session);
-        requireStepSession(req);
-        const stored =
-          patched.get(req.path) ??
-          created.get(req.path) ??
-          [...(state.documents ?? []), ...(state.appDocuments ?? [])].find((d) => d.path === req.path);
-        const doc = stored === undefined ? undefined : { ...stored };
-        const ops = req.patch.map((o) => ({
-          op: o.op as JsonPatchOp["op"],
-          path: o.path,
-          ...(o.value.length > 0 && { value: JSON.parse(new TextDecoder().decode(o.value)) as JsonValue }),
-        }));
-        state.sent?.push({ path: req.path, pluginId: req.pluginId, stepId: req.stepId, ops });
-        refusePatch(state.patchRefusal, req.path);
-        if (doc !== undefined) {
-          doc.json = applyPatch(doc.json as JsonValue, ops);
-          patched.set(req.path, doc);
-        }
-        return {
-          document: create(DocumentSchema, {
-            kind: doc?.kind ?? "",
-            path: req.path,
-            revision: req.ifRevision + 1n,
-            content: new TextEncoder().encode(JSON.stringify(doc?.json ?? {})),
-          }),
-        };
-      },
-      applyChangeSet: (req) => {
-        state.changeSets?.push(req);
-        return {};
-      },
-      // The document a restore brought back: found in the snapshots by path.
-      putDocument: (req) => {
-        requireSession(req.session);
-        requireStepSession(req);
-        const failure = state.putFailures?.shift();
-        if (failure !== undefined) {
-          throw new ConnectError("put failed", failure);
-        }
-        state.security?.putDocuments?.push({
-          path: req.path,
-          content: new TextDecoder().decode(req.content),
-          ifRevision: req.ifRevision,
-        });
-        if (req.ifRevision === 0n) {
-          state.createdDocuments?.push(req.path);
-          try {
-            const json = JSON.parse(new TextDecoder().decode(req.content)) as { kind?: unknown };
-            const kind = typeof json.kind === "string" ? json.kind : "";
-            created.set(req.path, { pluginId: req.pluginId, kind, path: req.path, json });
-          } catch {
-            // Not JSON: not a document the lists show.
-          }
-        }
-        return {
-          document: create(DocumentSchema, {
-            pluginId: req.pluginId,
-            path: req.path,
-            revision: req.ifRevision + 1n,
-            content: req.content,
-          }),
-        };
-      },
-      deleteDocument: (req) => {
-        requireSession(req.session);
-        state.deletedDocuments?.push(req.path);
-        return {};
-      },
-      getDocument: (req) => {
-        const found = [
-          ...(state.snapshots ?? []).flatMap((x) => x.documents),
-          ...(req.pluginId === "" ? (state.appDocuments ?? []) : []),
-        ].find((d) => d.path === req.path);
-        return {
-          document:
-            found === undefined
-              ? undefined
-              : create(DocumentSchema, {
-                  pluginId: req.pluginId,
-                  path: found.path,
-                  revision: 1n,
-                  content: new TextEncoder().encode(JSON.stringify(found.json)),
-                }),
-        };
-      },
-      // The fixtures as autosave changed them, and the documents created since (a reload sees both, as on the server).
-      listDocuments: (req) => {
-        if (req.allPlugins) {
-          return { documents: projectListing(state, created, patched) };
-        }
-        return {
-          documents: [
-            ...(req.pluginId === ""
-              ? (state.appDocuments ?? state.documents ?? [])
-              : (state.pluginDocuments?.[req.pluginId] ?? state.documents ?? [])
-            ).map((d) => patched.get(d.path) ?? d),
-            ...[...created.values()].filter((d) => d.pluginId === req.pluginId).map((d) => patched.get(d.path) ?? d),
-          ].map((d) =>
-            create(DocumentSchema, {
-              pluginId: req.pluginId,
-              kind: d.kind,
-              path: d.path,
-              content: new TextEncoder().encode(JSON.stringify(d.json)),
+            document: create(DocumentSchema, {
+              kind: doc?.kind ?? "",
+              path: req.path,
+              revision: req.ifRevision + 1n,
+              content: new TextEncoder().encode(JSON.stringify(doc?.json ?? {})),
             }),
-          ),
-        };
-      },
-    });
-    securityServices(service, state.security ?? {});
-    optionalServices(service, state);
-    testRunsServices(service, state.testRuns ?? { runs: [] });
-    approvalsServices(service, state.approvals ?? {});
-    service(FederationService, { ...federationAdmin(admin), listSignInProviders: () => ({ providers: [] }) });
-    service(ComplianceService, complianceAdmin(admin));
-    service(AuditService, auditAdmin(admin));
-    if (state.analytics === undefined) {
-      service(AnalyticsService, analyticsAdmin(admin));
-    }
-    service(LicenseService, licenseAdmin(admin));
-    service(InstallationService, installationAdmin(admin));
-  });
+          };
+        },
+        applyChangeSet: (req) => {
+          state.changeSets?.push(req);
+          return {};
+        },
+        // The document a restore brought back: found in the snapshots by path.
+        putDocument: (req) => {
+          requireSession(req.session);
+          requireStepSession(req);
+          refusePut(state);
+          state.security?.putDocuments?.push({
+            path: req.path,
+            content: new TextDecoder().decode(req.content),
+            ifRevision: req.ifRevision,
+          });
+          if (req.ifRevision === 0n) {
+            state.createdDocuments?.push(req.path);
+            try {
+              const json = JSON.parse(new TextDecoder().decode(req.content)) as { kind?: unknown };
+              const kind = typeof json.kind === "string" ? json.kind : "";
+              created.set(req.path, { pluginId: req.pluginId, kind, path: req.path, json });
+            } catch {
+              // Not JSON: not a document the lists show.
+            }
+          }
+          return {
+            document: create(DocumentSchema, {
+              pluginId: req.pluginId,
+              path: req.path,
+              revision: req.ifRevision + 1n,
+              content: req.content,
+            }),
+          };
+        },
+        deleteDocument: (req) => {
+          requireSession(req.session);
+          state.deletedDocuments?.push(req.path);
+          return {};
+        },
+        getDocument: (req) => {
+          const found = [
+            ...(state.snapshots ?? []).flatMap((x) => x.documents),
+            ...(req.pluginId === "" ? (state.appDocuments ?? []) : []),
+          ].find((d) => d.path === req.path);
+          return {
+            document:
+              found === undefined
+                ? undefined
+                : create(DocumentSchema, {
+                    pluginId: req.pluginId,
+                    path: found.path,
+                    revision: 1n,
+                    content: new TextEncoder().encode(JSON.stringify(found.json)),
+                  }),
+          };
+        },
+        // The fixtures as autosave changed them, and the documents created since (a reload sees both, as on the server).
+        listDocuments: async (req) => {
+          if (req.allPlugins) {
+            await state.listingHeld;
+            return { documents: projectListing(state, created, patched) };
+          }
+          return {
+            documents: [
+              ...(req.pluginId === ""
+                ? (state.appDocuments ?? state.documents ?? [])
+                : (state.pluginDocuments?.[req.pluginId] ?? state.documents ?? [])
+              ).map((d) => patched.get(d.path) ?? d),
+              ...[...created.values()].filter((d) => d.pluginId === req.pluginId).map((d) => patched.get(d.path) ?? d),
+            ].map((d) =>
+              create(DocumentSchema, {
+                pluginId: req.pluginId,
+                kind: d.kind,
+                path: d.path,
+                content: new TextEncoder().encode(JSON.stringify(d.json)),
+              }),
+            ),
+          };
+        },
+      });
+      securityServices(service, state.security ?? {});
+      optionalServices(service, state);
+      testRunsServices(service, state.testRuns ?? { runs: [] });
+      approvalsServices(service, state.approvals ?? {});
+      service(FederationService, { ...federationAdmin(admin), listSignInProviders: () => ({ providers: [] }) });
+      service(ComplianceService, complianceAdmin(admin));
+      service(AuditService, auditAdmin(admin));
+      if (state.analytics === undefined) {
+        service(AnalyticsService, analyticsAdmin(admin));
+      }
+      service(LicenseService, licenseAdmin(admin));
+      service(InstallationService, installationAdmin(admin));
+      service(AiProviderService, aiProviderAdmin(state.aiAdmin ?? {}));
+      ussdServices(service, state.ussd ?? {});
+      // What accepting a proposal writes is there for the lists read afterwards.
+      aiServices(service, state.ai ?? {}, (pluginId, path, json) => {
+        const kind = (json as { kind?: string }).kind ?? "";
+        created.set(path, { pluginId, kind, path, json });
+      });
+    },
+    { transport: { interceptors: [ussdFailures(state.ussd ?? {})] } },
+  );
 }
 
 /** Throws the refusal `UpstreamData.patchRefusal` describes when it covers `path`. */
+function refusePut(state: UpstreamData): void {
+  const failure = state.putFailures?.shift();
+  if (failure !== undefined) {
+    throw new ConnectError("put failed", failure);
+  }
+  if (state.putRefusal !== undefined) {
+    throw new ConnectError(state.putRefusal, Code.AlreadyExists);
+  }
+}
+
 function refusePatch(refusal: UpstreamData["patchRefusal"], path: string): void {
   if (refusal !== undefined && (refusal.paths === undefined || refusal.paths.includes(path))) {
     throw new ConnectError(refusal.message, Code.PermissionDenied);
@@ -1513,6 +1616,11 @@ function rustServices(service: Parameters<Parameters<typeof createRouterTranspor
 
 /** The gateway's part of the security-admin RPCs (build log row 199), in memory: what it holds and each change. */
 function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAdminService>> {
+  const refuse = () => {
+    if (data.gateway?.refuse !== undefined) {
+      throw new ConnectError(data.gateway.refuse, Code.InvalidArgument);
+    }
+  };
   const g = () => {
     if (data.gateway === undefined) {
       throw new ConnectError("no gateway fixture", Code.Unimplemented);
@@ -1522,6 +1630,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
   return {
     listUpstreams: (req) => ({ upstreams: g().upstreams.filter((u) => u.environmentId === req.environmentId) }),
     createUpstream: (req) => {
+      refuse();
       const upstream = { ...(req.upstream as GatewayUpstream), id: `up-${g().upstreams.length + 1}` };
       g().upstreams.push(upstream);
       g().calls.push(`create:${upstream.name}`);
@@ -1540,6 +1649,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
     },
     listConfigValues: () => ({ values: g().values.map((v) => (v.sensitive ? { ...v, value: "" } : v)) }),
     setConfigValue: (req) => {
+      refuse();
       const value = { ...(req.value as GatewayValue), version: (req.expectedVersion ?? 0n) + 1n };
       g().values = [...g().values.filter((v) => v.key !== value.key), value];
       g().calls.push(`set:${value.key}:${String(req.expectedVersion ?? "")}`);
@@ -1586,6 +1696,8 @@ function securityServices(
       platform: d.platform,
       hostBuild: d.hostBuild,
       assuranceLevel: d.assuranceLevel,
+      keyStorage: d.keyStorage ?? KeyStorage.UNSPECIFIED,
+      installedSequence: d.installedSequence ?? 0n,
       ...(d.revoked === true && { revokedAt: { seconds: 1n, nanos: 0 } }),
     });
   service(DeviceService, {
@@ -1714,6 +1826,7 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
     }
     if (step.case === "target") {
       fx.target = { environmentId: step.value.environmentId, channel: step.value.channel };
+      r.environmentId = step.value.environmentId;
     }
     if (step.case === "rollout") {
       fx.plan = JSON.parse(new TextDecoder().decode(step.value.plan));
@@ -1828,12 +1941,21 @@ function releaseHandlers(data: ReleasesFixture | undefined) {
     getRelease: (req: { sequence: bigint }) => {
       fail();
       const found = data?.releases.find((r) => BigInt(r.sequence) === req.sequence);
-      return { release: found === undefined ? undefined : releaseOf(found), versions: [] };
+      if (found === undefined) {
+        throw new ConnectError("PLX-8031 the release does not exist", Code.NotFound);
+      }
+      return {
+        release: releaseOf(found),
+        versions: (data?.versions ?? []).map((v) => ({ id: v.pluginKey, ...v, version: BigInt(v.version) })),
+      };
     },
     getChangelog: () => ({ entries: [{ kind: "page", change: "added", pluginKey: "loans", name: "home" }], notes: "" }),
     rollbackRelease: (req: { toSequence: bigint; channelKey: string }) => {
       data?.calls?.push(`rollback:${req.toSequence}:${req.channelKey}`);
-      return {};
+      if (data?.refuseAction !== undefined) {
+        throw new ConnectError(data.refuseAction, Code.FailedPrecondition);
+      }
+      return { release: releaseOf({ sequence: 1 + Math.max(0, ...(data?.releases ?? []).map((r) => r.sequence)) }) };
     },
     promoteRelease: (req: { sequence: bigint; environmentId: string; channelKey: string }) => {
       data?.calls?.push(`promote:${req.sequence}:${req.environmentId}:${req.channelKey}`);
@@ -1883,7 +2005,7 @@ function releasesServices(
     create(RolloutSchema, {
       id: r.id,
       environmentKey: "development",
-      channel: "production",
+      channel: r.channel ?? "production",
       candidateSequence: BigInt(r.candidate),
       state: r.state,
       basisPoints: r.basisPoints,
@@ -1910,14 +2032,28 @@ function releasesServices(
   const control = () => create(ControlSchema, { killSwitchPlugins: data.killed ?? [] });
   service(ControlService, {
     getControl: () => ({ control: control() }),
+    getControlDocument: () => ({
+      document: {
+        killSwitches: [
+          ...(data.killed ?? []).map((target) => ({ scope: KillSwitchScope.PLUGIN, target })),
+          ...(data.switches ?? []),
+        ],
+      },
+    }),
     setKillSwitch: (req) => {
-      data.calls?.push(`kill:${req.killSwitch?.target}`);
+      if (data.refuseAction !== undefined) {
+        throw new ConnectError(data.refuseAction, Code.FailedPrecondition);
+      }
+      data.calls?.push(`kill:${req.killSwitch?.target}${req.channelKey === "production" ? "" : `:${req.channelKey}`}`);
       data.killed = [...(data.killed ?? []), req.killSwitch?.target ?? ""];
       return {};
     },
     clearKillSwitch: (req) => {
       data.calls?.push(`unkill:${req.killSwitch?.target}`);
       data.killed = (data.killed ?? []).filter((k) => k !== req.killSwitch?.target);
+      data.switches = (data.switches ?? []).filter(
+        (k) => k.target !== req.killSwitch?.target || k.scope !== req.killSwitch.scope,
+      );
       return {};
     },
   });
@@ -1955,6 +2091,9 @@ function experimentsServices(
     getExperiment: (req) => ({ experiment: view(find(req.id) ?? { id: req.id, key: "", state: 1 }) }),
     createExperiment: (req) => {
       const doc = JSON.parse(new TextDecoder().decode(req.document)) as { key: string };
+      if (doc.key === "taken") {
+        throw new ConnectError('PLX-1101: the environment already has an experiment "taken"', Code.AlreadyExists);
+      }
       data.calls?.push(`create:${doc.key}:${new TextDecoder().decode(req.document)}`);
       return { experiment: view({ id: "exp-new", key: doc.key, state: 1 }) };
     },
@@ -2003,9 +2142,15 @@ function experimentsServices(
     description: f.description ?? "",
     segments: f.segments ?? [],
   });
+  const refuseFlag = () => {
+    if (data.refuseFlag !== undefined) {
+      throw new ConnectError(data.refuseFlag, Code.InvalidArgument);
+    }
+  };
   service(FlagService, {
     listFlags: () => ({ flags: (data.flags ?? []).map(flag) }),
     createFlag: (req) => {
+      refuseFlag();
       data.calls?.push(`createFlag:${req.key}:${req.spec?.defaultJson}`);
       const segments = req.spec?.segments ?? [];
       if (segments.length > 0) {
@@ -2018,6 +2163,7 @@ function experimentsServices(
       return {};
     },
     updateFlag: (req) => {
+      refuseFlag();
       data.calls?.push(`updateFlag:${req.key}:${req.spec?.defaultJson}`);
       const segments = req.spec?.segments ?? [];
       if (segments.length > 0) {
@@ -2029,6 +2175,7 @@ function experimentsServices(
       return {};
     },
     deleteFlag: (req) => {
+      refuseFlag();
       data.calls?.push(`deleteFlag:${req.key}`);
       data.flags = (data.flags ?? []).filter((f) => f.key !== req.key);
       return {};
@@ -2085,6 +2232,10 @@ function approvalsServices(
         risk: { level: found.risk ?? "low", reasons: [] },
         changelog: ["Fix the checkout total"],
         installBase: [{ channel: "stable", releaseSequence: 12n, hostBuild: "1.2.0", devices: 40n }],
+        reports: (found.reports ?? []).map((r) => ({
+          kind: r.kind,
+          content: new TextEncoder().encode(JSON.stringify(r.content)),
+        })),
       };
     },
     decideApproval: (req) => {

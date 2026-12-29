@@ -6,6 +6,7 @@
 //! what the database holds, so that the program can end at any point.
 
 use kit_db::{Cause, Context, Digest, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::booking::{REQUEST, key_bytes};
@@ -133,6 +134,8 @@ impl Engine {
     /// the engine, and tells staff, so that nothing is paid or given back twice.
     pub(crate) async fn whole(&self, ctx: &mut Context, id: MovementId) -> Result<(), Fault> {
         let asked = (row(id.to_bytes()), self.now());
+        self.boundaries
+            .step_boundary(Boundary::new(JOB, "whole", Moment::BeforeChange));
         let found = ctx
             .transaction_boxed(Cause::job(JOB), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.optional::<Whole>(asked).await?) })
@@ -149,6 +152,11 @@ impl Engine {
         ctx: &mut Context,
         id: MovementId,
     ) -> Result<Option<(Stored, Way)>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Get",
+            "where_is",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("movement.Get"), |tx| {
             Box::pin(async move {
                 let Some(way) = way(tx, id).await? else {
@@ -168,6 +176,8 @@ impl Engine {
         kind: &str,
     ) -> Result<(), Fault> {
         let now = self.now();
+        self.boundaries
+            .step_boundary(Boundary::new(JOB, "warn", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::job(JOB), |tx| Box::pin(alert(tx, id, kind, now)))
             .await
     }
@@ -238,6 +248,8 @@ impl Engine {
         if !self.learn_ends(ctx).await? {
             return Ok(());
         }
+        self.boundaries
+            .step_boundary(Boundary::new(JOB, "depart", Moment::BeforeChange));
         let ready = ctx
             .transaction_boxed(Cause::job(JOB), |tx| Box::pin(self.ready(tx, stored)))
             .await?;
@@ -280,6 +292,11 @@ impl Engine {
             stored.approval_hash,
         );
         let (ids, numbers, connector) = (&ids, &numbers, departure.connector.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Send",
+            "depart",
+            Moment::BeforeChange,
+        ));
         let recorded = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move {
@@ -295,6 +312,11 @@ impl Engine {
             return Ok(());
         }
         self.point()?;
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Send",
+            "depart",
+            Moment::BeforeSending,
+        ));
         let answer = outbound.network.send(request, &departure, permission).await;
         self.point()?;
         self.hear(ctx, id, "answer", answer.ok()).await
@@ -371,6 +393,8 @@ impl Engine {
         answer: Option<Answer>,
     ) -> Result<(), Fault> {
         let answer = answer.as_ref();
+        self.boundaries
+            .step_boundary(Boundary::new(JOB, "hear", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::job(JOB), |tx| {
             Box::pin(self.heard(tx, id, source, answer))
         })

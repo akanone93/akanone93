@@ -6,6 +6,7 @@
 
 use kit_contract::EntityRef;
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 use kit_money::Money;
 use ledger::LedgerSide;
@@ -18,6 +19,7 @@ use crate::journal::{definition_of, lines};
 use crate::process::step;
 use crate::queries::{ClaimsDue, ClaimsUnsettled, LockMovement, SettledClaim};
 use crate::stored::{Stored, load};
+use crate::taxes::Taxes;
 use crate::{Engine, MovementState};
 
 impl Engine {
@@ -28,6 +30,11 @@ impl Engine {
         id: MovementId,
     ) -> Result<(), Fault> {
         let pricing = &self.parts.pricing;
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Resume",
+            "settle_claim",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("movement.Resume"), |tx| {
             Box::pin(async move {
                 pricing.confirm_limits(tx, id).await?;
@@ -81,6 +88,7 @@ impl Engine {
             let zero = Money::new(stored.fee.currency(), 0);
             back.fee = zero;
             back.tax = zero;
+            back.taxes = Taxes::new();
             back.movement.total = Some(back.movement.amount);
         }
         let mut mirrored = lines(&reserved, &back, None)?;

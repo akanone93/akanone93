@@ -306,3 +306,16 @@ describe("[AST-002] images as Flutter's paintImage draws them", () => {
     expect(paints.get("t")?.textColor).toBe(argbToRgba(scheme.onPrimaryContainer));
   });
 });
+
+test("[STU-005] a ProductCard draws its picture over the 4:3 top of the card, as the device does", () => {
+  const root: PaintNode = { id: "card", type: "ProductCard", props: { image: { asset: { $asset: "loaf" } } } };
+  const boxes = paintTree(root, new Map([["card", { x: 0, y: 0, w: 200, h: 220 }]]), theme).get("card")?.boxes;
+  expect(boxes?.[1]).toMatchObject({
+    x: 4,
+    y: 4,
+    w: 192,
+    h: 144,
+    radii: [12, 12, 0, 0],
+    image: { asset: "loaf", fit: "cover" },
+  });
+});

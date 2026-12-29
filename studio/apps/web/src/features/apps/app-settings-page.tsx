@@ -14,6 +14,7 @@ import { reasonOf } from "../../components/refusal.tsx";
 import { isName } from "../../lib/keys.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useCan } from "../admin/use-admin.ts";
+import { AppChannelsCard } from "../channels/app-channels.tsx";
 import { shellSettingsMessages } from "../shell-settings/shell-settings.messages.ts";
 import { useShellStatus } from "../shell-settings/use-shell.ts";
 import { appsMessages } from "./apps.messages.ts";
@@ -292,6 +293,7 @@ export function AppSettingsPage(): ReactElement {
         />
         {loaded !== undefined && <DetailsCard key={loaded.id} app={loaded} canEdit={canEdit} />}
         <ConfigureCards org={org} appId={appId} canAdmin={canAdmin} />
+        <AppChannelsCard appId={appId} />
         <UsageSection appId={appId} />
         {canPlugins && <PluginUsage appId={appId} />}
       </div>

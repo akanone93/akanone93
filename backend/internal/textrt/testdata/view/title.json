@@ -1,0 +1,29 @@
+{
+  "events": [
+    "null"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "Body"
+      ],
+      "choices": [
+        "Help"
+      ],
+      "prompt": "choice|||",
+      "title": "From the bar"
+    },
+    {
+      "body": [
+        "help",
+        "Body"
+      ],
+      "choices": [
+        "Help"
+      ],
+      "prompt": "choice|||",
+      "title": "From the bar"
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "module": "reporting",
+  "settings": [
+    {
+      "bounds": "valid definitions",
+      "change": "Four-eyes",
+      "default": "delivered set of §14",
+      "keys": [
+        "report.definitions"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "report.freshness"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "100–50,000",
+      "change": "Restart",
+      "default": "5,000",
+      "keys": [
+        "report.syncMaxRows"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–20",
+      "change": "Restart",
+      "default": "3",
+      "keys": [
+        "report.concurrentRuns"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Restart",
+      "default": "3",
+      "keys": [
+        "report.maxAttempts"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "report.fileLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "not below the law",
+      "change": "Dated",
+      "default": "country value",
+      "keys": [
+        "report.retention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "dates and rules",
+      "change": "Dated",
+      "default": "country pack",
+      "keys": [
+        "report.calendar"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–15 bd",
+      "change": "Live",
+      "default": "3 bd",
+      "keys": [
+        "report.reminderBefore"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–24 h",
+      "change": "Live",
+      "default": "1 h",
+      "keys": [
+        "report.sendAlertAfter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "every code of the chart",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "report.glMapping"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–1,000",
+      "change": "Four-eyes",
+      "default": "10",
+      "keys": [
+        "report.minGroupSize"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`off`, `daily_files`, `stream`",
+      "change": "Four-eyes",
+      "default": "`off`",
+      "keys": [
+        "report.warehouseMode"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–365 d",
+      "change": "Restart",
+      "default": "90 d",
+      "keys": [
+        "report.warehouseOverlap"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@
 
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, QuoteId};
 use kit_money::{Currency, Money};
 use serde_json::Value;
@@ -371,6 +372,8 @@ impl<O: Outside> TransferModule<O> {
         };
         let currency = plan.ask.amount.currency().code();
         let quote_id = quote_id.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "record", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 let amount = plan.ask.amount.minor_units();

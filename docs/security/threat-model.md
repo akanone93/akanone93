@@ -347,3 +347,29 @@ From P6 this is the STRIDE model `SEC-000` requires, reviewed at the end of ever
 | All | A regression in any browser-facing control | The OWASP ZAP baseline scan of Studio in CI against the Compose stack; any alert fails unless `test/zap/studio-rules.tsv` ignores it with its reason (`QA-008`) | CI job *OWASP ZAP baseline (Studio)*, `make zap-studio` |
 
 **Residual risks (P11).** (1) `'allow-duplicates'` lets any script that already runs on Studio's origin create another `plux-worker` policy; Trusted Types guard against strings reaching sinks from Studio's own code, not against script that already executes, which the nonce CSP is there to prevent. (2) Monaco's own rendering policies pass its HTML through unchanged: Monaco is trusted for the HTML it builds from the editor's text, which it escapes. (3) `style-src-attr 'unsafe-inline'` lets injected markup set inline styles (ADR-0014 Revision 2026-10-26); no script, element or sheet comes with it. (4) `worker-src` also admits `blob:`, which no Studio code uses; Trusted Types already refuse a `blob:` worker, so this is defence in depth that is missing, not an open path (proposal in [asvs-studio.md](asvs-studio.md#gaps)). (5) The CSRF token is readable by script on the origin by design; an XSS can act as the person while the page is open, which is why the controls above aim at preventing the XSS. (6) The ZAP baseline is passive: it reports headers and cookies, not logic flaws, which the unit and end-to-end tests cover.
+
+## P17 — USSD and text channels
+
+**Scope.** The `ussd` role, operators' gateways, sessions, server runtimes and the parts of push, SMS and user data they use. The mitigations are the design of [the plan](../plans/pre-12-full-ussd.md) §7.1; which of them are built and tested is in the `Status` column of the [specification](../requirements.md) (§36).
+
+| Threat | Where | Mitigation |
+|---|---|---|
+| Spoofed caller number | Gateway ingress | Authenticated gateways only; the number is trusted only from them (`USSD-011`) |
+| SIM swap takeover | Possession factor | SIM-swap query and block window; a policy when unknown; lockout; optional in-app approval |
+| PIN capture | Operator, aggregator, Plux edge | Exposure on the channel is accepted and documented; in Plux the PIN stays in memory, is sealed to the institution and is never logged or stored (`USSD-021`) |
+| PIN guessing | Identity | Lockout and rate limits per number and app (`USSD-023`) |
+| Token theft | Between role and gateway | Tokens bound to the runtime key and the session; short lifetimes |
+| Replay or duplicate delivery | Gateway retries | Idempotent steps and idempotency keys |
+| Phishing by push | Push | Sub-features off by default, registered app name, PIN window, consent, quiet hours, rate limits, approval (`USSD-029`) |
+| SMS relay abuse | `sendSms` | Own number by default, capability with approval, templates only, limits |
+| Code hijack | Short codes | Ownership proof and installation-administrator approval (`USSD-012`) |
+| Tampered or rolled-back bundle | Runtime | Verify before load, TUF metadata as devices, anti-rollback (`CHN-010`) |
+| Content-key leakage | Runtime | Keys in the signing backend, runtime-specific key information, memory-only decryption, revocation (`USSD-033`) |
+| Compromised `ussd` role | Edge | No signing, no upstream credentials, restricted database user, mutual TLS (L-8) |
+| Malformed SMPP or XML input | Adapters | Bounded, fuzzed decoders; no XML external entities; body limits |
+| Denial of service | Gateway ingress | Abuse controls and back-pressure (`USSD-040`) |
+| Session-state disclosure | Valkey | Per-app encryption, no sensitive inputs kept, fail closed |
+| Data residency breach | Deployment | Residency region and warnings (`USSD-037`), [guidance](../operations/ussd.md) |
+| Over-broad exceptions | Governance | Approval with step-up, per-guard scope, declared factors, distinct warning, audit (`USSD-026`) |
+
+**Residual risks.** The operator and aggregator see the PIN a caller types. A number is only as trustworthy as the operator's own identity checks. A residency setting warns but does not enforce where a server stands.

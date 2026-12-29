@@ -165,6 +165,11 @@ text_types! {
     /// An opaque text of the server, such as a page token or a version: 1 to 500 characters.
     /// Its content is shown nowhere.
     hidden Token(|t| sized(t, 500, |b| b.is_ascii_alphanumeric() || b"_-.~=".contains(&b)));
+    /// The signed token of a session: 32 to 4,000 characters of base64url and dots. It is a
+    /// secret, and its content is shown nowhere.
+    hidden SessionToken(|t| {
+        t.len() >= 32 && sized(t, 4000, |b| b.is_ascii_alphanumeric() || b"_-.".contains(&b))
+    });
     /// A value of a person as the server has masked it, such as `•••• 4821`: 1 to 100
     /// characters, without control characters. Its content is shown nowhere.
     hidden Masked(|t| {

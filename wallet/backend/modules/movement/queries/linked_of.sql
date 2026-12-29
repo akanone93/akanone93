@@ -7,3 +7,4 @@ UNION ALL
 SELECT s.original_id, 'refunds' FROM movement.movement AS m
     JOIN movement.shop_quote AS s ON s.quote_id = m.quote_id
     WHERE m.id = $1 AND s.original_id IS NOT NULL
+LIMIT 10

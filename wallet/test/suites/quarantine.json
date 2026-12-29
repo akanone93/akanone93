@@ -1,0 +1,70 @@
+{
+  "quarantined": [],
+  "notRun": [
+    {
+      "file": "wallet/backend/modules/business/tests/server/load.rs",
+      "test": "load_a_file_of_ten_thousand_lines",
+      "why": "load: cargo test -- --ignored load"
+    },
+    {
+      "file": "wallet/backend/modules/identity/tests/flows/measure.rs",
+      "test": "measure_a_sign_in",
+      "why": "a measurement, not a check"
+    },
+    {
+      "file": "wallet/backend/modules/insights/tests/server/load.rs",
+      "test": "load",
+      "why": "a load run, not a check of behaviour"
+    },
+    {
+      "file": "wallet/backend/modules/lending/tests/server/reporting.rs",
+      "test": "the_day_end_keeps_the_rate_of_a_million_loans_in_half_an_hour",
+      "why": "a load test: run by name with --ignored"
+    },
+    {
+      "file": "wallet/backend/modules/movement/tests/server/kill.rs",
+      "test": "child",
+      "why": "started by the test that kills it"
+    },
+    {
+      "file": "wallet/backend/tools/crash/tests/crash/main.rs",
+      "test": "child",
+      "why": "started by the tests that kill it"
+    },
+    {
+      "file": "wallet/backend/tools/crash/tests/crash/payment/mod.rs",
+      "test": "full_payment",
+      "why": "the full run: every boundary, every loss, every second stop"
+    },
+    {
+      "file": "wallet/backend/tools/crash/tests/crash/sample/mod.rs",
+      "test": "full_sample",
+      "why": "the full run: every boundary, every loss, every second stop"
+    },
+    {
+      "file": "wallet/backend/tools/crash/tests/register.rs",
+      "test": "write_the_list",
+      "why": "writes lacking.txt"
+    },
+    {
+      "file": "wallet/proofs/tests/write_confirm_vectors.rs",
+      "test": "write_the_vectors_of_confirmations",
+      "why": "writes the files that the other tests read"
+    },
+    {
+      "file": "wallet/proofs/tests/write_vectors.rs",
+      "test": "write_the_vectors",
+      "why": "writes the files that the other tests read"
+    },
+    {
+      "file": "wallet/recovery/tests/ledger.rs",
+      "test": "measure_the_replay_rate",
+      "why": "a measurement, run on request"
+    },
+    {
+      "file": "wallet/recovery/tests/ledger.rs",
+      "test": "measure_the_replay_without_an_engine",
+      "why": "a measurement, run on request"
+    }
+  ]
+}

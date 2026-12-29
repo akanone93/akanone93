@@ -6,6 +6,7 @@
 
 use kit_contract::PersonalText;
 use kit_db::{Cause, Context, Digest, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, PayeeId};
 
 use crate::fault::{Fault, invalid};
@@ -336,6 +337,11 @@ impl<O: Outside> TransferModule<O> {
         PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?;
         let (checked, returned) = (&checked_ref, &returned_ref);
         let (fresh, event) = (&fresh, &event);
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.CheckPayee",
+            "store_check",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.CheckPayee"), |tx| {
             Box::pin(async move {
                 let added = tx

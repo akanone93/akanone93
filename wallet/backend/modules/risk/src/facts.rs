@@ -203,6 +203,12 @@ fn given(facts: &mut Facts, settings: &Settings, request: &DecideRequest, now: I
             facts.text(field, value);
         }
     }
+    numbers(facts, request);
+    hints(facts, settings, request, now);
+    facts.text("sim_class", sim_class(settings, request, now));
+}
+
+fn numbers(facts: &mut Facts, request: &DecideRequest) {
     let numbers = [
         ("amount", request.amount.map(Money::minor_units)),
         (
@@ -223,8 +229,6 @@ fn given(facts: &mut Facts, settings: &Settings, request: &DecideRequest, now: I
             facts.number(field, value);
         }
     }
-    hints(facts, settings, request, now);
-    facts.text("sim_class", sim_class(settings, request, now));
 }
 
 /// What the phone reports can only make a decision stricter: only a fresh `yes` is a fact
@@ -250,7 +254,10 @@ fn hints(facts: &mut Facts, settings: &Settings, request: &DecideRequest, now: I
 fn sim_class(settings: &Settings, request: &DecideRequest, now: Instant) -> &'static str {
     // A check dated ahead of the database by more than a minute is not believed.
     let checked = request.sim_checked_at.is_some_and(|at| {
-        at.unix_millis() <= now.unix_millis().saturating_add(60_000)
+        at.unix_millis()
+            <= now
+                .unix_millis()
+                .saturating_add(i64::from(settings.hint_skew_seconds).saturating_mul(1_000))
             && age(now, at).unsigned_abs() <= settings.sim_max_age_seconds
     });
     match request.sim_changed_at.map(|at| age(now, at)) {

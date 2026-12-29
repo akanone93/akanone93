@@ -13,6 +13,8 @@ kit_contract::fake! {
         acts FinishSignIn fn finish_sign_in(FinishSignInRequest) -> FinishSignInResponse;
         acts RenewToken fn renew_token(RenewTokenRequest) -> RenewTokenResponse;
         writes EndSession fn end_session(EndSessionRequest) -> EndSessionResponse;
+        writes DeclareRelative fn declare_relative(DeclareRelativeRequest) -> DeclareRelativeResponse;
+        writes ConfirmRelative fn confirm_relative(ConfirmRelativeRequest) -> ConfirmRelativeResponse;
         reads ListSessions fn list_sessions(ListSessionsRequest) -> ListSessionsResponse;
         writes StartDisplay fn start_display(StartDisplayRequest) -> StartDisplayResponse;
         reads ListPeople fn list_people(ListPeopleRequest) -> ListPeopleResponse;

@@ -25,6 +25,7 @@ import {
   TextScaler,
   type TextSpan,
   TextWidthBasis,
+  weightAxis,
 } from "./index.ts";
 
 let canvasKit: CanvasKit;
@@ -383,5 +384,12 @@ describe("[STU-006] SkParagraph through CanvasKit, as on the device", () => {
     local.dispose();
     expect(local.liveObjectCount).toBe(0);
     expect(() => local.registerFont(new Uint8Array(), "x")).toThrow(/after dispose/);
+  });
+
+  test("a weight that is no number is the normal one, so a full paragraph cache can drop the text again", () => {
+    // CanvasKit finds a text to drop by its style. Not-a-number equals nothing, so it was looked for without end.
+    expect(weightAxis(Number.NaN)).toEqual([{ axis: "wght", value: 400 }]);
+    expect(weightAxis(undefined)).toEqual([{ axis: "wght", value: 400 }]);
+    expect(weightAxis(650)).toEqual([{ axis: "wght", value: 650 }]);
   });
 });

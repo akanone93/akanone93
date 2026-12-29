@@ -58,6 +58,28 @@ service StaffService {
       steps: ["end_session"]
     };
   }
+  // Declares the party record of a relative of the person.
+  rpc DeclareRelative(StaffServiceDeclareRelativeRequest) returns (StaffServiceDeclareRelativeResponse) {
+    option (declaration) = {
+      permission: []
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["declare_relative"]
+    };
+  }
+  // Confirms a declared relative of another person.
+  rpc ConfirmRelative(StaffServiceConfirmRelativeRequest) returns (StaffServiceConfirmRelativeResponse) {
+    option (declaration) = {
+      permission: ["wallet.staff.administer"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_relative"]
+    };
+  }
   // The own sessions with place and time.
   rpc ListSessions(StaffServiceListSessionsRequest) returns (StaffServiceListSessionsResponse) {
     option (declaration) = {
@@ -887,10 +909,12 @@ message StaffServiceFinishSignInRequest {
 message StaffServiceFinishSignInResponse {
   // The session.
   StaffSession session = 1;
-  // Token of the session. Type: token.
+  // Token of the session. Type: session token.
   string token = 2;
   // End of the token. Type: instant.
   string token_expires_at = 3;
+  // The own permissions that count at this moment, for display only. Type: code.
+  repeated string rights = 4;
 }
 
 // Request of RenewToken.
@@ -901,10 +925,12 @@ message StaffServiceRenewTokenRequest {
 
 // Answer of RenewToken.
 message StaffServiceRenewTokenResponse {
-  // Token. Type: token.
+  // Token. Type: session token.
   string token = 1;
   // End of the token. Type: instant.
   string token_expires_at = 2;
+  // The own permissions that count at this moment, for display only. Type: code.
+  repeated string rights = 3;
 }
 
 // Request of EndSession.
@@ -1284,6 +1310,8 @@ message StaffServiceGetListsResponse {
 message StaffServiceWatchListsRequest {
   // Version that the caller holds; 0 if none.
   uint64 after_version = 1;
+  // Number from which on the signed lists are asked. With it the answer holds the lists alone.
+  optional uint64 lists_from = 2;
 }
 
 // Answer of WatchLists.
@@ -1296,6 +1324,8 @@ message StaffServiceWatchListsResponse {
   repeated StaffAssignmentEntry assignments = 3;
   // Time of this state. Type: instant.
   string as_of = 4;
+  // The signed lists from the asked number on, in their order. Type: base64.
+  repeated string lists = 5;
 }
 
 // Request of RequestEmergency.
@@ -1456,4 +1486,30 @@ message StaffServiceListEmergenciesResponse {
   optional string next_page_token = 2;
   // Time to which the list is complete. Type: instant.
   string as_of = 3;
+}
+
+// Request of DeclareRelative.
+message StaffServiceDeclareRelativeRequest {
+  // Party record of the relative. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of DeclareRelative.
+message StaffServiceDeclareRelativeResponse {
+  // Whether an access administrator has confirmed it.
+  bool confirmed = 1;
+}
+
+// Request of ConfirmRelative.
+message StaffServiceConfirmRelativeRequest {
+  // The person who declared. Type: stf_.
+  string person_id = 1;
+  // Party record of the relative. Type: pty_.
+  string party_id = 2;
+}
+
+// Answer of ConfirmRelative.
+message StaffServiceConfirmRelativeResponse {
+  // Confirmed.
+  bool confirmed = 1;
 }

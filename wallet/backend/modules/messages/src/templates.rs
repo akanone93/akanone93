@@ -12,6 +12,7 @@ use crate::content::{self, Filled};
 use crate::fault::Fault;
 use crate::ports::{Answer, Kind, Parcel, Rule};
 use crate::texts::Order;
+use crate::words;
 use crate::{
     MessageChannel, MessageDeliveryState, MessageError, MessageModule, MessageTopic,
     PreviewTemplateRequest, PreviewTemplateResponse, TestTemplateRequest, TestTemplateResponse, op,
@@ -39,6 +40,8 @@ fn longest(name: &str, kind: Kind) -> Filled {
     let text = match kind {
         Kind::Money => "XXX 999999999999999.99".to_owned(),
         Kind::Date => "31/12/2026".to_owned(),
+        // A card without known digits takes the neutral word instead.
+        Kind::MaskedAccount if name == "card" => "x".repeat(crate::cards::LONGEST_WORD),
         Kind::MaskedAccount => "********9999".to_owned(),
         Kind::PartyName | Kind::Text => "x".repeat(100),
     };
@@ -77,7 +80,7 @@ impl MessageModule {
                     let key = rule.template_key.as_str();
                     let text = self.book.text(release, key, channel, language);
                     let finding = match text {
-                        Some(text) => self.check_text(&rule, channel, language, &text),
+                        Some(text) => self.check_text(&rule, release, channel, language, &text),
                         None if *language == first => Some(Finding {
                             template_key: key.to_owned(),
                             channel,
@@ -98,6 +101,7 @@ impl MessageModule {
     fn check_text(
         &self,
         rule: &Rule,
+        release: &str,
         channel: MessageChannel,
         language: &Language,
         template: &str,
@@ -114,12 +118,19 @@ impl MessageModule {
                 cost: price.and_then(|price| price.checked_mul(i64::from(parts)).ok()),
             })
         };
-        if !content::safe_template(channel, template) {
+        let safe = self.guard(release, language).is_some_and(|guard| {
+            let bare = words::without_places(template);
+            guard.allows(channel, template) && guard.allows(channel, &bare)
+        });
+        if !safe {
             return finding(Some(MessageError::UnsafeText), 0);
         }
         let Some(names) = content::names(template) else {
             return finding(Some(MessageError::PlaceholderInvalid), 0);
         };
+        if !self.card_covered(rule, release, language, template) {
+            return finding(Some(MessageError::TemplateUnknown), 0);
+        }
         let code = names.contains(&"code");
         let mut filled = Vec::new();
         for name in &names {

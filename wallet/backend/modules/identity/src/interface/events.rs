@@ -181,6 +181,15 @@ kit_contract::message! {
         /// End.
         ends_at: kit_ids::Instant,
     }
+    /// `identity.attemptsSpread`: one phone tries many numbers, or many phones try one. No number.
+    pub struct IdentityAttemptsSpread {
+        /// Which of both.
+        spread: super::IdentityAttemptSpread,
+        /// The sign-in whose attempt crossed the line.
+        session_id: kit_ids::SessionId,
+        /// Thumbprint of the key of the phone of that attempt.
+        phone_thumbprint: kit_contract::Hash,
+    }
 }
 
 kit_contract::events! {
@@ -220,5 +229,7 @@ kit_contract::events! {
         AccessUnblocked(IdentityAccessUnblocked) = "identity.accessUnblocked.v1";
         /// `identity.coolingOffStarted`.
         CoolingOffStarted(IdentityCoolingOffStarted) = "identity.coolingOffStarted.v1";
+        /// `identity.attemptsSpread`.
+        AttemptsSpread(IdentityAttemptsSpread) = "identity.attemptsSpread.v1";
     }
 }

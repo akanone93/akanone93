@@ -163,7 +163,7 @@ fn destination(order: &Order, backed: &Backed) -> String {
         None => format!(
             "destination:{}/{}",
             order.exit.write(),
-            order.to_hash.write()
+            order.to_stored.write()
         ),
     }
 }

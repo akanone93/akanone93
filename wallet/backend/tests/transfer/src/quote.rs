@@ -47,7 +47,7 @@ pub(crate) fn endpoint(of: &Endpoint) -> Option<MovementEndpoint> {
     let kind = match of.kind.as_str() {
         "wallet" => MovementEndpointKind::Wallet,
         "linked_account" => MovementEndpointKind::LinkedAccount,
-        "external_account" => MovementEndpointKind::ExternalAccount,
+        "bank_account" | "external_account" => MovementEndpointKind::ExternalAccount,
         _ => return None,
     };
     Some(MovementEndpoint {

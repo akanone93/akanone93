@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+export * from "./gen/plux/v1/ai_pb.ts";
 export * from "./gen/plux/v1/analytics_pb.ts";
 export * from "./gen/plux/v1/app_pb.ts";
 export * from "./gen/plux/v1/app_project_pb.ts";
@@ -34,9 +35,12 @@ export * from "./gen/plux/v1/release_pb.ts";
 export * from "./gen/plux/v1/release_request_pb.ts";
 export * from "./gen/plux/v1/replay_pb.ts";
 export * from "./gen/plux/v1/rollout_pb.ts";
+export * from "./gen/plux/v1/runtime_pb.ts";
 export * from "./gen/plux/v1/search_pb.ts";
 export * from "./gen/plux/v1/security_admin_pb.ts";
 export * from "./gen/plux/v1/studio_events_pb.ts";
 export * from "./gen/plux/v1/template_pb.ts";
 export * from "./gen/plux/v1/test_run_pb.ts";
+export * from "./gen/plux/v1/ussd_identity_pb.ts";
+export * from "./gen/plux/v1/ussd_pb.ts";
 export * from "./transport.ts";

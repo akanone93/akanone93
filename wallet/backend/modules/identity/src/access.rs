@@ -6,12 +6,16 @@
 
 use kit_contract::{Admitted, Caller, Halt, Module, Principal};
 use kit_db::{At, Cause, Context};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::module::{Fault, Outside, SignIn, row};
+use crate::queries::PhoneKeyOwner;
 use crate::queries::{CloseAccess, EndSessions, LiveSessions, LockAccessAlone, LockDeviceAlone};
 use crate::queries::{LockSession, OpenAccess, ReadOnlyAccess, UnblockPhones};
+use crate::secrets::{bytes_of, url64};
 use crate::session::{Asking, Need};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{BlockAccessRequest, BlockAccessResponse, UnblockAccessRequest, UnblockAccessResponse};
 use crate::{IdentityError, op};
@@ -56,7 +60,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if request.read_until.is_some() && by != "party" {
             return Err(Fault::invalid("read_until"));
         }
-        let party = if by == "customer" {
+        let party = if let Some(key) = principal.blocking_key() {
+            // A pass of the phone key alone names nobody: the key names its own person.
+            let party = self.owner_of(ctx, key).await?;
+            if by != "customer" || request.party_id.is_some_and(|named| named != party) {
+                return Err(Fault::invalid("party_id"));
+            }
+            party
+        } else if by == "customer" {
             let asking = Asking::of(principal)?;
             if request.party_id.is_some_and(|party| party != asking.party) {
                 return Err(Fault::invalid("party_id"));
@@ -67,9 +78,31 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         } else {
             request.party_id.ok_or(Fault::invalid("party_id"))?
         };
-        store_block(ctx, party, by, request).await?;
+        store_block(&self.boundaries, ctx, party, by, request).await?;
         let access = self.access_of(ctx, party).await?;
         Ok(BlockAccessResponse { access })
+    }
+
+    /// The person of the trusted phone with this key; refused for every other key.
+    async fn owner_of(
+        &self,
+        ctx: &mut Context,
+        key: &kit_contract::Hash,
+    ) -> Result<PartyId, Fault> {
+        let refused = || Fault::invalid("party_id");
+        let thumbprint = url64(&bytes_of(key.as_str()).ok_or_else(refused)?);
+        let thumbprint = thumbprint.ok_or_else(Fault::damaged)?;
+        let found = ctx
+            .read_boxed(|rx| {
+                let thumbprint = thumbprint.clone();
+                Box::pin(async move {
+                    let found = rx.optional::<PhoneKeyOwner>((&thumbprint,)).await;
+                    found.map_err(Fault::from)
+                })
+            })
+            .await?;
+        let (party,) = found.ok_or_else(refused)?;
+        PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::damaged())
     }
 
     /// `identity.UnblockAccess`, of staff with a second person. Also lifts the block of the
@@ -84,7 +117,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: UnblockAccessRequest,
     ) -> Result<UnblockAccessResponse, Halt<IdentityError>> {
         let done = async {
-            store_unblock(ctx, &request).await?;
+            // Only the watch lifts a stop order: until then nothing here opens the access, under
+            // an own stop neither.
+            let who = (Some(request.party_id), None);
+            self.may_give(ctx, who, Gives::Named).await?;
+            store_unblock(&self.boundaries, ctx, &request).await?;
             let access = self.access_of(ctx, request.party_id).await?;
             Ok::<_, Fault>(UnblockAccessResponse { access })
         };
@@ -93,6 +130,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
 }
 
 async fn store_block(
+    bounds: &Boundaries,
     ctx: &mut Context,
     party: PartyId,
     by: &'static str,
@@ -101,6 +139,11 @@ async fn store_block(
     let person = row(party.to_bytes());
     let reason = request.reason_code.as_str();
     let until = request.read_until;
+    bounds.step_boundary(Boundary::new(
+        "identity.access",
+        "store_block 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.BlockAccess"), |tx| {
         Box::pin(async move {
             let access = tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -129,7 +172,11 @@ async fn store_block(
     .await
 }
 
-async fn store_unblock(ctx: &mut Context, request: &UnblockAccessRequest) -> Result<(), Fault> {
+async fn store_unblock(
+    bounds: &Boundaries,
+    ctx: &mut Context,
+    request: &UnblockAccessRequest,
+) -> Result<(), Fault> {
     let person = row(request.party_id.to_bytes());
     let reason = request.reason_code.as_str();
     let phones: Vec<_> = request
@@ -137,6 +184,11 @@ async fn store_unblock(ctx: &mut Context, request: &UnblockAccessRequest) -> Res
         .iter()
         .map(|device| row(device.to_bytes()))
         .collect();
+    bounds.step_boundary(Boundary::new(
+        "identity.access",
+        "store_unblock 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.UnblockAccess"), |tx| {
         let phones = phones.clone();
         Box::pin(async move {

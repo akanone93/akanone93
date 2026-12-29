@@ -16,7 +16,7 @@
 import { BoxConstraints } from "./constraints.ts";
 import { ContainerRenderBox } from "./container.ts";
 import { RenderUnconstrainedHeight } from "./cupertino.ts";
-import { Alignment, EdgeInsets, Offset, Size, TextDirection } from "./geometry.ts";
+import { Alignment, EdgeInsets, type EdgeInsetsGeometry, Offset, Size, TextDirection } from "./geometry.ts";
 import { RenderConstrainedBox, RenderDecoratedBox } from "./proxy-box.ts";
 import { BoxParentData, type RenderBox } from "./render-box.ts";
 import { RenderPadding } from "./shifted-box.ts";
@@ -150,7 +150,7 @@ function separator(): RenderBox {
 export function cupertinoSlidingSegmentedControl(options: {
   segments: readonly RenderBox[];
   proportionalWidth: boolean;
-  padding?: EdgeInsets | null;
+  padding?: EdgeInsetsGeometry | null;
   textDirection: TextDirection;
 }): RenderBox {
   const children: RenderBox[] = [];
@@ -164,7 +164,11 @@ export function cupertinoSlidingSegmentedControl(options: {
     children.reverse();
   }
   const control = new RenderSlidingSegments({ children, proportionalWidth: options.proportionalWidth });
-  const padded = new RenderPadding({ padding: options.padding ?? kItemPadding, child: control });
+  const padded = new RenderPadding({
+    padding: options.padding ?? kItemPadding,
+    textDirection: options.textDirection,
+    child: control,
+  });
   const decorated = new RenderDecoratedBox({ decoration: {}, child: padded });
   return new RenderUnconstrainedHeight({ textDirection: options.textDirection, child: decorated });
 }

@@ -42,6 +42,50 @@
       },
       "maxItems": 100
     },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+    },
+    "movementTypes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "maxItems": 100
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["app", "ussd", "ops", "business", "partner"]
+      },
+      "maxItems": 5
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      },
+      "maxItems": 100
+    },
+    "limits": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "fees": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "open": {
+      "type": "boolean"
+    },
     "levels": {
       "type": "array",
       "items": {

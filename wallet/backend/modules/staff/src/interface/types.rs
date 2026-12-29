@@ -451,9 +451,11 @@ kit_contract::message! {
         /// The session.
         session: super::StaffSession,
         /// Token of the session.
-        token: kit_contract::Token,
+        token: kit_contract::SessionToken,
         /// End of the token.
         token_expires_at: kit_ids::Instant,
+        /// The own permissions that count at this moment, for display only.
+        rights: Vec<kit_contract::Code>,
     }
     /// Request of `RenewToken`.
     pub struct RenewTokenRequest {
@@ -463,9 +465,11 @@ kit_contract::message! {
     /// Answer of `RenewToken`.
     pub struct RenewTokenResponse {
         /// Token.
-        token: kit_contract::Token,
+        token: kit_contract::SessionToken,
         /// End of the token.
         token_expires_at: kit_ids::Instant,
+        /// The own permissions that count at this moment, for display only.
+        rights: Vec<kit_contract::Code>,
     }
     /// Request of `EndSession`.
     pub struct EndSessionRequest {
@@ -801,6 +805,8 @@ kit_contract::message! {
     pub struct WatchListsRequest {
         /// Version that the caller holds; 0 if none.
         after_version: u64,
+        /// Number from which on the signed lists are asked. With it the answer holds the lists alone.
+        lists_from: Option<u64>,
     }
     /// Answer of `WatchLists`.
     pub struct WatchListsResponse {
@@ -812,6 +818,8 @@ kit_contract::message! {
         assignments: Vec<super::StaffAssignmentEntry>,
         /// Time of this state.
         as_of: kit_ids::Instant,
+        /// The signed lists from the asked number on, in their order.
+        lists: Vec<kit_contract::Base64>,
     }
     /// Request of `RequestEmergency`.
     pub struct RequestEmergencyRequest {
@@ -954,5 +962,27 @@ kit_contract::message! {
         next_page_token: Option<kit_contract::Token>,
         /// Time to which the list is complete.
         as_of: kit_ids::Instant,
+    }
+    /// Request of `DeclareRelative`.
+    pub struct DeclareRelativeRequest {
+        /// Party record of the relative.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `DeclareRelative`.
+    pub struct DeclareRelativeResponse {
+        /// Whether an access administrator has confirmed it.
+        confirmed: bool,
+    }
+    /// Request of `ConfirmRelative`.
+    pub struct ConfirmRelativeRequest {
+        /// The person who declared.
+        person_id: kit_ids::StaffId,
+        /// Party record of the relative.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `ConfirmRelative`.
+    pub struct ConfirmRelativeResponse {
+        /// Confirmed.
+        confirmed: bool,
     }
 }

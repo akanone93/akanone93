@@ -13,7 +13,7 @@ use kit_ids::{
     SessionId, WalletId,
 };
 use kit_money::{Money, MoneyError};
-use pricing_limits::{PricingError, PricingLimits};
+use pricing_limits::{PricingFault, PricingLimits};
 use wallets::{NativeProvider, Wallets};
 
 use crate::ports::{Configuration, Directory, MandateGuard, PinCheck, Screening, WalletFacts};
@@ -33,7 +33,7 @@ pub enum Fault {
     Wallet(#[from] wallets::Fault),
     /// Fees or limits refuse or fail.
     #[error("{0}")]
-    Pricing(#[from] PricingError),
+    Pricing(#[from] PricingFault),
     /// The PIN service refuses or does not answer.
     #[error("the PIN was not accepted")]
     Pin(Box<kit_contract::Refused>),
@@ -123,6 +123,7 @@ pub struct Engine {
     pub(crate) services: Arc<[std::sync::OnceLock<Arc<dyn crate::Service>>; 4]>,
     #[cfg(feature = "crash")]
     pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
+    pub(crate) boundaries: kit_flow::Boundaries,
 }
 
 impl Engine {
@@ -137,9 +138,17 @@ impl Engine {
             claims: None,
             merchants: None,
             services: Arc::default(),
+            boundaries: kit_flow::Boundaries::default(),
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on.
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: kit_flow::Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
     }
 
     /// The same engine that can also send money out.

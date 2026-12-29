@@ -101,7 +101,7 @@ pub(crate) async fn run(world: &World) {
 }
 
 /// A job that found trouble: an answer that was lost.
-async fn run_into_trouble(world: &World) {
+pub(crate) async fn run_into_trouble(world: &World) {
     let mut context = world.context();
     assert!(world.module.run_schedules(&mut context, 50).await.is_err());
 }
@@ -210,7 +210,7 @@ async fn a_schedule_is_made_once_by_one_approval_with_its_dates() {
         .next()
         .cloned()
         .unwrap();
-    assert_eq!(mandate.0.destination, wallet_id(2));
+    assert_eq!(mandate.0.destination.reference, wallet_id(2));
     assert_eq!(mandate.0.most, birr(10_000));
 
     let refused = [
@@ -525,7 +525,7 @@ async fn the_database_refuses_a_second_payment_and_unapproved_terms() {
     let attempts = [
         "UPDATE transfer.schedule SET amount = 20000",
         "UPDATE transfer.schedule SET amount = 20000, amount_limit = 20000",
-        "UPDATE transfer.schedule SET payee_id = payee_id, target_wallet_id = source_wallet_id",
+        "UPDATE transfer.schedule SET payee_id = payee_id, target_ref = source_wallet_id",
         "UPDATE transfer.schedule SET next_number = 1",
         "UPDATE transfer.schedule SET frequency = 'weekly'",
         "UPDATE transfer.schedule_run SET state = 'due'",

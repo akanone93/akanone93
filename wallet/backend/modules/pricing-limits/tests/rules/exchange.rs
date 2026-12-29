@@ -4,7 +4,7 @@
 //! Exchange: what a quote shows, and that changing money forth and back never gives a gain.
 
 use pricing_limits::{
-    CheckedMargins, CodeField, Condition, Finding, MarginRule, MarginSet, MidRate, PricingError,
+    CheckedMargins, CodeField, Condition, Finding, MarginRule, MarginSet, MidRate, PricingFault,
     PricingRefusal, exchange,
 };
 use proptest::prelude::*;
@@ -65,10 +65,10 @@ fn an_exchange_that_would_give_nothing_is_refused() {
     let refused = exchange(mid("KWD", "XOF", "900"), ppm(0), sent("KWD", 1), end);
     assert_eq!(
         refused,
-        Err(PricingError::Refused(PricingRefusal::RateNotAvailable))
+        Err(PricingFault::Refused(PricingRefusal::RateNotAvailable))
     );
     let other = exchange(mid("KWD", "XOF", "900"), ppm(0), sent("USD", 1), end);
-    assert!(matches!(other, Err(PricingError::Money(_))));
+    assert!(matches!(other, Err(PricingFault::Money(_))));
 }
 
 fn margin(name: &str, when: Condition, parts: i32) -> MarginRule {
@@ -81,7 +81,7 @@ fn margin(name: &str, when: Condition, parts: i32) -> MarginRule {
     }
 }
 
-fn margins(rules: Vec<MarginRule>) -> Result<CheckedMargins, PricingError> {
+fn margins(rules: Vec<MarginRule>) -> Result<CheckedMargins, PricingFault> {
     let set = MarginSet {
         code: code("rates"),
         version: 1,
@@ -135,4 +135,23 @@ proptest! {
             }
         }
     }
+}
+
+// Verifies: PRL-052.
+#[test]
+fn a_higher_margin_is_a_rise_and_a_lower_one_is_not() {
+    let mut exchange = crate::support::allowed("p2p_transfer", "XOF", (1, 1_000_000));
+    exchange.received_currency = Some(crate::support::currency("KWD"));
+    let allowed = [exchange];
+    let with = |margin: u32| {
+        let document = serde_json::json!({
+            "code": "standard", "version": 1, "effectiveFrom": "2027-01-01T00:00:00.000Z",
+            "rules": [{"code": "a", "from": "XOF", "to": "KWD", "when": [], "margin": margin}],
+        });
+        let set = pricing_limits::rates(&document).unwrap();
+        pricing_limits::CheckedMargins::check(set, &allowed).unwrap()
+    };
+    assert_eq!(with(11).rises(&with(10), &allowed), Ok(true));
+    assert_eq!(with(10).rises(&with(10), &allowed), Ok(false));
+    assert_eq!(with(9).rises(&with(10), &allowed), Ok(false));
 }

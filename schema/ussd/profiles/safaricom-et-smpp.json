@@ -1,0 +1,271 @@
+{
+  "id": "safaricom-et-smpp",
+  "title": "Safaricom Ethiopia (SMPP)",
+  "description": "Template for Safaricom Ethiopia's SMPP interface. The operator's values are not public: the defaults are those of SMPP 3.4 and every one is checked against the onboarding document. Not verified against the operator.",
+  "kind": "smpp",
+  "country": "ET",
+  "capabilities": [
+    "push",
+    "sms",
+    "deliveryReports"
+  ],
+  "limits": {},
+  "fields": [
+    {
+      "name": "host",
+      "label": "Host",
+      "description": "Name or address of the SMSC or USSD gateway. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "description": "Port of the SMPP service. Take the value from the operator's onboarding document.",
+      "type": "integer",
+      "required": true
+    },
+    {
+      "name": "tls",
+      "label": "TLS",
+      "description": "Whether the operator offers TLS. Take the value from the operator's onboarding document.",
+      "type": "boolean",
+      "default": "false"
+    },
+    {
+      "name": "tlsServerName",
+      "label": "TLS server name",
+      "description": "Name in the operator's certificate, when it differs from the host. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "tlsCa",
+      "label": "TLS authority",
+      "description": "PEM certificates of the authority that signed the operator's certificate. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "bindMode",
+      "label": "Bind mode",
+      "description": "transceiver, transmitter, receiver or transmitterReceiver. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "default": "transceiver"
+    },
+    {
+      "name": "systemId",
+      "label": "System ID",
+      "description": "Name of the account. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "description": "Password of the account. Take the value from the operator's onboarding document.",
+      "type": "secret",
+      "required": true
+    },
+    {
+      "name": "systemType",
+      "label": "System type",
+      "description": "System type of the bind. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "serviceType",
+      "label": "Service type",
+      "description": "Service type of submitted messages. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "interfaceVersion",
+      "label": "Interface version",
+      "description": "52 for SMPP 3.4, 80 for 5.0. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "addrTon",
+      "label": "Address type",
+      "description": "Type of number of subscribers' addresses. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "addrNpi",
+      "label": "Numbering plan",
+      "description": "Numbering plan of subscribers' addresses. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "sessionBy",
+      "label": "Session identity",
+      "description": "itsSessionInfo, or sourceAddress for one session per number. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "opBegin",
+      "label": "Begin operation",
+      "description": "ussd_service_op of a new session. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opBeginAlt",
+      "label": "Second begin operation",
+      "description": "Another ussd_service_op of a new session. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opContinue",
+      "label": "Reply operation",
+      "description": "ussd_service_op of a reply. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opEnd",
+      "label": "End operation",
+      "description": "ussd_service_op of an ended session, when there is one. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opAbort",
+      "label": "Abort operation",
+      "description": "ussd_service_op of a failed session, when there is one. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opRequest",
+      "label": "Request operation",
+      "description": "ussd_service_op sent with a screen that continues. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opResponse",
+      "label": "Response operation",
+      "description": "ussd_service_op sent with the last screen. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opNotify",
+      "label": "Notify operation",
+      "description": "ussd_service_op sent with a notice. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "opPush",
+      "label": "Push operation",
+      "description": "ussd_service_op sent to start a session. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "dataCodingGsm",
+      "label": "GSM data coding",
+      "description": "data_coding of GSM-7 text. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "dataCodingUcs2",
+      "label": "UCS-2 data coding",
+      "description": "data_coding of UCS-2 text. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "packedGsm",
+      "label": "Packed GSM",
+      "description": "Whether GSM-7 septets are packed into octets. Take the value from the operator's onboarding document.",
+      "type": "boolean",
+      "default": "false"
+    },
+    {
+      "name": "segmentation",
+      "label": "SMS segmentation",
+      "description": "udh or sar. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "default": "udh"
+    },
+    {
+      "name": "connections",
+      "label": "Connections",
+      "description": "Binds per instance. Take the value from the operator's onboarding document.",
+      "type": "integer",
+      "default": "1"
+    },
+    {
+      "name": "window",
+      "label": "Window",
+      "description": "Requests without a response at once on one bind. Take the value from the operator's onboarding document.",
+      "type": "integer",
+      "default": "10"
+    },
+    {
+      "name": "throughput",
+      "label": "Throughput",
+      "description": "Messages per second the account allows; zero does not pace. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "maxHandlers",
+      "label": "Sessions at once",
+      "description": "Sessions answered at once; zero is the window times the binds.",
+      "type": "integer"
+    },
+    {
+      "name": "enquireInterval",
+      "label": "Enquire interval",
+      "description": "Time between enquire_link requests. Take the value from the operator's onboarding document.",
+      "type": "duration",
+      "default": "30s"
+    },
+    {
+      "name": "replyTimeout",
+      "label": "Reply timeout",
+      "description": "Time a response is waited for. Take the value from the operator's onboarding document.",
+      "type": "duration",
+      "default": "10s"
+    },
+    {
+      "name": "ucs2",
+      "label": "UCS-2",
+      "description": "Whether the connection shows UCS-2 screens. Take the value from the operator's onboarding document.",
+      "type": "boolean",
+      "default": "false"
+    },
+    {
+      "name": "charsGsm",
+      "label": "GSM characters",
+      "description": "Characters of a screen in the GSM alphabet. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "charsUcs2",
+      "label": "UCS-2 characters",
+      "description": "Characters of a screen in UCS-2. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "responseMs",
+      "label": "Response time",
+      "description": "Milliseconds the operator waits for a screen. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "sessionMs",
+      "label": "Session time",
+      "description": "Milliseconds the operator keeps a session. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    }
+  ],
+  "smpp": {
+    "interfaceVersion": "52",
+    "addrTon": "1",
+    "addrNpi": "1",
+    "sessionBy": "itsSessionInfo",
+    "opBegin": "1",
+    "opBeginAlt": "0",
+    "opContinue": "18",
+    "opRequest": "2",
+    "opResponse": "17",
+    "opNotify": "3",
+    "opPush": "2",
+    "dataCodingGsm": "0",
+    "dataCodingUcs2": "8"
+  }
+}

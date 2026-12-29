@@ -47,8 +47,9 @@ cd backend && go run ./cmd/plux validate /tmp/my-starter
 
 ```bash
 . ../deploy/compose/.secrets/dev.env
-PLUX_TOKEN=$PLUX_DEV_TOKEN go run ./cmd/plux publish -C /tmp/my-starter \
-  --server http://localhost:8080 --org "$PLUX_DEV_ORGANIZATION" --app "$PLUX_DEV_STARTER" \
+PLUX_TOKEN=$PLUX_DEV_TOKEN go run \
+  -exec "env SSL_CERT_FILE=../deploy/compose/.secrets/ca/ca.crt" ./cmd/plux publish -C /tmp/my-starter \
+  --server https://localhost:8080 --org "$PLUX_DEV_ORGANIZATION" --app "$PLUX_DEV_STARTER" \
   --env staging --promote staging
 ```
 

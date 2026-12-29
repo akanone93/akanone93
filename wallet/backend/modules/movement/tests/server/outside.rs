@@ -112,7 +112,7 @@ impl Configuration for Outside {
         partner: &str,
         _: Currency,
     ) -> Option<movement::ServiceRules> {
-        (module == "savings" && partner == crate::services::PARTNER).then(|| {
+        (module == "savings" && partner == crate::fixtures::PARTNER).then(|| {
             movement::ServiceRules {
                 name: "Insurer One Cooperative Society".to_owned(),
                 account: "PN-0001".to_owned(),
@@ -124,7 +124,7 @@ impl Configuration for Outside {
     }
 
     fn exchange(&self, from: Currency, to: Currency) -> Option<movement::ExchangeRules> {
-        (from == etb() && to == crate::exchange::usd()).then(crate::exchange::terms)
+        (from == etb() && to == crate::fixtures::usd()).then(crate::fixtures::terms)
     }
 
     fn refund_period_ms(&self, _: Currency) -> Option<i64> {
@@ -315,7 +315,7 @@ pub(crate) fn rules_giving(
         pricing::Allowed {
             movement_type: pcode("remit_out"),
             currency: etb(),
-            received_currency: Some(crate::exchange::usd()),
+            received_currency: Some(crate::fixtures::usd()),
             channels: texts(&["app"]),
             roles: texts(&["customer"]),
             levels: texts(&["level2"]),
@@ -324,7 +324,7 @@ pub(crate) fn rules_giving(
         pricing::Allowed {
             movement_type: pcode("fx_conversion"),
             currency: etb(),
-            received_currency: Some(crate::exchange::usd()),
+            received_currency: Some(crate::fixtures::usd()),
             channels: texts(&["app"]),
             roles: texts(&["customer"]),
             levels: texts(&["level2"]),

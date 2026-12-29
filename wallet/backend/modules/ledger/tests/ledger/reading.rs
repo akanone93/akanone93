@@ -12,7 +12,7 @@ use ledger::{
 use crate::world::{DAY, World, code, date, money, refusal};
 
 impl World {
-    async fn balances_at(
+    pub(crate) async fn balances_at(
         &self,
         account: LedgerAccountId,
         moment: LedgerMoment,
@@ -39,7 +39,10 @@ impl World {
     }
 
     /// Every line of a list, page by page, as `(account, units)`.
-    async fn all_lines(&self, mut request: ListLinesRequest) -> Vec<(LedgerAccountId, i64)> {
+    pub(crate) async fn all_lines(
+        &self,
+        mut request: ListLinesRequest,
+    ) -> Vec<(LedgerAccountId, i64)> {
         let mut found = Vec::new();
         loop {
             let page = self.lines(&request).await.unwrap();
@@ -56,7 +59,7 @@ impl World {
     }
 }
 
-const NO_LINES: ListLinesRequest = ListLinesRequest {
+pub(crate) const NO_LINES: ListLinesRequest = ListLinesRequest {
     account_id: None,
     movement_id: None,
     code: None,

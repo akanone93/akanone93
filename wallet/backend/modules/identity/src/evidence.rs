@@ -9,6 +9,7 @@ use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Halt};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, MovementId, PartyId};
 use pin::PinApi;
 use proofs::{Content, SignedBytes, Word};
@@ -22,6 +23,7 @@ use crate::module::{Fault, Outside, SignIn, row};
 use crate::proof::pin_purpose;
 use crate::queries::{AddReading, CloseEvidence, FindAccess, OpenEvidence, UsableKeys};
 use crate::secrets::{base64, to_base64};
+use crate::stops::Gives;
 use crate::{GetEvidenceRequest, GetEvidenceResponse, IdentityError, IdentitySealedPin, op};
 
 const WATCH_INFO: &[u8] = b"wallet evidence 1";
@@ -104,6 +106,11 @@ impl<P, O> SignIn<P, O> {
     ) -> Result<GetEvidenceResponse, Fault> {
         let id = row(request.approval_id.to_bytes());
         let movement = row(request.movement_id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.evidence",
+            "read_evidence 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(Cause::operation("identity.GetEvidence"), |tx| {
                 Box::pin(async move {
@@ -135,6 +142,11 @@ impl<P, O> SignIn<P, O> {
         movement: MovementId,
     ) -> Result<(), Halt<IdentityError>> {
         let movement = row(movement.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.evidence",
+            "movement_closed 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.GetEvidence"), |tx| {
             Box::pin(async move {
                 tx.run::<CloseEvidence>((movement,)).await?;
@@ -197,6 +209,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if crate::secrets::hex(read.as_bytes()) != phone_key {
             return Err(refused());
         }
+        self.may_give(ctx, (Some(party), Some(phone_key)), Gives::Named)
+            .await?;
         let act = Content::read(content.as_bytes()).map_err(|_| refused())?;
         if !crate::verify::of_a_part(act.act()) {
             return Err(refused());
@@ -223,6 +237,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             purpose: pin_purpose(act.act())?,
             content: act,
             proofs: Vec::new(),
+            recovery: None,
         };
         let phone = Phone {
             person: enrolled(&party.to_string(), &[])?,
@@ -237,7 +252,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         }
         let step = (id, "identity.VerifyApproval");
         let proof = self
-            .check_pin(deadline, step, case, (&phone, &sealed))
+            .check_pin(ctx, deadline, step, case, (&phone, &sealed))
             .await?;
         let now = u64::try_from(self.clock.now().unix_millis())
             .ok()

@@ -5,6 +5,11 @@
   "phase": "P4",
   "category": "navigation",
   "description": "Pushes, replaces, pops until or clears and pushes a Plux route or native route with typed parameters.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "P",

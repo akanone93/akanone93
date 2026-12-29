@@ -95,6 +95,13 @@ describe("[STU-114] analytics pages (A24, A25, A30)", () => {
     expect(document.body.textContent).toContain("Firing alerts2");
   });
 
+  test("A24 names each app of the organisation, never by its id (E-B3-04)", async () => {
+    open("");
+    const table = await screen.findByRole("table", { name: "App" }, wait);
+    await waitFor(() => expect(within(table).getByText("Shop")).toBeTruthy());
+    expect(within(table).queryByText("app1") === null).toBe(true);
+  });
+
   test("A25 drills down from plugins to pages to one page", async () => {
     open("/usage");
     await screen.findByRole("list", { name: "Screen views by plugin" }, wait);

@@ -1,0 +1,212 @@
+{
+  "module": "operations",
+  "permissions": [
+    {
+      "allows": "Search for customers",
+      "name": "wallet.ops.search",
+      "operations": [
+        "ops.SearchCustomers"
+      ],
+      "text": "`ops.SearchCustomers`"
+    },
+    {
+      "allows": "Open a customer view",
+      "name": "wallet.ops.view",
+      "operations": [
+        "ops.OpenCustomer",
+        "ops.CloseCustomer",
+        "ops.GetCustomerSection",
+        "ops.RevealValue"
+      ],
+      "text": "`ops.OpenCustomer`, `CloseCustomer`, `GetCustomerSection`, `RevealValue`; a full value also needs `wallet.party.reveal`"
+    },
+    {
+      "allows": "Open protected records",
+      "name": "wallet.ops.view.protected",
+      "operations": [],
+      "text": "The operations of `wallet.ops.view` for a protected record"
+    },
+    {
+      "allows": "Prepare actions of §17",
+      "name": "wallet.ops.action.prepare",
+      "operations": [
+        "ops.PrepareAction"
+      ],
+      "text": "`ops.PrepareAction`; the action itself needs the right of its module"
+    },
+    {
+      "allows": "Approve actions of others",
+      "name": "wallet.ops.action.approve",
+      "operations": [
+        "ops.ApproveAction",
+        "ops.RejectAction"
+      ],
+      "text": "`ops.ApproveAction`, `RejectAction`; the action itself needs the right of its module"
+    },
+    {
+      "allows": "Claim and decide items of the skills of the person",
+      "name": "wallet.ops.queue.work",
+      "operations": [
+        "ops.ListQueue",
+        "ops.GetItem",
+        "ops.ClaimItem",
+        "ops.TakeNext",
+        "ops.ReleaseItem",
+        "ops.EscalateItem",
+        "ops.CommentItem",
+        "ops.LinkItems",
+        "ops.DecideItem"
+      ],
+      "text": "`ops.ListQueue`, `GetItem`, `ClaimItem`, `TakeNext`, `ReleaseItem`, `EscalateItem`, `CommentItem`, `LinkItems`, `DecideItem`"
+    },
+    {
+      "allows": "Approve proposals",
+      "name": "wallet.ops.queue.approve",
+      "operations": [
+        "ops.ListQueue",
+        "ops.GetItem",
+        "ops.ApproveDecision",
+        "ops.ReturnItem"
+      ],
+      "text": "`ops.ListQueue`, `GetItem`, `ApproveDecision`, `ReturnItem`"
+    },
+    {
+      "allows": "Hand over, reassign, set skills, read statistics",
+      "name": "wallet.ops.queue.manage",
+      "operations": [
+        "ops.ListQueue",
+        "ops.GetItem",
+        "ops.GetQueueStats",
+        "ops.HandOverItem"
+      ],
+      "text": "`ops.ListQueue`, `GetItem`, `GetQueueStats`, `HandOverItem`"
+    },
+    {
+      "allows": "Prepare adjustments",
+      "name": "wallet.ops.adjust.prepare",
+      "operations": [
+        "ops.ListAdjustments",
+        "ops.GetAdjustment",
+        "ops.PrepareAdjustment",
+        "ops.WithdrawAdjustment"
+      ],
+      "text": "`ops.ListAdjustments`, `GetAdjustment`, `PrepareAdjustment`, `WithdrawAdjustment`"
+    },
+    {
+      "allows": "First approval",
+      "name": "wallet.ops.adjust.approve",
+      "operations": [
+        "ops.ListAdjustments",
+        "ops.GetAdjustment",
+        "ops.EnterAmount",
+        "ops.ApproveAdjustment",
+        "ops.RejectAdjustment"
+      ],
+      "text": "`ops.ListAdjustments`, `GetAdjustment`, `EnterAmount`, `ApproveAdjustment`, `RejectAdjustment`"
+    },
+    {
+      "allows": "Second approval above the limit",
+      "name": "wallet.ops.adjust.approve_high",
+      "operations": [],
+      "text": "As `wallet.ops.adjust.approve`, for the approval above the limit"
+    },
+    {
+      "allows": "Search the audit log",
+      "name": "wallet.ops.audit.view",
+      "operations": [
+        "ops.ListAudit",
+        "ops.VerifyAudit"
+      ],
+      "text": "`ops.ListAudit`, `VerifyAudit`"
+    },
+    {
+      "allows": "Export audit entries",
+      "name": "wallet.ops.audit.export",
+      "operations": [
+        "ops.RequestExport"
+      ],
+      "text": "`ops.RequestExport`; only of audit entries"
+    },
+    {
+      "allows": "System pages",
+      "name": "wallet.ops.system.view",
+      "operations": [
+        "ops.GetSystemState"
+      ],
+      "text": "`ops.GetSystemState`"
+    },
+    {
+      "allows": "Repeat and stop jobs and events",
+      "name": "wallet.ops.system.repeat",
+      "operations": [
+        "ops.RepeatJob",
+        "ops.StopJob"
+      ],
+      "text": "`ops.RepeatJob`, `StopJob`"
+    },
+    {
+      "allows": "Request exports",
+      "name": "wallet.ops.export",
+      "operations": [
+        "ops.ListExports",
+        "ops.GetExport",
+        "ops.RequestExport",
+        "ops.DownloadExport"
+      ],
+      "text": "`ops.ListExports`, `GetExport`, `RequestExport`, `DownloadExport`"
+    },
+    {
+      "allows": "Approve exports and bulk actions",
+      "name": "wallet.ops.export.approve",
+      "operations": [
+        "ops.ListExports",
+        "ops.GetExport",
+        "ops.ApproveBulk",
+        "ops.RequestExport"
+      ],
+      "text": "`ops.ListExports`, `GetExport`, `ApproveBulk`; signs `ops.RequestExport`"
+    },
+    {
+      "allows": "Prepare bulk actions",
+      "name": "wallet.ops.bulk",
+      "operations": [
+        "ops.ListBulk",
+        "ops.GetBulk",
+        "ops.PrepareBulk"
+      ],
+      "text": "`ops.ListBulk`, `GetBulk`, `PrepareBulk`"
+    },
+    {
+      "allows": "Checklists, shift notes, staff links",
+      "name": "wallet.ops.daily",
+      "operations": [
+        "ops.SignChecklist",
+        "ops.WriteShiftNote",
+        "ops.AcknowledgeShiftNote",
+        "ops.DeclareStaffLink",
+        "ops.GetDay",
+        "ops.ListFilters",
+        "ops.PutFilter",
+        "ops.EndFilter"
+      ],
+      "text": "`ops.SignChecklist`, `WriteShiftNote`, `AcknowledgeShiftNote`, `DeclareStaffLink`, `GetDay`, `ListFilters`, `PutFilter`, `EndFilter`"
+    },
+    {
+      "allows": "Publish announcements",
+      "name": "wallet.ops.announce",
+      "operations": [
+        "ops.PublishAnnouncement"
+      ],
+      "text": "`ops.PublishAnnouncement`"
+    },
+    {
+      "allows": "Record the presence of a customer and serve the person in a branch",
+      "name": "wallet.ops.assist",
+      "operations": [
+        "ops.ConfirmPresence"
+      ],
+      "text": "`ops.ConfirmPresence`"
+    }
+  ],
+  "rights": []
+}

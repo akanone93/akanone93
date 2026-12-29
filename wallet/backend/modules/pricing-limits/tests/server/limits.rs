@@ -4,7 +4,7 @@
 //! Limits along the life of a movement, also of many at the same moment.
 
 use pricing_limits::{
-    Limit, LimitRequest, LimitRules, Measure, Period, PricingError, Reached, Reserved, Scope, Side,
+    Limit, LimitRequest, LimitRules, Measure, Period, PricingFault, Reached, Reserved, Scope, Side,
     Verdict,
 };
 use proptest::prelude::*;
@@ -160,9 +160,9 @@ async fn what_is_reserved_is_used_or_free_again() {
         .expect("a repeat changes nothing");
     assert_eq!(counter(), "600|0");
     let wrong = [
-        (one, Step::Confirm, PricingError::ChangedMeanwhile),
-        (two, Step::Release, PricingError::ChangedMeanwhile),
-        (movement_id(3), Step::Confirm, PricingError::NotFound),
+        (one, Step::Confirm, PricingFault::ChangedMeanwhile),
+        (two, Step::Release, PricingFault::ChangedMeanwhile),
+        (movement_id(3), Step::Confirm, PricingFault::NotFound),
     ];
     for (movement, step, error) in wrong {
         assert_eq!(settle(&mut context, movement, step).await, Err(error));
@@ -183,7 +183,7 @@ async fn a_repeat_gets_the_same_answer_and_takes_nothing() {
     }
     assert_eq!(db.ask("SELECT reserved FROM pricing.counters"), "700");
     let other = reserve(&mut context, &rules, &send(701, NOON), id, None).await;
-    assert_eq!(other, Err(PricingError::ChangedMeanwhile));
+    assert_eq!(other, Err(PricingFault::ChangedMeanwhile));
 }
 
 // Verifies: PRL-036.
@@ -205,7 +205,7 @@ async fn a_returned_movement_frees_its_counter_unless_the_limit_says_otherwise()
         Ok(Reserved::Yes)
     );
     let early = settle(&mut context, id, Step::Return).await;
-    assert_eq!(early, Err(PricingError::ChangedMeanwhile));
+    assert_eq!(early, Err(PricingFault::ChangedMeanwhile));
     settle(&mut context, id, Step::Confirm).await.unwrap();
     settle(&mut context, id, Step::Return).await.unwrap();
     settle(&mut context, id, Step::Return).await.unwrap();
@@ -268,7 +268,7 @@ async fn the_balance_of_the_receiver_counts_with_what_is_on_its_way() {
     let missing = reserve(&mut context, &rules, &send(1, NOON), movement_id(1), None).await;
     assert_eq!(
         missing,
-        Err(PricingError::Request {
+        Err(PricingFault::Request {
             field: "receiver_balance"
         })
     );

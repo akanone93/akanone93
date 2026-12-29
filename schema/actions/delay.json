@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "control",
   "description": "Waits for a duration; the wait is cancelled with the run.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "duration",

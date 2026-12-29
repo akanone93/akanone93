@@ -45,22 +45,21 @@ pub use staff::{Assigned, Credential, Right, StaffList, When};
 pub use store::alarms::{Alarm, Notice};
 pub use table::Mode;
 
+/// Name and text of each migration file.
+macro_rules! migrations {
+    ($($name:literal),+) => {
+        &[$(($name, include_str!(concat!("../migrations/", $name, ".sql")))),+]
+    };
+}
+
 /// The schema of the guard, in its order.
-pub const MIGRATIONS: &[(&str, &str)] = &[
-    ("0001_guard", include_str!("../migrations/0001_guard.sql")),
-    (
-        "0002_keys_and_staff",
-        include_str!("../migrations/0002_keys_and_staff.sql"),
-    ),
-    ("0003_policy", include_str!("../migrations/0003_policy.sql")),
-    (
-        "0004_lifts_and_releases",
-        include_str!("../migrations/0004_lifts_and_releases.sql"),
-    ),
-    ("0005_doors", include_str!("../migrations/0005_doors.sql")),
-    ("0006_proven", include_str!("../migrations/0006_proven.sql")),
-    (
-        "0007_records",
-        include_str!("../migrations/0007_records.sql"),
-    ),
-];
+pub const MIGRATIONS: &[(&str, &str)] = migrations!(
+    "0001_guard",
+    "0002_keys_and_staff",
+    "0003_policy",
+    "0004_lifts_and_releases",
+    "0005_doors",
+    "0006_proven",
+    "0007_records",
+    "0008_sealed"
+);

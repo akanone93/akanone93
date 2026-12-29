@@ -1,0 +1,22 @@
+{
+  "AppBar": [],
+  "BottomAppBar": [],
+  "BottomNavigationBar": [],
+  "CupertinoNavigationBar": [
+    "automaticallyImplyLeading",
+    "automaticallyImplyMiddle",
+    "previousPageTitle",
+    "automaticBackgroundVisibility"
+  ],
+  "CupertinoTabBar": ["iconSize"],
+  "Drawer": [],
+  "MaterialBanner": [],
+  "NavigationBar": [],
+  "NavigationDrawer": [],
+  "NavigationRail": [],
+  "SafeArea": [],
+  "Scaffold": ["extendBody", "extendBodyBehindAppBar", "drawerScrimColor"],
+  "SliverAppBar": [],
+  "TabBar": [],
+  "TabBarView": ["viewportFraction"]
+}

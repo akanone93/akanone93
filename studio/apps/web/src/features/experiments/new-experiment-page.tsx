@@ -258,7 +258,7 @@ function problemText(m: ExperimentsMessages, found: readonly string[], propType:
     layer: m.invalidLayer,
     weights: m.weightsSum,
     control: m.needControl,
-    key: m.invalidForm,
+    key: m.invalidKey,
     event: m.invalidForm,
     targeting: m.invalidTargeting,
     metrics: m.invalidMetrics,
@@ -337,13 +337,17 @@ export function NewExperimentPage(): ReactElement {
         : d,
     );
   }, [draft.scope, shown]);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ readonly error: unknown }>();
+  // While the create call runs: a double click would send it twice, and the second one is refused.
+  const [creating, setCreating] = useState(false);
   const [authorError, setAuthorError] = useState<{ readonly error: unknown }>();
   const step = search.step ?? "target";
   const index = wizardSteps.indexOf(step);
   const declared = declaredUserAttributes(useAppDocument(app).data?.json);
   const undeclared = undeclaredUserAttributes(draft.attributes, declared);
   const found = problems(draft, declared);
+  // The key is checked where it is typed; an untouched field is not yet wrong.
+  const badKey = step === "target" && draft.key !== "" && found.includes("key");
   const go = (to: WizardStep) =>
     void navigate({ to: ".", replace: true, search: (s: object) => ({ ...s, step: to }) } as never);
   const stepNames: Record<WizardStep, string> = {
@@ -355,7 +359,8 @@ export function NewExperimentPage(): ReactElement {
     schedule: m.stepSchedule,
   };
   const submit = () => {
-    setFailed(false);
+    setFailed(undefined);
+    setCreating(true);
     setAuthorError(undefined);
     // A page experiment's variant pages get their identifiers now: the experiment names them, and they are created after it.
     const withPages =
@@ -364,7 +369,7 @@ export function NewExperimentPage(): ReactElement {
         : draft;
     const bytes = buildDocument(withPages, uuidv7());
     const doc = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
-    actions.create(bytes).then(
+    const created = actions.create(bytes).then(
       async (r) => {
         try {
           await author(doc, targetOf(search, draft.scope));
@@ -378,8 +383,9 @@ export function NewExperimentPage(): ReactElement {
           search: { env },
         } as never);
       },
-      () => setFailed(true),
+      (error: unknown) => setFailed({ error }),
     );
+    void created.finally(() => setCreating(false));
   };
   return (
     <Frame
@@ -391,6 +397,11 @@ export function NewExperimentPage(): ReactElement {
     >
       <h2 className="text-heading">{stepNames[step]}</h2>
       <Panel step={step} m={m} draft={draft} set={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
+      {badKey && (
+        <p role="alert" className="text-body text-danger">
+          {m.invalidKey}
+        </p>
+      )}
       {step === "targeting" && undeclared.length > 0 && (
         <p role="alert" className="text-body text-danger">
           {undeclaredText(m, undeclared, declared)}
@@ -403,9 +414,9 @@ export function NewExperimentPage(): ReactElement {
           ))}
         </div>
       )}
-      {failed && (
+      {failed !== undefined && (
         <p role="alert" className="text-body text-danger">
-          {m.actionFailed}
+          {withReason(m.actionFailed, failed.error)}
         </p>
       )}
       {authorError !== undefined && (
@@ -418,11 +429,13 @@ export function NewExperimentPage(): ReactElement {
           {m.back}
         </Button>
         {step === "schedule" ? (
-          <Button disabled={found.length > 0} onClick={submit}>
+          <Button disabled={found.length > 0 || creating} onClick={submit}>
             {m.create}
           </Button>
         ) : (
-          <Button onClick={() => go(wizardSteps[index + 1] ?? "schedule")}>{m.next}</Button>
+          <Button disabled={badKey} onClick={() => go(wizardSteps[index + 1] ?? "schedule")}>
+            {m.next}
+          </Button>
         )}
       </div>
     </Frame>

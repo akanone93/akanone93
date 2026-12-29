@@ -83,7 +83,7 @@ Chosen option: **1**. The numbers and the rejected alternatives are in decisions
   screen a composite reports the parts it makes up itself (`<id>#input`, `#hint` …) so they are drawn where they were
   laid out; the conformance scenes do not. A painted scaffold lays out and paints its own `AppBar`; navigation bars and
   rails, tab bars, drawers and bottom app bars are painted with their surfaces and their selected destination or tab
-  (indicator, colours); list tiles are built by the scene and have no surface of their own. Cupertino widgets are
+  (indicator, colours); list tiles are built by the scene and draw a surface only when the document gives them a `tileColor`, `selectedTileColor` or shape side. Cupertino widgets are
   built by the scene (their slots in the scene's slot nodes) and painted with iOS's colours from Flutter's
   `CupertinoColors`, light or dark, and the runtime's Cupertino theme; under the **Cupertino** preview a Material
   control marked `adaptive` is painted as its Cupertino counterpart in the box Material lays out. On a painted screen

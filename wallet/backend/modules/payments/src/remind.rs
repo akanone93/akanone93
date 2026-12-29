@@ -5,6 +5,7 @@
 //! and none for a bill that was paid here.
 
 use kit_db::{Cause, Context, Digest};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, SavedBillerId};
 
 use crate::check::{due, within};
@@ -38,6 +39,11 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<(), kit_contract::Refusal<PaymentError>> {
         let party = party.to_string();
         let party = party.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.PartyStatus",
+            "party_status_changed",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("payment.PartyStatus"), |tx| {
             Box::pin(async move {
                 tx.run::<StopParty>((party, !active)).await?;
@@ -62,6 +68,8 @@ impl<O: Outside> PaymentModule<O> {
         let limit = i64::from(limit.clamp(1, 100));
         let rules = self.rules();
         let today = rules.today.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "remind", Moment::BeforeChange));
         let taken = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.take::<TakeSaved>((limit, today)).await?) })
@@ -86,6 +94,8 @@ impl<O: Outside> PaymentModule<O> {
                 Err(fault) => return Err(fault.into()),
             }
             let (id, today) = (saved.id.as_str(), rules.today.as_str());
+            self.boundaries
+                .step_boundary(Boundary::new(NAME, "remind", Moment::BeforeChange));
             ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<Looked>((id, today)).await?) })
             })
@@ -121,6 +131,8 @@ impl<O: Outside> PaymentModule<O> {
         });
         let lead = i32::try_from(rules.reminder_lead_days).map_err(|_| Fault::Damaged("lead"))?;
         let (event, id, today) = (&event, saved.id.as_str(), rules.today.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "look", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 let params = (id, key, today, due_date, lead);

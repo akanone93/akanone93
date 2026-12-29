@@ -196,6 +196,7 @@ fn every_event_of_the_repository_has_a_clean_schema_and_an_example() {
         files.len() >= 2,
         "the events of ledger and wallets at least"
     );
+    let mut found = Vec::new();
     for (module, text) in files {
         let mut events = Schema::default();
         read_schema(&text, &mut events);
@@ -203,12 +204,10 @@ fn every_event_of_the_repository_has_a_clean_schema_and_an_example() {
         let samples = wallet.join("registers/samples").join(&module);
         let example =
             |event: &str| std::fs::read_to_string(samples.join(format!("{event}.json"))).ok();
-        assert_eq!(
-            event_findings(&schema, &events, example),
-            [""; 0],
-            "{module}"
-        );
+        let of_module = event_findings(&schema, &events, example).into_iter();
+        found.extend(of_module.map(|finding| format!("{module}: {finding}")));
     }
+    assert_eq!(found, [""; 0]);
 }
 
 // Verifies: ARC-070, ARC-071.

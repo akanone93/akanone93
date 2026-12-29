@@ -44,6 +44,9 @@ pub enum Amount {
     Discount,
     /// `A - D`.
     AmountLessDiscount,
+    /// Any other sum of named amounts, each with how often it counts. Only the types of
+    /// [`crate::designed`] have it.
+    Sum(&'static [(&'static str, i64)]),
 }
 
 /// One line of a journal.
@@ -68,13 +71,32 @@ pub enum Flow {
     TwoStep,
     /// Reserved, sent to an external system and booked when it confirms.
     Outbound,
+    /// An external system reports that money came in.
+    Inbound,
+    /// Only holds its items, which are movements of their own.
+    Container,
 }
 
-/// One delivered movement type.
+/// Where the lines of a journal come from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lines {
+    /// They stand in the definition.
+    Own,
+    /// Each item has the journal of its own type.
+    Items,
+    /// The lines of the original with debit and credit changed over.
+    Mirror,
+    /// Two persons of the staff enter them, from permitted pairs.
+    Entered,
+}
+
+/// One delivered movement type, or one of its ways where §15 gives it several journals.
 #[derive(Clone, Copy, Debug)]
 pub struct Definition {
     /// Code of the type.
     pub name: &'static str,
+    /// The way, where the type has several journals; empty for the only one.
+    pub way: &'static str,
     /// Version of this definition.
     pub version: u32,
     /// How it runs.
@@ -83,13 +105,20 @@ pub struct Definition {
     pub proof: &'static [MovementProofClass],
     /// The way on which the money leaves the institution.
     pub exit: Option<&'static str>,
+    /// Where the lines of the journal come from.
+    pub lines: Lines,
     /// The journal of a completed movement.
     pub postings: &'static [Posting],
     /// The journal of the reservation of a two-step type that books it.
     pub reserve: &'static [Posting],
 }
 
-const fn line(account: &'static str, party: Party, side: LedgerSide, amount: Amount) -> Posting {
+pub(crate) const fn line(
+    account: &'static str,
+    party: Party,
+    side: LedgerSide,
+    amount: Amount,
+) -> Posting {
     Posting {
         account,
         party,
@@ -105,10 +134,12 @@ const fn internal(
 ) -> Definition {
     Definition {
         name,
+        way: "",
         version: 1,
         flow: Flow::Internal,
         proof,
         exit: None,
+        lines: Lines::Own,
         postings,
         reserve: &[],
     }
@@ -162,10 +193,12 @@ const fn outbound(
 ) -> Definition {
     Definition {
         name,
+        way: "",
         version: 1,
         flow: Flow::Outbound,
         proof: &[Person, Company, Mandate],
         exit: Some(exit),
+        lines: Lines::Own,
         postings,
         reserve: &[],
     }
@@ -246,10 +279,12 @@ pub const DEFINITIONS: &[Definition] = &[
     ),
     Definition {
         name: "claim_transfer",
+        way: "",
         version: 1,
         flow: Flow::TwoStep,
         proof: &[Person],
         exit: None,
+        lines: Lines::Own,
         postings: &[
             line("2050", Institution, Debit, A::Amount),
             line("2000", Destination, Credit, A::Amount),
@@ -373,7 +408,7 @@ impl Flow {
                 S::Cancelled,
                 S::Expired,
             ],
-            Self::Internal => &[
+            Self::Internal | Self::Inbound => &[
                 S::Received,
                 S::Checking,
                 S::AwaitingApproval,
@@ -385,6 +420,8 @@ impl Flow {
                 S::Cancelled,
                 S::Expired,
             ],
+            // The states of a container (movement.md §7).
+            Self::Container => &[],
             Self::TwoStep => &[
                 S::Received,
                 S::Checking,

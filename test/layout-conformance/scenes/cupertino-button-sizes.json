@@ -1,0 +1,56 @@
+{
+  "name": "cupertino-button-sizes",
+  "root": {
+    "id": "col",
+    "type": "Column",
+    "props": {
+      "crossAxisAlignment": "start"
+    },
+    "children": [
+      {
+        "id": "small",
+        "type": "CupertinoButton",
+        "props": {
+          "sizeStyle": "small"
+        },
+        "children": [
+          {
+            "id": "small-t",
+            "type": "Text",
+            "props": {
+              "text": "Go",
+              "style": {
+                "fontFamily": "NotoSans",
+                "fontSize": 17
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "least",
+        "type": "CupertinoButton",
+        "props": {
+          "sizeStyle": "medium",
+          "minimumSize": {
+            "width": 120,
+            "height": 60
+          }
+        },
+        "children": [
+          {
+            "id": "least-t",
+            "type": "Text",
+            "props": {
+              "text": "Go",
+              "style": {
+                "fontFamily": "NotoSans",
+                "fontSize": 17
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

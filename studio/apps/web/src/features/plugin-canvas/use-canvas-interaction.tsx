@@ -5,13 +5,14 @@ import { overflowId, type ScreenStyle } from "@plux/canvas";
 import { widget } from "@plux/schema";
 import { type ReactNode, type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
+import { useKeptList } from "../../lib/steady.ts";
 import { useCanvasKeys } from "../app-canvas/use-canvas-keys.ts";
 import { metaOf } from "../panels/studio-meta.ts";
 import type { NodeProblem } from "../problems/problem-nodes.ts";
 import type { BindingMark } from "./binding-marks.ts";
 import { CanvasMenu, type MenuAt } from "./canvas-menu.tsx";
 import { removeRecipe } from "./clipboard/use-clipboard.tsx";
-import type { A11yMarks, InstancesOverlay } from "./interaction-overlay.tsx";
+import type { A11yMarks, InstancesOverlay, ProposalOverlay } from "./interaction-overlay.tsx";
 import { InteractionOverlay, type OverlayNodes } from "./interaction-overlay.tsx";
 import type { L10nOverlay } from "./l10n-marks.ts";
 import type { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
@@ -85,6 +86,8 @@ export interface InteractionInput {
   readonly a11y?: A11yMarks | undefined;
   /** The Localisation view's marks, when it is on (PC-32). */
   readonly l10n?: L10nOverlay | undefined;
+  /** The widgets an AI proposal changes (AI-005). */
+  readonly proposal?: ProposalOverlay | undefined;
   /** The Rows, Columns and other flexes cut at their box's edge, by node (build log row 423). */
   readonly cuts?: OverlayNodes["cuts"] | undefined;
   /** The Size classes view's marks, when it is on (PC-33). */
@@ -231,7 +234,7 @@ function useScreenHeaders(
   boxOf: (id: string) => Box | undefined,
 ): ReactNode {
   const { screens, store, selection, requestScreen, onScreenView, entry } = input;
-  const headers = useMemo<readonly HeaderScreen[]>(
+  const listed = useMemo<readonly HeaderScreen[]>(
     () =>
       screens.flatMap((s) =>
         s.root === undefined
@@ -249,6 +252,8 @@ function useScreenHeaders(
       ),
     [screens, entry],
   );
+  // A header shows none of what an edit inside its screen changes.
+  const headers = useKeptList(listed);
   const select = useCallback(
     (h: HeaderScreen) => {
       const now = store.get();
@@ -360,6 +365,7 @@ type MarkKey =
   | "heroes"
   | "a11y"
   | "l10n"
+  | "proposal"
   | "cuts"
   | "sizes"
   | "costs"
@@ -378,6 +384,7 @@ function marksOf(
       ? {}
       : { a11y: input.a11y, a11yText: { target: input.messages.a11yTarget, contrast: input.messages.a11yContrast } }),
     ...(input.l10n === undefined ? {} : { l10n: input.l10n }),
+    ...(input.proposal === undefined ? {} : { proposal: input.proposal }),
     ...(input.cuts === undefined ? {} : { cuts: input.cuts }),
     ...(input.sizes === undefined ? {} : { sizes: input.sizes }),
     ...(input.costs === undefined ? {} : { costs: input.costs }),
@@ -415,10 +422,25 @@ export function useCanvasInteraction(input: InteractionInput) {
     [input.canEdit, input.locked, index],
   );
   const { problems, bindings, events, heroes, a11y, l10n, cuts, sizes, costs, instances, allBadges, messages } = input;
+  const { proposal } = input;
   const marks = useMemo(
     () =>
-      marksOf({ problems, bindings, events, heroes, a11y, l10n, cuts, sizes, costs, instances, allBadges, messages }),
-    [problems, bindings, events, heroes, a11y, l10n, cuts, sizes, costs, instances, allBadges, messages],
+      marksOf({
+        problems,
+        bindings,
+        events,
+        heroes,
+        a11y,
+        l10n,
+        proposal,
+        cuts,
+        sizes,
+        costs,
+        instances,
+        allBadges,
+        messages,
+      }),
+    [problems, bindings, events, heroes, a11y, l10n, proposal, cuts, sizes, costs, instances, allBadges, messages],
   );
   const nodes: OverlayNodes = useMemo(
     () => ({

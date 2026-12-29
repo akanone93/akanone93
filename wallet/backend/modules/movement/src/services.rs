@@ -11,6 +11,7 @@ use std::sync::{Arc, PoisonError};
 use kit_contract::{Admitted, EntityRef, Module};
 use kit_db::{Cause, Context, Digest, ProofClass, RowId, Tx, Work};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, PartnerId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use wallets::provider::{CaptureHoldRequest, FirstThenBook, ProviderRelease, ReleaseHoldRequest};
@@ -25,6 +26,7 @@ use crate::process::step;
 use crate::queries::{BookReport, LockMovement, NoteReport, Served as ServedDue, Unbooked};
 use crate::stored::{Served, Stored, load, share};
 use crate::submit::key_of;
+use crate::taxes::cut;
 use crate::{
     Engine, MovementEndpoint, MovementEndpointKind, MovementError, MovementResult,
     MovementStanding, MovementState, NoAnswer, QuoteRequest, QuoteResponse, ReportResultRequest,
@@ -378,6 +380,9 @@ fn portion(stored: &Stored, report: Report) -> Result<Stored, Fault> {
     let mut part = stored.clone();
     part.fee = of(stored.fee)?;
     part.tax = of(stored.tax)?;
+    let first = share(stored.tax, report.before, whole.minor_units())?.minor_units();
+    let last = part.tax.minor_units().checked_add(first);
+    part.taxes = cut(&stored.taxes, first, last.ok_or(Fault::Damaged("tax"))?)?;
     let amount = Money::new(whole.currency(), report.amount);
     part.movement.amount = amount;
     part.movement.received = amount;
@@ -405,6 +410,11 @@ impl ServiceHandle {
         let asker = customer.asker();
         let (asker, request) = (&asker, &request);
         let (engine, module) = (&self.engine, self.module.name());
+        self.engine.boundaries.step_boundary(Boundary::new(
+            "movement.Quote",
+            "quote",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(engine.quote_in(tx, asker, request, Some(module)))
         })

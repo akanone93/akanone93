@@ -12,7 +12,7 @@
 
 import { BoxConstraints } from "../constraints.ts";
 import { ContainerRenderBox } from "../container.ts";
-import { EdgeInsetsDirectional, Offset, Size, TextDirection } from "../geometry.ts";
+import { EdgeInsetsDirectional, type EdgeInsetsGeometry, Offset, Size, TextDirection } from "../geometry.ts";
 import { type BoxParentData, type RenderBox, TextBaseline } from "../render-box.ts";
 import { RenderPadding, setChildOffset } from "../shifted-box.ts";
 import type { VisualDensity } from "./theme.ts";
@@ -40,6 +40,8 @@ export interface ListTileOptions {
   minLeadingWidth?: number;
   horizontalTitleGap?: number;
   minTileHeight?: number | null;
+  /** `ListTile.contentPadding`; Material 3's 16 at the start and 24 at the end when absent. */
+  contentPadding?: EdgeInsetsGeometry;
 }
 
 type Slot = "leading" | "title" | "subtitle" | "trailing";
@@ -207,7 +209,7 @@ export class RenderListTile extends ContainerRenderBox<RenderBox> {
 /** The tile inside the content padding `SafeArea` applies (`ListTile.build`). */
 export function buildListTile(o: ListTileOptions): RenderBox {
   return new RenderPadding({
-    padding: EdgeInsetsDirectional.only({ start: 16, end: 24 }),
+    padding: o.contentPadding ?? EdgeInsetsDirectional.only({ start: 16, end: 24 }),
     textDirection: o.textDirection,
     child: new RenderListTile(o),
   });

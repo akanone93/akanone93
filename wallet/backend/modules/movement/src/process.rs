@@ -9,12 +9,12 @@
 use kit_contract::{Approved as Approval, KeptApproval};
 use kit_db::{Cause, Context, ProofClass, Tx};
 use kit_ids::{Instant, MovementId};
-use pricing_limits::{PricingError, PricingRefusal, Reserved};
+use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
 use crate::definitions::{Definition, definition_at};
-use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row};
+use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row, wallet_of};
 use crate::events_out::{publish, publish_waiting};
 use crate::exchange::act;
 use crate::ports::{Rules, Screened, WalletFacts};
@@ -60,6 +60,23 @@ async fn begins(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<MovementState>
 }
 
 impl Engine {
+    /// Has the directory ask about the owners of both ends, before any transaction of a step.
+    pub(crate) async fn learn_owners(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+        purpose: &str,
+    ) -> Result<(), Fault> {
+        let movement = self.movement(ctx, id).await?;
+        let ends = [&movement.source, &movement.destination];
+        let named: Vec<_> = ends
+            .iter()
+            .filter_map(|e| wallet_of(e, "source").ok())
+            .collect();
+        self.parts.directory.learn(ctx, purpose, &named).await?;
+        Ok(())
+    }
+
     /// Carries out a movement that is still `received`; does nothing for any other.
     pub(crate) async fn carry_out(
         &self,
@@ -70,6 +87,7 @@ impl Engine {
     ) -> Result<(), Fault> {
         // Read before anything is checked, so that what ended before now counts.
         let heard = self.learn_ends(ctx).await?;
+        self.learn_owners(ctx, id, "movement.Submit").await?;
         let ids = [row(id.to_bytes())];
         let ids = &ids;
         let found = ctx
@@ -369,7 +387,7 @@ impl Engine {
             Reserved::Yes => Ok(()),
             Reserved::No(verdict) => Err(match verdict.refusal {
                 Some(refusal) => {
-                    PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into()
+                    PricingFault::from(PricingRefusal::Limit(Box::new(refusal))).into()
                 }
                 None => MovementError::ApprovalInvalid.into(),
             }),
@@ -400,8 +418,9 @@ impl Engine {
                 .screen_payee(tx, stored.party, account, amount)
                 .await?
         } else {
-            let other = stored.destination_party;
-            screening.screen(tx, stored.party, other, amount).await?
+            let parties = (stored.party, stored.destination_party);
+            let id = stored.movement.movement_id;
+            screening.screen_movement(tx, id, parties, amount).await?
         };
         Ok(answer)
     }

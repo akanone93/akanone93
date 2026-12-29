@@ -7,7 +7,7 @@
 use crate::IdentityProofKind as Kind;
 
 /// Each set is complete by itself. The PIN is in every one and is asked last.
-const NEW_PHONE: [&[Kind]; 5] = [
+pub(crate) const NEW_PHONE: [&[Kind]; 5] = [
     &[Kind::OldPhone, Kind::Pin],
     &[Kind::Branch, Kind::Pin],
     &[Kind::Agent, Kind::Pin],
@@ -16,18 +16,19 @@ const NEW_PHONE: [&[Kind]; 5] = [
 ];
 
 /// What each set still misses.
-pub(crate) fn open_sets(given: &[Kind]) -> Vec<Vec<Kind>> {
+pub(crate) fn open_sets(given: &[Kind], forbidden: crate::factors::Forbidden) -> Vec<Vec<Kind>> {
     let missing = |set: &&[Kind]| {
         let open = set.iter().copied().filter(|kind| !given.contains(kind));
         open.collect()
     };
-    NEW_PHONE.iter().map(missing).collect()
+    let permitted = |set: &&&[Kind]| crate::factors::set_permitted(forbidden, set);
+    NEW_PHONE.iter().filter(permitted).map(missing).collect()
 }
 
 /// The kinds to choose from. The PIN is named only when nothing else is missing, so that a
 /// stranger can neither try a PIN nor lock one (`IDN-031`).
-pub(crate) fn missing_kinds(given: &[Kind]) -> Vec<Kind> {
-    let sets = open_sets(given);
+pub(crate) fn missing_kinds(given: &[Kind], forbidden: crate::factors::Forbidden) -> Vec<Kind> {
+    let sets = open_sets(given, forbidden);
     if sets.iter().any(|set| set.as_slice() == [Kind::Pin]) {
         return vec![Kind::Pin];
     }
@@ -43,6 +44,7 @@ pub(crate) fn missing_kinds(given: &[Kind]) -> Vec<Kind> {
 #[cfg(test)]
 mod tests {
     use super::{Kind, NEW_PHONE, missing_kinds, open_sets};
+    use crate::factors::Forbidden;
 
     // Verifies: IDN-031.
     #[test]
@@ -58,14 +60,35 @@ mod tests {
             let complete = NEW_PHONE
                 .iter()
                 .any(|set| set.iter().all(|k| *k == Kind::Pin || given.contains(k)));
-            assert_eq!(missing_kinds(&given) == [Kind::Pin], complete, "{given:?}");
-            assert!(open_sets(&given).iter().all(|set| set.contains(&Kind::Pin)));
+            assert_eq!(
+                missing_kinds(&given, Forbidden::default()) == [Kind::Pin],
+                complete,
+                "{given:?}"
+            );
+            assert!(
+                open_sets(&given, Forbidden::default())
+                    .iter()
+                    .all(|set| set.contains(&Kind::Pin))
+            );
         }
     }
 
     #[test]
     fn a_number_alone_is_never_enough() {
-        let left = missing_kinds(&[Kind::Number]);
+        let left = missing_kinds(&[Kind::Number], Forbidden::default());
         assert!(left.contains(&Kind::Face) && !left.contains(&Kind::Pin));
+    }
+
+    // Verifies: IDN-131.
+    #[test]
+    fn no_set_with_a_forbidden_way_is_offered() {
+        let forbidden = crate::factors::check_factors(&["sms_code".to_owned()]).unwrap();
+        let left = missing_kinds(&[], forbidden);
+        assert!(!left.contains(&Kind::Number) && left.contains(&Kind::Face));
+        assert!(
+            open_sets(&[], forbidden)
+                .iter()
+                .all(|set| !set.contains(&Kind::Number))
+        );
     }
 }

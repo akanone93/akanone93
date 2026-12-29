@@ -198,10 +198,8 @@ export function ReportsPanel({ request, editable, busy, api, run, pluginIds }: P
           <li key={b.pluginKey} className="flex flex-wrap items-center gap-3 text-body">
             <span className="font-mono">{bundleName(b.pluginKey, m.appBundle)}</span>
             <span className="font-mono text-muted-foreground">{m.reportBundle(b.bundleSha256.slice(0, 8))}</span>
-            {b.errors > 0 && <StatusPill status="danger" label={m.reportErrors(String(b.errors))} />}
-            {b.warnings.length > 0 && (
-              <StatusPill status="warning" label={m.reportWarnings(String(b.warnings.length))} />
-            )}
+            {b.errors > 0 && <StatusPill status="danger" label={m.reportErrors(b.errors)} />}
+            {b.warnings.length > 0 && <StatusPill status="warning" label={m.reportWarnings(b.warnings.length)} />}
             {b.errors === 0 && b.warnings.length === 0 && <span className="text-muted-foreground">{m.reportOk}</span>}
           </li>
         ))}
@@ -228,9 +226,7 @@ export function ReportsPanel({ request, editable, busy, api, run, pluginIds }: P
           {m.reportsBlocked}
         </p>
       )}
-      {request.acknowledged.length > 0 && (
-        <p className="text-body">{m.acknowledged(String(request.acknowledged.length))}</p>
-      )}
+      {request.acknowledged.length > 0 && <p className="text-body">{m.acknowledged(request.acknowledged.length)}</p>}
       {editable && !blocked && (
         <div className="flex gap-2">
           {missing.length > 0 ? (

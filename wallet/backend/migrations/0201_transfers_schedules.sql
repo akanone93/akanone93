@@ -11,7 +11,8 @@ CREATE TABLE transfer.schedule (
     party_id text NOT NULL CHECK (party_id ~ '^pty_[0-9a-z]{26}$'),
     source_wallet_id text NOT NULL CHECK (source_wallet_id ~ '^wal_[0-9a-z]{26}$'),
     payee_id text NOT NULL REFERENCES transfer.payee (id),
-    target_wallet_id text NOT NULL CHECK (target_wallet_id ~ '^wal_[0-9a-z]{26}$'),
+    -- The wallet or the saved account outside that the approval names.
+    target_ref text NOT NULL CHECK (target_ref ~ '^(wal|xac)_[0-9a-z]{26}$'),
     amount bigint NOT NULL CHECK (amount > 0),
     amount_limit bigint NOT NULL,
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
@@ -131,8 +132,8 @@ BEGIN
             ('active', 'finished')) THEN
             RAISE EXCEPTION 'not a step of a schedule' USING ERRCODE = 'WC003';
         END IF;
-        new_terms := (NEW.payee_id, NEW.target_wallet_id, NEW.amount, NEW.amount_limit,
-            NEW.approval_id) IS DISTINCT FROM (OLD.payee_id, OLD.target_wallet_id, OLD.amount,
+        new_terms := (NEW.payee_id, NEW.target_ref, NEW.amount, NEW.amount_limit,
+            NEW.approval_id) IS DISTINCT FROM (OLD.payee_id, OLD.target_ref, OLD.amount,
             OLD.amount_limit, OLD.approval_id)
             OR (OLD.mandate_id IS NOT NULL AND NEW.mandate_id IS DISTINCT FROM OLD.mandate_id);
         IF NOT new_terms THEN
@@ -148,7 +149,8 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM transfer.payee p WHERE p.id = NEW.payee_id
         AND p.owner_party_id = NEW.party_id AND p.state IN ('new', 'confirmed')
-        AND p.target_wallet_id = NEW.target_wallet_id) THEN
+        AND NEW.target_ref = CASE WHEN p.kind IN ('customer', 'wallet') THEN p.target_wallet_id
+            WHEN p.kind IN ('bank_account', 'alias') THEN p.external_ref END) THEN
         RAISE EXCEPTION 'the payee is not usable' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
@@ -186,13 +188,17 @@ CREATE TABLE transfer.schedule_run (
     amount bigint,
     mandate_id text,
     source_wallet_id text,
-    target_wallet_id text,
+    target_ref text,
+    movement_type text
+        CHECK (movement_type IN ('p2p_transfer', 'bank_transfer_out', 'instant_out')),
     quote_id text UNIQUE CHECK (quote_id ~ '^qte_[0-9a-z]{26}$'),
     movement_id text UNIQUE CHECK (movement_id ~ '^mov_[0-9a-z]{26}$'),
     reason text CHECK (reason ~ '^[a-z_]{1,40}$'),
     PRIMARY KEY (schedule_id, number),
     UNIQUE (schedule_id, due_date),
-    CHECK (state <> 'done' OR movement_id IS NOT NULL)
+    CHECK (state <> 'done' OR movement_id IS NOT NULL),
+    CHECK ((attempt = 0) = (movement_type IS NULL)),
+    CHECK ((target_ref LIKE 'wal%') = (movement_type = 'p2p_transfer'))
 );
 SELECT kit.keep('transfer.schedule_run', 'state');
 CREATE INDEX run_open ON transfer.schedule_run (schedule_id)
@@ -206,7 +212,7 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
         SELECT * INTO s FROM transfer.schedule WHERE id = NEW.schedule_id FOR UPDATE;
         IF NEW.state NOT IN ('due', 'skipped') OR NEW.attempt <> 0 OR NEW.quote_id IS NOT NULL
-            OR NEW.movement_id IS NOT NULL OR NEW.number <> s.next_number
+            OR NEW.movement_type IS NOT NULL OR NEW.movement_id IS NOT NULL OR NEW.number <> s.next_number
             OR NEW.due_date IS DISTINCT FROM transfer.due(s, NEW.number)
             OR (NEW.state = 'due' AND (s.state <> 'active' OR NOT s.mandate_active)) THEN
             RAISE EXCEPTION 'not the next run of a schedule' USING ERRCODE = 'WC003';
@@ -229,15 +235,15 @@ BEGIN
         NEW.amount := s.amount;
         NEW.mandate_id := s.mandate_id;
         NEW.source_wallet_id := s.source_wallet_id;
-        NEW.target_wallet_id := s.target_wallet_id;
+        NEW.target_ref := s.target_ref;
         NEW.quote_id := NULL;
         NEW.movement_id := NULL;
         RETURN NEW;
     END IF;
     IF (NEW.attempt, NEW.attempted_minute, NEW.payee_id, NEW.amount, NEW.mandate_id,
-        NEW.source_wallet_id, NEW.target_wallet_id)
+        NEW.source_wallet_id, NEW.target_ref, NEW.movement_type)
         IS DISTINCT FROM (OLD.attempt, OLD.attempted_minute, OLD.payee_id, OLD.amount,
-        OLD.mandate_id, OLD.source_wallet_id, OLD.target_wallet_id)
+        OLD.mandate_id, OLD.source_wallet_id, OLD.target_ref, OLD.movement_type)
         OR (OLD.quote_id IS NOT NULL AND NEW.quote_id IS DISTINCT FROM OLD.quote_id)
         OR (OLD.movement_id IS NOT NULL AND NEW.movement_id IS DISTINCT FROM OLD.movement_id)
         OR (NEW.state <> OLD.state AND (OLD.state, NEW.state) NOT IN (('due', 'skipped'),
@@ -262,17 +268,17 @@ BEGIN
     SELECT * INTO held FROM transfer.schedule WHERE id = n.id;
     IF FOUND THEN
         -- The same one again, or nothing: a receiver that moved must be approved anew.
-        RETURN CASE WHEN (held.party_id, held.approval_id, held.target_wallet_id)
-            = (n.party_id, n.approval_id, n.target_wallet_id) THEN 'known' ELSE 'approval' END;
+        RETURN CASE WHEN (held.party_id, held.approval_id, held.target_ref)
+            = (n.party_id, n.approval_id, n.target_ref) THEN 'known' ELSE 'approval' END;
     END IF;
     PERFORM pg_advisory_xact_lock(7522, hashtext(n.approval_id));
     IF EXISTS (SELECT 1 FROM transfer.schedule_approval a WHERE a.approval_id = n.approval_id) THEN
         RETURN 'approval';
     END IF;
-    INSERT INTO transfer.schedule (id, party_id, source_wallet_id, payee_id, target_wallet_id,
+    INSERT INTO transfer.schedule (id, party_id, source_wallet_id, payee_id, target_ref,
         amount, amount_limit, currency, frequency, start_date, month_day, end_date, count,
         day_rule, approval_id, not_before)
-    VALUES (n.id, n.party_id, n.source_wallet_id, n.payee_id, n.target_wallet_id, n.amount,
+    VALUES (n.id, n.party_id, n.source_wallet_id, n.payee_id, n.target_ref, n.amount,
         n.amount_limit, n.currency, n.frequency, n.start_date, n.month_day, n.end_date, n.count,
         n.day_rule, n.approval_id, n.not_before);
     RETURN 'stored';

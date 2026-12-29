@@ -1,0 +1,199 @@
+enum wallet.v1.ReportChannel
+enum wallet.v1.ReportClass
+enum wallet.v1.ReportFormat
+enum wallet.v1.ReportKind
+enum wallet.v1.ReportPeriod
+enum wallet.v1.ReportState
+enum wallet.v1.ReportSubmissionState
+message wallet.v1.ReportCheck
+message wallet.v1.ReportDefinition
+message wallet.v1.ReportDelivery
+message wallet.v1.ReportFigure
+message wallet.v1.ReportParameter
+message wallet.v1.ReportRun
+message wallet.v1.ReportServiceApproveSubmissionRequest
+message wallet.v1.ReportServiceApproveSubmissionResponse
+message wallet.v1.ReportServiceCancelReportRequest
+message wallet.v1.ReportServiceCancelReportResponse
+message wallet.v1.ReportServiceDownloadReportRequest
+message wallet.v1.ReportServiceDownloadReportResponse
+message wallet.v1.ReportServiceGetFiguresRequest
+message wallet.v1.ReportServiceGetFiguresResponse
+message wallet.v1.ReportServiceGetReportRequest
+message wallet.v1.ReportServiceGetReportResponse
+message wallet.v1.ReportServiceGetSubmissionRequest
+message wallet.v1.ReportServiceGetSubmissionResponse
+message wallet.v1.ReportServiceListDeliveriesRequest
+message wallet.v1.ReportServiceListDeliveriesResponse
+message wallet.v1.ReportServiceListObligationsRequest
+message wallet.v1.ReportServiceListObligationsResponse
+message wallet.v1.ReportServiceListReportsRequest
+message wallet.v1.ReportServiceListReportsResponse
+message wallet.v1.ReportServicePrepareSubmissionRequest
+message wallet.v1.ReportServicePrepareSubmissionResponse
+message wallet.v1.ReportServicePrepareSuspiciousReportRequest
+message wallet.v1.ReportServicePrepareSuspiciousReportResponse
+message wallet.v1.ReportServiceRepeatDeliveryRequest
+message wallet.v1.ReportServiceRepeatDeliveryResponse
+message wallet.v1.ReportServiceRequestReportRequest
+message wallet.v1.ReportServiceRequestReportResponse
+message wallet.v1.ReportServiceSubmitReportRequest
+message wallet.v1.ReportServiceSubmitReportResponse
+message wallet.v1.ReportSubmission
+message wallet.v1.ReportTotal
+service wallet.v1.ReportService
+wallet.v1.ReportChannel.REPORT_CHANNEL_CONNECTOR 1
+wallet.v1.ReportChannel.REPORT_CHANNEL_DOWNLOAD 2
+wallet.v1.ReportChannel.REPORT_CHANNEL_UNSPECIFIED 0
+wallet.v1.ReportCheck.line 3 uint64
+wallet.v1.ReportCheck.passed 2 bool
+wallet.v1.ReportCheck.rule 1 string
+wallet.v1.ReportClass.REPORT_CLASS_CONFIDENTIAL 2
+wallet.v1.ReportClass.REPORT_CLASS_OPEN 1
+wallet.v1.ReportClass.REPORT_CLASS_SECRET 3
+wallet.v1.ReportClass.REPORT_CLASS_UNSPECIFIED 0
+wallet.v1.ReportDefinition.class 5 ReportClass
+wallet.v1.ReportDefinition.code 1 string
+wallet.v1.ReportDefinition.data_set 3 string
+wallet.v1.ReportDefinition.formats 7 repeated ReportFormat
+wallet.v1.ReportDefinition.kind 4 ReportKind
+wallet.v1.ReportDefinition.period 6 ReportPeriod
+wallet.v1.ReportDefinition.version 2 uint32
+wallet.v1.ReportDelivery.business_date 1 string
+wallet.v1.ReportDelivery.control_sum 4 string
+wallet.v1.ReportDelivery.receipt_ref 5 optional string
+wallet.v1.ReportDelivery.state 3 string
+wallet.v1.ReportDelivery.target 2 string
+wallet.v1.ReportFigure.code 1 string
+wallet.v1.ReportFigure.data_as_of 4 string
+wallet.v1.ReportFigure.filter 5 string
+wallet.v1.ReportFigure.source 3 string
+wallet.v1.ReportFigure.value 2 string
+wallet.v1.ReportFormat.REPORT_FORMAT_CSV 1
+wallet.v1.ReportFormat.REPORT_FORMAT_PDF 3
+wallet.v1.ReportFormat.REPORT_FORMAT_UNSPECIFIED 0
+wallet.v1.ReportFormat.REPORT_FORMAT_XLSX 2
+wallet.v1.ReportFormat.REPORT_FORMAT_XML 4
+wallet.v1.ReportKind.REPORT_KIND_FINANCIAL 2
+wallet.v1.ReportKind.REPORT_KIND_MANAGEMENT 1
+wallet.v1.ReportKind.REPORT_KIND_REGULATORY 3
+wallet.v1.ReportKind.REPORT_KIND_SUSPICIOUS 4
+wallet.v1.ReportKind.REPORT_KIND_UNSPECIFIED 0
+wallet.v1.ReportParameter.name 1 string
+wallet.v1.ReportParameter.value 2 string
+wallet.v1.ReportPeriod.REPORT_PERIOD_DAY 1
+wallet.v1.ReportPeriod.REPORT_PERIOD_MONTH 3
+wallet.v1.ReportPeriod.REPORT_PERIOD_QUARTER 4
+wallet.v1.ReportPeriod.REPORT_PERIOD_RANGE 6
+wallet.v1.ReportPeriod.REPORT_PERIOD_UNSPECIFIED 0
+wallet.v1.ReportPeriod.REPORT_PERIOD_WEEK 2
+wallet.v1.ReportPeriod.REPORT_PERIOD_YEAR 5
+wallet.v1.ReportRun.changed_lines 15 uint64
+wallet.v1.ReportRun.data_age_seconds 9 uint64
+wallet.v1.ReportRun.data_as_of 8 optional string
+wallet.v1.ReportRun.definition_code 2 string
+wallet.v1.ReportRun.definition_version 3 uint32
+wallet.v1.ReportRun.expires_at 13 optional string
+wallet.v1.ReportRun.id 1 string
+wallet.v1.ReportRun.period_from 5 string
+wallet.v1.ReportRun.period_to 6 string
+wallet.v1.ReportRun.reason_code 16 optional string
+wallet.v1.ReportRun.requested_by 7 string
+wallet.v1.ReportRun.rows 12 uint64
+wallet.v1.ReportRun.sha256 11 optional string
+wallet.v1.ReportRun.state 4 ReportState
+wallet.v1.ReportRun.supersedes 14 optional string
+wallet.v1.ReportRun.totals 10 repeated ReportTotal
+wallet.v1.ReportService rpc ApproveSubmission ( ReportServiceApproveSubmissionRequest ) returns ( ReportServiceApproveSubmissionResponse )
+wallet.v1.ReportService rpc CancelReport ( ReportServiceCancelReportRequest ) returns ( ReportServiceCancelReportResponse )
+wallet.v1.ReportService rpc DownloadReport ( ReportServiceDownloadReportRequest ) returns ( ReportServiceDownloadReportResponse )
+wallet.v1.ReportService rpc GetFigures ( ReportServiceGetFiguresRequest ) returns ( ReportServiceGetFiguresResponse )
+wallet.v1.ReportService rpc GetReport ( ReportServiceGetReportRequest ) returns ( ReportServiceGetReportResponse )
+wallet.v1.ReportService rpc GetSubmission ( ReportServiceGetSubmissionRequest ) returns ( ReportServiceGetSubmissionResponse )
+wallet.v1.ReportService rpc ListDeliveries ( ReportServiceListDeliveriesRequest ) returns ( ReportServiceListDeliveriesResponse )
+wallet.v1.ReportService rpc ListObligations ( ReportServiceListObligationsRequest ) returns ( ReportServiceListObligationsResponse )
+wallet.v1.ReportService rpc ListReports ( ReportServiceListReportsRequest ) returns ( ReportServiceListReportsResponse )
+wallet.v1.ReportService rpc PrepareSubmission ( ReportServicePrepareSubmissionRequest ) returns ( ReportServicePrepareSubmissionResponse )
+wallet.v1.ReportService rpc PrepareSuspiciousReport ( ReportServicePrepareSuspiciousReportRequest ) returns ( ReportServicePrepareSuspiciousReportResponse )
+wallet.v1.ReportService rpc RepeatDelivery ( ReportServiceRepeatDeliveryRequest ) returns ( ReportServiceRepeatDeliveryResponse )
+wallet.v1.ReportService rpc RequestReport ( ReportServiceRequestReportRequest ) returns ( ReportServiceRequestReportResponse )
+wallet.v1.ReportService rpc SubmitReport ( ReportServiceSubmitReportRequest ) returns ( ReportServiceSubmitReportResponse )
+wallet.v1.ReportServiceApproveSubmissionRequest.sha256 2 string
+wallet.v1.ReportServiceApproveSubmissionRequest.submission_id 1 string
+wallet.v1.ReportServiceApproveSubmissionResponse.submission 1 ReportSubmission
+wallet.v1.ReportServiceCancelReportRequest.report_id 1 string
+wallet.v1.ReportServiceCancelReportResponse.report 1 ReportRun
+wallet.v1.ReportServiceDownloadReportRequest.position 2 uint32
+wallet.v1.ReportServiceDownloadReportRequest.report_id 1 string
+wallet.v1.ReportServiceDownloadReportResponse.part 1 FilePart
+wallet.v1.ReportServiceDownloadReportResponse.parts 2 uint32
+wallet.v1.ReportServiceGetFiguresRequest.page 1 string
+wallet.v1.ReportServiceGetFiguresResponse.as_of 2 string
+wallet.v1.ReportServiceGetFiguresResponse.figures 1 repeated ReportFigure
+wallet.v1.ReportServiceGetReportRequest.report_id 1 string
+wallet.v1.ReportServiceGetReportResponse.report 1 ReportRun
+wallet.v1.ReportServiceGetSubmissionRequest.submission_id 1 string
+wallet.v1.ReportServiceGetSubmissionResponse.submission 1 ReportSubmission
+wallet.v1.ReportServiceListDeliveriesRequest.page_size 1 optional uint32
+wallet.v1.ReportServiceListDeliveriesRequest.page_token 2 optional string
+wallet.v1.ReportServiceListDeliveriesResponse.as_of 3 string
+wallet.v1.ReportServiceListDeliveriesResponse.deliveries 1 repeated ReportDelivery
+wallet.v1.ReportServiceListDeliveriesResponse.next_page_token 2 optional string
+wallet.v1.ReportServiceListObligationsRequest.page_size 1 optional uint32
+wallet.v1.ReportServiceListObligationsRequest.page_token 2 optional string
+wallet.v1.ReportServiceListObligationsResponse.as_of 3 string
+wallet.v1.ReportServiceListObligationsResponse.next_page_token 2 optional string
+wallet.v1.ReportServiceListObligationsResponse.submissions 1 repeated ReportSubmission
+wallet.v1.ReportServiceListReportsRequest.page_size 1 optional uint32
+wallet.v1.ReportServiceListReportsRequest.page_token 2 optional string
+wallet.v1.ReportServiceListReportsResponse.as_of 4 string
+wallet.v1.ReportServiceListReportsResponse.definitions 1 repeated ReportDefinition
+wallet.v1.ReportServiceListReportsResponse.next_page_token 3 optional string
+wallet.v1.ReportServiceListReportsResponse.reports 2 repeated ReportRun
+wallet.v1.ReportServicePrepareSubmissionRequest.report_id 2 string
+wallet.v1.ReportServicePrepareSubmissionRequest.submission_id 1 string
+wallet.v1.ReportServicePrepareSubmissionResponse.submission 1 ReportSubmission
+wallet.v1.ReportServicePrepareSuspiciousReportRequest.case_id 1 string
+wallet.v1.ReportServicePrepareSuspiciousReportResponse.report 1 ReportRun
+wallet.v1.ReportServiceRepeatDeliveryRequest.business_date 1 string
+wallet.v1.ReportServiceRepeatDeliveryRequest.target 2 string
+wallet.v1.ReportServiceRepeatDeliveryResponse.delivery 1 ReportDelivery
+wallet.v1.ReportServiceRequestReportRequest.definition_code 1 string
+wallet.v1.ReportServiceRequestReportRequest.format 4 ReportFormat
+wallet.v1.ReportServiceRequestReportRequest.parameters 5 repeated ReportParameter
+wallet.v1.ReportServiceRequestReportRequest.period_from 2 string
+wallet.v1.ReportServiceRequestReportRequest.period_to 3 string
+wallet.v1.ReportServiceRequestReportResponse.report 1 ReportRun
+wallet.v1.ReportServiceSubmitReportRequest.channel 3 ReportChannel
+wallet.v1.ReportServiceSubmitReportRequest.hand_over_reference 4 optional string
+wallet.v1.ReportServiceSubmitReportRequest.late_reason 5 optional string
+wallet.v1.ReportServiceSubmitReportRequest.sha256 2 string
+wallet.v1.ReportServiceSubmitReportRequest.submission_id 1 string
+wallet.v1.ReportServiceSubmitReportResponse.submission 1 ReportSubmission
+wallet.v1.ReportState.REPORT_STATE_BLOCKED 4
+wallet.v1.ReportState.REPORT_STATE_CANCELLED 6
+wallet.v1.ReportState.REPORT_STATE_EXPIRED 7
+wallet.v1.ReportState.REPORT_STATE_FAILED 5
+wallet.v1.ReportState.REPORT_STATE_QUEUED 1
+wallet.v1.ReportState.REPORT_STATE_READY 3
+wallet.v1.ReportState.REPORT_STATE_RUNNING 2
+wallet.v1.ReportState.REPORT_STATE_UNSPECIFIED 0
+wallet.v1.ReportSubmission.attempt 7 uint32
+wallet.v1.ReportSubmission.channel 8 optional ReportChannel
+wallet.v1.ReportSubmission.checks 10 repeated ReportCheck
+wallet.v1.ReportSubmission.due_at 3 string
+wallet.v1.ReportSubmission.id 1 string
+wallet.v1.ReportSubmission.obligation_code 2 string
+wallet.v1.ReportSubmission.receipt_ref 9 optional string
+wallet.v1.ReportSubmission.report_id 5 optional string
+wallet.v1.ReportSubmission.sha256 6 optional string
+wallet.v1.ReportSubmission.state 4 ReportSubmissionState
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_APPROVED 3
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_OPEN 1
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_OVERDUE 6
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_PREPARED 2
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_SENDING 4
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_SUBMITTED 5
+wallet.v1.ReportSubmissionState.REPORT_SUBMISSION_STATE_UNSPECIFIED 0
+wallet.v1.ReportTotal.column 1 string
+wallet.v1.ReportTotal.total 2 Money

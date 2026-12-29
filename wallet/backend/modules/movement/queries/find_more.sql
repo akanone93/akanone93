@@ -7,3 +7,4 @@ FROM movement.movement AS m
 LEFT JOIN movement.quote_reference AS r ON r.quote_id = m.quote_id
 LEFT JOIN movement.quote_debit AS d ON d.quote_id = m.quote_id
 WHERE m.id = ANY ($1) ORDER BY m.id
+LIMIT cardinality($1)

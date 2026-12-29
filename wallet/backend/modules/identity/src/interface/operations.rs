@@ -73,6 +73,7 @@ pub(super) const SEND_CODE: Operation = Operation {
     effect: Effect::Acts,
     access: &[
         Access::new(Caller::Public, &[Approval::None]),
+        Access::new(Caller::Customer, &[Approval::Session]),
     ],
     permissions: &[],
     feature: "",
@@ -146,7 +147,7 @@ pub(super) const UNLOCK_SESSION: Operation = Operation {
 pub(super) const SIGN_OUT: Operation = Operation {
     name: "SignOut",
     full_name: "identity.SignOut",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
@@ -203,7 +204,7 @@ pub(super) const SWITCH_ROLE: Operation = Operation {
 pub(super) const REGISTER_DEVICE: Operation = Operation {
     name: "RegisterDevice",
     full_name: "identity.RegisterDevice",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Public, &[Approval::None]),
     ],
@@ -325,7 +326,7 @@ pub(super) const REMOVE_DEVICE: Operation = Operation {
 pub(super) const END_SESSION: Operation = Operation {
     name: "EndSession",
     full_name: "identity.EndSession",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
@@ -384,7 +385,7 @@ pub(super) const CHANGE_PIN: Operation = Operation {
 pub(super) const ADD_PASSKEY: Operation = Operation {
     name: "AddPasskey",
     full_name: "identity.AddPasskey",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Approve]),
     ],
@@ -403,7 +404,7 @@ pub(super) const ADD_PASSKEY: Operation = Operation {
 pub(super) const REMOVE_PASSKEY: Operation = Operation {
     name: "RemovePasskey",
     full_name: "identity.RemovePasskey",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
@@ -460,7 +461,7 @@ pub(super) const LIST_OPEN_APPROVALS: Operation = Operation {
 pub(super) const REQUEST_SECOND_PROOF: Operation = Operation {
     name: "RequestSecondProof",
     full_name: "identity.RequestSecondProof",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
@@ -500,7 +501,7 @@ pub(super) const ANSWER_APPROVAL: Operation = Operation {
     full_name: "identity.AnswerApproval",
     effect: Effect::Acts,
     access: &[
-        Access::new(Caller::Customer, &[Approval::None]).heavier(&[Heavier { needs: &[Approval::Approve], when: "to allow" }]),
+        Access::new(Caller::Customer, &[Approval::Session]).heavier(&[Heavier { needs: &[Approval::Approve], when: "to allow" }]),
     ],
     permissions: &[],
     feature: "",
@@ -536,7 +537,7 @@ pub(super) const VERIFY_APPROVAL: Operation = Operation {
 pub(super) const GET_EVIDENCE: Operation = Operation {
     name: "GetEvidence",
     full_name: "identity.GetEvidence",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::modules(&[Module::Movement], &[Approval::None]),
     ],
@@ -555,7 +556,7 @@ pub(super) const GET_EVIDENCE: Operation = Operation {
 pub(super) const CREATE_PAYER_CODE: Operation = Operation {
     name: "CreatePayerCode",
     full_name: "identity.CreatePayerCode",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Approve]),
     ],
@@ -574,7 +575,7 @@ pub(super) const CREATE_PAYER_CODE: Operation = Operation {
 pub(super) const CANCEL_PAYER_CODE: Operation = Operation {
     name: "CancelPayerCode",
     full_name: "identity.CancelPayerCode",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
@@ -593,7 +594,7 @@ pub(super) const CANCEL_PAYER_CODE: Operation = Operation {
 pub(super) const REDEEM_PAYER_CODE: Operation = Operation {
     name: "RedeemPayerCode",
     full_name: "identity.RedeemPayerCode",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::modules(&[Module::Agents, Module::Movement], &[Approval::None]),
     ],
@@ -612,7 +613,7 @@ pub(super) const REDEEM_PAYER_CODE: Operation = Operation {
 pub(super) const SCAN_WEB_CODE: Operation = Operation {
     name: "ScanWebCode",
     full_name: "identity.ScanWebCode",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
@@ -743,12 +744,31 @@ pub(super) const GET_RECOVERY: Operation = Operation {
     takes_id: true,
 };
 
+/// `identity.GetCodeOwner`.
+#[rustfmt::skip]
+pub(super) const GET_CODE_OWNER: Operation = Operation {
+    name: "GetCodeOwner",
+    full_name: "identity.GetCodeOwner",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.identity.code_owner"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["record_code_view"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `identity.ConfirmPerson`.
 #[rustfmt::skip]
 pub(super) const CONFIRM_PERSON: Operation = Operation {
     name: "ConfirmPerson",
     full_name: "identity.ConfirmPerson",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
         Access::new(Caller::Agent, &[Approval::Approve]),
@@ -768,7 +788,7 @@ pub(super) const CONFIRM_PERSON: Operation = Operation {
 pub(super) const DECIDE_RECOVERY: Operation = Operation {
     name: "DecideRecovery",
     full_name: "identity.DecideRecovery",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
     ],

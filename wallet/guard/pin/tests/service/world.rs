@@ -75,9 +75,14 @@ pub fn places() -> WebPlaces {
 
 impl World {
     pub async fn new() -> Self {
+        Self::at(START).await
+    }
+
+    /// A world whose clock begins at this moment.
+    pub async fn at(start: u64) -> Self {
         let db = Db::new().await;
         let clock = Clock {
-            millis: Arc::new(AtomicU64::new(START)),
+            millis: Arc::new(AtomicU64::new(start)),
             drawn: Arc::default(),
         };
         let keys = TestKeys::new();
@@ -102,8 +107,8 @@ impl World {
                     kid: w(ENVELOPE_KEY),
                     public: keys.0.envelope_public,
                     document: b"envelope key 1".to_vec(),
-                    from: Instant::from_millis(START - 24 * 3_600_000).unwrap(),
-                    until: Instant::from_millis(START + 400 * 24 * 3_600_000).unwrap(),
+                    from: Instant::from_millis(start - 24 * 3_600_000).unwrap(),
+                    until: Instant::from_millis(start + 400 * 24 * 3_600_000).unwrap(),
                 }],
                 verifier_key: w(VERIFIER_KEY),
                 proof_key: w(PROOF_KEY),
@@ -143,6 +148,11 @@ impl World {
 
     pub fn session(&self) -> Reference {
         w(&format!("ses_01jv{:022}", self.clock.draw()))
+    }
+
+    /// The reference of a registration: only there an enrolment names the first entry of a PIN.
+    pub fn registration(&self) -> Reference {
+        w(&format!("app_01jv{:022}", self.clock.draw()))
     }
 
     pub fn content(&self, act: &Act, reference: &Reference) -> Content {
@@ -266,15 +276,14 @@ impl World {
                 model: w("Model 1"),
                 phone_key: phone.thumbprint(),
                 approval_key: None,
+                first_envelope: Some(envelope),
             };
             let binding = Binding {
                 reference: reference.clone(),
                 until: self.clock.at(60_000),
             };
             let content = proofs::content(&facts, &binding, Channel::App).unwrap();
-            let act = r#"{"act":"phone_add","#;
-            let named = format!(r#"{act}"hash":"{}","#, envelope.write());
-            let bytes = content.write().unwrap().replace(act, &named).into_bytes();
+            let bytes = content.write().unwrap().into_bytes();
             self.typed_bytes(party, (content, bytes), second, &device)
                 .await
         } else {
@@ -303,7 +312,7 @@ impl World {
 
     /// Sets the first PIN of a person and notes the phone.
     pub async fn register(&self, party: &PartyId, phone: &Phone, pin: &str) {
-        let reference = self.session();
+        let reference = self.registration();
         let call = self
             .new_pin(party, phone, (pin, pin), (None, true), &reference)
             .await;

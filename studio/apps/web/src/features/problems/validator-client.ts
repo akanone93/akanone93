@@ -24,6 +24,8 @@ export interface ValidatorClient {
   pxlEval?(request: string): Promise<unknown>;
   /** A pure tool of the Go module (L-12): the importers and the migration preview; absent in a stub without the module. */
   tool?(name: ToolName, args: readonly string[]): Promise<unknown>;
+  /** An edited plugin manifest checked against the project as a release build does; absent in a stub without it. */
+  checkPlugin?(file: string, data: string, app: string): Promise<readonly Problem[]>;
   dispose(): void;
 }
 

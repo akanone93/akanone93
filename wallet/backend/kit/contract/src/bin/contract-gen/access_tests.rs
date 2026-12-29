@@ -35,6 +35,23 @@ fn shown(callers: &str, approvals: &str, caller: Caller) -> (Vec<A>, Vec<(Vec<A>
     (own.needs, own.heavier)
 }
 
+// Verifies: SAF-061.
+#[test]
+fn every_module_of_the_cell_does_not_mean_the_watch() {
+    let watch = "| [watch](modules/watch.md) | `SAF` | `watch` | `watch` | — | Second look |\n";
+    let text = MAP.replacen("\n\n", &format!("\n{watch}\n"), 1);
+    let map = Map::read(&text).unwrap();
+    let modules = |callers: &str| {
+        let all = read("notes", callers, "`none`", false, &map).unwrap();
+        all.into_iter().next().unwrap().modules
+    };
+    let named = |modules: Vec<String>| modules.iter().any(|name| name == "watch");
+    assert!(named(modules("`system` (every module)")));
+    let inside = modules("`system` (every module of the cell)");
+    assert_eq!(inside.len(), 6);
+    assert!(!named(inside));
+}
+
 // Verifies: DLV-004, ARC-036.
 #[test]
 fn the_lightest_approval_stands_first_and_the_others_keep_their_words() {
@@ -251,4 +268,65 @@ fn a_map_that_names_a_stranger_is_refused() {
     assert_eq!(map.may_call(cards), ["notes", "pay-outs"]);
     let reporting = map.module("reporting").unwrap();
     assert_eq!(map.may_call(reporting).len(), 5);
+}
+
+// Verifies: ARC-004, ARC-036.
+#[test]
+fn a_read_beside_the_calls_opens_its_operation_only_and_is_no_call() {
+    let beside =
+        "| notes (only `Get`); for upcoming items also pay-outs. It ends one day, or later |";
+    let with = beside.replace("later |", "later. One read beside the calls: `note.Peek` |");
+    let text = MAP.replace(beside, &with);
+    let map = Map::read(&text).unwrap();
+    assert!(map.reads_of("cards", "notes") && !map.reads_of("cards", "movement"));
+    assert!(!map.reads_of("movement", "cards"));
+    assert_eq!(
+        map.may_call(map.module("cards").unwrap()),
+        ["notes", "pay-outs"]
+    );
+    let text = MAP.replace(
+        "| — | Out |",
+        "| —. One read beside the calls: `note.Peek` | Out |",
+    );
+    let map = Map::read(&text).unwrap();
+    let pay_outs = map.module("pay-outs").unwrap();
+    assert_eq!(map.may_call(pay_outs), Vec::<String>::new());
+    let note = "`system` (`pay-outs`)";
+    let access = read("notes", note, "`none`", false, &map).unwrap();
+    assert_eq!(access.first().unwrap().modules, ["pay-outs"]);
+    let callers = ["pay-outs".to_owned()];
+    let beyond = |names: &[&str]| {
+        let names: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
+        map.beyond_reads("notes", &names, &callers)
+    };
+    assert_eq!(beyond(&["Peek"]), None);
+    assert_eq!(beyond(&["Peek", "Get"]).as_deref(), Some("pay-outs"));
+    assert_eq!(beyond(&["Get"]).as_deref(), Some("pay-outs"));
+    let bare = read("notes", "`system`", "`none`", false, &map).unwrap();
+    let bare = bare.first().unwrap();
+    assert!(!bare.modules.contains(&"pay-outs".to_owned()));
+}
+
+// Verifies: ARC-087.
+#[test]
+fn session_of_names_the_passes_of_the_caller_system_and_of_nobody_else() {
+    let written = "`session` of `merchant.EndPayoutAccount`, `agent.EndPayoutAccount` for `system`";
+    let found = super::columns(written);
+    assert_eq!(found.len(), 1);
+    let items = super::items(found.first().map_or("", String::as_str)).unwrap();
+    let item = items.first().unwrap();
+    assert_eq!(
+        item.passes,
+        ["merchant.EndPayoutAccount", "agent.EndPayoutAccount"]
+    );
+    assert_eq!(item.only_for, Some(kit_contract::Caller::System));
+    let two = super::columns("`session` of `a.B`, `permission`");
+    assert_eq!(two.len(), 2);
+    for wrong in [
+        "`approve` of `a.B`",
+        "`session` of `a`",
+        "`session` of `a.B` for `customer`",
+    ] {
+        assert!(super::items(wrong).is_err(), "{wrong}");
+    }
 }

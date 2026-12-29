@@ -5,6 +5,7 @@
 
 use kit_contract::Wire;
 use kit_db::{Cause, Context, Digest, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, CalendarDate, MandateId, PartyId};
 use kit_money::Money;
 use serde_json::{Value, json};
@@ -204,6 +205,8 @@ impl<O: Outside> PaymentModule<O> {
         let day = day.as_str();
         let ends = said.ends.map(|d| d.to_string());
         let ends = ends.as_deref();
+        self.boundaries
+            .step_boundary(Boundary::new(ANNOUNCE, "store_debit", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(ANNOUNCE), |tx| {
             Box::pin(async move {
                 let currency = said.amount.currency();
@@ -247,6 +250,11 @@ impl<O: Outside> PaymentModule<O> {
         ctx: &mut Context,
         external_ref: &str,
     ) -> Result<bool, kit_contract::Refusal<PaymentError>> {
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.DebitGivenBack",
+            "debit_given_back",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation("payment.DebitGivenBack"), |tx| {
                 Box::pin(async move {
@@ -322,6 +330,8 @@ impl<O: Outside> PaymentModule<O> {
 
     async fn told(&self, ctx: &mut Context, id: RowId, what: [bool; 3]) -> Result<(), Fault> {
         let [coming, missing, end] = what;
+        self.boundaries
+            .step_boundary(Boundary::new(RUN, "told", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(RUN), |tx| {
             Box::pin(async move {
                 Ok::<_, Fault>(tx.run::<DebitTold>((id, coming, missing, end)).await?)
@@ -372,6 +382,8 @@ impl<O: Outside> PaymentModule<O> {
         if !sent {
             let (class, mandate, cap) = (class.as_str(), mandate.as_str(), rules.debit_max);
             let allowed = rules.debits_allowed;
+            self.boundaries
+                .step_boundary(Boundary::new(RUN, "decide", Moment::BeforeChange));
             let claimed = ctx
                 .transaction_boxed(Cause::operation(RUN), |tx| {
                     Box::pin(async move {
@@ -416,6 +428,8 @@ impl<O: Outside> PaymentModule<O> {
         let now = self.now();
         let days = i32::from(rules.debit_refund_days);
         let months = i32::from(rules.debit_unauthorised_months);
+        self.boundaries
+            .step_boundary(Boundary::new(RUN, "submit", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(RUN), |tx| {
             Box::pin(async move {
                 match outcome {
@@ -478,6 +492,11 @@ impl<O: Outside> PaymentModule<O> {
             })
         })?;
         let returned = returned.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.ReclaimDebit",
+            "give_back",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("payment.ReclaimDebit"), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<DebitGivenBack>((id, returned)).await?) })
         })

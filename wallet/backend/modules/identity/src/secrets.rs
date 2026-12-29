@@ -40,26 +40,27 @@ impl Secrets {
         out
     }
 
-    /// Seals a text for the sign-in with this ID; the result opens for no other one.
-    pub(crate) fn seal(&self, session: [u8; 16], text: &[u8]) -> Option<Vec<u8>> {
+    /// Seals a text for what these bytes name, such as a sign-in by its ID; the result opens
+    /// for nothing else.
+    pub(crate) fn seal(&self, bound: impl AsRef<[u8]>, text: &[u8]) -> Option<Vec<u8>> {
         let mut sealed = text.to_vec();
         let nonce = self
             .seal
-            .seal_in_place_append_tag(Aad::from(session), &mut sealed)
+            .seal_in_place_append_tag(Aad::from(bound), &mut sealed)
             .ok()?;
         let mut out = nonce.as_ref().to_vec();
         out.append(&mut sealed);
         Some(out)
     }
 
-    /// Opens what [`Secrets::seal`] made for this sign-in.
-    pub(crate) fn open(&self, session: [u8; 16], sealed: &[u8]) -> Option<Vec<u8>> {
+    /// Opens what [`Secrets::seal`] made for the same bytes.
+    pub(crate) fn open(&self, bound: impl AsRef<[u8]>, sealed: &[u8]) -> Option<Vec<u8>> {
         let (nonce, rest) = sealed.split_at_checked(12)?;
         let nonce = Nonce::try_assume_unique_for_key(nonce).ok()?;
         let mut text = rest.to_vec();
         let length = self
             .seal
-            .open_in_place(nonce, Aad::from(session), &mut text)
+            .open_in_place(nonce, Aad::from(bound), &mut text)
             .ok()?
             .len();
         text.truncate(length);
@@ -75,6 +76,18 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
         .filter_map(|nibble| SIGNS.get(usize::from(nibble)).copied())
         .map(char::from)
         .collect()
+}
+
+/// The bytes of 64 hexadecimal digits; nothing for every other text.
+pub(crate) fn bytes_of(text: &str) -> Option<[u8; 32]> {
+    let mut out = [0_u8; 32];
+    if text.len() != 64 || !text.is_ascii() {
+        return None;
+    }
+    for (to, pair) in out.iter_mut().zip(text.as_bytes().chunks(2)) {
+        *to = u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok()?;
+    }
+    Some(out)
 }
 
 /// Whether two hashes are equal, in a time that does not depend on where they differ.
@@ -100,7 +113,8 @@ pub(crate) fn new_code(random: &dyn Random) -> String {
 }
 
 /// Base64 with padding.
-pub(crate) fn to_base64(bytes: &[u8]) -> Option<Base64> {
+#[must_use]
+pub fn to_base64(bytes: &[u8]) -> Option<Base64> {
     const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in bytes.chunks(3) {
@@ -121,6 +135,13 @@ pub(crate) fn to_base64(bytes: &[u8]) -> Option<Base64> {
 }
 
 /// Reads Base64 with padding in its one right spelling; nothing for every other text.
+/// Base64 for web addresses, without padding.
+pub(crate) fn url64(bytes: &[u8]) -> Option<String> {
+    let text = to_base64(bytes)?;
+    let text = text.as_str().trim_end_matches('=');
+    Some(text.replace('+', "-").replace('/', "_"))
+}
+
 pub(crate) fn base64(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
     if !bytes.len().is_multiple_of(4) {

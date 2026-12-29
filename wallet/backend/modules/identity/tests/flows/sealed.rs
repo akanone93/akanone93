@@ -7,8 +7,8 @@
 use kit_ids::{DeviceId, PartyId};
 use proofs::{SignedBytes, Word};
 
-use crate::phone::{Phone, base64, trusted};
-use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, declaration, hex, shown};
+use crate::phone::{Phone, base64, declaration, trusted};
+use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, hex, shown};
 
 const OTHER_PARTY: &str = "pty_01jv000000e00800000000000b";
 /// A content that a part has declared, for this approval.

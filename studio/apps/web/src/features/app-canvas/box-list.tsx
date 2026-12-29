@@ -271,7 +271,9 @@ export function MoveToDialog(props: {
         <Input inputMode="numeric" value={y} onChange={(e) => setY(e.target.value)} />
       </Field>
       <div className="flex justify-end gap-2">
-        <Button onClick={props.onClose}>{m.cancel}</Button>
+        <Button variant="secondary" onClick={props.onClose}>
+          {m.cancel}
+        </Button>
         <Button onClick={submit}>{m.save}</Button>
       </div>
     </Dialog>

@@ -1,0 +1,433 @@
+enum wallet.v1.TransferAnswer
+enum wallet.v1.TransferDayRule
+enum wallet.v1.TransferFindable
+enum wallet.v1.TransferFrequency
+enum wallet.v1.TransferNameResult
+enum wallet.v1.TransferPayeeKind
+enum wallet.v1.TransferPayeeState
+enum wallet.v1.TransferRecallState
+enum wallet.v1.TransferRemittanceState
+enum wallet.v1.TransferRequestState
+enum wallet.v1.TransferRoute
+enum wallet.v1.TransferScheduleState
+enum wallet.v1.TransferSplitMode
+message wallet.v1.TransferAbroad
+message wallet.v1.TransferBankAccount
+message wallet.v1.TransferCharge
+message wallet.v1.TransferContent
+message wallet.v1.TransferContentRow
+message wallet.v1.TransferCorridor
+message wallet.v1.TransferEvidence
+message wallet.v1.TransferField
+message wallet.v1.TransferMoneyRequest
+message wallet.v1.TransferNameCheck
+message wallet.v1.TransferPayee
+message wallet.v1.TransferQuote
+message wallet.v1.TransferRecall
+message wallet.v1.TransferReceiver
+message wallet.v1.TransferRemittance
+message wallet.v1.TransferSchedule
+message wallet.v1.TransferSecondPerson
+message wallet.v1.TransferServiceAddPayeeRequest
+message wallet.v1.TransferServiceAddPayeeResponse
+message wallet.v1.TransferServiceAnswerRecallRequest
+message wallet.v1.TransferServiceAnswerRecallResponse
+message wallet.v1.TransferServiceAnswerRequestRequest
+message wallet.v1.TransferServiceAnswerRequestResponse
+message wallet.v1.TransferServiceBlockSenderRequest
+message wallet.v1.TransferServiceBlockSenderResponse
+message wallet.v1.TransferServiceCancelRemittanceRequest
+message wallet.v1.TransferServiceCancelRemittanceResponse
+message wallet.v1.TransferServiceCancelRequestRequest
+message wallet.v1.TransferServiceCancelRequestResponse
+message wallet.v1.TransferServiceCancelScheduleRequest
+message wallet.v1.TransferServiceCancelScheduleResponse
+message wallet.v1.TransferServiceChangeScheduleRequest
+message wallet.v1.TransferServiceChangeScheduleResponse
+message wallet.v1.TransferServiceCheckPayeeRequest
+message wallet.v1.TransferServiceCheckPayeeResponse
+message wallet.v1.TransferServiceCloseSplitRequest
+message wallet.v1.TransferServiceCloseSplitResponse
+message wallet.v1.TransferServiceCreateRequestRequest
+message wallet.v1.TransferServiceCreateRequestResponse
+message wallet.v1.TransferServiceCreateScheduleRequest
+message wallet.v1.TransferServiceCreateScheduleResponse
+message wallet.v1.TransferServiceCreateSplitRequest
+message wallet.v1.TransferServiceCreateSplitResponse
+message wallet.v1.TransferServiceEscalateRecallRequest
+message wallet.v1.TransferServiceEscalateRecallResponse
+message wallet.v1.TransferServiceGetRemittanceRequest
+message wallet.v1.TransferServiceGetRemittanceResponse
+message wallet.v1.TransferServiceListCorridorsRequest
+message wallet.v1.TransferServiceListCorridorsResponse
+message wallet.v1.TransferServiceListEvidenceRequest
+message wallet.v1.TransferServiceListEvidenceResponse
+message wallet.v1.TransferServiceListPayeesRequest
+message wallet.v1.TransferServiceListPayeesResponse
+message wallet.v1.TransferServiceListRecallsRequest
+message wallet.v1.TransferServiceListRecallsResponse
+message wallet.v1.TransferServiceListRequestsRequest
+message wallet.v1.TransferServiceListRequestsResponse
+message wallet.v1.TransferServiceListSchedulesRequest
+message wallet.v1.TransferServiceListSchedulesResponse
+message wallet.v1.TransferServicePauseScheduleRequest
+message wallet.v1.TransferServicePauseScheduleResponse
+message wallet.v1.TransferServicePrepareRequest
+message wallet.v1.TransferServicePrepareResponse
+message wallet.v1.TransferServiceRemindRequestRequest
+message wallet.v1.TransferServiceRemindRequestResponse
+message wallet.v1.TransferServiceRemovePayeeRequest
+message wallet.v1.TransferServiceRemovePayeeResponse
+message wallet.v1.TransferServiceRequestRecallRequest
+message wallet.v1.TransferServiceRequestRecallResponse
+message wallet.v1.TransferServiceResolveReceiverRequest
+message wallet.v1.TransferServiceResolveReceiverResponse
+message wallet.v1.TransferServiceResumeScheduleRequest
+message wallet.v1.TransferServiceResumeScheduleResponse
+message wallet.v1.TransferServiceSetFindableRequest
+message wallet.v1.TransferServiceSetFindableResponse
+message wallet.v1.TransferServiceSetInstantPaymentsRequest
+message wallet.v1.TransferServiceSetInstantPaymentsResponse
+message wallet.v1.TransferServiceUnblockSenderRequest
+message wallet.v1.TransferServiceUnblockSenderResponse
+message wallet.v1.TransferShare
+message wallet.v1.TransferSource
+message wallet.v1.TransferSplit
+message wallet.v1.TransferVersion
+service wallet.v1.TransferService
+wallet.v1.TransferAbroad.country 1 string
+wallet.v1.TransferAbroad.fields 6 repeated TransferField
+wallet.v1.TransferAbroad.method 2 string
+wallet.v1.TransferAbroad.purpose_code 3 optional string
+wallet.v1.TransferAbroad.relation_code 4 optional string
+wallet.v1.TransferAbroad.source_of_funds_code 5 optional string
+wallet.v1.TransferAnswer.TRANSFER_ANSWER_DECLINE 2
+wallet.v1.TransferAnswer.TRANSFER_ANSWER_DECLINE_AND_BLOCK 3
+wallet.v1.TransferAnswer.TRANSFER_ANSWER_PAY 1
+wallet.v1.TransferAnswer.TRANSFER_ANSWER_UNSPECIFIED 0
+wallet.v1.TransferBankAccount.bank_code 1 string
+wallet.v1.TransferBankAccount.number 2 string
+wallet.v1.TransferCharge.amount 2 Money
+wallet.v1.TransferCharge.code 1 string
+wallet.v1.TransferCharge.payer 3 string
+wallet.v1.TransferContent.act 2 string
+wallet.v1.TransferContent.hash 5 optional string
+wallet.v1.TransferContent.ref 4 string
+wallet.v1.TransferContent.rows 3 repeated TransferContentRow
+wallet.v1.TransferContent.until 6 string
+wallet.v1.TransferContent.version 1 string
+wallet.v1.TransferContentRow.key 1 string
+wallet.v1.TransferContentRow.type 2 string
+wallet.v1.TransferContentRow.value 3 string
+wallet.v1.TransferCorridor.country 1 string
+wallet.v1.TransferCorridor.methods 2 repeated string
+wallet.v1.TransferCorridor.required 3 repeated string
+wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_AFTER 2
+wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_BEFORE 1
+wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_SAME_DAY 3
+wallet.v1.TransferDayRule.TRANSFER_DAY_RULE_UNSPECIFIED 0
+wallet.v1.TransferEvidence.accepted_at 8 optional string
+wallet.v1.TransferEvidence.check_id 1 string
+wallet.v1.TransferEvidence.checked_at 7 string
+wallet.v1.TransferEvidence.checked_name_ref 5 optional string
+wallet.v1.TransferEvidence.movement_id 10 optional string
+wallet.v1.TransferEvidence.party_id 3 string
+wallet.v1.TransferEvidence.payee_id 2 string
+wallet.v1.TransferEvidence.quote_id 9 optional string
+wallet.v1.TransferEvidence.result 4 TransferNameResult
+wallet.v1.TransferEvidence.returned_name_ref 6 optional string
+wallet.v1.TransferField.code 1 string
+wallet.v1.TransferField.value 2 string
+wallet.v1.TransferFindable.TRANSFER_FINDABLE_EVERYONE 1
+wallet.v1.TransferFindable.TRANSFER_FINDABLE_KNOWN 2
+wallet.v1.TransferFindable.TRANSFER_FINDABLE_NOBODY 3
+wallet.v1.TransferFindable.TRANSFER_FINDABLE_UNSPECIFIED 0
+wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_DAILY 2
+wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_MONTHLY 4
+wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_ONCE 1
+wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_UNSPECIFIED 0
+wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_WEEKLY 3
+wallet.v1.TransferFrequency.TRANSFER_FREQUENCY_YEARLY 5
+wallet.v1.TransferMoneyRequest.amount 3 optional Money
+wallet.v1.TransferMoneyRequest.due_date 4 optional string
+wallet.v1.TransferMoneyRequest.expires_at 5 string
+wallet.v1.TransferMoneyRequest.id 1 string
+wallet.v1.TransferMoneyRequest.movement_id 6 optional string
+wallet.v1.TransferMoneyRequest.note 8 optional string
+wallet.v1.TransferMoneyRequest.state 2 TransferRequestState
+wallet.v1.TransferMoneyRequest.unknown_requester 7 bool
+wallet.v1.TransferNameCheck.check_id 1 string
+wallet.v1.TransferNameCheck.checked_at 4 string
+wallet.v1.TransferNameCheck.correct_name 3 optional string
+wallet.v1.TransferNameCheck.result 2 TransferNameResult
+wallet.v1.TransferNameResult.TRANSFER_NAME_RESULT_CLOSE_MATCH 2
+wallet.v1.TransferNameResult.TRANSFER_NAME_RESULT_MATCH 1
+wallet.v1.TransferNameResult.TRANSFER_NAME_RESULT_NOT_POSSIBLE 4
+wallet.v1.TransferNameResult.TRANSFER_NAME_RESULT_NO_MATCH 3
+wallet.v1.TransferNameResult.TRANSFER_NAME_RESULT_TIMEOUT 5
+wallet.v1.TransferNameResult.TRANSFER_NAME_RESULT_UNSPECIFIED 0
+wallet.v1.TransferPayee.bank_code 6 optional string
+wallet.v1.TransferPayee.created_at 12 string
+wallet.v1.TransferPayee.etag 13 string
+wallet.v1.TransferPayee.first_paid_at 9 optional string
+wallet.v1.TransferPayee.id 1 string
+wallet.v1.TransferPayee.kind 2 TransferPayeeKind
+wallet.v1.TransferPayee.last_paid_at 10 optional string
+wallet.v1.TransferPayee.last_result 8 optional TransferNameResult
+wallet.v1.TransferPayee.masked 5 string
+wallet.v1.TransferPayee.nickname 4 optional string
+wallet.v1.TransferPayee.payment_count 11 uint32
+wallet.v1.TransferPayee.saved 7 bool
+wallet.v1.TransferPayee.state 3 TransferPayeeState
+wallet.v1.TransferPayeeKind.TRANSFER_PAYEE_KIND_ABROAD 5
+wallet.v1.TransferPayeeKind.TRANSFER_PAYEE_KIND_ALIAS 4
+wallet.v1.TransferPayeeKind.TRANSFER_PAYEE_KIND_BANK_ACCOUNT 3
+wallet.v1.TransferPayeeKind.TRANSFER_PAYEE_KIND_CUSTOMER 1
+wallet.v1.TransferPayeeKind.TRANSFER_PAYEE_KIND_UNSPECIFIED 0
+wallet.v1.TransferPayeeKind.TRANSFER_PAYEE_KIND_WALLET 2
+wallet.v1.TransferPayeeState.TRANSFER_PAYEE_STATE_BLOCKED 4
+wallet.v1.TransferPayeeState.TRANSFER_PAYEE_STATE_CONFIRMED 2
+wallet.v1.TransferPayeeState.TRANSFER_PAYEE_STATE_NEW 1
+wallet.v1.TransferPayeeState.TRANSFER_PAYEE_STATE_REMOVED 3
+wallet.v1.TransferPayeeState.TRANSFER_PAYEE_STATE_UNSPECIFIED 0
+wallet.v1.TransferQuote.amount 3 Money
+wallet.v1.TransferQuote.approval_level 12 string
+wallet.v1.TransferQuote.arrives_from 9 string
+wallet.v1.TransferQuote.arrives_to 10 string
+wallet.v1.TransferQuote.charges 5 repeated TransferCharge
+wallet.v1.TransferQuote.commission 16 optional Money
+wallet.v1.TransferQuote.content 13 optional TransferContent
+wallet.v1.TransferQuote.executes_on 11 optional string
+wallet.v1.TransferQuote.expires_at 15 string
+wallet.v1.TransferQuote.movement_type 2 string
+wallet.v1.TransferQuote.quote_id 1 string
+wallet.v1.TransferQuote.rate 7 optional Rate
+wallet.v1.TransferQuote.received 4 Money
+wallet.v1.TransferQuote.route 8 optional string
+wallet.v1.TransferQuote.second_person 17 optional TransferSecondPerson
+wallet.v1.TransferQuote.service_step 18 bool
+wallet.v1.TransferQuote.structured_reference 19 optional string
+wallet.v1.TransferQuote.total 6 Money
+wallet.v1.TransferQuote.versions 20 repeated TransferVersion
+wallet.v1.TransferQuote.warnings 14 repeated string
+wallet.v1.TransferRecall.answer_due_at 4 string
+wallet.v1.TransferRecall.certain 5 bool
+wallet.v1.TransferRecall.id 1 string
+wallet.v1.TransferRecall.movement_id 2 string
+wallet.v1.TransferRecall.state 3 TransferRecallState
+wallet.v1.TransferRecallState.TRANSFER_RECALL_STATE_ACCEPTED 2
+wallet.v1.TransferRecallState.TRANSFER_RECALL_STATE_ASKED 1
+wallet.v1.TransferRecallState.TRANSFER_RECALL_STATE_CASE 5
+wallet.v1.TransferRecallState.TRANSFER_RECALL_STATE_NO_ANSWER 4
+wallet.v1.TransferRecallState.TRANSFER_RECALL_STATE_REFUSED 3
+wallet.v1.TransferRecallState.TRANSFER_RECALL_STATE_UNSPECIFIED 0
+wallet.v1.TransferReceiver.bank_account 4 TransferBankAccount oneof
+wallet.v1.TransferReceiver.code 5 string oneof
+wallet.v1.TransferReceiver.own_wallet_id 6 string oneof
+wallet.v1.TransferReceiver.payee_id 1 string oneof
+wallet.v1.TransferReceiver.phone 2 string oneof
+wallet.v1.TransferReceiver.wallet_number 3 string oneof
+wallet.v1.TransferRemittance.movement_id 1 string
+wallet.v1.TransferRemittance.pickup_code 3 optional string
+wallet.v1.TransferRemittance.state 2 TransferRemittanceState
+wallet.v1.TransferRemittanceState.TRANSFER_REMITTANCE_STATE_CANCEL_REQUESTED 4
+wallet.v1.TransferRemittanceState.TRANSFER_REMITTANCE_STATE_PAID_OUT 3
+wallet.v1.TransferRemittanceState.TRANSFER_REMITTANCE_STATE_READY 2
+wallet.v1.TransferRemittanceState.TRANSFER_REMITTANCE_STATE_RETURNED 5
+wallet.v1.TransferRemittanceState.TRANSFER_REMITTANCE_STATE_SENT 1
+wallet.v1.TransferRemittanceState.TRANSFER_REMITTANCE_STATE_UNSPECIFIED 0
+wallet.v1.TransferRequestState.TRANSFER_REQUEST_STATE_CANCELLED 5
+wallet.v1.TransferRequestState.TRANSFER_REQUEST_STATE_DECLINED 3
+wallet.v1.TransferRequestState.TRANSFER_REQUEST_STATE_EXPIRED 4
+wallet.v1.TransferRequestState.TRANSFER_REQUEST_STATE_OPEN 1
+wallet.v1.TransferRequestState.TRANSFER_REQUEST_STATE_PAID 2
+wallet.v1.TransferRequestState.TRANSFER_REQUEST_STATE_UNSPECIFIED 0
+wallet.v1.TransferRoute.TRANSFER_ROUTE_BATCH 2
+wallet.v1.TransferRoute.TRANSFER_ROUTE_INSTANT 1
+wallet.v1.TransferRoute.TRANSFER_ROUTE_UNSPECIFIED 0
+wallet.v1.TransferSchedule.amount 3 Money
+wallet.v1.TransferSchedule.etag 9 string
+wallet.v1.TransferSchedule.frequency 4 TransferFrequency
+wallet.v1.TransferSchedule.id 1 string
+wallet.v1.TransferSchedule.next_date 6 optional string
+wallet.v1.TransferSchedule.next_dates 7 repeated string
+wallet.v1.TransferSchedule.pause_reason 8 optional string
+wallet.v1.TransferSchedule.payee_id 2 string
+wallet.v1.TransferSchedule.state 5 TransferScheduleState
+wallet.v1.TransferScheduleState.TRANSFER_SCHEDULE_STATE_ACTIVE 1
+wallet.v1.TransferScheduleState.TRANSFER_SCHEDULE_STATE_CANCELLED 3
+wallet.v1.TransferScheduleState.TRANSFER_SCHEDULE_STATE_FINISHED 4
+wallet.v1.TransferScheduleState.TRANSFER_SCHEDULE_STATE_PAUSED 2
+wallet.v1.TransferScheduleState.TRANSFER_SCHEDULE_STATE_UNSPECIFIED 0
+wallet.v1.TransferSecondPerson.approvers 2 uint32
+wallet.v1.TransferSecondPerson.rule 1 string
+wallet.v1.TransferSecondPerson.set_by 3 string
+wallet.v1.TransferService rpc AddPayee ( TransferServiceAddPayeeRequest ) returns ( TransferServiceAddPayeeResponse )
+wallet.v1.TransferService rpc AnswerRecall ( TransferServiceAnswerRecallRequest ) returns ( TransferServiceAnswerRecallResponse )
+wallet.v1.TransferService rpc AnswerRequest ( TransferServiceAnswerRequestRequest ) returns ( TransferServiceAnswerRequestResponse )
+wallet.v1.TransferService rpc BlockSender ( TransferServiceBlockSenderRequest ) returns ( TransferServiceBlockSenderResponse )
+wallet.v1.TransferService rpc CancelRemittance ( TransferServiceCancelRemittanceRequest ) returns ( TransferServiceCancelRemittanceResponse )
+wallet.v1.TransferService rpc CancelRequest ( TransferServiceCancelRequestRequest ) returns ( TransferServiceCancelRequestResponse )
+wallet.v1.TransferService rpc CancelSchedule ( TransferServiceCancelScheduleRequest ) returns ( TransferServiceCancelScheduleResponse )
+wallet.v1.TransferService rpc ChangeSchedule ( TransferServiceChangeScheduleRequest ) returns ( TransferServiceChangeScheduleResponse )
+wallet.v1.TransferService rpc CheckPayee ( TransferServiceCheckPayeeRequest ) returns ( TransferServiceCheckPayeeResponse )
+wallet.v1.TransferService rpc CloseSplit ( TransferServiceCloseSplitRequest ) returns ( TransferServiceCloseSplitResponse )
+wallet.v1.TransferService rpc CreateRequest ( TransferServiceCreateRequestRequest ) returns ( TransferServiceCreateRequestResponse )
+wallet.v1.TransferService rpc CreateSchedule ( TransferServiceCreateScheduleRequest ) returns ( TransferServiceCreateScheduleResponse )
+wallet.v1.TransferService rpc CreateSplit ( TransferServiceCreateSplitRequest ) returns ( TransferServiceCreateSplitResponse )
+wallet.v1.TransferService rpc EscalateRecall ( TransferServiceEscalateRecallRequest ) returns ( TransferServiceEscalateRecallResponse )
+wallet.v1.TransferService rpc GetRemittance ( TransferServiceGetRemittanceRequest ) returns ( TransferServiceGetRemittanceResponse )
+wallet.v1.TransferService rpc ListCorridors ( TransferServiceListCorridorsRequest ) returns ( TransferServiceListCorridorsResponse )
+wallet.v1.TransferService rpc ListEvidence ( TransferServiceListEvidenceRequest ) returns ( TransferServiceListEvidenceResponse )
+wallet.v1.TransferService rpc ListPayees ( TransferServiceListPayeesRequest ) returns ( TransferServiceListPayeesResponse )
+wallet.v1.TransferService rpc ListRecalls ( TransferServiceListRecallsRequest ) returns ( TransferServiceListRecallsResponse )
+wallet.v1.TransferService rpc ListRequests ( TransferServiceListRequestsRequest ) returns ( TransferServiceListRequestsResponse )
+wallet.v1.TransferService rpc ListSchedules ( TransferServiceListSchedulesRequest ) returns ( TransferServiceListSchedulesResponse )
+wallet.v1.TransferService rpc PauseSchedule ( TransferServicePauseScheduleRequest ) returns ( TransferServicePauseScheduleResponse )
+wallet.v1.TransferService rpc Prepare ( TransferServicePrepareRequest ) returns ( TransferServicePrepareResponse )
+wallet.v1.TransferService rpc RemindRequest ( TransferServiceRemindRequestRequest ) returns ( TransferServiceRemindRequestResponse )
+wallet.v1.TransferService rpc RemovePayee ( TransferServiceRemovePayeeRequest ) returns ( TransferServiceRemovePayeeResponse )
+wallet.v1.TransferService rpc RequestRecall ( TransferServiceRequestRecallRequest ) returns ( TransferServiceRequestRecallResponse )
+wallet.v1.TransferService rpc ResolveReceiver ( TransferServiceResolveReceiverRequest ) returns ( TransferServiceResolveReceiverResponse )
+wallet.v1.TransferService rpc ResumeSchedule ( TransferServiceResumeScheduleRequest ) returns ( TransferServiceResumeScheduleResponse )
+wallet.v1.TransferService rpc SetFindable ( TransferServiceSetFindableRequest ) returns ( TransferServiceSetFindableResponse )
+wallet.v1.TransferService rpc SetInstantPayments ( TransferServiceSetInstantPaymentsRequest ) returns ( TransferServiceSetInstantPaymentsResponse )
+wallet.v1.TransferService rpc UnblockSender ( TransferServiceUnblockSenderRequest ) returns ( TransferServiceUnblockSenderResponse )
+wallet.v1.TransferServiceAddPayeeRequest.nickname 2 optional string
+wallet.v1.TransferServiceAddPayeeRequest.receiver 1 TransferReceiver
+wallet.v1.TransferServiceAddPayeeResponse.payee 1 TransferPayee
+wallet.v1.TransferServiceAnswerRecallRequest.accept 2 bool
+wallet.v1.TransferServiceAnswerRecallRequest.recall_id 1 string
+wallet.v1.TransferServiceAnswerRecallResponse.quote 2 optional TransferQuote
+wallet.v1.TransferServiceAnswerRecallResponse.recall 1 TransferRecall
+wallet.v1.TransferServiceAnswerRequestRequest.answer 2 TransferAnswer
+wallet.v1.TransferServiceAnswerRequestRequest.link_code 4 optional string
+wallet.v1.TransferServiceAnswerRequestRequest.request_id 1 string
+wallet.v1.TransferServiceAnswerRequestRequest.source 3 optional TransferSource
+wallet.v1.TransferServiceAnswerRequestResponse.quote 2 optional TransferQuote
+wallet.v1.TransferServiceAnswerRequestResponse.request 1 TransferMoneyRequest
+wallet.v1.TransferServiceBlockSenderRequest.party_id 1 string
+wallet.v1.TransferServiceBlockSenderResponse.blocked 1 bool
+wallet.v1.TransferServiceCancelRemittanceRequest.movement_id 1 string
+wallet.v1.TransferServiceCancelRemittanceResponse.remittance 1 TransferRemittance
+wallet.v1.TransferServiceCancelRequestRequest.request_id 1 string
+wallet.v1.TransferServiceCancelRequestResponse.request 1 TransferMoneyRequest
+wallet.v1.TransferServiceCancelScheduleRequest.schedule_id 1 string
+wallet.v1.TransferServiceCancelScheduleResponse.schedule 1 TransferSchedule
+wallet.v1.TransferServiceChangeScheduleRequest.amount 3 optional Money
+wallet.v1.TransferServiceChangeScheduleRequest.amount_limit 4 optional Money
+wallet.v1.TransferServiceChangeScheduleRequest.etag 2 string
+wallet.v1.TransferServiceChangeScheduleRequest.payee_id 5 optional string
+wallet.v1.TransferServiceChangeScheduleRequest.schedule_id 1 string
+wallet.v1.TransferServiceChangeScheduleResponse.schedule 1 TransferSchedule
+wallet.v1.TransferServiceCheckPayeeRequest.name 2 optional string
+wallet.v1.TransferServiceCheckPayeeRequest.receiver 1 TransferReceiver
+wallet.v1.TransferServiceCheckPayeeResponse.check 2 TransferNameCheck
+wallet.v1.TransferServiceCheckPayeeResponse.payee_id 1 string
+wallet.v1.TransferServiceCloseSplitRequest.split_id 1 string
+wallet.v1.TransferServiceCloseSplitResponse.split 1 TransferSplit
+wallet.v1.TransferServiceCreateRequestRequest.amount 3 optional Money
+wallet.v1.TransferServiceCreateRequestRequest.due_date 4 optional string
+wallet.v1.TransferServiceCreateRequestRequest.note 5 optional string
+wallet.v1.TransferServiceCreateRequestRequest.payer 2 optional TransferReceiver
+wallet.v1.TransferServiceCreateRequestRequest.wallet_id 1 string
+wallet.v1.TransferServiceCreateRequestResponse.link_code 2 optional string
+wallet.v1.TransferServiceCreateRequestResponse.request 1 TransferMoneyRequest
+wallet.v1.TransferServiceCreateScheduleRequest.amount 3 Money
+wallet.v1.TransferServiceCreateScheduleRequest.amount_limit 4 optional Money
+wallet.v1.TransferServiceCreateScheduleRequest.count 9 optional uint32
+wallet.v1.TransferServiceCreateScheduleRequest.day_of_month 7 optional uint32
+wallet.v1.TransferServiceCreateScheduleRequest.end_date 8 optional string
+wallet.v1.TransferServiceCreateScheduleRequest.frequency 5 TransferFrequency
+wallet.v1.TransferServiceCreateScheduleRequest.non_business_day 10 TransferDayRule
+wallet.v1.TransferServiceCreateScheduleRequest.payee_id 2 string
+wallet.v1.TransferServiceCreateScheduleRequest.source 1 TransferSource
+wallet.v1.TransferServiceCreateScheduleRequest.start_date 6 string
+wallet.v1.TransferServiceCreateScheduleResponse.schedule 1 TransferSchedule
+wallet.v1.TransferServiceCreateSplitRequest.mode 3 TransferSplitMode
+wallet.v1.TransferServiceCreateSplitRequest.shares 4 repeated TransferShare
+wallet.v1.TransferServiceCreateSplitRequest.source_movement_id 1 optional string
+wallet.v1.TransferServiceCreateSplitRequest.total 2 Money
+wallet.v1.TransferServiceCreateSplitResponse.split 1 TransferSplit
+wallet.v1.TransferServiceEscalateRecallRequest.recall_id 1 string
+wallet.v1.TransferServiceEscalateRecallResponse.recall 1 TransferRecall
+wallet.v1.TransferServiceGetRemittanceRequest.movement_id 1 string
+wallet.v1.TransferServiceGetRemittanceResponse.remittance 1 TransferRemittance
+wallet.v1.TransferServiceListCorridorsResponse.corridors 1 repeated TransferCorridor
+wallet.v1.TransferServiceListEvidenceRequest.movement_id 1 string
+wallet.v1.TransferServiceListEvidenceResponse.evidence 1 repeated TransferEvidence
+wallet.v1.TransferServiceListPayeesRequest.page_size 3 uint32
+wallet.v1.TransferServiceListPayeesRequest.page_token 4 optional string
+wallet.v1.TransferServiceListPayeesRequest.party_id 1 optional string
+wallet.v1.TransferServiceListPayeesRequest.recent 2 bool
+wallet.v1.TransferServiceListPayeesResponse.next_page_token 2 optional string
+wallet.v1.TransferServiceListPayeesResponse.payees 1 repeated TransferPayee
+wallet.v1.TransferServiceListRecallsRequest.movement_id 2 optional string
+wallet.v1.TransferServiceListRecallsRequest.page_size 3 uint32
+wallet.v1.TransferServiceListRecallsRequest.page_token 4 optional string
+wallet.v1.TransferServiceListRecallsRequest.party_id 1 optional string
+wallet.v1.TransferServiceListRecallsResponse.next_page_token 2 optional string
+wallet.v1.TransferServiceListRecallsResponse.recalls 1 repeated TransferRecall
+wallet.v1.TransferServiceListRequestsRequest.page_size 2 uint32
+wallet.v1.TransferServiceListRequestsRequest.page_token 3 optional string
+wallet.v1.TransferServiceListRequestsRequest.received 1 bool
+wallet.v1.TransferServiceListRequestsResponse.next_page_token 2 optional string
+wallet.v1.TransferServiceListRequestsResponse.requests 1 repeated TransferMoneyRequest
+wallet.v1.TransferServiceListSchedulesRequest.page_size 2 uint32
+wallet.v1.TransferServiceListSchedulesRequest.page_token 3 optional string
+wallet.v1.TransferServiceListSchedulesRequest.party_id 1 optional string
+wallet.v1.TransferServiceListSchedulesResponse.next_page_token 2 optional string
+wallet.v1.TransferServiceListSchedulesResponse.schedules 1 repeated TransferSchedule
+wallet.v1.TransferServicePauseScheduleRequest.schedule_id 1 string
+wallet.v1.TransferServicePauseScheduleResponse.schedule 1 TransferSchedule
+wallet.v1.TransferServicePrepareRequest.abroad 9 optional TransferAbroad
+wallet.v1.TransferServicePrepareRequest.accepted_check_id 5 optional string
+wallet.v1.TransferServicePrepareRequest.amount 3 Money
+wallet.v1.TransferServicePrepareRequest.link_code 10 optional string
+wallet.v1.TransferServicePrepareRequest.name 4 optional string
+wallet.v1.TransferServicePrepareRequest.receiver 2 optional TransferReceiver
+wallet.v1.TransferServicePrepareRequest.request_id 7 optional string
+wallet.v1.TransferServicePrepareRequest.return_of 8 optional string
+wallet.v1.TransferServicePrepareRequest.route 6 optional TransferRoute
+wallet.v1.TransferServicePrepareRequest.source 1 TransferSource
+wallet.v1.TransferServicePrepareResponse.check 3 optional TransferNameCheck
+wallet.v1.TransferServicePrepareResponse.next_batch_date 5 optional string
+wallet.v1.TransferServicePrepareResponse.payee_id 2 optional string
+wallet.v1.TransferServicePrepareResponse.quote 1 TransferQuote
+wallet.v1.TransferServicePrepareResponse.warnings 4 repeated string
+wallet.v1.TransferServiceRemindRequestRequest.request_id 1 string
+wallet.v1.TransferServiceRemindRequestResponse.request 1 TransferMoneyRequest
+wallet.v1.TransferServiceRemovePayeeRequest.payee_id 1 string
+wallet.v1.TransferServiceRemovePayeeResponse.payee 1 TransferPayee
+wallet.v1.TransferServiceRequestRecallRequest.movement_id 1 string
+wallet.v1.TransferServiceRequestRecallRequest.reason 2 string
+wallet.v1.TransferServiceRequestRecallResponse.recall 1 TransferRecall
+wallet.v1.TransferServiceResolveReceiverRequest.receiver 1 TransferReceiver
+wallet.v1.TransferServiceResolveReceiverResponse.bank_code 4 optional string
+wallet.v1.TransferServiceResolveReceiverResponse.kind 1 TransferPayeeKind
+wallet.v1.TransferServiceResolveReceiverResponse.masked 2 string
+wallet.v1.TransferServiceResolveReceiverResponse.name_masked 3 optional string
+wallet.v1.TransferServiceResumeScheduleRequest.schedule_id 1 string
+wallet.v1.TransferServiceResumeScheduleResponse.schedule 1 TransferSchedule
+wallet.v1.TransferServiceSetFindableRequest.findable_by 1 TransferFindable
+wallet.v1.TransferServiceSetFindableResponse.findable_by 1 TransferFindable
+wallet.v1.TransferServiceSetInstantPaymentsRequest.on 1 bool
+wallet.v1.TransferServiceSetInstantPaymentsResponse.on 1 bool
+wallet.v1.TransferServiceUnblockSenderRequest.party_id 1 string
+wallet.v1.TransferServiceUnblockSenderResponse.blocked 1 bool
+wallet.v1.TransferShare.amount 2 optional Money
+wallet.v1.TransferShare.party_id 1 optional string
+wallet.v1.TransferShare.request_id 4 optional string
+wallet.v1.TransferShare.state 3 optional string
+wallet.v1.TransferSource.account_id 2 string oneof
+wallet.v1.TransferSource.wallet_id 1 string oneof
+wallet.v1.TransferSplit.closed 4 bool
+wallet.v1.TransferSplit.id 1 string
+wallet.v1.TransferSplit.shares 3 repeated TransferShare
+wallet.v1.TransferSplit.total 2 Money
+wallet.v1.TransferSplitMode.TRANSFER_SPLIT_MODE_EQUAL 1
+wallet.v1.TransferSplitMode.TRANSFER_SPLIT_MODE_INDIVIDUAL 2
+wallet.v1.TransferSplitMode.TRANSFER_SPLIT_MODE_UNSPECIFIED 0
+wallet.v1.TransferVersion.code 2 string
+wallet.v1.TransferVersion.kind 1 string
+wallet.v1.TransferVersion.version 3 uint32

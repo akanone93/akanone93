@@ -176,6 +176,30 @@ function eventsOfNode(node: Obj): Obj {
   return node["events"] as Obj;
 }
 
+/** Points the last step of `steps` at `next`, unless it already goes somewhere. */
+export function chain(steps: readonly unknown[], next: string): void {
+  const last = steps[steps.length - 1];
+  if (isObj(last) && last["next"] === undefined && typeof last["id"] === "string") {
+    last["next"] = next;
+  }
+}
+
+/** Re-points the steps that went to `gone` where `gone` went. */
+export function bridge(steps: readonly unknown[], gone: unknown): void {
+  if (!isObj(gone)) {
+    return;
+  }
+  for (const s of steps) {
+    if (isObj(s) && s["next"] === gone["id"]) {
+      if (gone["next"] === undefined) {
+        delete s["next"];
+      } else {
+        s["next"] = gone["next"];
+      }
+    }
+  }
+}
+
 /**
  * Binds `event` of node `nodeId` to a navigation to `route`. A free event gets a handler; a bound one
  * is replaced or appended to, as the user chose. Unknown nodes are left alone.
@@ -199,6 +223,7 @@ export function linkRecipe(
     const taken = mode === "append" ? handlerSteps(existing) : [];
     const step = navigateStep(route, STEP_NAME.test(stepId) ? stepId : stepName(taken, "navigate"), kind);
     if (mode === "append" && isObj(existing) && Array.isArray(existing["steps"])) {
+      chain(existing["steps"], String(step["id"]));
       existing["steps"].push(step);
     } else {
       events[event] = { steps: [step] };
@@ -231,7 +256,8 @@ export function removeLinkRecipe(nodeId: string, link: NavigateLink): (root: unk
     if (routeOf(steps[link.step]) !== link.route) {
       return;
     }
-    steps.splice(link.step, 1);
+    const [gone] = steps.splice(link.step, 1);
+    bridge(steps, gone);
     if (steps.length === 0) {
       delete events[link.event];
     }

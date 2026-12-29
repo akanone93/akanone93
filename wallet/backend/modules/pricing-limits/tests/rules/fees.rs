@@ -18,7 +18,7 @@ fn check(
     schedule: FeeSchedule,
     products: &[Allowed],
     home: PlaceRules,
-) -> Result<CheckedFees, pricing_limits::PricingError> {
+) -> Result<CheckedFees, pricing_limits::PricingFault> {
     CheckedFees::check(schedule, products, &packs(home))
 }
 
@@ -158,7 +158,7 @@ fn a_fee_above_the_law_is_refused_at_the_amount_where_it_passes_it() {
 fn union(
     order: Vec<pricing_limits::Charge>,
     instant: Vec<pricing_limits::Charge>,
-) -> Result<CheckedFees, pricing_limits::PricingError> {
+) -> Result<CheckedFees, pricing_limits::PricingFault> {
     let largest = |amounts, units_of| FeeMaximum {
         movement_type: code("bank_transfer_out"),
         amounts,
@@ -363,4 +363,65 @@ proptest! {
             },
         }
     }
+}
+
+// Verifies: PRL-052.
+#[test]
+fn a_fee_increase_without_the_notice_of_every_place_is_refused() {
+    let mut asking = testland();
+    asking.increase_notice_days = 30;
+    let packs = packs(asking);
+    let day = 86_400_000;
+    let with = |share, start: i64| {
+        let mut fees = testland_fees();
+        fees.effective_from = kit_ids::Instant::from_unix_millis(start).unwrap();
+        fees.rules[1].charges = vec![fee(
+            "merchant_fee",
+            Tariff::share(ppm(share)),
+            Payer::Receiver,
+        )];
+        CheckedFees::check(fees, &testland_products(), &packs).unwrap()
+    };
+    let known = kit_ids::Instant::from_unix_millis(100 * day).unwrap();
+    let before = with(10_000, 0);
+    let early = with(10_001, 130 * day - 1).check_notice(&before, &packs, known);
+    assert!(
+        matches!(early, Err(Finding::NoticeTooShort { days: 30, .. })),
+        "{early:?}"
+    );
+    assert_eq!(
+        with(10_001, 130 * day).check_notice(&before, &packs, known),
+        Ok(())
+    );
+    assert_eq!(
+        with(9_999, 101 * day).check_notice(&before, &packs, known),
+        Ok(())
+    );
+}
+
+// Verifies: PRL-052.
+#[test]
+fn a_charge_moved_to_another_payer_or_a_new_one_is_a_rise() {
+    let packs = packs(testland());
+    let with = |charges| {
+        let mut fees = testland_fees();
+        fees.rules[1].charges = charges;
+        CheckedFees::check(fees, &testland_products(), &packs).unwrap()
+    };
+    let at_merchant = |units| fee("merchant_fee", Tariff::fixed(units), Payer::Receiver);
+    let before = with(vec![at_merchant(100)]);
+    // The total is the same or lower, but somebody pays something that he did not pay.
+    for after in [
+        vec![fee("merchant_fee", Tariff::fixed(100), Payer::Source)],
+        vec![
+            at_merchant(50),
+            fee("new_fee", Tariff::fixed(10), Payer::Receiver),
+        ],
+    ] {
+        assert!(with(after).first_charge_rise(&before).unwrap().is_some());
+    }
+    assert_eq!(
+        with(vec![at_merchant(99)]).first_charge_rise(&before),
+        Ok(None)
+    );
 }

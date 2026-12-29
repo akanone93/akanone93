@@ -10,18 +10,32 @@ use kit_contract::Code;
 use ledger::{Chart, LedgerSide};
 
 use crate::MovementError;
-use crate::definitions::{Amount, DEFINITIONS, Definition, Flow, Party, Posting};
+use crate::definitions::{Amount, DEFINITIONS, Definition, Flow, Lines, Party, Posting};
 use crate::examples::{EXAMPLES, Example, Line};
 
 /// The names of the amounts that a journal is made of.
-const NAMES: [&str; 6] = ["amount", "received", "fee", "tax", "margin", "discount"];
+const NAMES: [&str; 11] = [
+    "amount",
+    "received",
+    "fee",
+    "tax",
+    "margin",
+    "discount",
+    "commission",
+    "tax.withheld",
+    "principal",
+    "interest",
+    "penalty",
+];
 
 /// The accounts of customers; every other one belongs to the institution.
-const OF_CUSTOMERS: [&str; 4] = ["2000", "2100", "2200", "2210"];
+const OF_CUSTOMERS: [&str; 11] = [
+    "2000", "2010", "2020", "2030", "2100", "2110", "2200", "2210", "2220", "2300", "2700",
+];
 
-/// The account between two currencies. A type without it moves one currency only, and there
-/// what is received is the amount.
-const POSITION: &str = "1400";
+/// The accounts between two currencies, or between points and money. A type without one moves
+/// one currency only, and there what is received is the amount.
+const POSITIONS: [&str; 2] = ["1400", "2710"];
 
 /// The definitions that pass every check. A type that fails does not exist for the engine.
 static DELIVERED: LazyLock<Vec<Definition>> = LazyLock::new(|| {
@@ -59,6 +73,7 @@ const fn terms(amount: Amount) -> &'static [(&'static str, i64)] {
         Amount::AmountLessMargin => &[("amount", 1), ("margin", -1)],
         Amount::Discount => &[("discount", 1)],
         Amount::AmountLessDiscount => &[("amount", 1), ("discount", -1)],
+        Amount::Sum(terms) => terms,
     }
 }
 
@@ -71,7 +86,7 @@ fn net(kind: &str, journal: &[Posting], name: &str) -> i64 {
     if kind == CHARGE && name == "amount" {
         return 0;
     }
-    let one_currency = !journal.iter().any(|line| line.account == POSITION);
+    let one_currency = !journal.iter().any(|line| POSITIONS.contains(&line.account));
     let mut sum = 0_i64;
     for line in journal {
         for (of, times) in terms(line.amount) {
@@ -102,7 +117,8 @@ fn formed(one: &Definition) -> bool {
     named
         && one.version > 0
         && !one.proof.is_empty()
-        && !one.postings.is_empty()
+        && (one.lines == Lines::Own) != one.postings.is_empty()
+        && (one.lines == Lines::Items) == matches!(one.flow, Flow::Container)
         && (two || one.reserve.is_empty())
         && (!matches!(one.flow, Flow::Outbound) || one.exit.is_some())
 }
@@ -133,12 +149,32 @@ fn worked(journal: &[Posting], example: &Example) -> Option<Vec<Line>> {
     Some(lines)
 }
 
+/// Whether lines that no definition states balance on accounts of the chart. A container has
+/// none of its own.
+fn entered(journal: &[Line], from: Lines) -> bool {
+    let chart = Chart::standard();
+    let mut open = 0_i64;
+    let sound = journal.iter().all(|(account, side, units)| {
+        open = match side {
+            LedgerSide::Debit => open.saturating_add(*units),
+            LedgerSide::Credit => open.saturating_sub(*units),
+        };
+        *units > 0 && Code::parse(account).is_ok_and(|code| chart.get(&code).is_some())
+    });
+    sound && open == 0 && journal.is_empty() == (from == Lines::Items)
+}
+
 /// Whether the example gives every amount that the definition uses, and exactly its journals.
 fn exemplified(one: &Definition, examples: &[Example]) -> bool {
-    let own = |example: &&Example| example.of == one.name && example.version == one.version;
+    let own = |example: &&Example| {
+        example.of == one.name && example.way == one.way && example.version == one.version
+    };
     let Some(example) = examples.iter().find(own) else {
         return false;
     };
+    if one.lines != Lines::Own {
+        return entered(example.journal, one.lines);
+    }
     let used = one.postings.iter().chain(one.reserve);
     let mut names = used.flat_map(|line| terms(line.amount));
     let lacks = |name: &str| one.name == CHARGE && name == "amount";
@@ -147,7 +183,7 @@ fn exemplified(one: &Definition, examples: &[Example]) -> bool {
         && worked(one.reserve, example).as_deref() == Some(example.reserve)
 }
 
-fn check(one: &Definition, examples: &[Example]) -> Result<(), MovementError> {
+pub(crate) fn check(one: &Definition, examples: &[Example]) -> Result<(), MovementError> {
     let chart = Chart::standard();
     let sound = formed(one) && placed(one.postings, &chart) && placed(one.reserve, &chart);
     let uneven: Vec<Code> = NAMES

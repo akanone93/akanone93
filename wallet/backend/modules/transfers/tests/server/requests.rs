@@ -235,7 +235,7 @@ async fn requests_cannot_flood_a_person_and_their_notes_are_bounded() {
     );
     // A typed value is no payer: it would be a look-up without a count.
     let mut body = asking(2, 100);
-    body["payer"] = json!({"phone": "+251911000001"});
+    body["payer"] = json!({"phone": "+999911000001"});
     assert_ne!(create(&world, 3, body).await.unwrap_err(), "");
     assert_eq!(world.count("money_request"), 0);
 

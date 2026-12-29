@@ -46,7 +46,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 
 | Module | Prefix | Package and schema | Errors `WLT-` | May call | Responsible for |
 |---|---|---|---|---|---|
-| [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors | Push, SMS, email, inbox, message rules |
+| [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors. One read beside the calls: `card.GetMasked` | Push, SMS, email, inbox, message rules |
 | [onboarding](modules/onboarding.md) | `ONB` | `onboarding` (vault) | 1450–1499 | parties, identity, consent, risk, wallets, connectors, messages | Registration, identity checks, levels, closing |
 | [accounts](modules/accounts.md) | `ACC` | `account` (core; names for the search in vault) | 1750–1799 | wallets, movement, connectors, parties | One view of everything held; history, statements |
 | [transfers](modules/transfers.md) | `TRF` | `transfer` | 1800–1849 | movement, parties, wallets, connectors, messages | Payees, transfers, schedules, requests, splits |
@@ -62,7 +62,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages; for upcoming items also transfers, payments, cards, lending, savings | Categories, budgets, forecasts, credit score view |
 | [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, transfers, support, parties, messages, watch | Security centre, warnings, fraud report, emergency stop |
 | [reach](modules/reach.md) | `RCH` | `reach` | 2450–2499 | parties | Languages, accessibility, light mode, USSD, Islamic finance |
-| [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks | Staff work: search, queues, adjustments, approvals |
+| [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1) | Staff work: search, queues, adjustments, approvals |
 | [reporting](modules/reporting.md) | `RPT` | `report` (part `staff`) | 2550–2599 | every module of the cell, only operations that return totals or rows without names | Regulatory, financial and management reports |
 | [migration](modules/migration.md) | `MIG` | `migration` (part `staff`) | 2600–2649 | parties, identity, wallets, ledger, movement, consent, accounts, transfers, connectors, messages. The program exists in the cell only from the first import to the end of hypercare | Import, linking, parallel use, launch |
 
@@ -133,6 +133,8 @@ flowchart LR
   LED -.change stream.-> SAF[watch]
   SAF -.cover, stop.-> GRD
 ```
+
+`messages` reads one thing of `cards`, the digits of a card for a message (`card.GetMasked`). The read calls nothing further, so it is no call of the order above, and it opens no other operation of `cards`.
 
 The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch calls no part of the cell: it reads the change stream and the records, and its orders reach the parts through their own stream. It calls only the guard, for two pages of the console, and uses nothing from there for a verdict. Four modules may ask it something, and it checks each request itself: `trust` and `risk` ask for the stop of one person, `trust` also for the lift with this person's evidence, `movement` asks for verdicts that are only shown, `staff` fetches the signatures and objections given in the console. No payment waits for an answer of the watch.
 

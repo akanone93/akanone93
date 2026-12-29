@@ -10,6 +10,7 @@ use core::time::Duration;
 
 use kit_contract::{Admitted, Caller, Code, Decimal, Token, Wire};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BillerId, MovementId};
 use serde_json::Value;
 
@@ -140,6 +141,11 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<usize, kit_contract::Refusal<PaymentError>> {
         let limit = i64::from(limit.clamp(1, 100));
         let lease = seconds(self.rules().token_then);
+        self.boundaries.step_boundary(Boundary::new(
+            NAME,
+            "collect_payments",
+            Moment::BeforeChange,
+        ));
         let taken = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.take::<TakeDue>((limit, lease)).await?) })
@@ -151,6 +157,11 @@ impl<O: Outside> PaymentModule<O> {
         }
         self.send_waiting(ctx, limit).await?;
         self.send_results(ctx, limit).await?;
+        self.boundaries.step_boundary(Boundary::new(
+            NAME,
+            "collect_payments",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<PurgeTokens>((limit,)).await?) })
         })
@@ -195,6 +206,8 @@ impl<O: Outside> PaymentModule<O> {
         }
         let next = due.next(&rules, heard, ready, receipt).map(seconds);
         let id = due.id;
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "collect_one", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<NextAsk>((id, next)).await?) })
         })
@@ -221,6 +234,8 @@ impl<O: Outside> PaymentModule<O> {
         if reference.is_some() || came {
             let id = due.id;
             let (reference, receipt) = (reference.as_deref(), receipt.as_deref());
+            self.boundaries
+                .step_boundary(Boundary::new(NAME, "store_refs", Moment::BeforeChange));
             ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move {
                     Ok::<_, Fault>(tx.run::<StoreRefs>((id, reference, receipt)).await?)
@@ -240,6 +255,8 @@ impl<O: Outside> PaymentModule<O> {
         let purchase = uuid(*id.as_bytes())?;
         let movement = MovementId::parse(&due.movement).map_err(|_| Fault::Damaged("movement"))?;
         let (sealed, purchase) = (sealed.as_slice(), &purchase);
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "store_token", Moment::BeforeChange));
         let added = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move {
@@ -297,6 +314,8 @@ impl<O: Outside> PaymentModule<O> {
                 .map_err(|_| Fault::Damaged("movement"))?,
         });
         let (event, purchase) = (&event, purchase.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "miss", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 if tx.run::<MissingToken>((id,)).await? > 0 {
@@ -344,6 +363,11 @@ impl<O: Outside> PaymentModule<O> {
                 .message_token(&party, purchase.as_str(), &token, key)
                 .await?
             {
+                self.boundaries.step_boundary(Boundary::new(
+                    NAME,
+                    "send_waiting",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                     Box::pin(async move { Ok::<_, Fault>(tx.run::<MarkSent>((id,)).await?) })
                 })
@@ -355,6 +379,11 @@ impl<O: Outside> PaymentModule<O> {
             let key = self.keys.short("token late", &[id.as_bytes()]);
             let told = self.outside.token_late(&party, purchase.as_str(), key);
             if told.await.is_ok() {
+                self.boundaries.step_boundary(Boundary::new(
+                    NAME,
+                    "send_waiting",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                     Box::pin(async move { Ok::<_, Fault>(tx.run::<MarkTold>((id,)).await?) })
                 })
@@ -454,6 +483,8 @@ impl<O: Outside> PaymentModule<O> {
         };
         let text = response.write().to_string();
         let (once, text) = (&once, text.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(SEND, "resend_token", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(SEND), |tx| {
             Box::pin(async move { once.keep(tx, text).await })
         })
@@ -470,6 +501,8 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<u32, Fault> {
         let limit = i32::try_from(self.rules().resends_per_day).unwrap_or(0);
         let key = RowId::new(key);
+        self.boundaries
+            .step_boundary(Boundary::new(SEND, "count_resend", Moment::BeforeChange));
         let left = ctx
             .transaction_boxed(Cause::operation(SEND), |tx| {
                 Box::pin(async move {

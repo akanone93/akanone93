@@ -84,6 +84,44 @@ pub(super) const END_SESSION: Operation = Operation {
     takes_id: true,
 };
 
+/// `staff.DeclareRelative`.
+#[rustfmt::skip]
+pub(super) const DECLARE_RELATIVE: Operation = Operation {
+    name: "DeclareRelative",
+    full_name: "staff.DeclareRelative",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["declare_relative"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `staff.ConfirmRelative`.
+#[rustfmt::skip]
+pub(super) const CONFIRM_RELATIVE: Operation = Operation {
+    name: "ConfirmRelative",
+    full_name: "staff.ConfirmRelative",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission]),
+    ],
+    permissions: &["wallet.staff.administer"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["confirm_relative"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `staff.ListSessions`.
 #[rustfmt::skip]
 pub(super) const LIST_SESSIONS: Operation = Operation {
@@ -357,7 +395,7 @@ pub(super) const PREPARE_CHANGE: Operation = Operation {
     full_name: "staff.PrepareChange",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Accounts, Module::Agents, Module::Business, Module::Cards, Module::Configuration, Module::Connectors, Module::Consent, Module::Guard, Module::Identity, Module::Insights, Module::Ledger, Module::Lending, Module::Marketplace, Module::Merchants, Module::Messages, Module::Migration, Module::Movement, Module::Onboarding, Module::Operations, Module::Parties, Module::Payments, Module::PricingLimits, Module::Reach, Module::Reporting, Module::Risk, Module::Savings, Module::Settlement, Module::Staff, Module::Support, Module::Transfers, Module::Trust, Module::Wallets, Module::Watch], &[Approval::None]),
+        Access::modules(&[Module::Accounts, Module::Agents, Module::Business, Module::Cards, Module::Configuration, Module::Connectors, Module::Consent, Module::Guard, Module::Identity, Module::Insights, Module::Ledger, Module::Lending, Module::Marketplace, Module::Merchants, Module::Messages, Module::Migration, Module::Movement, Module::Onboarding, Module::Operations, Module::Parties, Module::Payments, Module::PricingLimits, Module::Reach, Module::Reporting, Module::Risk, Module::Savings, Module::Settlement, Module::Staff, Module::Support, Module::Transfers, Module::Trust, Module::Wallets], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",

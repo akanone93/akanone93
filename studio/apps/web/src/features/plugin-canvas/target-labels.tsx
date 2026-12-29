@@ -3,7 +3,7 @@
 
 import { useLingui } from "@lingui/react";
 import { Icon } from "@plux/ui";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, memo, type ReactNode, useEffect, useState } from "react";
 import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { type PlacedGhost, targetKey } from "./ghosts.ts";
 import { type OverlayStore, useOverlayState } from "./select/overlay-store.ts";
@@ -17,7 +17,7 @@ const LABEL_ROOM = 160;
  * one size at every zoom, so a target can be told at a glance where the canvas's own text would be too small to read.
  * Labels only — the box itself takes the pointer (a drag moves it, a click opens it).
  */
-export function TargetLabels(props: {
+export const TargetLabels = memo(function TargetLabels(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly targets: readonly PlacedGhost[];
@@ -60,4 +60,4 @@ export function TargetLabels(props: {
       </div>
     </div>
   );
-}
+});

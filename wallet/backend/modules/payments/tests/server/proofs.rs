@@ -254,7 +254,7 @@ async fn resends_are_counted_over_a_day_and_go_to_the_owner() {
     assert_eq!(again(&world, &purchase).await.unwrap(), 4);
     let sent = world.stub.set(|s| s.sent.clone());
     assert!(
-        sent.iter().all(|(to, _)| to == "+251911000001"),
+        sent.iter().all(|(to, _)| to == "+999911000001"),
         "{}",
         sent.len()
     );

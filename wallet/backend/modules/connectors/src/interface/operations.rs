@@ -380,14 +380,14 @@ pub(super) const OPEN_MESSAGE: Operation = Operation {
 pub(super) const ADD_FILE: Operation = Operation {
     name: "AddFile",
     full_name: "connector.AddFile",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],
     permissions: &["wallet.connector.operate"],
     feature: "",
     assurance: Assurance::Al0,
-    steps: &["add_file"],
+    steps: &["read_file", "add_file"],
     acts: &[],
     confirmation: "",
     part: "",

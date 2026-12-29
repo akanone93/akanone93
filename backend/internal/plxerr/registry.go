@@ -475,6 +475,21 @@ const (
 
 	// Studio, CLI and AI (PLX-9000–9999).
 
+	AIOutputInvalid         Code = 9001
+	AIProviderUnreachable   Code = 9002
+	AICredentialRefused     Code = 9003
+	AIProviderRateLimited   Code = 9004
+	AIModelNotConfigured    Code = 9005
+	AINotAllowed            Code = 9006
+	AIQuotaExceeded         Code = 9007
+	AISecretInText          Code = 9008
+	AIContextTooLarge       Code = 9009
+	AIModelAbilityMissing   Code = 9010
+	AIProposalClosed        Code = 9011
+	AIChangeConflict        Code = 9012
+	AIOperationNotAllowed   Code = 9013
+	AIProviderAnswerInvalid Code = 9014
+
 	CLIConfigurationInvalid Code = 9100
 	ProjectNotFound         Code = 9101
 	FileSystemError         Code = 9102
@@ -580,6 +595,52 @@ const (
 	LicenseInvalid                  Code = 8601
 	LicenseExpired                  Code = 8602
 	LicenseLimitExceeded            Code = 8603
+
+	// Text channels and USSD (PLX-2400–2499, 3200–3299, 4500–4699,
+	// 5600–5699, 6300–6399, 9500–9599, P17, ADR-0123).
+
+	ChannelBlockedElement       Code = 2400
+	ChannelAlternativeInvalid   Code = 2401
+	ChannelLabelTooLong         Code = 2402
+	ChannelStoreModeMissing     Code = 2403
+	ChannelPageInvalid          Code = 2404
+	SMSTemplateInvalid          Code = 2405
+	ChannelNotPublishable       Code = 2406
+	ShortCodeUnavailable        Code = 3200
+	RouteTargetInvalid          Code = 3201
+	GatewayNotAuthenticated     Code = 3202
+	AdapterCapabilityMissing    Code = 3203
+	ShortCodeProviderMissing    Code = 3204
+	ShortCodeConflict           Code = 3205
+	TextSessionUnknown          Code = 4500
+	TextSessionStateUnavailable Code = 4501
+	TextReleaseUnavailable      Code = 4502
+	TextSessionReplaced         Code = 4503
+	ChannelElementRefused       Code = 4510
+	ResponseBudgetExceeded      Code = 4511
+	StepBudgetExceeded          Code = 4512
+	ChannelOverloaded           Code = 4513
+	UserDataDelegateFailed      Code = 5600
+	UserDataConflict            Code = 5601
+	UserDataQuotaExceeded       Code = 5602
+	UserDataModeUnset           Code = 5603
+	PINRejected                 Code = 6300
+	PINLockedOut                Code = 6301
+	SIMRecentlySwapped          Code = 6302
+	SIMSwapUnknown              Code = 6303
+	ChannelNotAllowed           Code = 6304
+	ExceptionFactorsMissing     Code = 6305
+	SessionTokenInvalid         Code = 6306
+	USSDApprovalInvalid         Code = 6307
+	PushNotAllowed              Code = 6308
+	ServerRuntimeRefused        Code = 6309
+	RiskLimitExceeded           Code = 6310
+	AuthDelegateFailed          Code = 6311
+	DataResidencyMismatch       Code = 6312
+	SMSNotAllowed               Code = 6313
+	SimulatorProfileInvalid     Code = 9500
+	OwnershipProofFailed        Code = 9501
+	USSDScriptFailed            Code = 9502
 )
 
 // Definition is the registered description of a code (DX-003).

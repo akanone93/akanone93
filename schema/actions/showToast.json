@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "feedback",
   "description": "Shows a short transient message.",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "line-next-screen"
+    }
+  },
   "inputs": [
     {
       "name": "message",

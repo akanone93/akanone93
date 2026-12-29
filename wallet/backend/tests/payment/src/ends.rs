@@ -75,6 +75,7 @@ where
         let call = Call::new(principal, (self.deadline)());
         let admitted: Admitted<op::WatchEnded> = Admitted::check(&call).ok()?;
         let request = WatchEndedRequest {
+            lists_from: None,
             after: after.map(Token::parse).transpose().ok()?,
         };
         let mut ctx = context(&self.database, "identity")?;

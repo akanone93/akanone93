@@ -6,6 +6,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"unicode"
 )
@@ -56,6 +58,18 @@ func scaffold(name, placement, id, sdk string) (map[string][]byte, error) {
 		".cargo/config.toml": []byte(fmt.Sprintf(cargoConfigToml, sdk)),
 		".gitignore":         []byte("/target\n/.cargo\n"),
 	}, nil
+}
+
+// sdkLock returns the lock file of the workspace the SDK crate belongs to. A
+// new function starts from it, so that its first build uses the dependency
+// versions the SDK is built with, which the builder's allowlist lists
+// (FN-016); Cargo drops the entries the function does not use.
+func sdkLock(sdk string) ([]byte, error) {
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(sdk), "Cargo.lock"))
+	if err != nil {
+		return nil, fmt.Errorf("read the lock file of the SDK: %w", err)
+	}
+	return data, nil
 }
 
 const cargoToml = `[package]

@@ -17,6 +17,7 @@ export interface CupertinoContext {
 export const family = "NotoSans";
 
 export type Defaults = {
+  fontFamily?: string;
   fontSize?: number;
   fontWeight?: number;
   height?: number;
@@ -32,10 +33,10 @@ export function withDefaultText(node: SceneNode, defaults: Defaults): SceneNode 
   if (node.type !== "Text") {
     return children === undefined ? node : { ...node, children };
   }
-  const style = { fontFamily: family, ...(node.props["style"] as Record<string, unknown> | undefined) } as Record<
-    string,
-    unknown
-  >;
+  const style = {
+    fontFamily: defaults.fontFamily ?? family,
+    ...(node.props["style"] as Record<string, unknown> | undefined),
+  } as Record<string, unknown>;
   for (const name of ["fontSize", "fontWeight", "height", "letterSpacing"] as const) {
     if (style[name] === undefined && defaults[name] !== undefined) {
       style[name] = defaults[name];
@@ -52,6 +53,14 @@ export function withDefaultText(node: SceneNode, defaults: Defaults): SceneNode 
     props["overflow"] = "ellipsis";
   }
   return { ...node, props, children: children ?? [] };
+}
+
+/** `IconTheme`: gives the `Icon` descendants that name no size `size` pixels. */
+export function withIconSize(node: SceneNode, size: number): SceneNode {
+  const children = node.children?.map((child) => withIconSize(child, size));
+  const sized =
+    node.type === "Icon" && node.props["size"] === undefined ? { ...node, props: { ...node.props, size } } : node;
+  return children === undefined ? sized : { ...sized, children };
 }
 
 export function scaled(text: SceneText | null, factor: (base: number) => number): SceneText | null {
@@ -75,19 +84,6 @@ export function only(node: SceneNode): SceneNode {
   }
   return child;
 }
-
-export function label(ctx: CupertinoContext, text: string, defaults: Defaults): RenderBox {
-  const { maxLines, ...style } = defaults;
-  const node: SceneNode = {
-    id: "",
-    type: "Text",
-    props: { text, style: { fontFamily: family, ...style }, ...(maxLines === undefined ? {} : { maxLines }) },
-  };
-  const box = ctx.build(node, ctx.text);
-  box.debugId = null;
-  return box;
-}
-
 export function slotOf(node: SceneNode, name: string): SceneNode | undefined {
   return (node.children ?? []).find((child) => child.type === "CupertinoSlot" && child.props["slot"] === name);
 }

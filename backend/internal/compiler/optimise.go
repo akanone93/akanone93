@@ -123,10 +123,24 @@ func (u *unit) optimiseNode(n *node) {
 			}
 		}
 	}
+	u.optimiseAlternative(n)
 	flattenPadding(n)
 	n.props = u.withoutDefaults(n)
 	if static(n) {
 		n.hints |= fbs.NodeHintsStatic
+	}
+}
+
+// optimiseAlternative optimises the subtree that takes n's place on a text
+// channel. It is kept even when never visible; a plugin off the channel
+// leaves it out.
+func (u *unit) optimiseAlternative(n *node) {
+	if n.alternative == nil {
+		return
+	}
+	u.optimiseNode(n.alternative)
+	if !u.channelOn(n.owner.plugin()) {
+		markRemoved(n.alternative)
 	}
 }
 
@@ -155,6 +169,9 @@ func markRemoved(n *node) {
 		for _, c := range sf.nodes {
 			markRemoved(c)
 		}
+	}
+	if n.alternative != nil {
+		markRemoved(n.alternative)
 	}
 }
 
@@ -214,7 +231,7 @@ func flattenPadding(n *node) {
 	}
 	inner := n.slots[0].nodes[0]
 	if inner.widget == nil || inner.widget.Type != "Padding" || len(inner.handlers) > 0 || inner.visible != nil ||
-		inner.semantics != nil || inner.doc.TestID != "" || inner.anim != nil || inner.animated || n.anim != nil || n.animated || len(inner.overrides) > 0 || len(n.overrides) > 0 || len(inner.props) != 1 || len(n.props) != 1 {
+		inner.semantics != nil || inner.channel != nil || inner.doc.TestID != "" || inner.anim != nil || inner.animated || n.anim != nil || n.animated || len(inner.overrides) > 0 || len(n.overrides) > 0 || len(inner.props) != 1 || len(n.props) != 1 {
 		return
 	}
 	a, okA := insets(n.props[0].value)

@@ -22,6 +22,7 @@ mod posting;
 mod proof;
 mod reading;
 mod seal;
+mod storage;
 mod tables;
 mod together;
 mod world;

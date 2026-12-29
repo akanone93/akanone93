@@ -250,7 +250,7 @@ sequenceDiagram
 | `CFG-046` | If `staff` is not reachable, then changes that need signatures **MUST** be refused with `WLT-0010`. Switching a feature off **MUST** still work. | F | High | WIP |
 | `CFG-047` | Every part **MUST** check content hashes, signatures, class and number of a release itself before it uses one value of it. A release that fails **MUST** be refused with `WLT-1569`, the earlier one **MUST** stay in force, and the watch **MUST** get a signal. | S, U, P | High | WIP |
 | `CFG-048` | Whether a release loosens **MUST** be computed from the `direction` of each key, by this module and again by each part. A key without a direction, a new document without an older one, and a removed bound **MUST** count as loosening. | U, P, S | High | WIP |
-| `CFG-049` | The watch **MUST** compare the snapshot number of every part with the approved releases. A release that a part does not use 10 min after its time, or a snapshot that belongs to no approved release, **MUST** be a finding. | F, S | High | SPEC |
+| `CFG-049` | The watch **MUST** compare the snapshot number of every part with the approved releases. A release that a part does not use 10 min after its time, or a snapshot that belongs to no approved release, **MUST** be a finding. | F, S | High | WIP |
 
 ### 5.6 Promotion, export and differences
 
@@ -345,6 +345,7 @@ sequenceDiagram
 
 | Event | When | Content |
 |---|---|---|
+| `config.priceChangeScheduled` | A start with a fee increase was scheduled | Release ID, start, documents |
 | `config.versionActivated` | A release became active | Release ID, snapshot number, kinds and names, version IDs |
 | `config.activationFailed` | A scheduled release failed its checks | Release ID, check codes |
 | `config.featureChanged` | A feature changed, including emergency switch | Feature name, on or off, emergency flag |
@@ -469,20 +470,29 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | A draft without the base that is in force is outdated | It would replace what it has not seen | `CFG-015` |
 | Repeats of `Submit`, `Activate` and `SetInstitutionStatus` are held by the entity tag and answer `WLT-0006`; `Import`, `Promote`, `Rollback` and `AnnounceMaintenance` answer the first result for one key | The tag already allows one effect | §6 |
 | Going back writes every document that differs from the earlier snapshot; a document added since stays | Documents are never removed | `CFG-052` |
-| That a package was `active` in `test` is stated by the package and kept by its seal, not by a signature | The signatures of `test` are given before activation | `CFG-051` |
-| Clearing the emergency switch is held by the approval of two persons at the request layer and two different IDs in the database; parts do not check a signature for it | The switch can never turn on what the signed documents have off | `CFG-044` |
+| That a release is `active` in `test` is stated by two persons with a signature of its own over release, digest, snapshot number and time, asked for after activation; no package leaves `test` without it, and `live` takes it as evidence only, never as a signature of a release | The seal is a hash that anybody can make again | `CFG-051`, `attest.rs` |
+| Each stop of a feature has a number; clearing it needs signatures of two persons, neither of whom asked, over cell, feature, scope (the whole cell), number and time, checked by every part. A part keeps the highest number it has seen, and a row that is gone or unsigned leaves the feature off. No waiting time: the switch can never turn on what the signed documents have off | `STF-031` holds for this change too; old signatures must not clear a new stop | `CFG-044`, `switched.rs` |
+| A part that starts afresh knows no earlier numbers: a whole earlier row put back with the database rules switched off is found by the record and the watch, not by that part | No part keeps numbers on disk | `CFG-049` |
+| A repeat of `config.SetFeature` under its key answers what the first call answered, also after the switch has moved on | One key, one effect | §6 |
 | Brand assets are PNG of 1024x1024 (logo square, monochrome, app icon) and 1024x256 (logo wide) | No document gives sizes | `CFG-082` |
 | A feature restricted by level or segment is off where the fact is not known | Unknown stays unknown | `CFG-070` |
 | While suspended or closing, `sign_in` and `view` stay; viewing can never be listed; without a known state only viewing is allowed | Money held can still be seen | `CFG-094`, `CFG-095` |
 | A maintenance text is translated where one text key ends in each language of the institution | Texts live outside this module | `CFG-103` |
 | The warning time for the calendar is 60 days | The setting is not yet read | `config.calendarWarning` |
-| `config.GetEffective` for a single person answers `FeatureDisabled`; the program that runs gives the rules of movements through `Compile` | Values of persons are not stored, and fee and limit documents belong to their owners | `CFG-020`, `CFG-110` |
+| Values of persons stay with their owners, who hand them in through `PersonValues`; without them `config.GetEffective` for one person answers `FeatureDisabled`. A person's value counts only for a key that has a customer level and only where it is stricter. The program that runs gives the rules of movements through `Compile` | Values of persons are not stored here, and fee and limit documents belong to their owners | `CFG-020`, `CFG-110` |
+| Every rule set of a release needs its silent run before `config.Submit`, also an urgent one, which this module cannot tell; only going back needs none | Unknown stays unknown; `WLT-1702` is that of [risk](risk.md) §8 | `RSK-031`, `RSK-033` |
+| The differences of a newer pack stand among the findings of `config.Validate`, each value that is no longer allowed by its place; `pack_changes` gives the dates | §6 names no operation of its own for them | `CFG-062` |
+| A part takes money with `Reader::limit` and `Reader::fee_ceiling`: the pack states the currency as `minor:` and its code, the institution and products state amounts in that currency, and a product states its `currency`. Another currency or country, a value that cannot be read, a level that is not used and a value that is missing are refused; a looser lower value gives way to the stricter one (`CFG-023`). Fee ceilings are those of the pack; schedules are `fees` documents of pricing-limits | No default may stand in for a value of money | `CFG-020`, `CFG-066`, `released.rs` |
 | `test` and `live` are separate cells; only signed packages move between them | No edit can reach `live` without the same checks | `CFG-050` |
 | `config.PutTrial` records only kinds that this module owns | The request layer admits no other module, so owners of other kinds cannot hand in a result and their versions stay drafts | §6, `CFG-031` |
 | A page of `config.ListVersions` holds 50 versions unless the caller asks, at most 100 | No registry key sets it | §6 |
 | A cell without its row, or one not named `test`, is treated as `live` | Unknown stays unknown | `CFG-034` |
 | Tables of a pack (fees, taxes, deadlines by category) are compared only for equality | A lower level cannot show that another table is stricter | [country packs](../countries/README.md) §2 |
 | A place that states `none` borrows from the home country only a bound (`max`, `min`) | A value that a country lacks is not replaced by that of another | `CFG-063` |
+| An owner of a kind is asked at every check and again at activation; silence, another content hash, a fault or an empty trial leave the release unchecked | Unknown is not a pass | — |
+| The documents of `fees`, `commission`, `limits` and `rates` have a schema here; pricing-limits reads them, and an adapter here carries its word to the hook, because pricing-limits may not depend on this module (cycle through `movement`) | One owner of each rule | - |
+| A product names its movement types (only defined ones), channels, segments, at most one `limits` and one `fees` document by name, and `open`; what it does not name it does not allow, and without `open: true` it is closed | A reference to nothing and a default that opens are refused | `products.json`, `CFG-035` |
+| A part that takes its snapshot over the wire checks every release as from the database; the evidence carries `not_before`, the preparer and the members with their authors | The check needs all that was signed and who may not sign | `wire.rs`, `CFG-047` |
 
 ## 15. Kinds of documents
 

@@ -14,7 +14,8 @@ use movement::{
     MovementQuote, MovementState, QuoteRequest, op,
 };
 
-use crate::exchange::{rate, usd};
+use crate::exchange::rate;
+use crate::fixtures::usd;
 use crate::sea::{Say, uuid};
 use crate::world::{Person, World, code, key, money};
 
@@ -109,7 +110,7 @@ async fn money_abroad_is_exchanged_and_sent_in_one_movement() {
         "1400 credit 56678 ETB",
         "4100 credit 572 ETB",
         "4000 credit 500 ETB",
-        "2500 credit 75 ETB",
+        "2500.service credit 75 ETB",
         "1400 debit 989 USD",
         "2420 credit 989 USD",
     ] {

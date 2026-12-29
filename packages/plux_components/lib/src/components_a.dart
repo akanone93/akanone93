@@ -235,7 +235,10 @@ final class _SearchFieldState extends State<_SearchField> {
     super.didUpdateWidget(old);
     if (old.value != widget.value && _controller.text != widget.value) {
       _last = widget.value;
-      _controller.text = widget.value;
+      _controller.value = TextEditingValue(
+        text: widget.value,
+        selection: TextSelection.collapsed(offset: widget.value.length),
+      );
     }
   }
 

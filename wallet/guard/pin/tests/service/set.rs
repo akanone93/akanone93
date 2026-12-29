@@ -121,7 +121,7 @@ async fn an_expected_person_and_one_with_a_pin_get_none_without_proofs() {
     world.service.expect_person(&person, None).await.unwrap();
     let other = world.service.expect_person(&person, Some(&guardian)).await;
     assert_eq!(other, Err(PinError::KeyReused));
-    let reference = world.session();
+    let reference = world.registration();
     let call = world
         .new_pin(&person, &phone, (PIN, PIN), (None, true), &reference)
         .await;
@@ -131,7 +131,7 @@ async fn an_expected_person_and_one_with_a_pin_get_none_without_proofs() {
     let refused = "SELECT count(*) FROM pin.signal WHERE kind = 'recovery_proof_refused'";
     assert_eq!(world.db.count(refused).await, 1);
     world.register(&party(7), &Phone::new(7), PIN).await;
-    let reference = world.session();
+    let reference = world.registration();
     let again = world
         .new_pin(
             &party(7),
@@ -322,7 +322,7 @@ async fn a_child_with_a_guardian_needs_the_guardian_for_the_first_pin() {
         .expect_person(&person, Some(&guardian))
         .await
         .unwrap();
-    let reference = world.session();
+    let reference = world.registration();
     let mut call = world
         .new_pin(&person, &phone, (PIN, PIN), (None, true), &reference)
         .await;

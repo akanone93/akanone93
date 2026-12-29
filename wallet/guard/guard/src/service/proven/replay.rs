@@ -37,7 +37,7 @@ pub(super) struct Entry {
     pub(super) register: String,
     name: String,
     digest: [u8; 32],
-    proof: Option<Vec<u8>>,
+    pub(super) proof: Option<Vec<u8>>,
     pub(super) hash: [u8; 32],
 }
 

@@ -1,0 +1,75 @@
+{
+  "module": "pricing-limits",
+  "settings": [
+    {
+      "bounds": "country value – 72 h",
+      "change": "Four-eyes",
+      "default": "4 h; a country pack may set 0 where its law gives a raise effect at once",
+      "keys": [
+        "pricing.limitRaiseDelay"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "pricing.rateMaxAge"
+      ],
+      "setBy": [
+        "Institution",
+        "by pair"
+      ]
+    },
+    {
+      "bounds": "0.5–50%",
+      "change": "Four-eyes",
+      "default": "5%",
+      "keys": [
+        "pricing.rateMaxJump"
+      ],
+      "setBy": [
+        "Institution",
+        "by pair"
+      ]
+    },
+    {
+      "bounds": "any",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "pricing.positionLimit"
+      ],
+      "setBy": [
+        "Institution",
+        "by currency"
+      ]
+    },
+    {
+      "bounds": "monday–sunday",
+      "change": "Four-eyes",
+      "default": "monday",
+      "keys": [
+        "pricing.weekStart"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "country minimum – 90 d",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "pricing.feeNotice"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    }
+  ]
+}

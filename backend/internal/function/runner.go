@@ -26,13 +26,30 @@ var _ Runner = ConnectRunner{}
 // Run calls FunctionRunnerService.Invoke. A failure is returned as a
 // *plxerr.Error with the runner's Plux code and the registry's generic
 // title as its message: the runner's own text, which may quote what the
-// function trapped on, never reaches a device (FN-022).
+// function trapped on, never reaches a device (FN-022). What the function
+// logged before it failed comes back beside the error (FN-032).
 func (r ConnectRunner) Run(ctx context.Context, req *fnpb.FunctionRunnerServiceInvokeRequest) (*fnpb.FunctionRunnerServiceInvokeResponse, error) {
 	res, err := r.Client.Invoke(ctx, connect.NewRequest(req))
 	if err != nil {
-		return nil, systemError(ctx, err)
+		return logsOf(err), systemError(ctx, err)
 	}
 	return res.Msg, nil
+}
+
+// logsOf returns the logs the runner attached to a failure, or nil.
+func logsOf(err error) *fnpb.FunctionRunnerServiceInvokeResponse {
+	var ce *connect.Error
+	if !errors.As(err, &ce) {
+		return nil
+	}
+	for _, d := range ce.Details() {
+		if v, derr := d.Value(); derr == nil {
+			if r, ok := v.(*fnpb.FunctionRunnerServiceInvokeResponse); ok {
+				return &fnpb.FunctionRunnerServiceInvokeResponse{Logs: r.GetLogs()}
+			}
+		}
+	}
+	return nil
 }
 
 // systemError turns the runner's failure into a system error (FN-022).

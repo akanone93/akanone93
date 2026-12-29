@@ -19,10 +19,12 @@ mod acts;
 mod admitted;
 mod call;
 mod caller;
+mod calls;
 mod door;
 mod event;
 mod evidence;
 mod halt;
+mod handed;
 mod macros;
 mod modules;
 mod operation;
@@ -36,6 +38,8 @@ mod script;
 pub mod shared;
 mod shared_messages;
 mod store;
+#[cfg(feature = "database")]
+pub mod stored;
 #[cfg(feature = "suite")]
 pub mod suite;
 #[cfg(any(feature = "suite", feature = "fake"))]
@@ -48,12 +52,14 @@ pub use acts::{ACTS, PAYMENT, PAYMENTS};
 pub use admitted::{Admitted, Declared, Scope};
 pub use call::{Call, Device, Principal};
 pub use caller::{Caller, Channel};
+pub use calls::CALLS;
 #[doc(hidden)]
 pub use door::unknown_operation;
 pub use door::{Body, Door, enter, leave};
 pub use event::EventSet;
 pub use evidence::{ActingFor, Approved, Evidence, KeptApproval, Session, Signed, Strength};
 pub use halt::{Halt, Halted, settle};
+pub use handed::StaffSigned;
 pub use modules::Module;
 pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};
 #[doc(hidden)]
@@ -68,9 +74,11 @@ pub use store::Commits;
 #[cfg(feature = "database")]
 pub use store::DbStore;
 pub use store::{CommitWith, NoStore, Store};
+#[cfg(feature = "database")]
+pub use stored::{Host, Undone};
 pub use text::{
     Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, Malformed, Masked,
-    PartContent, PersonalNote, PersonalText, Token, UuidText, WebAddress,
+    PartContent, PersonalNote, PersonalText, SessionToken, Token, UuidText, WebAddress,
 };
 pub use values::ENTITY_IDS;
 pub use wire::{Fields, MAX_ITEMS, Misfit, Object, Reading, Rule, Wire, Writer};

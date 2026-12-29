@@ -7,6 +7,7 @@
 
 use kit_contract::PersonalText;
 use kit_db::{Cause, Context, Digest, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId, OutsideAccountId, PartyId, QuoteId};
 use kit_money::{Currency, Money};
 use serde_json::json;
@@ -134,6 +135,11 @@ impl<O: Outside> TransferModule<O> {
         (reference, hash): &(String, [u8; 32]),
     ) -> Result<(), Fault> {
         let (reference, hash) = (reference.as_str(), Digest::new(*hash));
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.Prepare",
+            "record_claim",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.Prepare"), |tx| {
             Box::pin(async move {
                 tx.run::<ClaimQuote>((quote, reference, hash)).await?;
@@ -183,6 +189,11 @@ impl<O: Outside> TransferModule<O> {
         let holder = self.holder(&party).await?.ok_or_else(not_found)?;
         let currency = holder.wallet.currency.code();
         let (movement, party, hashes) = (&*movement, &*party, &*holder.hashes);
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MayClaim",
+            "may_claim",
+            Moment::BeforeChange,
+        ));
         let word = ctx
             .transaction_boxed(Cause::operation("transfer.MayClaim"), |tx| {
                 Box::pin(async move {
@@ -232,6 +243,11 @@ impl<O: Outside> TransferModule<O> {
         state: &str,
     ) -> Result<(), Fault> {
         let lifetime = self.rules().claim_lifetime;
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MovementEvent",
+            "claim_ended",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.MovementEvent"), |tx| {
             Box::pin(moved(tx, quote, movement, state, lifetime))
         })
@@ -252,6 +268,11 @@ impl<O: Outside> TransferModule<O> {
         let lifetime = self.rules().claim_lifetime;
         let (quote, movement) = (quote.to_string(), movement.to_string());
         let (quote, movement) = (quote.as_str(), movement.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MovementWaiting",
+            "movement_waiting",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.MovementWaiting"), |tx| {
             Box::pin(moved(tx, quote, movement, "waiting", lifetime))
         })

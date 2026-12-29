@@ -1,0 +1,41 @@
+message wallet.v1.TransferClaimWaiting
+message wallet.v1.TransferLookupLimitReached
+message wallet.v1.TransferPayeeAdded
+message wallet.v1.TransferPayeeChecked
+message wallet.v1.TransferRecallChanged
+message wallet.v1.TransferRequestAnswered
+message wallet.v1.TransferRequestReceived
+message wallet.v1.TransferScheduleCreated
+message wallet.v1.TransferScheduleFailed
+message wallet.v1.TransferSchedulePaused
+wallet.v1.TransferClaimWaiting.amount 3 Money
+wallet.v1.TransferClaimWaiting.deadline 4 string
+wallet.v1.TransferClaimWaiting.movement_id 1 string
+wallet.v1.TransferClaimWaiting.receiver_ref 2 string
+wallet.v1.TransferLookupLimitReached.count 2 uint32
+wallet.v1.TransferLookupLimitReached.party_id 1 string
+wallet.v1.TransferPayeeAdded.kind 3 TransferPayeeKind
+wallet.v1.TransferPayeeAdded.party_id 2 string
+wallet.v1.TransferPayeeAdded.payee_id 1 string
+wallet.v1.TransferPayeeChecked.check_id 3 string
+wallet.v1.TransferPayeeChecked.payee_id 1 string
+wallet.v1.TransferPayeeChecked.result 2 TransferNameResult
+wallet.v1.TransferRecallChanged.movement_id 2 string
+wallet.v1.TransferRecallChanged.recall_id 1 string
+wallet.v1.TransferRecallChanged.state 3 TransferRecallState
+wallet.v1.TransferRequestAnswered.answer 2 string
+wallet.v1.TransferRequestAnswered.movement_id 3 optional string
+wallet.v1.TransferRequestAnswered.request_id 1 string
+wallet.v1.TransferRequestReceived.amount 4 optional Money
+wallet.v1.TransferRequestReceived.origin 3 string
+wallet.v1.TransferRequestReceived.payer_id 2 string
+wallet.v1.TransferRequestReceived.request_id 1 string
+wallet.v1.TransferScheduleCreated.next_date 3 string
+wallet.v1.TransferScheduleCreated.party_id 2 string
+wallet.v1.TransferScheduleCreated.schedule_id 1 string
+wallet.v1.TransferScheduleFailed.amount 3 Money
+wallet.v1.TransferScheduleFailed.due_date 2 string
+wallet.v1.TransferScheduleFailed.reason_code 4 string
+wallet.v1.TransferScheduleFailed.schedule_id 1 string
+wallet.v1.TransferSchedulePaused.reason_code 2 string
+wallet.v1.TransferSchedulePaused.schedule_id 1 string

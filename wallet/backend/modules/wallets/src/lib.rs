@@ -9,12 +9,16 @@
 //! `proto/wallet/v1/wallets.proto`.
 
 mod api;
+mod both;
+mod connected;
 mod dormancy;
 mod endings;
 mod estates;
+mod facts;
 mod interface;
 mod leaving;
 mod levels;
+mod mode;
 mod module;
 mod money;
 mod moved;
@@ -29,14 +33,23 @@ mod restrictions;
 mod safeguarding;
 mod statements;
 mod stops;
+mod tell;
 mod unclaimed;
 mod unclaimed_rows;
 
 pub use api::NativeWallets;
+pub use both::BothAmounts;
+pub use connected::{
+    BankSystem, Connected, ConnectedAccounts, ConnectedReversal, ConnectedTransfer, Enquiry,
+    ExitInstruction, ExitPermit, MovementOwner, Progress, Prolonged, ProviderView, RemoteAnswer,
+    RemoteBalance, RemoteChange, RemoteLine, Reply, StatedHold, WalletExit,
+};
 pub use dormancy::Identities;
 pub use endings::Uses;
+pub use facts::CustomerFacts;
 pub use interface::*;
 pub use levels::{CellLevel, Levels};
+pub use mode::{ModalProvider, WalletMode};
 pub use module::{Counting, Fault, HandOver, Outbox, Settings, Wallets};
 pub use money::{Balance, Line, Place};
 pub use native::NativeProvider;
@@ -47,6 +60,7 @@ pub use replacement::{CarryOver, Replacement, ReplacementProof, Rounding};
 pub use restrictions::{Restriction, TwoStaff};
 pub use safeguarding::{Alarm, BankBalance, BankBalances, Banks};
 pub use stops::{About, Stops};
+pub use tell::{EventOutbox, Storage};
 pub use unclaimed::{Booked, OtherClaim};
 
 use kit_db::Migration;
@@ -73,10 +87,18 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(67, "0067_wallet_safeguarding"),
     migration!(68, "0068_wallet_unclaimed"),
     migration!(69, "0069_wallet_estates"),
+    migration!(417, "0417_wallet_connected"),
+    migration!(418, "0418_wallet_both_currencies"),
 ];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
+/// The queries of connected mode.
+pub const CONNECTED_QUERIES: &[kit_db::Checked] = queries::CONNECTED;
+
+/// The queries of both currencies.
+pub const BOTH_QUERIES: &[kit_db::Checked] = queries::BOTH;
 
 use kit_contract::Code;
 use kit_errors::codes::wallets::Wallets as Codes;

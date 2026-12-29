@@ -1,0 +1,548 @@
+enum wallet.v1.OpsAdjustmentState
+enum wallet.v1.OpsColour
+enum wallet.v1.OpsExportState
+enum wallet.v1.OpsItemState
+enum wallet.v1.OpsPresence
+enum wallet.v1.OpsPriority
+enum wallet.v1.OpsSearchKind
+enum wallet.v1.OpsSection
+enum wallet.v1.OpsSide
+enum wallet.v1.OpsViewReason
+enum wallet.v1.OpsViewState
+message wallet.v1.OpsAdjustment
+message wallet.v1.OpsAnnouncement
+message wallet.v1.OpsAuditEntry
+message wallet.v1.OpsBalance
+message wallet.v1.OpsBulk
+message wallet.v1.OpsBulkRow
+message wallet.v1.OpsDayPoint
+message wallet.v1.OpsEntry
+message wallet.v1.OpsExport
+message wallet.v1.OpsFilter
+message wallet.v1.OpsItem
+message wallet.v1.OpsLine
+message wallet.v1.OpsMatch
+message wallet.v1.OpsServiceAcknowledgeShiftNoteRequest
+message wallet.v1.OpsServiceAcknowledgeShiftNoteResponse
+message wallet.v1.OpsServiceApproveActionRequest
+message wallet.v1.OpsServiceApproveActionResponse
+message wallet.v1.OpsServiceApproveAdjustmentRequest
+message wallet.v1.OpsServiceApproveAdjustmentResponse
+message wallet.v1.OpsServiceApproveBulkRequest
+message wallet.v1.OpsServiceApproveBulkResponse
+message wallet.v1.OpsServiceApproveDecisionRequest
+message wallet.v1.OpsServiceApproveDecisionResponse
+message wallet.v1.OpsServiceClaimItemRequest
+message wallet.v1.OpsServiceClaimItemResponse
+message wallet.v1.OpsServiceCloseCustomerRequest
+message wallet.v1.OpsServiceCloseCustomerResponse
+message wallet.v1.OpsServiceCommentItemRequest
+message wallet.v1.OpsServiceCommentItemResponse
+message wallet.v1.OpsServiceConfirmPresenceRequest
+message wallet.v1.OpsServiceConfirmPresenceResponse
+message wallet.v1.OpsServiceDecideItemRequest
+message wallet.v1.OpsServiceDecideItemResponse
+message wallet.v1.OpsServiceDeclareStaffLinkRequest
+message wallet.v1.OpsServiceDeclareStaffLinkResponse
+message wallet.v1.OpsServiceDownloadExportRequest
+message wallet.v1.OpsServiceDownloadExportResponse
+message wallet.v1.OpsServiceEndFilterRequest
+message wallet.v1.OpsServiceEndFilterResponse
+message wallet.v1.OpsServiceEnterAmountRequest
+message wallet.v1.OpsServiceEnterAmountResponse
+message wallet.v1.OpsServiceEscalateItemRequest
+message wallet.v1.OpsServiceEscalateItemResponse
+message wallet.v1.OpsServiceGetAdjustmentRequest
+message wallet.v1.OpsServiceGetAdjustmentResponse
+message wallet.v1.OpsServiceGetBulkRequest
+message wallet.v1.OpsServiceGetBulkResponse
+message wallet.v1.OpsServiceGetCustomerSectionRequest
+message wallet.v1.OpsServiceGetCustomerSectionResponse
+message wallet.v1.OpsServiceGetDayRequest
+message wallet.v1.OpsServiceGetDayResponse
+message wallet.v1.OpsServiceGetExportRequest
+message wallet.v1.OpsServiceGetExportResponse
+message wallet.v1.OpsServiceGetItemRequest
+message wallet.v1.OpsServiceGetItemResponse
+message wallet.v1.OpsServiceGetQueueStatsRequest
+message wallet.v1.OpsServiceGetQueueStatsResponse
+message wallet.v1.OpsServiceGetSystemStateRequest
+message wallet.v1.OpsServiceGetSystemStateResponse
+message wallet.v1.OpsServiceHandOverItemRequest
+message wallet.v1.OpsServiceHandOverItemResponse
+message wallet.v1.OpsServiceLinkItemsRequest
+message wallet.v1.OpsServiceLinkItemsResponse
+message wallet.v1.OpsServiceListAdjustmentsRequest
+message wallet.v1.OpsServiceListAdjustmentsResponse
+message wallet.v1.OpsServiceListAuditRequest
+message wallet.v1.OpsServiceListAuditResponse
+message wallet.v1.OpsServiceListBulkRequest
+message wallet.v1.OpsServiceListBulkResponse
+message wallet.v1.OpsServiceListExportsRequest
+message wallet.v1.OpsServiceListExportsResponse
+message wallet.v1.OpsServiceListFiltersRequest
+message wallet.v1.OpsServiceListFiltersResponse
+message wallet.v1.OpsServiceListQueueRequest
+message wallet.v1.OpsServiceListQueueResponse
+message wallet.v1.OpsServiceListViewsRequest
+message wallet.v1.OpsServiceListViewsResponse
+message wallet.v1.OpsServiceOpenCustomerRequest
+message wallet.v1.OpsServiceOpenCustomerResponse
+message wallet.v1.OpsServicePrepareActionRequest
+message wallet.v1.OpsServicePrepareActionResponse
+message wallet.v1.OpsServicePrepareAdjustmentRequest
+message wallet.v1.OpsServicePrepareAdjustmentResponse
+message wallet.v1.OpsServicePrepareBulkRequest
+message wallet.v1.OpsServicePrepareBulkResponse
+message wallet.v1.OpsServicePublishAnnouncementRequest
+message wallet.v1.OpsServicePublishAnnouncementResponse
+message wallet.v1.OpsServicePutFilterRequest
+message wallet.v1.OpsServicePutFilterResponse
+message wallet.v1.OpsServiceRejectActionRequest
+message wallet.v1.OpsServiceRejectActionResponse
+message wallet.v1.OpsServiceRejectAdjustmentRequest
+message wallet.v1.OpsServiceRejectAdjustmentResponse
+message wallet.v1.OpsServiceReleaseItemRequest
+message wallet.v1.OpsServiceReleaseItemResponse
+message wallet.v1.OpsServiceRepeatJobRequest
+message wallet.v1.OpsServiceRepeatJobResponse
+message wallet.v1.OpsServiceRequestExportRequest
+message wallet.v1.OpsServiceRequestExportResponse
+message wallet.v1.OpsServiceReturnItemRequest
+message wallet.v1.OpsServiceReturnItemResponse
+message wallet.v1.OpsServiceRevealValueRequest
+message wallet.v1.OpsServiceRevealValueResponse
+message wallet.v1.OpsServiceSearchCustomersRequest
+message wallet.v1.OpsServiceSearchCustomersResponse
+message wallet.v1.OpsServiceSignChecklistRequest
+message wallet.v1.OpsServiceSignChecklistResponse
+message wallet.v1.OpsServiceStopJobRequest
+message wallet.v1.OpsServiceStopJobResponse
+message wallet.v1.OpsServiceTakeNextRequest
+message wallet.v1.OpsServiceTakeNextResponse
+message wallet.v1.OpsServiceVerifyAuditRequest
+message wallet.v1.OpsServiceVerifyAuditResponse
+message wallet.v1.OpsServiceWithdrawAdjustmentRequest
+message wallet.v1.OpsServiceWithdrawAdjustmentResponse
+message wallet.v1.OpsServiceWriteShiftNoteRequest
+message wallet.v1.OpsServiceWriteShiftNoteResponse
+message wallet.v1.OpsShiftNote
+message wallet.v1.OpsShownView
+message wallet.v1.OpsStat
+message wallet.v1.OpsSystemEntry
+message wallet.v1.OpsView
+service wallet.v1.OpsService
+wallet.v1.OpsAdjustment.adjustment_id 1 string
+wallet.v1.OpsAdjustment.amount 3 optional Money
+wallet.v1.OpsAdjustment.balances 10 repeated OpsBalance
+wallet.v1.OpsAdjustment.case_id 6 string
+wallet.v1.OpsAdjustment.change_id 7 optional string
+wallet.v1.OpsAdjustment.lines 2 repeated OpsLine
+wallet.v1.OpsAdjustment.movement_id 8 optional string
+wallet.v1.OpsAdjustment.preview_hash 9 optional string
+wallet.v1.OpsAdjustment.reason_code 4 string
+wallet.v1.OpsAdjustment.state 5 OpsAdjustmentState
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_APPROVED 3
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_EXPIRED 7
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_FAILED 5
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_POSTED 4
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_PREPARED 1
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_REJECTED 6
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_SECOND_APPROVED 2
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_UNSPECIFIED 0
+wallet.v1.OpsAdjustmentState.OPS_ADJUSTMENT_STATE_WITHDRAWN 8
+wallet.v1.OpsAnnouncement.announcement_id 1 string
+wallet.v1.OpsAnnouncement.must_acknowledge 3 bool
+wallet.v1.OpsAnnouncement.text 2 string
+wallet.v1.OpsAuditEntry.action 5 string
+wallet.v1.OpsAuditEntry.actor_id 4 string
+wallet.v1.OpsAuditEntry.at 3 string
+wallet.v1.OpsAuditEntry.audit_id 1 string
+wallet.v1.OpsAuditEntry.reason_code 7 optional string
+wallet.v1.OpsAuditEntry.result 8 string
+wallet.v1.OpsAuditEntry.seq 2 uint64
+wallet.v1.OpsAuditEntry.subject_ids 6 repeated string
+wallet.v1.OpsBalance.account_id 1 string
+wallet.v1.OpsBalance.after 3 Money
+wallet.v1.OpsBalance.before 2 Money
+wallet.v1.OpsBulk.action 2 string
+wallet.v1.OpsBulk.bulk_id 1 string
+wallet.v1.OpsBulk.done 4 uint64
+wallet.v1.OpsBulk.failed 5 uint64
+wallet.v1.OpsBulk.rows 3 uint64
+wallet.v1.OpsBulk.state 6 string
+wallet.v1.OpsBulkRow.result 2 string
+wallet.v1.OpsBulkRow.row 1 uint64
+wallet.v1.OpsColour.OPS_COLOUR_AMBER 2
+wallet.v1.OpsColour.OPS_COLOUR_GREEN 1
+wallet.v1.OpsColour.OPS_COLOUR_RED 3
+wallet.v1.OpsColour.OPS_COLOUR_UNSPECIFIED 0
+wallet.v1.OpsDayPoint.code 1 string
+wallet.v1.OpsDayPoint.result 2 string
+wallet.v1.OpsEntry.entry_id 3 optional string
+wallet.v1.OpsEntry.label 1 string
+wallet.v1.OpsEntry.status 4 optional string
+wallet.v1.OpsEntry.value 2 optional string
+wallet.v1.OpsExport.expires_at 5 optional string
+wallet.v1.OpsExport.export_id 1 string
+wallet.v1.OpsExport.kind 2 string
+wallet.v1.OpsExport.rows 3 uint64
+wallet.v1.OpsExport.state 4 OpsExportState
+wallet.v1.OpsExportState.OPS_EXPORT_STATE_APPROVED 2
+wallet.v1.OpsExportState.OPS_EXPORT_STATE_EXPIRED 5
+wallet.v1.OpsExportState.OPS_EXPORT_STATE_READY 4
+wallet.v1.OpsExportState.OPS_EXPORT_STATE_REJECTED 3
+wallet.v1.OpsExportState.OPS_EXPORT_STATE_REQUESTED 1
+wallet.v1.OpsExportState.OPS_EXPORT_STATE_UNSPECIFIED 0
+wallet.v1.OpsFilter.codes 4 repeated string
+wallet.v1.OpsFilter.filter_id 1 string
+wallet.v1.OpsFilter.name 2 string
+wallet.v1.OpsFilter.page 3 string
+wallet.v1.OpsItem.claimed_at 11 optional string
+wallet.v1.OpsItem.claimed_by 10 optional string
+wallet.v1.OpsItem.colour 9 OpsColour
+wallet.v1.OpsItem.deadline_at 6 string
+wallet.v1.OpsItem.etag 13 string
+wallet.v1.OpsItem.item_id 1 string
+wallet.v1.OpsItem.kind 2 string
+wallet.v1.OpsItem.party_id 4 optional string
+wallet.v1.OpsItem.priority 5 OpsPriority
+wallet.v1.OpsItem.proposed_decision 12 optional string
+wallet.v1.OpsItem.reason_code 7 string
+wallet.v1.OpsItem.state 8 OpsItemState
+wallet.v1.OpsItem.subject_id 3 string
+wallet.v1.OpsItemState.OPS_ITEM_STATE_CLAIMED 2
+wallet.v1.OpsItemState.OPS_ITEM_STATE_DECIDED 5
+wallet.v1.OpsItemState.OPS_ITEM_STATE_ESCALATED 7
+wallet.v1.OpsItemState.OPS_ITEM_STATE_NEW 1
+wallet.v1.OpsItemState.OPS_ITEM_STATE_PROPOSED 4
+wallet.v1.OpsItemState.OPS_ITEM_STATE_RETURNED 6
+wallet.v1.OpsItemState.OPS_ITEM_STATE_UNSPECIFIED 0
+wallet.v1.OpsItemState.OPS_ITEM_STATE_WAITING 3
+wallet.v1.OpsLine.account_id 1 string
+wallet.v1.OpsLine.amount 3 Money
+wallet.v1.OpsLine.side 2 OpsSide
+wallet.v1.OpsMatch.masked_name 2 string
+wallet.v1.OpsMatch.masked_phone 3 optional string
+wallet.v1.OpsMatch.party_id 1 string
+wallet.v1.OpsPresence.OPS_PRESENCE_APP_CODE 1
+wallet.v1.OpsPresence.OPS_PRESENCE_DOCUMENT_NUMBER 2
+wallet.v1.OpsPresence.OPS_PRESENCE_UNSPECIFIED 0
+wallet.v1.OpsPriority.OPS_PRIORITY_CRITICAL 1
+wallet.v1.OpsPriority.OPS_PRIORITY_HIGH 2
+wallet.v1.OpsPriority.OPS_PRIORITY_LOW 4
+wallet.v1.OpsPriority.OPS_PRIORITY_NORMAL 3
+wallet.v1.OpsPriority.OPS_PRIORITY_UNSPECIFIED 0
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_CARD_LAST_FOUR 4
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_IDENTITY_NUMBER 2
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_MOVEMENT_REFERENCE 5
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_PARTY_ID 6
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_PHONE 1
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_UNSPECIFIED 0
+wallet.v1.OpsSearchKind.OPS_SEARCH_KIND_WALLET_NUMBER 3
+wallet.v1.OpsSection.OPS_SECTION_ACCOUNTS 2
+wallet.v1.OpsSection.OPS_SECTION_CASES 7
+wallet.v1.OpsSection.OPS_SECTION_CONSENTS 6
+wallet.v1.OpsSection.OPS_SECTION_DEVICES 4
+wallet.v1.OpsSection.OPS_SECTION_LIMITS 5
+wallet.v1.OpsSection.OPS_SECTION_MESSAGES 8
+wallet.v1.OpsSection.OPS_SECTION_MOVEMENTS 3
+wallet.v1.OpsSection.OPS_SECTION_NOTES 9
+wallet.v1.OpsSection.OPS_SECTION_OVERVIEW 1
+wallet.v1.OpsSection.OPS_SECTION_UNSPECIFIED 0
+wallet.v1.OpsService rpc AcknowledgeShiftNote ( OpsServiceAcknowledgeShiftNoteRequest ) returns ( OpsServiceAcknowledgeShiftNoteResponse )
+wallet.v1.OpsService rpc ApproveAction ( OpsServiceApproveActionRequest ) returns ( OpsServiceApproveActionResponse )
+wallet.v1.OpsService rpc ApproveAdjustment ( OpsServiceApproveAdjustmentRequest ) returns ( OpsServiceApproveAdjustmentResponse )
+wallet.v1.OpsService rpc ApproveBulk ( OpsServiceApproveBulkRequest ) returns ( OpsServiceApproveBulkResponse )
+wallet.v1.OpsService rpc ApproveDecision ( OpsServiceApproveDecisionRequest ) returns ( OpsServiceApproveDecisionResponse )
+wallet.v1.OpsService rpc ClaimItem ( OpsServiceClaimItemRequest ) returns ( OpsServiceClaimItemResponse )
+wallet.v1.OpsService rpc CloseCustomer ( OpsServiceCloseCustomerRequest ) returns ( OpsServiceCloseCustomerResponse )
+wallet.v1.OpsService rpc CommentItem ( OpsServiceCommentItemRequest ) returns ( OpsServiceCommentItemResponse )
+wallet.v1.OpsService rpc ConfirmPresence ( OpsServiceConfirmPresenceRequest ) returns ( OpsServiceConfirmPresenceResponse )
+wallet.v1.OpsService rpc DecideItem ( OpsServiceDecideItemRequest ) returns ( OpsServiceDecideItemResponse )
+wallet.v1.OpsService rpc DeclareStaffLink ( OpsServiceDeclareStaffLinkRequest ) returns ( OpsServiceDeclareStaffLinkResponse )
+wallet.v1.OpsService rpc DownloadExport ( OpsServiceDownloadExportRequest ) returns ( OpsServiceDownloadExportResponse )
+wallet.v1.OpsService rpc EndFilter ( OpsServiceEndFilterRequest ) returns ( OpsServiceEndFilterResponse )
+wallet.v1.OpsService rpc EnterAmount ( OpsServiceEnterAmountRequest ) returns ( OpsServiceEnterAmountResponse )
+wallet.v1.OpsService rpc EscalateItem ( OpsServiceEscalateItemRequest ) returns ( OpsServiceEscalateItemResponse )
+wallet.v1.OpsService rpc GetAdjustment ( OpsServiceGetAdjustmentRequest ) returns ( OpsServiceGetAdjustmentResponse )
+wallet.v1.OpsService rpc GetBulk ( OpsServiceGetBulkRequest ) returns ( OpsServiceGetBulkResponse )
+wallet.v1.OpsService rpc GetCustomerSection ( OpsServiceGetCustomerSectionRequest ) returns ( OpsServiceGetCustomerSectionResponse )
+wallet.v1.OpsService rpc GetDay ( OpsServiceGetDayRequest ) returns ( OpsServiceGetDayResponse )
+wallet.v1.OpsService rpc GetExport ( OpsServiceGetExportRequest ) returns ( OpsServiceGetExportResponse )
+wallet.v1.OpsService rpc GetItem ( OpsServiceGetItemRequest ) returns ( OpsServiceGetItemResponse )
+wallet.v1.OpsService rpc GetQueueStats ( OpsServiceGetQueueStatsRequest ) returns ( OpsServiceGetQueueStatsResponse )
+wallet.v1.OpsService rpc GetSystemState ( OpsServiceGetSystemStateRequest ) returns ( OpsServiceGetSystemStateResponse )
+wallet.v1.OpsService rpc HandOverItem ( OpsServiceHandOverItemRequest ) returns ( OpsServiceHandOverItemResponse )
+wallet.v1.OpsService rpc LinkItems ( OpsServiceLinkItemsRequest ) returns ( OpsServiceLinkItemsResponse )
+wallet.v1.OpsService rpc ListAdjustments ( OpsServiceListAdjustmentsRequest ) returns ( OpsServiceListAdjustmentsResponse )
+wallet.v1.OpsService rpc ListAudit ( OpsServiceListAuditRequest ) returns ( OpsServiceListAuditResponse )
+wallet.v1.OpsService rpc ListBulk ( OpsServiceListBulkRequest ) returns ( OpsServiceListBulkResponse )
+wallet.v1.OpsService rpc ListExports ( OpsServiceListExportsRequest ) returns ( OpsServiceListExportsResponse )
+wallet.v1.OpsService rpc ListFilters ( OpsServiceListFiltersRequest ) returns ( OpsServiceListFiltersResponse )
+wallet.v1.OpsService rpc ListQueue ( OpsServiceListQueueRequest ) returns ( OpsServiceListQueueResponse )
+wallet.v1.OpsService rpc ListViews ( OpsServiceListViewsRequest ) returns ( OpsServiceListViewsResponse )
+wallet.v1.OpsService rpc OpenCustomer ( OpsServiceOpenCustomerRequest ) returns ( OpsServiceOpenCustomerResponse )
+wallet.v1.OpsService rpc PrepareAction ( OpsServicePrepareActionRequest ) returns ( OpsServicePrepareActionResponse )
+wallet.v1.OpsService rpc PrepareAdjustment ( OpsServicePrepareAdjustmentRequest ) returns ( OpsServicePrepareAdjustmentResponse )
+wallet.v1.OpsService rpc PrepareBulk ( OpsServicePrepareBulkRequest ) returns ( OpsServicePrepareBulkResponse )
+wallet.v1.OpsService rpc PublishAnnouncement ( OpsServicePublishAnnouncementRequest ) returns ( OpsServicePublishAnnouncementResponse )
+wallet.v1.OpsService rpc PutFilter ( OpsServicePutFilterRequest ) returns ( OpsServicePutFilterResponse )
+wallet.v1.OpsService rpc RejectAction ( OpsServiceRejectActionRequest ) returns ( OpsServiceRejectActionResponse )
+wallet.v1.OpsService rpc RejectAdjustment ( OpsServiceRejectAdjustmentRequest ) returns ( OpsServiceRejectAdjustmentResponse )
+wallet.v1.OpsService rpc ReleaseItem ( OpsServiceReleaseItemRequest ) returns ( OpsServiceReleaseItemResponse )
+wallet.v1.OpsService rpc RepeatJob ( OpsServiceRepeatJobRequest ) returns ( OpsServiceRepeatJobResponse )
+wallet.v1.OpsService rpc RequestExport ( OpsServiceRequestExportRequest ) returns ( OpsServiceRequestExportResponse )
+wallet.v1.OpsService rpc ReturnItem ( OpsServiceReturnItemRequest ) returns ( OpsServiceReturnItemResponse )
+wallet.v1.OpsService rpc RevealValue ( OpsServiceRevealValueRequest ) returns ( OpsServiceRevealValueResponse )
+wallet.v1.OpsService rpc SearchCustomers ( OpsServiceSearchCustomersRequest ) returns ( OpsServiceSearchCustomersResponse )
+wallet.v1.OpsService rpc SignChecklist ( OpsServiceSignChecklistRequest ) returns ( OpsServiceSignChecklistResponse )
+wallet.v1.OpsService rpc StopJob ( OpsServiceStopJobRequest ) returns ( OpsServiceStopJobResponse )
+wallet.v1.OpsService rpc TakeNext ( OpsServiceTakeNextRequest ) returns ( OpsServiceTakeNextResponse )
+wallet.v1.OpsService rpc VerifyAudit ( OpsServiceVerifyAuditRequest ) returns ( OpsServiceVerifyAuditResponse )
+wallet.v1.OpsService rpc WithdrawAdjustment ( OpsServiceWithdrawAdjustmentRequest ) returns ( OpsServiceWithdrawAdjustmentResponse )
+wallet.v1.OpsService rpc WriteShiftNote ( OpsServiceWriteShiftNoteRequest ) returns ( OpsServiceWriteShiftNoteResponse )
+wallet.v1.OpsServiceAcknowledgeShiftNoteRequest.note_id 1 string
+wallet.v1.OpsServiceAcknowledgeShiftNoteResponse.note 1 OpsShiftNote
+wallet.v1.OpsServiceApproveActionRequest.action_id 1 string
+wallet.v1.OpsServiceApproveActionRequest.change_id 2 string
+wallet.v1.OpsServiceApproveActionRequest.reason 3 string
+wallet.v1.OpsServiceApproveActionResponse.action_id 1 string
+wallet.v1.OpsServiceApproveActionResponse.done 2 bool
+wallet.v1.OpsServiceApproveAdjustmentRequest.adjustment_id 1 string
+wallet.v1.OpsServiceApproveAdjustmentRequest.change_id 2 string
+wallet.v1.OpsServiceApproveAdjustmentRequest.reason 3 string
+wallet.v1.OpsServiceApproveAdjustmentResponse.adjustment 1 OpsAdjustment
+wallet.v1.OpsServiceApproveBulkRequest.bulk_id 1 string
+wallet.v1.OpsServiceApproveBulkRequest.change_id 2 string
+wallet.v1.OpsServiceApproveBulkRequest.reason 3 string
+wallet.v1.OpsServiceApproveBulkResponse.bulk 1 OpsBulk
+wallet.v1.OpsServiceApproveDecisionRequest.change_id 3 string
+wallet.v1.OpsServiceApproveDecisionRequest.etag 2 string
+wallet.v1.OpsServiceApproveDecisionRequest.item_id 1 string
+wallet.v1.OpsServiceApproveDecisionRequest.reason 4 string
+wallet.v1.OpsServiceApproveDecisionResponse.item 1 OpsItem
+wallet.v1.OpsServiceClaimItemRequest.item_id 1 string
+wallet.v1.OpsServiceClaimItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceCloseCustomerRequest.view_id 1 string
+wallet.v1.OpsServiceCloseCustomerResponse.view 1 OpsView
+wallet.v1.OpsServiceCommentItemRequest.comment 2 string
+wallet.v1.OpsServiceCommentItemRequest.item_id 1 string
+wallet.v1.OpsServiceCommentItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceConfirmPresenceRequest.method 2 OpsPresence
+wallet.v1.OpsServiceConfirmPresenceRequest.reason 4 string
+wallet.v1.OpsServiceConfirmPresenceRequest.value 3 string
+wallet.v1.OpsServiceConfirmPresenceRequest.view_id 1 string
+wallet.v1.OpsServiceConfirmPresenceResponse.confirmed_at 1 string
+wallet.v1.OpsServiceDecideItemRequest.change_id 5 optional string
+wallet.v1.OpsServiceDecideItemRequest.decision 2 string
+wallet.v1.OpsServiceDecideItemRequest.etag 4 string
+wallet.v1.OpsServiceDecideItemRequest.item_id 1 string
+wallet.v1.OpsServiceDecideItemRequest.reason 3 string
+wallet.v1.OpsServiceDecideItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceDeclareStaffLinkRequest.from_at 4 string
+wallet.v1.OpsServiceDeclareStaffLinkRequest.own 3 bool
+wallet.v1.OpsServiceDeclareStaffLinkRequest.party_id 2 string
+wallet.v1.OpsServiceDeclareStaffLinkRequest.person_id 1 string
+wallet.v1.OpsServiceDeclareStaffLinkRequest.until_at 5 optional string
+wallet.v1.OpsServiceDeclareStaffLinkResponse.confirmed 2 bool
+wallet.v1.OpsServiceDeclareStaffLinkResponse.link_id 1 string
+wallet.v1.OpsServiceDownloadExportRequest.export_id 1 string
+wallet.v1.OpsServiceDownloadExportRequest.reason 2 string
+wallet.v1.OpsServiceDownloadExportResponse.file 1 FilePart
+wallet.v1.OpsServiceEndFilterRequest.filter_id 1 string
+wallet.v1.OpsServiceEndFilterResponse.filter_id 1 string
+wallet.v1.OpsServiceEnterAmountRequest.adjustment_id 1 string
+wallet.v1.OpsServiceEnterAmountRequest.amount 2 Money
+wallet.v1.OpsServiceEnterAmountResponse.equal 1 bool
+wallet.v1.OpsServiceEnterAmountResponse.tries_left 2 uint64
+wallet.v1.OpsServiceEscalateItemRequest.item_id 1 string
+wallet.v1.OpsServiceEscalateItemRequest.reason 2 string
+wallet.v1.OpsServiceEscalateItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceGetAdjustmentRequest.adjustment_id 1 string
+wallet.v1.OpsServiceGetAdjustmentResponse.adjustment 1 OpsAdjustment
+wallet.v1.OpsServiceGetBulkRequest.bulk_id 1 string
+wallet.v1.OpsServiceGetBulkResponse.bulk 1 OpsBulk
+wallet.v1.OpsServiceGetBulkResponse.rows 2 repeated OpsBulkRow
+wallet.v1.OpsServiceGetCustomerSectionRequest.reason 3 string
+wallet.v1.OpsServiceGetCustomerSectionRequest.section 2 OpsSection
+wallet.v1.OpsServiceGetCustomerSectionRequest.view_id 1 string
+wallet.v1.OpsServiceGetCustomerSectionResponse.entries 2 repeated OpsEntry
+wallet.v1.OpsServiceGetCustomerSectionResponse.section 1 OpsSection
+wallet.v1.OpsServiceGetDayRequest.business_date 1 optional string
+wallet.v1.OpsServiceGetDayResponse.announcements 3 repeated OpsAnnouncement
+wallet.v1.OpsServiceGetDayResponse.notes 2 repeated OpsShiftNote
+wallet.v1.OpsServiceGetDayResponse.points 1 repeated OpsDayPoint
+wallet.v1.OpsServiceGetExportRequest.export_id 1 string
+wallet.v1.OpsServiceGetExportResponse.export 1 OpsExport
+wallet.v1.OpsServiceGetItemRequest.item_id 1 string
+wallet.v1.OpsServiceGetItemResponse.comments 2 repeated string
+wallet.v1.OpsServiceGetItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceGetItemResponse.links 3 repeated string
+wallet.v1.OpsServiceGetQueueStatsRequest.kind 1 optional string
+wallet.v1.OpsServiceGetQueueStatsResponse.stats 1 repeated OpsStat
+wallet.v1.OpsServiceGetSystemStateRequest.area 1 optional string
+wallet.v1.OpsServiceGetSystemStateResponse.entries 1 repeated OpsSystemEntry
+wallet.v1.OpsServiceHandOverItemRequest.item_id 1 string
+wallet.v1.OpsServiceHandOverItemRequest.note 3 string
+wallet.v1.OpsServiceHandOverItemRequest.to 2 optional string
+wallet.v1.OpsServiceHandOverItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceLinkItemsRequest.item_id 1 string
+wallet.v1.OpsServiceLinkItemsRequest.other_id 2 string
+wallet.v1.OpsServiceLinkItemsResponse.item 1 OpsItem
+wallet.v1.OpsServiceListAdjustmentsRequest.cursor 2 optional string
+wallet.v1.OpsServiceListAdjustmentsRequest.state 1 optional OpsAdjustmentState
+wallet.v1.OpsServiceListAdjustmentsResponse.adjustments 1 repeated OpsAdjustment
+wallet.v1.OpsServiceListAdjustmentsResponse.next_cursor 2 optional string
+wallet.v1.OpsServiceListAuditRequest.action 7 optional string
+wallet.v1.OpsServiceListAuditRequest.actor_id 2 optional string
+wallet.v1.OpsServiceListAuditRequest.cursor 3 optional string
+wallet.v1.OpsServiceListAuditRequest.from 4 optional string
+wallet.v1.OpsServiceListAuditRequest.party_id 8 optional string
+wallet.v1.OpsServiceListAuditRequest.reason_code 10 optional string
+wallet.v1.OpsServiceListAuditRequest.result 9 optional string
+wallet.v1.OpsServiceListAuditRequest.role 6 optional string
+wallet.v1.OpsServiceListAuditRequest.subject_id 1 optional string
+wallet.v1.OpsServiceListAuditRequest.until 5 optional string
+wallet.v1.OpsServiceListAuditResponse.entries 1 repeated OpsAuditEntry
+wallet.v1.OpsServiceListAuditResponse.next_cursor 2 optional string
+wallet.v1.OpsServiceListBulkRequest.cursor 1 optional string
+wallet.v1.OpsServiceListBulkResponse.bulks 1 repeated OpsBulk
+wallet.v1.OpsServiceListBulkResponse.next_cursor 2 optional string
+wallet.v1.OpsServiceListExportsRequest.cursor 1 optional string
+wallet.v1.OpsServiceListExportsResponse.exports 1 repeated OpsExport
+wallet.v1.OpsServiceListExportsResponse.next_cursor 2 optional string
+wallet.v1.OpsServiceListFiltersRequest.page 1 optional string
+wallet.v1.OpsServiceListFiltersResponse.filters 1 repeated OpsFilter
+wallet.v1.OpsServiceListQueueRequest.cursor 3 optional string
+wallet.v1.OpsServiceListQueueRequest.kind 1 optional string
+wallet.v1.OpsServiceListQueueRequest.state 2 optional OpsItemState
+wallet.v1.OpsServiceListQueueResponse.items 1 repeated OpsItem
+wallet.v1.OpsServiceListQueueResponse.next_cursor 2 optional string
+wallet.v1.OpsServiceListViewsRequest.cursor 1 optional string
+wallet.v1.OpsServiceListViewsResponse.next_cursor 2 optional string
+wallet.v1.OpsServiceListViewsResponse.views 1 repeated OpsShownView
+wallet.v1.OpsServiceOpenCustomerRequest.party_id 1 string
+wallet.v1.OpsServiceOpenCustomerRequest.reason 2 OpsViewReason
+wallet.v1.OpsServiceOpenCustomerRequest.subject_id 3 optional string
+wallet.v1.OpsServiceOpenCustomerResponse.view 1 OpsView
+wallet.v1.OpsServicePrepareActionRequest.action 3 string
+wallet.v1.OpsServicePrepareActionRequest.content 6 string
+wallet.v1.OpsServicePrepareActionRequest.idempotency 7 string
+wallet.v1.OpsServicePrepareActionRequest.item_id 2 optional string
+wallet.v1.OpsServicePrepareActionRequest.reason 5 string
+wallet.v1.OpsServicePrepareActionRequest.subject_id 4 string
+wallet.v1.OpsServicePrepareActionRequest.view_id 1 optional string
+wallet.v1.OpsServicePrepareActionResponse.action_id 1 string
+wallet.v1.OpsServicePrepareActionResponse.change_id 2 optional string
+wallet.v1.OpsServicePrepareActionResponse.done 3 bool
+wallet.v1.OpsServicePrepareAdjustmentRequest.case_id 4 string
+wallet.v1.OpsServicePrepareAdjustmentRequest.evidence 3 repeated string
+wallet.v1.OpsServicePrepareAdjustmentRequest.lines 1 repeated OpsLine
+wallet.v1.OpsServicePrepareAdjustmentRequest.reason_code 2 string
+wallet.v1.OpsServicePrepareAdjustmentResponse.adjustment 1 OpsAdjustment
+wallet.v1.OpsServicePrepareBulkRequest.action 1 string
+wallet.v1.OpsServicePrepareBulkRequest.file 2 string
+wallet.v1.OpsServicePrepareBulkRequest.file_hash 3 string
+wallet.v1.OpsServicePrepareBulkRequest.reason 4 string
+wallet.v1.OpsServicePrepareBulkResponse.bulk 1 OpsBulk
+wallet.v1.OpsServicePublishAnnouncementRequest.audience 1 repeated string
+wallet.v1.OpsServicePublishAnnouncementRequest.end_at 4 string
+wallet.v1.OpsServicePublishAnnouncementRequest.must_acknowledge 5 bool
+wallet.v1.OpsServicePublishAnnouncementRequest.start_at 3 string
+wallet.v1.OpsServicePublishAnnouncementRequest.text 2 string
+wallet.v1.OpsServicePublishAnnouncementResponse.announcement_id 1 string
+wallet.v1.OpsServicePutFilterRequest.codes 3 repeated string
+wallet.v1.OpsServicePutFilterRequest.name 1 string
+wallet.v1.OpsServicePutFilterRequest.page 2 string
+wallet.v1.OpsServicePutFilterResponse.filter 1 OpsFilter
+wallet.v1.OpsServiceRejectActionRequest.action_id 1 string
+wallet.v1.OpsServiceRejectActionRequest.reason 2 string
+wallet.v1.OpsServiceRejectActionResponse.action_id 1 string
+wallet.v1.OpsServiceRejectAdjustmentRequest.adjustment_id 1 string
+wallet.v1.OpsServiceRejectAdjustmentRequest.reason 2 string
+wallet.v1.OpsServiceRejectAdjustmentResponse.adjustment 1 OpsAdjustment
+wallet.v1.OpsServiceReleaseItemRequest.draft 2 optional string
+wallet.v1.OpsServiceReleaseItemRequest.item_id 1 string
+wallet.v1.OpsServiceReleaseItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceRepeatJobRequest.job_id 1 string
+wallet.v1.OpsServiceRepeatJobRequest.reason 2 string
+wallet.v1.OpsServiceRepeatJobResponse.job_id 1 string
+wallet.v1.OpsServiceRequestExportRequest.change_id 5 optional string
+wallet.v1.OpsServiceRequestExportRequest.filters 2 repeated string
+wallet.v1.OpsServiceRequestExportRequest.kind 1 string
+wallet.v1.OpsServiceRequestExportRequest.personal_columns 4 bool
+wallet.v1.OpsServiceRequestExportRequest.reason 3 string
+wallet.v1.OpsServiceRequestExportResponse.export 1 OpsExport
+wallet.v1.OpsServiceReturnItemRequest.etag 2 string
+wallet.v1.OpsServiceReturnItemRequest.item_id 1 string
+wallet.v1.OpsServiceReturnItemRequest.reason 3 string
+wallet.v1.OpsServiceReturnItemResponse.item 1 OpsItem
+wallet.v1.OpsServiceRevealValueRequest.field 2 string
+wallet.v1.OpsServiceRevealValueRequest.reason 3 string
+wallet.v1.OpsServiceRevealValueRequest.view_id 1 string
+wallet.v1.OpsServiceRevealValueResponse.value 1 string
+wallet.v1.OpsServiceSearchCustomersRequest.kind 1 OpsSearchKind
+wallet.v1.OpsServiceSearchCustomersRequest.name_part 3 optional string
+wallet.v1.OpsServiceSearchCustomersRequest.value 2 string
+wallet.v1.OpsServiceSearchCustomersResponse.matches 1 repeated OpsMatch
+wallet.v1.OpsServiceSignChecklistRequest.business_date 1 string
+wallet.v1.OpsServiceSignChecklistRequest.points 2 repeated OpsDayPoint
+wallet.v1.OpsServiceSignChecklistResponse.signed_at 1 string
+wallet.v1.OpsServiceStopJobRequest.job_id 1 string
+wallet.v1.OpsServiceStopJobRequest.reason 2 string
+wallet.v1.OpsServiceStopJobResponse.job_id 1 string
+wallet.v1.OpsServiceTakeNextRequest.kind 1 optional string
+wallet.v1.OpsServiceTakeNextResponse.item 1 optional OpsItem
+wallet.v1.OpsServiceVerifyAuditRequest.from_seq 1 uint64
+wallet.v1.OpsServiceVerifyAuditRequest.to_seq 2 uint64
+wallet.v1.OpsServiceVerifyAuditResponse.checked 2 uint64
+wallet.v1.OpsServiceVerifyAuditResponse.first_minute 3 optional string
+wallet.v1.OpsServiceVerifyAuditResponse.intact 1 bool
+wallet.v1.OpsServiceWithdrawAdjustmentRequest.adjustment_id 1 string
+wallet.v1.OpsServiceWithdrawAdjustmentRequest.reason 2 string
+wallet.v1.OpsServiceWithdrawAdjustmentResponse.adjustment 1 OpsAdjustment
+wallet.v1.OpsServiceWriteShiftNoteRequest.note 3 string
+wallet.v1.OpsServiceWriteShiftNoteRequest.shift 2 string
+wallet.v1.OpsServiceWriteShiftNoteRequest.team 1 string
+wallet.v1.OpsServiceWriteShiftNoteResponse.note 1 OpsShiftNote
+wallet.v1.OpsShiftNote.acknowledged_by 6 optional string
+wallet.v1.OpsShiftNote.author 5 string
+wallet.v1.OpsShiftNote.note 4 string
+wallet.v1.OpsShiftNote.note_id 1 string
+wallet.v1.OpsShiftNote.shift 3 string
+wallet.v1.OpsShiftNote.team 2 string
+wallet.v1.OpsShownView.opened_at 1 string
+wallet.v1.OpsShownView.reason 3 OpsViewReason
+wallet.v1.OpsShownView.role_code 2 string
+wallet.v1.OpsSide.OPS_SIDE_CREDIT 2
+wallet.v1.OpsSide.OPS_SIDE_DEBIT 1
+wallet.v1.OpsSide.OPS_SIDE_UNSPECIFIED 0
+wallet.v1.OpsStat.breaches 8 uint64
+wallet.v1.OpsStat.decided 6 uint64
+wallet.v1.OpsStat.kind 1 string
+wallet.v1.OpsStat.mean_decision_seconds 7 uint64
+wallet.v1.OpsStat.oldest_seconds 5 uint64
+wallet.v1.OpsStat.open 3 uint64
+wallet.v1.OpsStat.red 4 uint64
+wallet.v1.OpsStat.team 2 optional string
+wallet.v1.OpsSystemEntry.job_id 3 optional string
+wallet.v1.OpsSystemEntry.name 1 string
+wallet.v1.OpsSystemEntry.seen_at 4 optional string
+wallet.v1.OpsSystemEntry.state 2 string
+wallet.v1.OpsView.customer_visible 5 bool
+wallet.v1.OpsView.expires_at 4 string
+wallet.v1.OpsView.opened_at 3 string
+wallet.v1.OpsView.party_id 2 string
+wallet.v1.OpsView.state 6 OpsViewState
+wallet.v1.OpsView.view_id 1 string
+wallet.v1.OpsViewReason.OPS_VIEW_REASON_AUDIT 5
+wallet.v1.OpsViewReason.OPS_VIEW_REASON_CALL 2
+wallet.v1.OpsViewReason.OPS_VIEW_REASON_CASE 1
+wallet.v1.OpsViewReason.OPS_VIEW_REASON_REQUEST 4
+wallet.v1.OpsViewReason.OPS_VIEW_REASON_REVIEW 3
+wallet.v1.OpsViewReason.OPS_VIEW_REASON_UNSPECIFIED 0
+wallet.v1.OpsViewState.OPS_VIEW_STATE_CLOSED 2
+wallet.v1.OpsViewState.OPS_VIEW_STATE_EXPIRED 3
+wallet.v1.OpsViewState.OPS_VIEW_STATE_OPEN 1
+wallet.v1.OpsViewState.OPS_VIEW_STATE_UNSPECIFIED 0

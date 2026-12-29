@@ -63,7 +63,7 @@ object_store = { versions = ["0.14"], at = "program", no_features = ["azure", "g
 serde = { versions = ["1.0"], at = "program" }
 serde_json = { versions = ["1.0"], at = "program", no_features = ["unbounded_depth"] }
 jsonschema = { versions = ["0.67"], at = "program", no_features = ["resolve-http", "resolve-file", "resolve-async"] }
-quick-xml = { versions = ["0.43"], at = "program" }
+quick-xml = { versions = ["0.42", "0.43"], at = "program" }
 csv = { versions = ["1.4"], at = "program" }
 
 # IDs, time, texts, errors

@@ -78,43 +78,43 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-001` | Every text of app, portals, messages, documents, USSD and errors **MUST** exist in each language of the institution; a check in CI and, for the text pack of a release, in `config.Validate` **MUST** fail with `WLT-2451` on a missing, untranslated or too long text or a wrong, missing or extra placeholder. | U, C | Medium | SPEC |
-| `RCH-002` | If a text for a message, document or USSD page is missing at run time, then the program that writes it **MUST** use the parent language, then the first language of the institution, **MUST** announce `reach.translationMissing` once per day and key, and **MUST NOT** show a key or an empty label. | U, E | Medium | SPEC |
-| `RCH-003` | Texts **MUST** use ICU MessageFormat with plural, ordinal and gender rules; a build check **MUST** fail when a sentence is put together from translated parts or a text is written into a page. | U | Medium | SPEC |
-| `RCH-004` | Names of persons, businesses and products **MUST NOT** be translated or transliterated for display; amounts, dates, times and phone numbers **MUST** be formatted by language and region from the institution's currency and formats. | U, P | Medium | SPEC |
-| `RCH-005` | A machine translation **MUST** be marked as a draft in the translations of the plugin and **MUST NOT** reach a `live` release until a person who knows the language, and who did not ask for the draft, has checked it and taken the mark away in a recorded review. A check in CI and in `config.Validate` **MUST** refuse a release with a marked text (`WLT-2451`). | U, R | Medium | SPEC |
+| `RCH-001` | Every text of app, portals, messages, documents, USSD and errors **MUST** exist in each language of the institution; a check in CI and, for the text pack of a release, in `config.Validate` **MUST** fail with `WLT-2451` on a missing, untranslated or too long text or a wrong, missing or extra placeholder. | U, C | Medium | WIP |
+| `RCH-002` | If a text for a message, document or USSD page is missing at run time, then the program that writes it **MUST** use the parent language, then the first language of the institution, **MUST** announce `reach.translationMissing` once per day and key, and **MUST NOT** show a key or an empty label. | U, E | Medium | WIP |
+| `RCH-003` | Texts **MUST** use ICU MessageFormat with plural, ordinal and gender rules; a build check **MUST** fail when a sentence is put together from translated parts or a text is written into a page. | U | Medium | WIP |
+| `RCH-004` | Names of persons, businesses and products **MUST NOT** be translated or transliterated for display; amounts, dates, times and phone numbers **MUST** be formatted by language and region from the institution's currency and formats. | U, P | Medium | WIP |
+| `RCH-005` | A machine translation **MUST** be marked as a draft in the translations of the plugin and **MUST NOT** reach a `live` release until a person who knows the language, and who did not ask for the draft, has checked it and taken the mark away in a recorded review. A check in CI and in `config.Validate` **MUST** refuse a release with a marked text (`WLT-2451`). | U, R | Medium | WIP |
 | `RCH-006` | A change of language **MUST** apply at once without restart, before and after sign-in; after sign-in it **MUST** be saved with `party.Update`, and if that fails the device keeps it and repeats. | E, F | Low | SPEC |
-| `RCH-007` | If a language is chosen that the institution does not offer, or one is removed, then the module **MUST** answer `WLT-2450` or fall back to the first language and inform the customer once. | U, E | Low | SPEC |
-| `RCH-008` | Every legal document **MUST** state the binding language on its first page; other language versions **MUST** be marked as translations. | E, R | High | SPEC |
-| `RCH-083` | A program of the cell **MUST** take the words of a message, document or USSD page only from the text pack of an approved release (`PLT-036`) and **MUST** check signature and digest of the pack before its first use. A pack **MUST** be kept as long as a message, a document or evidence names its release. | S, I | High | SPEC |
+| `RCH-007` | If a language is chosen that the institution does not offer, or one is removed, then the module **MUST** answer `WLT-2450` or fall back to the first language and inform the customer once. | U, E | Low | WIP |
+| `RCH-008` | Every legal document **MUST** state the binding language on its first page; other language versions **MUST** be marked as translations. | E, R | High | WIP |
+| `RCH-083` | A program of the cell **MUST** take the words of a message, document or USSD page only from the text pack of an approved release (`PLT-036`) and **MUST** check signature and digest of the pack before its first use. A pack **MUST** be kept as long as a message, a document or evidence names its release. | S, I | High | WIP |
 
 ### 5.2 Scripts and direction
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `RCH-010` | In right-to-left languages layout, navigation and icons of direction **MUST** be mirrored, but not figures, phone numbers, card numbers, media controls, the order of the PIN pad digits or the time axis of charts. | E, A | Medium | SPEC |
-| `RCH-011` | Every value of another direction inserted into a text, including names typed by users, **MUST** be wrapped in isolates, and control characters that override direction **MUST** be removed from user text, also in SMS and documents. | U, S | High | SPEC |
-| `RCH-012` | The build **MUST** include fonts for every script of the institution, and a check **MUST** fail for any text with a glyph that no included font has. | U | Medium | SPEC |
+| `RCH-011` | Every value of another direction inserted into a text, including names typed by users, **MUST** be wrapped in isolates, and control characters that override direction **MUST** be removed from user text, also in SMS and documents. | U, S | High | WIP |
+| `RCH-012` | The build **MUST** include fonts for every script of the institution, and a check **MUST** fail for any text with a glyph that no included font has. | U | Medium | WIP |
 | `RCH-013` | Line height and field height **MUST** be set per script so that Ethiopic, Arabic and Devanagari marks are not cut at 100% and 200% text size. | A, E | Medium | SPEC |
-| `RCH-014` | Sorting and search **MUST** follow the rules of the language, ignore differences the language treats as equal, and find a name typed in Latin letters for its local-script form and the reverse. | U, P | Low | SPEC |
+| `RCH-014` | Sorting and search **MUST** follow the rules of the language, ignore differences the language treats as equal, and find a name typed in Latin letters for its local-script form and the reverse. | U, P | Low | WIP |
 
 ### 5.3 Calendars, names and addresses
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-020` | Dates **MUST** be stored in the Gregorian calendar and shown in the customer's calendar; where money, a due date or a contract depends on a date, the Gregorian date **MUST** stand beside it. | U, E | High | SPEC |
-| `RCH-021` | Date input **MUST** use `DualCalendarDatePicker` with both calendars, the week start of the country pack, and refuse dates that do not exist in the chosen calendar, including the 13th month rules. | U | Medium | SPEC |
-| `RCH-022` | Where a region counts hours differently, times **MUST** be shown in that convention with the international time on contracts, receipts and limits of time. | U, E | Medium | SPEC |
-| `RCH-023` | Name and address forms **MUST** use the parts of the country pack, accept a single name and any length from 2 to 200 characters in total, and **MUST NOT** require a family name or a postcode that the country does not use. | U, E | Medium | SPEC |
+| `RCH-020` | Dates **MUST** be stored in the Gregorian calendar and shown in the customer's calendar; where money, a due date or a contract depends on a date, the Gregorian date **MUST** stand beside it. | U, E | High | WIP |
+| `RCH-021` | Date input **MUST** use `DualCalendarDatePicker` with both calendars, the week start of the country pack, and refuse dates that do not exist in the chosen calendar, including the 13th month rules. | U | Medium | WIP |
+| `RCH-022` | Where a region counts hours differently, times **MUST** be shown in that convention with the international time on contracts, receipts and limits of time. | U, E | Medium | WIP |
+| `RCH-023` | Name and address forms **MUST** use the parts of the country pack, accept a single name and any length from 2 to 200 characters in total, and **MUST NOT** require a family name or a postcode that the country does not use. | U, E | Medium | WIP |
 
 ### 5.4 Accessibility
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-030` | App and portals **MUST** meet WCAG 2.2 level AA and EN 301 549; every release **MUST** pass automated checks on every page and a recorded screen-reader review of the key flows. | A, R | High | SPEC |
+| `RCH-030` | App and portals **MUST** meet WCAG 2.2 level AA and EN 301 549; every release **MUST** pass automated checks on every page and a recorded screen-reader review of the key flows. | A, R | High | WIP |
 | `RCH-031` | Every function **MUST** work with TalkBack, VoiceOver and switch control in the app and with the keyboard alone in the portals, with a visible focus and a logical order. | A, E | High | SPEC |
 | `RCH-032` | Targets **MUST** be at least 48 dp in the app and 24 px in the portals; text **MUST** scale to 200% without loss of content or function; contrast **MUST** be at least 4.5:1 for text and 3:1 for large text and controls. | A | Medium | SPEC |
-| `RCH-033` | No information **MUST** be given by colour, sound or movement alone; with reduced motion on, animation **MUST** be replaced by a still state. | A | Medium | SPEC |
+| `RCH-033` | No information **MUST** be given by colour, sound or movement alone; with reduced motion on, animation **MUST** be replaced by a still state. | A | Medium | WIP |
 | `RCH-034` | A time limit that a person faces **MUST** be extendable or announced 20 s before its end; when a quote or approval expires the app **MUST** get a new quote without any input being entered again. | E, A | High | SPEC |
 | `RCH-035` | An error **MUST** be shown at the field and in text, announced by the screen reader, and leave all other input in place; charts **MUST** have a table with the same values. | A, E | Medium | SPEC |
 | `RCH-036` | The PIN pad **MUST** be usable with a screen reader that announces position and count and not the digit; digits **MUST** be spoken only if `speak_pin_digits` is on and headphones are connected, else a headphone hint is shown. | S, A | High | SPEC |
@@ -127,56 +127,56 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 |---|---|---|---|---|
 | `RCH-040` | Review and result pages **MUST** offer "Read aloud" for amount, payee, fee, total and result, in the local language, with fixed parts available offline; if no voice or audio exists the button **MUST** be hidden, never silent. | E, A | Medium | SPEC |
 | `RCH-041` | Every icon **MUST** have a text label, and a payment **MUST NOT** depend on a decision shown as text only without an icon, picture or spoken form. | A, R | Low | SPEC |
-| `RCH-042` | Where `reach.simpleMode` is on, the start page **MUST** show four large actions (send, pay, cash, balance), larger text and fewer choices, with the same approvals, warnings and limits as the standard mode, and one tap back. | E | Medium | SPEC |
+| `RCH-042` | Where `reach.simpleMode` is on, the start page **MUST** show four large actions (send, pay, cash, balance), larger text and fewer choices, with the same approvals, warnings and limits as the standard mode, and one tap back. | E | Medium | WIP |
 | `RCH-043` | Simple mode **MUST** be chosen by the customer or offered at sign-up, and **MUST NOT** be switched on without the customer's choice. | E | Low | SPEC |
 | `RCH-044` | Where `reach.lightMode` is on, pages **MUST** show no pictures or animation, be smaller, and update plugins only on Wi-Fi or when an update is needed for safety; the data used per month **MUST** be shown. | E, L | Medium | SPEC |
 | `RCH-045` | When the connection is slower than `reach.slowSpeed` or metered and light mode is `auto`, the app **MUST** switch it on with a notice and a way to refuse; after a refusal it **MUST NOT** switch it on again for 30 days. | E, F | Low | SPEC |
 | `RCH-046` | Every page **MUST** work on 2 GB of memory, from 320 dp width, on the oldest supported system version, within the budgets `QLT-006` to `QLT-008`, tested on the reference phone for each release. | L, E | Medium | SPEC |
-| `RCH-047` | A first-time customer **MUST** be offered a guided first payment with test money and pictures that moves no money, creates no movement and is marked "practice" on every screen. | E, S | Medium | SPEC |
+| `RCH-047` | A first-time customer **MUST** be offered a guided first payment with test money and pictures that moves no money, creates no movement and is marked "practice" on every screen. | E, S | Medium | WIP |
 
 ### 5.6 USSD
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-050` | USSD **MUST** run the same plugins and operations as the app, shown by the platform as text menus in the order of §15; no behaviour of money **MUST** exist only on USSD. | E, C | High | SPEC |
-| `RCH-051` | Every page **MUST** be at most 182 characters in GSM-7 or 70 in UCS-2 including navigation, with at most 6 choices; the check **MUST** test each text in every language with the longest values, also the pages that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5), before a release is approved, and fail with `WLT-2470`. | U, P | Medium | SPEC |
-| `RCH-052` | Numbers of choices **MUST** stay stable between releases; `0` goes back, `00` to the start and `98` shows more; a removed choice leaves its number unused for 180 days. | U | Medium | SPEC |
-| `RCH-053` | The first input of send, pay, cash, balance, airtime and block a card **MUST** be reachable with at most 3 choices from the start menu. | U | Low | SPEC |
-| `RCH-054` | A page **MUST** be answered within `reach.ussdPageTime`; if the outcome is not known then, the page **MUST** end the session saying that the result follows by SMS, and `messages` **MUST** send it. | L, F | High | SPEC |
-| `RCH-055` | The token of a USSD session **MUST** end after `reach.ussdSessionLimit`; a page near the limit **MUST** tell the customer how to continue. | F | Medium | SPEC |
-| `RCH-056` | If a session is interrupted and the same number returns within `reach.ussdResume`, the menu **MUST** offer to continue from the step before the PIN, with a fresh quote and without private pages opened before; later it **MUST** start anew. | E, F | High | SPEC |
-| `RCH-057` | If the interruption was after the PIN, then the menu **MUST NOT** ask the PIN again for the same movement; it **MUST** show the result of the movement, which `messages` also sends by SMS. | F, I | High | SPEC |
-| `RCH-058` | If the network delivers one input twice, then the same page **MUST** come and at most one movement **MUST** exist; the idempotency key of a call on USSD **MUST** be made from session and step. | P, F | High | SPEC |
-| `RCH-059` | Every page that asks for a PIN **MUST** be a page with a content of the cell that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5). A payment, a payer code, a change and a loan offer **MUST** be confirmed on such a page, with the PIN as the last input. Result and SMS **MUST** carry the reference. | E, S | High | SPEC |
-| `RCH-060` | A direct code **MUST** only fill amount and receiver and lead to the confirmation page. A code with a PIN or with wrong parts **MUST** open the start menu with a note, and nothing of it **MUST** be stored or done. | S, E | High | SPEC |
-| `RCH-061` | Before the PIN, a page **MUST NOT** show a name in full, a balance, a history or an identity number; masked names of payees, the number or account to which the person is about to pay, and the last four digits of a card are the only personal data allowed there. The PIN of a private page **MUST** open private pages for the rest of that session only and **MUST NOT** count as approval of any payment or change. | S | High | SPEC |
-| `RCH-062` | When `identity` reports a wrong PIN, the page **MUST** show the attempts left and, when the PIN is locked, end the session with the way to recover. Neither plugin nor platform **MUST** count attempts itself. | S, E | High | SPEC |
-| `RCH-063` | A PIN **MUST NOT** be stored, logged, put in the state of the session or repeated on a page. | S | High | SPEC |
-| `RCH-064` | Where the country pack sets `ussd.channelAllowed` false or requires `ussd.optInRequired` and the customer has not opted in, `reach.CheckUssdAccess` **MUST** refuse with `WLT-2473`, `identity.StartUssdSession` **MUST** open no session, and the page **MUST** show how to opt in; the limits of channel `ussd` in `pricing` **MUST** apply. | E, S | High | SPEC |
-| `RCH-065` | Where the operator charges for a session, the first page **MUST** say the cost; where the operator allows sessions without credit, the menu **MUST** work for a prepaid line without credit. | E, R | Medium | SPEC |
-| `RCH-066` | A simulator **MUST** run every path of §15 against the plugins, the gateway of `PLT-090` and the cell, with network loss, delay and duplicate input, in CI. | C, F | Medium | SPEC |
+| `RCH-050` | USSD **MUST** run the same plugins and operations as the app, shown by the platform as text menus in the order of §15; no behaviour of money **MUST** exist only on USSD. | E, C | High | WIP |
+| `RCH-051` | Every page **MUST** be at most 182 characters in GSM-7 or 70 in UCS-2 including navigation, with at most 6 choices; the check **MUST** test each text in every language with the longest values, also the pages that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5), before a release is approved, and fail with `WLT-2470`. | U, P | Medium | WIP |
+| `RCH-052` | Numbers of choices **MUST** stay stable between releases; `0` goes back, `00` to the start and `98` shows more; a removed choice leaves its number unused for 180 days. | U | Medium | WIP |
+| `RCH-053` | The first input of send, pay, cash, balance, airtime and block a card **MUST** be reachable with at most 3 choices from the start menu. | U | Low | WIP |
+| `RCH-054` | A page **MUST** be answered within `reach.ussdPageTime`; if the outcome is not known then, the page **MUST** end the session saying that the result follows by SMS, and `messages` **MUST** send it. | L, F | High | WIP |
+| `RCH-055` | The token of a USSD session **MUST** end after `reach.ussdSessionLimit`; a page near the limit **MUST** tell the customer how to continue. | F | Medium | WIP |
+| `RCH-056` | If a session is interrupted and the same number returns within `reach.ussdResume`, the menu **MUST** offer to continue from the step before the PIN, with a fresh quote and without private pages opened before; later it **MUST** start anew. | E, F | High | WIP |
+| `RCH-057` | If the interruption was after the PIN, then the menu **MUST NOT** ask the PIN again for the same movement; it **MUST** show the result of the movement, which `messages` also sends by SMS. | F, I | High | WIP |
+| `RCH-058` | If the network delivers one input twice, then the same page **MUST** come and at most one movement **MUST** exist; the idempotency key of a call on USSD **MUST** be made from session and step. | P, F | High | WIP |
+| `RCH-059` | Every page that asks for a PIN **MUST** be a page with a content of the cell that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5). A payment, a payer code, a change and a loan offer **MUST** be confirmed on such a page, with the PIN as the last input. Result and SMS **MUST** carry the reference. | E, S | High | WIP |
+| `RCH-060` | A direct code **MUST** only fill amount and receiver and lead to the confirmation page. A code with a PIN or with wrong parts **MUST** open the start menu with a note, and nothing of it **MUST** be stored or done. | S, E | High | WIP |
+| `RCH-061` | Before the PIN, a page **MUST NOT** show a name in full, a balance, a history or an identity number; masked names of payees, the number or account to which the person is about to pay, and the last four digits of a card are the only personal data allowed there. The PIN of a private page **MUST** open private pages for the rest of that session only and **MUST NOT** count as approval of any payment or change. | S | High | WIP |
+| `RCH-062` | When `identity` reports a wrong PIN, the page **MUST** show the attempts left and, when the PIN is locked, end the session with the way to recover. Neither plugin nor platform **MUST** count attempts itself. | S, E | High | WIP |
+| `RCH-063` | A PIN **MUST NOT** be stored, logged, put in the state of the session or repeated on a page. | S | High | WIP |
+| `RCH-064` | Where the country pack sets `ussd.channelAllowed` false or requires `ussd.optInRequired` and the customer has not opted in, `reach.CheckUssdAccess` **MUST** refuse with `WLT-2473`, `identity.StartUssdSession` **MUST** open no session, and the page **MUST** show how to opt in; the limits of channel `ussd` in `pricing` **MUST** apply. | E, S | High | WIP |
+| `RCH-065` | Where the operator charges for a session, the first page **MUST** say the cost; where the operator allows sessions without credit, the menu **MUST** work for a prepaid line without credit. | E, R | Medium | WIP |
+| `RCH-066` | A simulator **MUST** run every path of §15 against the plugins, the gateway of `PLT-090` and the cell, with network loss, delay and duplicate input, in CI. | C, F | Medium | WIP |
 
 ### 5.7 Islamic finance
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-070` | An institution **MUST** be able to offer a whole window or single products, each with one contract type; texts of these products **MUST** use the words of that type in every language, and a check **MUST** fail on a forbidden word such as "interest". | U, C | High | SPEC |
-| `RCH-071` | Money of window products **MUST** be held on separate ledger accounts and **MUST NOT** be mixed with, moved by interest to, or earn from interest-bearing products. | I, P | High | SPEC |
-| `RCH-072` | A sale with mark-up **MUST** fix the price at signing; a release whose terms or fees raise it later **MUST** be refused, and a late-payment amount **MUST** be booked to `2510` for charity, never to income. | U, I | High | SPEC |
-| `RCH-073` | Profit of sharing products **MUST** be shown as expected (marked as not guaranteed) and, once known, actual, with the period. | U, E | High | SPEC |
-| `RCH-074` | If a product has no approval document of the board of scholars, or it expired, then `config.Validate` **MUST** refuse the release with `WLT-2460`, new sales **MUST** stop, and the document **MUST** be shown at the product. | U, E | High | SPEC |
-| `RCH-075` | For window cards and payments the merchant categories in the product **MUST** be refused with `WLT-2461`; cards and payments ask `reach.CheckMerchantCategory`, and if it does not answer they **MUST** refuse. | I, F | High | SPEC |
-| `RCH-076` | A switch to the window **MUST** need an approval of the exact terms; if interest-bearing products are open it **MUST** refuse with `WLT-2462` and list them; a repeated switch **MUST** have no second effect. | E, I | High | SPEC |
-| `RCH-077` | A customer **MUST** be able to leave the window; open window products **MUST** run to their end under their contracts. | E | Medium | SPEC |
-| `RCH-078` | The module **MUST** give the board a report by period: products, balances, charity amounts, blocked attempts, profit expected and actual, without personal data. | I | Medium | SPEC |
+| `RCH-070` | An institution **MUST** be able to offer a whole window or single products, each with one contract type; texts of these products **MUST** use the words of that type in every language, and a check **MUST** fail on a forbidden word such as "interest". | U, C | High | WIP |
+| `RCH-071` | Money of window products **MUST** be held on separate ledger accounts and **MUST NOT** be mixed with, moved by interest to, or earn from interest-bearing products. | I, P | High | WIP |
+| `RCH-072` | A sale with mark-up **MUST** fix the price at signing; a release whose terms or fees raise it later **MUST** be refused, and a late-payment amount **MUST** be booked to `2510` for charity, never to income. | U, I | High | WIP |
+| `RCH-073` | Profit of sharing products **MUST** be shown as expected (marked as not guaranteed) and, once known, actual, with the period. | U, E | High | WIP |
+| `RCH-074` | If a product has no approval document of the board of scholars, or it expired, then `config.Validate` **MUST** refuse the release with `WLT-2460`, new sales **MUST** stop, and the document **MUST** be shown at the product. | U, E | High | WIP |
+| `RCH-075` | For window cards and payments the merchant categories in the product **MUST** be refused with `WLT-2461`; cards and payments ask `reach.CheckMerchantCategory`, and if it does not answer they **MUST** refuse. | I, F | High | WIP |
+| `RCH-076` | A switch to the window **MUST** need an approval of the exact terms; if interest-bearing products are open it **MUST** refuse with `WLT-2462` and list them; a repeated switch **MUST** have no second effect. | E, I | High | WIP |
+| `RCH-077` | A customer **MUST** be able to leave the window; open window products **MUST** run to their end under their contracts. | E | Medium | WIP |
+| `RCH-078` | The module **MUST** give the board a report by period: products, balances, charity amounts, blocked attempts, profit expected and actual, without personal data. | I | Medium | WIP |
 
 ### 5.8 Measures and closing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-080` | The module **MUST** count customers by language, mode, channel and screen reader, and success of key tasks per group, without party IDs; a screen reader is counted only with the consent purpose `insights`. | I, S | Medium | SPEC |
-| `RCH-081` | If the success rate of a key task in a group is more than `reach.gapThreshold` below the others with at least `reach.gapSample` tries, then the module **MUST** raise a fault for staff. | U | Medium | SPEC |
-| `RCH-082` | As `ClosureParticipant` the module **MUST** report no obligations and **MUST** delete the preferences of a closed customer. | I | Low | SPEC |
+| `RCH-080` | The module **MUST** count customers by language, mode, channel and screen reader, and success of key tasks per group, without party IDs; a screen reader is counted only with the consent purpose `insights`. | I, S | Medium | WIP |
+| `RCH-081` | If the success rate of a key task in a group is more than `reach.gapThreshold` below the others with at least `reach.gapSample` tries, then the module **MUST** raise a fault for staff. | U | Medium | WIP |
+| `RCH-082` | As `ClosureParticipant` the module **MUST** report no obligations and **MUST** delete the preferences of a closed customer. | I | Low | WIP |
 
 ## 6. Operations
 
@@ -296,6 +296,27 @@ Languages, releases of the plugins with their text packs and length preview, Isl
 | Kind `islamic` is a document of `configuration` | Approval and history are needed | Add it to the list of kinds |
 | Preferences are kept here, the language by `parties` | One store for personal data | — |
 | No own store of texts, menus and sessions | The platform has them for every plugin; a second one could say something else | [ADR W-0019](../adr/w-0019-functions-of-the-platform.md) |
+| No menu text holds a word for a PIN; the example `1 Change PIN` of `1.98.5` has other words in the text packs, and the check of a release refuses a page that has one | A page without a content that holds such a word is not sent ([proofs](../contracts/proofs.md) §2.5) | Give that menu page a content of the cell |
+| A line or label of a menu with a control or direction character, a run of spaces or a wide space is refused | A name of another person would forge a choice | `RCH-051` |
+| The check of a release puts the note for a session near its end on every menu page and the cost line on every first page; "near" is the last 30 s. A page with a content carries no note | Any page can be the one near the limit; the gateway writes content pages from the content alone | `RCH-055`, [proofs](../contracts/proofs.md) §2.5 |
+| The key of a step is a UUID of version 8 from the SHA-256 of session and step | The same input makes the same key | `RCH-058` |
+| A broken session is offered only to the same person with an unchanged SIM and number; unknown counts as changed | A new owner of a number gets nothing of the old one | `RCH-056` |
+| The platform notes what the PIN is given for before the call that carries the envelope; after a break it shows that result, or says that it follows by SMS, and asks no PIN again | A break between PIN and answer must not make a second movement | `RCH-057` |
+| A direct code is `*service*1*phone*whole amount#`; every other form opens the menu with a note | Only what is known is filled in | `RCH-060` |
+| The choice `off` refuses USSD also where no opt-in is needed; settings that cannot be told and a session limit outside its bounds refuse | What is not known is not allowed | `RCH-064` |
+| Preferences and window are those of the signed-in person; no request names another, and somebody who acts for a customer joins or leaves no window | An agent sets nobody else's | `RCH-076` |
+| A text pack is JSON with `release`, `languages`, `texts` (key, language, `text`, `draft`) and `words`; its signature is checked by the key that the program hands in; a pack with any draft is refused | The format and the algorithm of the platform are not stated | `RCH-083`, [platform integration](../platform-integration.md) §9 |
+| A text equal to that of the first language, or with a space at an end, is a fault; a plural or select needs `other` | Untranslated text and joined pieces are refused | `RCH-001`, `RCH-003` |
+| The words for a secret, for asking and for refusing of ten languages stand in the program as drafts and are never used as they are | Somebody who knows the language confirms them in the translations | `RCH-005` |
+| In a right-to-left text every value but right-to-left letters is isolated | Figures and Latin names change how a line reads | `RCH-011` |
+| The window is joined with the version of its terms (`terms` of the offer); single products (`products`) have no switch | The approval covers the exact terms | `RCH-076` |
+| A person has one window at a time; another one is refused with `WLT-2462` naming the first | One set of rules for a person | §3.2 |
+| For a window, an unknown merchant category and a window without products are refused | What is not known is not allowed | `RCH-075` |
+| An approval holds from its day to its expiry day, both included, by the day of the institution | | `RCH-074` |
+| Words for interest are matched at the start of a word, in other scripts anywhere; a language without a list is a fault | A false refusal is cheaper than the word on a contract | `RCH-070` |
+| A group of fewer than 10 tries on a day is left out of the measures; the daily check reads the last 30 days and compares a group with all others of the task | Small counts name a person | `RCH-080`, `RCH-081` |
+| A customer is counted as the task `visit`; channels and tasks are fixed words | No ID and no free text fits into a count | `RCH-080` |
+| `home` shows a service only when `config.GetCapabilities` names `cards`, `loans`, `save`, `insights`, `inbox`, `security`, `migration` or `window`; practice is text without pictures | No document lists all feature names; an unnamed service stays hidden | Name the features in the configuration module |
 
 ## 15. USSD pages
 

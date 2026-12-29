@@ -337,7 +337,7 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-001` | The module **MUST** be the only store of names, contacts, identity numbers, dates of birth, addresses, tax data and photograph references; a build check **MUST** fail when a column of another module is marked `personal` outside the schemas of `vault`. | U, S | High | SPEC |
+| `PTY-001` | The module **MUST** be the only store of names, contacts, identity numbers, dates of birth, addresses, tax data and photograph references; a build check **MUST** fail when a column of another module is marked `personal` outside the schemas of `vault`. | U, S | High | WIP |
 | `PTY-002` | Each person **MUST** have at most one party that is not an alias or `erased` per institution; further roles **MUST** be relations, never further parties. | I, P | High | WIP |
 | `PTY-004` | If a value does not fit its format (phone not E.164, unknown country, date in the future, age above 130 years), then the module **MUST** refuse the whole request with `WLT-1301` and name the field; no name part except `given` **MUST** be required. | U | Medium | WIP |
 | `PTY-005` | Every change of state, level or relation **MUST** follow §3; any other change **MUST** be refused with `WLT-1302`, also for staff and migration. | M, I | High | WIP |
@@ -436,7 +436,7 @@ stateDiagram-v2
 | `PTY-090` | A death **MUST** be recorded only by staff with a document, or be reported by an active nominee and then confirmed by staff with a document; a report alone **MUST NOT** change the state. | I, S | High | WIP |
 | `PTY-091` | When death is confirmed, the module **MUST** set `deceased`, end every relation that gives rights to or from the party except `nominee_of`, and publish `party.statusChanged` so that other modules block. | I, E | High | WIP |
 | `PTY-092` | Heirs **MUST** get access to data or property only through a staff case with evidence; no relation **MUST** be created for an heir automatically. | S | High | WIP |
-| `PTY-093` | A death recorded in error **MUST** be reversible only by two members of staff with a reason; the party returns to `restricted` until a new identity check. | I | High | SPEC |
+| `PTY-093` | A death recorded in error **MUST** be reversible only by two members of staff with a reason; the party returns to `restricted` until a new identity check. | I | High | WIP |
 
 ### 5.11 Outside accounts and private texts
 
@@ -628,8 +628,8 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | Only an open duplicate case can be merged; a merge needs both parties free of open number claims and dead persons never merge | Nothing is moved while its owner is in doubt | ADR |
 | A merge that meets another one of the same party answers `WLT-0006` at once | `PTY-033` | — |
 | The survivor takes the open restrictions and legal hold of the alias; a second verified phone arrives unproven | A merge gives no new access and lifts no block | ADR |
-| A death is recorded by staff with a document through `party.ReportDeath`; an active nominee can only report; `party.CancelDeath` is not built because §3.1 has no way from `deceased` to `restricted` | Conflict between §3.1 and `PTY-093` | Maintainer |
-| `party.guardianshipEnding` carries no day: it gives away the date of birth, so the receiver asks for it | §11 | §11 |
+| A death is recorded by staff with a document through `party.ReportDeath`; an active nominee can only report; `party.CancelDeath` is the one way from `deceased` to `restricted` (§3.1 does not draw it): the first member of staff asks, a second confirms; ended relations stay ended | `PTY-093` is a MUST | Maintainer draws it in §3.1 |
+| The restriction after `party.CancelDeath` is lifted only by the next `party.SetLevel` of `onboarding`, taken as the new identity check | No other module checks identity | Module map |
 | A person reads and changes only itself; the masked view also reaches the party it acts for, and a change needs the right `manage` there | Stricter than the operation table | ADR |
 | An update with a verified field, name, organisation or `verified: true` needs evidence, and from staff two persons; of the modules only `onboarding` updates | A register answer arrives there | Module map |
 | Date of birth and gender count as verified from level `level1` or with any verified name; a customer never changes them then | No flag is stored for them | With a flag |
@@ -639,6 +639,8 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | `party.CheckRight` answers only for parties that are both `active`; an organisation needs a relation with evidence, and `valid_to` is the day its evidence expires | §3.2 and `PTY-071`, stricter reading | ADR |
 | The day of majority, of the notices of a document and of the daily limit of staff is the day in the time zone of the institution; the days on which a document is noticed stand in clear | The daily job cannot open every key | ADR |
 | `party.SetOwnership` takes direct holdings with evidence and computes through ten organisations; nominee shares never exceed the whole, a smaller sum is incomplete | One nominee is put at a time | ADR |
+| `party.guardianshipEnding` carries no day: it gives away the date of birth, so the receiver asks for it | §11 | §11 |
+| The check of `PTY-001` takes a table to be in `vault` only where its module is wholly in `vault` or its heading says so | Stricter reading | State it in the heading |
 | Outside accounts and texts are stored and read only by the module that stored them; `movement` reads accounts with `instruction`; only accounts are stored once | §15 lists no other reader | §15 |
 | A contact match needs a consent noted from `consent`; numbers outside E.164 refuse the call | Nothing is matched by guess | ADR |
 

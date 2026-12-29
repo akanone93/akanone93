@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Plux contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * The page styles give a form's fields a basis for a row of fields. In the forms here, which are columns, that
+ * basis would be a height and leave a gap under every field.
+ */
+.page-body form.ussd-form > [data-slot="field"] {
+  flex: none;
+  inline-size: 100%;
+}

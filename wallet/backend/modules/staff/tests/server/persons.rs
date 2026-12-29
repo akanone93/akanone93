@@ -15,7 +15,7 @@ use staff::{
 use crate::sessions::sign_in;
 use crate::world::{Key, MODEL, PARTY, PORTAL, Person, World, base64, change, url, why};
 
-fn invitation(directory: &str) -> InvitePersonRequest {
+pub(crate) fn invitation(directory: &str) -> InvitePersonRequest {
     let text = |value: &str| PersonalText::new(value.to_owned());
     InvitePersonRequest {
         name: text("Sample Person"),
@@ -29,7 +29,7 @@ fn invitation(directory: &str) -> InvitePersonRequest {
     }
 }
 
-async fn invite(world: &World, a: &Person, b: &Person, directory: &str) -> StaffPerson {
+pub(crate) async fn invite(world: &World, a: &Person, b: &Person, directory: &str) -> StaffPerson {
     let by = world.by::<op::InvitePerson>(a.id, Some(b.id));
     let done = change!(world, invite_person, by, invitation(directory));
     done.unwrap().person
@@ -75,7 +75,11 @@ fn registration(
     }
 }
 
-fn activation(world: &World, person: &StaffPerson, keys: &[Key]) -> ActivatePersonRequest {
+pub(crate) fn activation(
+    world: &World,
+    person: &StaffPerson,
+    keys: &[Key],
+) -> ActivatePersonRequest {
     let etag = person.etag.as_str();
     ActivatePersonRequest {
         person_id: person.id,
@@ -88,7 +92,7 @@ fn activation(world: &World, person: &StaffPerson, keys: &[Key]) -> ActivatePers
     }
 }
 
-async fn activate(
+pub(crate) async fn activate(
     world: &World,
     a: &Person,
     b: &Person,
@@ -102,11 +106,15 @@ async fn activate(
 async fn open_world() -> (World, Person, Person) {
     let world = World::new().await;
     let (a, b) = (world.person("a"), world.person("b"));
-    world.without_computers(1, &[], [&a, &b]);
+    world.without_computers(1, &[]);
     (world, a, b)
 }
 
-const KEYS: &str = "SELECT count(*) FROM staff.credential";
+const PEOPLE: &str = "SELECT count(*) FROM staff.person \
+                      WHERE directory_ref NOT IN ('editor', 'approver')";
+const KEYS: &str = "SELECT count(*) FROM staff.credential AS c \
+                    JOIN staff.person AS p ON p.id = c.person_id \
+                    WHERE p.directory_ref NOT IN ('editor', 'approver')";
 
 // Verifies: STF-010, STF-014.
 #[tokio::test]
@@ -308,7 +316,7 @@ async fn a_request_repeated_with_its_key_has_one_effect_and_keeps_no_name_in_the
     );
     let kept = "SELECT count(*) FROM staff.request WHERE position('Sample'::bytea in answer) > 0";
     assert_eq!(world.db.ask(kept), "0");
-    assert_eq!(world.db.ask("SELECT count(*) FROM staff.person"), "3");
+    assert_eq!(world.db.ask(PEOPLE), "3");
 }
 
 // Verifies: STF-011.
@@ -339,7 +347,7 @@ async fn an_active_person_keeps_two_keys() {
 // Example: STF-012/a.
 #[tokio::test]
 async fn the_directory_takes_away_at_once_and_only_proposes() {
-    let (world, a, b) = open_world().await;
+    let (world, ..) = open_world().await;
     let c = world.person("c");
     sign_in(&world, &c.keys[0]).await.unwrap();
     let code = |text: &str| Code::parse(text).unwrap();
@@ -349,14 +357,14 @@ async fn the_directory_takes_away_at_once_and_only_proposes() {
         DirectoryReport::NewRole(code("role")),
     ];
     let state = "SELECT state FROM staff.person WHERE directory_ref = 'c'";
-    world.without_computers(2, &[("staff.directorySource", "off")], [&a, &b]);
+    world.without_computers(2, &[("staff.directorySource", "off")]);
     world
         .module
         .follow_directory(&mut world.context())
         .await
         .unwrap();
     assert_eq!(world.db.ask(state), "active");
-    world.without_computers(3, &[], [&a, &b]);
+    world.without_computers(3, &[]);
     for _ in 0..2 {
         world
             .module
@@ -373,7 +381,7 @@ async fn the_directory_takes_away_at_once_and_only_proposes() {
     );
     assert!(sign_in(&world, &c.keys[1]).await.is_err());
     assert_eq!(world.db.ask("SELECT count(*) FROM staff.proposal"), "2");
-    assert_eq!(world.db.ask("SELECT count(*) FROM staff.person"), "3");
+    assert_eq!(world.db.ask(PEOPLE), "3");
 }
 
 // Verifies: STF-010.

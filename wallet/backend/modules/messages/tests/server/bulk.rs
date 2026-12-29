@@ -202,3 +202,42 @@ async fn nobody_without_consent_gets_it_and_too_many_failures_pause_it() {
     let now = get(&world, &campaign.id).await;
     assert_eq!(now.state, MessageCampaignState::Paused);
 }
+
+// Verifies: MSG-063, MSG-016.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_reaches_the_call_under_way_and_nothing_follows_it() {
+    let world = World::new().await;
+    let (campaign, _) = tried(&world).await;
+    let second = Ask::new(op::ApproveCampaign::OPERATION, Caller::Staff).unwrap();
+    let second = second.showing(&[Approval::FourEyes, Approval::Permission]);
+    let second: Admitted<op::ApproveCampaign> =
+        Admitted::check(&second.another().call().unwrap()).unwrap();
+    let request = approval(&campaign, campaign.etag.clone());
+    write!(world, approve_campaign, second, request).unwrap();
+    assert_eq!(work(&world).await, 20);
+    let sent = || (world.providers[1].sent(), world.providers[2].sent());
+    let (first, other) = sent();
+    // The provider gives no answer, and the stop arrives while it is being waited for.
+    world.providers[1].sends.lock().unwrap().push_back(None);
+    let stop = StopCampaignRequest {
+        campaign_id: campaign.id.clone(),
+        reason_code: Code::parse("wrong_text").unwrap(),
+    };
+    let mut context = world.context();
+    let stopping = async {
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        write!(world, stop_campaign, staff::<op::StopCampaign>(), stop).unwrap();
+    };
+    let (handed, ()) = tokio::join!(world.module.deliver_next(&mut context), stopping);
+    handed.unwrap();
+    for _ in 0..4 {
+        world.pass_time();
+        world.deliver().await;
+    }
+    assert_eq!(sent(), (first.saturating_add(1), other));
+    assert_eq!(
+        world.count("delivery WHERE state = 'failed' AND reason = 'unclear'"),
+        "1"
+    );
+    assert_eq!(world.count("delivery WHERE state = 'queued'"), "0");
+}

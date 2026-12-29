@@ -1,0 +1,178 @@
+{
+  "events": [
+    "{\"amount\":\"1000.50\",\"currency\":\"ETB\"}",
+    "\"2000-02-29\"",
+    "\"+251911223344\"",
+    "\"GB82WEST12345698765432\"",
+    "3",
+    "0.75",
+    "\"Abebe\"",
+    "\"Abebe\"",
+    "secret"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "Send money"
+      ],
+      "prompt": "input|amount|Amount|ETB|optional",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "Send money"
+      ],
+      "error": "Enter an amount such as 1000.50.",
+      "prompt": "input|amount|Amount|ETB|optional",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "Send money"
+      ],
+      "error": "Enter an amount such as 1000.50.",
+      "prompt": "input|amount|Amount|ETB|optional",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "Send money"
+      ],
+      "error": "Amount out of range",
+      "prompt": "input|amount|Amount|ETB|optional",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "Send money"
+      ],
+      "error": "Amount out of range",
+      "prompt": "input|amount|Amount|ETB|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "Then the rest"
+      ],
+      "prompt": "input|date|Born on|DD/MM/YYYY|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "Then the rest"
+      ],
+      "error": "Enter a date as DD/MM/YYYY.",
+      "prompt": "input|date|Born on|DD/MM/YYYY|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "Then the rest"
+      ],
+      "error": "Must be at most Jan 1, 2026",
+      "prompt": "input|date|Born on|DD/MM/YYYY|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "prompt": "input|phone|Phone|optional|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "error": "Invalid phone number",
+      "prompt": "input|phone|Phone|optional|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "prompt": "input|iban|IBAN|optional|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "error": "Invalid IBAN",
+      "prompt": "input|iban|IBAN|optional|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "prompt": "input|number|Tickets|1-9|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "error": "Enter a number from 1 to 9.",
+      "prompt": "input|number|Tickets|1-9|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "error": "Enter a number from 1 to 9 in steps of 2.",
+      "prompt": "input|number|Tickets|1-9|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "prompt": "input|number|Share|0-1|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "error": "Enter a number from 0 to 1 in steps of 0.25.",
+      "prompt": "input|number|Share|0-1|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "prompt": "input|text|Name|As on your card|optional",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "hello Abebe",
+        "- Branch: fixed",
+        "3 0.75 +251911223344 GB82WEST12345698765432"
+      ],
+      "prompt": "input|otp|Code|6 digits",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "hello Abebe",
+        "- Branch: fixed",
+        "3 0.75 +251911223344 GB82WEST12345698765432"
+      ],
+      "error": "6 digits",
+      "prompt": "input|otp|Code|6 digits",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "hello Abebe",
+        "- Branch: fixed",
+        "3 0.75 +251911223344 GB82WEST12345698765432"
+      ],
+      "error": "6 digits",
+      "prompt": "input|otp|Code|6 digits",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "code taken",
+        "- Branch: fixed",
+        "3 0.75 +251911223344 GB82WEST12345698765432"
+      ],
+      "prompt": "input|otp|Code|6 digits",
+      "title": "Test page"
+    }
+  ]
+}

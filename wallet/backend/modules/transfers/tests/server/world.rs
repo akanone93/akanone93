@@ -31,7 +31,7 @@ pub(crate) fn payee_id(n: u32) -> String {
 }
 
 pub(crate) fn phone(n: u32) -> String {
-    format!("+25191100000{n}")
+    format!("+99991100000{n}")
 }
 
 pub(crate) fn birr(amount: i64) -> Money {
@@ -105,6 +105,8 @@ pub(crate) struct State {
     pub(crate) quotes: BTreeMap<[u8; 16], u32>,
     references: BTreeMap<[u8; 16], String>,
     pub(crate) names: Names,
+    /// Every bank has left the network.
+    pub(crate) banks_gone: bool,
     pub(crate) engine: Engine,
     pub(crate) rules: Rules,
     pub(crate) bank_name: String,
@@ -161,6 +163,7 @@ impl State {
             quotes: BTreeMap::new(),
             references: BTreeMap::new(),
             names: Names::Compares,
+            banks_gone: false,
             engine: Engine::Carries,
             rules: Rules {
                 check_max_age: Duration::from_hours(4320),

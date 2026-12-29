@@ -14,8 +14,8 @@ use crate::module::{
 };
 use crate::ports::{Destination, Outside, PayOrder, Payment, Standing};
 use crate::queries::{
-    AccountReturned, Accounts, FinishPaying, InsertPayout, LastPayout, LockCounterparty,
-    MarkReturned, PayoutByMovement, PayoutOutcome, Signers, StartPaying, Version,
+    AccountOwner, AccountReturned, Accounts, FinishPaying, InsertPayout, LastPayout,
+    LockCounterparty, MarkReturned, PayoutByMovement, PayoutOutcome, Signers, StartPaying, Version,
 };
 use crate::{
     SettlementBatchFailed, SettlementBatchPaid, SettlementBatchState as State, SettlementEvent,
@@ -211,6 +211,17 @@ impl<O: Outside> SettlementModule<O> {
 
     async fn submit(&self, ctx: &mut Context, id: &str, found: &Stored) -> Result<(), Fault> {
         let (attempt, order) = self.order(ctx, id, found).await?;
+        // Nothing is sent to an account that has ended since the payout began.
+        let counterparty = found.batch.counterparty.as_str();
+        let account = order.destination_id.as_str();
+        let held = rows!(ctx, AccountOwner, (counterparty, account))?.pop();
+        if held.is_some_and(|(_, ended)| ended) {
+            let answer = Payment::Failed {
+                movement_id: None,
+                reason: "account_ended".to_owned(),
+            };
+            return self.apply(ctx, id, attempt, answer).await;
+        }
         let answer = self.outside.pay(&order).await;
         self.stops.point()?;
         self.apply(ctx, id, attempt, answer).await?;

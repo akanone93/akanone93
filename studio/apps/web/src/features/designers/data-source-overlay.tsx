@@ -2,30 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Dialog, Field, FileDrop, Icon, Input, Select, Textarea, Tooltip, TypeTag } from "@plux/ui";
+import { Button, Dialog, Field, FileDrop, Icon, Select, Textarea, Tooltip, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
-import { jsonEqual } from "../editor/json-patch.ts";
+import { whileOpen } from "../../lib/steady.ts";
 import { LockBanner } from "../editor/lock-ui.tsx";
 import type { AppSession } from "../localisation/l10n-sessions.tsx";
+import type { PxlLanguage } from "../problems/use-validation.ts";
 import type { ValidatorClient } from "../problems/validator-client.ts";
 import { type DesignerMessages, designerMessages } from "./designers.messages.ts";
-import { ProblemList, Status } from "./parts.tsx";
-import {
-  type DesignerDocument,
-  findDocument,
-  hasErrors,
-  isObject,
-  type Json,
-  useApply,
-  useCheck,
-  useDocumentValue,
-} from "./use-document.ts";
-import { uuid7 } from "./uuid7.ts";
-
-/** The kinds of data source the schema names (`dataSourceKind`). */
-const KINDS = ["rest", "graphql", "websocket", "sse", "function", "database", "static"] as const;
+import { ProblemList, Status, useDiscardGuard } from "./parts.tsx";
+import { sourceMessages } from "./source.messages.ts";
+import { SourceForm } from "./source-form.tsx";
+import { type DesignerDocument, hasErrors, isObject, type Json } from "./use-document.ts";
+import { useSourceDraft } from "./use-source-draft.ts";
 
 export interface DataSourceOverlayProps {
   readonly open: boolean;
@@ -39,6 +30,10 @@ export interface DataSourceOverlayProps {
   readonly appDocuments: readonly DesignerDocument[] | undefined;
   /** The Go module's importer (L-12). */
   readonly tool: ValidatorClient["tool"];
+  /** Checks the draft as a release build does (DAT-001); undefined without the validator module. */
+  readonly checkPlugin?: ValidatorClient["checkPlugin"];
+  /** The PXL language service, for the fields that take an expression. */
+  readonly language?: PxlLanguage | undefined;
 }
 
 /** What the importer answered: a document fragment and its own findings. */
@@ -68,104 +63,6 @@ export function parseImport(raw: unknown): ImportAnswer | undefined {
     variables: list(fragment["variables"]),
     diagnostics,
   };
-}
-
-/** The draft of the plugin document: its data sources, and the types an import added, over the document. */
-/** The app document with the variables it does not have yet added; a variable it has is kept as it is. */
-export function withVariables(base: Json, variables: readonly Json[]): Json {
-  const have = Array.isArray(base["variables"]) ? (base["variables"] as unknown[]) : [];
-  const names = new Set(have.filter(isObject).map((v) => v["name"]));
-  return { ...base, variables: [...have, ...variables.filter((v) => !names.has(v["name"]))] };
-}
-
-export function draftDocument(base: Json, sources: readonly Json[], types: readonly Json[]): Json {
-  const next: Json = { ...base };
-  if (sources.length > 0 || "dataSources" in base) {
-    next["dataSources"] = sources;
-  }
-  if (types.length > 0) {
-    const have = Array.isArray(base["types"]) ? (base["types"] as unknown[]) : [];
-    const names = new Set(have.filter(isObject).map((t) => t["name"]));
-    next["types"] = [...have, ...types.filter((t) => !names.has(t["name"]))];
-  }
-  return next;
-}
-
-function useDraft(open: boolean, value: Json | undefined) {
-  const [sources, setSources] = useState<Json[]>([]);
-  const [types, setTypes] = useState<Json[]>([]);
-  const [variables, setVariables] = useState<Json[]>([]);
-  const [selected, setSelected] = useState(0);
-  const seed = Array.isArray(value?.["dataSources"]) ? (value["dataSources"] as unknown[]).filter(isObject) : [];
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the draft is seeded when the overlay opens
-  useEffect(() => {
-    if (open) {
-      setSources(structuredClone(seed));
-      setTypes([]);
-      setVariables([]);
-      setSelected(0);
-    }
-  }, [open]);
-  return { sources, setSources, types, setTypes, variables, setVariables, selected, setSelected };
-}
-
-function SourceFields(props: { source: Json; onChange: (patch: Json) => void; canEdit: boolean; m: DesignerMessages }) {
-  const { source, onChange, canEdit, m } = props;
-  const [mock, setMock] = useState("");
-  const [badMock, setBadMock] = useState(false);
-  const id = String(source["id"] ?? "");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the text is re-seeded only when another source is selected
-  useEffect(() => {
-    setMock(JSON.stringify(source["mock"] ?? null, null, 2));
-    setBadMock(false);
-  }, [id]);
-  return (
-    <>
-      <FieldGrid>
-        <Field label={m.name}>
-          <Input
-            value={String(source["name"] ?? "")}
-            disabled={!canEdit}
-            onChange={(e) => onChange({ name: e.target.value })}
-          />
-        </Field>
-        <Field label={m.dataKind}>
-          <Select
-            label={m.dataKind}
-            options={KINDS.map((k) => ({ value: k, label: k }))}
-            value={String(source["kind"] ?? "rest")}
-            disabled={!canEdit}
-            onValueChange={(kind) => onChange({ kind })}
-          />
-        </Field>
-        <Field label={m.dataType}>
-          <Input
-            value={String(source["type"] ?? "")}
-            dir="ltr"
-            disabled={!canEdit}
-            onChange={(e) => onChange({ type: e.target.value })}
-          />
-        </Field>
-      </FieldGrid>
-      <Field label={m.dataMock} description={m.dataMockHelp} error={badMock ? m.dataMockInvalid : undefined}>
-        <Textarea
-          rows={8}
-          value={mock}
-          dir="ltr"
-          disabled={!canEdit}
-          onChange={(e) => {
-            setMock(e.target.value);
-            try {
-              onChange({ mock: JSON.parse(e.target.value) as unknown });
-              setBadMock(false);
-            } catch {
-              setBadMock(true);
-            }
-          }}
-        />
-      </Field>
-    </>
-  );
 }
 
 export function ImportSection(props: {
@@ -293,61 +190,19 @@ export function ImportSection(props: {
 }
 
 /** The data source designer V6 (STU-063): edit a plugin's data sources and mocks (DAT-080), or import them from OpenAPI or GraphQL (DAT-002); applied through the edit pipeline once the validator accepts them. */
-export function DataSourceOverlay(props: DataSourceOverlayProps) {
+export const DataSourceOverlay = whileOpen(function DataSourceOverlay(props: DataSourceOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => designerMessages(i18n), [i18n]);
-  const { path, value } = useDocumentValue(props.documents, "plugin.json");
-  const { canEdit, apply } = useApply(path, "data-sources");
-  const appPath = findDocument(props.appDocuments, "app.json")?.path;
-  const applyApp = useApply(appPath, "app-variables", props.app);
-  const { value: appValue } = useDocumentValue(props.appDocuments, "app.json", props.app);
-  const d = useDraft(props.open, value);
-  const next = useMemo(
-    () => (value === undefined ? undefined : draftDocument(value, d.sources, d.types)),
-    [value, d.sources, d.types],
-  );
-  const check = useCheck(props.open, path, next, props.validatePage);
-  const changed = next !== undefined && !jsonEqual(next, value);
-  const staged = d.variables.length > 0;
-  const variablesBlocked = staged && (!applyApp.canEdit || appValue === undefined);
-  const canApply = canEdit && (changed || staged) && !variablesBlocked && !hasErrors(check);
-  const [note, setNote] = useState("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a note belongs to the draft it was made for
-  useEffect(() => setNote(""), [d.sources, d.types]);
-  const current = d.sources[d.selected];
-  const change = (patch: Json) => d.setSources((all) => all.map((s, i) => (i === d.selected ? { ...s, ...patch } : s)));
-  const add = () => {
-    d.setSources((all) => [
-      ...all,
-      { id: uuid7(), name: `source-${all.length + 1}`, kind: "rest", type: "string", mock: "" },
-    ]);
-    d.setSelected(d.sources.length);
-  };
-  const remove = () => {
-    d.setSources((all) => all.filter((_, i) => i !== d.selected));
-    d.setSelected(0);
-  };
-  const problems = check.state === "done" ? check.problems : [];
-  const applyDraft = () => {
-    if (next === undefined) {
-      return;
-    }
-    apply(next);
-    if (staged) {
-      if (appValue !== undefined) {
-        applyApp.apply(withVariables(appValue, d.variables));
-      }
-      d.setVariables([]);
-    }
-    d.setTypes((all) => (all.length === 0 ? all : []));
-    setNote(m.applied);
-  };
+  const sm = useMemo(() => sourceMessages(i18n), [i18n]);
+  const draft = useSourceDraft(props, m, sm);
+  const { canEdit, check, current, editor, secret, sources, unready } = draft;
+  const guard = useDiscardGuard(draft.unapplied && canEdit, props.onClose, m);
   return (
     <Dialog
       open={props.open}
       onOpenChange={(open) => {
         if (!open) {
-          props.onClose();
+          guard.requestClose();
         }
       }}
       size="full"
@@ -357,8 +212,15 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
       flush
       headerActions={
         <>
-          <Status check={check} valid={!hasErrors(check)} changed={changed} note={note} m={m} />
-          <Button disabled={!canApply} onClick={applyDraft}>
+          <Status
+            check={check}
+            valid={!hasErrors(check) && !secret}
+            changed={draft.changed}
+            note={draft.note}
+            warning={unready > 0 ? sm.unready(unready) : undefined}
+            m={m}
+          />
+          <Button disabled={!draft.canApply} onClick={draft.apply}>
             {m.apply}
           </Button>
         </>
@@ -369,23 +231,23 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
           <nav aria-label={m.dataList} className="flex flex-col gap-1">
             <SheetNavHead
               title={m.dataList}
-              count={d.sources.length}
+              count={sources.length}
               action={
                 <Tooltip content={m.dataAdd} disabledTrigger={!canEdit}>
-                  <Button size="sm" variant="ghost" aria-label={m.dataAdd} disabled={!canEdit} onClick={add}>
+                  <Button size="sm" variant="ghost" aria-label={m.dataAdd} disabled={!canEdit} onClick={draft.add}>
                     <Icon name="plus" />
                   </Button>
                 </Tooltip>
               }
             />
-            {d.sources.length === 0 && <p className="px-2 text-xs text-muted-foreground">{m.dataNone}</p>}
-            {d.sources.map((s, i) => (
+            {sources.length === 0 && <p className="px-2 text-xs text-muted-foreground">{m.dataNone}</p>}
+            {sources.map((s, i) => (
               <button
                 key={String(s["id"])}
                 type="button"
                 className="sheet-item"
-                aria-pressed={i === d.selected}
-                onClick={() => d.setSelected(i)}
+                aria-pressed={i === draft.selected}
+                onClick={() => draft.select(i)}
               >
                 <Icon name="database" size="pill" />
                 <span className="min-w-0 flex-1 truncate">{String(s["name"] ?? "")}</span>
@@ -394,39 +256,30 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
             ))}
           </nav>
         }
-        foot={<ProblemList problems={problems} m={m} />}
+        foot={<ProblemList problems={draft.problems} m={m} />}
       >
         {props.app !== null && <LockBanner lock={props.app.lock} />}
         {!canEdit && <p className="text-caption text-muted-foreground">{m.readOnly}</p>}
-        {variablesBlocked && <p className="text-caption text-muted-foreground">{m.dataVariablesLocked}</p>}
-        {current === undefined ? (
+        {draft.variablesBlocked && <p className="text-caption text-muted-foreground">{m.dataVariablesLocked}</p>}
+        {current === undefined || editor === undefined ? (
           <SheetEmpty icon="database" title={m.dataSelect} />
         ) : (
           <SheetSection
             title={String(current["name"] ?? "")}
             icon="database"
             actions={
-              <Button size="sm" variant="ghost" disabled={!canEdit} onClick={remove}>
+              <Button size="sm" variant="ghost" disabled={!canEdit} onClick={draft.remove}>
                 <Icon name="trash" />
                 {m.dataRemove}
               </Button>
             }
           >
-            <SourceFields source={current} onChange={change} canEdit={canEdit} m={m} />
+            <SourceForm key={String(current["id"])} editor={editor} d={m} />
           </SheetSection>
         )}
-        <ImportSection
-          tool={props.tool}
-          canEdit={canEdit}
-          m={m}
-          onAdd={(answer) => {
-            const known = new Set(d.sources.map((s) => s["id"]));
-            d.setSources((all) => [...all, ...answer.dataSources.filter((s) => !known.has(s["id"]))]);
-            d.setTypes((all) => [...all, ...answer.types]);
-            d.setVariables((all) => withVariables({ variables: all }, answer.variables)["variables"] as Json[]);
-          }}
-        />
+        <ImportSection tool={props.tool} canEdit={canEdit} m={m} onAdd={draft.addImported} />
       </SheetLayout>
+      {guard.confirm}
     </Dialog>
   );
-}
+});

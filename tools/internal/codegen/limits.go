@@ -44,7 +44,7 @@ var (
 	limitEnforcer = []string{"compiler", "server", "runtime", "studio", "cli"}
 	limitKey      = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z]*$`)
 	requirementID = regexp.MustCompile(`^[A-Z0-9]+-[0-9]{3}$`)
-	phaseTag      = regexp.MustCompile(`^P([0-9]|1[0-5])$`)
+	phaseTag      = regexp.MustCompile(`^P([0-9]|1[0-7])$`)
 )
 
 // LoadLimits reads and validates the limits registry.

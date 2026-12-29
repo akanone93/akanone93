@@ -27,6 +27,7 @@ import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/actions/clock.dart';
 import 'package:plux_flutter/src/actions/engine.dart';
+import 'package:plux_flutter/src/actions/send_sms.dart';
 import 'package:plux_flutter/src/actions/trace.dart';
 import 'package:plux_flutter/src/actions/triggers.dart';
 import 'package:plux_flutter/src/assets/assets.dart';
@@ -1191,6 +1192,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         ),
         PluxDatabase: database,
         FunctionRuntime: _functions,
+        SmsRuntime: _sms,
         ScaService: _sca,
         ConfigSource: _worker,
       },
@@ -1227,6 +1229,45 @@ final class PluxRuntime with WidgetsBindingObserver {
     server: _worker,
     auth: AuthSession(() => environment().authDelegate),
   );
+
+  /// What `sendSms` steps run with (CHN-027).
+  late final SmsRuntime _sms = SmsRuntime(
+    resolve: _resolveSms,
+    locale: () =>
+        (environment().locale ?? ui.PlatformDispatcher.instance.locale)
+            .toLanguageTag(),
+    server: _worker,
+    auth: AuthSession(() => environment().authDelegate),
+  );
+
+  SmsTarget? _resolveSms(String plugin, String template) {
+    final release = active.value;
+    final r = renderer;
+    if (release == null || r is! PluxRenderer) return null;
+    final meta = release.meta(plugin);
+    final found = (meta.smsTemplates ?? const <fbs.SmsTemplate>[])
+        .where((t) => t.key == template)
+        .firstOrNull;
+    List<SmsParam>? params;
+    if (found != null) {
+      final strings = r.view(release, plugin);
+      final types = r.typesOf(release, plugin);
+      params = [
+        for (final d in found.params ?? const <fbs.Param>[])
+          SmsParam(
+            strings.string(d.name),
+            PxlType.parse(strings.string(d.type), (n) => types[n]),
+            required: d.$required,
+            sensitive: d.sensitive,
+          ),
+      ];
+    }
+    return SmsTarget(
+      pluginVersion: meta.version,
+      messaging: meta.capabilities?.messaging ?? const <String>[],
+      params: params,
+    );
+  }
 
   FunctionTarget? _resolveFunction(String plugin, String function) {
     final release = active.value;
@@ -1620,6 +1661,18 @@ final class PluxRuntime with WidgetsBindingObserver {
     );
   }
 
+  /// Ticks when a request fails for lack of a connection (USSD-036).
+  final ValueNotifier<int> connectionFailures = ValueNotifier(0);
+
+  /// Tells the host what became of an offer to continue over USSD on the
+  /// page [route]: never the code or anything of the page's state.
+  void ussdOffer(String action, String route) {
+    if (_hostEvents.isClosed) return;
+    _hostEvents.add(
+      PluxHostEvent('pluxUssdOffer', {'action': action, 'route': route}),
+    );
+  }
+
   /// Reports a problem to the diagnostics, telemetry and the host.
   void reportProblem(PluxException e) => _report(e);
 
@@ -1983,6 +2036,7 @@ final class PluxRuntime with WidgetsBindingObserver {
           assurance.value = math.min(r.assurance!, _assuranceCeiling);
         }
         if (r.configError != null) _report(r.configError!);
+        _refreshSwitches();
         final activation = r.outcome == SyncOutcome.staged ? _onStaged() : null;
         // The radio is awake: record the result and send what is buffered
         // (SYN-015, ADR-0034), after an immediate activation, so the
@@ -1998,6 +2052,18 @@ final class PluxRuntime with WidgetsBindingObserver {
     }
 
     return SyncRun(run(), progress.stream);
+  }
+
+  /// Applies the switches a manifest check brought to the active release
+  /// (RT-022, REL-030). The control state is set anew so that the views on
+  /// screen ask again.
+  void _refreshSwitches() {
+    if (_disposed || !(active.value?.refreshControl() ?? false)) return;
+    final now = control.value;
+    control.value = LiveControl(
+      snapshot: now.snapshot,
+      pendingUpdate: now.pendingUpdate,
+    );
   }
 
   late final ForegroundSyncLock _syncLock = ForegroundSyncLock(
@@ -2468,6 +2534,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       telemetry.record('pin_failure', fields: {'host': e.details['host']});
     }
     config.onError?.call(e, null);
+    if (e.code == PluxErrorCode.dataNetworkFailed) connectionFailures.value++;
   }
 
   /// Stops the sync isolate and releases every mapping.

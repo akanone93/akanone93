@@ -10,7 +10,7 @@ use core::pin::Pin;
 use core::time::Duration;
 
 use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
-use kit_ids::{Instant, PartyId};
+use kit_ids::{CardId, Instant, PartyId};
 use kit_money::Money;
 
 use crate::{MessageCategory, MessageChannel, MessageTopic, MessageValue};
@@ -170,8 +170,22 @@ pub trait Book: Send + Sync {
         channel: MessageChannel,
         language: &Language,
     ) -> Option<String>;
+    /// The words of a language that stand beside its texts in a release; nothing where the
+    /// release has none for it.
+    fn words(&self, release: &str, language: &Language) -> Option<Words>;
     /// The settings in force.
     fn timing(&self) -> Timing;
+}
+
+/// The words of one language by which a request for a secret is known (MSG-022).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Words {
+    /// What must not be asked for: PIN, password, code.
+    pub secrets: Vec<String>,
+    /// The verbs and phrases that ask.
+    pub asks: Vec<String>,
+    /// The words that turn asking into a warning.
+    pub negations: Vec<String>,
 }
 
 /// Whether the relationship with a party goes on.
@@ -245,6 +259,12 @@ pub trait Documents: Send + Sync {
     fn link<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<WebAddress>>;
 }
 
+/// The cards, asked through `card.GetMasked`.
+pub trait Cards: Send + Sync {
+    /// The last four digits of a card; nothing where the card is unknown or has none.
+    fn last_four(&self, card: CardId) -> Waiting<'_, Option<PersonalText>>;
+}
+
 /// The audience of bulk messages.
 pub trait Audience: Send + Sync {
     /// The persons of the criteria; nothing for a criterion that is not known.
@@ -260,6 +280,8 @@ pub struct Happening {
     pub event: String,
     /// The entity it is about.
     pub subject: String,
+    /// The card the event is about, if it is about one.
+    pub card: Option<CardId>,
     /// When it happened.
     pub at: Instant,
     /// The persons of the event with their roles.

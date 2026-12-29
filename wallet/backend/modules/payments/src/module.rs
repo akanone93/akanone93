@@ -9,6 +9,7 @@ use std::sync::Arc;
 use kit_contract::{Admitted, Caller, DbStore, Declared, Halt, Refusal, Store};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, not_found};
@@ -38,6 +39,7 @@ pub struct PaymentModule<O> {
     pub(crate) keys: Keys,
     pub(crate) seal: crate::seal::Seal,
     pub(crate) outside: Arc<O>,
+    pub(crate) boundaries: kit_flow::Boundaries,
 }
 
 /// The purpose for which the module reads a personal value of a request.
@@ -77,7 +79,15 @@ impl<O: Outside> PaymentModule<O> {
             random,
             keys: Keys::new(secret),
             outside,
+            boundaries: kit_flow::Boundaries::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on.
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: kit_flow::Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
     }
 
     /// The settings, held inside the bounds of the document.
@@ -92,6 +102,8 @@ impl<O: Outside> PaymentModule<O> {
         once: &Once,
         name: &'static str,
     ) -> Result<Option<String>, Fault> {
+        self.boundaries
+            .step_boundary(Boundary::new(name, "begin", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move { once.take(tx).await })
         })

@@ -8,6 +8,7 @@ import { Dialog, Field, Input, Select } from "@plux/ui";
 import { Checkbox } from "@plux/ui/components/checkbox";
 import { type ReactElement, useId, useState } from "react";
 import { DataTable } from "../../components/page.tsx";
+import { withReason } from "../../components/refusal.tsx";
 import { type GatewayMessages, gatewayMessages } from "./gateway.messages.ts";
 import { ChangeButton, GatewayFrame, RemoveDialog, useGatewayScope } from "./parts.tsx";
 import { useConfigValues, useGatewayChanges } from "./use-gateway.ts";
@@ -82,9 +83,16 @@ export function ConfigValuesPage(): ReactElement {
   const [removing, setRemoving] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<unknown>(undefined);
   const types = typeNames(m);
-  const run = (work: Promise<unknown>) => {
+  const run = (work: Promise<unknown>, refused?: () => void) => {
     setSaveError(undefined);
-    work.catch((e: unknown) => setSaveError(e));
+    work.catch((e: unknown) => {
+      setSaveError(e);
+      refused?.();
+    });
+  };
+  const edit = (d: ValueDraft) => {
+    setSaveError(undefined);
+    setDraft(d);
   };
   return (
     <GatewayFrame
@@ -97,7 +105,7 @@ export function ConfigValuesPage(): ReactElement {
       saveError={saveError}
     >
       <div>
-        <ChangeButton can={can} label={m.addValue} onClick={() => setDraft(newDraft)} />
+        <ChangeButton can={can} label={m.addValue} onClick={() => edit(newDraft)} />
       </div>
       <DataTable
         caption={m.configTitle}
@@ -123,7 +131,7 @@ export function ConfigValuesPage(): ReactElement {
             ),
             String(v.version),
             <span key="a" className="inline-flex gap-1">
-              <ChangeButton can={can} size="sm" variant="ghost" label={m.edit} onClick={() => setDraft(draftOf(v))} />
+              <ChangeButton can={can} size="sm" variant="ghost" label={m.edit} onClick={() => edit(draftOf(v))} />
               <ChangeButton can={can} size="sm" variant="ghost" label={m.remove} onClick={() => setRemoving(v.key)} />
             </span>,
           ],
@@ -132,11 +140,13 @@ export function ConfigValuesPage(): ReactElement {
       {draft !== undefined && environmentId !== undefined && (
         <ValueDialog
           draft={draft}
+          refusal={saveError}
           m={m}
           onClose={() => setDraft(undefined)}
-          onSave={(value, version) => {
+          onSave={(value, typed) => {
+            // The form makes way for the security key; a refused change brings it back as it was typed.
             setDraft(undefined);
-            run(changes.saveValue(app, environmentId, value, version));
+            run(changes.saveValue(app, environmentId, value, typed.version), () => setDraft(typed));
           }}
         />
       )}
@@ -169,9 +179,11 @@ function typeNames(m: GatewayMessages): ReadonlyMap<ConfigType, string> {
 /** The dialog that adds or edits a value. */
 function ValueDialog(props: {
   readonly draft: ValueDraft;
+  /** Why the server refused the change this form was sent for. */
+  readonly refusal: unknown;
   readonly m: GatewayMessages;
   readonly onClose: () => void;
-  readonly onSave: (value: ConfigValue, version: bigint) => void;
+  readonly onSave: (value: ConfigValue, typed: ValueDraft) => void;
 }): ReactElement {
   const { m } = props;
   const [d, setD] = useState(props.draft);
@@ -185,7 +197,7 @@ function ValueDialog(props: {
       setTried(true);
       return;
     }
-    props.onSave(value, d.version);
+    props.onSave(value, d);
   };
   const keyError = tried && !KEY.test(d.key) ? { error: m.required } : {};
   const valueError = tried && d.value === "" ? { error: m.required } : {};
@@ -241,6 +253,11 @@ function ValueDialog(props: {
           onChange={(e) => set({ value: e.target.value })}
         />
       </Field>
+      {props.refusal !== undefined && (
+        <p role="alert" className="text-body text-danger">
+          {withReason(m.saveFailed, props.refusal)}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <ChangeButton can label={m.cancel} variant="secondary" onClick={props.onClose} />
         <ChangeButton can label={m.save} onClick={save} />

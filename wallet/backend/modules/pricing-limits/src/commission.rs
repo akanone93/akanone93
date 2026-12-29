@@ -13,7 +13,7 @@ use crate::calculate::{Refund, part_of_refund};
 use crate::choose::{Market, Need, Rule, arrange, in_source, markets, pick};
 use crate::condition::Condition;
 use crate::curve::Curve;
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::facts::{Facts, NumberField};
 use crate::fees::GiveBack;
 use crate::finding::{Example, Finding};
@@ -241,7 +241,7 @@ impl CommissionRule {
     }
 
     /// The gross amounts by receiver for a base.
-    fn divide(&self, base: Money) -> Result<Vec<(Receiver, Money)>, PricingError> {
+    fn divide(&self, base: Money) -> Result<Vec<(Receiver, Money)>, PricingFault> {
         match &self.shares {
             CommissionShares::Divided { total, parts } => split(parts, total.value(base)?),
             CommissionShares::Each(parts) => parts
@@ -252,7 +252,7 @@ impl CommissionRule {
     }
 }
 
-fn split(parts: &[(Receiver, Ppm)], total: Money) -> Result<Vec<(Receiver, Money)>, PricingError> {
+fn split(parts: &[(Receiver, Ppm)], total: Money) -> Result<Vec<(Receiver, Money)>, PricingFault> {
     let shares: Vec<Ppm> = parts.iter().map(|(_, share)| *share).collect();
     let amounts = total.split_by_shares(&shares)?;
     Ok(parts
@@ -268,7 +268,7 @@ impl CheckedCommission {
     ///
     /// # Errors
     /// `WLT-1210` with an example.
-    pub fn check(plan: CommissionPlan, allowed: &[Allowed]) -> Result<Self, PricingError> {
+    pub fn check(plan: CommissionPlan, allowed: &[Allowed]) -> Result<Self, PricingFault> {
         let joins_pairs = plan.same_pair_within.is_some();
         plan.rules
             .iter()
@@ -335,7 +335,7 @@ impl CheckedCommission {
     pub fn commission(
         &self,
         request: &CommissionRequest<'_>,
-    ) -> Result<Option<Commission>, PricingError> {
+    ) -> Result<Option<Commission>, PricingFault> {
         let currency = request.amount.currency();
         let zero = Money::new(currency, 0);
         let nothing = PairSoFar {
@@ -383,7 +383,7 @@ impl CheckedCommission {
     }
 
     /// Keeps the taxes back. Rounding never takes more than the commission.
-    fn line(&self, receiver: Receiver, gross: Money) -> Result<CommissionLine, PricingError> {
+    fn line(&self, receiver: Receiver, gross: Money) -> Result<CommissionLine, PricingFault> {
         let mut net = gross;
         let mut withheld = Vec::new();
         for tax in self
@@ -427,7 +427,7 @@ pub fn take_back(
     clawback: GiveBack,
     amount: PositiveMoney,
     refund: &Refund,
-) -> Result<Vec<CommissionLine>, PricingError> {
+) -> Result<Vec<CommissionLine>, PricingFault> {
     let mut taken = Vec::new();
     for line in lines {
         let part = |value| part_of_refund(value, clawback, amount, refund);

@@ -51,6 +51,7 @@ describe("[STU-034] D17 the owning-team picker", () => {
       <PluginDialogs
         dialogue={{ kind: "settings" }}
         messages={m}
+        fromPrompt="From an AI prompt"
         summary={s}
         taken={new Set()}
         selectedBoxes={[]}
@@ -64,6 +65,8 @@ describe("[STU-034] D17 the owning-team picker", () => {
         onDuplicate={() => {}}
         onEntry={() => {}}
         onFrame={() => {}}
+        saving={false}
+        refusal={undefined}
       />,
     );
     expect(screen.getAllByText("Core").length).toBeGreaterThan(0);

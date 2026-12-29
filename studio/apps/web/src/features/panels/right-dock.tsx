@@ -4,29 +4,47 @@
 import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import { enums, type PropDescriptor, valueTypes, widget } from "@plux/schema";
-import { Button, Icon, type IconName, Input, Menu, Select, Tooltip, TypeTag, tooltipDelayMs } from "@plux/ui";
+import { Button, Icon, type IconName, Input, Menu, Select, Textarea, Tooltip, TypeTag, tooltipDelayMs } from "@plux/ui";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
 import { Switch } from "@plux/ui/components/switch";
 import { TooltipProvider } from "@plux/ui/components/tooltip";
 import type { Problem } from "@plux/validator";
-import { Fragment, lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  Fragment,
+  lazy,
+  memo,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { actionGraphMessages } from "../action-graph/action-graph.messages.ts";
+import { aiMessages } from "../ai/ai.messages.ts";
+import { NodeChannelPanel } from "../channels/channel-panel.tsx";
+import { PluginChannels } from "../channels/plugin-channels.tsx";
 import { designerMessages } from "../designers/designers.messages.ts";
-import { useCanEdit, useEditor } from "../editor/editor-provider.tsx";
+import { findDocument } from "../designers/use-document.ts";
+import { useCanEdit, useContents, useEditor, useEditSession } from "../editor/editor-provider.tsx";
 import type { JsonValue } from "../editor/json-patch.ts";
 import { jsonEditorMessages } from "../json-editor/json-editor.messages.ts";
 import { InstanceOverrides } from "../library/canvas/instance-overrides.tsx";
 import { ExtractKeyDialog, localisationMessages, useL10nSessions } from "../localisation/index.ts";
+import { assetUrl, listAssetRecipe, playedKinds } from "../plugin-canvas/dynamic-assets.ts";
 import { linkMessages } from "../plugin-canvas/links.messages.ts";
 import { routeOptions } from "../plugin-canvas/links.ts";
 import { LIST_TYPES } from "../plugin-canvas/list-preview.ts";
 import { setOverrideRecipe } from "../plugin-canvas/locale-overrides.ts";
 import { cubicPointsOf, setAnimationRecipe } from "../plugin-canvas/motion.ts";
-import { type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
+import { documentJson, type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
 import type { ScreenCost } from "../plugin-canvas/screen-costs.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
-import { type EditFn, findNode } from "../plugin-canvas/select/edits.ts";
+import { type EditFn, type EditPageFn, findNode } from "../plugin-canvas/select/edits.ts";
 import { type NodeIndex, widgetCount } from "../plugin-canvas/select/tree.ts";
+import { stateTypes } from "../plugin-canvas/state-values.ts";
 import { setStyleRecipe } from "../plugin-canvas/theme-round-trip.ts";
 import type { PxlLanguage } from "../problems/use-validation.ts";
 import { rustEditorMessages } from "../rust-editor/rust-editor.messages.ts";
@@ -34,6 +52,7 @@ import type { TestsClient } from "../rust-editor/test-runner.ts";
 import { stateMessages } from "../state-designer/index.ts";
 import { ActionsTab } from "./actions-tab.tsx";
 import { typeIcon } from "./catalogue.ts";
+import { conditionMessages } from "./condition-panel.messages.ts";
 import { ConditionPanel } from "./condition-panel.tsx";
 import { DockTabs, type Pane, useStoredFlag } from "./dock-tabs.tsx";
 import { FoldCard, FoldInline, FoldList } from "./fold.tsx";
@@ -46,6 +65,8 @@ import { clearOverridesRecipe, flipRecipe, pinRecipe, setPropsRecipe, sizingReci
 import { ConstraintsEditor, LayoutPanel, layoutContextShows } from "./layout-panel.tsx";
 import { addStateRecipe, ListPanel } from "./list-panel.tsx";
 import { LocaleTools } from "./locale-tools.tsx";
+import { MapEditor, mapTypes } from "./map-editor.tsx";
+import { MediaFilePicker } from "./media-field.tsx";
 import { motionMessages } from "./motion-panel.messages.ts";
 import { CurveSelect, MotionPanel } from "./motion-panel.tsx";
 import { pageSettingsMessages } from "./page-settings.messages.ts";
@@ -58,6 +79,7 @@ import {
   bindingOf,
   breakpoints,
   editorKind,
+  hasLines,
   type InsetSide,
   insetOf,
   insetSides,
@@ -84,6 +106,7 @@ import { ColorField, DecorationEditor, TextStyleEditor } from "./style-editors.t
 import { CodeTab, JsonTab, LocalisationTab, PerformanceTab } from "./tab-panels.tsx";
 import { tabMessages } from "./tabs.messages.ts";
 import { ThemeCard } from "./theme-card.tsx";
+import { complete, emptyValue, fieldsOf, newEntry } from "./value-defaults.ts";
 import "./inspector.css";
 
 /** Milliseconds a PXL field waits after the last keystroke before the validator worker checks it (F9). */
@@ -108,6 +131,10 @@ export interface Sources {
   readonly pxl?: PxlEditorSource | undefined;
   /** What the canvas draws for an expression of this field (PC-23): a mock or a default; undefined if unknown. */
   readonly drawn?: ((expr: string) => string | undefined) | undefined;
+  /** Moves a text to a translation key (I18N-007): offered beside each translatable text; absent where none can be made. */
+  readonly extract?:
+    | { readonly label: string; readonly start: (text: string, write: (reference: unknown) => void) => void }
+    | undefined;
 }
 
 export interface EditorProps {
@@ -116,6 +143,12 @@ export interface EditorProps {
   readonly value: unknown;
   readonly mixed: boolean;
   readonly unit: string;
+  /** The descriptor's constraints on the value, where it has some. */
+  readonly limits?: PropDescriptor["constraints"];
+  /** The property takes a written value only (`bindable: false`): no expression or translation key is offered. */
+  readonly literal?: boolean;
+  /** The value is an entry of a list, which leaves its fields' names no room beside their editors. */
+  readonly inList?: boolean;
   readonly readOnly: boolean;
   readonly sources: Sources;
   readonly m: Messages;
@@ -125,6 +158,28 @@ export interface EditorProps {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The button beside a translatable text that moves it to a translation key; nothing beside a value that is no text. */
+function ExtractButton(p: {
+  readonly sources: Sources;
+  readonly value: unknown;
+  readonly write: (reference: unknown) => void;
+}) {
+  const { extract } = p.sources;
+  const { value } = p;
+  return extract === undefined || typeof value !== "string" || value === "" ? null : (
+    <Tooltip content={extract.label}>
+      <button
+        type="button"
+        className="prop-mode"
+        aria-label={extract.label}
+        onClick={() => extract.start(value, p.write)}
+      >
+        <Icon name="globe" size="pill" />
+      </button>
+    </Tooltip>
+  );
+}
 
 /** A field's language service with the app's translation keys, which `t("…")` offers by name (I18N-007). */
 const withKeys = (
@@ -241,6 +296,25 @@ function ModeMenu(p: {
   );
 }
 
+/** The words a text may be, where its pattern lists them (`^(svg|png)$`). */
+function wordsOf(limits: PropDescriptor["constraints"]): readonly string[] | undefined {
+  return /^\^\(([\w|]+)\)\$$/.exec(limits?.pattern ?? "")?.[1]?.split("|");
+}
+
+/** A written text: one line, or a field that grows with its lines, where Enter breaks the line, for a text of several. */
+function LiteralText(p: EditorProps) {
+  const field = {
+    value: typeof p.value === "string" ? p.value : "",
+    placeholder: p.mixed ? p.m.mixed : undefined,
+    "aria-label": p.name,
+    readOnly: p.readOnly,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      p.onChange(e.target.value === "" ? undefined : e.target.value),
+    onBlur: p.onEnd,
+  };
+  return hasLines(p.type, p.name) ? <Textarea rows={1} {...field} /> : <Input {...field} />;
+}
+
 /**
  * A binding-aware text editor in one row: the literal (or the translation key) with a button at its end that switches
  * between a literal, a translation key and a PXL expression; an expression opens its editor under the row.
@@ -250,6 +324,7 @@ function TextEditor(p: EditorProps) {
   const mode: TextMode = b?.kind === "t" ? "t" : b?.kind === "expr" ? "expr" : "literal";
   const [forced, setForced] = useState<TextMode | null>(null);
   const shown = forced ?? mode;
+  const words = wordsOf(p.limits);
   const modes: { value: TextMode; label: string }[] = [
     { value: "literal", label: p.m.literal },
     ...(p.sources.keys.length > 0 ? [{ value: "t" as const, label: p.m.useKey }] : []),
@@ -258,16 +333,8 @@ function TextEditor(p: EditorProps) {
   return (
     <div className="prop-text" data-mode={shown}>
       <div className="prop-inline">
-        {shown === "literal" && (
-          <Input
-            value={typeof p.value === "string" ? p.value : ""}
-            placeholder={p.mixed ? p.m.mixed : undefined}
-            aria-label={p.name}
-            readOnly={p.readOnly}
-            onChange={(e) => p.onChange(e.target.value === "" ? undefined : e.target.value)}
-            onBlur={p.onEnd}
-          />
-        )}
+        {shown === "literal" && words !== undefined && <ChoiceEditor {...p} label={p.name} names={words} />}
+        {shown === "literal" && words === undefined && <LiteralText {...p} />}
         {shown === "t" && (
           <Select
             label={`${p.name}: ${p.m.useKey}`}
@@ -278,13 +345,15 @@ function TextEditor(p: EditorProps) {
           />
         )}
         {shown === "expr" && <PxlField {...p} expr={b?.kind === "expr" ? b.text : ""} />}
-        <ModeMenu
-          label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
-          shown={shown}
-          modes={modes}
-          disabled={p.readOnly}
-          onMode={(next) => setForced(next === mode ? null : next)}
-        />
+        {p.literal !== true && (
+          <ModeMenu
+            label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
+            shown={shown}
+            modes={modes}
+            disabled={p.readOnly}
+            onMode={(next) => setForced(next === mode ? null : next)}
+          />
+        )}
       </div>
     </div>
   );
@@ -317,10 +386,24 @@ function ColorEditor(p: EditorProps) {
   );
 }
 
+/**
+ * Whether a dimension token may be bound to a number: a length, so never a count or a duration, nor a number with a
+ * largest value (a ratio, an opacity); a smallest value only where the token reaches it (the compiler refuses these).
+ */
+const dimensionFits = (px: number, integer: boolean, limits: PropDescriptor["constraints"]): boolean =>
+  !integer && limits?.max === undefined && px >= (limits?.min ?? px);
+
 /** A number, bound to the theme's dimension tokens first (PC-21): a bound token shows as a chip. */
 function NumberEditor(p: EditorProps & { integer: boolean }) {
   return (
-    <TokenNumber name={p.name} value={p.value} readOnly={p.readOnly} onChange={p.onChange} onEnd={p.onEnd}>
+    <TokenNumber
+      name={p.name}
+      value={p.value}
+      readOnly={p.readOnly}
+      onChange={p.onChange}
+      onEnd={p.onEnd}
+      allows={(px) => dimensionFits(px, p.integer, p.limits)}
+    >
       <div className="prop-number">
         <Input
           type="number"
@@ -329,7 +412,11 @@ function NumberEditor(p: EditorProps & { integer: boolean }) {
           value={typeof p.value === "number" ? p.value : ""}
           placeholder={p.mixed ? p.m.mixed : undefined}
           readOnly={p.readOnly}
-          onChange={(e) => p.onChange(numberOrUndefined(e.target.value))}
+          onChange={(e) => {
+            const n = numberOrUndefined(e.target.value);
+            // A duration has no negative value (the compiler refuses one).
+            p.onChange(n !== undefined && p.type.startsWith("duration") ? Math.max(0, n) : n);
+          }}
           onBlur={p.onEnd}
         />
         {p.unit !== "" && <span className="prop-unit">{p.unit}</span>}
@@ -416,6 +503,33 @@ function ChoiceEditor(p: EditorProps & { names: readonly string[]; label: string
   );
 }
 
+/** A `map<…>` value: a name and a value per entry, each value edited as its type. */
+function NamedValues(p: EditorProps) {
+  const inner = mapTypes(p.type).value;
+  return (
+    <MapEditor
+      value={p.value}
+      empty={emptyValue(inner)}
+      readOnly={p.readOnly}
+      m={p.m}
+      onChange={p.onChange}
+      onEnd={p.onEnd}
+    >
+      {(key, value, set) => (
+        <ValueEditor
+          {...p}
+          type={inner}
+          limits={undefined}
+          name={`${p.name}.${key}`}
+          value={value}
+          mixed={false}
+          onChange={set}
+        />
+      )}
+    </MapEditor>
+  );
+}
+
 function ListEditor(p: EditorProps) {
   const item = p.type.replace(/\?$/, "").slice("list<".length, -1);
   const items = Array.isArray(p.value) ? p.value : [];
@@ -427,7 +541,9 @@ function ListEditor(p: EditorProps) {
         <div key={i} className="flex items-start gap-2">
           <ValueEditor
             {...p}
+            inList
             type={item}
+            limits={undefined}
             name={`${p.name} ${i + 1}`}
             value={v}
             mixed={false}
@@ -453,7 +569,7 @@ function ListEditor(p: EditorProps) {
         className="prop-add"
         disabled={p.readOnly}
         onClick={() => {
-          set([...items, emptyItem(item)]);
+          set([...items, newEntry(item)]);
           p.onEnd();
         }}
       >
@@ -462,12 +578,6 @@ function ListEditor(p: EditorProps) {
       </Button>
     </div>
   );
-}
-
-/** A new list item of `type`: an empty object for a value type, zero for a number, else an empty string. */
-function emptyItem(type: string): unknown {
-  const kind = editorKind(type, enumNames);
-  return kind === "object" ? {} : kind === "number" || kind === "int" ? 0 : kind === "bool" ? false : "";
 }
 
 /** A `WidgetState…` value: one state at a time, each edited as the type it holds (PC-21). */
@@ -530,8 +640,20 @@ function StyleColor(p: EditorProps) {
   );
 }
 
+const isMoney = (type: string): boolean => type.replace(/\?$/, "") === "money";
+
+/** A field of an object: an amount of money in it can be bound whole, as a property of that type can. */
+function FieldEditor(p: EditorProps) {
+  return isMoney(p.type) ? <BoundValueEditor {...p} /> : <ValueEditor {...p} />;
+}
+
+/**
+ * The fields of a value written as an object. An amount of money is one value to the compiler (SCH-010), so its own
+ * fields hold written values only.
+ */
 function ObjectEditor(p: EditorProps) {
-  const fields = valueTypes.find((v) => v.name === p.type.replace(/\?$/, ""))?.fields ?? [];
+  const bare = p.type.replace(/\?$/, "");
+  const fields = fieldsOf(bare);
   const o = isObj(p.value) ? p.value : {};
   const change = (field: string, nv: unknown) => {
     const next = { ...o };
@@ -540,7 +662,7 @@ function ObjectEditor(p: EditorProps) {
     } else {
       next[field] = nv;
     }
-    p.onChange(Object.keys(next).length === 0 ? undefined : next);
+    p.onChange(Object.keys(next).length === 0 ? undefined : complete(bare, next));
   };
   // Plain fields first, on the grid; then each composite field folded with a summary, the first open (MR-3).
   const ordered = [...fields.filter((f) => !wideType(f.type)), ...fields.filter((f) => wideType(f.type))];
@@ -553,14 +675,22 @@ function ObjectEditor(p: EditorProps) {
           name={f.name}
           set={o[f.name] !== undefined}
           wide={wideType(f.type)}
+          stacked={p.inList === true}
+          extra={
+            f.translatable === true ? (
+              <ExtractButton sources={p.sources} value={o[f.name]} write={(reference) => change(f.name, reference)} />
+            ) : undefined
+          }
           summary={valueSummary(o[f.name], p.m.unset)}
           defaultOpen={f.name === firstWide}
           resetLabel={p.m.clearProp(f.name)}
           onReset={p.readOnly ? undefined : () => change(f.name, undefined)}
         >
-          <ValueEditor
+          <FieldEditor
             {...p}
+            literal={p.literal === true || isMoney(bare)}
             type={f.type}
+            limits={"constraints" in f ? (f.constraints as PropDescriptor["constraints"]) : undefined}
             name={`${p.name}.${f.name}`}
             value={o[f.name]}
             mixed={false}
@@ -640,6 +770,51 @@ function CurvePropEditor(p: EditorProps) {
   );
 }
 
+/** The object types an app keeps in its state and hands to a widget whole, such as the ends of a range slider. */
+const WHOLE_VALUES: ReadonlySet<string> = new Set(["LatLng", "RangeLabels", "RangeValues", "money"]);
+
+/** Whether a property of `type` can be given by one PXL expression beside its own editor. */
+const takesExpression = (type: string): boolean =>
+  ["number", "int", "bool", "enum", "list"].includes(editorKind(type, enumNames)) ||
+  WHOLE_VALUES.has(type.replace(/\?$/, ""));
+
+/**
+ * A property's editor with the choice every text already has: a fixed value or a PXL expression (STU-062). Text and
+ * colour editors handle expressions themselves.
+ */
+export function BoundValueEditor(p: EditorProps) {
+  const b = bindingOf(p.value);
+  const [forced, setForced] = useState<TextMode | null>(null);
+  const literalOnly = p.literal === true && b === null;
+  if (literalOnly || !takesExpression(p.type) || (b !== null && b.kind !== "expr")) {
+    return <ValueEditor {...p} />;
+  }
+  const mode: TextMode = b === null ? "literal" : "expr";
+  const shown = forced ?? mode;
+  const modes: { value: TextMode; label: string }[] = [
+    { value: "literal", label: p.m.literal },
+    { value: "expr", label: p.m.pxl },
+  ];
+  return (
+    <div className="prop-text" data-mode={shown}>
+      <div className="prop-inline">
+        {shown === "expr" ? (
+          <PxlField {...p} expr={b?.text ?? ""} />
+        ) : (
+          <ValueEditor {...p} value={b === null ? p.value : undefined} />
+        )}
+        <ModeMenu
+          label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
+          shown={shown}
+          modes={modes}
+          disabled={p.readOnly}
+          onMode={(next) => setForced(next === mode ? null : next)}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Recursive value editor: one control per type; nested objects and lists edit their fields and items. */
 export function ValueEditor(p: EditorProps) {
   const kind = editorKind(p.type, enumNames);
@@ -685,6 +860,8 @@ export function ValueEditor(p: EditorProps) {
       );
     case "list":
       return <ListEditor {...p} />;
+    case "map":
+      return <NamedValues {...p} />;
     case "object":
       return <StyleObjectEditor {...p} bare={bare} />;
     default:
@@ -697,6 +874,8 @@ interface DockProps {
   readonly index: NodeIndex;
   readonly screenOf: ReadonlyMap<string, string>;
   readonly edit: EditFn;
+  /** Edits the page's document, for a widget's edit that changes the page's forms too. */
+  readonly editPage: EditPageFn;
   /** Page document path by screen ID, to validate PXL fields in the worker. */
   readonly pathOf: ReadonlyMap<string, string>;
   readonly problems: readonly Problem[];
@@ -743,6 +922,13 @@ interface DockProps {
   readonly onOpenOverlay?: ((id: "data" | "db" | "theme") => void) | undefined;
   /** Opens the full-screen action graph editor (STU-065); the button shows only when given. */
   readonly onOpenGraph?: (() => void) | undefined;
+  /** The plugin's named flows, listed under Logic in the Editors pane, and what opens one in the graph editor. */
+  readonly flows?: React.ReactNode;
+  /** The plugin's declared types, listed under Data in the Editors pane. */
+  readonly types?: React.ReactNode;
+  /** The AI assistant's pane (AI-005); without it the rail has none. */
+  readonly assistant?: React.ReactNode;
+  readonly onOpenFlow?: ((path: string) => void) | undefined;
   readonly onOpenRust?: (() => void) | undefined;
   /** Opens the Rust editor on the named function (Code tab, FN-033). */
   readonly onOpenFunction?: ((name: string) => void) | undefined;
@@ -757,13 +943,13 @@ const isTranslatable = (prop: PropDescriptor): boolean => prop.translatable === 
 
 /** The selection's nodes from the edited documents (the session's), falling back to the server's screens. */
 function useLiveNodes(p: DockProps): Map<string, Obj> {
-  const docs = useEditor((st) => st.docs);
+  const docs = useContents();
   return useMemo(
     () =>
       nodesById(
         p.screens.map((s) => {
           const file = p.pathOf.get(s.id);
-          const content = file === undefined ? undefined : docs[file]?.content;
+          const content = file === undefined ? undefined : docs[file];
           return isObj(content) && "root" in content ? (content as Obj).root : s.root;
         }),
       ),
@@ -822,6 +1008,45 @@ function LockedNote({ text }: { readonly text: string | null }) {
   );
 }
 
+/**
+ * Moving a widget's texts to translation keys (I18N-007): what the editors offer beside a text, the dialog, and the
+ * options of an edit — the step of the key and its message while a reference takes the text's place, else its group.
+ */
+function useExtraction(
+  p: DockProps,
+  id: string,
+  allowed: boolean,
+): {
+  readonly extract: Sources["extract"];
+  readonly dialog: ReactNode;
+  readonly stepOr: (group: string) => { readonly step: string } | { readonly group: string };
+} {
+  const l10n = useL10nSessions();
+  const label = localisationMessages(useLingui().i18n).extract;
+  const step = useRef<string | undefined>(undefined);
+  const [moving, setMoving] = useState<{ readonly text: string; readonly write: (reference: unknown) => void }>();
+  return {
+    extract: l10n === null || !allowed ? undefined : { label, start: (text, write) => setMoving({ text, write }) },
+    stepOr: (group) => (step.current === undefined ? { group } : { step: step.current }),
+    dialog: l10n !== null && moving !== undefined && (
+      <ExtractKeyDialog
+        open
+        onClose={() => setMoving(undefined)}
+        sessions={l10n}
+        text={moving.text}
+        prefix={p.index.type.get(id) ?? ""}
+        schemaVersion={p.schemaVersion ?? 1}
+        newId={uuidv7}
+        replaceProp={(reference, of) => {
+          step.current = of;
+          moving.write(reference);
+          step.current = undefined;
+        }}
+      />
+    ),
+  };
+}
+
 /** One property of the selection in the inspector: its row, its editor, its reset and its "extract to a key". */
 function PropertyField(p: {
   readonly prop: PropDescriptor;
@@ -829,31 +1054,20 @@ function PropertyField(p: {
   readonly set: boolean;
   readonly bp: Breakpoint;
   readonly canEdit: boolean;
-  /** Whether a translatable literal may be moved to a translation key here (one widget, editable, catalogues open). */
-  readonly extractable: boolean;
   readonly m: Messages;
-  readonly extractLabel: string;
   readonly sources: Sources;
   readonly onApply: (value: unknown) => void;
   readonly onEnd: () => void;
-  readonly onExtract: (text: string) => void;
   /** Opens the experiment wizard on this property; offered only for a plain value of a type an experiment can vary. */
   readonly onExperiment?: (() => void) | undefined;
+  /** The picker of the app's files beside the editor of a media widget's `url`. */
+  readonly files?: ReactNode;
   /** A composite property opens at first: the first of its section (MR-3). */
   readonly openAtFirst?: boolean;
 }) {
   const { prop, sv, m } = p;
   const value = sv.mixed ? undefined : sv.value;
   const overridden = !sv.mixed && sv.overridden;
-  const literal = typeof value === "string" && value !== "" ? value : undefined;
-  const extract =
-    p.extractable && isTranslatable(prop) && literal !== undefined ? (
-      <Tooltip content={p.extractLabel}>
-        <button type="button" className="prop-mode" aria-label={p.extractLabel} onClick={() => p.onExtract(literal)}>
-          <Icon name="globe" size="pill" />
-        </button>
-      </Tooltip>
-    ) : null;
   const experiment =
     p.onExperiment !== undefined && experimentPropType(prop.type) && plainValue(value) ? (
       <Tooltip content={m.experimentOnProp(prop.name)}>
@@ -880,15 +1094,16 @@ function PropertyField(p: {
           : undefined
       }
       extra={
-        extract === null && experiment === null ? undefined : (
-          <>
-            {extract}
-            {experiment}
-          </>
-        )
+        <>
+          {isTranslatable(prop) && <ExtractButton sources={p.sources} value={value} write={p.onApply} />}
+          {p.files}
+          {experiment}
+        </>
       }
     >
-      <ValueEditor
+      <BoundValueEditor
+        limits={prop.constraints}
+        literal={prop.bindable === false}
         type={prop.type}
         name={prop.name}
         value={value}
@@ -921,7 +1136,7 @@ const overrideMark: Record<Breakpoint, string | undefined> = { compact: undefine
 function wideType(type: string): boolean {
   const kind = editorKind(type, enumNames);
   const bare = type.replace(/\?$/, "");
-  return kind === "list" || (kind === "object" && bare !== "IconData" && bare !== "ImageSource");
+  return kind === "list" || kind === "map" || (kind === "object" && bare !== "IconData" && bare !== "ImageSource");
 }
 
 /** The size class an edit applies to, as a segmented control (WCAG radio group; arrows move, in reading order). */
@@ -1033,7 +1248,7 @@ function SelectionLayout(props: {
 }
 
 /** The panels of one selected widget beside its properties (PC-22–PC-26), by the section each is (MR-3). */
-type PanelId = "list" | "theme" | "form-field" | "conditions" | "motion";
+type PanelId = "list" | "theme" | "form-field" | "conditions" | "motion" | "channel";
 
 /** The order of the inspector's sections (MR-3): what the widget shows first, how it sits and looks, then the rest. */
 const SECTION_ORDER: readonly (PropGroup | PanelId)[] = [
@@ -1047,6 +1262,7 @@ const SECTION_ORDER: readonly (PropGroup | PanelId)[] = [
   "form-field",
   "conditions",
   "motion",
+  "channel",
   "other",
 ];
 
@@ -1098,6 +1314,20 @@ function selectionPanels(p: DockProps, props: Single | undefined): Partial<Recor
         set={(key, value) => edit(setAnimationRecipe(first, key, value), `motion:${first}:${key}:${Date.now()}`)}
       />
     ),
+    channel: (
+      <NodeChannelPanel
+        node={node}
+        canEdit={canEdit}
+        edit={(change, field) =>
+          edit((root) => {
+            const found = findNode(root, first)?.node as Record<string, unknown> | undefined;
+            if (found !== undefined) {
+              change(found);
+            }
+          }, `channel:${first}:${field}:${Date.now()}`)
+        }
+      />
+    ),
     theme: (
       <ThemeCard
         node={node}
@@ -1113,7 +1343,13 @@ function selectionPanels(p: DockProps, props: Single | undefined): Partial<Recor
               pageId={screen ?? ""}
               forms={formsOf(props.page)}
               canEdit={canEdit}
-              bind={(form, field) => edit(bindFieldRecipe(first, form, field), `bind-field:${first}:${Date.now()}`)}
+              bind={(form, field) => {
+                if (screen !== undefined) {
+                  p.editPage(screen, bindFieldRecipe(first, form, field), {
+                    group: `bind-field:${first}:${Date.now()}`,
+                  });
+                }
+              }}
             />
           ),
         }
@@ -1177,6 +1413,63 @@ function PropertySections(props: {
   );
 }
 
+/** Whether a property's name, as written or as shown, holds the filter's text. */
+const names = (name: string, q: string): boolean =>
+  name.toLowerCase().includes(q) || propLabel(name).toLowerCase().includes(q);
+
+/** Whether a field of a value type, at any depth, is named by the filter: "label" finds `decoration.labelText`. */
+function fieldMatches(type: string, q: string, seen: ReadonlySet<string> = new Set()): boolean {
+  const bare = type.replace(/\?$/, "");
+  const item = /^list<(.*)>$/.exec(bare)?.[1] ?? bare;
+  if (seen.has(item)) {
+    return false;
+  }
+  const within = new Set([...seen, item]);
+  return fieldsOf(item).some((f) => names(f.name, q) || fieldMatches(f.type, q, within));
+}
+
+/**
+ * The conditions and motion panels the filter leaves of a widget's own (STU-062): the ones with a field it names, as
+ * shown or as the document writes it; with "set only", when the widget has a condition or an animation at all.
+ */
+function foundPanels(
+  i18n: I18n,
+  panels: Partial<Record<PanelId, ReactNode>>,
+  node: Obj | undefined,
+  q: string,
+  setOnly: boolean,
+): Partial<Record<PanelId, ReactNode>> {
+  const m = motionMessages(i18n);
+  const c = conditionMessages(i18n);
+  const words = {
+    conditions: ["visible", c.visibleWhen, c.title],
+    motion: ["reduceMotion", m.title, m.enter, m.exit, m.animate, m.duration, m.delay, m.curveLabel, m.hero, m.reduce],
+  };
+  const set = { conditions: node?.["visible"] !== undefined, motion: node?.["animation"] !== undefined };
+  return Object.fromEntries(
+    (["conditions", "motion"] as const).flatMap((id) =>
+      panels[id] !== undefined && (!setOnly || set[id]) && words[id].some((w) => names(w, q))
+        ? [[id, panels[id]] as const]
+        : [],
+    ),
+  );
+}
+
+/** The inspector's sections for a selection: each property in one, narrowed by the filter and "set only". */
+export function inspectorSections(
+  props: readonly PropDescriptor[],
+  selected: readonly Obj[],
+  bp: Breakpoint,
+  q: string,
+  setOnly: boolean,
+): { readonly id: PropGroup; readonly rows: readonly PropRowData[] }[] {
+  const rows = shownRows(props, selected, bp, q, setOnly);
+  return propGroups(rows.map((r) => r.prop)).map((g) => ({
+    id: g.id,
+    rows: g.props.flatMap((pr) => rows.find((r) => r.prop === pr) ?? []),
+  }));
+}
+
 /** The rows the filter and "set only" leave, with the selection's shared value of each. */
 function shownRows(
   props: readonly PropDescriptor[],
@@ -1188,9 +1481,7 @@ function shownRows(
   return props.flatMap((prop) => {
     const sv = sharedValue(selected, prop.name, bp);
     const set = !sv.mixed && sv.value !== undefined;
-    const shown =
-      (q === "" || prop.name.toLowerCase().includes(q) || propLabel(prop.name).toLowerCase().includes(q)) &&
-      (!setOnly || set || sv.mixed);
+    const shown = (q === "" || names(prop.name, q) || fieldMatches(prop.type, q)) && (!setOnly || set || sv.mixed);
     return shown ? [{ prop, sv, set }] : [];
   });
 }
@@ -1241,6 +1532,7 @@ function layoutEditors(
 
 function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   const { m, ids } = p;
+  const { i18n } = useLingui();
   const { canEdit, lockedNote } = useSelectionEditable(p, ids);
   const [bp, setBp] = useState<Breakpoint>(p.sizeClass ?? "compact");
   // A frame of another size class shows that class's layer: the inspector follows it, and can still pick another.
@@ -1254,7 +1546,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   });
   const types = ids.map((id) => p.index.type.get(id) ?? "");
   const props = sharedProps(types);
-  const docsState = useEditor((st) => st.docs);
+  const contents = useContents();
   const { tokens, curves, keys } = useMemo(
     () => projectSources(p.sourceDocuments ?? p.documents ?? []),
     [p.sourceDocuments, p.documents],
@@ -1262,9 +1554,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   const first = ids[0] ?? "";
   const screen = p.screenOf.get(first);
   const file = screen === undefined ? undefined : p.pathOf.get(screen);
-  const l10n = useL10nSessions();
-  const lm = localisationMessages(useLingui().i18n);
-  const [extracting, setExtracting] = useState<{ readonly name: string; readonly text: string } | null>(null);
+  const extraction = useExtraction(p, first, canEdit && ids.length === 1);
   const [filter, setFilter] = useState("");
   const [setOnly, setSetOnly] = useStoredFlag("plux.inspector.setOnly", false);
 
@@ -1272,14 +1562,41 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
     for (const id of ids) {
       const doc = p.screenOf.get(id);
       if (doc !== undefined) {
-        p.edit(doc, setPropRecipe(id, bp, name, value), {
-          group: `prop:${ids.join(",")}:${bp}:${name}:${burst.current}`,
-        });
+        const group = `prop:${ids.join(",")}:${bp}:${name}:${burst.current}`;
+        p.edit(doc, setPropRecipe(id, bp, name, value), extraction.stepOr(group));
       }
     }
   };
+  const session = useEditSession();
+  /** A media widget plays a file its plugin lists (AST-005): the listing and the url are one undo step. */
+  const pickFile = (name: string, key: string) => {
+    const step = uuidv7();
+    const manifest = findDocument(p.documents, "plugin.json")?.path;
+    if (manifest !== undefined && canEdit) {
+      session.edit(manifest, listAssetRecipe(key), { step });
+    }
+    for (const id of ids) {
+      const doc = p.screenOf.get(id);
+      if (doc !== undefined) {
+        p.edit(doc, setPropRecipe(id, bp, name, assetUrl(key)), { step });
+      }
+    }
+  };
+  const filesFor = (name: string, value: unknown): ReactNode => {
+    const kinds = playedKinds(types, name);
+    return kinds.length === 0 ? undefined : (
+      <MediaFilePicker
+        name={name}
+        value={value}
+        kinds={kinds}
+        documents={p.appDocuments ?? []}
+        readOnly={!canEdit}
+        onPick={(key) => pickFile(name, key)}
+      />
+    );
+  };
   const makeCheck = (name: string): Check | undefined =>
-    pageCheck(p.validatePage, file, file === undefined ? undefined : docsState[file]?.content, first, bp, name);
+    pageCheck(p.validatePage, file, file === undefined ? undefined : contents[file], first, bp, name);
 
   const labels: Record<Breakpoint, string> = { compact: m.compact, medium: m.medium, expanded: m.expanded };
   const groupLabels: Record<PropGroup, string> = {
@@ -1291,16 +1608,15 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
     other: m.groupOther,
   };
   const q = filter.trim().toLowerCase();
-  const rows = shownRows(props, selected, bp, q, setOnly);
-  const sections = propGroups(rows.map((r) => r.prop)).map((g) => ({
-    ...g,
-    rows: g.props.flatMap((pr) => rows.find((r) => r.prop === pr) ?? []),
-  }));
-  // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
-  const single =
-    ids.length === 1 && q === "" && !setOnly
-      ? singleOf(first, selected[0], types[0], canEdit, file === undefined ? undefined : docsState[file]?.content)
+  const sections = inspectorSections(props, selected, bp, q, setOnly);
+  const one =
+    ids.length === 1
+      ? singleOf(first, selected[0], types[0], canEdit, file === undefined ? undefined : contents[file])
       : undefined;
+  // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
+  const single = q === "" && !setOnly ? one : undefined;
+  const panels =
+    q === "" ? selectionPanels(p, single) : foundPanels(i18n, selectionPanels(p, one), one?.node, q, setOnly);
   return (
     <div className="prop-pane">
       <div className="prop-toolbar">
@@ -1332,10 +1648,10 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
           <InstanceOverrides node={single.node} doc={screen} edit={p.edit} canEdit={canEdit} />
         </>
       )}
-      {sections.length === 0 && <p className="prop-note">{m.noPropMatch}</p>}
+      {sections.length === 0 && Object.keys(panels).length === 0 && <p className="prop-note">{m.noPropMatch}</p>}
       <PropertySections
         sections={sections}
-        panels={selectionPanels(p, single)}
+        panels={panels}
         layout={layoutEditors(
           p,
           single,
@@ -1347,17 +1663,16 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
         searching={q !== "" || setOnly}
         field={({ prop, sv, set }, openAtFirst) => (
           <PropertyField
-            key={prop.name}
+            key={q !== "" && !names(prop.name, q) ? `${prop.name}:found` : prop.name}
             prop={prop}
             sv={sv}
             set={set}
             bp={bp}
             canEdit={canEdit}
-            openAtFirst={openAtFirst}
-            extractable={l10n !== null && canEdit && ids.length === 1}
+            openAtFirst={openAtFirst || (q !== "" && !names(prop.name, q))}
             m={m}
-            extractLabel={lm.extract}
             sources={{
+              extract: extraction.extract,
               tokens,
               curves,
               keys,
@@ -1367,7 +1682,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
                 pxlSource(
                   p.language,
                   file,
-                  file === undefined ? undefined : docsState[file]?.content,
+                  file === undefined ? undefined : contents[file],
                   first,
                   bp,
                   prop.name,
@@ -1377,10 +1692,10 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
               ),
             }}
             onApply={(v) => apply(prop.name, v)}
+            files={filesFor(prop.name, sv.mixed ? undefined : sv.value)}
             onEnd={() => {
               burst.current += 1;
             }}
-            onExtract={(text) => setExtracting({ name: prop.name, text })}
             onExperiment={
               canEdit && ids.length === 1 && p.onPropExperiment !== undefined
                 ? () => p.onPropExperiment?.(first, prop.name, prop.type)
@@ -1389,23 +1704,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
           />
         )}
       />
-      {l10n !== null && extracting !== null && (
-        <ExtractKeyDialog
-          open
-          onClose={() => setExtracting(null)}
-          sessions={l10n}
-          text={extracting.text}
-          prefix={p.index.type.get(first) ?? ""}
-          schemaVersion={p.schemaVersion ?? 1}
-          newId={uuidv7}
-          replaceProp={(reference, step) => {
-            const doc = p.screenOf.get(first);
-            if (doc !== undefined) {
-              p.edit(doc, setPropRecipe(first, bp, extracting.name, reference), { step });
-            }
-          }}
-        />
-      )}
+      {extraction.dialog}
     </div>
   );
 }
@@ -1443,6 +1742,11 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
   const node = id === undefined ? undefined : nodes.get(id);
   const type = id === undefined ? undefined : p.index.type.get(id);
   const descriptor = type === undefined ? undefined : widget(type);
+  const extraction = useExtraction(p, id ?? "", canEdit);
+  const { keys } = useMemo(
+    () => projectSources(p.sourceDocuments ?? p.documents ?? []),
+    [p.sourceDocuments, p.documents],
+  );
   const semantics = node?.semantics;
   const sem = isObj(semantics) ? semantics : {};
   const doc = id === undefined ? undefined : p.screenOf.get(id);
@@ -1455,7 +1759,7 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
   }
   const set = (field: string, value: unknown) =>
-    p.edit(doc, setSemanticsRecipe(id, field, value), { group: `sem:${id}:${field}:${burst.current}` });
+    p.edit(doc, setSemanticsRecipe(id, field, value), extraction.stepOr(`sem:${id}:${field}:${burst.current}`));
   const found = file === undefined ? [] : problemsAt(p.problems, file, pointer).filter(isAccessibility);
   const flags: [string, string][] = [
     ["header", m.semHeader],
@@ -1477,25 +1781,35 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
       </div>
       {descriptor.accessibility.minTarget === true && <p className="prop-note">{m.minTarget}</p>}
       <div className="prop-grid">
-        {(["label", "hint"] as const).map((f) => (
-          <PropRow
-            key={f}
-            name={f}
-            label={f === "label" ? m.semLabel : m.semHint}
-            set={typeof sem[f] === "string"}
-            resetLabel=""
-          >
-            <Input
-              aria-label={f === "label" ? m.semLabel : m.semHint}
-              value={typeof sem[f] === "string" ? sem[f] : ""}
-              readOnly={!canEdit}
-              onChange={(e) => set(f, e.target.value === "" ? undefined : e.target.value)}
-              onBlur={() => {
-                burst.current += 1;
-              }}
-            />
-          </PropRow>
-        ))}
+        {(["label", "hint"] as const).map((f) => {
+          const name = f === "label" ? m.semLabel : m.semHint;
+          const sources: Sources = { tokens: [], keys, check: undefined, extract: extraction.extract };
+          return (
+            <PropRow
+              key={f}
+              name={f}
+              label={name}
+              set={sem[f] !== undefined}
+              resetLabel=""
+              extra={<ExtractButton sources={sources} value={sem[f]} write={(reference) => set(f, reference)} />}
+            >
+              <TextEditor
+                type="string?"
+                name={name}
+                value={sem[f]}
+                mixed={false}
+                unit=""
+                readOnly={!canEdit}
+                sources={sources}
+                m={m}
+                onChange={(v) => set(f, v)}
+                onEnd={() => {
+                  burst.current += 1;
+                }}
+              />
+            </PropRow>
+          );
+        })}
         {flags.map(([f, label]) => (
           <PropRow key={f} name={f} label={label} set={sem[f] === true} resetLabel="">
             <span className="prop-switch">
@@ -1514,6 +1828,7 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
         ))}
         <SemanticsNumbers sem={sem} m={m} canEdit={canEdit} set={set} />
       </div>
+      {extraction.dialog}
       <h3 className="pane-head">{m.a11yProblems}</h3>
       {found.length === 0 ? (
         <p className="prop-note">{m.a11yNone}</p>
@@ -1577,12 +1892,25 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
   const id = p.ids.length === 1 ? p.ids[0] : undefined;
   const node = id === undefined ? undefined : nodes.get(id);
   const routes = useMemo(() => {
-    const own = readPlugin(p.documents ?? []).screens;
+    // The canvas's screens carry the titles as they show: a translated one reads as its text, not as the page's first.
+    const titles = new Map(p.screens.map((s) => [s.id, s.title]));
+    const own = readPlugin(p.documents ?? []).screens.map((s) => ({ ...s, title: titles.get(s.id) ?? s.title }));
     return routeOptions(own, readPlugin(p.appDocuments ?? []).screens);
-  }, [p.documents, p.appDocuments]);
+  }, [p.documents, p.appDocuments, p.screens]);
   const doc = id === undefined ? undefined : p.screenOf.get(id);
-  const docsState = useEditor((st) => st.docs);
+  const contents = useContents();
+  const instances = useContext(InstancePreviewContext);
   const file = doc === undefined ? undefined : p.pathOf.get(doc);
+  const pageJson = file === undefined ? undefined : contents[file];
+  const states = useMemo(() => {
+    const plugin = p.documents?.find((d) => d.kind === "plugin");
+    const app = (p.sourceDocuments ?? p.appDocuments)?.find((d) => d.kind === "app");
+    return stateTypes({
+      app: app === undefined ? undefined : documentJson(app),
+      plugin: plugin === undefined ? undefined : (contents[plugin.path] ?? documentJson(plugin)),
+      page: pageJson,
+    });
+  }, [p.documents, p.sourceDocuments, p.appDocuments, contents, pageJson]);
   if (id === undefined || node === undefined || doc === undefined) {
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
   }
@@ -1594,7 +1922,9 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
       routes={routes}
       canEdit={canEdit}
       apply={(recipe) => p.edit(doc, recipe)}
-      forms={formsOf(file === undefined ? undefined : docsState[file]?.content).map((f) => f.name)}
+      forms={formsOf(pageJson).map((f) => f.name)}
+      states={states}
+      instanceEvents={instances?.eventsOf(node) ?? []}
     />
   );
 }
@@ -1703,6 +2033,7 @@ function PluginOverview(props: DockProps & { readonly m: ReturnType<typeof panel
           </ul>
         </div>
       )}
+      <PluginChannels documents={props.documents ?? []} appDocuments={props.appDocuments ?? []} />
     </section>
   );
 }
@@ -1760,8 +2091,21 @@ const editorGroups: readonly { readonly id: "data" | "logic" | "content"; readon
   { id: "logic", tools: ["graph", "rust"] },
 ];
 
-/** The Editors pane: every full-screen editor as a row with its mark, name and what it edits, in three groups. */
-function EditorsPane({ tools, m }: { readonly tools: readonly Tool[]; readonly m: Messages }) {
+/**
+ * The Editors pane: every full-screen editor as a row with its mark, name and what it edits, in three groups; the
+ * plugin's named flows follow the logic editors, and its declared types the data editors.
+ */
+function EditorsPane({
+  tools,
+  flows,
+  types,
+  m,
+}: {
+  readonly tools: readonly Tool[];
+  readonly flows: React.ReactNode;
+  readonly types: React.ReactNode;
+  readonly m: Messages;
+}) {
   const heads = { data: m.editorGroupData, logic: m.editorGroupLogic, content: m.editorGroupContent };
   return (
     <div className="editors-pane">
@@ -1783,6 +2127,8 @@ function EditorsPane({ tools, m }: { readonly tools: readonly Tool[]; readonly m
                 <Icon name="arrow-up-right" size="pill" className="editor-launch-go" />
               </button>
             ))}
+            {g.id === "logic" && flows}
+            {g.id === "data" && types}
           </section>
         );
       })}
@@ -1834,10 +2180,10 @@ function firstRoot(screens: DockProps["screens"]): readonly string[] {
 
 /**
  * The inspector (STU-062): a dock along the canvas's end whose rail lists its panes — Properties first and open, then
- * Editors (the full-screen editors, STU-063), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
+ * Editors (the full-screen editors, STU-063), AI (the assistant), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
  * beside a header naming the selection, as the left dock does on its side. The open pane takes the dock's whole height.
  */
-export function RightDock(props: DockProps) {
+export const RightDock = memo(function RightDock(props: DockProps) {
   const { i18n } = useLingui();
   const m = panelMessages(i18n);
   const ids = useEditor((st) => st.selection.ids);
@@ -1868,6 +2214,7 @@ export function RightDock(props: DockProps) {
           onOpenState={props.onOpenState}
           onOpenData={props.onOpenOverlay === undefined ? undefined : () => props.onOpenOverlay?.("data")}
           onOpenGraph={props.onOpenGraph}
+          onOpenFlow={props.onOpenFlow}
         />
       ),
     },
@@ -1876,8 +2223,11 @@ export function RightDock(props: DockProps) {
       label: m.editorsTab,
       icon: "stack",
       meta: String(tools.filter((t) => t.open !== undefined).length),
-      panel: <EditorsPane tools={tools} m={m} />,
+      panel: <EditorsPane tools={tools} flows={props.flows} types={props.types} m={m} />,
     },
+    ...(props.assistant === undefined
+      ? []
+      : [{ value: "assistant", label: aiMessages(i18n).tab, icon: "sparkle" as const, panel: props.assistant }]),
     {
       value: "actions",
       label: linkMessages(i18n).tab,
@@ -1984,4 +2334,4 @@ export function RightDock(props: DockProps) {
       </TooltipProvider>
     </aside>
   );
-}
+});

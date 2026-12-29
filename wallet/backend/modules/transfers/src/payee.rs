@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Caller, DbStore, Store, Token};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, PartyId, PayeeId, QuoteId};
 use serde_json::{Value, json};
 
@@ -115,6 +116,8 @@ impl<O: Outside> TransferModule<O> {
         };
         let (payee, saved) = (id.as_str(), reference.as_deref());
         let owner = party.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(name, "add", Moment::BeforeChange));
         let view = ctx
             .transaction_boxed(Cause::operation(name), |tx| {
                 Box::pin(async move {
@@ -350,6 +353,11 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<(), Refusal> {
         let (quote, movement) = (quote.to_string(), movement.to_string());
         let (quote, movement) = (quote.as_str(), movement.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MovementCreated",
+            "movement_created",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.MovementCreated"), |tx| {
             Box::pin(async move {
                 tx.run::<LinkMovement>((quote, movement)).await?;
@@ -432,6 +440,11 @@ impl<O: Outside> TransferModule<O> {
         }
         let (quote, movement) = (quote.as_str(), movement.as_str());
         let lifetime = self.rules().claim_lifetime;
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.MovementCompleted",
+            "movement_completed",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.MovementCompleted"), |tx| {
             Box::pin(async move {
                 if tx.run::<Complete>((quote, movement)).await? > 0 {

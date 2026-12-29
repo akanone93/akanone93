@@ -325,3 +325,52 @@ fn a_signed_in_person_of_the_staff_needs_no_permission_only_where_none_is_named(
     let less = named.without(Less::Right).call().unwrap();
     assert_eq!(check::<Named>(&less), "WLT-0005");
 }
+
+/// Staff and a business with names that only widen the answer.
+const WIDER: Operation = Operation {
+    name: "Wider",
+    full_name: "note.Wider",
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission]).widening(&["wallet.note.secret"]),
+        Access::new(Caller::Business, &[Approval::Approve]).widening(&["company.all"]),
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    ..PAY
+};
+
+declared! { Wider = WIDER; }
+
+// Verifies: ARC-036, ARC-091.
+#[test]
+fn a_widening_permission_opens_nothing_and_counts_only_where_it_is_declared_and_signed() {
+    let request = |caller| Ask::new(&WIDER, caller).unwrap();
+    for (caller, own, wider) in [
+        (Caller::Staff, "wallet.note.pay", "wallet.note.secret"),
+        (Caller::Business, "company.pay", "company.all"),
+    ] {
+        // Without it the operation works and answers less.
+        let call = request(caller).holding(own).call().unwrap();
+        let found = Admitted::<Wider>::check(&call).unwrap();
+        assert_eq!((found.widened(), found.holds(wider)), (vec![], false));
+        // Signed besides an admitting one, it is handed on.
+        let call = request(caller).holding(own).holding_also(wider);
+        let found = Admitted::<Wider>::check(&call.call().unwrap()).unwrap();
+        assert_eq!(found.widened(), [wider]);
+        assert!(found.holds(wider) && found.held() == [own]);
+        // Alone it opens nothing.
+        let alone = request(caller).holding(wider).holding_also(wider);
+        assert_eq!(
+            check::<Wider>(&alone.call().unwrap()),
+            "WLT-0005",
+            "{caller:?}"
+        );
+        // Signed for an operation that does not declare it, it is not there.
+        let call = ask(caller).holding(own).holding_also(wider);
+        let found = Admitted::<Pay>::check(&call.call().unwrap()).unwrap();
+        assert_eq!((found.widened(), found.holds(wider)), (vec![], false));
+    }
+    // The row of another caller widens nothing for this one.
+    let call = request(Caller::Customer).holding_also("wallet.note.secret");
+    let found = Admitted::<Wider>::check(&call.call().unwrap()).unwrap();
+    assert_eq!(found.widened(), [""; 0]);
+}

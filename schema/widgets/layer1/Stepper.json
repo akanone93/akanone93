@@ -35,6 +35,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "screen"
+    }
+  },
   "package": "plux_components",
   "props": [
     {
@@ -164,17 +170,17 @@
     },
     {
       "flutter": "controller",
-      "reason": "controller\u2192state",
+      "reason": "controller→state",
       "note": "The runtime owns the controller."
     },
     {
       "flutter": "controlsBuilder",
-      "reason": "builder\u2192template",
+      "reason": "builder→template",
       "note": "`controls` chooses Flutter's Continue and Cancel controls, which fire `onStepContinue` and `onStepCancel`, or none."
     },
     {
       "flutter": "stepIconBuilder",
-      "reason": "builder\u2192template",
+      "reason": "builder→template",
       "note": "Step icons follow `StepItem.state`."
     }
   ]

@@ -80,11 +80,13 @@ function Health({
     return <StatusPill status="neutral" label={m.healthNone} />;
   }
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
-  const points = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(health.trend) * 100);
+  // The word agrees with the figure as shown, to one decimal.
+  const change = Math.round(Math.abs(health.trend) * 1000) / 10;
+  const points = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(change);
   const word = { good: m.healthGood, warn: m.healthWarn, bad: m.healthBad }[health.kind];
   const status = { good: "success", warn: "warning", bad: "danger" }[health.kind] as "success" | "warning" | "danger";
   const flat = Math.abs(health.trend) < 0.0005;
-  const trend = flat ? m.trendFlat : health.trend > 0 ? m.trendUp(points) : m.trendDown(points);
+  const trend = flat ? m.trendFlat : health.trend > 0 ? m.trendUp(change, points) : m.trendDown(change, points);
   return (
     <span className="flex flex-wrap items-center gap-2">
       <StatusPill status={status} label={word} value={m.crashFree(percent.format(health.rate))} />

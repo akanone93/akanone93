@@ -15,6 +15,7 @@ mod harness;
 mod history;
 mod migrations;
 mod modules;
+mod proofs;
 mod queries;
 mod repeats;
 mod sample;

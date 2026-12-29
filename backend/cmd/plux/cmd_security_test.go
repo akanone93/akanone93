@@ -132,8 +132,18 @@ registrationChallengeTtl         300                     profile
 replayCacheFallback              memory                  profile
 requiredTests                    false                   profile
 riskMetricMaxAL3                 3                       profile
+runtimeKeyBackend                noFile                  profile
 screenshotBlockingDefault        false                   profile
+smsAnyRecipient                  approval                profile
 tls12Allowed                     false                   profile
+ussdChannel                      allowed                 profile
+ussdInAppApproval                optional                profile
+ussdPinLockoutSeconds            3600                    profile
+ussdPinMaxAttempts               3                       profile
+ussdPushPinWindowSeconds         60                      profile
+ussdSessionTokenLifetime         180                     profile
+ussdSimSwapBlockHours            48                      profile
+ussdSimSwapUnknown               limits                  profile
 `, "\n")
 	if code != exitOK || out != golden {
 		t.Errorf("show: %d %s\n%s", code, stderr, out)

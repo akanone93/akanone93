@@ -161,19 +161,23 @@ func (q *Queries) ListActiveAppIDs(ctx context.Context, arg ListActiveAppIDsPara
 }
 
 const listFunnelEvents = `-- name: ListFunnelEvents :many
-SELECT device_id, name FROM analytics_events
- WHERE organization_id = $1 AND app_id = $2
-   AND ($3::uuid IS NULL OR environment_id = $3::uuid)
-   AND time >= $4::timestamptz AND time < $5::timestamptz
-   AND name = ANY($6::text[])
- ORDER BY time, id
- LIMIT $7
+SELECT e.subject::text AS subject, e.name
+  FROM analytics_all_events e
+ WHERE e.organization_id = $1 AND e.app_id = $2
+   AND e.subject <> ''
+   AND ($3::uuid IS NULL OR e.environment_id = $3::uuid)
+   AND ($4::text = '' OR e.channel = $4::text)
+   AND e.time >= $5::timestamptz AND e.time < $6::timestamptz
+   AND e.name = ANY($7::text[])
+ ORDER BY e.time, e.id
+ LIMIT $8
 `
 
 type ListFunnelEventsParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
 	EnvironmentID  pgtype.UUID
+	Channel        string
 	FromTime       pgtype.Timestamptz
 	ToTime         pgtype.Timestamptz
 	Names          []string
@@ -181,8 +185,8 @@ type ListFunnelEventsParams struct {
 }
 
 type ListFunnelEventsRow struct {
-	DeviceID pgtype.UUID
-	Name     string
+	Subject string
+	Name    string
 }
 
 // The events a funnel result reads (ANL-020): those of the funnel's steps and
@@ -193,6 +197,7 @@ func (q *Queries) ListFunnelEvents(ctx context.Context, arg ListFunnelEventsPara
 		arg.OrganizationID,
 		arg.AppID,
 		arg.EnvironmentID,
+		arg.Channel,
 		arg.FromTime,
 		arg.ToTime,
 		arg.Names,
@@ -205,7 +210,7 @@ func (q *Queries) ListFunnelEvents(ctx context.Context, arg ListFunnelEventsPara
 	items := []ListFunnelEventsRow{}
 	for rows.Next() {
 		var i ListFunnelEventsRow
-		if err := rows.Scan(&i.DeviceID, &i.Name); err != nil {
+		if err := rows.Scan(&i.Subject, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

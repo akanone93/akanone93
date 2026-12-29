@@ -62,6 +62,15 @@ const surface = (): CanvasSurface => ({
 const open = async () => fireEvent.click(await screen.findByRole("button", { name: "History" }, { timeout: 5000 }));
 
 describe("[STU-069] history overlay V9", () => {
+  test("marks a change that came from an AI proposal [AI-005]", async () => {
+    const [first, second] = snapshots;
+    const marked = [{ ...first, proposal: "p1" }, second] as typeof snapshots;
+    renderApp(path, { permissions: ["plugin.edit"], documents, snapshots: marked, surface });
+    await open();
+    const rows = within(await screen.findByRole("list", { name: "Snapshots" })).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent?.includes("Made with AI"))).toEqual([true, false]);
+  });
+
   test("lists the snapshots with author and time, and compares any two", async () => {
     renderApp(path, { permissions: ["plugin.edit"], documents, snapshots, surface });
     await open();

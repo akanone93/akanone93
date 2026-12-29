@@ -1,0 +1,51 @@
+message wallet.v1.PartyChanged
+message wallet.v1.PartyCreated
+message wallet.v1.PartyDocumentExpired
+message wallet.v1.PartyDocumentExpiring
+message wallet.v1.PartyErased
+message wallet.v1.PartyGuardianshipEnding
+message wallet.v1.PartyLevelChanged
+message wallet.v1.PartyMerged
+message wallet.v1.PartyNumberClaimed
+message wallet.v1.PartyPhoneChangeStarted
+message wallet.v1.PartyPhoneChanged
+message wallet.v1.PartyRelationAdded
+message wallet.v1.PartyRelationEnded
+message wallet.v1.PartyStatusChanged
+wallet.v1.PartyChanged.fields 2 repeated string
+wallet.v1.PartyChanged.party_id 1 string
+wallet.v1.PartyCreated.kind 2 PartyKind
+wallet.v1.PartyCreated.party_id 1 string
+wallet.v1.PartyDocumentExpired.document_type 2 string
+wallet.v1.PartyDocumentExpired.party_id 1 string
+wallet.v1.PartyDocumentExpiring.document_type 2 string
+wallet.v1.PartyDocumentExpiring.party_id 1 string
+wallet.v1.PartyErased.party_id 1 string
+wallet.v1.PartyGuardianshipEnding.relation_id 1 string
+wallet.v1.PartyGuardianshipEnding.ward_id 2 string
+wallet.v1.PartyLevelChanged.new_level 3 PartyLevel
+wallet.v1.PartyLevelChanged.old_level 2 PartyLevel
+wallet.v1.PartyLevelChanged.party_id 1 string
+wallet.v1.PartyMerged.alias_id 1 string
+wallet.v1.PartyMerged.surviving_id 2 string
+wallet.v1.PartyNumberClaimed.claimant_id 2 string
+wallet.v1.PartyNumberClaimed.deadline_at 3 string
+wallet.v1.PartyNumberClaimed.holder_id 1 string
+wallet.v1.PartyPhoneChangeStarted.effective_at 2 optional string
+wallet.v1.PartyPhoneChangeStarted.party_id 1 string
+wallet.v1.PartyPhoneChanged.effective_at 2 string
+wallet.v1.PartyPhoneChanged.party_id 1 string
+wallet.v1.PartyRelationAdded.from_ref 3 string
+wallet.v1.PartyRelationAdded.kind 2 PartyRelationKind
+wallet.v1.PartyRelationAdded.reason_code 5 optional string
+wallet.v1.PartyRelationAdded.relation_id 1 string
+wallet.v1.PartyRelationAdded.to_ref 4 string
+wallet.v1.PartyRelationEnded.from_ref 3 string
+wallet.v1.PartyRelationEnded.kind 2 PartyRelationKind
+wallet.v1.PartyRelationEnded.reason_code 5 optional string
+wallet.v1.PartyRelationEnded.relation_id 1 string
+wallet.v1.PartyRelationEnded.to_ref 4 string
+wallet.v1.PartyStatusChanged.entity_id 1 string
+wallet.v1.PartyStatusChanged.new_state 3 string
+wallet.v1.PartyStatusChanged.old_state 2 string
+wallet.v1.PartyStatusChanged.reason_code 4 optional string

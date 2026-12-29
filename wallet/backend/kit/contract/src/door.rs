@@ -41,6 +41,12 @@ pub trait Door: Send + Sync {
     /// The declarations of the operations.
     fn operations(&self) -> &'static [Operation];
 
+    /// Whether the door writes the record of a call of this operation that was answered. It
+    /// does so in the transaction of the change; for every other call the program writes it.
+    fn records_itself(&self, _: &Operation) -> bool {
+        false
+    }
+
     /// Carries out one operation. Refuses an unknown name, everything that
     /// [`Admitted::check`] refuses, and a field that the request does not know, before the
     /// module is asked.

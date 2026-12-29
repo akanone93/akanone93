@@ -219,7 +219,7 @@ async fn a_payment_and_its_refunds_in_parts_never_above_what_the_merchant_got() 
 
     // The module cannot write the sum row or a merchant of a quote itself.
     let forged = format!(
-        "SELECT movement.put_shop('{}', gen_random_uuid(), '2200', NULL, NULL)",
+        "SELECT movement.put_shop('{}', gen_random_uuid(), '2200', NULL, NULL, '{{0,0,0}}')",
         uuid_of(back.movement_id)
     );
     for statement in [

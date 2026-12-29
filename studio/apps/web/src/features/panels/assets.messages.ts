@@ -42,7 +42,7 @@ export function assetsMessages(i18n: I18n) {
     usedElsewhere: (name: string, places: string) =>
       i18n._({
         id: "assets.usedElsewhere",
-        message: "{name} is also used outside this plugin: {places}. Deleting it leaves those without an image.",
+        message: "{name} is also used outside this plugin: {places}. Deleting it leaves those without their file.",
         values: { name, places },
         comment: "Delete confirmation of an asset used by the app icon, app.json or other plugins; places lists them.",
       }),
@@ -207,12 +207,13 @@ export function assetsMessages(i18n: I18n) {
         id: "assets.uses",
         message: "{n, plural, one {# use} other {# uses}}",
         values: { n },
-        comment: "How many widgets of the plugin's pages show the asset (PC-36).",
+        comment:
+          "How many widgets of the plugin's pages show the asset, or that the plugin lists it for its expressions (PC-36).",
       }),
     unused: i18n._({
       id: "assets.unused",
       message: "Unused",
-      comment: "Badge: no widget of the plugin's pages shows the asset.",
+      comment: "Badge: no widget of the plugin's pages shows the asset, and the plugin does not list it.",
     }),
     open: (name: string) =>
       i18n._({
@@ -264,6 +265,19 @@ export function assetsMessages(i18n: I18n) {
       message: "Replacing points its uses in this plugin at the new file; the old file stays until you delete it.",
       comment: "Explains what Replace does.",
     }),
+    replaceKeyHint: i18n._({
+      id: "assets.replaceKeyHint",
+      message:
+        "Replacing points its uses in this plugin at the new file and gives that file its key, so every plugin that names the key shows it. The old file stays until you delete it.",
+      comment: "Explains what Replace does to an asset that is named by its key, as asset:key.",
+    }),
+    replaceFailed: (name: string) =>
+      i18n._({
+        id: "assets.replaceFailed",
+        message: "{name} was uploaded, but it did not take the key of the old file, so nothing shows it yet.",
+        values: { name },
+        comment: "Shown when Replace uploaded the new file and the asset index was not changed; a reason follows.",
+      }),
     replaced: (name: string) =>
       i18n._({
         id: "assets.replaced",
@@ -304,9 +318,18 @@ export function assetsMessages(i18n: I18n) {
       i18n._({
         id: "assets.deleteUsed",
         message:
-          "{name} is shown by {n, plural, one {# widget} other {# widgets}} of this plugin. Deleting it leaves them without an image until you pick another.",
+          "{name} is shown by {n, plural, one {# widget} other {# widgets}} of this plugin. Deleting it leaves them without their file until you pick another.",
         values: { name, n },
         comment: "Delete confirmation of an asset that the plugin's pages use.",
+      }),
+    deleteListed: (name: string) =>
+      i18n._({
+        id: "assets.deleteListed",
+        message:
+          "This plugin lists {name} in dynamicAssets, so an expression may show it. Once it is deleted, publishing fails until you take its key off that list.",
+        values: { name },
+        comment:
+          "Delete confirmation of an asset no widget names, whose key the plugin lists. dynamicAssets is a field name and stays as it is.",
       }),
     uploadNew: i18n._({
       id: "assets.uploadNew",

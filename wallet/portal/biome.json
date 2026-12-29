@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/dist",
       "!**/test-results",
+      "!**/*.gen.ts",
       "!kit/src/ui/index.css",
       "!kit/src/ui/extensions.css",
       "!kit/src/ui/primitives.tsx",
@@ -15,7 +16,8 @@
       "!kit/src/app/shell.tsx",
       "!kit/src/app/welcome.tsx",
       "!kit/src/app/coach.tsx",
-      "!kit/src/app/Logo.tsx"
+      "!kit/src/app/Logo.tsx",
+      "!kit/src/states/states.ts"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },

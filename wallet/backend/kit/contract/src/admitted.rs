@@ -68,7 +68,10 @@ impl<O: Declared> Admitted<O> {
         let operation = O::OPERATION;
         let access = access(operation, call.principal())?;
         let call = if access.caller == Caller::Public {
-            call.clone().anonymous()
+            // The scanned-code sign-in alone learns which browser key signed, as checked
+            // by the request layer.
+            let scanned = operation.full_name == "identity.CompleteSignIn";
+            call.clone().anonymous(scanned)
         } else {
             call.clone()
         };
@@ -81,6 +84,13 @@ impl<O: Declared> Admitted<O> {
         let level = principal.device().map_or(Assurance::Al0, |d| d.assurance);
         if access.caller.is_person() && level < operation.assurance {
             return Err(GeneralError::AssuranceTooLow);
+        }
+        // A row of a module that asks for the session asks for the person's pass.
+        if access.caller == Caller::System
+            && access.needs == [Approval::Session]
+            && evidence.session().is_none()
+        {
+            return Err(GeneralError::NotAuthenticated);
         }
         shown(operation, evidence, access.needs)?;
         if operation.changes() && call.key().is_none() {
@@ -129,6 +139,12 @@ impl<O: Declared> Admitted<O> {
         self.call.key()
     }
 
+    /// The keyed hash of the network address, if the program at the edge gave one.
+    #[must_use]
+    pub const fn network(&self) -> Option<&crate::Hash> {
+        self.call.network()
+    }
+
     /// What the caller has shown.
     #[must_use]
     pub const fn evidence(&self) -> &Evidence {
@@ -142,10 +158,27 @@ impl<O: Declared> Admitted<O> {
         held(O::OPERATION, self.principal())
     }
 
-    /// Whether the caller holds this permission or right, which the declaration must name.
+    /// Which of the widening permissions or rights of the declaration the signed session
+    /// holds. None of them opens the operation; without one the module answers less.
+    #[must_use]
+    pub fn widened(&self) -> Vec<&'static str> {
+        let principal = self.principal();
+        let widening = self.access.widening.iter().copied();
+        let of_staff = |name: &&str| name.starts_with("wallet.");
+        match (principal.evidence().signed(), principal.acting_for()) {
+            (Some(signed), _) => widening
+                .filter(|n| of_staff(n) && signed.holds(n))
+                .collect(),
+            (None, Some(whom)) => widening.filter(|n| !of_staff(n) && whom.holds(n)).collect(),
+            (None, None) => Vec::new(),
+        }
+    }
+
+    /// Whether the caller holds this permission or right, which the declaration must name, to
+    /// open the operation or to widen its answer.
     #[must_use]
     pub fn holds(&self, name: &str) -> bool {
-        self.held().contains(&name)
+        self.held().contains(&name) || self.widened().contains(&name)
     }
 
     /// Where the first answer to the key is kept; nothing without a key.
@@ -153,7 +186,12 @@ impl<O: Declared> Admitted<O> {
     pub fn scope(&self) -> Option<Scope> {
         let principal = self.principal();
         let whom = principal.acting_for().map(ActingFor::whom);
-        let whom = whom.map_or_else(String::new, |whom| format!(" for {whom}"));
+        let mut whom = whom.map_or_else(String::new, |whom| format!(" for {whom}"));
+        // A module on behalf of a person keeps the answers of each person apart.
+        let behalf = principal.calling_module().and(principal.party());
+        if let Some(party) = behalf {
+            whom = format!(" by {party}{whom}");
+        }
         self.key().map(|key| Scope {
             principal: format!("{} {}{whom}", principal.caller().word(), principal.name()),
             operation: O::OPERATION.full_name,

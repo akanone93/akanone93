@@ -23,6 +23,12 @@
     "role": "image",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "A curve has no text form. Show its key figures on USSD."
+    }
+  },
   "package": "plux_charts",
   "props": [
     {

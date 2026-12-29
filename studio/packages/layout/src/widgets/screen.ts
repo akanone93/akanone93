@@ -26,14 +26,16 @@ import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import { TextScaler, type TextSpan, type TextStyle } from "../flutter/text-style.ts";
 import { RenderView } from "../flutter/view.ts";
 import { measuredTexts, type TextMeasure } from "../measured-text.ts";
-import { globalRects } from "../node-rects.ts";
+import { type PlacedRect, placedRects } from "../node-rects.ts";
 import type { NodePaint, PaintTheme, Rect } from "../paint/paint.ts";
 import { type PaintNode, paintTree } from "../paint/painters.ts";
 import { type ResolvedText, resolveTextStyle } from "../paint/text-style.ts";
+import type { Turn } from "../paint-space.ts";
 import type { ViewPadding } from "../scene/scene.ts";
 import type { ParagraphEngine } from "../text/paragraph-engine.ts";
 import { FontStyle, TextAlign, TextLeadingDistribution } from "../text/paragraph-engine.ts";
 import { cupertinoWidgetBuilders } from "./cupertino.ts";
+import { withImpliedButtons } from "./implied.ts";
 import { layer2Types, layer2WidgetBuilders } from "./layer2.ts";
 import { materialWidgetBuilders } from "./material.ts";
 import { buildPageRoute, ROUTE_TYPE, routeBackdrops, routeParts } from "./page-route.ts";
@@ -185,7 +187,7 @@ export type WidgetBuilder = (node: WidgetNode, ctx: WidgetContext) => RenderBox;
 /** How a laid-out box is drawn: a box, a paragraph, or a placeholder for an unknown type. */
 export type PlacedKind = "box" | "text" | "placeholder";
 
-/** One laid-out box of a screen, relative to the screen's top-left. */
+/** One laid-out box of a screen, relative to the screen's top-left; one that is turned, before its turn. */
 export interface Placed {
   readonly id: string;
   readonly kind: PlacedKind;
@@ -194,6 +196,8 @@ export interface Placed {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  /** How a rotation or a mirroring above the box turns it on the screen (`Transform`); absent for an upright box. */
+  readonly turn?: Turn;
   /** How the box is painted, when the screen was laid out with a paint theme (`LayoutScreenOptions.paint`). */
   readonly paint?: NodePaint;
   /** The style a text was measured in, when the screen was laid out with a paint theme. */
@@ -262,6 +266,12 @@ export interface UnbuiltWidget {
    * and draws nothing: a flex with flexible children under an unbounded main axis (build log row 391).
    */
   readonly failsInDebug?: true;
+  /**
+   * The widget got no limit on its size and has none of its own, such as a stack with only positioned children in a
+   * scroll view: a device cannot lay the page out and shows it blank, while the canvas keeps the widget at its smallest
+   * size (#212).
+   */
+  readonly unsized?: true;
 }
 
 /** Slots that are drawn by the screen itself, not by the widget tree. */
@@ -855,7 +865,7 @@ export const defaultWidgetBuilders: ReadonlyMap<string, WidgetBuilder> = new Map
   ["TextFormField", faithful(control)],
   ["CupertinoPageScaffold", wrapper],
   ["CupertinoTabScaffold", wrapper],
-  ["CupertinoListSection", listSection],
+  ["CupertinoListSection", faithful(listSection)],
   ...materialWidgetBuilders,
   ...layer2WidgetBuilders,
   ...cupertinoWidgetBuilders,
@@ -921,21 +931,26 @@ function backdropFeet(
 }
 
 /**
- * What a box's text takes from its measure: the text scale, the lines its component limits it to (an app bar's title,
+ * What a box's text takes from its measure: the scale it is drawn at, the lines its component limits it to (an app bar's title,
  * a chip's label stay on one) where the text sets no `maxLines` of its own, and that its lines run on past its box.
  */
 function drawnAsMeasured(style: PlacedText | undefined, measure: TextMeasure | undefined): Partial<Placed> {
   if (measure === undefined) {
     return {};
   }
-  const { scale, lines, overflow, unwrapped } = measure;
+  const { scale, zoom = 1, lines, overflow, unwrapped } = measure;
   const scaled = scale === 1 ? {} : { textScale: scale };
   if (style === undefined) {
     return scaled;
   }
   const limit = style.maxLines === undefined && lines !== undefined ? { maxLines: lines, overflow } : {};
   const cut = unwrapped === true ? { softWrap: false as const } : {};
-  return { ...scaled, textStyle: { ...style, ...limit, ...cut } };
+  const spaced = <T extends { readonly letterSpacing: number }>(t: T): T => ({
+    ...t,
+    letterSpacing: t.letterSpacing * zoom,
+  });
+  const spans = style.spans === undefined || zoom === 1 ? {} : { spans: style.spans.map(spaced) };
+  return { ...scaled, textStyle: { ...(zoom === 1 ? style : spaced(style)), ...spans, ...limit, ...cut } };
 }
 
 /** `rects` for the painters, each scaled text's with the text scale it was laid out with. */
@@ -961,7 +976,7 @@ function paintRects(
  * route's foot are left out, as the device does not show them.
  */
 function placedBoxes(
-  rects: ReadonlyMap<string, { x: number; y: number; w: number; h: number }>,
+  rects: ReadonlyMap<string, PlacedRect>,
   marks: ReadonlyMap<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>,
   measures: ReadonlyMap<string, TextMeasure>,
   paints: ReadonlyMap<string, NodePaint> | undefined,
@@ -976,9 +991,20 @@ function placedBoxes(
     const mark = marks.get(id) ?? { kind: "box" as const };
     const paint = paints?.get(id);
     const drawn = drawnAsMeasured(mark.textStyle, measures.get(id));
-    boxes.push({ id, ...mark, ...drawn, x: r.x, y: r.y, w: r.w, h: r.h, ...(paint === undefined ? {} : { paint }) });
+    const { x, y, w, h, turn } = r;
+    const turned = turn === undefined ? {} : { turn };
+    boxes.push({ id, ...mark, ...drawn, x, y, w, h, ...turned, ...(paint === undefined ? {} : { paint }) });
   }
   return boxes;
+}
+
+/** The lowest a box reaches on the screen: its foot, or the lowest corner of one that is turned. */
+function footOf({ x, y, w, h, turn }: PlacedRect): number {
+  if (turn === undefined) {
+    return y + h;
+  }
+  const [, b, , d, , ty] = turn;
+  return Math.max(b * x, b * (x + w)) + Math.max(d * y, d * (y + h)) + ty;
 }
 
 /**
@@ -987,7 +1013,7 @@ function placedBoxes(
  * opener is a backdrop at the device's size: its boxes do not count (build log row 400).
  */
 function contentHeightOf(
-  rects: ReadonlyMap<string, { y: number; h: number }>,
+  rects: ReadonlyMap<string, PlacedRect>,
   rootId: string,
   paints: ReadonlyMap<string, NodePaint> | undefined,
   backdrop: ReadonlyMap<string, number>,
@@ -996,7 +1022,7 @@ function contentHeightOf(
   if (paints !== undefined) {
     for (const [id, r] of rects) {
       if (!backdrop.has(id)) {
-        height = Math.max(height, r.y + r.h);
+        height = Math.max(height, footOf(r));
       }
     }
   }
@@ -1156,6 +1182,38 @@ function unboundedFlexes(view: RenderObject, root: WidgetNode | null | undefined
   return [...out.values()];
 }
 
+/**
+ * The widgets of `unbounded` (`unboundedOwners`) as ones a device cannot lay out. A `NestedScrollView` and what is in it
+ * are left out: the canvas lays its body out without a height, a device gives it the viewport's.
+ */
+function unsizedWidgets(unbounded: readonly string[], root: WidgetNode | null | undefined): UnbuiltWidget[] {
+  const out: UnbuiltWidget[] = [];
+  const pending: WidgetNode[] = root === null || root === undefined ? [] : [root];
+  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+    if (node.type !== "NestedScrollView") {
+      if (unbounded.includes(node.id)) {
+        out.push({ id: node.id, type: node.type ?? "", reason: "no limit on its size", unsized: true });
+      }
+      pending.push(...(node.children ?? []), ...Object.values(node.slots ?? {}).flat());
+    }
+  }
+  return out;
+}
+
+/** The widgets of `unbuilt` by their ids, then those of `laidOut` that are not among them, once each. */
+function unbuiltWidgets(
+  unbuilt: ReadonlyMap<string, UnbuiltWidget>,
+  laidOut: readonly UnbuiltWidget[],
+): readonly UnbuiltWidget[] {
+  const found = new Map(unbuilt);
+  for (const widget of laidOut) {
+    if (!found.has(widget.id)) {
+      found.set(widget.id, widget);
+    }
+  }
+  return [...found.values()];
+}
+
 /** The type of the node with `id` in the tree under `root`; empty when none has it. */
 function typeOfNode(root: WidgetNode | null | undefined, id: string): string {
   const pending: WidgetNode[] = root === null || root === undefined ? [] : [root];
@@ -1209,12 +1267,16 @@ function placedResult(
   ctx: WidgetContext,
   options: LayoutScreenOptions,
 ): ScreenLayout {
-  const rects = globalRects(view);
+  const rects = placedRects(view);
   const measures = measuredTexts(view);
   const paints =
     options.paint === undefined
       ? undefined
-      : paintTree(root as PaintNode | null | undefined, paintRects(rects, measures), options.paint);
+      : paintTree(
+          root as PaintNode | null | undefined,
+          paintRects(rects, measures),
+          options.locale === undefined ? options.paint : { ...options.paint, locale: options.locale },
+        );
   const backdrop = backdropFeet(view, rects);
   return screenResult(
     placedBoxes(rects, marks, measures, paints, rootId, backdrop),
@@ -1229,7 +1291,7 @@ function placedResult(
 export function layoutScreen(input: WidgetNode | null | undefined, options: LayoutScreenOptions): ScreenLayout {
   const theme = options.theme ?? defaultScreenTheme;
   // The tree as the device draws it at this width: its size-class layers applied (WGT-010, PC-33).
-  const root = atSizeClass(input, theme.width);
+  const root = withImpliedButtons(atSizeClass(input, theme.width));
   const builders = options.builders ?? defaultWidgetBuilders;
   const marks = new Map<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>();
   const paragraphs: RenderParagraph[] = [];
@@ -1361,11 +1423,12 @@ export function layoutScreen(input: WidgetNode | null | undefined, options: Layo
       options.findingsOnly === true
         ? { boxes: [], contentHeight: 0, frameHeight: 0 }
         : placedResult(view, root, marks, rootId, ctx, options);
+    const unbounded = unboundedOwners(view);
     return withFindings(
       result,
       overflowingOwners(paragraphs),
-      unboundedOwners(view),
-      [...unbuilt.values(), ...unboundedFlexes(view, root).filter((found) => !unbuilt.has(found.id))],
+      unbounded,
+      unbuiltWidgets(unbuilt, [...unboundedFlexes(view, root), ...unsizedWidgets(unbounded, root)]),
       flexOverflowsOf(view, root),
     );
   } finally {

@@ -6,7 +6,9 @@
 
 use kit_money::Money;
 
+use crate::fold::fold;
 use crate::ports::{Kind, Rule};
+use crate::words::domain;
 use crate::{MessageChannel, MessageValue};
 
 const LONGEST: usize = 100;
@@ -29,16 +31,6 @@ fn hidden(c: char) -> bool {
             | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
 }
 
-/// `evil.example`: a dot between a letter or digit and two or more letters.
-fn domain(word: &str) -> bool {
-    word.split('.')
-        .zip(word.split('.').skip(1))
-        .any(|(before, after)| {
-            before.ends_with(char::is_alphanumeric)
-                && after.chars().take_while(|c| c.is_alphabetic()).count() >= 2
-        })
-}
-
 fn long_number(text: &str) -> bool {
     let mut run = 0_usize;
     text.chars().any(|c| {
@@ -53,7 +45,7 @@ fn long_number(text: &str) -> bool {
 
 /// A text from outside that is free of markup, links and hidden characters.
 pub(crate) fn harmless(text: &str) -> bool {
-    let lower = text.to_lowercase();
+    let lower = fold(text);
     !text.trim().is_empty()
         && text.chars().count() <= LONGEST
         && !text.chars().any(|c| hidden(c) || "<>[]{}`\\".contains(c))
@@ -213,44 +205,6 @@ pub(crate) fn render(
 pub(crate) fn kind_of(rule: &Rule, name: &str) -> Option<Kind> {
     let mut all = rule.placeholders.iter();
     all.find(|(known, _)| known == name).map(|(_, kind)| *kind)
-}
-
-const SECRETS: [&str; 6] = ["pin", "password", "passcode", "code", "otp", "secret"];
-const ASKS: [&str; 12] = [
-    "send", "reply", "enter", "give", "tell", "share", "confirm", "type", "call", "provide",
-    "submit", "forward",
-];
-
-/// Whether a sentence asks the person for a PIN, password or code.
-fn asks_for_secret(sentence: &str) -> bool {
-    let words: Vec<&str> = sentence
-        .split(|c: char| !c.is_alphanumeric() && c != '\'')
-        .filter(|word| !word.is_empty())
-        .collect();
-    let secret = words.iter().any(|word| SECRETS.contains(word));
-    let negated = |before: &[&str]| {
-        before
-            .iter()
-            .rev()
-            .take(2)
-            .any(|word| ["never", "not", "don't", "nobody"].contains(word))
-    };
-    secret
-        && words
-            .iter()
-            .enumerate()
-            .any(|(at, word)| ASKS.contains(word) && !words.get(..at).is_some_and(negated))
-}
-
-/// A template that holds no link in an SMS and asks for no secret anywhere.
-pub(crate) fn safe_template(channel: MessageChannel, template: &str) -> bool {
-    let lower = template.to_lowercase();
-    let link = ["://", "www.", "mailto:", "tel:"]
-        .iter()
-        .any(|mark| lower.contains(mark))
-        || lower.split_whitespace().any(domain);
-    let sms = matches!(channel, MessageChannel::Sms | MessageChannel::Voice);
-    (!sms || !link) && !lower.split(['.', '!', '?', ';', '\n']).any(asks_for_secret)
 }
 
 /// The characters of GSM 03.38; those of the extension table count twice.

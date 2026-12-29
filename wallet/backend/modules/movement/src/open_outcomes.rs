@@ -5,6 +5,7 @@
 //! `settlement` takes as an exception, and the queue of unknown outcomes (MOV-025).
 
 use kit_db::{Cause, Context, RowId, Work};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::engine::{Fault, row};
@@ -101,6 +102,11 @@ impl Engine {
                     proof: *proof.as_bytes(),
                 };
                 if exceptions.open(&offered).await.is_ok() {
+                    self.boundaries.step_boundary(Boundary::new(
+                        JOB,
+                        "tell_exceptions",
+                        Moment::BeforeChange,
+                    ));
                     ctx.transaction_boxed(Cause::job(JOB), |tx| {
                         Box::pin(async move {
                             tx.optional::<Excepted>((id,)).await?;

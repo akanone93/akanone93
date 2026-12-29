@@ -10,7 +10,7 @@
 
 .PHONY: wallet-fmt wallet-fmt-check wallet-lint wallet-build wallet-test wallet-check
 
-WALLET_WORKSPACES := wallet/proofs wallet/backend wallet/guard wallet/watch
+WALLET_WORKSPACES := wallet/proofs wallet/backend wallet/guard wallet/watch wallet/recovery
 CRATE             ?=
 
 # $(call wallet_each,<cargo arguments>,<all members flag>,<trailing arguments>)

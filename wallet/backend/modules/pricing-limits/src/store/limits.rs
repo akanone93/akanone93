@@ -12,7 +12,7 @@ use kit_money::{Currency, Money};
 use super::{PricingLimits, broken, row, stored_instant};
 use crate::Code;
 use crate::claim::{Claim, CounterKey};
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::judge::{CounterState, Verdict, judge};
 use crate::limit::{Effect, Measure, Scope};
 use crate::limit_rules::{LimitRules, ReferenceRates};
@@ -143,7 +143,7 @@ impl Claim {
 pub(super) async fn find_ids(
     tx: &mut Tx<'_>,
     claims: &[Claim],
-) -> Result<Vec<Option<RowId>>, PricingError> {
+) -> Result<Vec<Option<RowId>>, PricingFault> {
     let (places, keys): (Vec<usize>, Vec<&CounterKey>) = claims
         .iter()
         .enumerate()
@@ -173,7 +173,7 @@ pub(super) async fn read_states(
     ids: &[Option<RowId>],
     at: Instant,
     balance: Option<Money>,
-) -> Result<Vec<CounterState>, PricingError> {
+) -> Result<Vec<CounterState>, PricingFault> {
     let (known, receivers): (Vec<RowId>, Vec<Option<&str>>) = claims
         .iter()
         .zip(ids)
@@ -208,7 +208,7 @@ pub(super) async fn read_states(
                 return Ok(state);
             }
             let field = "receiver_balance";
-            let balance = balance.ok_or(PricingError::Request { field })?;
+            let balance = balance.ok_or(PricingFault::Request { field })?;
             Ok(CounterState {
                 used: balance.minor_units(),
                 ..state
@@ -222,7 +222,7 @@ pub(super) fn balance_for(
     claims: &[Claim],
     rates: &ReferenceRates,
     balance: Option<Money>,
-) -> Result<Option<Money>, PricingError> {
+) -> Result<Option<Money>, PricingFault> {
     let mut currencies = claims
         .iter()
         .filter(|claim| claim.is_on_balance())
@@ -231,7 +231,7 @@ pub(super) fn balance_for(
         return Ok(balance);
     };
     if currencies.any(|other| other != currency) {
-        return Err(PricingError::Request {
+        return Err(PricingFault::Request {
             field: "receiver_balance",
         });
     }
@@ -251,7 +251,7 @@ impl PricingLimits {
         rates: &ReferenceRates,
         request: &LimitRequest,
         receiver_balance: Option<Money>,
-    ) -> Result<Verdict, PricingError> {
+    ) -> Result<Verdict, PricingFault> {
         let claims = self.claims(tx, rules, rates, request).await?;
         let ids = find_ids(tx, &claims).await?;
         let balance = balance_for(&claims, rates, receiver_balance)?;
@@ -267,7 +267,7 @@ impl PricingLimits {
         rules: &LimitRules,
         rates: &ReferenceRates,
         request: &LimitRequest,
-    ) -> Result<Vec<Claim>, PricingError> {
+    ) -> Result<Vec<Claim>, PricingFault> {
         let source = Self::personal(tx, rules, request.source.as_ref(), request.at).await?;
         let receiver = Self::personal(tx, rules, request.receiver.as_ref(), request.at).await?;
         rules.claims(request, rates, &source, &receiver)
@@ -284,7 +284,7 @@ impl PricingLimits {
         rules: &LimitRules,
         rates: &ReferenceRates,
         request: LimitRequest,
-    ) -> Result<LockedLimits, PricingError> {
+    ) -> Result<LockedLimits, PricingFault> {
         let claims = self.claims(tx, rules, rates, &request).await?;
         let keys: Vec<&CounterKey> = claims
             .iter()
@@ -322,7 +322,7 @@ impl PricingLimits {
         locked: LockedLimits,
         movement: MovementId,
         receiver_balance: Option<Money>,
-    ) -> Result<Reserved, PricingError> {
+    ) -> Result<Reserved, PricingFault> {
         let LockedLimits {
             cause,
             request,
@@ -330,7 +330,7 @@ impl PricingLimits {
             ids,
         } = locked;
         if cause != tx.cause() {
-            return Err(PricingError::ChangedMeanwhile);
+            return Err(PricingFault::ChangedMeanwhile);
         }
         if let Some(known) = tx.optional::<FindReservation>((row(movement),)).await? {
             return repeated(&request, &known);
@@ -356,7 +356,7 @@ impl PricingLimits {
             .await?;
         if added == 0 {
             let known = tx.optional::<FindReservation>((row(movement),)).await?;
-            return repeated(&request, &known.ok_or(PricingError::ChangedMeanwhile)?);
+            return repeated(&request, &known.ok_or(PricingFault::ChangedMeanwhile)?);
         }
         add_entries(tx, &claims, &ids, movement, request.at, balance).await?;
         Ok(Reserved::Yes)
@@ -371,7 +371,7 @@ impl PricingLimits {
         &self,
         tx: &mut Tx<'_>,
         movement: MovementId,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         settle(tx, movement, "reserved", "confirmed").await
     }
 
@@ -384,7 +384,7 @@ impl PricingLimits {
         &self,
         tx: &mut Tx<'_>,
         movement: MovementId,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         settle(tx, movement, "reserved", "released").await
     }
 
@@ -397,14 +397,14 @@ impl PricingLimits {
         &self,
         tx: &mut Tx<'_>,
         movement: MovementId,
-    ) -> Result<(), PricingError> {
+    ) -> Result<(), PricingFault> {
         settle(tx, movement, "confirmed", "returned").await
     }
 }
 
 type StoredReservation = (String, i64, String, i64, String, i64, String);
 
-fn repeated(request: &LimitRequest, known: &StoredReservation) -> Result<Reserved, PricingError> {
+fn repeated(request: &LimitRequest, known: &StoredReservation) -> Result<Reserved, PricingFault> {
     let (movement_type, sent, sent_in, received, received_in, at, state) = known;
     let is_same = request.movement_type.as_str() == movement_type
         && (request.sent.minor_units(), request.sent.currency().code()) == (*sent, sent_in)
@@ -417,7 +417,7 @@ fn repeated(request: &LimitRequest, known: &StoredReservation) -> Result<Reserve
     if is_same {
         Ok(Reserved::Yes)
     } else {
-        Err(PricingError::ChangedMeanwhile)
+        Err(PricingFault::ChangedMeanwhile)
     }
 }
 
@@ -428,7 +428,7 @@ async fn add_entries(
     movement: MovementId,
     at: Instant,
     balance: Option<Money>,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let taken: Vec<(&Claim, RowId)> = claims
         .iter()
         .zip(ids)
@@ -482,7 +482,7 @@ async fn settle(
     movement: MovementId,
     from: &str,
     to: &str,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let counters = tx.all::<CountersOfMovement>((row(movement),)).await?;
     let counters: Vec<RowId> = counters.into_iter().map(|(id,)| id).collect();
     if !counters.is_empty() {
@@ -496,8 +496,8 @@ async fn settle(
         return Ok(());
     }
     match tx.optional::<FindReservation>((row(movement),)).await? {
-        None => Err(PricingError::NotFound),
+        None => Err(PricingFault::NotFound),
         Some((.., state)) if state == to => Ok(()),
-        Some(_) => Err(PricingError::ChangedMeanwhile),
+        Some(_) => Err(PricingFault::ChangedMeanwhile),
     }
 }

@@ -296,7 +296,7 @@ impl Engine {
             placed.await.map(|_| ())
         } else {
             let mut request = self.post_request(&stored, &kept)?;
-            crate::shop::give_charges_back(&stored, charges, &mut request.lines)?;
+            crate::shop::give_charges_back(&stored, &charges, &mut request.lines)?;
             crate::shop::split_refund(&stored, drawn, &mut request.lines)?;
             let admitted = self.call_of(&stored, authority.approved, kept, POST)?;
             let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);

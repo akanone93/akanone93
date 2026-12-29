@@ -237,7 +237,7 @@ fn instant(text: &str) -> Instant {
 async fn every_query_fits_the_database_and_uses_an_index() {
     let world = World::new().await;
     let checked = kit_db::check_queries(&mut world.context(), QUERIES).await;
-    assert!(checked.is_ok(), "{checked:?}");
+    assert_eq!(format!("{checked:?}"), "Ok([])");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let unused = kit_db::unused_files(folder, "queries", QUERIES).unwrap();
     assert_eq!(unused, Vec::<String>::new());

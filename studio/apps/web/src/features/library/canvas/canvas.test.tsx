@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { createStudioI18n } from "@plux/i18n";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { I18nProvider } from "../../../i18n-provider.tsx";
 import { createUpstream, loadSourceCatalogue } from "../../../test-harness.tsx";
@@ -24,7 +24,6 @@ import { instantiateScreen } from "./template-start.tsx";
 const isDisabled = (el: HTMLElement) =>
   el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true" || el.hasAttribute("data-disabled");
 
-configure({ asyncUtilTimeout: 5000 });
 afterEach(cleanup);
 
 const renderI18n = (node: ReactNode) =>

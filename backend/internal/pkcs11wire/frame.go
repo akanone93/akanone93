@@ -19,6 +19,12 @@ const MaxMessageSize = 64 << 10
 // headerSize is the length prefix of a frame.
 const headerSize = 4
 
+// UnknownOperation is the message of the ERROR_CODE_INVALID_REQUEST a helper
+// answers when it does not know the request's variant. It is part of the
+// protocol, because it is how a server tells a helper of an older release
+// from a refusal; it must not change.
+const UnknownOperation = "the request names no operation"
+
 // ErrMessageTooLarge is returned for a frame whose payload exceeds
 // MaxMessageSize.
 var ErrMessageTooLarge = errors.New("pkcs11wire: message exceeds 64 KiB")
@@ -33,6 +39,10 @@ func WriteMessage(w io.Writer, m proto.Message) error {
 		return ErrMessageTooLarge
 	}
 	frame := make([]byte, headerSize+len(body))
+	// A message may carry an unwrapped key or an agreed secret, so no copy
+	// of it outlives the write.
+	defer clear(frame)
+	defer clear(body)
 	binary.BigEndian.PutUint32(frame, uint32(len(body))) //nolint:gosec // bounded by MaxMessageSize above
 	copy(frame[headerSize:], body)
 	if _, err := w.Write(frame); err != nil {
@@ -57,6 +67,7 @@ func ReadMessage(r io.Reader, m proto.Message) error {
 		return ErrMessageTooLarge
 	}
 	body := make([]byte, size)
+	defer clear(body) // decoding copies every field out of it
 	if _, err := io.ReadFull(r, body); err != nil {
 		if errors.Is(err, io.EOF) {
 			err = io.ErrUnexpectedEOF

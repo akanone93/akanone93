@@ -12,18 +12,22 @@ export {
   redirectIncoming,
   redirectPluginIncoming,
   removeOutgoing,
+  renameFlow,
+  renameType,
   undoStep,
 } from "./change-set.ts";
-export { loadedDocs, type PluginRef, pluginRefs } from "./loaded.ts";
+export { loadedDocs, type PluginRef, pluginRefs, projectOf } from "./loaded.ts";
 export { BlockedDeletePanel, RenameWarning, TargetPicker, TypeToConfirmDialog } from "./safety-dialogs.tsx";
 export { type OpenPlugin, useChangeSets, useProductionRelease } from "./use-safety.ts";
 export {
   buildWhereUsed,
   camel,
   checkEntityDelete,
+  checkFlowDelete,
   checkPluginDelete,
   checkScreenDelete,
   checkStateDelete,
+  checkTypeDelete,
   componentKeyEffects,
   type DeleteCheck,
   isBlocked,

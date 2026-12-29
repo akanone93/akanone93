@@ -258,6 +258,9 @@ impl<O: Outside> SettlementModule<O> {
     /// The list cannot be read.
     pub async fn resume(&self, ctx: &mut Context) -> Result<Resumed, SettlementError> {
         let mut done = Resumed::default();
+        // The ends of accounts first: the register of the guard has to know them.
+        let ends = self.finish_ends(ctx).await;
+        done.left = ends.map_err(|_| SettlementError::BatchState)?;
         let (mut after, mut last) = (0_i64, String::new());
         loop {
             let rows = rows!(ctx, Waiting, (after, last.as_str()));

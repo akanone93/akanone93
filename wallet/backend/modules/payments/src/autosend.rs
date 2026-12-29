@@ -16,6 +16,7 @@ use crate::queries::{
 use crate::records::{row, uuid};
 use crate::{PaymentBillerState, PaymentError};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_money::Money;
 
 /// Whether the bill of the run is free to be paid; one that was paid here is closed.
@@ -99,6 +100,8 @@ impl<O: Outside> PaymentModule<O> {
         let limit = i64::from(limit.clamp(1, 100));
         let rules = self.rules();
         let today = rules.today.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "run_auto_pays", Moment::BeforeChange));
         let taken = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.take::<TakeRuns>((limit, today)).await?) })
@@ -139,6 +142,8 @@ impl<O: Outside> PaymentModule<O> {
         reason: &str,
     ) -> Result<(), Fault> {
         let (id, saved) = (run.id, run.saved.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "end_run", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { close(tx, rules, id, saved, state, reason).await })
         })
@@ -264,6 +269,8 @@ impl<O: Outside> PaymentModule<O> {
         let notice =
             i32::try_from(rules.auto_pay_notice_days).map_err(|_| Fault::Damaged("days"))?;
         let (id, saved, today) = (run.id, run.saved.as_str(), rules.today.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "notice_again", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 let params = (id, amount.minor_units(), today, notice);
@@ -334,6 +341,8 @@ impl<O: Outside> PaymentModule<O> {
     async fn unfunded(&self, ctx: &mut Context, rules: &Rules, run: &Run) -> Result<(), Fault> {
         let (id, saved, attempt) = (run.id, run.saved.as_str(), run.attempt);
         let left = attempt_time(rules, attempt.saturating_add(1)).is_some();
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "unfunded", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 let made = tx.run::<UnfundedQuote>((id, attempt)).await?;
@@ -366,6 +375,8 @@ impl<O: Outside> PaymentModule<O> {
         let purchase = row(&ask.quote.purchase_id)?;
         let lifetime = i64::try_from(rules.bill_lifetime.as_secs()).unwrap_or(0);
         let masked = crate::fields::mask(whole.rsplit('=').next().unwrap_or_default());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "hold_run", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             let (masked, biller) = (masked.as_str(), &biller);
             Box::pin(async move {
@@ -404,6 +415,8 @@ impl<O: Outside> PaymentModule<O> {
             RunSent::Taken | RunSent::Unknown => return Ok(()),
         };
         let id = run.id;
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "send_run", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<RunAnswerIs>((id, answer)).await?) })
         })
@@ -443,6 +456,8 @@ impl<O: Outside> PaymentModule<O> {
             return self.end_run(ctx, rules, run, "failed", "no_funds").await;
         }
         let id = run.id;
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "retry", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<RetryRun>((id,)).await?) })
         })

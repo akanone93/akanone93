@@ -336,7 +336,7 @@ impl Parties for Stub {
     }
 
     async fn phones(&self, _: &str) -> Answered<Vec<String>> {
-        Ok(vec!["+251911000001".to_owned()])
+        Ok(vec!["+999911000001".to_owned()])
     }
 
     async fn put_reference(&self, party: &str, value: &str, _: [u8; 16]) -> Answered<String> {

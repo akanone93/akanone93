@@ -614,6 +614,13 @@ export function panelMessages(i18n: I18n) {
         comment: "Accessible name of the button that removes a list item.",
         values: { n },
       }),
+    mapKey: (n: number) =>
+      i18n._({
+        id: "panels.mapKey",
+        message: "Name {n}",
+        comment: "Accessible name of the name field of one entry of a property that maps names to values.",
+        values: { n },
+      }),
     field: (name: string) =>
       i18n._({
         id: "panels.field",
@@ -734,7 +741,7 @@ export function panelMessages(i18n: I18n) {
     multi: (count: number) =>
       i18n._({
         id: "panels.multi",
-        message: "{count} widgets selected; showing shared properties.",
+        message: "{count, plural, one {# widget selected} other {# widgets selected}}; showing shared properties.",
         comment: "Shown when several widgets are selected.",
         values: { count },
       }),

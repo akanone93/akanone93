@@ -67,6 +67,7 @@ func rollupQuery(m *pluxv1.QueryRollupsRequest) (analytics.Query, error) {
 		}
 		q.From = next
 	}
+	q.Channel = m.GetChannel()
 	for _, d := range m.GetGroupBy() {
 		q.GroupBy = append(q.GroupBy, analytics.Dimension(d))
 	}
@@ -85,7 +86,7 @@ func rollupResponse(series analytics.Series) *pluxv1.QueryRollupsResponse {
 			Bucket: ts(pt.Bucket),
 			Group: &pluxv1.RollupGroup{
 				EnvironmentId: pt.Group.EnvironmentID, ReleaseSequence: pt.Group.Release, PluginKey: pt.Group.Plugin,
-				Page: pt.Group.Page, DeviceClass: pt.Group.DeviceClass, Locale: pt.Group.Locale,
+				Page: pt.Group.Page, DeviceClass: pt.Group.DeviceClass, Locale: pt.Group.Locale, Channel: pt.Group.Channel,
 			},
 			Events: pt.Events, ValueCount: pt.ValueCount, Sum: pt.Sum, Min: pt.Min, Max: pt.Max, P50: pt.P50, P90: pt.P90, P99: pt.P99,
 		})

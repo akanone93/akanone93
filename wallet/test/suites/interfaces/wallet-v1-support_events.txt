@@ -1,0 +1,45 @@
+message wallet.v1.SupportCallbackMissed
+message wallet.v1.SupportComplaintAnswered
+message wallet.v1.SupportComplaintDelayed
+message wallet.v1.SupportComplaintEscalated
+message wallet.v1.SupportComplaintReceived
+message wallet.v1.SupportConversationReplied
+message wallet.v1.SupportDisputeDecided
+message wallet.v1.SupportDisputeOpened
+message wallet.v1.SupportNoticeOver
+message wallet.v1.SupportNoticePublished
+wallet.v1.SupportCallbackMissed.party_id 1 string
+wallet.v1.SupportCallbackMissed.request_id 2 string
+wallet.v1.SupportComplaintAnswered.complaint_id 1 string
+wallet.v1.SupportComplaintAnswered.number 3 string
+wallet.v1.SupportComplaintAnswered.outcome 4 SupportOutcome
+wallet.v1.SupportComplaintAnswered.party_id 2 string
+wallet.v1.SupportComplaintDelayed.complaint_id 1 string
+wallet.v1.SupportComplaintDelayed.due_at 4 string
+wallet.v1.SupportComplaintDelayed.number 3 string
+wallet.v1.SupportComplaintDelayed.party_id 2 string
+wallet.v1.SupportComplaintDelayed.reason_code 5 string
+wallet.v1.SupportComplaintEscalated.complaint_id 1 string
+wallet.v1.SupportComplaintEscalated.level 2 uint32
+wallet.v1.SupportComplaintEscalated.reason_code 3 string
+wallet.v1.SupportComplaintReceived.category 4 string
+wallet.v1.SupportComplaintReceived.complaint_id 1 string
+wallet.v1.SupportComplaintReceived.due_at 5 string
+wallet.v1.SupportComplaintReceived.number 3 string
+wallet.v1.SupportComplaintReceived.party_id 2 string
+wallet.v1.SupportConversationReplied.conversation_id 1 string
+wallet.v1.SupportConversationReplied.party_id 2 string
+wallet.v1.SupportDisputeDecided.amount 4 Money
+wallet.v1.SupportDisputeDecided.dispute_id 1 string
+wallet.v1.SupportDisputeDecided.party_id 2 string
+wallet.v1.SupportDisputeDecided.reason_code 5 string
+wallet.v1.SupportDisputeDecided.result 3 SupportResult
+wallet.v1.SupportDisputeOpened.amount 5 Money
+wallet.v1.SupportDisputeOpened.dispute_id 1 string
+wallet.v1.SupportDisputeOpened.kind 4 string
+wallet.v1.SupportDisputeOpened.movement_id 3 string
+wallet.v1.SupportDisputeOpened.party_id 2 string
+wallet.v1.SupportNoticeOver.notice_id 1 string
+wallet.v1.SupportNoticeOver.services 2 repeated string
+wallet.v1.SupportNoticePublished.notice_id 1 string
+wallet.v1.SupportNoticePublished.services 2 repeated string

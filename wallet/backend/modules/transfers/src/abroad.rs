@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Caller, Country};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, OutsideAccountId};
 use kit_money::Money;
 use serde_json::json;
@@ -149,6 +150,11 @@ impl<O: Outside> TransferModule<O> {
         })
         .to_string();
         let (id, row) = (id.as_str(), row.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.Prepare",
+            "record_remit",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.Prepare"), |tx| {
             Box::pin(async move {
                 tx.run::<RemitQuote>((id, row)).await?;
@@ -184,6 +190,11 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<bool, Fault> {
         let minor = amount.map(Money::minor_units);
         let currency = amount.map(|a| a.currency().code());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.RemitReport",
+            "apply",
+            Moment::BeforeChange,
+        ));
         let word = ctx
             .transaction_boxed(Cause::operation("transfer.RemitReport"), |tx| {
                 Box::pin(async move {
@@ -309,6 +320,11 @@ impl<O: Outside> TransferModule<O> {
         self.begin(ctx, &once, name).await?;
         let movement = request.movement_id.to_string();
         let (id, party) = (movement.as_str(), party.as_deref());
+        self.boundaries.step_boundary(Boundary::new(
+            name,
+            "cancel_remittance_of",
+            Moment::BeforeChange,
+        ));
         let word = ctx
             .transaction_boxed(Cause::operation(name), |tx| {
                 Box::pin(async move {

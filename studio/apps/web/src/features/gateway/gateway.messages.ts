@@ -198,13 +198,134 @@ export function gatewayMessages(i18n: I18n) {
     }),
     fieldOperations: i18n._({
       id: "gateway.field.operations",
-      message: "Operations (JSON list; empty allows any path)",
-      comment: "Field of an upstream's named operations, written as a JSON list.",
+      message: "Operations",
+      comment: "Heading of an upstream's named operations.",
     }),
-    operationsInvalid: i18n._({
-      id: "gateway.field.operationsInvalid",
-      message: "The operations are not a valid JSON list of operations.",
-      comment: "Shown when the operations field does not parse.",
+    noOperations: i18n._({
+      id: "gateway.op.none",
+      message: "No operation is defined: every plugin may call any path with the methods above.",
+      comment: "Shown while an upstream has no operations.",
+    }),
+    operationsHint: i18n._({
+      id: "gateway.op.hint",
+      message:
+        "A path under an operation follows its rules. A path no operation covers follows the rules of the upstream.",
+      comment: "Explains what the operations do.",
+    }),
+    addOperation: i18n._({ id: "gateway.op.add", message: "Add operation", comment: "Button." }),
+    removeOperation: i18n._({
+      id: "gateway.op.remove",
+      message: "Remove operation",
+      comment: "Button that removes one operation of the form.",
+    }),
+    newOperation: i18n._({
+      id: "gateway.op.new",
+      message: "New operation",
+      comment: "Title of an operation that has no name yet.",
+    }),
+    opName: i18n._({
+      id: "gateway.op.name",
+      message: "Operation name",
+      comment: "Field: the name a call uses for the operation.",
+    }),
+    opPath: i18n._({
+      id: "gateway.op.path",
+      message: "Path (empty: any path)",
+      comment: "Field: the path every call of the operation starts with.",
+    }),
+    opMethods: i18n._({
+      id: "gateway.op.methods",
+      message: "Methods (none: all of the upstream)",
+      comment: "Legend of the operation's methods.",
+    }),
+    opAssurance: i18n._({
+      id: "gateway.op.assurance",
+      message: "Assurance level of the operation",
+      comment: "Field: the lowest assurance level a device needs for the operation.",
+    }),
+    opAssuranceUpstream: i18n._({
+      id: "gateway.op.assuranceUpstream",
+      message: "The level of the upstream",
+      comment: "Choice: the operation asks for no level of its own.",
+    }),
+    opPlugins: i18n._({
+      id: "gateway.op.plugins",
+      message: "Plugins (none: every plugin)",
+      comment: "Legend of the plugins that may call the operation.",
+    }),
+    opTransaction: i18n._({
+      id: "gateway.op.transaction",
+      message: "Transaction: the person confirms the amount and the payee on the device",
+      comment: "Checkbox that makes an operation a transaction with strong customer authentication.",
+    }),
+    opPointersHint: i18n._({
+      id: "gateway.op.pointersHint",
+      message: "Where these values are in the JSON body of the request, as JSON Pointers such as /amount.",
+      comment: "Help of the four fields of a transaction.",
+    }),
+    opAmount: i18n._({ id: "gateway.op.amount", message: "Amount", comment: "Field: the JSON Pointer to the amount." }),
+    opCurrency: i18n._({
+      id: "gateway.op.currency",
+      message: "Currency",
+      comment: "Field: the JSON Pointer to the currency.",
+    }),
+    opPayee: i18n._({ id: "gateway.op.payee", message: "Payee", comment: "Field: the JSON Pointer to the payee." }),
+    opSummary: i18n._({
+      id: "gateway.op.summary",
+      message: "Summary (optional)",
+      comment: "Field: the JSON Pointer to the text the person confirms.",
+    }),
+    addBinding: i18n._({
+      id: "gateway.bind.add",
+      message: "Add a server-held value",
+      comment: "Button: the gateway adds a configuration value to the request.",
+    }),
+    removeBinding: i18n._({
+      id: "gateway.bind.remove",
+      message: "Remove value",
+      comment: "Button that removes a server-held value from an operation.",
+    }),
+    bindingKey: i18n._({
+      id: "gateway.bind.key",
+      message: "Configuration value",
+      comment: "Field: which configuration value the gateway adds.",
+    }),
+    bindingPlace: i18n._({
+      id: "gateway.bind.place",
+      message: "Place in the request",
+      comment: "Field: where the gateway puts the value.",
+    }),
+    placeBody: i18n._({ id: "gateway.bind.body", message: "JSON body", comment: "Place of a value in the request." }),
+    placeHeader: i18n._({ id: "gateway.bind.header", message: "Header", comment: "Place of a value in the request." }),
+    placePath: i18n._({
+      id: "gateway.bind.path",
+      message: "Path segment",
+      comment: "Place of a value in the request.",
+    }),
+    placeQuery: i18n._({
+      id: "gateway.bind.query",
+      message: "Query parameter",
+      comment: "Place of a value in the request.",
+    }),
+    bindingPointer: i18n._({
+      id: "gateway.bind.pointer",
+      message: "JSON Pointer",
+      comment: "Field: the position in the JSON body.",
+    }),
+    bindingName: i18n._({
+      id: "gateway.bind.name",
+      message: "Name in the request",
+      comment: "Field: the name of the header, path segment or query parameter.",
+    }),
+    bindingDisplay: i18n._({
+      id: "gateway.bind.display",
+      message: "Show it in the confirmation",
+      comment: "Checkbox: the person sees the value before they confirm the transaction.",
+    }),
+    bindingLabel: i18n._({
+      id: "gateway.bind.label",
+      message: "Label in the confirmation",
+      comment: "Field: what the confirmation calls the value.",
     }),
     required: i18n._({
       id: "gateway.required",

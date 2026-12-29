@@ -13,14 +13,16 @@
 
 import { decorationInsets } from "../animated.ts";
 import { BoxConstraints } from "../flutter/constraints.ts";
-import { TextDirection } from "../flutter/geometry.ts";
+import { Offset, TextDirection } from "../flutter/geometry.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
-import { RenderIntrinsicWidth } from "../flutter/proxy-boxes.ts";
+import { RenderFractionalTranslation, RenderIntrinsicWidth } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { TextScaler, type TextStyle } from "../flutter/text-style.ts";
-import { fieldModel, fieldSceneProps } from "../paint/fields.ts";
+import { CHIP_TYPES } from "../paint/chips.ts";
+import { fieldModel, fieldSceneProps, inputStyleOf } from "../paint/fields.ts";
 import { type PaintTheme, resolveColor } from "../paint/paint.ts";
-import { ownTextStyle, resolveTextStyle } from "../paint/text-style.ts";
+import { ownTextStyle, resolveTextStyle, typeRoleOf } from "../paint/text-style.ts";
+import { TILE_TYPES } from "../paint/tiles.ts";
 import { materialFontFamily } from "../scene/material-scene.ts";
 import {
   buildNode,
@@ -33,6 +35,7 @@ import {
 import type { ParagraphEngine } from "../text/paragraph-engine.ts";
 import { FontStyle } from "../text/paragraph-engine.ts";
 import { layer2Types } from "./layer2.ts";
+import { preferredHeightOf } from "./page-scaffold.ts";
 import type { PlacedText, WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 import { layoutTextStyle, paintedTextOf } from "./screen.ts";
 import { placeholder } from "./structural.ts";
@@ -135,7 +138,7 @@ const listSlots: Readonly<Record<string, string>> = { AppBar: "actions", Materia
 const templateSlots: ReadonlySet<string> = new Set(["item"]);
 
 /** Document slots a scene has no part for. */
-const unusedSlots: ReadonlySet<string> = new Set(["empty", "loading", "error", "header", "footer", "flexibleSpace"]);
+const unusedSlots: ReadonlySet<string> = new Set(["empty", "loading", "error", "header", "footer"]);
 
 /** What a node being converted needs: the screen's context and the render objects it built for the scene. */
 interface Bridge {
@@ -154,19 +157,22 @@ function animated(props: Record<string, unknown>): Record<string, unknown> {
   return { from: {}, to: props };
 }
 
-/** `Transform`: the document's `offset`, `angle` and `scale`/`scaleX`/`scaleY`, as the scene's translate, rotate and scale. */
+/**
+ * `Transform`: the document's `offset`, `angle`, `scale`/`scaleX`/`scaleY` and `flipX`/`flipY`, as the scene's
+ * translate, rotate, scale and flip, about the middle unless it says otherwise, as the runtime's builder has it.
+ */
 function transformProps(props: Record<string, unknown>): Record<string, unknown> {
   const offset = isRecord(props["offset"]) ? props["offset"] : {};
   const scale = props["scale"] ?? 1;
-  const out: Record<string, unknown> = {
+  const origin = isRecord(props["origin"]) ? { origin: [props["origin"]["dx"] ?? 0, props["origin"]["dy"] ?? 0] } : {};
+  return {
     translate: [offset["dx"] ?? 0, offset["dy"] ?? 0],
     rotate: props["angle"] ?? 0,
     scale: [(props["scaleX"] ?? scale) as number, (props["scaleY"] ?? scale) as number],
+    flip: [props["flipX"] === true, props["flipY"] === true],
+    alignment: props["alignment"] ?? "center",
+    ...origin,
   };
-  if (props["alignment"] !== undefined) {
-    out["alignment"] = props["alignment"];
-  }
-  return out;
 }
 
 /** The props of a document node as its scene node reads them. */
@@ -218,6 +224,7 @@ export const cupertinoComponents: readonly string[] = [
 
 /** Material components a painted screen builds from scene nodes, their texts and icons with them. */
 const componentTypes: readonly string[] = [
+  "CupertinoListSection",
   "FilledButton",
   "FilledTonalButton",
   "ElevatedButton",
@@ -311,13 +318,14 @@ function destinations(node: WidgetNode): SceneNode[] {
 function slotChildren(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode[] {
   const out: SceneNode[] = [];
   for (const [name, child] of Object.entries(node.slots ?? {})) {
-    if (unusedSlots.has(name) && node.type !== "NavigationDrawer") {
+    if (unusedSlots.has(name) && node.type !== "NavigationDrawer" && node.type !== "CupertinoListSection") {
       continue;
     }
     // A list slot (an app bar's `actions`) holds its widgets in order, each in the slot.
     for (const one of Array.isArray(child) ? (child as WidgetNode[]) : [child]) {
       const converted = convert(one, bridge, deep);
-      out.push(name === "child" || templateSlots.has(name) ? converted : { ...converted, slot: name });
+      const rows = name === "children" && node.type === "CupertinoListSection";
+      out.push(name === "child" || rows || templateSlots.has(name) ? converted : { ...converted, slot: name });
     }
   }
   return out;
@@ -370,12 +378,16 @@ const toolbarProps = [
   "automaticallyImplyLeading",
   "titleTextStyle",
   "toolbarTextStyle",
+  "leadingWidth",
+  "actionsPadding",
+  "automaticallyImplyActions",
+  "primary",
 ] as const;
 
 /**
  * A SliverAppBar as the scene draws it: a persistent header whose one child is its toolbar, an AppBar built from the
- * document's `leading`, `title` and `actions`, over its `flexibleSpace` when it has one (the AppBar then transparent,
- * so the space shows through). Without this a document's SliverAppBar, which has those parts as slots, failed to
+ * document's `leading`, `title`, `actions` and `bottom`, over its `flexibleSpace` when it has one (the AppBar then
+ * transparent, so the space shows through); its header knows the height of the bottom and of the status bar above. Without this a document's SliverAppBar, which has those parts as slots, failed to
  * build and its whole scroll view was drawn as a placeholder (build log #79).
  */
 function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
@@ -390,7 +402,9 @@ function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
     type: "AppBar",
     props: flexible === undefined ? barProps : { ...barProps, backgroundColor: "#00000000", elevation: 0 },
     slots: Object.fromEntries(
-      (["leading", "title", "actions"] as const).flatMap((k) => (slots[k] === undefined ? [] : [[k, slots[k]]])),
+      (["leading", "title", "actions", "bottom"] as const).flatMap((k) =>
+        slots[k] === undefined ? [] : [[k, slots[k]]],
+      ),
     ) as WidgetNode["slots"],
   };
   const content: WidgetNode =
@@ -410,10 +424,21 @@ function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
         };
   const header = Object.fromEntries(
     Object.entries(sceneProps("SliverAppBar", literalProps(raw, bridge.ctx.paint) as Record<string, unknown>)).filter(
-      ([k]) => !(toolbarProps as readonly string[]).includes(k),
+      // The header's extents start from the toolbar's height, as `SliverAppBar.build`'s do.
+      ([k]) => k === "toolbarHeight" || !(toolbarProps as readonly string[]).includes(k),
     ),
   );
-  return { id: node.id, type: "SliverAppBar", props: header, children: [convert(content, bridge, true)] };
+  const bottom = Array.isArray(slots["bottom"]) ? slots["bottom"][0] : slots["bottom"];
+  const extents = {
+    ...(bottom === undefined ? {} : { bottomHeight: preferredHeightOf(bottom) }),
+    topPadding: raw["primary"] === false ? 0 : (bridge.ctx.viewPadding?.top ?? 0),
+  };
+  return {
+    id: node.id,
+    type: "SliverAppBar",
+    props: { ...header, ...extents },
+    children: [convert(content, bridge, true)],
+  };
 }
 
 /** The scene node of `node`, its descendants converted or built by the screen. */
@@ -435,16 +460,30 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
     if (type === "SafeArea") {
       return safeAreaScene(node.id, literal, sceneChildren(node, bridge, inner), bridge.ctx.viewPadding);
     }
-    return faithfulScene(node, literal, sceneChildren(node, bridge, inner));
+    return withDeletable(node, faithfulScene(node, literal, sceneChildren(node, bridge, inner), bridge.ctx));
   }
+  const source = tokenised(type, raw, paint);
   const props = withScrollPadding(
     type,
-    type === "Text" ? textProps(node, sceneProps(type, raw), bridge) : sceneProps(type, raw),
+    type === "Text" ? textProps(node, sceneProps(type, raw), bridge) : sceneProps(type, source),
     bridge.ctx.viewPadding,
   );
   const children = sceneChildren(node, bridge, inner);
-  const scene: SceneNode = { id: node.id, type, props, ...(children.length === 0 ? {} : { children }) };
+  const scene = withDeletable(node, { id: node.id, type, props, ...(children.length === 0 ? {} : { children }) });
   return boundedHeight.has(type) ? inViewportHeight(scene, bridge) : scene;
+}
+
+/** A list tile's and a chip's insets and sizes may be dimension tokens: on a painted screen, their literals. */
+function tokenised(type: string, raw: Record<string, unknown>, paint: PaintTheme | undefined) {
+  const resolved = TILE_TYPES.has(type) || CHIP_TYPES.has(type) || type === "Badge";
+  return paint !== undefined && resolved ? (literalProps(raw, paint) as typeof raw) : raw;
+}
+
+/** A chip that handles `onDeleted` shows its delete icon (`RawChip`). */
+function withDeletable(node: WidgetNode, scene: SceneNode): SceneNode {
+  const events = (node.events ?? {}) as Record<string, unknown>;
+  const deletes = CHIP_TYPES.has(node.type ?? "") && events["onDeleted"] !== undefined;
+  return deletes ? { ...scene, props: { ...scene.props, deletable: true } } : scene;
 }
 
 /** A text's scene props, marking it as a text; on a painted screen, in the style it is drawn in (STU-006). */
@@ -505,7 +544,12 @@ function literalProps(value: unknown, paint: PaintTheme | undefined): unknown {
     return value;
   }
   if (typeof value["$token"] === "string") {
-    return paint === undefined ? value : (paint.dimensions?.[value["$token"]] ?? resolveColor(value, paint));
+    if (paint === undefined) {
+      return value;
+    }
+    // A typography token stays as it is: the composite that takes the style reads it.
+    const typography = typeRoleOf(value["$token"]) !== undefined || paint.textTokens?.[value["$token"]] !== undefined;
+    return paint.dimensions?.[value["$token"]] ?? resolveColor(value, paint) ?? (typography ? value : undefined);
   }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
@@ -620,7 +664,12 @@ function scrolled(
  * A faithful type as scene nodes: most are the scene's own; a `Container` is what Flutter's `build` makes of it
  * (margin, constraints, padding, alignment), and a scroll view, safe area or coloured box lays its child out padded.
  */
-function faithfulScene(node: WidgetNode, props: Record<string, unknown>, children: SceneNode[]): SceneNode {
+function faithfulScene(
+  node: WidgetNode,
+  props: Record<string, unknown>,
+  children: SceneNode[],
+  ctx: WidgetContext,
+): SceneNode {
   const own = children.length === 0 ? {} : { children };
   switch (node.type) {
     case "Container":
@@ -641,7 +690,7 @@ function faithfulScene(node: WidgetNode, props: Record<string, unknown>, childre
       return { id: node.id, type: node.type, props, ...withChild(children) };
     case "TextField":
     case "TextFormField":
-      return fieldScene(node.id, props);
+      return fieldScene(node.id, props, ctx);
     case "TabBar":
       return { id: node.id, type: "TabBar", props, ...tabsOf(node.id, props, children) };
     case "CupertinoTabBar":
@@ -705,30 +754,30 @@ function tabItemsOf(id: string, props: Record<string, unknown>, children: SceneN
   return all.length === 0 ? {} : { children: all };
 }
 
-/** A text field as the scene's reads it: its decoration flattened, its decoration's icons as icon parts. */
-function fieldScene(id: string, props: Record<string, unknown>): SceneNode {
+/** A text field as the scene's reads it: its decoration flattened, its own style, its decoration's icons as icon parts. */
+function fieldScene(id: string, props: Record<string, unknown>, ctx: WidgetContext): SceneNode {
   const model = fieldModel(props);
   const icons = (["prefixIcon", "suffixIcon", "icon"] as const).flatMap((slot): SceneNode[] =>
     isRecord(model.icons[slot])
       ? [{ id: `${id}#${slot}`, type: "Icon", slot, props: { icon: model.icons[slot] } }]
       : [],
   );
-  return { id, type: "TextField", props: fieldSceneProps(model), ...(icons.length === 0 ? {} : { children: icons }) };
+  const inputStyle =
+    model.style === undefined ? {} : { inputStyle: layoutTextStyle(inputStyleOf(model, ctx.paint), ctx.theme) };
+  const scene = { ...fieldSceneProps(model), ...inputStyle };
+  return { id, type: "TextField", props: scene, ...(icons.length === 0 ? {} : { children: icons }) };
 }
 
 /**
- * An icon button's or a floating action button's children as the scene reads them: the `icon` slot is the child (an
- * icon button's selected icon is not shown).
+ * An icon button's or a floating action button's children as the scene reads them: the `icon` slot is the child.
  */
 function withChild(children: SceneNode[]): { children?: SceneNode[] } {
   const hasChild = children.some((c) => c.slot === undefined);
-  const out = children
-    .filter((c) => c.slot !== "selectedIcon")
-    .map((c) =>
-      c.slot === "icon" && !hasChild
-        ? { id: c.id, type: c.type, props: c.props, ...(c.children === undefined ? {} : { children: c.children }) }
-        : c,
-    );
+  const out = children.map((c) =>
+    c.slot === "icon" && !hasChild
+      ? { id: c.id, type: c.type, props: c.props, ...(c.children === undefined ? {} : { children: c.children }) }
+      : c,
+  );
   return out.length === 0 ? {} : { children: out };
 }
 
@@ -868,6 +917,7 @@ function sceneBuild(node: WidgetNode, ctx: WidgetContext): RenderBox {
     ...(ctx.viewPadding === undefined ? {} : { viewPadding: ctx.viewPadding }),
     // A painted screen draws the texts a composite makes up itself (a field's hint, a segment's label).
     parts: ctx.paint !== undefined,
+    ...(ctx.paint === undefined ? {} : { paint: ctx.paint }),
     onText: (id, style) => {
       const text = bridge.texts.get(id);
       if (text !== undefined) {
@@ -901,6 +951,24 @@ function inViewport(node: WidgetNode): WidgetNode {
   return { id: node.id, type: "CustomScrollView", children: [{ ...node, id: `${node.id}.sliver` }] };
 }
 
+/** `AnimatedSlide`: its `child` where it ends, moved by a share (`offset`) of its own size. */
+const animatedSlide: WidgetBuilder = (node, ctx) => {
+  const offset = isRecord(node.props?.["offset"]) ? node.props["offset"] : {};
+  const { dx, dy } = offset as { dx?: unknown; dy?: unknown };
+  const child = node.slots?.["child"] ?? node.children?.[0];
+  return new RenderFractionalTranslation({
+    translation: new Offset(typeof dx === "number" ? dx : 0, typeof dy === "number" ? dy : 0),
+    child: child === undefined ? null : ctx.build(child),
+  });
+};
+
+/** `AnimatedRotation`: its `child` where it ends, turned by `turns` whole turns about its alignment. */
+const animatedRotation = sceneBuilder((node) => {
+  const { turns, alignment } = node.props ?? {};
+  const angle = typeof turns === "number" ? turns * 2 * Math.PI : 0;
+  return { ...node, type: "Transform", props: { angle, ...(alignment === undefined ? {} : { alignment }) } };
+});
+
 /** The builders of the types the scene builder builds; merged into the default registry. */
 export const sceneWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]> = [
   ...[...boxTypes, ...scrollTypes, ...compositeTypes].map((type): readonly [string, WidgetBuilder] => [
@@ -908,5 +976,8 @@ export const sceneWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]
     sceneBuilder((node) => node),
   ]),
   ...sliverTypes.map((type): readonly [string, WidgetBuilder] => [type, sceneBuilder(inViewport)]),
+  ["AnimatedScale", sceneBuilder((node) => ({ ...node, type: "Transform" }))],
+  ["AnimatedRotation", animatedRotation],
+  ["AnimatedSlide", animatedSlide],
   ["NavigationRail", navigationRail],
 ];

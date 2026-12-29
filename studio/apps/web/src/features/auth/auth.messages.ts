@@ -83,6 +83,34 @@ export function authMessages(i18n: I18n) {
       message: "Accept your invitation",
       comment: "Heading of the invitation page.",
     }),
+    inviteIntro: i18n._({
+      id: "auth.invite.intro",
+      message:
+        "You were invited to Plux Studio. Choose your name and a password. You then sign in with that password and the email address you were invited with.",
+      comment: "Under the heading of the invitation page. The page does not know the address or the organisation.",
+    }),
+    inviteDone: i18n._({
+      id: "auth.invite.done",
+      message: "Your account is ready",
+      comment: "Heading of the invitation page once the invitation is accepted.",
+    }),
+    inviteDoneText: (email: string) =>
+      i18n._({
+        id: "auth.invite.done-text",
+        message: "Sign in as {email} with the password you just chose.",
+        comment: "Under the heading 'Your account is ready'; {email} is the address the person was invited with.",
+        values: { email },
+      }),
+    inviteSignIn: i18n._({
+      id: "auth.invite.sign-in",
+      message: "Go to sign-in",
+      comment: "Link to the sign-in page, shown once the invitation is accepted.",
+    }),
+    passwordRule: i18n._({
+      id: "auth.invite.password-rule",
+      message: "At least 12 characters.",
+      comment: "Help text under the new-password field, shown before anything is typed.",
+    }),
     displayName: i18n._({
       id: "auth.invite.name",
       message: "Your name",

@@ -19,7 +19,7 @@ export function useScope() {
 /** The signed-in person: their id and permissions (F14). Actions the person lacks are disabled, never hidden. */
 export function useMe() {
   const user = useCurrentUser();
-  return { id: user.data?.user?.id ?? "", permissions: new Set(user.data?.permissions ?? []) };
+  return { name: user.data?.user?.displayName ?? "", permissions: new Set(user.data?.permissions ?? []) };
 }
 
 export function useApps() {

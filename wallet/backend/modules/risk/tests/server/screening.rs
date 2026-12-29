@@ -13,17 +13,17 @@ use crate::world::{PARTY, World, admitted, payment};
 const PAYEE: &str = "pty_01m8qedc00e008000000000009";
 const MOVE: &str = "mov_01m8qedc00e008000000000007";
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     kit_ids::Clock::now(&SystemClock).unix_millis()
 }
 
-fn update(version: &str, ms: i64) -> Value {
+pub(crate) fn update(version: &str, ms: i64) -> Value {
     let at = Instant::from_unix_millis(ms).unwrap();
     serde_json::json!({"list":"un","listVersion":version,"publishedAt":at.to_string()})
 }
 
 impl World {
-    async fn receive(&self, key: u32, body: Value) -> bool {
+    pub(crate) async fn receive(&self, key: u32, body: Value) -> bool {
         let call = admitted::<op::ReceiveListUpdate>(Caller::Connector, key, &[]);
         let request = <op::ReceiveListUpdate as Declared>::Request::accept(body).unwrap();
         let mut ctx = self.context();
@@ -38,7 +38,7 @@ impl World {
         .unwrap()
     }
 
-    async fn screen(&self, key: u32) -> RiskScreeningResult {
+    pub(crate) async fn screen(&self, key: u32) -> RiskScreeningResult {
         let body = serde_json::json!({"cause":"RISK_SCREENING_CAUSE_PAYMENT","movementId":MOVE,
             "payeeRef":PAYEE});
         let call = admitted::<op::Screen>(Caller::System, key, &[]);
@@ -52,7 +52,7 @@ impl World {
     }
 
     /// The provider answers with these hits, each with its names and similarity.
-    fn answers(&self, name: &str, hits: &[(&str, u32)]) {
+    pub(crate) fn answers(&self, name: &str, hits: &[(&str, u32)]) {
         let hits = hits.iter().map(|(entry, similarity)| {
             let body = serde_json::json!({"list":"un","entry":entry,"similarity":{"value":similarity},
                 "entryFingerprint":"a".repeat(64),"attributes":[]});

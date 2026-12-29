@@ -97,7 +97,7 @@ fn said(world: &World) {
             price: money(5_000),
             validity: None,
         }];
-        for number in ["+251911000001", "+251911000002", "+251911000003"] {
+        for number in ["+999911000001", "+999911000002", "+999911000003"] {
             let operator = Operator {
                 number: number.to_owned(),
                 code: "op_one".to_owned(),
@@ -272,8 +272,8 @@ async fn situation(world: &World, given: &str, operation: &str) -> Made {
         stage.saved(2, "87654321").await;
     }
     if operation == "RemoveFavourite" || operation == "ListSavedBillers" {
-        stage.favourite("f1", "+251911000001").await;
-        stage.favourite("f2", "+251911000003").await;
+        stage.favourite("f1", "+999911000001").await;
+        stage.favourite("f2", "+999911000003").await;
     }
     arrange(&stage, given).await;
     Made {

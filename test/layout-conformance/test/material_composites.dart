@@ -320,6 +320,16 @@ Widget _materialBanner(Map<String, Object?> node, Key key, BuildScene build) {
     leading: _one(node, 'leading', build),
     forceActionsBelow: props['forceActionsBelow'] == true,
     minActionBarHeight: _num(props['minActionBarHeight']) ?? 52,
+    margin: switch (props['margin']) {
+      final Map<String, Object?> m => EdgeInsets.fromLTRB(
+        _num(m['left']) ?? 0,
+        _num(m['top']) ?? 0,
+        _num(m['right']) ?? 0,
+        _num(m['bottom']) ?? 0,
+      ),
+      _ => null,
+    },
+    elevation: _num(props['elevation']),
     actions: <Widget>[
       for (final Map<String, Object?> action in _slot(node, 'actions'))
         build(action),
@@ -418,6 +428,11 @@ Widget _segmentedButton(Map<String, Object?> node, Key key) {
         value! as String,
     },
     onSelectionChanged: (Set<String> _) {},
+    expandedInsets: props['expandedInsets'] == null
+        ? null
+        : EdgeInsets.all(
+            _num((props['expandedInsets']! as Map<String, Object?>)['all'])!,
+          ),
   );
 }
 

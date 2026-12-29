@@ -436,7 +436,7 @@ sequenceDiagram
   participant G as guard
   N->>I: StartSignIn (phone number)
   I-->>N: the same answer for every number
-  N->>I: RegisterDevice (both public keys, hardware proof)
+  N->>I: RegisterDevice (both public keys; the assertion of the platform names them as proven)
   I-->>N: content phone_add with both thumbprints
   alt old phone at hand
     I->>O: the same content, with model, place and time
@@ -574,6 +574,7 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|
 | `identity.BlockAccess`, "This was not me", end of a session, phone or relation | The row changes, keys end at guard and PIN service, and every part refuses within 5 s through `identity.WatchEnded` |
 | Stop order for a person, a key or a wider scope | Every part obeys by itself within 1 s (`WLT-0018`); `identity` also ends the sessions. Only the watch lifts it: until then nothing here opens the access again |
+| Stop order for a person with the reason `own_stop` | Money and changes are refused as above. Reading, reports, sign-in and the lift stay open as [trust](trust.md) §4.1 and §4.3 say; the session that set the stop goes on ([W-0026](../adr/w-0026-answers-from-the-documents.md)) |
 | Service level `safe`, `read_only` or `closed` | No new phone, new PIN or higher limit (`WLT-0017`) |
 | `identity` is missing | Open sessions go on until their token ends, at most 5 min. Sign-in and confirmations wait |
 | PIN service is missing | Sign-in and confirmation with finger or face go on. PIN, USSD actions and new phones: `WLT-1359`, and no attempt is counted |
@@ -593,7 +594,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-006` | Wrong PINs **MUST** be counted once per person over all channels, phones and purposes, and each attempt **MUST** be stored before the comparison, so that neither requests at the same moment nor a crash give a further attempt. | P, F, S | High | WIP |
 | `IDN-007` | While a waiting time of `identity.pinWaits` runs, every PIN, also the right one, **MUST** be refused with `WLT-1352` and not counted. | U, S | High | WIP |
 | `IDN-008` | When the wrong PINs reach `identity.pinMaxAttempts`, every PIN, also the right one, **MUST** be refused with `WLT-1353` until a recovery is completed. Finger and face on a trusted phone go on; the active payer code ends. | U, M, S | High | WIP |
-| `IDN-009` | `identity.ChangePin` **MUST** need the new PIN in two envelopes and the present one in a third. After the change every other session of the person **MUST** end. | E, S | High | SPEC |
+| `IDN-009` | `identity.ChangePin` **MUST** need the new PIN in two envelopes and the present one in a third. After the change every other session of the person **MUST** end. | E, S | High | WIP |
 | `IDN-010` | If the key service does not answer before the PIN is compared, then the PIN service **MUST** refuse with `WLT-1359` and take the attempt back. If it stops in between, then the attempt **MUST** stay counted. | F | High | WIP |
 | `IDN-011` | The secret input **MUST** be configured with an own pad (`identity.pinPadOrder`), show only the number of digits typed, refuse pasted and stored text, prevent pictures and recordings, and take no input while another app lies over it. For a screen reader `RCH-036` applies. | S, E, A | High | SPEC |
 | `IDN-012` | The PIN service **MUST** have own source folder, machines, database role, keys and administrators (`ARC-086`, `ARC-093`), and answer only the calls of §4.3 from `identity`. | S, R | High | WIP |
@@ -606,15 +607,15 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-020` | The module **MUST NOT** offer, accept or store a password, a security question, or a PIN sent by message. | S, R | High | SPEC |
+| `IDN-020` | The module **MUST NOT** offer, accept or store a password, a security question, or a PIN sent by message. | S, R | High | WIP |
 | `IDN-021` | Both keys of a phone **MUST** be made in its secure hardware and never leave it. When its fingers or faces change, the approval key **MUST** become unusable (`WLT-1360`). | S, E | High | WIP |
 | `IDN-022` | A code by SMS **MUST** serve one purpose, end after `identity.smsCodeLifetime`, be void after `identity.smsCodeTries` wrong entries (`WLT-1361`) and count only as `number`. | S, E | High | WIP |
 | `IDN-023` | Before a code by SMS is sent or counted, and before a recovery goes on, `sim_status` **MUST** be asked. If SIM or operator changed within `identity.simChangeWindow`, or if there is no answer and `identity.simCheckMissing` is `stronger`, then `number` **MUST** be refused with `WLT-1362`. | S, E, F | High | WIP |
 | `IDN-024` | A face check **MUST** run only with the consent `biometric_check` and against the reference of the registration. Only the signed result **MUST** be kept, never an image. | S, E | High | SPEC |
-| `IDN-025` | A passkey **MUST** be added only with an approval, belong to the web origin of the institution, check its owner at each use and only open a session of the portal (`WLT-1364`). | C, S | High | SPEC |
-| `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, a valid hardware proof of the phone key, and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | WIP |
+| `IDN-025` | A passkey **MUST** be added only with an approval, belong to the web origin of the institution, check its owner at each use and only open a session of the portal (`WLT-1364`). | C, S | High | WIP |
+| `IDN-026` | A phone **MUST** become trusted only with a content of the act `phone_add` that names exactly its two keys, an assertion of the platform that names the thumbprints of exactly these keys as proven by hardware ([W-0026](../adr/w-0026-answers-from-the-documents.md)), and a PIN proof over this content; otherwise the answer is `WLT-1365`. | S, P | High | WIP |
 | `IDN-027` | Every key **MUST** be handed to the guard with its enrolment and **MUST NOT** count for a confirmation before the guard has entered it (`WLT-2660`). If the guard refuses, then the phone **MUST** be removed and the watch told. | I, S, F | High | WIP |
-| `IDN-028` | The assertion of the platform **MUST** only be able to take something away (`IDN-043`). A level, a device ID or a mark "confirmed" in it **MUST NOT** replace a key, a proof or a confirmation. | S, C | High | SPEC |
+| `IDN-028` | The assertion of the platform **MUST** only be able to take something away (`IDN-043`). A level, a device ID, a proven key or a mark "confirmed" in it **MUST NOT** replace a key, a PIN proof or a confirmation: it is a condition and never enough. | S, C | High | WIP |
 | `IDN-029` | For a person who has a PIN or is `expected`, the PIN service **MUST** sign over a content of the act `phone_add` only together with the other proofs of a set of §4.6, checked by itself. | S, M | High | WIP |
 
 ### 5.3 Sign-in and phones
@@ -626,29 +627,29 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-032` | If a sign-in on a new phone is interrupted, then its proofs **MUST** stay good on this phone until `identity.signInLifetime` is over, and no longer. | F, E | High | WIP |
 | `IDN-033` | When a phone becomes trusted or a recovery starts, the person **MUST** be told at every known address and on every other trusted phone. For `identity.objectionLifetime` the answer "This was not me" **MUST** work without a PIN, from every registered phone, also a replaced one, on USSD, and through branch, agent and help line, and block access at once. | E, S, F | High | WIP |
 | `IDN-034` | When a further phone becomes trusted, a recovery completes or a change of SIM is seen, the cooling-off of `identity.coolingOff` **MUST** start for the person on all channels. The first phone of a new customer **MUST NOT** start it. | I, E | High | WIP |
-| `IDN-035` | Where `identity.mode` is `external`, the app **MUST** use the authorisation code flow of OpenID Connect with PKCE in the browser of the system, and the module **MUST** check state, issuer, audience, nonce, signature and times. PIN, keys, approvals, sessions and recovery stay here in both modes. | C, S, E | High | SPEC |
-| `IDN-036` | If the bank's own sign-in fails or is not reachable, then the answer **MUST** be `WLT-1386`, and for a person without a link `WLT-1387`, without a fall back to another way. | F, S | High | SPEC |
+| `IDN-035` | Where `identity.mode` is `external`, the app **MUST** use the authorisation code flow of OpenID Connect with PKCE in the browser of the system, and the module **MUST** check state, issuer, audience, nonce, signature and times. PIN, keys, approvals, sessions and recovery stay here in both modes. | C, S, E | High | WIP |
+| `IDN-036` | If the bank's own sign-in fails or is not reachable, then the answer **MUST** be `WLT-1386`, and for a person without a link `WLT-1387`, without a fall back to another way. | F, S | High | WIP |
 | `IDN-040` | If a session, one-time number or approval of one phone arrives with the pass of another, then the module **MUST** refuse with `WLT-1370` and end the session. | S | High | WIP |
 | `IDN-041` | Beyond `identity.maxDevices`, a phone **MUST** be refused with `WLT-1371` until the person names the one it replaces, which **MUST** be removed in the transaction that trusts the new one, also when two finish at the same moment. | I, P, E | High | WIP |
 | `IDN-042` | `identity.ListDevices` **MUST** show every phone with name, model, city and country, first and last use. `identity.RemoveDevice` **MUST** end its sessions and keys, here and at the guard, also while it is offline. | E, I, S | High | WIP |
-| `IDN-043` | If the level in the assertion is below the need of an action, then the phone **MUST** become `limited`, actions with money **MUST** be refused with `WLT-0015`, and the reason with the ways out **MUST** stay visible. | S, E | High | SPEC |
+| `IDN-043` | If the level in the assertion is below the need of an action, then the phone **MUST** become `limited`, actions with money **MUST** be refused with `WLT-0015`, and the reason with the ways out **MUST** stay visible. | S, E | High | WIP |
 | `IDN-044` | A phone **MUST NOT** serve more than `identity.maxPersonsPerDevice` persons (`WLT-1373`), each with own keys. While more than one uses it, finger and face **MUST** be off: the phone does not say whose finger it checked. | S, E | High | WIP |
 
 ### 5.4 Sessions and roles
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-050` | The token **MUST** be exactly the statement `wallet-session` with a life of 5 min, and **MUST** be refused without a pass signed by the key in `cnf`. | U, C, S | High | SPEC |
-| `IDN-051` | Every part **MUST** know a new key for tokens `identity.keyOverlap` before its first use, and accept the old one until its last token has ended. After a break-in the old one **MUST** end at once: everybody signs in again. | C, F | High | SPEC |
+| `IDN-050` | The token **MUST** be exactly the statement `wallet-session` with a life of 5 min, and **MUST** be refused without a pass signed by the key in `cnf`. | U, C, S | High | WIP |
+| `IDN-051` | Every part **MUST** know a new key for tokens `identity.keyOverlap` before its first use, and accept the old one until its last token has ended. After a break-in the old one **MUST** end at once: everybody signs in again. | C, F | High | WIP |
 | `IDN-054` | Every part that serves persons **MUST** refuse what `identity.WatchEnded` names within 5 s after the end. If the stream breaks, then it **MUST** go on and fetch what it missed. | S, I, F | High | WIP |
 | `IDN-055` | After `identity.sessionIdle` in the background or without a request, the app **MUST** cover its content, and requests **MUST** be refused with `WLT-1381` until finger, face or PIN is given. A session **MUST NOT** last longer than `identity.sessionLifetime`. | E, S | High | WIP |
 | `IDN-056` | While access is `blocked` or `closed`, sign-in, renewal, approvals and payer codes **MUST** be refused on every channel with `WLT-1430`; entering the state **MUST** end all sessions and open approvals. While it is `read_only`, trusted phones **MUST** still sign in and read, and nothing else. | I, S, E | High | WIP |
 | `IDN-057` | `identity.RenewToken` **MUST** need a new signature of the key in `cnf`, an `active` session and open access. No value that renews a session without this key **MUST** exist. | S, P | High | WIP |
 | `IDN-058` | A session **MUST** become `active` only in the transaction that stores the evidence of its sign-in. The evidence **MUST** reach the watch within 1 s, which stops a session without it within 5 s. | S, I, F | High | WIP |
-| `IDN-059` | The key service **MUST** sign at most `identity.tokenRate` tokens per minute. At the rate, renewals **MUST** go before new sign-ins, and the watch **MUST** be told. | S, L | High | SPEC |
-| `IDN-060` | `identity.SwitchRole` **MUST** ask `party.CheckRight` for the chosen outlet, shop, company or child, then open a new session on the evidence of the same sign-in and end the one before. | S, I, E | High | SPEC |
-| `IDN-061` | Every person **MUST** act with the own sign-in, also for an outlet, shop or company. A shared one **MUST NOT** exist. | S, R | High | SPEC |
-| `IDN-062` | When `party.relationEnded` or a `party.statusChanged` that ends a right arrives, the sessions that use it **MUST** end within 5 s; the app then opens one in the role `customer`. | I, F | High | SPEC |
+| `IDN-059` | The key service **MUST** sign at most `identity.tokenRate` tokens per minute. At the rate, renewals **MUST** go before new sign-ins, and the watch **MUST** be told. | S, L | High | WIP |
+| `IDN-060` | `identity.SwitchRole` **MUST** ask `party.CheckRight` for the chosen outlet, shop, company or child, then open a new session on the evidence of the same sign-in and end the one before. | S, I, E | High | WIP |
+| `IDN-061` | Every person **MUST** act with the own sign-in, also for an outlet, shop or company. A shared one **MUST NOT** exist. | S, R | High | WIP |
+| `IDN-062` | When `party.relationEnded` or a `party.statusChanged` that ends a right arrives, the sessions that use it **MUST** end within 5 s; the app then opens one in the role `customer`. | I, F | High | WIP |
 
 ### 5.5 Approval
 
@@ -659,35 +660,35 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-072` | If any check of §4.7 fails, then the module **MUST** refuse with `WLT-0012` without saying which one (`ARC-064`), change nothing, and tell the watch which one. | S, P | High | WIP |
 | `IDN-073` | An approval **MUST** be used only once and end `identity.approvalLifetime` after it was opened, also when two requests arrive in the same millisecond: the second receives `WLT-1391`, a late one `WLT-1392`, a repeat with the same idempotency key the first answer. | P, I, F | High | WIP |
 | `IDN-074` | `identity.PrepareApproval` **MUST** make the content only from the declaration of the operation with the function `content`, never from a text or value of the app that the operation does not check. An operation without a declaration **MUST** fail the build. | U, C, S | High | WIP |
-| `IDN-075` | While the cooling-off runs, a change of phone number and a higher own limit **MUST** be refused with `WLT-1395`, and the new phone **MUST NOT** count as `old_phone` or as the other phone of §4.7. | S, E | High | SPEC |
-| `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | SPEC |
+| `IDN-075` | While the cooling-off runs, a change of phone number and a higher own limit **MUST** be refused with `WLT-1395`, and the new phone **MUST NOT** count as `old_phone` or as the other phone of §4.7. | S, E | High | WIP |
+| `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | WIP |
 | `IDN-077` | The transaction that uses an approval **MUST** store its evidence twice, encrypted for the person and sealed to the proof key of the watch, and the answer **MUST** name its hash for the cause of the movement. If one copy cannot be made, then the approval **MUST NOT** be used. | I, F, S | High | WIP |
 | `IDN-078` | `identity.GetEvidence` **MUST** answer only `engine` with the purpose `permit`, for the movement that used this approval and has not left yet. Each reading **MUST** be recorded; everything else is refused with `WLT-0005`. | S, I | High | WIP |
-| `IDN-079` | An approval asked for in a browser **MUST** be answered only on a trusted phone of the same person, which **MUST** show the whole content with browser, city and time. The browser **MUST** learn only the state (`identity.GetApproval`), never evidence, method or phone. Several open questions of one browser session **MUST NOT** be answered with one confirmation. | S, E | High | SPEC |
+| `IDN-079` | An approval asked for in a browser **MUST** be answered only on a trusted phone of the same person, which **MUST** show the whole content with browser, city and time. The browser **MUST** learn only the state (`identity.GetApproval`), never evidence, method or phone. Several open questions of one browser session **MUST NOT** be answered with one confirmation. | S, E | High | WIP |
 
 ### 5.6 Payer codes
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-080` | A payer code **MUST** be bound to one person, one purpose, a ceiling with all charges, an optional outlet or merchant, and `identity.payerCodeLifetime`, as shown in the confirmed content. A new code **MUST** end the one before. | U, I | High | SPEC |
-| `IDN-081` | `identity.RedeemPayerCode` **MUST** turn an active code into one approval for one action of its purpose up to the ceiling, also when two outlets use it at the same moment, and return party ID, approval ID and evidence of the class `code`, never a name, a number or a balance. | I, P, S | High | SPEC |
-| `IDN-082` | If purpose, outlet or merchant differ, if the total is above the ceiling, or if the action needs `approve+`, then the module **MUST** refuse with `WLT-1401` and count one try. | U, S, E | High | SPEC |
-| `IDN-083` | A typed code **MUST** count only with the phone number of the payer; a scanned one **MUST** carry 128 random bits. An unknown, wrong, used or old code **MUST** receive the same answer `WLT-1400`, and every try **MUST** count for the code, for the outlet or merchant and for its phone. | S, P | High | SPEC |
-| `IDN-084` | A PIN **MUST** be accepted only from a phone registered for that person or from a USSD session of the own number. No page **MUST** exist in which a customer types a PIN on the device of an agent, a merchant or a member of staff, or in a browser. | S, E, R | High | SPEC |
+| `IDN-080` | A payer code **MUST** be bound to one person, one purpose, a ceiling with all charges, an optional outlet or merchant, and `identity.payerCodeLifetime`, as shown in the confirmed content. A new code **MUST** end the one before. | U, I | High | WIP |
+| `IDN-081` | `identity.RedeemPayerCode` **MUST** turn an active code into one approval for one action of its purpose up to the ceiling, also when two outlets use it at the same moment, and return party ID, approval ID and evidence of the class `code`, never a name, a number or a balance. | I, P, S | High | WIP |
+| `IDN-082` | If purpose, outlet or merchant differ, if the total is above the ceiling, or if the action needs `approve+`, then the module **MUST** refuse with `WLT-1401` and count one try. | U, S, E | High | WIP |
+| `IDN-083` | A typed code **MUST** count only with the phone number of the payer; a scanned one **MUST** carry 128 random bits. An unknown, wrong, used or old code **MUST** receive the same answer `WLT-1400`, and every try **MUST** count for the code, for the outlet or merchant and for its phone. | S, P | High | WIP |
+| `IDN-084` | A PIN **MUST** be accepted only from a phone registered for that person or from a USSD session of the own number. No page **MUST** exist in which a customer types a PIN on the device of an agent, a merchant or a member of staff, or in a browser. | S, E, R | High | WIP |
 
 ### 5.7 Business portal and USSD
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-090` | The QR code of a web sign-in **MUST** carry 128 random bits, belong to one browser key, be good for one scan and end after `identity.webSignInLifetime` (`WLT-1410`). | S, E | High | SPEC |
-| `IDN-091` | After the scan, the app **MUST** show browser, city, country and time, and let the person choose among three two-digit numbers the one on the page. A wrong choice **MUST** end the sign-in with `WLT-1410`. | E, S | High | SPEC |
-| `IDN-092` | The session of a browser **MUST** be bound to a key that the browser cannot give away, and end after `business.sessionIdle` without action and at the latest after `identity.webSessionLifetime`. | S, E | High | SPEC |
-| `IDN-093` | For a release of money in the portal, only evidence from the app of the approver or the PIN on USSD (`BUS-122`) **MUST** count, for this content alone (`BUS-111`). A passkey or the session of the browser **MUST NOT** count. | S, C | High | SPEC |
-| `IDN-094` | After a yes to a question of a browser, the phone **MUST** show whether the browser has finished the request: "Done" with the state `used`, or "The computer did not finish it. Nothing was sent" with the state `expired` or `cancelled`. It **MUST NOT** say "sent" or "paid" before `used`. | E, F | High | SPEC |
-| `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from a statement `wallet-ussd-input` of the kind `start` of the USSD gateway (`PRF-022`) and ask `reach.CheckUssdAccess`. Its token **MUST** end with the operator's session, at the latest after `reach.ussdSessionLimit`, and a second session of the number **MUST** end the first. | S, C, F | High | SPEC |
-| `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | SPEC |
-| `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | SPEC |
-| `IDN-113` | On USSD the PIN proof for `approve` **MUST** name the hash of the signed bytes with the content and the text that the USSD gateway has written and sent, and the acting part **MUST** compute the same content itself. If the content belongs to another action, then the answer is `WLT-0012`. | S, P | High | SPEC |
+| `IDN-090` | The QR code of a web sign-in **MUST** carry 128 random bits, belong to one browser key, be good for one scan and end after `identity.webSignInLifetime` (`WLT-1410`). | S, E | High | WIP |
+| `IDN-091` | After the scan, the app **MUST** show browser, city, country and time, and let the person choose among three two-digit numbers the one on the page. A wrong choice **MUST** end the sign-in with `WLT-1410`. | E, S | High | WIP |
+| `IDN-092` | The session of a browser **MUST** be bound to a key that the browser cannot give away, and end after `business.sessionIdle` without action and at the latest after `identity.webSessionLifetime`. | S, E | High | WIP |
+| `IDN-093` | For a release of money in the portal, only evidence from the app of the approver or the PIN on USSD (`BUS-122`) **MUST** count, for this content alone (`BUS-111`). A passkey or the session of the browser **MUST NOT** count. | S, C | High | WIP |
+| `IDN-094` | After a yes to a question of a browser, the phone **MUST** show whether the browser has finished the request: "Done" with the state `used`, or "The computer did not finish it. Nothing was sent" with the state `expired` or `cancelled`. It **MUST NOT** say "sent" or "paid" before `used`. | E, F | High | WIP |
+| `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from a statement `wallet-ussd-input` of the kind `start` of the USSD gateway (`PRF-022`) and ask `reach.CheckUssdAccess`. Its token **MUST** end with the operator's session, at the latest after `reach.ussdSessionLimit`, and a second session of the number **MUST** end the first. | S, C, F | High | WIP |
+| `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | WIP |
+| `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | WIP |
+| `IDN-113` | On USSD the PIN proof for `approve` **MUST** name the hash of the signed bytes with the content and the text that the USSD gateway has written and sent, and the acting part **MUST** compute the same content itself. If the content belongs to another action, then the answer is `WLT-0012`. | S, P | High | WIP |
 | `IDN-114` | The PIN service **MUST** open an envelope that names a USSD session only with the statement `wallet-ussd-input` of the USSD gateway over this envelope and session. Without it the answer is `WLT-1356`, no PIN is compared and no attempt is counted. | S, P | High | WIP |
 | `IDN-115` | On every channel the PIN service **MUST** change a PIN only if both entries of the new PIN are equal, and the contents of the second entry and of the present PIN name the hash of the envelope with the first entry ([proofs](../contracts/proofs.md) §3). If the entries differ, then it **MUST** refuse with `WLT-1366`; if another hash is named, with `WLT-1356`. In both cases the present PIN stays and no attempt is counted. | S, P | High | WIP |
 
@@ -695,26 +696,26 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-100` | A recovery **MUST** reach `ready` only with a full set of §4.6 for its case, whoever started it. The start by staff **MUST NOT** count as a proof. | M, S, E | High | SPEC |
-| `IDN-101` | When a recovery begins to wait, and again at half of the time, the person **MUST** be told as in `IDN-033`. An objection **MUST** make it `stopped` and access `blocked`. | E, F, S | High | SPEC |
-| `IDN-102` | Where a set asks for `review` or `risk` answers `hold`, a recovery **MUST** go on only with the signatures of two members of staff over its content. Who started or confirmed it **MUST NOT** decide it (`WLT-1423`). | S, I | High | SPEC |
-| `IDN-103` | After the PIN service has set the new PIN, the module **MUST** in one transaction trust the phone, remove every other phone, end other sessions, open approvals and the payer code, and start the cooling-off. After a crash it **MUST** finish this before it serves the person again. | I, F | High | SPEC |
-| `IDN-104` | Staff and agents **MUST NOT** be able to see, set, test or learn a PIN, a code or a token of a customer, or to act as the customer, with any operation, setting or tool. | S, R | High | SPEC |
-| `IDN-105` | If a recovery of the person is already open, then another **MUST** be refused with `WLT-1420`; one that is not finished within `identity.recoveryLifetime` **MUST** expire and change nothing. | I, F | High | SPEC |
-| `IDN-106` | `identity.ConfirmPerson` **MUST** need an identity document, the presence of the person and the code on the person's own phone, or the own number where there is no app. It is good once, within `identity.confirmationLifetime`. Agents **MUST** be accepted only as `identity.confirmers` and `identity.agentConfirmationsPerDay` allow. | S, E | High | SPEC |
-| `IDN-107` | A telephone call, a video call, a voice, a picture of a document or an e-mail **MUST NOT** count as a proof or lead to `review`. An operation that records one **MUST NOT** exist. | S, R | High | SPEC |
-| `IDN-130` | For a child with a guardian, every phone, the first PIN and a recovery **MUST** also need evidence from the guardian's app within `identity.requestLifetime`, which the PIN service checks as well (`WLT-1432`). | E, S | High | SPEC |
-| `IDN-131` | A way of proof that the pack forbids (`authentication.factorsForbidden`) **MUST NOT** be offered or accepted in sign-in, approval, enrolment or recovery. If no other permitted way remains for a purpose, then the pack **MUST** be refused at its check, not the customer at the moment of need. A code sent to a new phone number shows only that the number can be reached; it proves no person and stays permitted beside the required approval. | U, E, S | High | SPEC |
+| `IDN-100` | A recovery **MUST** reach `ready` only with a full set of §4.6 for its case, whoever started it. The start by staff **MUST NOT** count as a proof. | M, S, E | High | WIP |
+| `IDN-101` | When a recovery begins to wait, and again at half of the time, the person **MUST** be told as in `IDN-033`. An objection **MUST** make it `stopped` and access `blocked`. | E, F, S | High | WIP |
+| `IDN-102` | Where a set asks for `review` or `risk` answers `hold`, a recovery **MUST** go on only with the signatures of two members of staff over its content. Who started or confirmed it **MUST NOT** decide it (`WLT-1423`). | S, I | High | WIP |
+| `IDN-103` | After the PIN service has set the new PIN, the module **MUST** in one transaction trust the phone, remove every other phone, end other sessions, open approvals and the payer code, and start the cooling-off. After a crash it **MUST** finish this before it serves the person again. | I, F | High | WIP |
+| `IDN-104` | Staff and agents **MUST NOT** be able to see, set, test or learn a PIN, a code or a token of a customer, or to act as the customer, with any operation, setting or tool. | S, R | High | WIP |
+| `IDN-105` | If a recovery of the person is already open, then another **MUST** be refused with `WLT-1420`; one that is not finished within `identity.recoveryLifetime` **MUST** expire and change nothing. | I, F | High | WIP |
+| `IDN-106` | `identity.ConfirmPerson` **MUST** need an identity document, the presence of the person and the code on the person's own phone, or the own number where there is no app. It is good once, within `identity.confirmationLifetime`. Agents **MUST** be accepted only as `identity.confirmers` and `identity.agentConfirmationsPerDay` allow. | S, E | High | WIP |
+| `IDN-107` | A telephone call, a video call, a voice, a picture of a document or an e-mail **MUST NOT** count as a proof or lead to `review`. An operation that records one **MUST NOT** exist. | S, R | High | WIP |
+| `IDN-130` | For a child with a guardian, every phone, the first PIN and a recovery **MUST** also need evidence from the guardian's app within `identity.requestLifetime`, which the PIN service checks as well (`WLT-1432`). | E, S | High | WIP |
+| `IDN-131` | A way of proof that the pack forbids (`authentication.factorsForbidden`) **MUST NOT** be offered or accepted in sign-in, approval, enrolment or recovery. If no other permitted way remains for a purpose, then the pack **MUST** be refused at its check, not the customer at the moment of need. A code sent to a new phone number shows only that the number can be reached; it proves no person and stays permitted beside the required approval. | U, E, S | High | WIP |
 
 ### 5.9 Protection and faults
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | SPEC |
-| `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | SPEC |
-| `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | SPEC |
-| `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | SPEC |
-| `IDN-124` | Each event of §4.11 **MUST** have the effect of its row within its time. Blocking, removing and stopping **MUST NOT** be refused because of a level, a limit or a missing part. | F, S, E | High | SPEC |
+| `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | WIP |
+| `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | WIP |
+| `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | WIP |
+| `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | WIP |
+| `IDN-124` | Each event of §4.11 **MUST** have the effect of its row within its time. Blocking, removing and stopping **MUST NOT** be refused because of a level, a limit or a missing part. | F, S, E | High | WIP |
 | `IDN-125` | If `identity`, the PIN service or the guard is missing, then no part **MUST** accept a confirmation that `identity` has not checked, or check a PIN in another way. | F, S | High | WIP |
 
 ## 6. Operations
@@ -724,7 +725,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `identity.StartSignIn`, `AddProof`, `CompleteSignIn` | `public` | Begin a sign-in, hand in a proof of §4.6, finish. When all proofs are right and `WLT-1371` stands in the way, the answer names the phones to choose from | `none` |
-| `identity.SendCode` | `public` | Code by SMS | `none` |
+| `identity.SendCode` | `public`, `customer` | Code by SMS; the person signed in asks for one to the new number (`IDN-076`) | `none`, `session` |
 | `identity.GetChallenge` | `public` | One-time number and public key for an envelope, in the app and on USSD, or for a passkey | `none` |
 | `identity.RenewToken`, `UnlockSession`, `SignOut` | `customer` | Next token; end of an app lock; end of the session | `session` |
 | `identity.WatchEnded` | `system` | Stream of ended sessions, persons and keys | `none` |
@@ -740,7 +741,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.PrepareApproval` | `customer` | Content, approval ID, level and methods for a change without money; from a browser for every action, with the question to the own phones (§4.7) | `session` |
 | `identity.ListOpenApprovals`, `RequestSecondProof` | `customer` | Questions that wait, and those answered in the last 10 min with their state (`IDN-094`); ask another phone or person | `session` |
 | `identity.GetApproval` | `customer` | State of a question that this session has asked | `session` |
-| `identity.AnswerApproval` | `customer` | Allow, deny or "This was not me" | `approve` to allow, `none` otherwise |
+| `identity.AnswerApproval` | `customer` | Allow, deny or "This was not me" | `approve` to allow, `session` otherwise |
 | `identity.VerifyApproval` | `system` | Check evidence or envelope for one operation, and use the approval | `none` |
 | `identity.GetEvidence` | `system` (`engine`) | The evidence again, for the permit after a crash | `none` |
 | `identity.CreatePayerCode` | `customer` | Make a payer code | `approve` |
@@ -750,10 +751,11 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`identity`) | §4.10 | `none` |
 | `identity.ChangePhone` | `customer` | Prove a new number and hand it to `parties` | `approve+` |
 | `identity.StartRecovery`, `StopRecovery`, `GetRecovery` | `public`, `staff` | Begin, stop, state with missing proofs | `none`, `permission+reason` |
+| `identity.GetCodeOwner` | `staff` | The masked name of the person to whom a shown code belongs, with a reason code; a record of each answer (W-0022, P1 9) | `permission+reason` |
 | `identity.ConfirmPerson` | `staff`, `agent` | Sign that the person is present | `four-eyes+reason`, `approve` |
 | `identity.DecideRecovery` | `staff` | Allow or refuse an item of `recovery_review` | `four-eyes+reason` |
 | `identity.CompleteRecovery` | `public` | Set the new PIN and finish | `none` |
-| `identity.BlockAccess` | `customer`, `agent`, `staff`, `system` (`trust`, `onboarding`) | Stop all access, where needed with a date for reading. Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre | `none`, `permission+reason` |
+| `identity.BlockAccess` | `customer`, `agent`, `staff`, `system` (`trust`, `onboarding`) | Stop all access, where needed with a date for reading. It takes a session, or a pass signed by an active phone key of the person without a session (`TRS-013`, `TRS-014`). Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre | `none`, `permission+reason` |
 | `identity.UnblockAccess` | `staff` | Lift a block | `four-eyes+reason` |
 | `identity.ExpectPerson` | `system` (`migration`, `onboarding`) | Person who has money before the first PIN | `none` |
 | `identity.SetConfirmer` | `staff` | Enter or end an agent who may confirm persons | `four-eyes+reason` |
@@ -773,6 +775,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.approvalRequested`, `identity.approvalRefused` | A question waits for a person; denied or refused | Approval ID, party ID, subject, end, error code |
 | `identity.accessBlocked`, `identity.accessUnblocked` | §3.1 | Party ID, by whom, reason |
 | `identity.coolingOffStarted` | It began or was extended | Party ID, cause, end |
+| `identity.attemptsSpread` | One phone has tried three numbers, or three phones one number, within an hour; no number is named (`IDN-120`; W-0022, P1 11) | Which of both, session ID, thumbprint of the phone key |
 
 ## 8. Errors
 
@@ -877,6 +880,7 @@ The life of a token (5 min) and of a pass (60 s) are fixed by [proofs](../contra
 | `wallet.identity.block` | Block access | `identity.BlockAccess` |
 | `wallet.identity.unblock` | Lift a block, as one of two | `identity.UnblockAccess` |
 | `wallet.identity.recover` | Start or stop a recovery | `identity.StartRecovery`, `StopRecovery` |
+| `wallet.identity.code_owner` | See the masked name behind a code that a person shows | `identity.GetCodeOwner` |
 | `wallet.identity.confirm_person` | Confirm a person who is present in a branch | `identity.ConfirmPerson` |
 | `wallet.identity.review` | Decide items of `recovery_review` | `identity.DecideRecovery` |
 | `wallet.identity.confirmers` | Enter or end agents who confirm persons | `identity.SetConfirmer`, `ListConfirmers` |
@@ -952,7 +956,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | `IDN-114/a` | A taken-over `identity` knows the PIN of a person and a running USSD session | It seals this PIN itself for the content of a payment of ETB 100.00 | `WLT-1356`: the statement of the USSD gateway is missing; no PIN proof, no movement |
 | `IDN-115/a` | A person changes the PIN in the app | A taken-over `identity` hands the genuine envelope with the present PIN to the PIN service, with an envelope of its own for the new one | `WLT-1356`; the present PIN stays valid |
 | `IDN-115/b` | A person chooses `738291` and types `738219` the second time | The PIN service opens both envelopes | `WLT-1366`; no PIN is set, no attempt is counted |
-| `IDN-124/a` | A stop order `party:` for a customer with a running session | It arrives at 09:00:00 | From 09:00:01 every request receives `WLT-0018`; `identity.UnblockAccess` does not open the access |
+| `IDN-124/a` | A stop order `party:` with another reason than `own_stop`, for a customer with a running session | It arrives at 09:00:00 | From 09:00:01 every request receives `WLT-0018`; `identity.UnblockAccess` does not open the access |
 | `IDN-125/a` | The PIN service stops for 10 min | One customer confirms with a finger, one with the PIN | The first payment goes; the second gets `WLT-1359` and loses no attempt |
 | `IDN-125/b` | `identity` stops at 12:00:00 | A signed-in customer reads the balance and sends ETB 100.00 | The balance is shown until the token ends, at most until 12:05:00; no movement exists |
 
@@ -973,8 +977,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A recovery is an approval, and a payer code belongs to the approval that made it | One place for evidence, no further kind of ID | — |
 | Steps held by `risk` wait in `recovery_review`, also when they are no recovery | One queue and one training for everything that concerns access | New queue in `operations` |
 | The target time of a sign-in is set here | [Quality](../quality.md) names none | Move `IDN-030` there |
-| A key of the ceremony list holds `wallet.staff.administer` and no other right in the PIN service; the list names at least four persons | The list names no right (proofs §4), and without one no further key could ever be entered; `STF-061` renews it for missing access administrators | ADR |
-| The PIN service refuses a lift that a person proves with own evidence; the stop stays until two staff persons lift it | What this person signs there is not specified | proofs §4 |
+| A key of the ceremony list holds `wallet.staff.administer` and no other right in the PIN service; the list names at least four persons | The list names no right (proofs §4), and without one no further key could ever be entered; `STF-061` renews it for missing access administrators | [W-0026](../adr/w-0026-answers-from-the-documents.md) |
+| The PIN service refuses a lift that a person proves with own evidence; the stop stays until two staff persons lift it | Not built yet: the person signs the act `change` (proofs §2.1) | [W-0026](../adr/w-0026-answers-from-the-documents.md) |
 | A lift of the whole cell leaves the service level that it names | Otherwise a lift to `safe` would open the cell completely | guard module |
 | For an unknown person, a waiting time and a lock the service carries out the Argon2id work of a comparison | The time of the answer must not say which it is | ADR |
 | The database lets no phone become trusted without a phone key that has its hardware proof and enrolment, also after a registration | A module that skips the check must not get a trusted phone | Migration of the module |
@@ -985,10 +989,22 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A session is locked when its last token is older than `identity.sessionIdle`; the app renews before its token ends | The module sees a running app only through its requests for tokens | `IDN-055` |
 | An unlock confirmation names the session, ends at most 5 min ahead and counts once, as does the confirmation of a sign-in | Otherwise a confirmation that was kept could unlock later | `IDN-055` |
 | The pass of another person, key or phone on a session ends it with the reason `risk` | `IDN-040`; no closer reason is in the list | §3.4 |
-| `identity.SignOut` and `EndSession` commit their own transaction | `IDN-040` needs the end to stay although the request is refused; the generated trait hands a transaction to an operation that writes | Declare both as acting operations |
+| `identity.SignOut`, `EndSession` and the other operations whose counts stay after a refusal are declared as acting operations and commit their own transactions | `IDN-040` needs the end to stay although the request is refused | Declare them as writing operations and give up what a refusal keeps |
+| `identity.CreatePayerCode` binds a code only to an outlet or merchant that the part which owns it knows; no answer is refused | `IDN-080`; an identifier of the right form proves nothing | Bind any identifier of the right form |
+| A passkey is read only as the one fixed form of an attestation object with the attestation `none` and an ES256 key (W-0022, P1 no. 1) | A general reader is more that can be attacked | A library for the format |
+| A counter that does not rise ends the passkey only when the answer names the number of this sign-in | An old answer read on the way would otherwise end it | End it at once |
+| `identity.SignOut` of a session that ended otherwise than by its own sign-out answers `WLT-1380` with the reason; `EndSession` of a session that is not the own one answers `WLT-0004` | Nothing is reported as done that was not done | Answer success |
+| `identity.SetConfirmer` enters only a person who has access; it enters agents also while `identity.confirmers` is `staff`, and they are not accepted until then | `IDN-106` speaks of acceptance | Refuse the entry too |
+| `identity.BlockAccess` with a pass of a phone key alone counts only for a trusted or limited phone whose key the guard has entered | `TRS-013`; a phone that is not trusted yet may be the one of a thief | Take every phone that is not removed |
+| The form of the proofs `branch` and `review` for the PIN service stands in [proofs](../contracts/proofs.md) §3 | `IDN-101`, `IDN-102` | The reading side is tested once the PIN service is built |
+| A key for tokens signs only once a list has held it for `identity.keyOverlap`, without an exception; staff reads the setting too. A first installation and a break-in without a ripe reserve sign nobody in for that long. A reserve is a second ripe key; while there are fewer than two, the program says which is missing and raises `key_refused`, as no signal of its own is in the table | `IDN-051` | No sign-in for `identity.keyOverlap` in these two cases |
+| The end of a key after a break-in also stops every token for a session from before it | `IDN-051` | Leave the renewal open |
 | `ListSessions` and `EndSession` refuse `business` and everything with `acting_for` | Sessions for companies, outlets and shops are not built (`identity.SwitchRole`) | Build `SwitchRole` |
 | A new phone waits with its sign-in; its row is written `registered` and made `trusted` in one transaction, after all proofs, not at `identity.RegisterDevice` | Nobody is looked up before the proofs, so that every number gets the same answer and a stranger writes nothing about a person | Look the person up at `RegisterDevice` |
 | Only the set code by SMS, face check and PIN is accepted so far; `old_phone`, `branch`, `agent` and `wait` are refused | What cannot be checked does not count | Build `AnswerApproval`, `ConfirmPerson` and recovery |
+| Until the snapshot of `configuration` brings them, the approved releases are a file of the program (`releases.file`) with the signature of the release line beside it; its first line names cell and environment. Without the file none is approved; a file that does not hold keeps the program from serving. A stopped release is taken out of the file and takes effect at the next start | An unsigned or foreign list would let a plugin that nobody approved confirm a phone | Take the releases from the snapshot |
+| The one-time code leaves as `message.Send` with `template_key` `identity.code` and a value `purpose` (`sign_in` or `phone_change`); the key of the call is keyed with a secret of the program, so that a repeat has one key. Without `messages.address`, or with any answer but a complete yes, nothing counts as sent | A key derived from the code alone would give the code to whoever reads the stored key | Nothing |
+| `sim_status` is asked as `connector.CallDirect` `GetSimStatus` of the connector named by `sim.connector`, with the key of contents in `connector-content`; every check has its own request key. `not_known`, an answer without a date or a band, and an unknown band are no answer; a band up to 30 days counts as changed now; `inactive` counts as changed | A stale or unclear answer must not let a code pass | A number whose SIM changed longer ago than the window but within 30 days waits longer |
 | A block while access is `read_only` ends the sessions and leaves the state | §3.1 draws no way from `read_only` to `blocked` | Draw it in §3.1 |
 | A block ends sessions and open sign-ins, not the phone keys; while it lasts no operation accepts them, and every part learns the person from `identity.WatchEnded` | `identity.UnblockAccess` has to be able to open again | End the keys and ask for a new enrolment |
 | The database holds at most 5 trusted phones for a person and shortens no cooling-off | The limits of §9 must hold also against a faulty program | Migration of the module |
@@ -1004,6 +1020,70 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | Without the signature of the other phone, kept by `VerifyApproval` under the operation `identity.AnswerApproval`, an allow is refused | The request of `AnswerApproval` carries no evidence | Add it to the request |
 | The platform names the physical phone of a key; a phone that it does not name is not counted, and one that has a name keeps it. The database never lets a phone serve more than 5 persons | `IDN-044` with `IDN-028`: the name can only take away | Require a name at registration |
 | The program that joins the modules translates `pin.CheckPin` of an envelope from a phone and `pin.EndPhone` to the PIN service; every other operation of `PinApi` is refused as a feature that is off, and a check that cannot be translated is refused | Nothing else is part of the first payment, and an untranslated answer must never read as a yes | Translate the further operations with their parts |
+| `VerifyApproval` answers a blocked person with `WLT-1430` only once every proof holds, and with `WLT-0012` otherwise; nothing stored is answered meanwhile | `IDN-056` with "after a good proof" (§8) and `IDN-072` | — |
+| `SendCode` for a new number is refused (`WLT-0012`): the operation is `public` and carries no session, so `ChangePhone` finds no code | Nothing may bind a code to a person without a session | Declare `SendCode` for `customer` with `session` as well |
+| The digits and the scanned value of a payer code follow from a stored random number and the secret key of the module; only keyed hashes of them are kept | A repeat shows the same code, and the database holds nothing that opens it | — |
+| `movement` redeems codes for cash and payments, `agents` the others, each for an operation of its own list; each try counts for the outlet or merchant and its phone with the limit of a phone, and for the number with that of a number | §6 names the callers; no own limit for outlets is set | Name the limits in `identity.attemptLimits` |
+| While the PIN is locked or ended, no payer code is made or redeemed; without an answer of the PIN service none is either | `IDN-008`; no event tells this module of a lock | An event of the PIN service |
+| `RedeemPayerCode` commits its own transaction | A counted try must stay when the answer is a refusal | Declare it as an acting operation |
+| `CancelPayerCode` of a used code answers `WLT-1400` | The person must not believe that the code was stopped in time | — |
+| A recovery names its person only by a face check, by the start of staff, or, on a registered phone, when its code is confirmed; a code of a new phone before that is refused | `ConfirmPerson` carries no person, so the confirmer cannot know whose record the code belongs to | Let the request name the person, or say how the record is found |
+| A start without a sign-in looks nobody up; `WLT-1420` comes when the person is named, or at a start by staff | `IDN-121` | — |
+| Sets with `pin`, `own_phone`, `old_phone` or `linked` are not offered; a forgotten PIN needs the registered phone | No content of a recovery for these proofs; the USSD way is not built | Add the acts to the proofs contract |
+| The keys of a new phone are confirmed by `confirmation` of `CompleteRecovery` over `phone_add` of the recovery, compared by `pin.CheckPin` after `pin.SetPin` | A `phone_add` outside a registration has no `hash` ([proofs](../contracts/proofs.md) §2.3, §3) | Contract of the PIN service |
+| A stop after the waiting began, or while the completion runs, blocks the access; before that it only stops; a completed recovery is ended by `BlockAccess` | `IDN-101`; the new PIN may be set already | — |
+| Staff start only `forgotten_pin` and `blocked_access`; the own number confirms only a person without a registered phone and a recovery without a new one | `IDN-100`, `IDN-106` | — |
+| A recovery collects its evidence in its own tables, not in `approval` | An approval ends after 5 min, a recovery after days | — |
+| The guardian is asked over `phone_add` of the keys of the child's phone, `for` the child, and signs with the approval key; the yes counts for these keys, within `identity.requestLifetime`, once, and only while the guardian's access and phone may act | `IDN-130`; the child signs first without knowing the person, so both cannot sign the same bytes | Name the content of the guardian in proofs §2.1 |
+| A pack that forbids `device` is refused: `approve+`, the question of a browser and the guardian's yes have no other way. The lists of the country, its base and its places are checked together | `IDN-131` | Accept the PIN as the answer to such a question |
+| `identity.SetPin` is built for the sign-in by number on a new phone: the code and the face check are needed also where the PIN service asks for neither; the first entry is over `pin_new`, the second over `pin_again` of that session, both signed by the phone key. It trusts no phone: `CompleteSignIn` of the same sign-in does that, with the PIN | A content `phone_add` names the first envelope only at a registration ([proofs](../contracts/proofs.md) §2.3), whose reference this module does not have; a PIN alone opens nothing | Build the registration of `onboarding` and the first PIN on USSD |
+| The PIN service gets proofs only for a person who is `expected` or has a guardian, and judges the set itself. No confirmation in person counts for a sign-in yet, so such a first PIN is refused by the service | `IDN-014`, `IDN-130`: the word of `identity` does not count | Let `ConfirmPerson` confirm a sign-in |
+| A word of `risk` other than `allow`, `challenge`, `hold` and `refuse`, and an answer after `risk.decisionDeadline`, are no answer and take `risk.missingAnswer` | `IDN-122`: silence is never `allow` | — |
+| A challenge that cannot be met is not met: a new phone is not trusted (`MORE_PROOF_NEEDED`), a recovery goes to review, a sign-in on USSD or in the portal gets `WLT-1351` | No further proof is accepted there, so the next stricter outcome holds (risk.md §4.1) | Accept a further proof on these ways |
+| A challenged sign-in of the app is kept, and the database opens it only with the other proof, also when `risk` allows later | §4.9: one more proof that this sign-in did not use | — |
+| A held new phone and a held change are items of `recovery_review` that `identity.DecideRecovery` decides (W-0022, P1 10). A release lifts the hold once, within `identity.requestLifetime`, for the same person and the same phone key or the same operation and request; it opens nothing: the held approval ends and the person confirms anew. A refusal holds as long. Neither member of staff may be the person or a relative, also for a recovery | No operation may act for the person; a confirmation that was held for hours proves nothing of the present | Open the held approval with a longer end |
+| Questions are listed and answered in the app only. A browser that cannot be named is not asked about (`WLT-0010`). The questions of a session that ends are `cancelled` | `IDN-079`, `IDN-094` | — |
+| `risk` is not told city, country or the times of the SIM | The module stores none; unknown stays unknown | Keep the answer of `sim_status` with the session |
+| Stop orders and level are asked through `Outside` before and after what gives access, also before the own lists are read; no answer within 1 s gives nothing (`WLT-0010`). Blocking, ending, removing, stopping, cancelling, signing out and a no never ask | `IDN-124` | — |
+| A stop order ends the sessions at the next request of the person, and when the program calls `stop_arrived` | The module reads no stop orders of its own | The program joins the orders of the watch to it |
+| At `safe` and below a recovery is neither started nor moves on; what else a level forbids is refused by the part that does it | §4.11 names new phone, new PIN and higher limit for this module | — |
+| A code of a stopped payer, or of one whose stop orders cannot be read, answers like any code that does not work and is not spent | A merchant learns nothing about the person before a good proof | — |
+| `pin_locked` is noted when the PIN service first answers `WLT-1353`, once until a new PIN; `envelope_refused`, `evidence_refused` and the SIM signals once for each cause | The lock happens in the PIN service; a repeat is no second event | An event of the PIN service |
+| A refused number is looked up and noted for its person; for a number of nobody a row without a person is written | `IDN-121`: both take the same time | — |
+| The module counts the tokens of each minute in its database before the key service is asked. New sign-ins stop at four fifths of `identity.tokenRate`, renewals at the rate; the first refusal of a minute writes `token_rate_reached` | `IDN-059`: renewals go first also in a flood | Reserve what renewed in the minute before |
+| The level of the assertion is read on each request with a session of a phone and only takes away: a trusted phone below `identity.minAssurance` is `limited`, a later assertion that reaches it gives back only that. A limited phone confirms nothing (`WLT-0015`) and makes no payer code for money | `IDN-028`, `IDN-043` | Let it confirm changes without money |
+| A failed check of a confirmation is `evidence_refused`, the no of a person `approval_refused` | §15 | — |
+| Where no phone waits, `content` of a recovery names the recovery | The field is required; no signature check accepts it | Make the field optional |
+| A passkey whose counter does not go up is refused, also one that always answers 0 | A counter that stands still cannot be told from a copy | Allow 0 after 0 for authenticators without a counter |
+| A session of a browser has `way` `key` after a passkey and `code` after the scanned code | The token names how the person signed in | Say it in §4.8 |
+| A child gets no passkey, no session in the portal and none on USSD | No rule gives a child these channels without the guardian | Say in §4.8 and §4.10 what a child may do |
+| `CompleteSignIn` after a scanned code is refused with `WLT-1410` until the request layer says that the request is signed with the browser key of the start | A public operation carries no proof to the module, and an unknown answer is no yes (§4.8) | The request layer hands the proof of the key to the operation |
+| A code is not scanned while `Outside` cannot name browser and place | A person is never asked about a browser that cannot be shown (`IDN-091`) | None |
+| The removal of a passkey ends every session that a passkey opened | A step to more protection | Keep the passkey with its session and end only those |
+| A sign-out on USSD ends the session of the same person without a key to compare | A session on USSD has the ID of the operator's session and no key | Name in `proofs` what such a request carries |
+| The usual number of a cell is a setting of the module (1 000 an hour); counted are sign-ins by number and of phones that are not known, never of trusted phones | `identity.attemptLimits` names no usual number (`IDN-120`) | Count it from the past weeks |
+| A forbidden word `document` also forbids confirmations in a branch and by an agent, `device` a signature of a phone; a pack that leaves one case of a recovery without a set is refused (`check_factors`) | `IDN-131` names the words, not their reach | Name what each word forbids |
+| A phone of `identity.RegisterDevice` is counted by its phone key | No ID of the phone exists before it (`IDN-120`) | An ID from the platform |
+| The request layer takes the network address only from a program at the edge, as 64 hexadecimal characters of a keyed hash (header `wallet-network`); the module hashes it again under its own key. Without it all such callers share one count of an address. The count of an address, of a browser key and the pairs of phone and number are forgotten after their hour | W-0022 P1 12; not knowing gives no more room (`IDN-120`) | The edge programs must send the header |
+| `risk` is told at the third different number of one phone key and at the third different phone key of one number within an hour, once; both meet only at `identity.RegisterDevice`. A trusted phone is counted by neither the address nor the cell | `IDN-120` says "many" and names no number | A setting; count at sign-ins without a phone key |
+| The state of the PIN in an access is absent while the PIN service gives no answer (incompatible only for readers that require it) | A block and a removal are never refused for a missing part (`IDN-124`) | A value `unknown` |
+| `identity.GetSecurityState` names only `approval_key` and `pin`, only for an open access, and refuses while the PIN service is silent | §6 does not say when another phone, another person or a payer code is possible | Name them |
+| An answer that holds a token, code, challenge or content to sign is never stored, also not sealed: a repeat after the end gets `WLT-0008`. These are `StartSignIn`, `AddProof`, `CompleteSignIn`, `GetChallenge`, `SwitchRole`, `RegisterDevice`, `PrepareApproval`, `ScanWebCode`, `StartUssdSession`, `VerifyUssdPin`, `StartRecovery`, `StopRecovery`, `CompleteRecovery` | A stored token or content is a second place to take it from; `StartSignIn` is `public`, and its ID binds the calls that follow | Say in contracts/types.md §6 what a repeat of each gets |
+| `RenewToken`, `CreatePayerCode`, `RedeemPayerCode`, `VerifyApproval`, `GetEvidence` decide a repeat themselves after the first request has ended | §4 says what a repeat gets; each checks access and approval again, which a stored answer would pass by | — |
+| Another session or channel of the same person that uses a key is refused with `WLT-0007` | A key is one intention of one session; nothing is carried out twice and no answer is handed on | Name the session in contracts/types.md §6 |
+| A caller that is `public` is known by the cell alone; the request has to hold the same content, so that who asks must know the sign-in or object | The declaration knows nothing else of them | — |
+| A request that did not end holds its key for 30 s; then the same content runs again, as a first request would. `UnblockAccess` and `SetConfirmer` never run again by themselves: staff ask anew | A stop of the program must not block a person for 7 days | ADR |
+| On a phone, `AnswerApproval` allows only with a signature that `VerifyApproval` has kept for this question; the approval of the call alone allows nothing | Without a kept signature nothing is granted | Say who keeps the signature of the call |
+| How the session of another person ended is not told: `WLT-1370` | A pass for somebody else's session learns nothing | — |
+| A part that was away goes on only from a list more than 10 min old; lists are kept 20 min and hold at most 48 KiB and 1,000 ends; a part fetches them on its certificate alone, without a purpose rule or a record of success | `IDN-054`, proofs §2.4: a list is what every part needs before it can judge any call | Ask for a purpose rule per part |
+| The bank's own sign-in is built for a browser only (`path` `external`): the start names the key of the browser, the address carries state, nonce and the S256 challenge, `AddProof` takes code, state and the value of PKCE, `CompleteSignIn` is signed by that key. The app's flow is not built. | A session on a phone also needs its phone, which `AddProof` of this way does not name | Build the app's flow with its phone |
+| Tokens of the bank are checked against keys that the program is given, each with one algorithm (`ES256` or `RS256`); no key is fetched at run time. `iat` may be 10 min old at most, clocks may differ by 1 min, a bank that has not answered after 5 s has not answered. | A key that the token or the answer names by itself is never trusted | The program's keys |
+| `external_link` keeps a keyed hash of the subject, never the subject; a code of the bank is kept as a keyed hash and counts once, whatever came of it, and one sign-in takes one code. | Stricter than §2.8 asks | A migration |
+| No operation of the document enters a link, so in a running system every person is without one (`WLT-1387`) until one is named. | Who links a person decides who can sign in as that person | An operation in §6 that links a person |
+| A PIN typed on USSD is taken by `VerifyApproval` as a sealed PIN with the statement of the gateway and no signature: for the content that the acting part has sent, on the session that the person has dialled, asked of the PIN service with `approve`. Acts that proofs §2.1 keeps off USSD are refused, and so is `AnswerApproval`. | The gateway writes the page, the acting part the content; only the same bytes pass | — |
+| Under `approve+` a PIN typed on USSD counts only together with a second proof that is already there or comes in the same request; alone it is refused with `WLT-0012`, not kept. | A proof that waits is kept with its phone, and USSD has none | A column that lets a waiting proof stand without a phone |
+| The program of `identity` asks the watch orders for `party:` and `key:` (the key as the module names it) and the level; a key whose scope cannot be written gives no answer. The reason decides ([W-0026](../adr/w-0026-answers-from-the-documents.md) point 2): a person held only by orders with the reason `own_stop` can sign in, renew and set up a new phone, and the sessions are left to the step `sessions` of [trust](trust.md) §4.1. Refused with `WLT-0018` under it: a new number (also with a recovery), a raised limit, a changed PIN, a payer code, the PIN check for a movement, every confirmation of an operation that the door does not leave open, a guardian's yes, a new right to confirm for others, and unblocking. Any other or unknown reason, a stopped key or a missing order refuses everything and ends the sessions. The person cannot yet lift the own stop, only staff can | `trust` §4.1, `TRS-019`, `IDN-124/a`; what the documents do not name (PIN change, unblocking) is refused | A lift by the person needs a design first: only guard and watch hold keys of persons |
+
 
 ## 15. Signals to risk and the watch
 
@@ -1038,3 +1118,8 @@ What is not named is refused.
 | Sign-in to the business portal | QR code confirmed in the app, or a passkey | PIN or code typed in the browser |
 | Release of payments by a company | Evidence from the approver's app; on USSD the PIN for single payments (`BUS-122`) | The open session, a passkey, an earlier approval |
 | Consent of a guardian | Evidence from the guardian's own app | Confirmation on the phone of the child |
+| Audience of a session token | Every part that serves a module; a part refuses a token that does not name it | A narrower list from the register of calls |
+| A session that ends before the 5 min of its token | No token: `wallet-session` has one length of life | A shorter life in the contract of proofs |
+| `identity` ends a key at the guard with the reason "device removed" | The port that ends a key has one caller, the removal of a phone, and names no reason | A reason in the port |
+| A number names a person only if `party.FindByValue` gives exactly one match and that party is `active` | Two matches or another state are no clear answer | A rule in this section |
+| Only `WLT-2662` of `guard.RegisterKey` counts as a refusal of the keys; every other answer leaves them waiting | A wrong caller or a guard that cannot decide says nothing about the enrolment | A rule in this section |

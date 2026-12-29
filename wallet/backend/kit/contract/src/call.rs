@@ -5,9 +5,10 @@
 
 use std::collections::BTreeSet;
 
-use kit_ids::{CellId, DeviceId, Instant, PartyId, StaffId};
+use kit_ids::{ApprovalId, CellId, DeviceId, Instant, PartyId, StaffId};
 
 use crate::evidence::{KeptApproval, Signed, distinct_of_one_content};
+use crate::handed::Handed;
 use crate::{
     ActingFor, Approved, Assurance, Caller, Channel, Evidence, Hash, Module, Session, UuidText,
 };
@@ -29,6 +30,8 @@ pub struct Principal {
     cell: CellId,
     channel: Channel,
     who: Who,
+    /// What the request layer hands on beside the call.
+    pub(crate) handed: Handed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,7 +47,11 @@ enum Who {
         module: Module,
         purpose: &'static str,
         evidence: Evidence,
+        /// The role and, if not for oneself, the party of the person whose pass came along.
+        person: Option<(Caller, Option<ActingFor>)>,
         kept: Vec<KeptApproval>,
+        /// The operation of the pass that came along.
+        under: Option<&'static str>,
     },
     Connector(String),
     Public,
@@ -76,6 +83,7 @@ impl Principal {
 
     fn shown(cell: CellId, channel: Channel, role: Caller, evidence: Evidence) -> Option<Self> {
         role.is_person().then_some(Self {
+            handed: Handed::NOTHING,
             cell,
             channel,
             who: Who::Person {
@@ -91,6 +99,7 @@ impl Principal {
     #[must_use]
     pub const fn staff(cell: CellId, signed: Signed) -> Self {
         Self {
+            handed: Handed::NOTHING,
             cell,
             channel: Channel::Ops,
             who: Who::Staff(Evidence::Staff(signed)),
@@ -104,13 +113,16 @@ impl Principal {
         let purposes = module.purposes().iter();
         let purpose = purposes.copied().find(|known| *known == purpose)?;
         Some(Self {
+            handed: Handed::NOTHING,
             cell,
             channel: Channel::System,
             who: Who::Module {
                 module,
                 purpose,
                 evidence: Evidence::Nothing,
+                person: None,
                 kept: Vec::new(),
+                under: None,
             },
         })
     }
@@ -123,6 +135,73 @@ impl Principal {
             *evidence = Evidence::HandedOn(person, approved);
         }
         self
+    }
+
+    /// The same module on behalf of the person whose pass its request carries and the receiving
+    /// part has checked itself: `session` comes from that check and from nothing else. `whom`
+    /// is the party for which the person acts, with the rights that the receiving part has asked
+    /// for. Nothing for another caller, for a role that is no person, and for a confirmation of
+    /// somebody else.
+    #[must_use]
+    pub fn for_person(
+        mut self,
+        session: Session,
+        role: Caller,
+        whom: Option<ActingFor>,
+    ) -> Option<Self> {
+        let Who::Module {
+            evidence, person, ..
+        } = &mut self.who
+        else {
+            return None;
+        };
+        *evidence = match core::mem::replace(evidence, Evidence::Nothing) {
+            Evidence::HandedOn(signer, approved) if signer == session.party() => {
+                Evidence::Approval(session, approved)
+            }
+            Evidence::Nothing => Evidence::Session(session),
+            _ => return None,
+        };
+        *person = Some((role, whom));
+        role.is_person().then_some(self)
+    }
+
+    /// The same module with the operation that the checked pass of its request names. Nothing
+    /// for another caller and for a name that no module has.
+    #[must_use]
+    pub fn under(mut self, operation: &str) -> Option<Self> {
+        let all = crate::Module::ALL.iter().flat_map(|m| m.purposes());
+        let known = all.copied().find(|name| *name == operation)?;
+        let Who::Module { under, .. } = &mut self.who else {
+            return None;
+        };
+        *under = Some(known);
+        Some(self)
+    }
+
+    /// The operation of the pass on whose strength a module asks.
+    #[must_use]
+    pub const fn pass_operation(&self) -> Option<&'static str> {
+        match &self.who {
+            Who::Module { under, .. } => *under,
+            Who::Person { .. } | Who::Staff(_) | Who::Connector(_) | Who::Public => None,
+        }
+    }
+
+    /// The role of the person on whose behalf a module asks.
+    #[must_use]
+    pub const fn person_role(&self) -> Option<Caller> {
+        match &self.who {
+            Who::Module {
+                person: Some((role, _)),
+                ..
+            } => Some(*role),
+            Who::Person { .. }
+            | Who::Module { .. }
+            | Who::Staff(_)
+            | Who::Connector(_)
+            | Who::Public => None,
+        }
     }
 
     /// The same module with the confirmations that it has kept of several persons to one
@@ -153,6 +232,7 @@ impl Principal {
     #[must_use]
     pub const fn public(cell: CellId, channel: Channel) -> Self {
         Self {
+            handed: Handed::NOTHING,
             cell,
             channel,
             who: Who::Public,
@@ -163,6 +243,7 @@ impl Principal {
     #[must_use]
     pub fn connector(cell: CellId, name: &str) -> Self {
         Self {
+            handed: Handed::NOTHING,
             cell,
             channel: Channel::System,
             who: Who::Connector(name.to_owned()),
@@ -228,6 +309,10 @@ impl Principal {
     pub const fn acting_for(&self) -> Option<&ActingFor> {
         match &self.who {
             Who::Person { acting_for, .. } => acting_for.as_ref(),
+            Who::Module {
+                person: Some((_, whom)),
+                ..
+            } => whom.as_ref(),
             Who::Staff(_) | Who::Module { .. } | Who::Connector(_) | Who::Public => None,
         }
     }
@@ -283,7 +368,9 @@ impl Principal {
         match &self.who {
             Who::Person { evidence, .. } => {
                 let party = evidence.session().map(|s| s.party().to_string());
-                party.unwrap_or_default()
+                // Without a sign-in, a phone key keeps the answers of one phone apart.
+                let key = || self.blocking_key().map(|key| key.as_str().to_owned());
+                party.or_else(key).unwrap_or_default()
             }
             Who::Staff(_) => self.staff_id().map_or_else(String::new, |s| s.to_string()),
             Who::Module { module, .. } => module.name().to_owned(),
@@ -302,6 +389,8 @@ pub struct Call {
     deadline: Instant,
     key: Option<UuidText>,
     features: BTreeSet<String>,
+    network: Option<Hash>,
+    approval: Option<ApprovalId>,
 }
 
 impl Call {
@@ -313,6 +402,8 @@ impl Call {
             deadline,
             key: None,
             features: BTreeSet::new(),
+            network: None,
+            approval: None,
         }
     }
 
@@ -328,6 +419,34 @@ impl Call {
     pub fn with_features<'a>(mut self, features: impl IntoIterator<Item = &'a str>) -> Self {
         self.features = features.into_iter().map(str::to_owned).collect();
         self
+    }
+
+    /// The same call with the keyed hash of the network address it came from. Only the
+    /// request layer says this; no field of a request can.
+    #[must_use]
+    pub fn with_network(mut self, network: Hash) -> Self {
+        self.network = Some(network);
+        self
+    }
+
+    /// The same call with the approval that the request names. It is no evidence: it counts
+    /// only after `identity` has checked it against the content of the acting part.
+    #[must_use]
+    pub fn with_approval(mut self, approval: ApprovalId) -> Self {
+        self.approval = Some(approval);
+        self
+    }
+
+    /// The approval that the request names.
+    #[must_use]
+    pub const fn approval(&self) -> Option<ApprovalId> {
+        self.approval
+    }
+
+    /// The keyed hash of the network address, if the program at the edge gave one.
+    #[must_use]
+    pub const fn network(&self) -> Option<&Hash> {
+        self.network.as_ref()
     }
 
     /// For whom the call is handled.
@@ -349,8 +468,13 @@ impl Call {
     }
 
     /// The same call without anything that tells who asks.
-    pub(crate) fn anonymous(mut self) -> Self {
+    pub(crate) fn anonymous(mut self, keeps_browser_key: bool) -> Self {
+        let key = self.principal.browser_key().filter(|_| keeps_browser_key);
+        let key = key.cloned();
         self.principal = Principal::public(self.principal.cell, self.principal.channel);
+        if let Some(key) = key {
+            self.principal = self.principal.signed_by_browser(key);
+        }
         self
     }
 

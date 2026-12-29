@@ -15,12 +15,14 @@ use serde_json::Value;
 
 use crate::checks::{self, Documents, Finding};
 use crate::institution::{Reports, Unreported};
+use crate::pack::{self, PackChange};
 use crate::queries::{
     AddVersion, InForce, NewRelease, Newest, Origin, Release, Signatures, TouchRelease, Version,
 };
 use crate::reader::Reader;
 use crate::schema::SCHEMA_VERSION;
 use crate::sign::Changes;
+use crate::values::PersonValues;
 use crate::values::{Level, Setting};
 use crate::{ConfigCheckOutcome, ConfigCheckResult, ConfigLevel, ConfigState, op};
 use crate::{ConfigError, base64, json, secret};
@@ -53,6 +55,8 @@ pub struct Configuration {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) changes: Arc<dyn Changes>,
     pub(crate) reports: Arc<dyn Reports>,
+    pub(crate) persons: Option<Arc<dyn PersonValues>>,
+    pub(crate) owners: Vec<Arc<dyn crate::Owner>>,
 }
 
 impl Configuration {
@@ -70,6 +74,45 @@ impl Configuration {
             random,
             changes,
             reports: Arc::new(Unreported),
+            persons: None,
+            owners: Vec::new(),
+        }
+    }
+
+    /// Where the values come from that a customer chose for himself. Without them a question
+    /// about one person is refused.
+    #[must_use]
+    pub fn with_persons(mut self, persons: Arc<dyn PersonValues>) -> Self {
+        self.persons = Some(persons);
+        self
+    }
+
+    /// What the newer country pack of this program changes against the one before it, with
+    /// the date of each change and the documents whose value it no longer allows (CFG-062).
+    #[must_use]
+    pub fn pack_changes(&self) -> Vec<PackChange> {
+        let Some((previous, newer)) = self.reader.packs() else {
+            return Vec::new();
+        };
+        let snapshot = self.reader.snapshot();
+        pack::changes(previous, newer, &snapshot.documents, &self.today())
+    }
+
+    /// Lists the differences of a newer pack among the findings, to be looked at.
+    pub(crate) fn pack_differences(&self, found: &mut Vec<Finding>) {
+        for change in self.pack_changes() {
+            found.push(Finding {
+                code: "pack_differs",
+                failed: false,
+                place: change.key.clone(),
+            });
+            for document in &change.not_allowed {
+                found.push(Finding {
+                    code: "pack_disallows",
+                    failed: false,
+                    place: format!("{document}.values.{}", change.key),
+                });
+            }
         }
     }
 
@@ -181,7 +224,7 @@ pub(crate) async fn in_force(tx: &mut Tx<'_>) -> Result<Documents, Stop> {
 }
 
 /// A document that may be stored: strict, without secrets, of a known kind and schema.
-fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
+fn accept(request: &crate::PutDraftRequest, owned: bool) -> Result<Value, Stop> {
     let bytes = base64::decode(request.content.as_str()).ok_or_else(|| invalid("document"))?;
     let value = json::parse(&bytes).ok_or_else(|| invalid("document"))?;
     let reason = Value::from(read(&request.reason));
@@ -196,12 +239,14 @@ fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
     if request.schema_version != SCHEMA_VERSION {
         return Err(invalid("schema_version"));
     }
-    admit(request.kind.as_str(), request.name.as_str(), &value)?;
+    let (kind, name) = (request.kind.as_str(), request.name.as_str());
+    admit(kind, name, &value, owned)?;
     Ok(value)
 }
 
-/// A name and a document of a known kind that fits its schema and holds no secret.
-pub(crate) fn admit(kind: &str, name: &str, value: &Value) -> Result<(), Stop> {
+/// A name and a document of a known kind that fits its schema and holds no secret. A kind that
+/// an owner claims is an object that the owner checks before it can become `checked`.
+pub(crate) fn admit(kind: &str, name: &str, value: &Value, owned: bool) -> Result<(), Stop> {
     if secret::holds_secret(value) {
         return Err(ConfigError::SecretInDocument.into());
     }
@@ -209,7 +254,9 @@ pub(crate) fn admit(kind: &str, name: &str, value: &Value) -> Result<(), Stop> {
         return Err(invalid("name"));
     }
     let mut found = Vec::new();
-    checks::shape(kind, name, value, &mut found);
+    if !(owned && value.is_object()) {
+        checks::shape(kind, name, value, &mut found);
+    }
     match found.first() {
         Some(finding) => Err(invalid(&finding.place)),
         None => Ok(()),
@@ -335,7 +382,7 @@ impl Configuration {
         request: crate::PutDraftRequest,
     ) -> Result<crate::PutDraftResponse, Stop> {
         let by = author(admitted)?.to_string();
-        let value = accept(&request)?;
+        let value = accept(&request, self.owned(request.kind.as_str()))?;
         let all = in_force(tx).await?;
         self.judge(&request, &value, all)?;
         let release = self.release_for(tx, &request, &by).await?;
@@ -444,6 +491,7 @@ pub(crate) const fn level(level: Level) -> ConfigLevel {
         Level::Country => ConfigLevel::Country,
         Level::Institution => ConfigLevel::Institution,
         Level::Product => ConfigLevel::Product,
+        Level::Customer => ConfigLevel::Customer,
     }
 }
 

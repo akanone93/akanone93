@@ -206,3 +206,26 @@ async fn email_goes_out_only_from_a_domain_that_passed_its_check() {
     let body = world.mail.taken.lock().unwrap()[0].1.clone();
     assert_eq!(body, "News for you.\nOpen the app to read it.");
 }
+
+// Verifies: MSG-022, MSG-030.
+#[tokio::test]
+async fn a_language_without_its_words_releases_no_template() {
+    let world = World::new().await;
+    world
+        .book
+        .add("e", rule("plain", MessageTopic::Service, &[Sms]));
+    for language in ["en", "es"] {
+        world
+            .book
+            .text_of("plain", messages::MessageChannel::Inbox, language, "Hola");
+        world.book.text_of("plain", Sms, language, "Hola");
+    }
+    let spanish = Language::parse("es").unwrap();
+    let found = world.module.check_texts("release-1", &[spanish]);
+    let faulty: Vec<_> = found
+        .iter()
+        .filter(|f| f.fault.is_some())
+        .map(|f| f.language.as_str())
+        .collect();
+    assert_eq!(faulty, ["es", "es"]);
+}

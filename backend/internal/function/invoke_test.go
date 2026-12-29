@@ -15,6 +15,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/nightCode42/plux3/backend/internal/attest/binding"
 	"github.com/nightCode42/plux3/backend/internal/device"
@@ -853,6 +854,37 @@ func TestInvokeLogsGoToTheSink_FN_032(t *testing.T) {
 	if len(r.logs.metas) != 1 || r.logs.metas[0].Function != charge || r.logs.metas[0].AppID != "app" || r.logs.metas[0].Traceparent == "" ||
 		len(r.logs.logs[0]) != 1 || r.logs.logs[0][0].Message != "hello" || r.logs.logs[0][0].Level != 1 || r.logs.logs[0][0].Time.Unix() != 1_700_000_000 {
 		t.Errorf("sink = %+v %+v", r.logs.metas, r.logs.logs)
+	}
+}
+
+// Verifies: FN-022, FN-032.
+// What a function logged before it ended in a system error reaches the
+// sink, while the device still sees the generic error alone.
+func TestInvokeLogsOfASystemErrorGoToTheSink_FN_032(t *testing.T) {
+	t.Parallel()
+	r := newRig(t, nil)
+	r.cat.add(charge, 1, function.PlacementServer, function.Declaration{})
+	r.runner.reply = func(*fnpb.FunctionRunnerServiceInvokeRequest) (*fnpb.FunctionRunnerServiceInvokeResponse, error) {
+		trap := connect.NewError(connect.CodeAborted, errors.New("PLX-7007: trap"))
+		for _, m := range []proto.Message{
+			&errdetails.ErrorInfo{Metadata: map[string]string{"code": "PLX-7007"}},
+			&fnpb.FunctionRunnerServiceInvokeResponse{Logs: []*fnpb.FunctionLog{{Level: 3, Message: "index 4 out of range", TimeUnixNano: 1}}},
+		} {
+			d, err := connect.NewErrorDetail(m)
+			if err != nil {
+				return nil, err
+			}
+			trap.AddDetail(d)
+		}
+		return function.ConnectRunner{Client: runnerFailure{err: trap}}.Run(context.Background(), &fnpb.FunctionRunnerServiceInvokeRequest{})
+	}
+	_, err := r.call(charge, 1, `{}`)
+	var plx *plxerr.Error
+	if !errors.As(err, &plx) || plx.Code != plxerr.FunctionTrapped || strings.Contains(err.Error(), "out of range") {
+		t.Errorf("the device sees %v", err)
+	}
+	if len(r.logs.logs) != 1 || len(r.logs.logs[0]) != 1 || r.logs.logs[0][0].Message != "index 4 out of range" {
+		t.Errorf("sink = %+v", r.logs.logs)
 	}
 }
 

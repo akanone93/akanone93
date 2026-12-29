@@ -259,6 +259,9 @@ func (s *scope) key() string {
 		for _, f := range sortedKeys(spec.Fields) {
 			fmt.Fprintf(&b, ",%s:%s", f, spec.Fields[f])
 		}
+		for _, f := range sortedKeys(spec.Absent) {
+			fmt.Fprintf(&b, ",-%s:%s", f, spec.Absent[f])
+		}
 	}
 	s.envKey = b.String()
 	return s.envKey

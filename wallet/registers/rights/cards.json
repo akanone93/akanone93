@@ -1,0 +1,44 @@
+{
+  "module": "cards",
+  "permissions": [
+    {
+      "allows": "Read cards, controls, authorisations and debts",
+      "name": "wallet.card.view",
+      "operations": [
+        "card.List",
+        "card.Get",
+        "card.ListTokens",
+        "card.ListAuthorisations"
+      ],
+      "text": "`card.List`, `Get`, `ListTokens`, `ListAuthorisations`"
+    },
+    {
+      "allows": "Block a card, remove a token",
+      "name": "wallet.card.block",
+      "operations": [
+        "card.Block",
+        "card.RemoveToken"
+      ],
+      "text": "`card.Block`, `RemoveToken`"
+    },
+    {
+      "allows": "Prepare or approve lifting a block",
+      "name": "wallet.card.unblock",
+      "operations": [
+        "card.Unblock"
+      ],
+      "text": "`card.Unblock`"
+    },
+    {
+      "allows": "Replace or cancel a card, release activation",
+      "name": "wallet.card.manage",
+      "operations": [
+        "card.Replace",
+        "card.Cancel",
+        "card.ReleaseActivation"
+      ],
+      "text": "`card.Replace`, `Cancel`, `ReleaseActivation`"
+    }
+  ],
+  "rights": []
+}

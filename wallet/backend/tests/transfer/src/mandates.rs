@@ -54,16 +54,12 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
         if terms.last_day.is_some() {
             return Err(failed());
         }
-        let destination = transfers::Endpoint {
-            kind: "wallet".to_owned(),
-            reference: terms.destination.clone(),
-        };
         let request = PutMandateRequest {
             mandate_id,
             party_id: party,
             acting_for: None,
             terms: MovementMandateTerms {
-                destination: endpoint(&destination).ok_or_else(failed)?,
+                destination: endpoint(&terms.destination).ok_or_else(failed)?,
                 most: terms.most,
                 rhythm,
                 executions: terms.executions,
@@ -117,7 +113,7 @@ impl<H: Host, F: Send + Sync> Real<H, F> {
             });
         }
         let request = QuoteRequest {
-            movement_type: Code::parse("p2p_transfer").map_err(|_| failed())?,
+            movement_type: Code::parse(&ask.movement_type).map_err(|_| failed())?,
             source: endpoint(&ask.source).ok_or_else(failed)?,
             destination: endpoint(&ask.destination).ok_or_else(failed)?,
             amount_mode: MovementAmountMode::Send,

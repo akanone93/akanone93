@@ -131,6 +131,19 @@ func pluxPxlSites(_ js.Value, args []js.Value) any {
 	return string(out)
 }
 
+// pluxCheckPlugin(file, data, app) checks an edited plugin manifest against
+// the loaded project as a release build does, with app as the app document
+// when it is not empty; it answers diagnostics (compiler.ValidatePlugin).
+func pluxCheckPlugin(_ js.Value, args []js.Value) any {
+	if len(args) != 3 {
+		return errorJSON("pluxCheckPlugin takes (file, data, app)")
+	}
+	if validator == nil {
+		return errorJSON("no project is loaded")
+	}
+	return marshal(validator.ValidatePlugin(args[0].String(), []byte(args[1].String()), []byte(args[2].String())))
+}
+
 // pluxImport(kind, files) runs an OpenAPI or GraphQL import on text the user
 // provided (L-12); files is an array of {file, data}. It answers
 // {"fragment": …, "diagnostics": […]}.
@@ -194,6 +207,7 @@ func main() {
 	js.Global().Set("pluxPxlSites", js.FuncOf(pluxPxlSites))
 	js.Global().Set("pluxPxlEval", js.FuncOf(pluxPxlEval))
 	js.Global().Set("pluxImport", js.FuncOf(pluxImport))
+	js.Global().Set("pluxCheckPlugin", js.FuncOf(pluxCheckPlugin))
 	js.Global().Set("pluxCollectionsPreview", js.FuncOf(pluxCollectionsPreview))
 	select {}
 }

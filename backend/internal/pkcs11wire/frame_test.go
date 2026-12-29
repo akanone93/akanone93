@@ -109,3 +109,30 @@ func TestReadLeavesTrailingBytesForTheNextFrame(t *testing.T) {
 		t.Errorf("after the last frame: %v, want EOF", err)
 	}
 }
+
+// keepingWriter keeps the slice it is given, to see what becomes of it.
+type keepingWriter struct{ kept []byte }
+
+func (w *keepingWriter) Write(p []byte) (int, error) {
+	w.kept = p
+	return len(p), nil
+}
+
+// A frame that carried a secret does not stay in memory after the write.
+//
+// Verifies: USSD-032.
+func TestWriteClearsTheFrame_USSD_032(t *testing.T) {
+	t.Parallel()
+	var w keepingWriter
+	secret := bytes.Repeat([]byte{0x42}, 32)
+	m := &pkcs11pb.Response{Response: &pkcs11pb.Response_Derive{Derive: &pkcs11pb.DeriveResponse{Secret: secret}}}
+	if err := WriteMessage(&w, m); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.kept) <= len(secret) || !bytes.Equal(w.kept, make([]byte, len(w.kept))) {
+		t.Error("the frame was not cleared")
+	}
+	if secret[0] != 0x42 {
+		t.Error("the message itself was changed")
+	}
+}

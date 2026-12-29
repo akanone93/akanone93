@@ -239,6 +239,7 @@ final class PluxConfig {
     this.storageDirectory,
     this.httpClient,
     this.webSocketClient,
+    this.offerUssd = true,
     this.onError,
     this.fallbackBuilder,
     this.updateScreen,
@@ -374,6 +375,11 @@ final class PluxConfig {
   /// It must be a top-level or static function, since it runs on the
   /// data isolate.
   final HttpClient Function()? webSocketClient;
+
+  /// Whether a page may offer to continue over USSD when the phone has no
+  /// data connection, where the app's manifest names a code (USSD-036).
+  /// The host sees each offer as the host event `pluxUssdOffer`.
+  final bool offerUssd;
 
   /// Called with every error the runtime reports.
   final PluxErrorHandler? onError;

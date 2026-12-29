@@ -28,12 +28,18 @@ describe("PC-25 conditions on the canvas [SCH-023]", () => {
     expect(ev("page.count >= 4")).toBe(false);
     expect(ev('params.tab == "paid"')).toBe(true);
     expect(ev("!page.vip")).toBe(false);
-    expect(ev("page.items.isEmpty")).toBe(true);
-    expect(ev("page.items.isNotEmpty || page.vip")).toBe(true);
+    expect(ev("isEmpty(page.items)")).toBe(true);
+    expect(ev("!isEmpty(page.items) || page.vip")).toBe(true);
+    expect(ev("!isEmpty(page.name) && page.count > 0")).toBe(true);
     expect(ev("page.vip && page.count < 2")).toBe(false);
     expect(ev("flags.beta")).toBeUndefined();
     expect(ev("(page.count > 1)")).toBeUndefined();
     expect(ev("flags.beta || page.vip")).toBe(true);
+  });
+
+  test("a form PXL does not have is not worked out: a list has no isEmpty field (E-A-w2-05) [PXL-007]", () => {
+    expect(ev("page.items.isEmpty")).toBeUndefined();
+    expect(ev("page.items.isNotEmpty")).toBeUndefined();
   });
 
   test("an If draws the branch its condition takes, or the one picked", () => {

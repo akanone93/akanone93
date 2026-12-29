@@ -13,7 +13,7 @@ use proofs::{SignedBytes, Word};
 use crate::phone::{Phone, active, base64, begin, complete, content, refused, trusted};
 use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, shown};
 
-const ENVELOPE: &[u8] = b"envelope";
+pub(crate) const ENVELOPE: &[u8] = b"envelope";
 
 /// The key of the PIN service and what receivers know of it.
 pub(crate) fn pin_service() -> (PhoneKey, Keys) {
@@ -86,7 +86,7 @@ pub(crate) fn sealed(
 }
 
 /// A script of the PIN service that answers this one request with a proof.
-fn script(
+pub(crate) fn script(
     phone: &Phone,
     service: &PhoneKey,
     (session, until): (SessionId, Instant),

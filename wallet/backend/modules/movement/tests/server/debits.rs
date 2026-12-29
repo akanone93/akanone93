@@ -15,7 +15,7 @@ use crate::mandates::module;
 use crate::pins::encode;
 use crate::world::{Person, World, code, key, money};
 
-fn outside(id: OutsideAccountId) -> MovementEndpoint {
+pub(crate) fn outside(id: OutsideAccountId) -> MovementEndpoint {
     MovementEndpoint {
         kind: MovementEndpointKind::ExternalAccount,
         reference: Some(EntityRef::parse(&id.to_string()).unwrap()),
@@ -25,7 +25,7 @@ fn outside(id: OutsideAccountId) -> MovementEndpoint {
 }
 
 /// A mandate of at most 5 000 units in favour of the saved payee, taken by `by`.
-async fn mandate(
+pub(crate) async fn mandate(
     world: &World,
     by: Module,
     payer: &Person,
@@ -76,7 +76,7 @@ async fn mandate(
     Ok(id)
 }
 
-fn asked(
+pub(crate) fn asked(
     payer: &Person,
     to: OutsideAccountId,
     units: i64,
@@ -107,14 +107,14 @@ fn asked(
     }
 }
 
-async fn quote(world: &World, request: QuoteRequest) -> Result<MovementQuote, Fault> {
+pub(crate) async fn quote(world: &World, request: QuoteRequest) -> Result<MovementQuote, Fault> {
     let admitted = module::<op::Quote>(world, Module::Payments, None);
     let mut context = world.context();
     let answer = world.engine.quote(&mut context, &admitted, request).await?;
     Ok(answer.quote)
 }
 
-fn refused(answer: Result<impl std::fmt::Debug, Fault>, with: MovementError) {
+pub(crate) fn refused(answer: Result<impl std::fmt::Debug, Fault>, with: MovementError) {
     let wanted = format!("{:?}", Fault::from(with));
     assert_eq!(format!("{:?}", answer.unwrap_err()), wanted);
 }
@@ -129,7 +129,7 @@ async fn a_debit_pays_once_what_its_mandate_allows() {
     let id = mandate(&world, Module::Payments, &alice, payee)
         .await
         .unwrap();
-    let foreign = mandate(&world, Module::Transfers, &alice, payee).await;
+    let foreign = mandate(&world, Module::Lending, &alice, payee).await;
     refused(foreign, MovementError::DestinationNotUsable);
 
     let too_much = quote(&world, asked(&alice, payee, 5_001, "d-1", Some(id))).await;
@@ -187,7 +187,7 @@ async fn a_debit_pays_once_what_its_mandate_allows() {
 }
 
 /// The statements of the module's own role in one transaction that has a cause.
-fn by_hand(world: &World, statements: &[&str]) -> Result<String, String> {
+pub(crate) fn by_hand(world: &World, statements: &[&str]) -> Result<String, String> {
     let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
         decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
     // The cause is opened by the program; everything after it is the role of the module.
@@ -204,7 +204,7 @@ fn quoted_for(reference: &str) -> String {
 
 /// A debit written with plain SQL by the role of the module, up to `authorised`: the quote is a
 /// copy of the one for `like`, with its own type, mandate and reference.
-fn forged(
+pub(crate) fn forged(
     world: &World,
     n: u8,
     like: &str,
@@ -255,7 +255,7 @@ fn forged(
 }
 
 #[track_caller]
-fn denied(answer: Result<String, String>, with: &str) {
+pub(crate) fn denied(answer: Result<String, String>, with: &str) {
     let said = answer.expect_err(with);
     assert!(said.contains(with), "{said}");
 }
@@ -335,7 +335,7 @@ async fn the_database_refuses_a_forged_debit_and_a_forged_payee() {
         ))
     };
     put(1, "payments").unwrap();
-    denied(put(2, "transfers"), "not a mandate for a payee outside");
+    denied(put(2, "lending"), "not a mandate for a payee outside");
     let live = as_module(
         "INSERT INTO movement.mandate_payee (mandate_id) \
          SELECT id FROM movement.mandate WHERE state = 'active' LIMIT 1",

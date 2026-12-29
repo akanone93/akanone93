@@ -11,10 +11,12 @@ use crate::journal::{definition_of, lines};
 use crate::process::step;
 use crate::queries::{HashOf, PutReversal, ReasonOf, ReversalState, Reversible};
 use crate::stored::load;
+use crate::taxes::cut;
 use crate::{MovementError, MovementState, ReverseRequest, ReverseResponse, op};
 use kit_contract::{Admitted, Approval, Call, Module, Principal};
 use kit_db::{Cause, Context, Digest, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, JournalId, MovementId, MovementReference};
 use kit_money::Money;
 use ledger::LedgerSide;
@@ -75,6 +77,11 @@ impl Engine {
         }
         let amount = request.amount;
         let cause = Cause::operation("movement.Reverse");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Reverse",
+            "reverse",
+            Moment::BeforeChange,
+        ));
         let found = ctx.transaction_boxed(cause, |tx| {
             Box::pin(self.reversible(tx, one.clone(), amount))
         });
@@ -187,6 +194,14 @@ impl Engine {
             original.movement.amount = now;
             original.movement.received = now;
             original.movement.total = Some(now.checked_add(back)?);
+            let first = match Money::new(got.currency(), given) {
+                none if given == 0 => none.minor_units(),
+                before => charges_back(&rule, (original.fee, original.tax), got, (0, before))?
+                    .1
+                    .minor_units(),
+            };
+            let last = first.checked_add(tax.minor_units());
+            original.taxes = cut(&original.taxes, first, last.ok_or(Fault::Damaged("tax"))?)?;
             (original.fee, original.tax) = (fee, tax);
             let mut lines = lines(definition, &original, None)?;
             for line in &mut lines {
@@ -226,6 +241,11 @@ impl Engine {
 
     async fn reversal(&self, ctx: &mut Context, id: MovementId) -> Result<ReverseResponse, Fault> {
         let cause = Cause::operation("movement.Reverse");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Reverse",
+            "reversal",
+            Moment::BeforeChange,
+        ));
         let found = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move {
                 let movement = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;

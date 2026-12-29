@@ -139,3 +139,42 @@ async fn a_bound_wallet_stays_and_the_role_cannot_write_a_replacement() {
     );
     assert_eq!(halves.trim(), "3|2|2|3");
 }
+
+// Verifies: WAL-092.
+#[tokio::test(flavor = "multi_thread")]
+async fn during_the_period_amounts_stand_in_both_and_only_one_is_in_force() {
+    let world = World::new().await;
+    let fixed = terms("0.001");
+    world
+        .run(async |w, tx| w.fix_replacement(tx, &fixed).await)
+        .await
+        .unwrap();
+    let from = money(0).currency();
+    let day = |text| kit_ids::BusinessDate::parse(text).unwrap();
+    let period = |starts, ends| (day(starts), day(ends));
+    let fix = async |(starts, ends)| {
+        world
+            .run(async |w, tx| w.fix_both_period(tx, from, starts, ends).await)
+            .await
+    };
+    let days = period("2000-01-01", "2999-12-31");
+    fix(days).await.unwrap();
+    fix(days).await.unwrap();
+    assert!(fix(period("2000-01-01", "2001-01-01")).await.is_err());
+    let show = async |amount, on| {
+        world
+            .run(async |w, tx| w.in_both(tx, amount, day(on)).await)
+            .await
+            .unwrap()
+    };
+    let before = show(money(1_500), "2000-01-02").await;
+    assert_eq!(before.in_force, money(1_500));
+    assert_eq!(before.other.map(kit_money::Money::minor_units), Some(2));
+    let after = show(money(1_500), "2999-12-31").await;
+    assert_eq!(after.in_force.minor_units(), 2);
+    assert_eq!(after.other, Some(money(1_500)));
+    let back = show(after.in_force, "2999-12-31").await;
+    assert_eq!(back.other.map(kit_money::Money::minor_units), Some(2_000));
+    let outside = show(money(1_500), "1999-12-31").await;
+    assert_eq!((outside.in_force, outside.other), (money(1_500), None));
+}

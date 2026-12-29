@@ -15,6 +15,7 @@ use crate::module::TransferModule;
 use crate::ports::Outside;
 use crate::queries::{CloseParty, Obligations};
 use crate::records::code;
+use kit_flow::{Boundary, Moment};
 
 fn obligation(row: &serde_json::Value) -> Result<Obligation, Fault> {
     let text = |name: &str| row.get(name).and_then(serde_json::Value::as_str);
@@ -47,6 +48,11 @@ impl<O: Outside> TransferModule<O> {
     async fn close_of(&self, ctx: &mut Context, request: &CloseRequest) -> Result<(), Fault> {
         let (party, closure) = (request.party_id.to_string(), request.closure_id.to_string());
         let (party, closure) = (party.as_str(), closure.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.Close",
+            "close_of",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("transfer.Close"), |tx| {
             Box::pin(async move {
                 tx.optional::<CloseParty>((party, closure)).await?;

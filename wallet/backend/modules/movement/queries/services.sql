@@ -7,3 +7,4 @@ SELECT m.id, s.module, s.lifetime_ms, coalesce((SELECT sum(r.amount) FROM moveme
 FROM movement.movement AS m
 JOIN movement.service AS s ON s.quote_id = m.quote_id
 WHERE m.id = ANY ($1)
+LIMIT cardinality($1)

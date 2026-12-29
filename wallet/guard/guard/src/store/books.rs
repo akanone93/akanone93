@@ -40,7 +40,7 @@ pub(crate) async fn load<C: GenericClient>(
     let allowance = "SELECT 1 FROM guard.allowance WHERE owner = $1 AND day = $2";
     let paid = "SELECT 1 FROM guard.permit WHERE result = 'granted' AND party = $1 \
                 AND to_hash = $2 LIMIT 1";
-    let to_hash = order.to_hash.as_bytes().as_slice();
+    let to_hash = order.to_stored.as_bytes().as_slice();
     let paid_before = match &party {
         Some(party) => maybe(client, paid, &[party, &to_hash]).await?.is_some(),
         None => false,

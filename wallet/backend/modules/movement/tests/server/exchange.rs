@@ -4,58 +4,20 @@
 //! Exchange between two wallets of one person: the quoted rate is what is booked, each
 //! currency for itself, and changing forth and back never wins money.
 
-use std::sync::Arc;
-
 use kit_contract::EntityRef;
 use kit_db::Cause;
 use kit_ids::Clock;
 use kit_ids::{Instant, WalletId};
 use kit_money::{Currency, Money, Ppm};
 use movement::{
-    ExchangeRules, Fault, MovementAmountMode, MovementEndpoint, MovementEndpointKind,
-    MovementQuote, MovementState, QuoteRequest, op,
+    Fault, MovementAmountMode, MovementEndpoint, MovementEndpointKind, MovementQuote,
+    MovementState, QuoteRequest, op,
 };
 use pricing_limits as pricing;
 
+use crate::fixtures::usd;
 use crate::sea::uuid;
 use crate::world::{Person, World, code, etb, key, money};
-
-pub(crate) fn usd() -> Currency {
-    Currency::parse("USD").unwrap()
-}
-
-fn pcode(text: &str) -> pricing::Code {
-    pricing::Code::parse(text).unwrap()
-}
-
-/// A margin of one per cent from the home currency.
-pub(crate) fn terms() -> ExchangeRules {
-    let set = pricing::MarginSet {
-        code: pcode("margins"),
-        version: 1,
-        effective_from: Instant::from_unix_millis(0).unwrap(),
-        rules: vec![pricing::MarginRule {
-            code: pcode("home"),
-            from: etb(),
-            to: usd(),
-            when: pricing::Condition::always(),
-            margin: Ppm::new(10_000).unwrap(),
-        }],
-    };
-    let allowed = [pricing::Allowed {
-        movement_type: pcode("fx_conversion"),
-        currency: etb(),
-        received_currency: Some(usd()),
-        channels: std::collections::BTreeSet::default(),
-        roles: std::collections::BTreeSet::default(),
-        levels: std::collections::BTreeSet::default(),
-        amounts: (1, 1_000_000_000),
-    }];
-    ExchangeRules {
-        margins: Arc::new(pricing::CheckedMargins::check(set, &allowed).unwrap()),
-        rate_max_age_ms: 3_600_000,
-    }
-}
 
 pub(crate) async fn rate(world: &World, value: &str) {
     let store = pricing::PricingLimits::new(world.clock.clone());

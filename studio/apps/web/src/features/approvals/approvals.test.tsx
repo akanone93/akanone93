@@ -29,22 +29,23 @@ function stubAssertion() {
 
 const base = `/o/${orgA}/approvals`;
 const decide = ["app.read", "approvals.decide", "audit.read", "policies.manage"];
+// The server names the person who asked, not their ID (governance.proto ApprovalRequest.requested_by).
 const requests = [
   {
     id: "r1",
     appId: "app1",
     status: "open",
-    requestedBy: "u2",
+    requestedBy: "Grace",
     summary: "Promote release 12",
     diff: '{"op":"add"}',
     risk: "high",
   },
-  { id: "r2", appId: "app1", status: "open", requestedBy: "u1", summary: "Promote release 13" },
+  { id: "r2", appId: "app1", status: "open", requestedBy: "Ada", summary: "Promote release 13" },
   {
     id: "r3",
     appId: "app1",
     status: "approved",
-    requestedBy: "u2",
+    requestedBy: "Grace",
     summary: "Promote release 9",
     decisions: [{ id: "d1", decider: "Grace", decision: "approve", comment: "Looks right", auditSequence: 77 }],
   },
@@ -99,6 +100,17 @@ describe("[STU-102] inbox and history", () => {
     open("?mine=true", { approvals: { requests } });
     await screen.findByRole("link", { name: "Promote release 13" });
     expect(screen.queryByRole("link", { name: "Promote release 12" })).toBeNull();
+  });
+
+  test("O7 and O8 name the app a request changes (STU-102)", async () => {
+    open("", { approvals: { requests } });
+    const row = (await screen.findByRole("link", { name: "Promote release 12" })).closest("tr");
+    await waitFor(() => expect(within(row as HTMLElement).getByText("Shop")).toBeTruthy());
+    cleanup();
+    open("/r1?app=app1", { approvals: { requests } });
+    await screen.findByText('{"op":"add"}');
+    const main = document.getElementById("request-title")?.closest("section") as HTMLElement;
+    await waitFor(() => expect(within(main).getByText("Shop")).toBeTruthy());
   });
 
   test("O7 shows the empty and the error state", async () => {
@@ -195,6 +207,23 @@ describe("[STU-102] request and decision", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("you cannot approve it");
+  });
+
+  test("D47 tells the person who asked that another person decides (GOV-021)", async () => {
+    open("/r2?app=app1", { approvals: { requests } });
+    await screen.findByText("You asked for this change, so another person has to decide it.");
+    cleanup();
+    open("/r1?app=app1", { approvals: { requests } });
+    await screen.findByText('{"op":"add"}');
+    expect(screen.queryAllByText("You asked for this change, so another person has to decide it.")).toHaveLength(0);
+  });
+
+  test("O8 of a decided request offers no decision and asks for no permission", async () => {
+    open("/r3?app=app1", { approvals: { requests } });
+    await screen.findByText("Looks right");
+    const text = document.body.textContent;
+    expect(text).not.toContain("Your decision");
+    expect(text).not.toContain("You need the permission to decide approvals.");
   });
 
   test("D47 disables the decision without approvals.decide", async () => {
@@ -297,5 +326,76 @@ describe("[GOV-020] policies and the simulator", () => {
     await screen.findByText("You need the permission to manage policies.");
     expect(screen.getByRole("button", { name: "Save policy" }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("button", { name: "Simulate" }).getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("the screens of a text channel in a request", () => {
+  const screenOf = (text: string, changed = false) => ({
+    text,
+    encoding: "gsm7",
+    characters: text.length,
+    allowed: 20,
+    ...(changed && { changed }),
+  });
+  const pages = [
+    { plugin: "", page: "", change: "same", before: [screenOf("1. My money")], after: [screenOf("1. My money")] },
+    {
+      plugin: "wallet",
+      page: "home",
+      change: "changed",
+      before: [screenOf("Balance"), screenOf("Send")],
+      after: [screenOf("Balance and savings today", true), screenOf("Send")],
+    },
+    { plugin: "wallet", page: "loan", change: "added", before: [], after: [screenOf("Ask for a loan", true)] },
+  ];
+  const withReports = (reports: { kind: string; content: unknown }[]) =>
+    open("/r9", {
+      approvals: {
+        requests: [
+          { id: "r9", appId: "app1", status: "open", requestedBy: "Grace", summary: "Promote release 14", reports },
+        ],
+      },
+    });
+
+  // Verifies: STU-149, CHN-029.
+  test("stand side by side, old and new, with what changed marked [STU-149] [CHN-029]", async () => {
+    withReports([
+      { kind: "validation", content: { errors: 0 } },
+      { kind: "channels", content: [{ channel: "ussd", pages, truncated: true }] },
+    ]);
+    const channel = await screen.findByRole("region", { name: "Screens on USSD" });
+    const parts = [...channel.querySelectorAll("details")];
+    // What changed is open; the menu, which did not, is folded.
+    expect(parts.map((p) => [p.querySelector("summary")?.textContent, p.open])).toEqual([
+      ["Home menu Unchanged", false],
+      ["wallet/home Changed", true],
+      ["wallet/loan Added", true],
+    ]);
+    const versions = parts.map((p) => [...p.querySelectorAll("section")]);
+    const [now, next] = versions[1] ?? [];
+    expect(now?.getAttribute("aria-label")).toBe("Now");
+    expect(next?.getAttribute("aria-label")).toBe("This release");
+    const marked = (el: Element | undefined) =>
+      [...(el?.querySelectorAll("li") ?? [])].map((li) => li.textContent?.startsWith("Changed"));
+    expect(marked(now)).toEqual([false, false]);
+    expect(marked(next)).toEqual([true, false]);
+    expect(next?.textContent).toContain("25 of 20 characters");
+    expect(versions[2]?.[0]?.textContent).toContain("This page is not on the channel.");
+    expect(channel.textContent).toContain("There are more screens than these.");
+    // The other reports stay where they were, and this one is not shown twice.
+    expect(screen.getByText("validation")).toBeTruthy();
+    expect(screen.queryByText("channels")).toBeNull();
+  });
+
+  // Verifies: CHN-029.
+  test("say why there are none, and show a report of another shape as text [CHN-029]", async () => {
+    withReports([{ kind: "channels", content: [{ channel: "ussd", pages: [], problem: "PLX-1106" }] }]);
+    expect((await screen.findByRole("region", { name: "Screens on USSD" })).textContent).toContain(
+      "The screens could not be made: PLX-1106.",
+    );
+    cleanup();
+    withReports([{ kind: "channels", content: { later: true } }]);
+    expect(await screen.findByText("channels")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Screens on USSD" })).toBeNull();
   });
 });

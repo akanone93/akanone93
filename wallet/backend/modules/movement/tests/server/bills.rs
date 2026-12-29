@@ -14,7 +14,7 @@ use crate::sea::{Say, uuid};
 use crate::world::{Person, World, code, key, money};
 
 const BILL: &str = "POWER 4471-22";
-const MOBILE: &str = "+251911223344";
+const MOBILE: &str = "+999911223344";
 
 /// Saves this account for the person and quotes a payment of this type to it.
 pub(crate) async fn quote_to(
@@ -100,7 +100,7 @@ async fn a_bill_is_booked_to_the_billers_with_fee_and_tax() {
     confirmed(&world, &sent).await;
     assert_eq!(
         journal(&world, &sent),
-        "2000 debit 10575, 2410 credit 10000, 2500 credit 75, 4000 credit 500"
+        "2000 debit 10575, 2410 credit 10000, 2500.service credit 75, 4000 credit 500"
     );
 }
 

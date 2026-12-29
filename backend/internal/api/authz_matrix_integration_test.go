@@ -108,6 +108,8 @@ type matrixFixture struct {
 	// entries share, made on first use to spare the rate limit.
 	rule  *pluxv1.AlertRule
 	group string
+	// aiAllowed is true once AI has been set up (allowAI).
+	aiAllowed bool
 }
 
 func (f *matrixFixture) owner() caller { return f.callers[auth.RoleOwner] }
@@ -175,7 +177,17 @@ func newMatrixFixture(t *testing.T) *matrixFixture {
 		f.callers[role] = c
 	}
 
-	f.app = must(w.app.CreateApp(ctx, req(owner, &pluxv1.CreateAppRequest{Key: "shop", Name: "Shop"})))(t).GetApp().GetId()
+	f.populate(t, "shop")
+	return f
+}
+
+// populate makes the fixture's app, with the given key, and the resources in
+// it that the RPCs act on, as the fixture's owner.
+func (f *matrixFixture) populate(t *testing.T, key string) {
+	t.Helper()
+	ctx := context.Background()
+	w, owner := f.w, f.owner()
+	f.app = must(w.app.CreateApp(ctx, req(owner, &pluxv1.CreateAppRequest{Key: key, Name: "Shop"})))(t).GetApp().GetId()
 	for _, e := range must(w.app.ListEnvironments(ctx, req(owner, &pluxv1.ListEnvironmentsRequest{AppId: f.app})))(t).GetEnvironments() {
 		switch e.GetKey() {
 		case "production":
@@ -188,7 +200,7 @@ func newMatrixFixture(t *testing.T) *matrixFixture {
 		t.Fatal("the app has no production and development environment")
 	}
 	f.channel = must(w.app.ListChannels(ctx, req(owner, &pluxv1.ListChannelsRequest{EnvironmentId: f.prod})))(t).GetChannels()[0].GetKey()
-	f.team = must(w.org.CreateTeam(ctx, req(owner, &pluxv1.CreateTeamRequest{Key: "web", Name: "Web"})))(t).GetTeam().GetId()
+	f.team = must(w.org.CreateTeam(ctx, req(owner, &pluxv1.CreateTeamRequest{Key: key + "-web", Name: "Web"})))(t).GetTeam().GetId()
 	must(w.plugin.AcquireLock(ctx, req(owner, &pluxv1.AcquireLockRequest{AppId: f.app, Session: "tab-1"})))(t)
 	f.plugin = must(w.plugin.CreatePlugin(ctx, req(owner, &pluxv1.CreatePluginRequest{AppId: f.app, Key: "loans", Name: "Loans"})))(t).GetPlugin().GetId()
 	must(w.plugin.AcquireLock(ctx, req(owner, &pluxv1.AcquireLockRequest{AppId: f.app, PluginId: f.plugin, Session: "tab-1"})))(t)
@@ -212,7 +224,6 @@ func newMatrixFixture(t *testing.T) *matrixFixture {
 	f.template = templates[0].GetId()
 	f.job = must(w.publish.Publish(ctx, req(owner, &pluxv1.PublishRequest{AppId: f.app, PluginId: f.plugin, EnvironmentId: f.dev})))(t).GetJob().GetId()
 	f.device = w.registerDevelopment(t, f.app).id
-	return f
 }
 
 // emptyCheckpoints serves ListAuditCheckpoints with no checkpoints.

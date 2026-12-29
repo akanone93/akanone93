@@ -1,0 +1,521 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-6b1002ad2d83",
+  "key": "insights",
+  "name": "Insights",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "IN",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-a801c40045c8",
+  "pages": [
+    "01d0c450-6c00-7000-9000-a801c40045c8",
+    "01d0c450-6c00-7000-9000-1b8e44d987f3",
+    "01d0c450-6c00-7000-9000-990a2f7579fc",
+    "01d0c450-6c00-7000-9000-0d6a1117a08a",
+    "01d0c450-6c00-7000-9000-5492e73fad77",
+    "01d0c450-6c00-7000-9000-c7afbdd88e44"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-403bb20208da",
+      "name": "insightGetSpending",
+      "kind": "rest",
+      "type": "list<InsightsInsightGetSpending>",
+      "mock": [
+        {
+          "category": "mock",
+          "bookedOn": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.InsightService/GetSpending",
+        "select": "entries",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a6f0b05b19d0",
+      "name": "insightListRecurring",
+      "kind": "rest",
+      "type": "list<InsightsInsightListRecurring>",
+      "mock": [
+        {
+          "receiverKey": "mock",
+          "nextDate": "mock",
+          "usualAmount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.InsightService/ListRecurring",
+        "select": "recurring",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ca4fccec05f6",
+      "name": "insight",
+      "kind": "rest",
+      "type": "InsightsInsightDeleteBudgetOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.InsightService/DeleteBudget",
+        "operations": {
+          "deleteBudget": {
+            "auth": true,
+            "input": "InsightsInsightDeleteBudgetIn",
+            "output": "InsightsInsightDeleteBudgetOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/DeleteBudget"
+          },
+          "dismissTip": {
+            "auth": true,
+            "input": "InsightsInsightDismissTipIn",
+            "output": "InsightsInsightDismissTipOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/DismissTip"
+          },
+          "getCreditScore": {
+            "auth": true,
+            "input": "InsightsInsightGetCreditScoreIn",
+            "output": "InsightsInsightGetCreditScoreOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/GetCreditScore"
+          },
+          "getForecast": {
+            "auth": true,
+            "input": "InsightsInsightGetForecastIn",
+            "output": "InsightsInsightGetForecastOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/GetForecast"
+          },
+          "getOverview": {
+            "auth": true,
+            "input": "InsightsInsightGetOverviewIn",
+            "output": "InsightsInsightGetOverviewOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/GetOverview"
+          },
+          "getYearSummary": {
+            "auth": true,
+            "input": "InsightsInsightGetYearSummaryIn",
+            "output": "InsightsInsightGetYearSummaryOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/GetYearSummary"
+          },
+          "listBudgets": {
+            "auth": true,
+            "input": "InsightsInsightListBudgetsIn",
+            "output": "InsightsInsightListBudgetsOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/ListBudgets"
+          },
+          "setBudget": {
+            "auth": true,
+            "input": "InsightsInsightSetBudgetIn",
+            "output": "InsightsInsightSetBudgetOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/SetBudget"
+          },
+          "setCategory": {
+            "auth": true,
+            "input": "InsightsInsightSetCategoryIn",
+            "output": "InsightsInsightSetCategoryOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/SetCategory"
+          },
+          "setRecurring": {
+            "auth": true,
+            "input": "InsightsInsightSetRecurringIn",
+            "output": "InsightsInsightSetRecurringOut",
+            "method": "POST",
+            "path": "/wallet.v1.InsightService/SetRecurring"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "InsightsInsightGetSpending",
+      "fields": [
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "bookedOn",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightListRecurring",
+      "fields": [
+        {
+          "name": "receiverKey",
+          "type": "string"
+        },
+        {
+          "name": "nextDate",
+          "type": "string"
+        },
+        {
+          "name": "usualAmount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightDeleteBudgetIn",
+      "fields": [
+        {
+          "name": "budgetId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightDeleteBudgetOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightDismissTipIn",
+      "fields": [
+        {
+          "name": "tipCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightDismissTipOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetCreditScoreIn",
+      "fields": [
+        {
+          "name": "refresh",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetCreditScoreOut",
+      "fields": [
+        {
+          "name": "score",
+          "type": "int"
+        },
+        {
+          "name": "scale",
+          "type": "int"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetForecastIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetForecastOutDays",
+      "fields": [
+        {
+          "name": "date",
+          "type": "string"
+        },
+        {
+          "name": "expected",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetForecastOut",
+      "fields": [
+        {
+          "name": "incomplete",
+          "type": "bool"
+        },
+        {
+          "name": "availableFrom",
+          "type": "string"
+        },
+        {
+          "name": "days",
+          "type": "list<InsightsInsightGetForecastOutDays>"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetOverviewIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetOverviewOutExamples",
+      "fields": [
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetOverviewOut",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        },
+        {
+          "name": "examples",
+          "type": "list<InsightsInsightGetOverviewOutExamples>"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetYearSummaryIn",
+      "fields": [
+        {
+          "name": "year",
+          "type": "int?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetYearSummaryOutTotals",
+      "fields": [
+        {
+          "name": "income",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightGetYearSummaryOut",
+      "fields": [
+        {
+          "name": "savedMonthsTenths",
+          "type": "int"
+        },
+        {
+          "name": "totals",
+          "type": "list<InsightsInsightGetYearSummaryOutTotals>"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightListBudgetsIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightListBudgetsOutBudgets",
+      "fields": [
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "spent",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightListBudgetsOut",
+      "fields": [
+        {
+          "name": "budgets",
+          "type": "list<InsightsInsightListBudgetsOutBudgets>"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightSetBudgetIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "budgetId",
+          "type": "string?"
+        },
+        {
+          "name": "category",
+          "type": "string?"
+        },
+        {
+          "name": "paused",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightSetBudgetOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightSetCategoryIn",
+      "fields": [
+        {
+          "name": "allOfReceiver",
+          "type": "bool?"
+        },
+        {
+          "name": "category",
+          "type": "string?"
+        },
+        {
+          "name": "entryId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightSetCategoryOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightSetRecurringIn",
+      "fields": [
+        {
+          "name": "decision",
+          "type": "string?"
+        },
+        {
+          "name": "recurringId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InsightsInsightSetRecurringOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

@@ -3,17 +3,17 @@
 
 //! The trial over the last 30 days and the silent run (`RSK-030`, `RSK-031`, `RSK-035`).
 
+use kit_flow::{Boundary, Moment};
 use std::collections::{BTreeMap, BTreeSet};
 
 use kit_contract::{Admitted, Refusal};
-use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::Instant;
 use serde_json::{Value, json};
 
 use crate::condition::{Facts, Lit};
 use crate::fault::{Fault, refusal};
-use crate::once::Once;
+use crate::once::{Once, first_answer};
 use crate::queries::{
     AddTrial, DueResults, EndRun, History, MarkDelivered, RunOf, SilentHits, StartRun, Surge,
     TrialActs, TrialOf,
@@ -115,9 +115,13 @@ impl RiskModule {
     pub(crate) async fn trial(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::TrialRules>,
+        admitted: &Admitted<op::TrialRules>,
         request: TrialRulesRequest,
     ) -> Result<TrialRulesResponse, Fault> {
+        let once = Once::of(admitted, &request)?;
+        if let Some(first) = first_answer(&self.boundaries, ctx, &once, "risk.TrialRules").await? {
+            return Ok(first);
+        }
         let version = self
             .ports
             .rule_version(&request.version_id.to_string())
@@ -161,8 +165,8 @@ impl RiskModule {
                 &mut counts,
             );
         }
-        self.keep_trial(ctx, &content_hash(&version.rules), counts, !full)
-            .await
+        let hash = content_hash(&version.rules);
+        self.keep_trial(ctx, &once, &hash, counts, !full).await
     }
 
     /// The stored acts of 30 days, page by page.
@@ -174,20 +178,21 @@ impl RiskModule {
         counts: &mut BTreeMap<String, Count>,
     ) -> Result<(), Fault> {
         let most = i64::from(self.ports.settings().upkeep_batch);
-        let start = Instant::from_unix_millis(0).map_err(|_| Fault::Damaged)?;
-        let mut after = (At(start), RowId::new([0; 16]));
+        // The next page starts behind this row; its time is read in the database, which
+        // keeps it more precisely than an `Instant`.
+        let mut after = RowId::new([0; 16]);
         loop {
-            let (at, id) = after;
+            let id = after;
             let rows = ctx
-                .read_boxed(|rx| Box::pin(async move { rx.all::<TrialActs>((at, id, most)).await }))
+                .read_boxed(|rx| Box::pin(async move { rx.all::<TrialActs>((id, most)).await }))
                 .await?;
             let Some(last) = rows.last() else {
                 return Ok(());
             };
-            after = (last.3, last.0);
+            after = last.0;
             let acts = rows
                 .iter()
-                .map(|(_, facts, fraud, _)| Ok((read(facts)?, *fraud)));
+                .map(|(_, facts, fraud)| Ok((read(facts)?, *fraud)));
             count(
                 changed,
                 set,
@@ -201,6 +206,7 @@ impl RiskModule {
     async fn keep_trial(
         &self,
         ctx: &mut Context,
+        once: &Once,
         hash: &str,
         counts: BTreeMap<String, Count>,
         reference_data: bool,
@@ -232,21 +238,38 @@ impl RiskModule {
             reference_data,
         };
         let text = kit_contract::Wire::write(&response).to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.trial",
+            "keep_trial 1",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("risk.StartTrial"), |tx| {
+            Box::pin(once.start(tx))
+        })
+        .await?;
         if !self.ports.put_trial(hash.as_bytes(), "trial", &text).await {
             let after = core::time::Duration::from_secs(5);
             return Err(Fault::General(GeneralError::DependencyUnavailable {
                 after,
             }));
         }
-        let text = &*text;
+        let (text, response) = (&*text, &response);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.trial",
+            "keep_trial 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.TrialRules"), |tx| {
             Box::pin(async move {
+                if let Some(first) = once.first(tx).await? {
+                    return Ok(first);
+                }
                 tx.run::<AddTrial>((hash, text)).await?;
-                Ok::<_, Fault>(())
+                once.keep(tx, response).await?;
+                Ok::<_, Fault>(response.clone())
             })
         })
-        .await?;
-        Ok(response)
+        .await
     }
 
     pub(crate) async fn start_run(
@@ -288,18 +311,30 @@ impl RiskModule {
     pub(crate) async fn stop_run(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::StopSilentRun>,
+        admitted: &Admitted<op::StopSilentRun>,
         request: StopSilentRunRequest,
     ) -> Result<StopSilentRunResponse, Fault> {
+        let once = Once::of(admitted, &request)?;
+        let once = &once;
         let key = RowId::new(request.version_id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.trial",
+            "stop_run 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.StopSilentRun"), |tx| {
             Box::pin(async move {
+                if let Some(first) = once.first(tx).await? {
+                    return Ok(first);
+                }
                 let found = tx.optional::<RunOf>((key,)).await?;
                 found.ok_or(Fault::General(GeneralError::NotFound))?;
                 tx.run::<EndRun>((key,)).await?;
-                Ok::<_, Fault>(StopSilentRunResponse {
+                let response = StopSilentRunResponse {
                     state: RiskSilentState::Ended,
-                })
+                };
+                once.keep(tx, &response).await?;
+                Ok::<_, Fault>(response)
             })
         })
         .await
@@ -373,6 +408,11 @@ impl RiskModule {
             .collect();
         let text = Value::Object(hits).to_string();
         if self.ports.put_trial(hash.as_bytes(), "silent", &text).await {
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.trial",
+                "deliver 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.SilentResult"), |tx| {
                 Box::pin(async move {
                     tx.run::<MarkDelivered>((version,)).await?;

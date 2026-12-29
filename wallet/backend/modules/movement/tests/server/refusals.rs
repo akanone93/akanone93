@@ -390,3 +390,33 @@ async fn a_change_that_the_diagram_lacks_is_refused_by_the_table() {
     let message = answer.unwrap_err();
     assert!(message.contains("no such change of state"), "{message}");
 }
+
+// Verifies: VER-005, MOV-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_quote_from_a_source_that_cannot_serve_is_refused() {
+    let world = World::new().await;
+    let (alice, bob) = pair(&world).await;
+    let quoted = async |who: &Person, to| world.quote(who, to, 1_000).await;
+    let refused = |answer: Result<movement::MovementQuote, Fault>, wanted: MovementError| {
+        assert!(
+            matches!(&answer, Err(Fault::Refused(error)) if *error == wanted),
+            "{answer:?}"
+        );
+    };
+    // WLT-1104: source and destination are one wallet.
+    refused(
+        quoted(&alice, alice.wallet).await,
+        MovementError::SameEndpoint,
+    );
+    // WLT-1105: the source is the wallet of somebody else.
+    let claimed = Person {
+        wallet: bob.wallet,
+        ..alice.clone()
+    };
+    let third = world.person(0).await;
+    refused(
+        quoted(&claimed, third.wallet).await,
+        MovementError::SourceNotUsable,
+    );
+    assert_eq!(world.count("movement.movement"), "0");
+}

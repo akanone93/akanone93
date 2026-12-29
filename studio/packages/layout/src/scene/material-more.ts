@@ -16,6 +16,7 @@ import { BoxConstraints } from "../flutter/constraints.ts";
 import { Axis, CrossAxisAlignment, FlexFit, FlexParentData, MainAxisSize, RenderFlex } from "../flutter/flex.ts";
 import { Alignment, AlignmentDirectional, EdgeInsets, EdgeInsetsDirectional } from "../flutter/geometry.ts";
 import { m3TextStyle, type Steb, scaledPadding, type TextRole } from "../flutter/material/theme.ts";
+import type { OverflowBarAlignment } from "../flutter/overflow-bar.ts";
 import { RenderOverflowBar } from "../flutter/overflow-bar.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
@@ -25,6 +26,7 @@ import type { TextStyle } from "../flutter/text-style.ts";
 import { TextScaledBox } from "../measured-text.ts";
 import type { MaterialContext } from "./material-scene.ts";
 import { padding, type SceneNode, type ViewPadding } from "./scene.ts";
+import { tileText } from "./tiles.ts";
 
 type Builder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
 
@@ -197,6 +199,7 @@ const materialBanner: Builder = (node, ctx) => {
           child: new RenderOverflowBar({
             children: actions.map((a) => ctx.build(a, undefined, below ? undefined : clamp)),
             spacing: 8,
+            overflowAlignment: (node.props["overflowAlignment"] ?? "end") as OverflowBarAlignment,
             textDirection: ctx.direction,
           }),
         }),
@@ -221,7 +224,7 @@ const materialBanner: Builder = (node, ctx) => {
       }),
     );
   }
-  row.push(expanded(ctx.build(content, style("bodyMedium"), clamp)));
+  row.push(expanded(ctx.build(content, tileText(node, ctx, "bodyMedium", "contentTextStyle"), clamp)));
   if (!below) {
     row.push(bar());
   }
@@ -236,19 +239,57 @@ const materialBanner: Builder = (node, ctx) => {
       children: row,
     }),
   });
-  return column(below ? [main, bar()] : [main], CrossAxisAlignment.stretch);
+  const banner = column(below ? [main, bar()] : [main], CrossAxisAlignment.stretch);
+  // A raised banner keeps 10 below itself for its shadow, unless it says its own margin.
+  const raised = num(node, "elevation", 0) > 0;
+  const margin =
+    node.props["margin"] !== undefined
+      ? padding(node.props["margin"])
+      : raised
+        ? EdgeInsets.only({ bottom: 10 })
+        : null;
+  return margin === null ? banner : new RenderPadding({ padding: margin, textDirection: ctx.direction, child: banner });
 };
+
+/**
+ * `NavigationDrawerDestination`: 56 high, its indicator (`#destination<i>`) 12 inside the drawer's edges; in it, 16
+ * in, the 24 pixel icon (`#icon<i>`), 12 of room and the label (`#label<i>`).
+ */
+function drawerDestination(node: SceneNode, i: number, text: string, ctx: MaterialContext): RenderBox {
+  const part = (name: string, box: RenderBox): RenderBox => {
+    box.debugId = ctx.text?.parts === true ? `${node.id}#${name}${i}` : null;
+    return box;
+  };
+  const room = (width: number): RenderBox =>
+    new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height: 24 }) });
+  const row = new RenderFlex({
+    direction: Axis.horizontal,
+    mainAxisSize: MainAxisSize.max,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    textDirection: ctx.direction,
+    children: [
+      room(16),
+      part("icon", room(24)),
+      room(12),
+      part("label", label(node, `d${i}`, text, ctx, style("labelLarge"))),
+    ],
+  });
+  return new RenderPadding({
+    padding: EdgeInsets.symmetric({ horizontal: 12 }),
+    textDirection: ctx.direction,
+    child: part(
+      "destination",
+      new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ height: 56 }), child: row }),
+    ),
+  });
+}
 
 /** `NavigationDrawer`: a drawer 304 wide holding its header, 56-px destinations and footer. */
 const navigationDrawer: Builder = (node, ctx) => {
   const header = slotOf(node, "header")[0];
   const footer = slotOf(node, "footer")[0];
-  const destinations = records(node.props["destinations"]).map(
-    (_d, i) =>
-      new RenderConstrainedBox({
-        additionalConstraints: BoxConstraints.tightFor({ height: 56 }),
-        child: label(node, `destination${i}`, "", ctx, style("labelLarge")),
-      }),
+  const destinations = records(node.props["destinations"]).map((d, i) =>
+    drawerDestination(node, i, typeof d["label"] === "string" ? d["label"] : "", ctx),
   );
   const parts = [
     ...(header === undefined ? [] : [ctx.build(header)]),
@@ -295,6 +336,20 @@ const popupMenuButton: Builder = (node, ctx) => {
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: side, height: side }) });
 };
 
+/** The segmented button's room, [width] wide; `expandedInsets` shares the whole width, less the insets, instead. */
+function segmentTrack(node: SceneNode, ctx: Parameters<Builder>[1], width: number, scale: number): RenderBox {
+  const box = (of: number) => new TextScaledBox(BoxConstraints.tightFor({ width: of, height: 48 }), scale);
+  const expanded = node.props["expandedInsets"];
+  if (expanded === undefined) {
+    return box(width);
+  }
+  return new RenderPadding({
+    padding: padding(expanded),
+    textDirection: ctx.direction,
+    child: box(Number.POSITIVE_INFINITY),
+  });
+}
+
 /** `SegmentedButton`: every segment as wide as the widest, 48 high with its tap target. */
 const segmentedButton: Builder = (node, ctx) => {
   if (node.props["direction"] === "vertical") {
@@ -319,7 +374,7 @@ const segmentedButton: Builder = (node, ctx) => {
       : scaledSides(scale, [12, 8, 12, 8], [8, 0, 8, 0], [4, 0, 4, 0]);
     widest = Math.max(widest, start + end + body + (icon && text !== null ? iconWidth + spacing : 0));
   }
-  return new TextScaledBox(BoxConstraints.tightFor({ width: widest * segments.length, height: 48 }), scale);
+  return segmentTrack(node, ctx, widest * segments.length, scale);
 };
 
 /** A box named as a part of `node` (`<id>#<name>`), which its painter draws in. */

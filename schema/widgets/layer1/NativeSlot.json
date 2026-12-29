@@ -23,6 +23,12 @@
     "role": "none",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "The widget belongs to the host app, which does not run on USSD."
+    }
+  },
   "typeParameters": [],
   "props": [
     {

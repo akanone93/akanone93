@@ -15,7 +15,7 @@ use pin_fake::PinFake;
 use proofs::{Algorithm, Common, Draft, Env, PinChannel, PinProof, PinPurpose, PinWay};
 use proofs::{SignedBytes, Word};
 
-use crate::phone::{Phone, active, base64, complete, finger, row_id, trusted};
+use crate::phone::{Phone, active, base64, bytes, complete, finger, row_id, trusted};
 use crate::pin::{pin_service, text};
 use crate::sessions::{asked, renew, sign_in};
 use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, public, shown};
@@ -30,14 +30,17 @@ pub(crate) struct Joining {
     pub(crate) registered: RegisterDeviceResponse,
 }
 
-pub(crate) async fn start_by_number(world: &World, number: &str) -> (SessionId, kit_ids::Instant) {
+pub(crate) async fn start_by_number<P: Send + Sync>(
+    world: &World<P>,
+    number: &str,
+) -> (SessionId, kit_ids::Instant) {
     let start = IdentitySignInStart::Phone(PersonalText::new(number.to_owned()));
     let answer = world.start(start).await;
     (answer.session_id, answer.expires_at)
 }
 
-pub(crate) async fn register(
-    world: &World,
+pub(crate) async fn register<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
     session: SessionId,
     keys: &Phone,
 ) -> Result<RegisterDeviceResponse, Halt<E>> {
@@ -60,7 +63,10 @@ pub(crate) async fn register(
         .await
 }
 
-pub(crate) async fn code(world: &World, session: SessionId) {
+pub(crate) async fn code<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
+    session: SessionId,
+) {
     let admitted = public::<op::SendCode>();
     let request = SendCodeRequest {
         purpose: identity::IdentityCodePurpose::SignIn,
@@ -83,8 +89,8 @@ pub(crate) async fn code(world: &World, session: SessionId) {
     .unwrap();
 }
 
-pub(crate) async fn add_proof(
-    world: &World,
+pub(crate) async fn add_proof<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
     session: SessionId,
     proof: IdentityProof,
 ) -> Result<identity::AddProofResponse, Halt<E>> {
@@ -145,7 +151,7 @@ pub(crate) fn with_pin(world: World, joining: &Joining) -> World {
     with_pins(world, &[joining])
 }
 
-fn with_pins(world: World, joinings: &[&Joining]) -> World {
+pub(crate) fn with_pins(world: World, joinings: &[&Joining]) -> World {
     let (service, keys) = pin_service();
     let script: Vec<String> = joinings
         .iter()
@@ -242,7 +248,7 @@ pub(crate) fn module_error<T: core::fmt::Debug>(answer: Result<T, Halt<E>>) -> E
     }
 }
 
-pub(crate) fn count(world: &World, what: &str) -> String {
+pub(crate) fn count<P>(world: &World<P>, what: &str) -> String {
     let query = format!("SELECT count(*) FROM identity.{what}");
     world.db.ask(&query)
 }
@@ -267,6 +273,7 @@ async fn code_face_and_pin_make_a_new_phone_trusted_and_removal_ends_it() {
     let world = with_pin(world, &joining);
     let answer = finish(&world, &joining, None).await.unwrap();
     assert_eq!(answer.session.path, IdentityPath::NewDevice);
+    handed_to_the_guard(&world, &joining);
     assert_eq!(count(&world, "device WHERE state = 'trusted'"), "2");
     assert_eq!(count(&world, "pending_phone"), "0");
     assert_eq!(count(&world, "access WHERE cooling_off_until > now()"), "1");
@@ -308,7 +315,25 @@ async fn code_face_and_pin_make_a_new_phone_trusted_and_removal_ends_it() {
     assert_eq!(count(&world, "device"), "2");
 }
 
-async fn joining_with(world: &World, keys: Phone) -> Joining {
+/// The guard got both keys of the new phone, once, with the confirmation by PIN that names
+/// them.
+fn handed_to_the_guard(world: &World, joining: &Joining) {
+    let enrolled = world.answers.enrolled.lock().unwrap().clone();
+    let [given] = enrolled.as_slice() else {
+        panic!("one enrolment, not {}", enrolled.len());
+    };
+    let keys = &joining.keys;
+    assert_eq!(bytes(&given.phone_key), keys.phone_key.public());
+    let approval = given.approval_key.as_ref().map(bytes);
+    assert_eq!(approval, Some(keys.approval_key.public()));
+    assert_eq!(given.key, keys.phone_key.thumbprint());
+    assert!(given.pin_proof.is_some());
+    assert_eq!(bytes(&given.shown), shown().as_bytes());
+    assert_eq!(bytes(&given.challenge).len(), 32);
+    assert_eq!(bytes(&given.signature).len(), 64);
+}
+
+pub(crate) async fn joining_with(world: &World, keys: Phone) -> Joining {
     let (session, _) = start_by_number(world, NUMBER).await;
     let registered = register(world, session, &keys).await.unwrap();
     code(world, session).await;

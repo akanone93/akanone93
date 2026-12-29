@@ -46,6 +46,7 @@ export function adminMessages(i18n: I18n) {
       message: "SSO and SCIM",
       comment: "Text in the organisation administration area.",
     }),
+    navAi: i18n._({ id: "admin.navAi", message: "AI", comment: "Page of the administration: AI providers and use." }),
     navTokens: i18n._({
       id: "admin.navTokens",
       message: "Tokens",
@@ -295,10 +296,44 @@ export function adminMessages(i18n: I18n) {
       comment: "Text in the organisation administration area.",
     }),
     invite: i18n._({ id: "admin.invite", message: "Invite", comment: "Text in the organisation administration area." }),
+    chooseRole: i18n._({
+      id: "admin.chooseRole",
+      message: "Choose a role",
+      comment: "Placeholder of the invitation form's role list, and the error when none is chosen.",
+    }),
+    alreadyMember: (email: string) =>
+      i18n._({
+        id: "admin.alreadyMember",
+        message:
+          "{email} is already a member of this organisation, so nothing changed. To change their role, remove them and invite them again.",
+        values: { email },
+        comment: "Shown in the invitation form. email is the address that was typed or the member's address.",
+      }),
+    openMember: i18n._({
+      id: "admin.openMember",
+      message: "Open this member",
+      comment: "Link from the invitation form to the page of the existing member.",
+    }),
     inviteLink: i18n._({
       id: "admin.inviteLink",
-      message: "Invitation (shown once)",
+      message: "Invitation link (shown once)",
       comment: "Text in the organisation administration area.",
+    }),
+    inviteNote: i18n._({
+      id: "admin.inviteNote",
+      message:
+        "Send this link to the person you invited: it opens the page where they choose their name and password. Copy it now. It is never shown again.",
+      comment: "Under the invitation link that the invitation form returns.",
+    }),
+    copyLink: i18n._({
+      id: "admin.copyLink",
+      message: "Copy link",
+      comment: "Button that copies the invitation link.",
+    }),
+    linkCopied: i18n._({
+      id: "admin.linkCopied",
+      message: "Link copied",
+      comment: "Shown after the invitation link was copied to the clipboard.",
     }),
     secretNote: i18n._({
       id: "admin.secretNote",
@@ -880,6 +915,18 @@ export function adminMessages(i18n: I18n) {
       message: "Load more",
       comment: "Text in the organisation administration area.",
     }),
+    auditSearchCut: i18n._({
+      id: "admin.auditSearchCut",
+      message:
+        "The search stopped before the end of the log, so older entries may be missing. Choose Load more to search on.",
+      comment: "Audit log: under the entries, when a search of the log ended at its bound; Load more is a button.",
+    }),
+    auditExportCut: i18n._({
+      id: "admin.auditExportCut",
+      message:
+        "The file is not complete: the export stopped before the end of the log. To export the older entries, enter the date of the file's last entry in “To (date)” and export again.",
+      comment: "Audit log: after a CSV export that ended at its bound; “To (date)” is the label of a field.",
+    }),
     complianceTitle: i18n._({
       id: "admin.complianceTitle",
       message: "Compliance reports",
@@ -940,7 +987,33 @@ export function adminMessages(i18n: I18n) {
       message: "Data class",
       comment: "Text in the organisation administration area.",
     }),
-    colDays: i18n._({ id: "admin.colDays", message: "Days", comment: "Text in the organisation administration area." }),
+    colDays: i18n._({
+      id: "admin.colDays",
+      message: "Kept for",
+      comment: "Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.",
+    }),
+    keptFor: (days: number) =>
+      i18n._({
+        id: "admin.keptFor",
+        message: "{days, plural, =0 {No limit} one {# day} other {# days}}",
+        comment: "How long a data class is kept, under the heading 'Kept for'.",
+        values: { days },
+      }),
+    dataClass: (value: string) =>
+      i18n._({
+        id: "admin.dataClass",
+        message:
+          "{value, select, raw_events {Raw events} rollups {Rollups} audit_production {Production audit log} other {{value}}}",
+        comment: "The kinds of data a retention period is set for; rollups are the totals computed from raw events.",
+        values: { value },
+      }),
+    retentionState: (value: string) =>
+      i18n._({
+        id: "admin.retentionState",
+        message: "{value, select, scheduled {Scheduled} applied {Applied} cancelled {Cancelled} other {{value}}}",
+        comment: "State of a change of a retention period.",
+        values: { value },
+      }),
     colDefault: i18n._({
       id: "admin.colDefault",
       message: "Default",
@@ -948,7 +1021,7 @@ export function adminMessages(i18n: I18n) {
     }),
     setDays: i18n._({
       id: "admin.setDays",
-      message: "Days to keep",
+      message: "Days to keep (0: no limit)",
       comment: "Text in the organisation administration area.",
     }),
     applyNow: i18n._({
@@ -976,6 +1049,14 @@ export function adminMessages(i18n: I18n) {
       message: "State",
       comment: "Text in the organisation administration area.",
     }),
+    licenseStateOf: (value: string) =>
+      i18n._({
+        id: "admin.licenseStateOf",
+        message:
+          "{value, select, absent {No licence} valid {Valid} grace {Expired, still accepted for a grace period} expired {Expired} invalid {Not valid} other {{value}}}",
+        comment: "State of the installation's enterprise licence.",
+        values: { value },
+      }),
     licenseId: i18n._({
       id: "admin.licenseId",
       message: "Licence ID",

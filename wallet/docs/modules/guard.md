@@ -299,14 +299,14 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `GRD-070` | A credential with which money can be ordered at an external system **MUST** exist only in the gate of that system, with its key in the guard's partition of the key service where the system allows it. The connector program **MUST NOT** be able to read or use it in another way. | S, R | High | SPEC |
-| `GRD-071` | The gate **MUST** read amount, currency, destination and reference in the finished message and compare them with the permit. If a place is missing, occurs twice, or a value differs, then it **MUST** refuse and send nothing. | U, P, S | High | SPEC |
-| `GRD-072` | The gate **MUST** use each permit once, count number and amount for each minute itself, and refuse above the registered values. | P, F, S | High | SPEC |
-| `GRD-073` | An operation, address, method or message type that is not registered **MUST** be refused. A registration **MUST** name every operation with money; the conformance suite **MUST** try to send money through each operation registered without it. | C, S | High | SPEC |
-| `GRD-074` | The gate **MUST** sign what it sent and received, and store the messages encrypted for the watch, before it hands the answer to the connector program. Of a message without money that is registered with `record: hash` it **MUST** store only size and hash. | I, F | High | SPEC |
-| `GRD-075` | The gate **MUST** act on stop orders itself, also when the connector program does not. | S, F | High | SPEC |
-| `GRD-076` | The gate **MUST NOT** contain code for a single external system. What differs between systems **MUST** be registration. | R, U | Medium | SPEC |
-| `GRD-077` | The gate of a message provider **MUST** send a text under the sender name registered for cash only with the permit for this cash, after it has found amount and reference in the finished text and compared them. A text under another name needs no permit. | S, C | High | SPEC |
+| `GRD-070` | A credential with which money can be ordered at an external system **MUST** exist only in the gate of that system, with its key in the guard's partition of the key service where the system allows it. The connector program **MUST NOT** be able to read or use it in another way. | S, R | High | WIP |
+| `GRD-071` | The gate **MUST** read amount, currency, destination and reference in the finished message and compare them with the permit. If a place is missing, occurs twice, or a value differs, then it **MUST** refuse and send nothing. | U, P, S | High | WIP |
+| `GRD-072` | The gate **MUST** use each permit once, count number and amount for each minute itself, and refuse above the registered values. | P, F, S | High | WIP |
+| `GRD-073` | An operation, address, method or message type that is not registered **MUST** be refused. A registration **MUST** name every operation with money; the conformance suite **MUST** try to send money through each operation registered without it. | C, S | High | WIP |
+| `GRD-074` | The gate **MUST** sign what it sent and received, and store the messages encrypted for the watch, before it hands the answer to the connector program. Of a message without money that is registered with `record: hash` it **MUST** store only size and hash. | I, F | High | WIP |
+| `GRD-075` | The gate **MUST** act on stop orders itself, also when the connector program does not. | S, F | High | WIP |
+| `GRD-076` | The gate **MUST NOT** contain code for a single external system. What differs between systems **MUST** be registration. | R, U | Medium | WIP |
+| `GRD-077` | The gate of a message provider **MUST** send a text under the sender name registered for cash only with the permit for this cash, after it has found amount and reference in the finished text and compared them. A text under another name needs no permit. | S, C | High | WIP |
 
 ### 5.6 Independence
 
@@ -314,7 +314,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-040` | The guard **MUST** be written and reviewed by sessions that did not work on `movement`, `ledger` or `connectors`, from this file and [proofs](../contracts/proofs.md) alone. | R | High | SPEC |
 | `GRD-041` | The guard **MUST** run on machines, with a database, a key partition and administrators that no other part except the PIN service uses. | S, R | High | SPEC |
-| `GRD-042` | The guard **MUST** accept connections only from `engine`, `identity`, `business`, `staff`, the watch and the PIN service, for the operations named for each in §6, and **MUST NOT** open a connection except to its database, its key partition and the collector of the watch. | S | High | SPEC |
+| `GRD-042` | The guard **MUST** accept connections only from `engine`, `identity`, `business`, `staff`, the watch and the PIN service, for the operations named for each in §6, and **MUST NOT** open a connection except to its database, its key partition and the collector of the watch. | S | High | WIP |
 | `GRD-043` | The key for permits **MUST** live in the guard's partition of the key service, usable only by a proven instance of the guard, with at most `guard.signRate` signatures per minute. | S | High | WIP |
 | `GRD-044` | The program **MUST** stay below 8,000 lines of own code without tests, so that one person can read it in two days. A larger change needs a decision record. | U, R | Medium | SPEC |
 
@@ -323,7 +323,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `GRD-050` | A decision **MUST** take at most 15 ms at p95 and 40 ms at p99 at 1,500 instructions per second, without the time of waiting for cover. | L | High | SPEC |
-| `GRD-051` | At least two instances **MUST** work at the same time on one database with a synchronous replica. The loss of one instance, machine or zone **MUST NOT** give a permit twice or lose one. | F, P | High | SPEC |
+| `GRD-051` | At least two instances **MUST** work at the same time on one database with a synchronous replica. The loss of one instance, machine or zone **MUST NOT** give a permit twice or lose one. | F, P | High | WIP |
 | `GRD-052` | While the guard is not available, the engine **MUST NOT** release money in any other way. Movements inside the system **MUST** continue. | F, S | High | SPEC |
 | `GRD-053` | After a restore of its database, the guard **MUST** learn all uses and permits since then from the records of the watch before it gives the first permit. | F, S | High | SPEC |
 | `GRD-054` | A formal model of steps 5 to 9 with two instances, repeats, crashes and a dishonest engine **MUST** show that `GRD-005`, `GRD-006` and `GRD-021` always hold. | M, R | High | SPEC |
@@ -334,7 +334,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-060` | Every permit and every refusal **MUST** be recorded with its reason and reach the watch within 1 s. | I, S | High | WIP |
 | `GRD-061` | Refusals with `EVIDENCE_INVALID`, `CONTENT_DIFFERS`, `ALREADY_USED`, `NOT_OWNER` or `INSTRUCTION_INVALID` **MUST** be treated as a sign of a break-in: the watch is told at once, and staff see them within 10 s. They cannot occur in a healthy system. | S, E | High | WIP |
-| `GRD-062` | The guard **MUST** store names, phone and account numbers only as hashes, of a payout account also the last four characters for display, and **MUST** delete the clear values from memory after the decision. | S, U | High | SPEC |
+| `GRD-062` | The guard **MUST** store names, phone and account numbers only as hashes, of a payout account also the last four characters for display, and **MUST** delete the clear values from memory after the decision. | S, U | High | WIP |
 
 ## 6. Operations
 
@@ -477,6 +477,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | Refusing is chosen over delaying when a cap of an exit is reached | A queue would send the attacker's payments later | Decision record |
 | The same administrators care for guard and PIN service | Both are small, and neither can move money alone | Decision record |
 | Evidence is checked in the order of the library of `proofs`: content first, then release and signature | One order for every receiving part | §4.1 |
+| In the events `guard.keyRegistered` and `keyEnded` the thumbprint is the 32 bytes of the SHA-256 of RFC 7638 as 64 lower-case hexadecimal characters | An event holds a hash in this one form only | §7 |
 | What staff sign as `digest` of a register entry is the hash of the members of the interface as canonical object | The documents name no form | A form in `contracts/proofs.md` |
 | Rolling 24 h are counted in whole hours, up to one hour more, never less | Few counters | — |
 | What no register knows is refused: labels, holders of cards, people of an outlet, the name of a company, the will about debits | What is not known is not assumed | An operation that brings it |
@@ -519,3 +520,15 @@ They are part of the signed policy of the guard, not of the configuration of the
 | No step on the database, pool or key service takes more than 4 s; the role of the module has a lock limit of 2 s and a statement limit of 3 s | A call that does not end in time is a refusal (`GRD-001`) | `guard` settings |
 | Refusals of a permit stand in `permit`; a refusal that is a sign of a break-in also stands in `alarm` (for a stored one by a trigger, in the same transaction) with the part that asked and no other data. `CLASS_NOT_ALLOWED` and a register that does not prove itself are alarms too. A repeat of a stored refusal raises none; where an alarm cannot be written the answer is `GUARD_UNAVAILABLE` | A refusal that leaves no record, such as an unreadable instruction, must not be silent | `GRD-060`, `GRD-061` |
 | The watch reads alarms and notices with the operation for the records. `guard.destinationChanged` is a notice with destination ID, owner, exit and state `registered` or `ended`; the guard holds no address, so another part of the cell tells the owner. No event `active` is written | The guard writes no events into the cell and keeps no addresses | `GRD-013`, `GRD-062` |
+| The proof of a mandate or destination stands in the chain only sealed by the key service (`sealed1:`, a constraint of the database). Records and counters hold a keyed hash of `to_hash`; the signed permit keeps `to_hash` as [proofs](../contracts/proofs.md) §7 fixes it. The guard overwrites the clear buffers that it makes; values inside the types of `proofs` and of the caller's request are only dropped | `proofs` has no way to overwrite its values | `GRD-062`, `contracts/proofs.md` §7 |
+| The registration of a gate is strict JSON; two staff with security keys from the installation settings of the gate sign its exact bytes (kind `config`, operation `gate.Register`, reference the system, effect `loosens`); a lower version is refused | The documents name no form; the gate has no copy of the staff key list | `GRD-073`, `GRD-076` |
+| A message may hold something only at a registered place, also without money. No `\u` escapes; in XML no document type, entity, comment, raw section or prefix; no `:` inside a part of a destination. Forms: JSON, XML, fixed fields, columns; ISO 8583 cannot be registered | What two readers could read differently is refused | `GRD-071` |
+| The gate compares the request key as reference, amounts with exactly the decimals of the currency (or in smallest units), and a text for cash with the registered template as a whole; sender names are registered exactly. The permit names no release: the registration version in force must be the instance's | The permit holds no other reference | `GRD-071`, `GRD-077` |
+| Every stop order with a restriction holds (except `tighten` to level `normal` of the cell); an order for a key, release or module holds the permits made before it; a lift lifts nothing at the gate | The gate cannot tell what such a scope covers and cannot check the proofs of a lift | `GRD-075` |
+| A permit taken and not finished is never sent again (outcome unknown); a redirect or a reply without the status field is `no_answer`; a reply that holds the credential is not passed on or kept | Unknown stays unknown | `GRD-072`, `GRD-074` |
+| The result pages of `send` and `pay` show state and reference; the table of §8 is one general sentence | The refusal words are not in the answer | Add the codes and words of §8 |
+| The programs read the JSON of `guard.proto` and `pin.proto` with own code; no code is generated | The allowed libraries hold no JSON reader without the backend's generator stack, and the definitions are ahead of the libraries | Generate the messages in this workspace when the libraries follow the definitions |
+| Not served: `guard.RegisterMandate`, `RegisterDestination`, `RegisterCompanyRule`, `EndCompanyApprover`, `ListDestinations`, `GetPolicy`, `GetState`, `ListRefusals` | The library has no operation or needs members that the message does not have | Bring library and definition into agreement, then add the row of the table |
+| On the wire `GetPermit` takes the signed instruction, `ReportPinSet` takes `party_id`, `set_at`, `pin_way`, `ProposePolicy.content` is the exact text that staff sign, answers hold less than the definition | The library checks or needs exactly this; nothing that it cannot check is filled in | Change the definition or the library |
+| `ReportPhoneChange` does not judge the evidence; `ApplyReleases` reads and ignores `plugin` and `text_pack_digest` | The report only makes a person quiet; neither member is in what staff sign here | Check them in the library |
+| `proof` of a PIN set and each `signatures` item of a list entry are Base64 of JSON with the members of the evidence of the library | `pin.proto` names no form | Name the form in `pin.proto` |

@@ -5,6 +5,12 @@
   "phase": "P6",
   "category": "security",
   "description": "Asks the user to confirm with a biometric or the device credential; takes the success or failure branch.",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "pin-step"
+    }
+  },
   "inputs": [
     {
       "name": "reason",

@@ -14,6 +14,7 @@ mod change;
 mod close;
 mod crash;
 mod delay;
+mod end;
 mod fault;
 mod interface;
 mod module;
@@ -37,11 +38,18 @@ kit_db::module!(
 );
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    170,
-    "0170_settlement",
-    include_str!("../../../migrations/0170_settlement.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        170,
+        "0170_settlement",
+        include_str!("../../../migrations/0170_settlement.sql"),
+    ),
+    Migration::new(
+        171,
+        "0171_settlement_account_end",
+        include_str!("../../../migrations/0171_settlement_account_end.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
@@ -120,8 +128,8 @@ pub mod suite {
             .into_iter()
             .filter(|code| elsewhere.iter().any(|end| code.to_string().ends_with(end)))
             .collect();
-        // `EndPayoutAccount` is left out: its caller is a module and its approval the session,
-        // which no module has. It stays refused until the maintainer decides.
+        // `EndPayoutAccount` is left out: it needs an account of the person of the pass, which
+        // the shared cases do not set up. `tests/server/end.rs` covers it.
         let table: Vec<_> = OPERATIONS
             .iter()
             .filter(|o| wanted(o.name))

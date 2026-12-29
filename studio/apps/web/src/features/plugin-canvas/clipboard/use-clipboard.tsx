@@ -3,7 +3,7 @@
 
 import { useLingui } from "@lingui/react";
 import type { Problem } from "@plux/validator";
-import { type ReactElement, useCallback, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useMemo, useRef, useState } from "react";
 import { type Command, useScopedCommands } from "../../../lib/commands/index.ts";
 import { uuidv7 } from "../screens.ts";
 import type { EditFn } from "../select/edits.ts";
@@ -188,6 +188,8 @@ export function useClipboard(input: ClipboardInput): ReactElement | null {
   const [dropped, setDropped] = useState<readonly Dropped[] | undefined>();
   const { screens, screenOf, selected, edit, source, has, validatePage } = input;
   const board = input.clipboard ?? navigator.clipboard;
+  // Studio's last copy, for a browser that lets a page write the clipboard but not read it.
+  const own = useRef<string | undefined>(undefined);
 
   const selectedNodes = useCallback(() => {
     const ids = selected();
@@ -203,7 +205,8 @@ export function useClipboard(input: ClipboardInput): ReactElement | null {
     if (nodes.length === 0) {
       return false;
     }
-    await writeEnvelope(board, JSON.stringify(buildEnvelope(source, nodes)));
+    own.current = JSON.stringify(buildEnvelope(source, nodes));
+    await writeEnvelope(board, own.current);
     return true;
   }, [selectedNodes, board, source]);
 
@@ -261,7 +264,12 @@ export function useClipboard(input: ClipboardInput): ReactElement | null {
   );
 
   const paste = useCallback(async () => {
-    const result = await parseClipboard(await readEnvelopeText(board), { validate });
+    const text = await readEnvelopeText(board).catch(() => own.current);
+    if (text === undefined) {
+      setRefusal("unreadable");
+      return;
+    }
+    const result = await parseClipboard(text, { validate });
     if (result.kind === "refused") {
       setRefusal(result.reason);
     } else if (result.kind === "text") {

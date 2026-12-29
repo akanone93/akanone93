@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use kit_contract::{Admitted, Caller, DbStore, Declared, Halt, Refusal, Store};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, not_found};
@@ -37,6 +38,7 @@ pub struct TransferModule<O> {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) keys: Keys,
     pub(crate) outside: Arc<O>,
+    pub(crate) boundaries: kit_flow::Boundaries,
 }
 
 /// The party of a customer who acts for himself. Who may act for a company, a child or
@@ -93,7 +95,15 @@ impl<O: Outside> TransferModule<O> {
             random,
             keys: Keys::new(secret),
             outside,
+            boundaries: kit_flow::Boundaries::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on.
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: kit_flow::Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
     }
 
     /// The settings, held inside the bounds of the document.
@@ -112,6 +122,8 @@ impl<O: Outside> TransferModule<O> {
         once: &Once,
         name: &'static str,
     ) -> Result<Option<String>, Fault> {
+        self.boundaries
+            .step_boundary(Boundary::new(name, "begin", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move { once.take(tx).await })
         })
@@ -127,6 +139,8 @@ impl<O: Outside> TransferModule<O> {
         answer: String,
     ) -> Result<String, Fault> {
         let answer = &answer;
+        self.boundaries
+            .step_boundary(Boundary::new(name, "end", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move { once.keep(tx, answer).await })
         })

@@ -20,6 +20,7 @@ mod content;
 mod debit;
 mod definition_check;
 pub mod definitions;
+pub mod designed;
 mod ends;
 mod engine;
 mod events_out;
@@ -54,6 +55,7 @@ mod shop;
 mod state;
 mod stored;
 mod submit;
+mod taxes;
 mod timing;
 
 pub use accounted::Open;

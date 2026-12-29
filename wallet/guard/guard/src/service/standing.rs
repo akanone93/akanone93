@@ -20,13 +20,21 @@ use crate::people::{self, KnownKeys, Register};
 use crate::refusal::GuardError;
 use crate::request::{Confirmation, ConfirmationMethod, StaffSignature};
 use crate::staff::StaffList;
-use crate::store::alarms;
-use crate::store::journal::{self, record};
-use crate::store::{self, Fault, maybe, run};
+use crate::store::journal::{self, Field, record};
+use crate::store::{self, Fault, maybe};
+use crate::store::{alarms, record};
 use crate::time::after;
 
 const REFUSED: GuardError = GuardError::EvidenceInvalid;
 const PERMISSION: &str = "wallet.guard.destination";
+/// How a proof with clear values begins in the chain; the database takes no other.
+const SEALED: &[u8] = b"sealed1:";
+
+/// Overwrites clear values before their memory is given back.
+pub(super) fn wipe(clear: &mut [u8]) {
+    clear.fill(0);
+    core::hint::black_box(clear);
+}
 
 /// A mandate with the confirmation of the person whose money it moves.
 #[derive(Clone)]
@@ -85,6 +93,23 @@ impl DestinationGrant {
 }
 
 impl<S: Signer, C: Clock> Guard<S, C> {
+    async fn sealed_proof(&self, proof: &impl Field) -> Result<Vec<u8>, GuardError> {
+        let mut clear = journal::pack(proof);
+        let sealed = self.signer.seal(&clear).await;
+        wipe(&mut clear);
+        Ok([SEALED, &sealed.ok_or(GuardError::GuardUnavailable)?].concat())
+    }
+
+    /// The clear proof of a sealed one; nothing where the entry has not this form.
+    pub(super) async fn unsealed(&self, stored: &[u8]) -> Result<Option<Vec<u8>>, GuardError> {
+        let sealed = journal::unpack::<Vec<u8>>(stored).ok();
+        let Some(sealed) = sealed.as_deref().and_then(|one| one.strip_prefix(SEALED)) else {
+            return Ok(None);
+        };
+        let clear = self.signer.open(sealed).await;
+        clear.map(Some).ok_or(GuardError::GuardUnavailable)
+    }
+
     /// Enters a mandate that the person has confirmed. A mandate of a company needs the rule of
     /// the company, which no evidence can enter yet: it is refused.
     ///
@@ -101,12 +126,14 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             let (transaction, now) = self.adding(caller, &mut client).await?;
             let mut proven = self.proven.lock().await;
             let id = grant.id.write();
-            let proof = (now, grant.clone());
             if let Some(held) = proven.mandates.get(&id) {
                 let query = "SELECT proof FROM guard.journal WHERE n = $1";
                 let row = maybe(&*transaction, query, &[&store::signed(held.n)?]).await?;
                 let stored: Vec<u8> = row.ok_or(Fault)?.try_get(0)?;
-                let (_, held) = journal::unpack::<(Instant, MandateGrant)>(&stored)?;
+                let mut clear = self.unsealed(&stored).await?.ok_or(Fault)?;
+                let held = journal::unpack::<(Instant, MandateGrant)>(&clear);
+                wipe(&mut clear);
+                let (_, held) = held?;
                 let same = held.confirmation.content == grant.confirmation.content;
                 return if same { Ok(()) } else { Err(REFUSED) };
             }
@@ -126,8 +153,11 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             if key.is_none_or(|key| proven.ended.contains(&key)) {
                 return Err(REFUSED);
             }
-            spend(&*transaction, &used, &id).await?;
+            if !record::spend(&*transaction, &used, &format!("mandate {id}")).await? {
+                return Err(REFUSED);
+            }
             let name = format!("{id} {}", grant.party.write());
+            let proof = self.sealed_proof(&(now, grant.clone())).await?;
             journal::note(&*transaction, "mandate", &name, &proof).await?;
             self.seal(&*transaction, true).await?;
             transaction.commit().await?;
@@ -173,9 +203,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
             }
             let wait = proven.policy(now)?.content.destination_wait;
             self.granted(&proven.staff, grant, now)?;
-            let proof = (now, wait, grant.clone());
+            let proof = self.sealed_proof(&(now, wait, grant.clone())).await?;
             let told = (Some(grant.owner.write()), Some(grant.exit.write()));
-            alarms::tell(&*transaction, id, told, "registered", now).await?;
+            let account = Some(self.shown_as(&grant.to).await?);
+            alarms::tell(&*transaction, id, told, account, ("registered", now)).await?;
             self.entered(transaction, ("destination", id), &proof, true)
                 .await
         })
@@ -199,9 +230,21 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         let mut client = self.pool.get().await?;
         let (transaction, now) = self.taking(&mut client).await?;
         if register == "destination_end" {
-            alarms::tell(&*transaction, id, (None, None), "ended", now).await?;
+            alarms::tell(&*transaction, id, (None, None), None, ("ended", now)).await?;
         }
-        self.entered(transaction, (register, id), &(), false).await
+        let none = Vec::<u8>::new();
+        self.entered(transaction, (register, id), &none, false)
+            .await
+    }
+
+    /// Of a payout account the keyed hash and the last four characters.
+    async fn shown_as(&self, to: &Destination) -> Result<(Hash, String), GuardError> {
+        let mut written = to.write().into_bytes();
+        let keyed = self.signer.keyed(Hash::of(&written).as_bytes()).await;
+        let last = written.len().saturating_sub(4);
+        let tail = String::from_utf8_lossy(written.get(last..).unwrap_or_default()).into_owned();
+        wipe(&mut written);
+        Ok((keyed.ok_or(GuardError::GuardUnavailable)?, tail))
     }
 
     /// Two staff with the right for destinations have signed exactly this one.
@@ -303,8 +346,10 @@ impl<S: Signer, C: Clock> Guard<S, C> {
         if Hash::of(&proof) != held.proof {
             return Err(alarm());
         }
-        let (now, grant) =
-            journal::unpack::<(Instant, MandateGrant)>(&proof).map_err(|_| alarm())?;
+        let mut clear = self.unsealed(&proof).await?.ok_or_else(alarm)?;
+        let read = journal::unpack::<(Instant, MandateGrant)>(&clear);
+        wipe(&mut clear);
+        let (now, grant) = read.map_err(|_| alarm())?;
         if grant.id != *id || grant.party.write() != held.party {
             return Err(alarm());
         }
@@ -331,42 +376,18 @@ pub(super) struct Held {
     pub(super) exit: Exit,
 }
 
-/// A statement that confirms counts once.
-async fn spend<D: tokio_postgres::GenericClient>(
-    client: &D,
-    statements: &[UsedStatement],
-    id: &str,
-) -> Result<(), GuardError> {
-    let part = format!("mandate {id}");
-    for one in statements {
-        let query = "INSERT INTO guard.statement_used (issuer, id, hash, part) \
-                     VALUES ($1, $2, $3, $4) ON CONFLICT (issuer, id) DO NOTHING";
-        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 4] =
-            [&one.issuer, &one.id, &one.hash.as_slice(), &part];
-        if run(client, query, &values).await? == 0 {
-            return Err(REFUSED);
-        }
-    }
-    Ok(())
-}
-
 /// The three parts of a schedule, from the form in which it writes itself.
 fn schedule_of(schedule: Schedule) -> Result<(Rhythm, Option<u32>, Option<Date>), Fault> {
     let written = schedule.write();
     let mut parts = written.splitn(3, ';');
-    let rhythm = read::<Rhythm>(parts.next().ok_or(Fault)?)?;
+    let rhythm = Rhythm::read(parts.next().ok_or(Fault)?).map_err(|_| Fault)?;
     let times = parts.next().filter(|one| *one != "-").map(str::parse);
-    let last = parts.next().filter(|one| *one != "-").map(read::<Date>);
+    let last = parts.next().filter(|one| *one != "-").map(Date::read);
     Ok((
         rhythm,
         times.transpose().map_err(|_| Fault)?,
-        last.transpose()?,
+        last.transpose().map_err(|_| Fault)?,
     ))
-}
-
-/// Reads one value in the form in which it writes itself.
-fn read<T: proofs::Word>(text: &str) -> Result<T, Fault> {
-    T::read(text).map_err(|_| Fault)
 }
 
 record!(MandateGrant {

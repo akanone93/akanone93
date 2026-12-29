@@ -8,15 +8,154 @@
 //! of a call, callback or file implements. Trait, types and the table of operations are generated
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
+mod answer;
+mod brought;
+mod calendar;
+mod callbacks;
+mod calls;
+mod checks;
+mod classify;
+mod contract;
+mod credentials;
+mod decode;
+mod evidence;
+mod fault;
+mod files;
+mod foreign;
+mod gate;
+mod handed;
+mod handover;
 mod interface;
+mod items;
+mod lane;
+mod lists;
+mod module;
+mod once;
+mod outcomes;
+mod outgoing;
+mod outside;
 mod owners;
+mod processing;
+mod protect;
+mod queries;
+mod records;
+mod registry;
+mod release;
+mod reports;
+mod rules;
+mod seal;
+mod send;
+mod settings;
+mod slots;
+mod statements;
+mod targets;
+mod tell;
 
+pub use evidence::{Signed, behaviour_hash};
 pub use interface::*;
+pub use module::ConnectorModule;
+pub use outside::{
+    Alarm, CredentialReport, Description, Exchange, FileRead, GateAnswer, HealthAnswer, HealthWord,
+    HttpAnswer, Inquiry, Later, Lines, ListedFile, Masking, Message, NewTarget, Owner, Ports,
+    Processing, Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings, Suite,
+};
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
+pub use registry::{OperationKind, OperationSpec, Registration};
+pub use reports::{REQUIRED_CASES, provable, report_content, type_cases};
+pub use rules::{CallbackSpec, FileSpec, Rules, Translation};
+pub use statements::{Order, Trust, Wanted};
 
 use kit_contract::Code;
+use kit_db::Migration;
 use kit_errors::codes::connectors::Connectors;
 use kit_ids::Instant;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "connector"
+);
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        180,
+        "0180_connector",
+        include_str!("../../../migrations/0180_connector.sql"),
+    ),
+    Migration::new(
+        181,
+        "0181_connector_calls",
+        include_str!("../../../migrations/0181_connector_calls.sql"),
+    ),
+    Migration::new(
+        182,
+        "0182_connector_items",
+        include_str!("../../../migrations/0182_connector_items.sql"),
+    ),
+    Migration::new(
+        183,
+        "0183_connector_protection",
+        include_str!("../../../migrations/0183_connector_protection.sql"),
+    ),
+    Migration::new(
+        184,
+        "0184_connector_rules",
+        include_str!("../../../migrations/0184_connector_rules.sql"),
+    ),
+    Migration::new(
+        185,
+        "0185_connector_callbacks",
+        include_str!("../../../migrations/0185_connector_callbacks.sql"),
+    ),
+    Migration::new(
+        186,
+        "0186_connector_files",
+        include_str!("../../../migrations/0186_connector_files.sql"),
+    ),
+    Migration::new(
+        187,
+        "0187_connector_records",
+        include_str!("../../../migrations/0187_connector_records.sql"),
+    ),
+    Migration::new(
+        188,
+        "0188_connector_credentials",
+        include_str!("../../../migrations/0188_connector_credentials.sql"),
+    ),
+    Migration::new(
+        189,
+        "0189_connector_release",
+        include_str!("../../../migrations/0189_connector_release.sql"),
+    ),
+    Migration::new(
+        190,
+        "0190_connector_calendar",
+        include_str!("../../../migrations/0190_connector_calendar.sql"),
+    ),
+    Migration::new(
+        191,
+        "0191_connector_targets",
+        include_str!("../../../migrations/0191_connector_targets.sql"),
+    ),
+    Migration::new(
+        192,
+        "0192_connector_reports",
+        include_str!("../../../migrations/0192_connector_reports.sql"),
+    ),
+    Migration::new(
+        193,
+        "0193_connector_live",
+        include_str!("../../../migrations/0193_connector_live.sql"),
+    ),
+    Migration::new(
+        194,
+        "0194_connector_requests",
+        include_str!("../../../migrations/0194_connector_requests.sql"),
+    ),
+];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

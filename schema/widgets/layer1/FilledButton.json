@@ -36,6 +36,12 @@
     "role": "button",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "native",
+      "mapping": "option"
+    }
+  },
   "props": [
     {
       "name": "style",

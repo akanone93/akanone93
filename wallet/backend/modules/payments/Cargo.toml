@@ -20,6 +20,7 @@ suite = ["kit-contract/suite"]
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
@@ -35,4 +36,5 @@ payments = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }

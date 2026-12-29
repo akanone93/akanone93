@@ -9,6 +9,7 @@ use crate::module::PaymentModule;
 use crate::ports::Outside;
 use crate::queries::{BlockAllPayees, Obligations, PutMode, RemoveAllSaved, StopParty};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 /// A thing that stands between a party and its closing (PMT-049).
@@ -57,6 +58,11 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<(), kit_contract::Refusal<PaymentError>> {
         let party = party.to_string();
         let party = party.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "payment.Close",
+            "close_party",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("payment.Close"), |tx| {
             Box::pin(async move {
                 tx.run::<StopParty>((party, true)).await?;

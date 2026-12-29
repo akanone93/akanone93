@@ -106,7 +106,7 @@ impl World {
             ledger.clone(),
             clock.clone(),
             random.clone(),
-            Arc::new(wallets::Settings::new(vec![etb(), crate::exchange::usd()])),
+            Arc::new(wallets::Settings::new(vec![etb(), crate::fixtures::usd()])),
             Arc::new(Silent),
             Arc::new(Silent),
         )
@@ -191,7 +191,15 @@ impl World {
         let mut context = kit_testdb::context(&database, "movement");
         world.turn_day("2026-03-10").await;
         let mut opened = Vec::new();
-        for of_account in ["4000", "2500", "1000", "2400", "2410", "2420", "2050"] {
+        for of_account in [
+            "4000",
+            "2500.service",
+            "1000",
+            "2400",
+            "2410",
+            "2420",
+            "2050",
+        ] {
             let request = ledger::OpenAccountRequest {
                 code: code(of_account),
                 currency: etb(),
@@ -210,9 +218,9 @@ impl World {
         }
         for (of_account, currency) in [
             ("1400", etb()),
-            ("1400", crate::exchange::usd()),
+            ("1400", crate::fixtures::usd()),
             ("4100", etb()),
-            ("2420", crate::exchange::usd()),
+            ("2420", crate::fixtures::usd()),
         ] {
             let request = ledger::OpenAccountRequest {
                 code: code(of_account),

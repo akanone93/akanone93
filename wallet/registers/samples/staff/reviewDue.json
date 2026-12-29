@@ -3,7 +3,7 @@
   "id": "evt_01m8qedc00e008000000000013",
   "type": "staff.reviewDue.v1",
   "source": "cel_01m8qedc00e008000000000001/staff",
-  "subject": "finance",
+  "subject": "2026-12-01",
   "time": "2026-12-01T09:15:04.120Z",
   "sequence": "1",
   "cause": "cau_01m8qedc00e008000000000013",

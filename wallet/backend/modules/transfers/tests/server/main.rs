@@ -21,6 +21,7 @@ mod prop;
 mod recalls;
 mod requests;
 mod schedules;
+mod schedules_outside;
 mod world;
 
 use kit_db::{check_queries, unused_files};

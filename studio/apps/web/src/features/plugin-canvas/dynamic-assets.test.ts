@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
-import { dynamicAssetsOf, dynamicMediaOf, withDynamicAssets } from "./dynamic-assets.ts";
+import {
+  dynamicAssetsOf,
+  dynamicMediaOf,
+  listAssetRecipe,
+  playableAssets,
+  playedKinds,
+  withDynamicAssets,
+} from "./dynamic-assets.ts";
 import type { Node } from "./plugin-model.ts";
 
 const doc = (json: unknown) => ({ kind: "", content: new TextEncoder().encode(JSON.stringify(json)) });
@@ -106,5 +113,31 @@ describe("[AST-004] images named by data on the canvas", () => {
     const root: Node = { id: "t", type: "Text", props: { data: "hi" } };
     expect(withDynamicAssets(root, new Map([["listing-1", "a-listing"]]))).toBe(root);
     expect(withDynamicAssets(undefined, new Map())).toBeUndefined();
+  });
+
+  test("[AST-005] a picker offers the files every chosen widget plays, and lists a chosen one once (E-A-x2-02)", () => {
+    expect(playedKinds(["AudioPlayer"], "url")).toEqual(["audio/mpeg", "audio/mp4"]);
+    expect(playedKinds(["RiveView", "RiveView"], "url")).toEqual(["application/riv"]);
+    expect(playedKinds(["VideoPlayer", "AudioPlayer"], "url")).toEqual([]);
+    expect(playedKinds(["VideoPlayer", "Image"], "url")).toEqual([]);
+    expect(playedKinds(["VideoPlayer"], "semanticLabel")).toEqual([]);
+    expect(playedKinds([], "url")).toEqual([]);
+
+    const app = doc({
+      kind: "assetIndex",
+      assets: [
+        { id: "a-steps", key: "steps", file: "media/steps.mp3", mediaType: "audio/mpeg" },
+        { id: "a-clip", key: "clip", file: "media/clip.mp4", mediaType: "video/mp4" },
+      ],
+    });
+    expect(playableAssets([app], ["video/mp4"])).toEqual([
+      { id: "a-clip", key: "clip", file: "media/clip.mp4", mediaType: "video/mp4" },
+    ]);
+
+    const plugin: Record<string, unknown> = { kind: "plugin" };
+    listAssetRecipe("clip")(plugin);
+    listAssetRecipe("steps")(plugin);
+    listAssetRecipe("clip")(plugin);
+    expect(plugin["dynamicAssets"]).toEqual([{ key: "clip" }, { key: "steps" }]);
   });
 });

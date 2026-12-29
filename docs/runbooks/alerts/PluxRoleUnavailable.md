@@ -3,7 +3,7 @@
 **Severity:** page. **Expression:**
 
 ```
-kube_deployment_status_replicas_available{deployment=~".*plux-(api|worker|fnrunner|egress|builder)"} == 0
+kube_deployment_status_replicas_available{deployment=~".*plux-(api|worker|fnrunner|egress|builder|ai)"} == 0
 ```
 
 ## Symptom
@@ -12,7 +12,7 @@ A role has no ready pod.
 
 ## Impact
 
-api: devices cannot sync and Studio is down. worker: publishing, delta generation and sweeps stop. fnrunner or egress: functions fail. builder: function builds fail.
+api: devices cannot sync and Studio is down. worker: publishing, delta generation and sweeps stop. fnrunner or egress: functions fail. builder: function builds fail. ai, or egress where AI is used: requests for AI generation wait in the queue; nothing in production depends on them.
 
 ## Diagnosis
 

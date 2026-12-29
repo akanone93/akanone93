@@ -307,8 +307,14 @@ func untar(t *testing.T, archive []byte) map[string]string {
 // .cargo patch, a typed handler for the placement, and a function.json that
 // the function schema accepts with one stored test case.
 func TestFnNew_FN_030(t *testing.T) { //nolint:paralleltest // the environment is process-wide
-	sdk := t.TempDir()
+	workspace := t.TempDir()
+	sdk := filepath.Join(workspace, "plux-fn")
+	const lock = "version = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.229\"\n"
+	if err := os.Mkdir(sdk, 0o750); err != nil {
+		t.Fatal(err)
+	}
 	putFile(t, filepath.Join(sdk, "Cargo.toml"), "[package]\nname = \"plux-fn\"\n")
+	putFile(t, filepath.Join(workspace, "Cargo.lock"), lock)
 	for _, placement := range []string{"server", "device"} {
 		project := t.TempDir()
 		var out, errOut bytes.Buffer
@@ -333,6 +339,14 @@ func TestFnNew_FN_030(t *testing.T) { //nolint:paralleltest // the environment i
 		if c := read(".cargo/config.toml"); !strings.Contains(c, "[patch.crates-io]") || !strings.Contains(c, sdk) || !strings.Contains(c, `target-dir = "../.target"`) || !strings.Contains(c, `debug = "line-tables-only"`) {
 			t.Errorf("config.toml:\n%s", c)
 		}
+		// The new function starts from the versions the SDK is built with, which the
+		// builder's allowlist lists; without a lock file Cargo takes the newest ones.
+		if c := read("Cargo.lock"); c != lock {
+			t.Errorf("Cargo.lock:\n%s", c)
+		}
+		if errOut.Len() > 0 {
+			t.Errorf("standard error: %s", errOut.String())
+		}
 		want := map[string]string{"server": "ServerContext", "device": "DeviceContext"}[placement]
 		if c := read("src/lib.rs"); !strings.Contains(c, "plux_fn::function!(handler);") || !strings.Contains(c, "_ctx: &"+want) || strings.Contains(c, "{{") {
 			t.Errorf("lib.rs:\n%s", c)
@@ -348,6 +362,12 @@ func TestFnNew_FN_030(t *testing.T) { //nolint:paralleltest // the environment i
 		if string(decl.Function.Placement) != placement || len(decl.Function.Tests) != 1 || decl.Function.ID == "" {
 			t.Errorf("declaration: %+v", decl.Function)
 		}
+	}
+	bare := t.TempDir()
+	putFile(t, filepath.Join(bare, "Cargo.toml"), "[package]\nname = \"plux-fn\"\n")
+	var note bytes.Buffer
+	if code := (env{stdout: io.Discard, stderr: &note}).fn([]string{"new", "bank.fee", "--sdk", bare, "-C", t.TempDir()}); code != exitOK || !strings.Contains(note.String(), "Cargo.lock") {
+		t.Errorf("an SDK without a lock file: %d %q", code, note.String())
 	}
 	e := env{stdout: io.Discard, stderr: io.Discard}
 	if code := e.fn([]string{"new", "Bad_Name", "--sdk", sdk}); code != exitUsage {

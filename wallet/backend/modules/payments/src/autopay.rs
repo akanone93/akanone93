@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::{Admitted, Approval, Caller, Declared, UuidText, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BillerId, MandateId};
 use kit_money::Money;
 
@@ -135,7 +136,12 @@ async fn stored_before(
 }
 
 /// Ends a mandate that has no set-up here.
-async fn end_now(ctx: &mut Context, mandate: &str) -> Result<(), Fault> {
+async fn end_now(
+    boundaries: &kit_flow::Boundaries,
+    ctx: &mut Context,
+    mandate: &str,
+) -> Result<(), Fault> {
+    boundaries.step_boundary(Boundary::new(SET, "end_now", Moment::BeforeChange));
     ctx.transaction_boxed(Cause::operation(SET), |tx| {
         Box::pin(async move { Ok::<_, Fault>(tx.run::<EndMandateRow>((mandate,)).await?) })
     })
@@ -272,6 +278,8 @@ impl<O: Outside> PaymentModule<O> {
         let (mandate, held) = (mandated.mandate_id.as_str(), held.map(|h| h.id));
         let approval = asked.approval.as_str();
         let (biller, reference) = (biller.as_str(), reference.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(SET, "store_auto", Moment::BeforeChange));
         let stored = ctx
             .transaction_boxed(Cause::operation(SET), |tx| {
                 Box::pin(async move {
@@ -304,7 +312,7 @@ impl<O: Outside> PaymentModule<O> {
         if matches!(stored, Ok(true)) {
             return Ok(());
         }
-        end_now(ctx, mandate).await?;
+        end_now(&self.boundaries, ctx, mandate).await?;
         stored.and(Err(Fault::Own(PaymentError::AutopayNotPossible)))
     }
 
@@ -334,6 +342,11 @@ impl<O: Outside> PaymentModule<O> {
                 continue;
             }
             let mandate = mandate.as_str();
+            self.boundaries.step_boundary(Boundary::new(
+                "payment.EndMandates",
+                "tell_ended",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("payment.EndMandates"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<EndedTold>((mandate,)).await?) })
             })
@@ -422,6 +435,8 @@ impl<O: Outside> PaymentModule<O> {
         }
         let saved = request.saved_id.to_string();
         let (saved, owner) = (saved.as_str(), owner.as_deref());
+        self.boundaries
+            .step_boundary(Boundary::new(CANCEL, "cancel_auto", Moment::BeforeChange));
         let party = ctx
             .transaction_boxed(Cause::operation(CANCEL), |tx| {
                 Box::pin(async move {

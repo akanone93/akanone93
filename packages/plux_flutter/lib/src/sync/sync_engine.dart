@@ -8,6 +8,7 @@
 /// (SYN-004).
 library;
 
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -454,7 +455,16 @@ final class SyncEngine {
         appKillSwitch: m.control.appKillSwitch,
         mandatory: m.control.mandatory,
         message: m.control.message,
+        ussd: m.ussd,
       );
+      if (m.ussdRefused) {
+        developer.log(
+          'ussd_dial_refused: the manifest of release '
+          '${m.releaseSequence} names a string that is not a dial string; '
+          'its ussd member is ignored',
+          name: 'plux',
+        );
+      }
       store.writeControl(control);
       final seq = m.releaseSequence;
       if (seq == pointer.active ||

@@ -563,6 +563,9 @@ func (u *unit) lifecycleGraphs(pg *page, o owner) {
 // claimNodeIDs claims the IDs of a node tree without building it.
 func (u *unit) claimNodeIDs(doc *schema.Node, file, ptr string) {
 	u.claimID(doc.ID, file, ptr+"/id")
+	if alt := nodeAlternative(doc); alt != nil {
+		u.claimNodeIDs(alt, file, ptr+"/channels/ussd/alternative")
+	}
 	for i := range doc.Children {
 		u.claimNodeIDs(&doc.Children[i], file, ptr+"/children/"+strconv.Itoa(i))
 	}
@@ -630,6 +633,7 @@ func (u *unit) buildNode(o owner, doc *schema.Node, parent *node, slot, ptr stri
 		}
 		n.slots = append(n.slots, sf)
 	}
+	u.buildAlternative(n, o, all)
 	u.scanNodeRefs(doc, from, file, ptr)
 	u.buildEventGraphs(n, file, ptr)
 	return n
@@ -720,6 +724,10 @@ func (u *unit) scanNodeRefs(doc *schema.Node, from, file, ptr string) {
 		}
 	}
 	u.scanRefs(from, file, ptr+"/visible", doc.Visible)
+	if c := doc.Channels; c != nil && c.Ussd != nil {
+		u.scanRefs(from, file, ptr+"/channels/ussd/label", c.Ussd.Label)
+		u.scanRefs(from, file, ptr+"/channels/ussd/text", c.Ussd.Text)
+	}
 }
 
 // handlerGraph resolves an event or lifecycle handler to its graph: a
@@ -833,11 +841,7 @@ func (u *unit) scanValue(from, file, ptr string, v any) {
 			return
 		}
 		if path, ok := x["$token"].(string); ok {
-			if _, found := u.tokens[path]; !found {
-				u.report(plxerr.UnresolvedReference, file, ptr+"/$token", "the theme has no token %q", path)
-				return
-			}
-			u.graph.add(Edge{From: from, Kind: EdgeUsesToken, To: path, File: file, Path: ptr + "/$token"})
+			u.tokenRef(from, file, ptr+"/$token", path)
 			return
 		}
 		if id, ok := x["$asset"].(string); ok {
@@ -850,6 +854,18 @@ func (u *unit) scanValue(from, file, ptr string, v any) {
 		for _, k := range sortedKeys(x) {
 			u.scanValue(from, file, ptr+plxerr.Pointer(k), x[k])
 		}
+	}
+}
+
+// tokenRef resolves a design token. A theme role the theme does not set is
+// no reference to it: the device's theme has it (docs/reference/theming.md §2).
+func (u *unit) tokenRef(from, file, ptr, path string) {
+	if _, ok := u.tokens[path]; ok {
+		u.graph.add(Edge{From: from, Kind: EdgeUsesToken, To: path, File: file, Path: ptr})
+		return
+	}
+	if roleType(path) == "" {
+		u.report(plxerr.UnresolvedReference, file, ptr, "the theme has no token %q", path)
 	}
 }
 

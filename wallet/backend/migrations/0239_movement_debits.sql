@@ -1,8 +1,8 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
--- network_debit (movement.md §15.2) under a mandate: the payee is that of the mandate, and one
--- debit of a network moves money once (PMT-081).
+-- Mandates whose payee is an account outside: for network_debit (movement.md §15.2), of which
+-- one moves money once (PMT-081), and for schedules (TRF-040). The payee is that of the mandate.
 
 CREATE OR REPLACE FUNCTION movement.leaves(p_type text) RETURNS boolean
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_temp AS $$
@@ -10,13 +10,19 @@ LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_tem
         'prepaid_purchase', 'remit_out', 'network_debit');
 $$;
 
--- A mandate whose payee is an account outside. Only such a mandate carries a network_debit,
--- and it carries nothing else.
+-- A mandate whose payee is an account outside. Only such a mandate carries money out, and each
+-- module only the types below.
 CREATE TABLE movement.mandate_payee (
     mandate_id uuid PRIMARY KEY REFERENCES movement.mandate (id),
     cause_id uuid NOT NULL
 );
 SELECT kit.keep('movement.mandate_payee', 'history');
+
+CREATE FUNCTION movement.carries_out(p_owner text, p_type text) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT CASE p_owner WHEN 'payments' THEN p_type = 'network_debit'
+        WHEN 'transfers' THEN p_type IN ('bank_transfer_out', 'instant_out') ELSE false END;
+$$;
 
 CREATE TABLE movement.quote_debit (
     quote_id uuid PRIMARY KEY REFERENCES movement.quote (id),
@@ -37,7 +43,8 @@ CREATE FUNCTION movement.guard_mandate_payee() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF NOT EXISTS (SELECT FROM movement.mandate AS d WHERE d.id = NEW.mandate_id
-        AND d.owner = 'payments' AND d.destination_party = d.party AND d.state = 'waiting')
+        AND d.owner IN ('payments', 'transfers') AND d.destination_party = d.party
+        AND d.state = 'waiting')
     THEN
         RAISE EXCEPTION 'not a mandate for a payee outside' USING ERRCODE = 'check_violation';
     END IF;
@@ -52,16 +59,23 @@ CREATE FUNCTION movement.guard_debit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     payee boolean;
+    by_module text;
     paying text[] := '{authorised,dispatched,pending,completed}';
 BEGIN
-    SELECT EXISTS (SELECT FROM movement.quote_mandate AS l
-        JOIN movement.mandate_payee AS p ON p.mandate_id = l.mandate_id
-        WHERE l.quote_id = NEW.quote_id) INTO payee;
-    IF payee IS DISTINCT FROM (NEW.movement_type = 'network_debit') THEN
+    SELECT d.owner, p.mandate_id IS NOT NULL INTO by_module, payee
+        FROM movement.quote_mandate AS l JOIN movement.mandate AS d ON d.id = l.mandate_id
+        LEFT JOIN movement.mandate_payee AS p ON p.mandate_id = l.mandate_id
+        WHERE l.quote_id = NEW.quote_id;
+    -- Money leaves without a person only to the payee of a mandate for one outside, which
+    -- carries nothing else.
+    IF (by_module IS NULL AND NEW.movement_type = 'network_debit')
+        OR (by_module IS NOT NULL AND payee AND NOT movement.carries_out(by_module, NEW.movement_type))
+        OR (by_module IS NOT NULL AND NOT payee AND movement.leaves(NEW.movement_type))
+    THEN
         RAISE EXCEPTION 'a debit needs the mandate of its payee'
             USING ERRCODE = 'check_violation';
     END IF;
-    IF NEW.movement_type <> 'network_debit' OR NOT (NEW.state = ANY (paying)) THEN
+    IF by_module IS NULL OR NOT payee OR NOT (NEW.state = ANY (paying)) THEN
         RETURN NEW;
     END IF;
     IF TG_OP = 'UPDATE' THEN
@@ -75,6 +89,9 @@ BEGIN
             AND d.party = NEW.party)
     THEN
         RAISE EXCEPTION 'not the payee of the mandate' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.movement_type <> 'network_debit' THEN
+        RETURN NEW;
     END IF;
     -- A debit without its reference cannot be counted and stops at the key.
     INSERT INTO movement.debit_used (reference, movement_id, cause_id)
@@ -145,3 +162,7 @@ ALTER TABLE movement.mandate ENABLE ALWAYS TRIGGER z_told;
 
 REVOKE INSERT, UPDATE, DELETE ON movement.debit_used FROM movement_write;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA movement FROM PUBLIC;
+-- These only read; a call that only reads asks them as well.
+GRANT EXECUTE ON FUNCTION movement.original_of(text, text), movement.reversible(uuid),
+    movement.reversal_state(uuid), movement.merchant_wallet(uuid),
+    movement.unsettled_of(text, text), movement.charges_left(uuid) TO movement_read;

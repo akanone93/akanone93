@@ -38,6 +38,8 @@ export type Validation =
       readonly language: PxlLanguage | undefined;
       /** The Go module's pure tools (importers, migration preview; L-12); undefined in a stub without them. */
       readonly tool: ValidatorClient["tool"];
+      /** Checks an edited plugin manifest as a release build does (DAT-001); undefined in a stub without it. */
+      readonly checkPlugin?: ValidatorClient["checkPlugin"];
       /**
        * Evaluates a batch of page expressions with design-time values for the canvas (ADR-0112); the same function
        * for as long as the worker lives, so the canvas keeps its answers across checks. Absent in a stub without it.
@@ -233,6 +235,10 @@ export function useValidation(
               validator.tool === undefined
                 ? undefined
                 : (name, args) => validator.tool?.(name, args) ?? Promise.resolve(null),
+            ...(validator.checkPlugin !== undefined && {
+              checkPlugin: (file: string, data: string, app: string) =>
+                validator.checkPlugin?.(file, data, app) ?? Promise.resolve([]),
+            }),
           });
         }
       },

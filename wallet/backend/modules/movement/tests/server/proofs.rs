@@ -54,7 +54,7 @@ pub(crate) async fn quoted(
     Ok(answer.quote)
 }
 
-fn wallet(of: &Person) -> MovementEndpoint {
+pub(crate) fn wallet(of: &Person) -> MovementEndpoint {
     endpoint(MovementEndpointKind::Wallet, &of.wallet.to_string())
 }
 
@@ -62,7 +62,9 @@ fn warned(quote: &MovementQuote) -> Vec<String> {
     quote.warnings.iter().map(ToString::to_string).collect()
 }
 
-fn refused<T: core::fmt::Debug>(answer: Result<T, Halt<MovementError>>) -> MovementError {
+pub(crate) fn refused<T: core::fmt::Debug>(
+    answer: Result<T, Halt<MovementError>>,
+) -> MovementError {
     match answer {
         Err(Halt::Module(error)) => error,
         other => panic!("{other:?}"),

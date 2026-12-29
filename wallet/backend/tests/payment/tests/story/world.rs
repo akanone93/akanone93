@@ -152,6 +152,9 @@ fn sign_in(around: Around, pin: &PinSide) -> Identity {
             languages: vec![w("en")],
         }],
         watch_key: public_of(&signer()).to_vec(),
+        web: None,
+        gateway: None,
+        bank: None,
     };
     SignIn::new(
         (PinDesk::new(pin.service.clone()), around),
@@ -160,6 +163,31 @@ fn sign_in(around: Around, pin: &PinSide) -> Identity {
         Settings::default(),
         (Arc::new(SystemClock), Arc::new(SystemRandom)),
     )
+}
+
+/// Enters the key that signs the tokens of sessions and tells it in a list, as `identity` does.
+async fn list_token_key(db: &TestDb, database: &Database) {
+    let mut context = kit_testdb::context(database, "stf_1");
+    let none = kit_flow::Boundaries::default();
+    let public = crate::phone::Key::new().public();
+    let added = identity::add_token_key(&mut context, &none, "token-1", &public).await;
+    added.unwrap();
+    let home = kit_request::Home {
+        cell: kit_ids::CellId::parse(CELL).unwrap(),
+        env: proofs::Env::Test,
+        part: kit_request::Part::home(kit_contract::Module::Identity).unwrap(),
+    };
+    let lists = crate::phone::Key::new();
+    let sign = |bytes: &[u8]| Some(lists.sign(bytes));
+    let listed = identity::publish_list(&mut context, &none, home, &sign).await;
+    assert_eq!(listed.unwrap(), Some(1));
+    // The key has been known for longer than identity.keyOverlap (`IDN-051`).
+    let _ = db.ask(
+        "ALTER TABLE identity.token_key DISABLE TRIGGER USER; \
+         UPDATE identity.token_key SET listed_at = listed_at - interval '8 days'; \
+         ALTER TABLE identity.token_key ENABLE TRIGGER USER; \
+         ALTER TABLE identity.token_key ENABLE ALWAYS TRIGGER guard",
+    );
 }
 
 fn parties(clock: Arc<SystemClock>, random: Arc<SystemRandom>) -> Parties {
@@ -191,7 +219,7 @@ async fn accounts(ledger: &Ledger, ctx: &mut Context) -> [LedgerAccountId; 3] {
         {}
     }
     let mut opened = Vec::new();
-    for of_account in ["4000", "2500", "1000"] {
+    for of_account in ["4000", "2500.service", "1000"] {
         let request = ledger::OpenAccountRequest {
             code: code(of_account),
             currency: etb(),
@@ -373,6 +401,7 @@ impl World {
             deaf: Arc::default(),
             ahead: Arc::default(),
         };
+        list_token_key(&db, &core.identity_db).await;
         let (identity, receivers, engine) = program(&core);
         Self {
             db,

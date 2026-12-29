@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-107021f3dc3d",
+  "key": "pay",
+  "name": "Pay",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "PA",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-2e7becf843cb",
+  "pages": [
+    "01d0c450-6c00-7000-9000-2e7becf843cb"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-205d573f74cc",
+      "name": "movement",
+      "kind": "rest",
+      "type": "PayMovementGetOut",
+      "mock": {
+        "details": {
+          "movement": {
+            "state": "mock",
+            "reference": "mock"
+          }
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/Get",
+        "operations": {
+          "get": {
+            "auth": true,
+            "input": "PayMovementGetIn",
+            "output": "PayMovementGetOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Get"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "PayMovementGetIn",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayMovementGetOutDetailsMovement",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "PayMovementGetOutDetails",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "PayMovementGetOutDetailsMovement"
+        }
+      ]
+    },
+    {
+      "name": "PayMovementGetOut",
+      "fields": [
+        {
+          "name": "details",
+          "type": "PayMovementGetOutDetails"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

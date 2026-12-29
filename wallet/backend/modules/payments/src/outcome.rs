@@ -6,6 +6,7 @@
 //! sent again from here.
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BillerId, MovementId, QuoteId};
 use kit_money::Money;
 
@@ -145,6 +146,8 @@ impl<O: Outside> PaymentModule<O> {
         seen: MovementSeen,
     ) -> Result<(), kit_contract::Refusal<PaymentError>> {
         let seen = &seen;
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "movement_event", Moment::BeforeChange));
         let fitted = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move {
@@ -170,6 +173,8 @@ impl<O: Outside> PaymentModule<O> {
     pub(crate) async fn settle_quote(&self, ctx: &mut Context, quote: &str) -> Result<(), Fault> {
         let standing = self.outside.standing(quote).await?;
         let standing = &standing;
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "settle_quote", Moment::BeforeChange));
         let fitted = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move {
@@ -205,6 +210,11 @@ impl<O: Outside> PaymentModule<O> {
         limit: u16,
     ) -> Result<usize, kit_contract::Refusal<PaymentError>> {
         let limit = i64::from(limit.clamp(1, 100));
+        self.boundaries.step_boundary(Boundary::new(
+            NAME,
+            "settle_purchases",
+            Moment::BeforeChange,
+        ));
         let open = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.take::<TakeOpen>((limit,)).await?) })

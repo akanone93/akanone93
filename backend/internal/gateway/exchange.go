@@ -140,8 +140,7 @@ func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToke
 	if until := x.now().Add(lifetime); until.Before(expires) {
 		expires = until
 	}
-	sub, _ := claims["sub"].(string)
-	user := User{Subject: sub, Issuer: idp.Issuer, Claims: forwarded(claims, idp.ForwardClaims, orDefault(x.MaxForwarded, limits.GatewayForwardedClaimBytes))}
+	user := x.userOf(claims, idp)
 	production, err := x.Production(ctx, d.EnvironmentID)
 	if err != nil {
 		return Exchanged{}, err
@@ -153,6 +152,13 @@ func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToke
 		return Exchanged{}, err
 	}
 	return Exchanged{Token: token, ExpiresAt: expires.UTC().Truncate(time.Second)}, nil
+}
+
+// userOf is the user verified claims name, with the claims the environment
+// forwards.
+func (x *Exchanger) userOf(claims map[string]any, idp IdentityProvider) User {
+	sub, _ := claims["sub"].(string)
+	return User{Subject: sub, Issuer: idp.Issuer, Claims: forwarded(claims, idp.ForwardClaims, orDefault(x.MaxForwarded, limits.GatewayForwardedClaimBytes))}
 }
 
 // checkAudience checks that the audience names something the device may

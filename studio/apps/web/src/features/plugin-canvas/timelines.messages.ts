@@ -99,6 +99,16 @@ export function timelineMessages(i18n: I18n) {
       message: "Select a widget, pick a property and add a keyframe at the playhead.",
       comment: "Shown on an empty timeline.",
     }),
+    lastTrack: i18n._({
+      id: "timeline.lastTrack",
+      message: "A timeline needs a track with two keyframes. To remove it, use Page › Timelines.",
+      comment: "Shown when removing the keyframe would leave the timeline with no track.",
+    }),
+    nothingToAnimate: i18n._({
+      id: "timeline.nothingToAnimate",
+      message: "Add a widget with a colour, size or opacity to the page to animate it.",
+      comment: "Shown instead of adding a timeline when no widget of the page can be animated.",
+    }),
     prop: i18n._({
       id: "timeline.prop",
       message: "Property",

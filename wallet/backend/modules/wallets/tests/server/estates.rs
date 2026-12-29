@@ -295,7 +295,7 @@ async fn a_death_counts_once_and_only_as_party_reports_it() {
     assert!(spend("b").await.is_err());
 }
 
-// Verifies: WAL-050.
+// Verifies: WAL-050, WAL-052.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_closed_day_is_proven_and_the_cover_is_checked() {
     let mut world = World::new().await;

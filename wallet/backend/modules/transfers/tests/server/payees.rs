@@ -88,19 +88,19 @@ async fn unknown_hidden_and_blocking_get_one_answer_by_the_same_steps() {
 async fn the_eleventh_number_of_an_hour_is_refused_and_told() {
     let world = World::new().await;
     for n in 0..10_u32 {
-        let number = format!("+2519220000{n:02}");
+        let number = format!("+9999220000{n:02}");
         let refused = code(world.resolve(n + 1, json!({ "phone": number })).await);
         assert_eq!(refused, "WLT-1800");
     }
     world.around.state().calls.clear();
-    let eleventh = world.resolve(20, json!({ "phone": "+251922000099" }));
+    let eleventh = world.resolve(20, json!({ "phone": "+999922000099" }));
     assert_eq!(code(eleventh.await), "WLT-1802");
     // Nobody was asked, and a wallet number counts in the same way.
     assert_eq!(world.around.state().calls.len(), 0);
     let number = world.resolve(21, json!({"walletNumber": "100000000002"}));
     assert_eq!(code(number.await), "WLT-1802");
     // A number that was counted already is free.
-    let again = world.resolve(22, json!({ "phone": "+251922000003" }));
+    let again = world.resolve(22, json!({ "phone": "+999922000003" }));
     assert_eq!(code(again.await), "WLT-1800");
     assert_eq!(world.count("lookup"), 10);
     let told = "SELECT count(*) FROM transfer.kit_outbox o \
@@ -117,7 +117,7 @@ async fn look_ups_side_by_side_do_not_pass_the_limit() {
     for n in 1..=8_u32 {
         let world = Arc::clone(&world);
         tasks.spawn(async move {
-            let number = format!("+2519330000{n:02}");
+            let number = format!("+9999330000{n:02}");
             code(world.resolve(n, json!({ "phone": number })).await)
         });
     }
@@ -233,7 +233,7 @@ async fn no_name_and_no_number_is_stored_or_told() {
         "Abeba",
         "Bekele",
         "Landlord",
-        "251911",
+        "999911",
         "100000000002",
         "100200301",
     ] {

@@ -8,19 +8,26 @@
 use kit_class::Purpose;
 use kit_contract::{Admitted, Base64, Code, Halt, PersonalText};
 use kit_db::{Cause, Context};
-use kit_ids::{DeviceId, Instant, PartyId, SessionId};
+use kit_flow::{Boundary, Moment};
+use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, SessionId};
 use pin::{PinApi, PinProofKind, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, Word};
 
 use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
-use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
+use crate::guardian::{Agreed, ChildPhone};
+use crate::held::{Held, Step};
+use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
+use crate::pace::Pace;
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
 use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
-use crate::queries::{LockDeviceAlone, LockSession, RemovePhone, SetFaceProof, StartCoolingOff};
+use crate::queries::{LockDeviceAlone, LockSession, RemovePhone};
+use crate::queries::{SetFaceProof, StartCoolingOff};
+use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
 use crate::sets::missing_kinds;
 use crate::sign_in::{Found, given};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityProofKind, IdentityWay};
@@ -46,11 +53,18 @@ fn label<'a>(text: &'a PersonalText, field: &'static str) -> Result<&'a str, Fau
     }
 }
 
+/// The thumbprint of a phone key as the interface types it.
+pub(crate) fn thumbprint_of(public: &[u8]) -> Result<kit_contract::Hash, Fault> {
+    let thumbprint = key(public)?.thumbprint();
+    let text = crate::secrets::hex(thumbprint.as_bytes());
+    kit_contract::Hash::parse(&text).map_err(|_| Fault::damaged())
+}
+
 fn key(public: &[u8]) -> Result<PersonKey, Fault> {
     PersonKey::new(public).map_err(|_| WRONG)
 }
 
-fn binding(session: SessionId, until: Instant) -> Result<Binding, Fault> {
+pub(crate) fn binding(session: SessionId, until: Instant) -> Result<Binding, Fault> {
     Ok(Binding {
         reference: Reference::read(&session.to_string()).map_err(|_| Fault::damaged())?,
         until: u64::try_from(until.unix_millis())
@@ -61,7 +75,11 @@ fn binding(session: SessionId, until: Instant) -> Result<Binding, Fault> {
 }
 
 /// The content `phone_add` that names exactly these keys (`IDN-026`).
-fn facts(model: &str, phone: &PersonKey, approval: Option<&PersonKey>) -> Result<PhoneAdd, Fault> {
+pub(crate) fn facts(
+    model: &str,
+    phone: &PersonKey,
+    approval: Option<&PersonKey>,
+) -> Result<PhoneAdd, Fault> {
     Ok(PhoneAdd {
         model: Line::read(model).map_err(|_| Fault::invalid("model"))?,
         phone_key: phone.thumbprint(),
@@ -71,14 +89,56 @@ fn facts(model: &str, phone: &PersonKey, approval: Option<&PersonKey>) -> Result
 }
 
 /// The waiting phone of a sign-in.
-struct Pending {
-    device: DeviceId,
-    public: Vec<u8>,
+pub(crate) struct Pending {
+    pub(crate) device: DeviceId,
+    pub(crate) public: Vec<u8>,
     hardware: Vec<u8>,
-    approval: Option<Vec<u8>>,
-    labels: [String; 3],
+    pub(crate) approval: Option<Vec<u8>>,
+    pub(crate) labels: [String; 3],
     content: String,
-    face: Option<Vec<u8>>,
+    pub(crate) face: Option<Vec<u8>>,
+}
+
+impl Pending {
+    /// The keys of the waiting phone as they are checked, and the content `phone_add` of a
+    /// recovery, which names them and its end.
+    pub(crate) fn enrolment(
+        &self,
+        party: PartyId,
+        (reference, until): (&dyn core::fmt::Display, Instant),
+    ) -> Result<(Phone, Binding, PhoneAdd), Fault> {
+        let (phone, facts) = enrolling(party, self)?;
+        let binding = Binding {
+            reference: Reference::read(&reference.to_string()).map_err(|_| Fault::damaged())?,
+            until: proof_instant(until)?,
+        };
+        Ok((phone, binding, facts))
+    }
+
+    /// The content `phone_add` of these keys for a recovery, without a person.
+    pub(crate) fn content_for(
+        &self,
+        reference: &dyn core::fmt::Display,
+        until: Instant,
+    ) -> Result<String, Fault> {
+        let phone_key = key(&self.public)?;
+        let approval = self.approval.as_deref().map(key).transpose()?;
+        let facts = facts(&self.labels[1], &phone_key, approval.as_ref())?;
+        let binding = Binding {
+            reference: Reference::read(&reference.to_string()).map_err(|_| Fault::damaged())?,
+            until: proof_instant(until)?,
+        };
+        proofs::content(&facts, &binding, Channel::App)
+            .and_then(|content| content.write())
+            .map_err(|_| WRONG)
+    }
+}
+
+fn proof_instant(at: Instant) -> Result<proofs::Instant, Fault> {
+    u64::try_from(at.unix_millis())
+        .ok()
+        .and_then(|millis| proofs::Instant::from_millis(millis).ok())
+        .ok_or_else(Fault::damaged)
 }
 
 impl<P: Send + Sync, O: Outside> SignIn<P, O> {
@@ -91,11 +151,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn register_device(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::RegisterDevice>,
+        admitted: &Admitted<op::RegisterDevice>,
         request: RegisterDeviceRequest,
     ) -> Result<RegisterDeviceResponse, Halt<IdentityError>> {
         let session = request.session_id;
-        self.keep_phone(ctx, &request)
+        self.keep_phone(ctx, &request, admitted.network())
             .await
             .map_err(|fault| fault.halt(session))
     }
@@ -104,8 +164,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         request: &RegisterDeviceRequest,
+        network: Option<&kit_contract::Hash>,
     ) -> Result<RegisterDeviceResponse, Fault> {
         let session = request.session_id;
+        self.may_give(ctx, (None, None), Gives::NewMeans).await?;
         if request.first_entry_hash.is_some() {
             return Err(Fault::invalid("first_entry_hash"));
         }
@@ -118,6 +180,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let approval = request.approval_key.as_ref();
         let approval = approval.map(|k| bytes(k, "approval_key")).transpose()?;
         let proof = bytes(&request.phone_key_proof, "phone_key_proof")?;
+        // One phone that tries many numbers is one key.
+        let pace = self.secrets.hash("phone-key", &[&public]);
+        self.count(ctx, "phone", &pace, self.settings.phone_attempts)
+            .await?;
+        let number = self.number_of(ctx, session).await?;
+        self.note_pair(ctx, session, &public, &number).await?;
+        let address = self.address_key(network);
+        self.count(ctx, "address", &address, self.settings.address_attempts)
+            .await?;
         let labels = (
             label(&request.name, "name")?,
             label(&request.model, "model")?,
@@ -136,6 +207,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let device = DeviceId::new(&*self.clock, &*self.random);
         let (id, phone) = (row(session.to_bytes()), row(device.to_bytes()));
         let text = content.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.newphone",
+            "keep_phone 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.RegisterDevice"), |tx| {
             let (public, proof, approval) = (&public[..], &proof[..], approval.as_deref());
             Box::pin(async move {
@@ -158,7 +234,19 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         })
     }
 
-    async fn pending(&self, ctx: &mut Context, session: SessionId) -> Result<Pending, Fault> {
+    pub(crate) async fn pending(
+        &self,
+        ctx: &mut Context,
+        session: SessionId,
+    ) -> Result<Pending, Fault> {
+        self.pending_of(ctx, session).await?.ok_or(WRONG)
+    }
+
+    pub(crate) async fn pending_of(
+        &self,
+        ctx: &mut Context,
+        session: SessionId,
+    ) -> Result<Option<Pending>, Fault> {
         let id = row(session.to_bytes());
         let found = ctx
             .read_boxed(|rx| {
@@ -167,9 +255,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 )
             })
             .await?;
-        let (device, public, hardware, approval, name, model, system, content, face) =
-            found.ok_or(WRONG)?;
-        Ok(Pending {
+        let Some(found) = found else {
+            return Ok(None);
+        };
+        let (device, public, hardware, approval, name, model, system, content, face) = found;
+        Ok(Some(Pending {
             device: DeviceId::from_bytes(*device.as_bytes()).map_err(|_| Fault::damaged())?,
             public,
             hardware,
@@ -177,7 +267,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             labels: [name, model, system],
             content,
             face,
-        })
+        }))
     }
 
     /// The face check, which counts like a code: for a number without a person it fails in the
@@ -201,6 +291,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let hash = self
             .secrets
             .hash("proof", &[b"face", id.as_bytes(), &statement]);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.newphone",
+            "enter_face 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
             let (statement, hash) = (&statement[..], &hash[..]);
             Box::pin(async move {
@@ -228,7 +323,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<CompleteSignInResponse, Fault> {
         let session = request.session_id;
         let given: Vec<_> = given(ctx, session).await?.iter().map(|g| g.0).collect();
-        let missing = missing_kinds(&given);
+        let missing = missing_kinds(&given, self.settings.factors_forbidden);
         if missing != [IdentityProofKind::Pin] {
             let kinds = missing.into_iter();
             let kinds = kinds.filter_map(|kind| Code::parse(kind.code()).ok());
@@ -251,24 +346,43 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if content.write().map_err(|_| WRONG)? != pending.content {
             return Err(WRONG);
         }
+        // A child needs the yes of the guardian first, which the PIN service checks too.
+        let child = ChildPhone {
+            model: &pending.labels[1],
+            public: &pending.public,
+            approval: pending.approval.as_deref(),
+        };
+        let guardian = self
+            .guardian_yes(ctx, (party, child), "identity.CompleteSignIn")
+            .await?;
+        let mut proofs = handed_on(&given, &pending)?;
+        if let Some(guardian) = &guardian {
+            proofs.push(guardian.proof()?);
+        }
         let case = Case {
             content,
             purpose: PinPurpose::Approve,
-            proofs: handed_on(&given, &pending)?,
+            proofs,
+            recovery: None,
         };
         let step = (session.to_bytes(), "identity.CompleteSignIn");
-        let sent = self.with_pin(deadline, step, case, (&phone, sealed)).await;
+        let sent = self
+            .with_pin(ctx, deadline, step, case, (&phone, sealed))
+            .await;
         let sent = match sent {
             Ok(sent) => sent,
             Err(fault) => {
-                failed(ctx, session, &phone, &fault).await?;
+                failed(&self.boundaries, ctx, session, &phone, &fault).await?;
                 return Err(fault);
             }
         };
         sent.check(facts, &of, (&phone.person, &self.trust, self.now()?))?;
-        if self.outside.allows(party, session).await != Some(true) {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        self.new_phone_allowed(
+            ctx,
+            (session, party),
+            ((phone.device, &phone.thumbprint), &given),
+        )
+        .await?;
         let confirmed = Confirmed {
             party,
             device: phone.device,
@@ -280,20 +394,75 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let claims = TokenClaims {
             session,
             party,
-            device: phone.device,
+            device: Some(phone.device),
             key: confirmed.key.clone(),
-            with_device: false,
+            way: confirmed.way,
+            channel: crate::IdentityChannel::App,
+            until: None,
             at: self.clock.now(),
+            role: crate::IdentityRole::Customer,
+            acting_for: None,
         };
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims, Pace::SignIn).await?;
+        self.may_hand_out(ctx, &claims, Gives::NewMeans).await?;
         let replaced = request.replaced_device_id;
         let times = self
-            .trust_phone(ctx, session, (&confirmed, &pending, &given), replaced)
+            .trust_phone(
+                ctx,
+                session,
+                (&confirmed, &pending, &given),
+                (replaced, guardian),
+            )
             .await?;
         self.hand_over(ctx, (party, phone.device), &confirmed.evidence)
             .await?;
         let path = IdentityPath::NewDevice;
         answer((session, path), &confirmed, token, (claims.at, times))
+    }
+
+    /// The effect of `new_device` (§4.9). No proof beyond the set is accepted on this way yet,
+    /// so a challenge is not met and nothing is trusted.
+    async fn new_phone_allowed(
+        &self,
+        ctx: &mut Context,
+        (session, party): (SessionId, PartyId),
+        (phone, given): ((DeviceId, &str), &[IdentityProofKind]),
+    ) -> Result<(), Fault> {
+        let about = About {
+            subject: session.to_string(),
+            device: Some(phone.0),
+            channel: crate::IdentityChannel::App,
+            methods: given
+                .iter()
+                .map(|kind| kind.code())
+                .chain(["pin"])
+                .collect(),
+        };
+        let moment = RiskMoment::NewDevice;
+        match self.ask_risk(ctx, moment, party, about).await?.verdict {
+            Verdict::Allow => Ok(()),
+            Verdict::Challenge => {
+                let kinds = ["old_phone", "branch", "agent"].into_iter();
+                let kinds = kinds.filter_map(|kind| Code::parse(kind).ok()).collect();
+                Err(IdentityError::MoreProofNeeded { kinds }.into())
+            }
+            Verdict::Hold => {
+                let step = Step {
+                    party,
+                    kind: "phone",
+                    parts: &[phone.1.as_bytes()],
+                };
+                let item = ApprovalId::new(&*self.clock, &*self.random);
+                match self.held(ctx, step, item).await? {
+                    Held::Released => Ok(()),
+                    Held::Waiting => Err(IdentityError::UnderReview.into()),
+                }
+            }
+            Verdict::Refuse => {
+                self.end_refused(ctx, session, party).await?;
+                Err(IdentityError::RefusedByCheck.into())
+            }
+        }
     }
 
     /// Phone, keys, limit, cooling-off and session in one change, with the access held alone.
@@ -302,7 +471,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         session: SessionId,
         (confirmed, pending, given): (&Confirmed, &Pending, &[IdentityProofKind]),
-        replaced: Option<DeviceId>,
+        (replaced, guardian): (Option<DeviceId>, Option<Agreed>),
     ) -> Result<(Instant, Instant, Instant), Fault> {
         let id = row(session.to_bytes());
         let replaced = replaced.map(|device| row(device.to_bytes()));
@@ -316,9 +485,15 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .map(|kind| kind.code().to_owned())
             .chain(["pin".to_owned()])
             .collect();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.newphone",
+            "trust_phone 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             let basis = basis.clone();
             let platform = platform.clone();
+            let guardian = guardian.clone();
             Box::pin(async move {
                 let person = row(confirmed.party.to_bytes());
                 let access = tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -342,6 +517,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 let had = tx.optional::<HadPhone>((person,)).await?;
                 add_phone(tx, person, confirmed, pending).await?;
                 let phone = row(confirmed.device.to_bytes());
+                // Without the yes the database refuses the trust of a child's phone.
+                if let Some(guardian) = &guardian {
+                    guardian
+                        .use_on(tx, "identity.CompleteSignIn", phone)
+                        .await?;
+                }
                 tx.run::<TrustDevice>((phone, basis)).await?;
                 if let Some(platform) = platform.as_deref() {
                     let bound = tx.optional::<BindPhone>((phone, platform, persons)).await?;
@@ -364,7 +545,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
 }
 
 /// The new phone with the keys against which its confirmation is checked.
-fn enrolling(party: PartyId, pending: &Pending) -> Result<(Phone, PhoneAdd), Fault> {
+pub(crate) fn enrolling(party: PartyId, pending: &Pending) -> Result<(Phone, PhoneAdd), Fault> {
     let phone_key = key(&pending.public)?;
     let approval_key = pending.approval.as_deref().map(key).transpose()?;
     let facts = facts(&pending.labels[1], &phone_key, approval_key.as_ref())?;
@@ -383,7 +564,10 @@ fn enrolling(party: PartyId, pending: &Pending) -> Result<(Phone, PhoneAdd), Fau
 }
 
 /// The proofs that the PIN service checks by itself (`IDN-029`).
-fn handed_on(given: &[IdentityProofKind], pending: &Pending) -> Result<Vec<pin::PinProof>, Fault> {
+pub(crate) fn handed_on(
+    given: &[IdentityProofKind],
+    pending: &Pending,
+) -> Result<Vec<pin::PinProof>, Fault> {
     given
         .iter()
         .map(|kind| {
@@ -429,7 +613,7 @@ fn too_many(counted: &[(kit_db::RowId,)]) -> Fault {
     }
 }
 
-async fn add_phone(
+pub(crate) async fn add_phone(
     tx: &mut kit_db::Tx<'_>,
     person: kit_db::RowId,
     confirmed: &Confirmed,

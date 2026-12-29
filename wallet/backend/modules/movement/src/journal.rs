@@ -8,6 +8,7 @@ use crate::definitions::{Amount, Definition, Party, definition_at};
 use crate::engine::Fault;
 use crate::quote::code;
 use crate::stored::{Stored, hash_of, wallet as wallet_id};
+use crate::taxes::tax_lines;
 use kit_contract::EntityRef;
 use kit_contract::KeptApproval;
 use kit_money::Money;
@@ -28,7 +29,12 @@ pub(crate) fn lines(
             Amount::Received => movement.received,
             Amount::Total => total,
             Amount::Fee => stored.fee,
-            Amount::Tax => stored.tax,
+            Amount::Tax => {
+                lines.extend(tax_lines(&stored.taxes, stored.tax, posting.side)?);
+                continue;
+            }
+            // No type that is started has one.
+            Amount::Sum(_) => return Err(invalid()),
             Amount::Discount => discount.ok_or_else(invalid)?,
             Amount::AmountLessDiscount => {
                 movement.amount.checked_sub(discount.ok_or_else(invalid)?)?
@@ -60,7 +66,7 @@ pub(crate) fn lines(
             (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
             (
                 Party::Institution,
-                account @ ("1400" | "4000" | "4100" | "2500" | "2050" | "2400" | "2410" | "2420"),
+                account @ ("1400" | "4000" | "4100" | "2050" | "2400" | "2410" | "2420"),
             ) => ProviderPlace::Account(ProviderAccount {
                 account_code: code(account)?,
                 owner_ref: None,

@@ -30,6 +30,7 @@ pub(crate) fn happening(id: &str, party: PartyId, note: &str) -> Happening {
         id: id.into(),
         event: "movement.completed".into(),
         subject: "wal_1".into(),
+        card: None,
         at: Instant::from_unix_millis(1_800_000_000_000).unwrap(),
         persons: vec![("owner".into(), party)],
         values: vec![text("note", note), text("reference", "1234567890")],

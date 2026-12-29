@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! `network_debit` (movement.md §15.2): a payee charges a wallet under a mandate (PMT-081).
+//! Mandates whose payee is a saved account outside: a payee charges a wallet through a network
+//! (`network_debit`, PMT-081), or a schedule sends money to it (TRF-040).
 
 use kit_db::{RowId, Tx};
 use kit_ids::{OutsideAccountId, PartyId, WalletId};
@@ -15,8 +16,15 @@ use crate::{Engine, MovementEndpoint, MovementEndpointKind, MovementError, Quote
 /// A debit that a payee takes through a network.
 pub(crate) const NETWORK_DEBIT: &str = "network_debit";
 
-/// Only the module of payments takes mandates for a payee outside.
-const OWNER: &str = "payments";
+/// Whether a mandate of this module for a payee outside carries movements of this type, and
+/// nothing else does (MOV-053). The database holds the same rule.
+pub(crate) fn carries_out(owner: &str, movement_type: &str) -> bool {
+    match owner {
+        "payments" => movement_type == NETWORK_DEBIT,
+        "transfers" => matches!(movement_type, "bank_transfer_out" | "instant_out"),
+        _ => false,
+    }
+}
 
 /// Who the payer confirms as the receiver of a mandate.
 pub(crate) struct Receiving {
@@ -33,16 +41,19 @@ pub(crate) fn destination_of(
     movement_type: &str,
     endpoint: &MovementEndpoint,
 ) -> Result<RowId, Fault> {
-    if movement_type == NETWORK_DEBIT {
-        outside_of(NETWORK_DEBIT, endpoint)
+    if matches!(
+        movement_type,
+        NETWORK_DEBIT | "bank_transfer_out" | "instant_out"
+    ) {
+        outside_of(movement_type, endpoint)
     } else {
         Ok(row(wallet_of(endpoint, "destination")?.to_bytes()))
     }
 }
 
 impl Engine {
-    /// The receiver of the terms: a wallet, or for payments a saved account outside of the
-    /// payer.
+    /// The receiver of the terms: a wallet, or for the modules that send money outside a saved
+    /// account outside of the payer.
     pub(crate) async fn receiving_of(
         &self,
         tx: &mut Tx<'_>,
@@ -64,7 +75,7 @@ impl Engine {
                 outside: false,
             });
         }
-        if owner != OWNER {
+        if !matches!(owner, "payments" | "transfers") {
             return Err(unusable());
         }
         let destination = outside_of(NETWORK_DEBIT, endpoint)?;

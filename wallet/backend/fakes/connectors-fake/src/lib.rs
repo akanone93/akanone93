@@ -28,7 +28,7 @@ kit_contract::fake! {
         reads GetFile fn get_file(GetFileRequest) -> GetFileResponse;
         reads ListOpenItems fn list_open_items(ListOpenItemsRequest) -> ListOpenItemsResponse;
         writes OpenMessage fn open_message(OpenMessageRequest) -> OpenMessageResponse;
-        writes AddFile fn add_file(AddFileRequest) -> AddFileResponse;
+        acts AddFile fn add_file(AddFileRequest) -> AddFileResponse;
         writes DecideOpenItem fn decide_open_item(DecideOpenItemRequest) -> DecideOpenItemResponse;
         writes RepeatHandOver fn repeat_hand_over(RepeatHandOverRequest) -> RepeatHandOverResponse;
         writes Pause fn pause(PauseRequest) -> PauseResponse;

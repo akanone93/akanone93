@@ -6,9 +6,10 @@
 use kit_class::Personal;
 use kit_contract::{Admitted, Caller, Code, Halt, Module, PersonalText, Principal, Token};
 use kit_db::{At, Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId};
 
-use crate::module::{Fault, Outside, SignIn, row, unanswered};
+use crate::module::{Fault, Outside, SignIn, row};
 use crate::op;
 use crate::queries::{DeviceRow, DeviceView, FindAccess, ListDevices, LockAccess};
 use crate::queries::{LockDeviceAlone, RemovePhone};
@@ -161,7 +162,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         Ok(ListDevicesResponse {
             access,
             devices,
-            passkeys: Vec::new(),
+            passkeys: self.passkeys(ctx, party).await?,
             next_page_token,
             as_of: self.clock.now(),
         })
@@ -212,7 +213,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             reason_code: reason.and_then(|reason| Code::parse(&reason).ok()),
             read_until: at(read_until),
             cooling_off_until: at(cooling),
-            pin_state: self.outside.pin_state(party).await.ok_or_else(unanswered)?,
+            // No answer is no state: a block and a list are not refused for it (`IDN-124`).
+            pin_state: self.outside.pin_state(party).await,
         })
     }
 }
@@ -259,6 +261,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .await?;
         let foreign = || Fault::Refused(IdentityError::DeviceNotTrusted);
         let (owner, _) = party.ok_or_else(foreign)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.devices",
+            "remove 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.RemoveDevice"), |tx| {
             Box::pin(async move {
                 let reason = match by {

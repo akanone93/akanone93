@@ -162,3 +162,39 @@ async fn a_death_needs_a_document_and_is_not_undone_by_a_state() {
     assert!(world.status(&party, "ACTIVE", "back").await.is_err());
     assert_eq!(world.sql("SELECT state FROM party.party"), "closed");
 }
+
+async fn cancel(world: &World, body: &Value, second: bool) -> Result<String, String> {
+    let admitted = staff::<op::CancelDeath>(second);
+    write!(world, cancel_death, admitted, body.clone()).map(|a| a.state.code().to_owned())
+}
+
+// Verifies: PTY-093.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_death_in_error_is_taken_back_only_by_two_and_stays_restricted() {
+    let world = World::new().await;
+    let party = world.person("Abe", "Kebede", "1990-04-02").await.unwrap();
+    world.status(&party, "ACTIVE", "done").await.unwrap();
+    let body = json!({"partyId": party, "reasonCode": "recorded_in_error"});
+    assert!(
+        cancel(&world, &body, false)
+            .await
+            .unwrap_err()
+            .starts_with("WLT-1302"),
+        "alive"
+    );
+    let seen = json!({"partyId": party, "documentRefs": ["doc-1"]});
+    write!(world, report_death, staff::<op::ReportDeath>(false), seen).unwrap();
+    assert_eq!(cancel(&world, &body, false).await.unwrap(), "deceased");
+    assert!(
+        cancel(&world, &body, false).await.is_err(),
+        "one person twice"
+    );
+    assert_eq!(world.sql("SELECT state FROM party.party"), "deceased");
+    let direct = world.forced("UPDATE party.party SET state = 'restricted'");
+    assert!(direct.is_err(), "no way past the two");
+    assert_eq!(cancel(&world, &body, true).await.unwrap(), "restricted");
+    let kept = world.status(&party, "ACTIVE", "back").await;
+    assert_eq!(kept.unwrap(), "restricted", "only an identity check");
+    level(&world, &party, "LEVEL1").await.unwrap();
+    assert_eq!(world.sql("SELECT state FROM party.party"), "active");
+}

@@ -53,6 +53,63 @@ func KeyInfo(deviceID, appID, environment string, sequence int64) []byte {
 	return info
 }
 
+// runtimeKeyContext is the label a server runtime's derivation starts with.
+// It differs from keyContext in its fifth byte, so no device's info is ever
+// a runtime's.
+const runtimeKeyContext = "plux/runtime-content-key/v1"
+
+// agreedSecretSize is the size of a P-256 ECDH secret.
+const agreedSecretSize = 32
+
+// RuntimeKeyInfo is the HKDF info of a content key wrapped for a server
+// runtime (USSD-033, ADR-0125): the label, then the runtime, app and
+// environment and the release sequence in decimal, each after its length as
+// four big-endian bytes. A key wrapped for a device does not open with it,
+// or the reverse.
+func RuntimeKeyInfo(runtimeID, appID, environment string, sequence int64) []byte {
+	return lengthPrefixed(runtimeKeyContext, runtimeID, appID, environment, strconv.FormatInt(sequence, 10))
+}
+
+// channelKeyContext is the label of the derivation for a text-channel key.
+const channelKeyContext = "plux/runtime-channel-key/v1"
+
+// ChannelKeyInfo is the HKDF info of an app's text-channel key wrapped for a
+// server runtime (ADR-0125): the label, then the runtime, the app and the
+// key's identifier, each after its length. It opens as no content key, and no
+// content key opens as one.
+func ChannelKeyInfo(runtimeID, appID, keyID string) []byte {
+	return lengthPrefixed(channelKeyContext, runtimeID, appID, keyID)
+}
+
+// connectionKeyContext is the label of the derivation for the secrets of a
+// connection.
+const connectionKeyContext = "plux/runtime-connection-key/v1"
+
+// ConnectionKeyInfo is the HKDF info of the one-time key that seals the
+// secrets of a connection for a server runtime (ADR-0125): the label, then
+// the runtime and the connection, each after its length.
+func ConnectionKeyInfo(runtimeID, connectionID string) []byte {
+	return lengthPrefixed(connectionKeyContext, runtimeID, connectionID)
+}
+
+// ConnectionData is what is authenticated with the sealed secrets of a
+// connection: its identifier, a zero byte and the version of its configuration
+// in decimal. So secrets are never taken for those of another version.
+func ConnectionData(connectionID string, version int64) []byte {
+	return strconv.AppendInt(append([]byte(connectionID), 0), version, 10)
+}
+
+// lengthPrefixed appends each part to a label after its length as four
+// big-endian bytes.
+func lengthPrefixed(label string, parts ...string) []byte {
+	info := []byte(label)
+	for _, part := range parts {
+		info = binary.BigEndian.AppendUint32(info, uint32(len(part))) //nolint:gosec // G115: identifiers, bounded far below 4 GiB.
+		info = append(info, part...)
+	}
+	return info
+}
+
 // wrapKEK derives the key-encryption key from the ECDH secret; the salt is
 // both public keys, so the derivation is bound to the exchange.
 func wrapKEK(secret, ephemeral, recipient, info []byte) ([]byte, error) {
@@ -100,26 +157,44 @@ func WrapContentKey(contentKey []byte, recipient *ecdh.PublicKey, info []byte, r
 // and for the vectors the runtime is checked against. A wrong device,
 // release or altered bytes fail with PLX-6050.
 func UnwrapContentKey(w WrappedKey, device *ecdh.PrivateKey, info []byte) ([]byte, error) {
-	fail := func(cause error) error {
-		return wrapErr(plxerr.ConfidentialKeyUnavailable, cause, "the content key does not unwrap")
-	}
 	ephemeral, err := ecdh.P256().NewPublicKey(w.EphemeralPublicKey)
 	if err != nil {
-		return nil, fail(err)
+		return nil, unwrapFailed(err)
 	}
 	secret, err := device.ECDH(ephemeral)
 	if err != nil {
-		return nil, fail(err)
+		return nil, unwrapFailed(err)
 	}
-	kek, err := wrapKEK(secret, w.EphemeralPublicKey, device.PublicKey().Bytes(), info)
+	defer clear(secret)
+	return UnwrapWithSecret(w, device.PublicKey(), secret, info)
+}
+
+// UnwrapWithSecret is UnwrapContentKey after the key exchange, for a
+// recipient whose private key stays in a signing backend (USSD-032): secret
+// is the raw ECDH secret of that key and w.EphemeralPublicKey. The caller
+// clears the secret. The failures are those of UnwrapContentKey.
+func UnwrapWithSecret(w WrappedKey, recipient *ecdh.PublicKey, secret, info []byte) ([]byte, error) {
+	if recipient == nil || recipient.Curve() != ecdh.P256() {
+		return nil, unwrapFailed(errors.New("bundle: the key-agreement key is not a P-256 key"))
+	}
+	if len(secret) != agreedSecretSize {
+		return nil, unwrapFailed(errors.New("bundle: the agreed secret has the wrong length"))
+	}
+	kek, err := wrapKEK(secret, w.EphemeralPublicKey, recipient.Bytes(), info)
 	if err != nil {
 		return nil, err
 	}
+	defer clear(kek)
 	key, err := aesKeyUnwrap(kek, w.Wrapped)
 	if err != nil {
-		return nil, fail(err)
+		return nil, unwrapFailed(err)
 	}
 	return key, nil
+}
+
+// unwrapFailed is PLX-6050 for a content key that does not unwrap.
+func unwrapFailed(cause error) error {
+	return wrapErr(plxerr.ConfidentialKeyUnavailable, cause, "the content key does not unwrap")
 }
 
 // kwIV is the default initial value of RFC 3394.

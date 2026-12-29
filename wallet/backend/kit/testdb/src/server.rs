@@ -3,11 +3,6 @@
 
 //! The container with the server, and the databases in it.
 
-#![allow(
-    clippy::disallowed_types,
-    reason = "the server runs in a container, started by docker"
-)]
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -15,10 +10,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use kit_db::testing::{Error as PgError, SimpleQueryMessage};
 use kit_db::{Config, Database, KIT_MIGRATIONS, Limits, Migration, NoTls, Program};
 use tokio::runtime;
 use tokio::sync::{Mutex, OnceCell};
+use tokio_postgres::{Error as PgError, SimpleQueryMessage};
 
 const IMAGE: &str = "postgres:18-alpine";
 const BOOTSTRAP: &str = include_str!("../../../migrations/bootstrap.sql");
@@ -57,6 +52,11 @@ pub(crate) struct Server {
 static SERVER: OnceCell<Server> = OnceCell::const_new();
 static NEXT: AtomicU32 = AtomicU32::new(1);
 
+#[expect(
+    clippy::disallowed_types,
+    clippy::expect_used,
+    reason = "only tests use this crate, and a failed step stops the test"
+)]
 fn docker(arguments: &[&str]) -> Result<String, String> {
     let output = Command::new("docker")
         .args(arguments)
@@ -84,6 +84,12 @@ impl Server {
         SERVER.get_or_init(|| Self::start(speed)).await
     }
 
+    #[expect(
+        clippy::disallowed_types,
+        clippy::expect_used,
+        clippy::unwrap_used,
+        reason = "only tests use this crate, and a failed step stops the test"
+    )]
     async fn start(speed: Speed) -> Self {
         let name = container_name();
         // The server lives as long as its input is open, so it ends with the tests in every case.
@@ -138,6 +144,10 @@ impl Server {
         };
     }
 
+    #[expect(
+        clippy::unwrap_used,
+        reason = "only tests use this crate, and a failed step stops the test"
+    )]
     pub(crate) fn psql(
         &self,
         database: &str,
@@ -169,6 +179,10 @@ impl Server {
         name
     }
 
+    #[expect(
+        clippy::unwrap_used,
+        reason = "only tests use this crate, and a failed step stops the test"
+    )]
     fn create(&self, kind: &str, template: &str) -> String {
         let name = format!("{kind}_{}", NEXT.fetch_add(1, Ordering::Relaxed));
         let create = format!("CREATE DATABASE {name} TEMPLATE {template} OWNER wallet_owner");
@@ -176,6 +190,10 @@ impl Server {
         name
     }
 
+    #[expect(
+        clippy::unwrap_used,
+        reason = "only tests use this crate, and a failed step stops the test"
+    )]
     async fn migrate(&self, name: &str, migrations: &[Migration]) {
         let mut config = Config::new();
         self.reach(&mut config);
@@ -203,6 +221,10 @@ impl Server {
 
 /// Carries out the statements one after the other in one session and stops at the first fault.
 /// Answers the rows as `psql -qAt` writes them, and a fault as `psql` does with all its parts.
+#[expect(
+    clippy::unwrap_used,
+    reason = "only tests use this crate, and a failed step stops the test"
+)]
 fn asked(config: &Config, statements: &[&str]) -> Result<String, String> {
     let runtime = runtime::Builder::new_current_thread()
         .enable_all()
@@ -217,6 +239,7 @@ fn asked(config: &Config, statements: &[&str]) -> Result<String, String> {
                 match client.simple_query(statement).await {
                     Ok(answers) => lines.extend(answers.iter().filter_map(line)),
                     Err(error) => {
+                        meant(&error, statement);
                         outcome = Err(fault(&error));
                         break;
                     }
@@ -228,6 +251,19 @@ fn asked(config: &Config, statements: &[&str]) -> Result<String, String> {
         let ((lines, outcome), _) = tokio::join!(work, connection);
         outcome.map(|()| lines.join("\n").trim().to_owned())
     })
+}
+
+/// A statement that the server cannot even read proves no refusal, so the test must not pass:
+/// syntax, table, column, function, object or schema that does not exist, a value of a wrong type.
+fn meant(error: &PgError, statement: &str) {
+    const UNREADABLE: [&str; 8] = [
+        "42601", "42P01", "42703", "42883", "42704", "3F000", "42804", "42P02",
+    ];
+    let code = error.code().map_or("", |code| code.code());
+    assert!(
+        !UNREADABLE.contains(&code),
+        "the statement of the test is wrong, not refused: {error:?}: {statement}"
+    );
 }
 
 fn line(answer: &SimpleQueryMessage) -> Option<String> {
@@ -261,6 +297,10 @@ fn fault(error: &PgError) -> String {
         .join("\n")
 }
 
+#[expect(
+    clippy::panic,
+    reason = "only tests use this crate, and a failed step stops the test"
+)]
 async fn wait_for(name: &str) {
     let ready = || {
         docker(&[

@@ -7,7 +7,7 @@
 use kit_db::{RowId, Tx};
 use kit_ids::{Instant, PartyId};
 use kit_money::{Currency, Money, Rate};
-use pricing_limits::{Facts, PricingError, PricingRefusal};
+use pricing_limits::{Facts, PricingFault, PricingRefusal};
 
 use crate::engine::{Fault, wallet_of};
 use crate::payee::REMIT;
@@ -94,7 +94,7 @@ impl Engine {
             .checked_mul(i128::from(parts.parts()))
             .and_then(|units| units.checked_div(1_000_000))
             .and_then(|units| i64::try_from(units).ok());
-        let kept = kept.ok_or(PricingError::from(PricingRefusal::RateNotAvailable))?;
+        let kept = kept.ok_or(PricingFault::from(PricingRefusal::RateNotAvailable))?;
         let exchanged = Exchanged {
             received: quote.received,
             margin: Money::new(from, kept),

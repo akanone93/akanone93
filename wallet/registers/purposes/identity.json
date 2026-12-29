@@ -22,7 +22,7 @@
     },
     {
       "module": "operations",
-      "only": "every module of the cell, only with the pass of the staff person who asks"
+      "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
     },
     {
       "module": "reporting",
@@ -187,7 +187,7 @@
         "trust"
       ],
       "operation": "identity.BlockAccess",
-      "purpose": "Stop all access, where needed with a date for reading. Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre",
+      "purpose": "Stop all access, where needed with a date for reading. It takes a session, or a pass signed by an active phone key of the person without a session (`TRS-013`, `TRS-014`). Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre",
       "readers": []
     },
     {
@@ -261,6 +261,7 @@
     "identity.StartRecovery",
     "identity.StopRecovery",
     "identity.GetRecovery",
+    "identity.GetCodeOwner",
     "identity.ConfirmPerson",
     "identity.DecideRecovery",
     "identity.CompleteRecovery",

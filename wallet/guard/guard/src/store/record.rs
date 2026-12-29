@@ -13,7 +13,7 @@ use crate::decision::Backed;
 use crate::decision::caps::Limit;
 use crate::decision::decide::Permit;
 use crate::decision::order::Order;
-use crate::home::day_of_begins;
+use crate::home::{UsedStatement, day_of_begins};
 use crate::refusal::GuardError;
 
 /// An answer as it stands in the database.
@@ -88,7 +88,7 @@ pub(crate) async fn record<C: GenericClient>(
     if let Some(one) = granted {
         let repeated = one.backed.dead.is_some();
         consents(client, one.permit, one.part, (n, repeated)).await?;
-        statements(client, one.permit, one.part).await?;
+        spend(client, &one.permit.statements, one.part).await?;
         counters(client, order, &one.permit.grant.limits, n).await?;
     }
     Ok(())
@@ -122,7 +122,7 @@ async fn insert<C: GenericClient>(
         &order.party().map(proofs::Word::write),
         &order.payer.write(),
         &order.from.write(),
-        &order.to_hash.as_bytes().as_slice(),
+        &order.to_stored.as_bytes().as_slice(),
         &order.connector.as_ref().map(proofs::Text::as_str),
         &order.op.as_ref().map(proofs::Text::as_str),
         &signed(order.amount.minor_units())?,
@@ -192,18 +192,20 @@ async fn consents<C: GenericClient>(
     Ok(())
 }
 
-async fn statements<C: GenericClient>(
+/// A statement that confirms counts once: whether all of these were new, now entered for the part.
+pub(crate) async fn spend<C: GenericClient>(
     client: &C,
-    permit: &Permit,
+    statements: &[UsedStatement],
     part: &str,
-) -> Result<(), Fault> {
+) -> Result<bool, Fault> {
     let query = "INSERT INTO guard.statement_used (issuer, id, hash, part) \
                  VALUES ($1, $2, $3, $4) ON CONFLICT (issuer, id) DO NOTHING";
-    for one in &permit.statements {
+    let mut fresh = true;
+    for one in statements {
         let values: [&(dyn ToSql + Sync); 4] = [&one.issuer, &one.id, &one.hash.as_slice(), &part];
-        run(client, query, &values).await?;
+        fresh &= run(client, query, &values).await? == 1;
     }
-    Ok(())
+    Ok(fresh)
 }
 
 /// In the order of scope and window, so that two writers never wait for each other in a circle.

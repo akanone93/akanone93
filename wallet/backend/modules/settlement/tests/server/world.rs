@@ -20,6 +20,8 @@ pub(crate) const ACCOUNT: &str = "lac_01m8qedc00e008000000000001";
 
 #[derive(Default)]
 pub(crate) struct State {
+    pub(crate) guard_ends: bool,
+    pub(crate) ended_entries: Vec<String>,
     pub(crate) lines: Vec<Line>,
     pub(crate) debt: i64,
     pub(crate) reserve: i64,
@@ -226,8 +228,15 @@ impl Outside for Parts {
         let known = self.state().accounts.get(id).cloned();
         Ok(Some(known.unwrap_or_else(|| entry(id, MERCHANT, PARTY))))
     }
-    async fn end_destination(&self, _: &str) -> Result<Destination, NoAnswer> {
-        Err(NoAnswer)
+    async fn end_destination(&self, id: &str) -> Result<Destination, NoAnswer> {
+        let mut state = self.state();
+        if !state.guard_ends {
+            return Err(NoAnswer);
+        }
+        state.ended_entries.push(id.to_owned());
+        let mut ended = entry(id, MERCHANT, PARTY);
+        ended.ended = true;
+        Ok(ended)
     }
     async fn wallet_of(&self, _: &str, _: &str) -> Option<String> {
         Some("wallet-1".to_owned())

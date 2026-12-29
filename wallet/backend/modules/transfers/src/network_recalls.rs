@@ -9,6 +9,7 @@ use kit_db::{Cause, Context};
 use crate::fault::Fault;
 use crate::queries::{AddRecallSent, NetworkRecallsDue};
 use crate::{Outside, TransferModule, TransferRefusal};
+use kit_flow::{Boundary, Moment};
 
 /// The smallest recall ID, where the job starts.
 const START: &str = "00000000-0000-0000-0000-000000000000";
@@ -34,6 +35,11 @@ impl<O: Outside> TransferModule<O> {
             // Silent or refusing: nothing is stored and the job asks again.
             if let Ok(true) = self.outside.request_return(&id, &movement, &reason).await {
                 let sent = id.as_str();
+                self.boundaries.step_boundary(Boundary::new(
+                    "transfer.RecallSent",
+                    "ask_network",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("transfer.RecallSent"), |tx| {
                     Box::pin(async move {
                         tx.run::<AddRecallSent>((sent,)).await?;

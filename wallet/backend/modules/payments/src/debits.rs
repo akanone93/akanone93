@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Declared, Strength, Wire};
 use kit_db::{Cause, Context, Digest, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MandateId;
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
@@ -144,11 +145,17 @@ async fn allowed_with(
 }
 
 async fn store_confirmed(
+    boundaries: &kit_flow::Boundaries,
     ctx: &mut Context,
     party: &str,
     mandate: &str,
     id: &str,
 ) -> Result<(), Fault> {
+    boundaries.step_boundary(Boundary::new(
+        MANDATE,
+        "store_confirmed",
+        Moment::BeforeChange,
+    ));
     let stored = ctx
         .transaction_boxed(Cause::operation(MANDATE), |tx| {
             Box::pin(async move {
@@ -169,6 +176,11 @@ async fn store_confirmed(
         return Ok(());
     }
     // Blocked in the meantime: the mandate is ended.
+    boundaries.step_boundary(Boundary::new(
+        MANDATE,
+        "store_confirmed",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation(MANDATE), |tx| {
         Box::pin(async move { Ok::<_, Fault>(tx.run::<EndMandateRow>((mandate,)).await?) })
     })
@@ -276,6 +288,11 @@ impl<O: Outside> PaymentModule<O> {
         } else {
             let id = hash(field(&payee, "id")?)?;
             let party = party.as_str();
+            self.boundaries.step_boundary(Boundary::new(
+                MANDATE,
+                "answer_mandate",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(MANDATE), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<PayeeBlock>((party, id)).await?) })
             })
@@ -325,7 +342,7 @@ impl<O: Outside> PaymentModule<O> {
         if taken.mandate_id != mandate || taken.party_id != party || taken.owner != "payments" {
             return Err(Fault::Damaged("mandate"));
         }
-        store_confirmed(ctx, party, mandate, id).await
+        store_confirmed(&self.boundaries, ctx, party, mandate, id).await
     }
 
     /// Only ever narrows (PMT-083): what would allow more is refused.
@@ -413,6 +430,8 @@ impl<O: Outside> PaymentModule<O> {
         let (held, now) = (party.as_str(), self.now());
         let once = Once::of(&self.keys, admitted, &request)?;
         let asked = &once;
+        self.boundaries
+            .step_boundary(Boundary::new(RECLAIM, "reclaim", Moment::BeforeChange));
         let found = ctx
             .transaction_boxed(Cause::operation(RECLAIM), |tx| {
                 Box::pin(async move {

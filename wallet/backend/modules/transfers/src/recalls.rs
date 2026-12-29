@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, DbStore, Store, UuidText, Wire};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId};
 use serde_json::json;
 
@@ -147,6 +148,11 @@ impl<O: Outside> TransferModule<O> {
         let (window, answer) = (secs(rules.recall_window), secs(rules.recall_answer_time));
         let (id, movement, party) = (id.as_str(), movement.as_str(), party.as_str());
         let reason = request.reason.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.RequestRecall",
+            "request_recall_of",
+            Moment::BeforeChange,
+        ));
         let row = ctx
             .transaction_boxed(Cause::operation("transfer.RequestRecall"), |tx| {
                 Box::pin(async move {
@@ -198,6 +204,11 @@ impl<O: Outside> TransferModule<O> {
             )
         } else {
             let party = party.as_str();
+            self.boundaries.step_boundary(Boundary::new(
+                "transfer.AnswerRecall",
+                "answer_recall_of",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("transfer.AnswerRecall"), |tx| {
                 Box::pin(async move { close(tx, id, party, "refused").await.map(drop) })
             })
@@ -249,6 +260,11 @@ impl<O: Outside> TransferModule<O> {
         let quote = quoted.quote.quote_id.to_string();
         let expires = quoted.quote.expires_at.to_string();
         let (quote, expires) = (quote.as_str(), expires.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.HoldReturn",
+            "return_quote",
+            Moment::BeforeChange,
+        ));
         let held = ctx
             .transaction_boxed(Cause::operation("transfer.HoldReturn"), |tx| {
                 Box::pin(async move {
@@ -325,6 +341,11 @@ impl<O: Outside> TransferModule<O> {
     /// The database did not do the work.
     pub async fn lapse_recalls(&self, ctx: &mut Context, page: u16) -> Result<(), TransferRefusal> {
         let page = i32::from(page);
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.LapseRecalls",
+            "lapse_recalls",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("transfer.LapseRecalls"), |tx| {
             Box::pin(async move {
                 if let Some((rows,)) = tx.optional::<LapseRecalls>((page,)).await? {

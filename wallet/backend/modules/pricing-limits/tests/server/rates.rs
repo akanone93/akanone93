@@ -4,7 +4,7 @@
 //! Rates and positions over the real database.
 
 use kit_db::{Cause, Context, Tx};
-use pricing_limits::{MidRate, NewRate, PricingError, PricingRefusal, TwoPeople, UsableRate};
+use pricing_limits::{MidRate, NewRate, PricingFault, PricingRefusal, TwoPeople, UsableRate};
 
 use crate::harness::migrated;
 use crate::limits_database::write;
@@ -13,7 +13,7 @@ use crate::work::{NOON, module, movement_id};
 
 const LATER: &str = "2027-01-10T12:20:00.000Z";
 
-async fn add(context: &mut Context, mid: &str, read: &str) -> Result<bool, PricingError> {
+async fn add(context: &mut Context, mid: &str, read: &str) -> Result<bool, PricingFault> {
     let module = &module(LATER);
     let rate = &NewRate {
         mid: MidRate::parse(currency("KWD"), currency("XOF"), mid).unwrap(),
@@ -30,7 +30,7 @@ async fn add(context: &mut Context, mid: &str, read: &str) -> Result<bool, Prici
         .await
 }
 
-async fn usable(context: &mut Context, time: &str) -> Result<UsableRate, PricingError> {
+async fn usable(context: &mut Context, time: &str) -> Result<UsableRate, PricingFault> {
     let module = &module(time);
     context
         .transaction_boxed(Cause::operation("pricing.Calculate"), |tx: &mut Tx<'_>| {
@@ -39,7 +39,7 @@ async fn usable(context: &mut Context, time: &str) -> Result<UsableRate, Pricing
         .await
 }
 
-fn refused() -> Result<UsableRate, PricingError> {
+fn refused() -> Result<UsableRate, PricingFault> {
     Err(PricingRefusal::RateNotAvailable.into())
 }
 
@@ -80,7 +80,7 @@ async fn a_missing_old_jumping_or_suspended_rate_refuses() {
         ("57.1", "57.2")
     );
     let module = &module(LATER);
-    let done: Result<(), PricingError> = context
+    let done: Result<(), PricingFault> = context
         .transaction_boxed(
             Cause::operation("pricing.SuspendPair"),
             |tx: &mut Tx<'_>| {
@@ -125,7 +125,7 @@ async fn only_two_people_make_a_waiting_rate_usable_and_no_rate_changes() {
             requested_by: "staff_a",
             confirmed_by: second,
         };
-        let done: Result<(), PricingError> = context
+        let done: Result<(), PricingFault> = context
             .transaction_boxed(
                 Cause::operation("pricing.ConfirmRate"),
                 |tx: &mut Tx<'_>| Box::pin(module.confirm_rate(tx, id, people)),
@@ -148,7 +148,7 @@ async fn the_open_position_counts_each_movement_once_and_names_what_is_above_the
     let changes = &[units("XOF", -700), units("KWD", 100)];
     let limits = &[units("XOF", 500)];
     for _ in 0..2 {
-        let above: Result<_, PricingError> = context
+        let above: Result<_, PricingFault> = context
             .transaction_boxed(Cause::operation("pricing.Calculate"), |tx: &mut Tx<'_>| {
                 Box::pin(module.record_position(tx, movement_id(1), changes, limits))
             })

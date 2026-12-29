@@ -7,6 +7,7 @@
 
 use kit_contract::Wire;
 use kit_db::{Cause, Context, Digest, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BillerId, BusinessDate, SavedBillerId};
 use kit_money::Money;
 use serde_json::json;
@@ -192,6 +193,8 @@ impl<O: Outside> PaymentModule<O> {
         let limit = i64::from(limit.clamp(1, 100));
         let rules = self.rules();
         let today = rules.today.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "notice_bills", Moment::BeforeChange));
         let taken = ctx
             .transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.take::<TakeAutos>((limit, today)).await?) })
@@ -217,6 +220,11 @@ impl<O: Outside> PaymentModule<O> {
                 Ok(false) | Err(Fault::Own(_) | Fault::Damaged(_)) => continue,
                 Err(fault) => return Err(fault.into()),
             }
+            self.boundaries.step_boundary(Boundary::new(
+                NAME,
+                "notice_bills",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<AutoLooked>((id, today)).await?) })
             })
@@ -276,6 +284,8 @@ impl<O: Outside> PaymentModule<O> {
             i32::try_from(rules.auto_pay_notice_days).map_err(|_| Fault::Damaged("days"))?;
         let (today, above) = (rules.today.as_str(), above(units, auto.limit));
         let (auto_id, saved) = (auto.id, auto.saved.as_str());
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "notice", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 let params = (id, auto_id, key, units, today, date, notice);

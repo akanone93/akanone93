@@ -14,6 +14,8 @@ pub(crate) type Line = (&'static str, LedgerSide, i64);
 pub(crate) struct Example {
     /// The type.
     pub(crate) of: &'static str,
+    /// The way of the type.
+    pub(crate) way: &'static str,
     /// The version of its definition.
     pub(crate) version: u32,
     /// The amounts by name.
@@ -27,6 +29,7 @@ pub(crate) struct Example {
 pub(crate) const EXAMPLES: &[Example] = &[
     Example {
         of: "bank_transfer_out",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[
@@ -39,6 +42,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "instant_out",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[
@@ -51,6 +55,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "remit_out",
+        way: "",
         version: 1,
         amounts: &[
             ("amount", 100_000),
@@ -72,6 +77,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "network_debit",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[
@@ -84,6 +90,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "bill_payment",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[
@@ -96,6 +103,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "airtime_purchase",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("discount", 2_000)],
         journal: &[
@@ -107,6 +115,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "prepaid_purchase",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[
@@ -119,6 +128,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "merchant_payment",
+        way: "",
         version: 1,
         amounts: &[
             ("amount", 100_000),
@@ -136,6 +146,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "refund",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("2200", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -143,6 +154,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "own_transfer",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("2000", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -150,6 +162,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "p2p_transfer",
+        way: "",
         version: 1,
         amounts: &[
             ("amount", 100_000),
@@ -167,6 +180,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "claim_transfer",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[("2050", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -179,6 +193,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "instant_in",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("1100", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -186,6 +201,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "remit_in",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("1120", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -193,6 +209,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "return",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("1100", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -200,6 +217,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "bank_transfer_in",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("1200", Debit, 100_000), ("2000", Credit, 100_000)],
@@ -207,6 +225,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "fx_conversion",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("margin", 300), ("received", 1_750)],
         journal: &[
@@ -220,6 +239,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "partner_payment",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("fee", 500), ("tax", 75)],
         journal: &[
@@ -233,6 +253,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     // Of a fee there is no amount beside the fee and its tax.
     Example {
         of: "fee",
+        way: "",
         version: 1,
         amounts: &[("fee", 500), ("tax", 75)],
         journal: &[
@@ -244,6 +265,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "debt_recovery",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("2000", Debit, 100_000), ("1320", Credit, 100_000)],
@@ -251,6 +273,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "currency_replacement",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000), ("received", 1_750)],
         journal: &[
@@ -263,6 +286,7 @@ pub(crate) const EXAMPLES: &[Example] = &[
     },
     Example {
         of: "dormancy_transfer",
+        way: "",
         version: 1,
         amounts: &[("amount", 100_000)],
         journal: &[("2000", Debit, 100_000), ("2600", Credit, 100_000)],

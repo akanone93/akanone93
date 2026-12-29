@@ -1,0 +1,83 @@
+message wallet.v1.IdentityAccessBlocked
+message wallet.v1.IdentityAccessUnblocked
+message wallet.v1.IdentityApprovalRefused
+message wallet.v1.IdentityApprovalRequested
+message wallet.v1.IdentityAttemptsSpread
+message wallet.v1.IdentityCoolingOffStarted
+message wallet.v1.IdentityDeviceRegistered
+message wallet.v1.IdentityDeviceRemoved
+message wallet.v1.IdentityKeyChanged
+message wallet.v1.IdentityPinChanged
+message wallet.v1.IdentityPinLocked
+message wallet.v1.IdentityRecoveryCompleted
+message wallet.v1.IdentityRecoveryStarted
+message wallet.v1.IdentityRecoveryStopped
+message wallet.v1.IdentityRecoveryWaiting
+message wallet.v1.IdentitySessionEnded
+message wallet.v1.IdentitySignInFailed
+message wallet.v1.IdentitySignedIn
+wallet.v1.IdentityAccessBlocked.by 2 IdentityActor
+wallet.v1.IdentityAccessBlocked.party_id 1 string
+wallet.v1.IdentityAccessBlocked.reason_code 3 string
+wallet.v1.IdentityAccessUnblocked.by 2 IdentityActor
+wallet.v1.IdentityAccessUnblocked.party_id 1 string
+wallet.v1.IdentityAccessUnblocked.reason_code 3 string
+wallet.v1.IdentityApprovalRefused.approval_id 1 string
+wallet.v1.IdentityApprovalRefused.error_code 4 string
+wallet.v1.IdentityApprovalRefused.party_id 2 string
+wallet.v1.IdentityApprovalRefused.subject 3 string
+wallet.v1.IdentityApprovalRequested.approval_id 1 string
+wallet.v1.IdentityApprovalRequested.expires_at 4 string
+wallet.v1.IdentityApprovalRequested.party_id 2 string
+wallet.v1.IdentityApprovalRequested.subject 3 string
+wallet.v1.IdentityAttemptsSpread.phone_thumbprint 3 string
+wallet.v1.IdentityAttemptsSpread.session_id 2 string
+wallet.v1.IdentityAttemptsSpread.spread 1 IdentityAttemptSpread
+wallet.v1.IdentityCoolingOffStarted.cause 2 IdentityCoolingOffCause
+wallet.v1.IdentityCoolingOffStarted.ends_at 3 string
+wallet.v1.IdentityCoolingOffStarted.party_id 1 string
+wallet.v1.IdentityDeviceRegistered.device_id 1 string
+wallet.v1.IdentityDeviceRegistered.first 3 bool
+wallet.v1.IdentityDeviceRegistered.party_id 2 string
+wallet.v1.IdentityDeviceRemoved.device_id 1 string
+wallet.v1.IdentityDeviceRemoved.party_id 2 string
+wallet.v1.IdentityDeviceRemoved.reason_code 3 string
+wallet.v1.IdentityKeyChanged.kind 3 IdentityKeyKind
+wallet.v1.IdentityKeyChanged.party_id 2 string
+wallet.v1.IdentityKeyChanged.thumbprint 1 string
+wallet.v1.IdentityPinChanged.channel 3 IdentityChannel
+wallet.v1.IdentityPinChanged.party_id 1 string
+wallet.v1.IdentityPinChanged.pin_way 2 IdentityPinWay
+wallet.v1.IdentityPinLocked.channel 2 IdentityChannel
+wallet.v1.IdentityPinLocked.party_id 1 string
+wallet.v1.IdentityRecoveryCompleted.approval_id 1 string
+wallet.v1.IdentityRecoveryCompleted.case 3 IdentityRecoveryCase
+wallet.v1.IdentityRecoveryCompleted.party_id 2 string
+wallet.v1.IdentityRecoveryStarted.approval_id 1 string
+wallet.v1.IdentityRecoveryStarted.case 3 IdentityRecoveryCase
+wallet.v1.IdentityRecoveryStarted.party_id 2 string
+wallet.v1.IdentityRecoveryStopped.approval_id 1 string
+wallet.v1.IdentityRecoveryStopped.case 3 IdentityRecoveryCase
+wallet.v1.IdentityRecoveryStopped.party_id 2 string
+wallet.v1.IdentityRecoveryStopped.reason_code 4 string
+wallet.v1.IdentityRecoveryWaiting.approval_id 1 string
+wallet.v1.IdentityRecoveryWaiting.case 3 IdentityRecoveryCase
+wallet.v1.IdentityRecoveryWaiting.party_id 2 string
+wallet.v1.IdentityRecoveryWaiting.wait_until 4 string
+wallet.v1.IdentitySessionEnded.channel 3 IdentityChannel
+wallet.v1.IdentitySessionEnded.party_id 2 optional string
+wallet.v1.IdentitySessionEnded.reason 4 IdentitySessionEnd
+wallet.v1.IdentitySessionEnded.session_id 1 string
+wallet.v1.IdentitySignInFailed.channel 4 IdentityChannel
+wallet.v1.IdentitySignInFailed.device_id 3 optional string
+wallet.v1.IdentitySignInFailed.error_code 7 string
+wallet.v1.IdentitySignInFailed.new_device 6 bool
+wallet.v1.IdentitySignInFailed.party_id 2 optional string
+wallet.v1.IdentitySignInFailed.session_id 1 string
+wallet.v1.IdentitySignInFailed.way 5 optional IdentityWay
+wallet.v1.IdentitySignedIn.channel 4 IdentityChannel
+wallet.v1.IdentitySignedIn.device_id 3 optional string
+wallet.v1.IdentitySignedIn.new_device 6 bool
+wallet.v1.IdentitySignedIn.party_id 2 string
+wallet.v1.IdentitySignedIn.session_id 1 string
+wallet.v1.IdentitySignedIn.way 5 IdentityWay

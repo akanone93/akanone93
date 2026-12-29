@@ -1,0 +1,246 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Each module of the program as a real process against a real database: start, one call over
+//! TLS, what is refused without the other side, and its record.
+
+#![allow(
+    unreachable_pub,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::arithmetic_side_effects,
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    clippy::format_collect,
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::similar_names,
+    reason = "helpers shared between test files; a failed step stops the test; small fixed numbers, and an overflow stops the test; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; short test texts are built; the values are small and fixed; the test knows the shape of its data; the names follow the terms of the documents"
+)]
+
+mod harness;
+
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+use harness::{CAUSE, Installation, Running};
+use kit_contract::Module;
+use kit_program::applied::APPLIED_MIGRATION;
+use kit_record::RECORD_MIGRATION;
+use kit_request::{COPIES_MIGRATION, EdgePart, PASS_MIGRATION, Part};
+use kit_testdb::TestDb;
+
+const BINARY: &str = env!("CARGO_BIN_EXE_service");
+
+async fn database(module: Module, schema: &str) -> TestDb {
+    let own: &[_] = match module {
+        Module::Messages => messages::MIGRATIONS,
+        Module::Operations => operations::MIGRATIONS,
+        Module::Trust => trust::MIGRATIONS,
+        Module::Support => support::MIGRATIONS,
+        Module::Reach => reach::MIGRATIONS,
+        Module::Insights => insights::MIGRATIONS,
+        _ => reporting::MIGRATIONS,
+    };
+    let kit = [
+        PASS_MIGRATION,
+        RECORD_MIGRATION,
+        COPIES_MIGRATION,
+        APPLIED_MIGRATION,
+    ];
+    let all: Vec<_> = kit.into_iter().chain(own.iter().copied()).collect();
+    let db = TestDb::new(&all).await;
+    let limit = format!("SELECT kit.set_record_limit('{schema}', 1000, 2000)");
+    db.psql("postgres", &["BEGIN", CAUSE, &limit, "COMMIT"])
+        .unwrap();
+    db
+}
+
+fn denied(db: &TestDb, schema: &str) -> String {
+    db.ask(&format!(
+        "SELECT count(*) FROM {schema}.kit_records WHERE kind = 'denied'"
+    ))
+}
+
+// Verifies: ARC-004, ARC-005, ARC-036, ARC-087, ARC-042.
+#[tokio::test(flavor = "multi_thread")]
+async fn messages_runs_and_refuses_what_nobody_there_can_answer() {
+    let db = database(Module::Messages, "message").await;
+    let installation = Installation::new(&db, Module::Messages, BINARY, "");
+    let _child = installation.start();
+    let cards = Part::home(Module::Cards).unwrap();
+    let send = ("wallet.v1.MessageService", "Send");
+    let key = [("wallet-key", "00000000-0000-7000-8000-000000000001")];
+    let answer = installation
+        .ask(cards, Some(Module::Cards), send, &key)
+        .await
+        .unwrap();
+    let body = String::from_utf8(answer.body).unwrap();
+    assert_eq!(answer.status, 400, "{body}");
+    assert!(body.contains("WLT-"), "{body}");
+    // A module that the certificate does not bear.
+    let claim = installation
+        .ask(cards, Some(Module::Lending), send, &key)
+        .await
+        .unwrap();
+    assert_eq!(claim.status, 403);
+    assert_ne!(denied(&db, "message"), "0");
+}
+
+// Verifies: ARC-004, ARC-036, ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn operations_and_reporting_run_and_refuse_persons_without_keys() {
+    let cases = [
+        (
+            Module::Operations,
+            "operations",
+            "wallet.v1.OpsService",
+            "ListViews",
+        ),
+        (
+            Module::Reporting,
+            "report",
+            "wallet.v1.ReportService",
+            "ListReports",
+        ),
+    ];
+    for (module, schema, service, operation) in cases {
+        let db = database(module, schema).await;
+        let installation = Installation::new(&db, module, BINARY, "");
+        let _child = installation.start();
+        let portal = Part::Edge(EdgePart::Portal);
+        let at = (service, operation);
+        // No module and no pass: nobody.
+        let nobody = installation.ask(portal, None, at, &[]).await.unwrap();
+        assert_eq!(nobody.status, 403, "{operation}");
+        let pass = [("wallet-pass", "{}")];
+        let person = installation.ask(portal, None, at, &pass).await.unwrap();
+        assert_eq!(person.status, 401, "{operation}");
+        assert_eq!(denied(&db, schema), "2", "{operation}");
+    }
+}
+
+// Verifies: ARC-004, ARC-036, ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn trust_support_and_reach_run_and_refuse_who_is_not_allowed() {
+    let cases = [
+        (
+            Module::Trust,
+            "trust",
+            "wallet.v1.TrustService",
+            "GetSecurityOverview",
+        ),
+        (
+            Module::Support,
+            "support",
+            "wallet.v1.SupportService",
+            "SearchHelp",
+        ),
+        (
+            Module::Reach,
+            "reach",
+            "wallet.v1.ReachService",
+            "GetPreferences",
+        ),
+    ];
+    for (module, schema, service, operation) in cases {
+        let db = database(module, schema).await;
+        let installation = Installation::new(&db, module, BINARY, "");
+        let child = installation.start();
+        let app = Part::Edge(EdgePart::Api);
+        let at = (service, operation);
+        let nobody = installation.ask(app, None, at, &[]).await.unwrap();
+        assert_eq!(nobody.status, 403, "{operation}");
+        let pass = [("wallet-pass", "{}")];
+        let person = installation.ask(app, None, at, &pass).await.unwrap();
+        assert_eq!(person.status, 401, "{operation}");
+        // Stopped hard and started again: it serves and refuses as before.
+        drop(child);
+        let _again = installation.start();
+        let still = installation.ask(app, None, at, &pass).await.unwrap();
+        assert_eq!(still.status, 401, "{operation}");
+        assert_eq!(denied(&db, schema), "3", "{operation}");
+    }
+}
+
+// Verifies: ARC-004, ARC-036.
+#[tokio::test(flavor = "multi_thread")]
+async fn insights_needs_its_currency_and_refuses_who_is_not_allowed() {
+    let db = database(Module::Insights, "insight").await;
+    let installation = Installation::new(&db, Module::Insights, BINARY, "currency = EUR\n");
+    let _child = installation.start();
+    let at = ("wallet.v1.InsightService", "GetOverview");
+    let app = Part::Edge(EdgePart::Api);
+    let nobody = installation.ask(app, None, at, &[]).await.unwrap();
+    assert_eq!(nobody.status, 403);
+    assert_eq!(denied(&db, "insight"), "1");
+}
+
+// Verifies: ARC-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_program_with_the_user_of_another_module_or_an_unknown_module_does_not_start() {
+    let db = database(Module::Trust, "trust").await;
+    let installation = Installation::new(&db, Module::Trust, BINARY, "");
+    let file = installation.folder.join("service.conf");
+    let good = std::fs::read_to_string(&file).unwrap();
+    for wrong in [
+        format!("{good}database.user = message\n"),
+        good.replace("module = trust", "module = nothing"),
+    ] {
+        std::fs::write(&file, wrong).unwrap();
+        let log = installation.folder.join("log");
+        let out = std::fs::File::create(&log).unwrap();
+        let mut child = installation.command();
+        child.stdout(Stdio::null()).stderr(Stdio::from(out));
+        let mut child = child.spawn().map(Running).unwrap();
+        let mut ended = None;
+        for _ in 0..600 {
+            ended = child.0.try_wait().unwrap();
+            if ended.is_some() || installation.ready() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(ended.is_some_and(|status| !status.success()));
+    }
+}
+
+// Verifies: ARC-001.
+#[test]
+fn the_program_holds_only_the_crates_of_its_list() {
+    let out = Command::new(env!("CARGO"))
+        .args([
+            "tree",
+            "-p",
+            "service-part",
+            "-e",
+            "normal",
+            "--prefix",
+            "none",
+        ])
+        .args(["--format", "{lib}"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let text = String::from_utf8(out.stdout).unwrap();
+    let mut found: Vec<&str> = text
+        .lines()
+        .filter_map(|l| l.split_whitespace().next())
+        .collect();
+    found.sort_unstable();
+    found.dedup();
+    let path = format!(
+        "{}/../../../registers/parts/service.crates",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let listed = std::fs::read_to_string(&path).unwrap_or_default();
+    let listed: Vec<&str> = listed.lines().filter(|l| !l.starts_with('#')).collect();
+    assert_eq!(
+        found,
+        listed,
+        "the list {path} differs:\n{}",
+        found.join("\n")
+    );
+}

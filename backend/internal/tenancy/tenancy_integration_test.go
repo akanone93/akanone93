@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -538,6 +539,12 @@ func TestLimitsTightenDownwards(t *testing.T) {
 		}
 		return -1
 	}
+	// A limit in time is not a count: the unit is the registry's.
+	for _, u := range append(orgLimits, appLimits...) {
+		if want, ok := map[limits.Key]string{limits.ActionRunTimeout: "milliseconds", limits.AppPlugins: "count", limits.AssetFileSize: "bytes"}[u.Key]; ok && u.Unit != want {
+			t.Errorf("the unit of %s = %q, want %q", u.Key, u.Unit, want)
+		}
+	}
 	if find(orgLimits) != 50 || find(appLimits) != 20 {
 		t.Errorf("effective limits: organisation %d, app %d", find(orgLimits), find(appLimits))
 	}
@@ -614,6 +621,54 @@ func TestTenancyChangesAreAudited(t *testing.T) {
 
 // Verifies: SEC-104.
 // Malformed input is refused before anything is read or written.
+// TestSecretAndVariableAuditNamesTheKey checks that an audit entry of a
+// secret or a variable says which one changed (SEC-140), and that no
+// field of it holds the value or the hint made from it (SEC-092).
+func TestSecretAndVariableAuditNamesTheKey(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	ctx := context.Background()
+	app, err := f.svc.CreateApp(ctx, f.owner, "shop", "Shop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	envs, err := f.svc.ListEnvironments(ctx, f.owner, app.ID, tenancy.Page{Size: 10})
+	if err != nil || len(envs) == 0 {
+		t.Fatalf("ListEnvironments = %+v, %v", envs, err)
+	}
+	env := envs[0].ID
+	const value = "demo-value-0123456789abcdef"
+	if _, err := f.svc.SetVariable(ctx, f.owner, env, "API_BASE", value); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.SetSecret(ctx, f.owner, env, "STRIPE_KEY", value); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.DeleteSecret(ctx, f.owner, env, "STRIPE_KEY"); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := f.svc.AuditEntries(ctx, f.owner, tenancy.AuditPage{Size: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[audit.Action]string{}
+	for _, e := range entries {
+		got[e.Action] = e.TargetKind + " " + e.TargetID
+		if all := fmt.Sprintf("%+v", e); strings.Contains(all, value) || strings.Contains(all, "…cdef") {
+			t.Errorf("entry %d (%s) holds a value", e.Sequence, e.Action)
+		}
+	}
+	for action, want := range map[audit.Action]string{
+		audit.VariableSet:   "variable " + env + "/API_BASE",
+		audit.SecretSet:     "secret " + env + "/STRIPE_KEY",
+		audit.SecretDeleted: "secret " + env + "/STRIPE_KEY",
+	} {
+		if got[action] != want {
+			t.Errorf("%s target = %q, want %q", action, got[action], want)
+		}
+	}
+}
+
 func TestTenancyRefusesMalformedInput(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

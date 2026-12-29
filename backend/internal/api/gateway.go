@@ -335,7 +335,7 @@ func gatewayStatus(err error) int {
 		}
 		return http.StatusRequestEntityTooLarge
 	case connect.CodeUnavailable:
-		return http.StatusBadGateway
+		return http.StatusServiceUnavailable
 	}
 	return http.StatusInternalServerError
 }

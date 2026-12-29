@@ -321,7 +321,10 @@ impl<O: Outside> SettlementModule<O> {
                 if let Some(kept) = first::<SetPayoutAccountResponse>(tx, NAME, o).await? {
                     return Ok(kept);
                 }
-                tx.run::<PutAccount>((counterparty, id, party)).await?;
+                // An account that is being ended is not revived.
+                if tx.run::<PutAccount>((counterparty, id, party)).await? == 0 {
+                    return Err(down());
+                }
                 tx.run::<RetryFailed>((counterparty,)).await?;
                 // A decision from before a suspension releases nothing (`STL-026`).
                 for (held,) in tx.all::<HoldSuspended>((counterparty,)).await? {

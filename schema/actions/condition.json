@@ -5,6 +5,11 @@
   "phase": "P4",
   "category": "control",
   "description": "Takes the then branch when a PXL condition holds, otherwise the else branch.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "when",

@@ -27,6 +27,11 @@ func (f *File) SignToken(_ context.Context, class TokenClass, signingInput []byt
 	if err != nil {
 		return nil, "", err
 	}
+	return signES256(key, signingInput)
+}
+
+// signES256 signs a JWS signing input in JOSE form and names the key.
+func signES256(key *ecdsa.PrivateKey, signingInput []byte) ([]byte, string, error) {
 	id, err := TokenKeyID(&key.PublicKey)
 	if err != nil {
 		return nil, "", err
@@ -34,7 +39,7 @@ func (f *File) SignToken(_ context.Context, class TokenClass, signingInput []byt
 	digest := sha256.Sum256(signingInput)
 	r, s, err := ecdsa.Sign(rand.Reader, key, digest[:])
 	if err != nil {
-		return nil, "", fmt.Errorf("signing: sign a token: %w", err)
+		return nil, "", fmt.Errorf("signing: sign a JWS: %w", err)
 	}
 	sig := make([]byte, TokenSignatureSize)
 	r.FillBytes(sig[:tokenKeySize])

@@ -5,6 +5,7 @@
 
 use kit_contract::{Admitted, Caller, DbStore, Declared, Store, Wire};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CalendarDate, PayeeId, ScheduleId};
 use serde_json::json;
 
@@ -226,6 +227,11 @@ impl<O: Outside> TransferModule<O> {
         let id = request.schedule_id.to_string();
         let today = self.outside.local_now().date;
         let (id, party, today) = (id.as_str(), party.as_deref(), today.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.CancelSchedule",
+            "cancel_schedule_of",
+            Moment::BeforeChange,
+        ));
         let set = ctx
             .transaction_boxed(Cause::operation("transfer.CancelSchedule"), |tx| {
                 Box::pin(async move {

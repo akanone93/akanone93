@@ -4,7 +4,7 @@
 //! The answer to `movement.Quote`, written from what passed every check.
 
 use kit_contract::Code;
-use pricing_limits::Payer;
+use pricing_limits::{LineKind, Payer};
 
 use crate::content::Payment;
 use crate::engine::Fault;
@@ -12,6 +12,7 @@ use crate::exchange::act;
 use crate::holders::RULE;
 use crate::quote::{Drawn, code};
 use crate::stored::charges;
+use crate::taxes::TAX_MARK;
 use crate::{
     MovementApprovalLevel, MovementCharge, MovementContent, MovementPayer, MovementQuote,
     MovementSecondPerson, MovementVersion,
@@ -105,7 +106,13 @@ impl Drawn<'_> {
     pub(crate) fn lines(&self) -> (Vec<String>, Vec<i64>, Vec<String>) {
         let lines = &self.priced.price.lines;
         (
-            lines.iter().map(|l| l.code.as_str().to_owned()).collect(),
+            lines
+                .iter()
+                .map(|l| match l.kind {
+                    LineKind::Fee => l.code.as_str().to_owned(),
+                    _ => format!("{TAX_MARK}{}", l.code.as_str()),
+                })
+                .collect(),
             lines.iter().map(|l| l.amount.minor_units()).collect(),
             lines.iter().map(|l| payer(l.payer).to_owned()).collect(),
         )

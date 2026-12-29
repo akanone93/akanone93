@@ -30,6 +30,12 @@
     "role": "group",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "screen"
+    }
+  },
   "props": [
     {
       "name": "index",

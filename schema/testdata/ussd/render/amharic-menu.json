@@ -1,0 +1,59 @@
+{
+  "description": "Amharic is sent as UCS-2 with the Amharic labels of the controls.",
+  "screen": {
+    "title": "ክፍያዎች",
+    "body": [
+      {
+        "kind": "text",
+        "text": "የሚፈልጉትን ይምረጡ።"
+      }
+    ],
+    "prompt": {
+      "kind": "choice",
+      "choices": [
+        {
+          "label": "ገንዘብ ላክ"
+        },
+        {
+          "label": "ሂሳብ ክፈል"
+        },
+        {
+          "label": "ቀሪ ሂሳብ"
+        }
+      ]
+    },
+    "locale": "am-ET",
+    "canBack": true,
+    "canHome": true
+  },
+  "budget": {
+    "gsm7": 182,
+    "ucs2": 80,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "ክፍያዎች\nየሚፈልጉትን ይምረጡ።\n1. ገንዘብ ላክ\n2. ሂሳብ ክፈል\n3. ቀሪ ሂሳብ\n0 ተመለስ\n00 ዋና ማውጫ",
+      "encoding": "ucs2"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "2",
+      "expect": {
+        "reply": "choice",
+        "index": 1,
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "00",
+      "expect": {
+        "reply": "home",
+        "part": 0
+      }
+    }
+  ]
+}

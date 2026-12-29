@@ -11,7 +11,7 @@ use kit_money::{Currency, Money};
 use crate::condition::Condition;
 use crate::fees::{Charge, CheckedFees, FreeAllowance};
 use crate::place::{Packs, TaxBase, TaxPayer, TaxValue};
-use crate::{Code, PricingError};
+use crate::{Code, PricingFault};
 
 /// The list with the version that it shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,9 +73,9 @@ pub fn fee_list(
     fees: &CheckedFees,
     packs: &Packs,
     languages: BTreeSet<Code>,
-) -> Result<FeeList, PricingError> {
+) -> Result<FeeList, PricingFault> {
     if languages.is_empty() {
-        return Err(PricingError::Request {
+        return Err(PricingFault::Request {
             field: "languages.list",
         });
     }

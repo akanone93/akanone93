@@ -72,6 +72,22 @@ export function dialogMessages(i18n: I18n) {
       message: "The check did not succeed. Try again.",
       comment: "Shown when the WebAuthn check was cancelled or failed.",
     }),
+    noKeyTitle: i18n._({
+      id: "dialog.nokey.title",
+      message: "Add a security key first",
+      comment: "Title of the dialog shown when an action needs a security key and the person's account has none.",
+    }),
+    noKeyBody: i18n._({
+      id: "dialog.nokey.body",
+      message:
+        "This action needs a check with a security key or passkey, and your account has none yet. Add one on your profile, then try again.",
+      comment: "Explains why the action did not run and what to do about it.",
+    }),
+    noKeyAdd: i18n._({
+      id: "dialog.nokey.add",
+      message: "Add a security key",
+      comment: "Button that opens the person's security keys.",
+    }),
     typeConfirmTitle: i18n._({
       id: "dialog.typeconfirm.title",
       message: "Confirm destructive action",
@@ -84,11 +100,6 @@ export function dialogMessages(i18n: I18n) {
         comment: "Label of the field where the person retypes the phrase; {phrase} is the exact text to type.",
         values: { phrase },
       }),
-    justificationTitle: i18n._({
-      id: "dialog.justification.title",
-      message: "Break-glass justification",
-      comment: "Title of the dialog asking why emergency access is used.",
-    }),
     justificationLabel: i18n._({
       id: "dialog.justification.label",
       message: "Justification",

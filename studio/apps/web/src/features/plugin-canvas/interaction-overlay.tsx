@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, memo, type ReactNode, useEffect, useRef } from "react";
+import type { ChangeMark } from "../ai/model.ts";
+import { useFollowView } from "../app-canvas/use-follow-view.ts";
 import type { NodeProblem } from "../problems/problem-nodes.ts";
 import { A11Y_TEXT_ZOOM, badgeAt, keepApart, type Label, tagAbove, tagBelow } from "./a11y-labels.ts";
 import { type LowContrast, smallTarget } from "./a11y-marks.ts";
@@ -12,6 +14,12 @@ import { cornersShown, tagClear } from "./overlay-layout.ts";
 import type { HandlerStep } from "./quick-actions.ts";
 import type { SizesOverlay } from "./responsive.ts";
 import type { CostsOverlay, CostWords, ScreenCost } from "./screen-costs.ts";
+
+/** What the overlay marks of an AI proposal's changes (AI-005): what happens to each node, and the words for it. */
+export interface ProposalOverlay {
+  readonly marks: ReadonlyMap<string, ChangeMark>;
+  readonly text: (mark: ChangeMark) => string;
+}
 
 /** What the overlay draws of component instances (PC-37). */
 export interface InstancesOverlay {
@@ -61,6 +69,8 @@ export interface OverlayNodes {
   readonly a11y?: A11yMarks;
   /** The Localisation view's marks, when it is on (PC-32), with their words. */
   readonly l10n?: L10nOverlay;
+  /** The widgets an AI proposal changes, while its changes are looked at (AI-005). */
+  readonly proposal?: ProposalOverlay;
   /** The Rows, Columns and other flexes cut at their box's edge, with the side, by node; always shown (build log row 423). */
   readonly cuts?: ReadonlyMap<string, { readonly side: "bottom" | "right"; readonly pixels: number }>;
   /** The Size classes view's marks, when it is on (PC-33). */
@@ -424,6 +434,38 @@ function L10nView({ view, nodes }: { view: View; nodes: OverlayNodes }): ReactNo
   });
 }
 
+/**
+ * The changes of an AI proposal (AI-005): each widget it adds, changes, moves or removes outlined and tagged. Tags that
+ * would cover another give way, and below `A11Y_TEXT_ZOOM` only the outlines stay, as in the Accessibility view.
+ */
+function ProposalView({ view, nodes }: { view: View; nodes: OverlayNodes }): ReactNode {
+  const p = nodes.proposal;
+  if (p === undefined) {
+    return null;
+  }
+  const placed = [...p.marks].flatMap(([id, mark]) => {
+    const b = nodes.boxOf(id);
+    return b === undefined ? [] : [{ id, mark, b, at: onScreen(b.r, b.t, view), text: p.text(mark) }];
+  });
+  const tags =
+    view.zoom < A11Y_TEXT_ZOOM
+      ? []
+      : keepApart(
+          placed.map((l) => ({ rect: tagAbove(l.at.x, l.at.y, l.text), mark: l })),
+          { width: window.innerWidth, height: window.innerHeight },
+        );
+  return [
+    ...placed.map((l) => (
+      <div key={`o${l.id}`} className="pc-outline" data-kind={`proposal-${l.mark}`} style={place(l.b, view)} />
+    )),
+    ...tags.map(({ mark: l }) => (
+      <span key={`t${l.id}`} className="pc-proposal-tag" data-kind={l.mark} style={point(l.b.r, l.b.t, view)}>
+        {l.text}
+      </span>
+    )),
+  ];
+}
+
 /** The thickness of a cut edge's band, in canvas pixels at every zoom. */
 const CUT_BAND = 6;
 
@@ -748,34 +790,6 @@ function InsertionMark({ indicator: i, view }: { indicator: Box; view: View }): 
   );
 }
 
-/**
- * Redraws the overlay whenever the view moves, whatever moved it — the pointer, the wheel, the zoom buttons, a panel
- * revealing a node, the URL — by comparing the view once a frame. Without it a pan made outside the canvas left the
- * marks where the view had been.
- */
-function useFollowView(store: OverlayStore, surface: () => CanvasSurface | null): void {
-  const latest = useRef(surface);
-  latest.current = surface;
-  useEffect(() => {
-    if (typeof requestAnimationFrame === "undefined") {
-      return undefined;
-    }
-    let last = "";
-    let frame = 0;
-    const tick = () => {
-      const v = latest.current()?.viewport;
-      const now = v === undefined ? "" : `${v.x}:${v.y}:${v.zoom}`;
-      if (now !== last) {
-        last = now;
-        store.viewChanged();
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [store]);
-}
-
 /** Where the single selected widget's name tag is, and the widgets the pointer and the selection are on. */
 function selectionMarks(
   selected: readonly { readonly id: string; readonly box: Box }[],
@@ -861,14 +875,23 @@ function DropNotice({ store, view, nodes }: { store: OverlayStore; view: View; n
  * drop lands in. It follows the view on every pan and zoom; the worker draws nothing of
  * it, so the screens never re-render for the pointer.
  */
-export function InteractionOverlay(props: {
+export const InteractionOverlay = memo(function InteractionOverlay(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly selection: Selection;
   readonly nodes: OverlayNodes;
 }): ReactNode {
   const state = useOverlayState(props.store);
-  useFollowView(props.store, props.surface);
+  // The marks follow the view whatever moved it: without this a pan made outside the canvas (the zoom buttons, a panel
+  // revealing a node, the URL) left them where the view had been.
+  const drawn = useRef("");
+  useFollowView(props.surface, (v) => {
+    const now = `${v.x}:${v.y}:${v.zoom}`;
+    if (now !== drawn.current) {
+      drawn.current = now;
+      props.store.viewChanged();
+    }
+  });
   const surface = props.surface();
   if (surface === null) {
     return null;
@@ -914,6 +937,7 @@ export function InteractionOverlay(props: {
         )}
         <A11yView view={view} nodes={nodes} />
         <L10nView view={view} nodes={nodes} />
+        <ProposalView view={view} nodes={nodes} />
         <CutEdges view={view} nodes={nodes} />
         <SizesView view={view} nodes={nodes} />
         <ScreenCosts view={view} nodes={nodes} hover={hoverOf(state.hover, nodes)} selected={selected} />
@@ -938,4 +962,4 @@ export function InteractionOverlay(props: {
       <DropNotice store={props.store} view={view} nodes={nodes} />
     </>
   );
-}
+});

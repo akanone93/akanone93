@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "data",
   "description": "Closes a stream opened by subscribe.",
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "inputs": [
     {
       "name": "stream",

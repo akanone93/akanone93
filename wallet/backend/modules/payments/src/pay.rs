@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Channel, Declared};
 use kit_db::{Cause, Context, Digest, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_money::{Currency, Money};
 
 use crate::biller::Biller;
@@ -157,6 +158,8 @@ impl<O: Outside> PaymentModule<O> {
         for (quote,) in ended {
             self.settle_quote(ctx, &quote).await?;
         }
+        self.boundaries
+            .step_boundary(Boundary::new(NAME, "free", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { judge(tx, plan).await })
         })
@@ -224,6 +227,8 @@ impl<O: Outside> PaymentModule<O> {
         let id = purchase.as_str();
         let held = &quote;
         let ussd = over_ussd(admitted);
+        self.boundaries
+            .step_boundary(Boundary::new(name, "hold", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move {
                 if once.claim(tx).await?.is_some() {

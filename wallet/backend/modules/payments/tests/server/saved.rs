@@ -119,7 +119,7 @@ async fn a_saved_biller_is_kept_once_and_is_only_its_owners() {
 async fn favourites_stop_at_the_limit() {
     let (world, _) = world().await;
     world.stub.rules.lock().unwrap().favourites_max = 2;
-    let numbers = ["+251911000007", "+251911000008", "+251911000009"];
+    let numbers = ["+999911000007", "+999911000008", "+999911000009"];
     for number in numbers {
         let operator = Operator {
             number: number.to_owned(),
@@ -130,7 +130,7 @@ async fn favourites_stop_at_the_limit() {
             .set(|s| s.operators.insert(number.to_owned(), operator));
     }
     assert!(favourite(&world, "0911000007").await.is_err());
-    let unknown = favourite(&world, "+251900000000").await.unwrap_err();
+    let unknown = favourite(&world, "+999900000000").await.unwrap_err();
     assert_eq!(unknown, refused(PaymentError::OperatorNotFound));
     let first = favourite(&world, numbers[0]).await.unwrap();
     let (two, three) = tokio::join!(favourite(&world, numbers[1]), favourite(&world, numbers[2]));

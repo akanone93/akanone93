@@ -16,8 +16,8 @@ use crate::bills::refused;
 use crate::stubs::{biller, money};
 use crate::world::World;
 
-pub(crate) const OWN: &str = "+251911000001";
-const THEIRS: &str = "+251911000002";
+pub(crate) const OWN: &str = "+999911000001";
+const THEIRS: &str = "+999911000002";
 
 fn operator_biller(kind: &str, code: &str) -> payments::ImportedBiller {
     let mut imported = biller(code, "Telecom");
@@ -42,7 +42,7 @@ pub(crate) async fn world() -> World {
             price: money(2_000),
             validity: None,
         }];
-        for (number, code) in [(OWN, "tele"), (THEIRS, "tele"), ("+251911000003", "data")] {
+        for (number, code) in [(OWN, "tele"), (THEIRS, "tele"), ("+999911000003", "data")] {
             let operator = Operator {
                 number: number.to_owned(),
                 code: code.to_owned(),
@@ -106,7 +106,7 @@ async fn another_number_needs_the_confirmation_and_a_known_operator() {
     let mut confirmed = amount(THEIRS, 5_000);
     confirmed["irreversibleConfirmed"] = json!(true);
     assert!(!top_up(&world, confirmed).await.unwrap().own_number);
-    let mut nobody = amount("+251900000000", 5_000);
+    let mut nobody = amount("+999900000000", 5_000);
     nobody["irreversibleConfirmed"] = json!(true);
     let nobody = top_up(&world, nobody).await.unwrap_err();
     assert_eq!(nobody, refused(PaymentError::OperatorNotFound));
@@ -128,7 +128,7 @@ async fn another_number_needs_the_confirmation_and_a_known_operator() {
 #[tokio::test]
 async fn a_bundle_is_sold_only_at_the_price_of_the_catalogue() {
     let world = world().await;
-    let number = "+251911000003";
+    let number = "+999911000003";
     let bundle = |product: &str, price: i64| {
         json!({"number": number, "productId": product, "price": money(price).write(),
             "irreversibleConfirmed": true})

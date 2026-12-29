@@ -56,6 +56,13 @@
   border-block-start: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
 }
 
+.form-sensitive {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  font-size: var(--text-caption);
+}
+
 .form-checks {
   display: flex;
   flex-wrap: wrap;

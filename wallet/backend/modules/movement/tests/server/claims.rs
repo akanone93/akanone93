@@ -95,7 +95,7 @@ impl Sent {
     }
 
     pub(crate) async fn waits(&self, units: i64) -> Movement {
-        let quote = self.quote(units, "+251911000001").await.unwrap();
+        let quote = self.quote(units, "+999911000001").await.unwrap();
         let of_key = key(self.world.next());
         let submitted = self.world.submit(&self.alice, &quote, of_key, true).await;
         submitted.unwrap()
@@ -190,7 +190,7 @@ impl Sent {
 async fn money_for_a_number_is_reserved_and_claimed_once() {
     let sent = sent().await;
     let world = &sent.world;
-    let quote = sent.quote(30_000, "+251911000001").await.unwrap();
+    let quote = sent.quote(30_000, "+999911000001").await.unwrap();
     let shown = quote.content.as_ref().unwrap();
     assert_eq!(shown.act.as_str(), "payment_send");
     assert_eq!(shown.rows[1].r#type.as_str(), "phone");
@@ -391,7 +391,8 @@ async fn no_sql_of_the_role_ends_a_claim_without_its_journal() {
     }
     let taken = format!(
         "SELECT movement.accept_claim('{id}', 'pty_01jv000000e00800000000000p', \
-         gen_random_uuid(), gen_random_uuid(), sha256('x'), 1)"
+         gen_random_uuid(), gen_random_uuid(), sha256('x'), 1, gen_random_uuid(), \
+         repeat('ab', 32), gen_random_uuid())"
     );
     let (checking, authorised, completed) = (
         step("awaiting_approval", "checking", 1),

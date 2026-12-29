@@ -9,6 +9,7 @@
 
 use kit_contract::{Admitted, Caller};
 use kit_db::{Cause, Context, DbError, Digest, ProofClass, Tx, Work};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId, WalletId};
 use kit_money::Money;
 use ledger::LedgerSide;
@@ -195,6 +196,11 @@ impl Engine {
             .filter(|arrival| arrival.original_ref.is_none() || arrival.movement_type == RETURN)
             .ok_or(MovementError::EvidenceMissing)?;
         let cause = Cause::operation("movement.ReceivePayment");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.ReceivePayment",
+            "receive_payment",
+            Moment::BeforeChange,
+        ));
         let taken = ctx.transaction_boxed(cause, |tx| Box::pin(self.arrive(tx, &arrival, signed)));
         let id = match taken.await? {
             Next::Nothing(id) => id,
@@ -205,6 +211,11 @@ impl Engine {
             }
         };
         let cause = Cause::operation("movement.ReceivePayment");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.ReceivePayment",
+            "receive_payment",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(cause, |tx| Box::pin(load(tx, id)))
             .await?;

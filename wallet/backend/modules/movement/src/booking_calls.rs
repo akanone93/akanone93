@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Approved, Call, Declared, KeptApproval, Module, Principal, UuidText};
 use kit_db::Cause;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use wallets::provider::PostRequest;
 
@@ -41,6 +42,8 @@ impl Engine {
         let admitted = self.call_of(stored, None, Vec::new(), PROLONG)?;
         let id = stored.movement.movement_id;
         let (admitted, provider) = (&admitted, &self.parts.provider);
+        self.boundaries
+            .step_boundary(Boundary::new(JOB, "prolong", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::job(JOB), |tx| {
             Box::pin(async move {
                 let states = tx.lock::<LockMovement>(&[row(id.to_bytes())]).await?;

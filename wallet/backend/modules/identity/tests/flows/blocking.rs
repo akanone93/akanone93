@@ -75,7 +75,7 @@ async fn a_block_during_a_sign_in_and_after_it_leaves_no_session() {
     nothing_left(&world);
 }
 
-async fn unblock(world: &World) {
+pub(crate) async fn unblock(world: &World) {
     let admitted = admitted::<op::UnblockAccess>(Caller::Staff).unwrap();
     let request = UnblockAccessRequest {
         party_id: PartyId::parse(PARTY).unwrap(),

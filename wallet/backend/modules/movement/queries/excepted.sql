@@ -1,4 +1,5 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
-SELECT movement.excepted($1)
+WITH done AS MATERIALIZED (SELECT movement.excepted($1) AS answer)
+SELECT FROM done AS d

@@ -7,6 +7,7 @@
 
 use kit_contract::{Admitted, DbStore, PersonalText, Store, Wire};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CalendarDate, Instant, MovementId, PartyId, PaymentRequestId};
 use kit_money::Money;
 use serde_json::json;
@@ -369,6 +370,11 @@ impl<O: Outside> TransferModule<O> {
         page: u16,
     ) -> Result<(), TransferRefusal> {
         let page = i32::from(page);
+        self.boundaries.step_boundary(Boundary::new(
+            "transfer.ExpireRequests",
+            "expire_requests",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("transfer.ExpireRequests"), |tx| {
             Box::pin(async move {
                 tx.optional::<ExpireRequests>((page,)).await?;

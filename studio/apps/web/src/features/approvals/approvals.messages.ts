@@ -217,6 +217,11 @@ export function approvalsMessages(i18n: I18n) {
       message: "You need the permission to decide approvals.",
       comment: "Shown beside disabled decision buttons.",
     }),
+    decideOwnRequest: i18n._({
+      id: "approvals.decideOwnRequest",
+      message: "You asked for this change, so another person has to decide it.",
+      comment: "Shown beside the decision buttons of a request the reader made (four-eyes rule).",
+    }),
     decideFailed: i18n._({
       id: "approvals.decideFailed",
       message: "The decision was not recorded.",
@@ -269,10 +274,10 @@ export function approvalsMessages(i18n: I18n) {
     colName: i18n._({ id: "approvals.colName", message: "Name", comment: "Column heading." }),
     colVersion: i18n._({ id: "approvals.colVersion", message: "Version", comment: "Column heading." }),
     colRequires: i18n._({ id: "approvals.colRequires", message: "Requires", comment: "Column heading." }),
-    requires: ({ n }: { n: string }) =>
+    requires: ({ n }: { n: number }) =>
       i18n._({
         id: "approvals.requires",
-        message: "{n} approvals",
+        message: "{n, plural, one {# approval} other {# approvals}}",
         values: { n },
         comment: "The number of approvals a policy requires.",
       }),
@@ -358,10 +363,10 @@ export function approvalsMessages(i18n: I18n) {
       message: "The draft does not apply to this change.",
       comment: "Result.",
     }),
-    simRequired: ({ n }: { n: string }) =>
+    simRequired: ({ n }: { n: number }) =>
       i18n._({
         id: "approvals.simRequired",
-        message: "{n} approvals needed in all.",
+        message: "{n, plural, one {# approval needed in all.} other {# approvals needed in all.}}",
         values: { n },
         comment: "Result.",
       }),
@@ -380,10 +385,10 @@ export function approvalsMessages(i18n: I18n) {
       message: "This draft uses stages or distinct teams, which need the enterprise edition to save.",
       comment: "Warning.",
     }),
-    simDescribe: ({ approvers }: { approvers: string }) =>
+    simDescribe: ({ approvers }: { approvers: number }) =>
       i18n._({
         id: "approvals.simDescribe",
-        message: "{approvers} approval(s)",
+        message: "{approvers, plural, one {# approval} other {# approvals}}",
         values: { approvers },
         comment: "Short description of a requirement.",
       }),
@@ -462,8 +467,65 @@ export function approvalsMessages(i18n: I18n) {
     changeAdded: i18n._({ id: "approvals.changeAdded", message: "Added", comment: "A change in a release." }),
     changeRemoved: i18n._({ id: "approvals.changeRemoved", message: "Removed", comment: "A change in a release." }),
     changeChanged: i18n._({ id: "approvals.changeChanged", message: "Changed", comment: "A change in a release." }),
+    changeNone: i18n._({ id: "approvals.changeNone", message: "Unchanged", comment: "No change in a release." }),
+    channelHeading: (channel: string) =>
+      i18n._({
+        id: "approvals.channelHeading",
+        message: "Screens on {channel}",
+        values: { channel },
+        comment: "Heading of the comparison of what people see on a text channel, such as USSD.",
+      }),
+    channelMenu: i18n._({
+      id: "approvals.channelMenu",
+      message: "Home menu",
+      comment: "The screens of a text channel that belong to no page of the app.",
+    }),
+    channelTruncated: i18n._({
+      id: "approvals.channelTruncated",
+      message: "There are more screens than these.",
+      comment: "The comparison of a text channel's screens stopped at a limit.",
+    }),
+    channelProblem: (code: string) =>
+      i18n._({
+        id: "approvals.channelProblem",
+        message: "The screens could not be made: {code}.",
+        values: { code },
+        comment: "The comparison of a text channel's screens failed with a Plux error code.",
+      }),
+    versionNow: i18n._({
+      id: "approvals.versionNow",
+      message: "Now",
+      comment: "Column: the screens of the release people have.",
+    }),
+    versionNew: i18n._({
+      id: "approvals.versionNew",
+      message: "This release",
+      comment: "Column: the screens of the release under review.",
+    }),
+    noScreens: i18n._({
+      id: "approvals.noScreens",
+      message: "This page is not on the channel.",
+      comment: "A version of the app has no such page on the text channel.",
+    }),
+    screenRoom: (used: number, allowed: number) =>
+      i18n._({
+        id: "approvals.screenRoom",
+        message: "{used} of {allowed} characters",
+        values: { used, allowed },
+        comment: "What a USSD screen takes of its room.",
+      }),
     kindPage: i18n._({ id: "approvals.kindPage", message: "Page", comment: "The kind of a changed document." }),
     kindAction: i18n._({ id: "approvals.kindAction", message: "Action", comment: "The kind of a changed document." }),
+    kindDataSource: i18n._({
+      id: "approvals.kindDataSource",
+      message: "Data source",
+      comment: "The kind of a changed document.",
+    }),
+    kindFunction: i18n._({
+      id: "approvals.kindFunction",
+      message: "Function",
+      comment: "The kind of a changed document.",
+    }),
     kindTranslation: i18n._({
       id: "approvals.kindTranslation",
       message: "Translation",

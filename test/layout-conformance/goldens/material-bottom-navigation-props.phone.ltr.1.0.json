@@ -1,0 +1,43 @@
+{
+  "flutterRevision": "6a19cca56475dbfba1478ee68d7bd0c2ef891da1",
+  "scene": "material-bottom-navigation-props",
+  "frame": {
+    "width": 360.0,
+    "height": 800.0,
+    "devicePixelRatio": 3.0
+  },
+  "locale": "en",
+  "textScale": 1.0,
+  "rects": {
+    "col": [
+      0.0,
+      0.0,
+      360.0,
+      195.0
+    ],
+    "font": [
+      0.0,
+      66.0,
+      360.0,
+      73.0
+    ],
+    "frame": [
+      0.0,
+      0.0,
+      360.0,
+      800.0
+    ],
+    "icons": [
+      0.0,
+      0.0,
+      360.0,
+      66.0
+    ],
+    "small": [
+      0.0,
+      139.0,
+      360.0,
+      56.0
+    ]
+  }
+}

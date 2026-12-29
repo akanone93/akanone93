@@ -11,6 +11,7 @@
 
 import { shadowsForElevation } from "../flutter/shadows.ts";
 import type { ColorRole, ColorScheme } from "../material-color/scheme.ts";
+import type { Turn } from "../paint-space.ts";
 import type { PaintText, PlacedGlyph } from "./fields.ts";
 import type { TypeRole, TypeSpec } from "./text-style.ts";
 
@@ -27,6 +28,8 @@ export interface Rect {
   readonly h: number;
   /** The text scale the text in it was measured at, when not 1 (A11Y-005): the laid-out paragraph's own. */
   readonly textScale?: number;
+  /** The turn a rotation above the widget draws it under; the painters draw it upright, as Flutter's do. */
+  readonly turn?: Turn;
 }
 
 /** A gradient's colours and stops along a line from `from` to `to` (linear), or round a centre (radial, sweep). */
@@ -63,7 +66,7 @@ export type BorderPaint =
       readonly left?: SidePaint;
     };
 
-/** A shape descendants are clipped to. */
+/** A shape descendants are clipped to, under the turn of the widget that clips them. */
 export interface PaintClip extends Rect {
   readonly radii?: Radii;
   readonly oval?: boolean;
@@ -85,7 +88,13 @@ export interface BoxPaint extends Rect {
   /** Drawn over the widget's children (a foreground decoration). */
   readonly foreground?: boolean;
   /** Only an arc of the box's oval: a filled wedge, or a stroke `width` wide (degrees clockwise from 3 o'clock). */
-  readonly arc?: { readonly start: number; readonly sweep: number; readonly width?: number };
+  readonly arc?: {
+    readonly start: number;
+    readonly sweep: number;
+    readonly width?: number;
+    /** How a stroked arc's ends are capped; butt when absent. */
+    readonly cap?: "round" | "square";
+  };
   /** An image painted inside the box's shape, over its fill (`Image`, a `CircleAvatar`'s image). */
   readonly image?: ImagePaint;
 }
@@ -175,6 +184,8 @@ export interface PaintTheme {
   readonly dimensions?: Readonly<Record<string, number>>;
   /** True in a right-to-left screen, where `start` and `end` insets swap. */
   readonly rtl?: boolean;
+  /** The preview's locale, which writes the numbers a widget draws itself (a chart's axis); the layout sets its own. */
+  readonly locale?: string;
 }
 
 type Obj = Record<string, unknown>;

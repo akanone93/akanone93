@@ -593,6 +593,19 @@ Labels in **bold** are the interface's own; if a label differs in your build, no
 - **Look at:** a notification for the publish or invitation of earlier checks.
 - **Result:** ☐ pass ☐ fail — notes:
 
+### L2-STU-054 — Connect a model and ask for a change
+
+- **Needs:** R-APP; a stack with the `ai` profile and a model ([AI setup](../../guides/ai-setup.md) §2 and §4)
+- **Do:**
+  1. Open **Administration**, **AI** (`/admin/ai`); confirm with your passkey. **Add provider**, then **Add model**; wait for **Ready**. Choose what the organisation allows and **Save**.
+  2. On the plugin canvas select a screen, press Mod+I, ask for a small change, and compare **Before** and **After**, then **Side by side**.
+  3. Clear the box of one change and **Accept**. Open **History**, then press **Undo**.
+  4. Return to **Administration**, **AI** and read **Use**.
+- **Expect:** the first line of the page turns to **AI can be used**; only the chosen changes are in the draft, as one step; the history marks the entry **Made with AI**; **Use** counts your request and its tokens; the key is never shown again.
+- **Why:** AI proposes and a person decides, within what the organisation allows (AI-005, AI-040, AI-041).
+- **Look at:** the audit log names the provider, the model and the tokens, and not the text of the request.
+- **Result:** ☐ pass ☐ fail — notes:
+
 ### L2-STU-053 — Sign out
 
 - **Needs:** R-STUDIO

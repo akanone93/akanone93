@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Masked, PersonalText, Wire};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::SavedBillerId;
 
 use crate::check::payable;
@@ -135,6 +136,8 @@ impl<O: Outside> PaymentModule<O> {
         let (party, id, new) = (party.as_str(), id.as_str(), new.as_str());
         let (held, note, shown) = (held.as_str(), note.as_deref(), values.masked.as_str());
         let reminders = request.reminders;
+        self.boundaries
+            .step_boundary(Boundary::new(SAVE, "save", Moment::BeforeChange));
         let entry = ctx
             .transaction_boxed(Cause::operation(SAVE), |tx| {
                 Box::pin(async move {
@@ -163,6 +166,8 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<(), Fault> {
         let text = response.write().to_string();
         let text = text.as_str();
+        self.boundaries
+            .step_boundary(Boundary::new(name, "keep_answer", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move {
                 once.keep(tx, text).await?;
@@ -265,6 +270,11 @@ impl<O: Outside> PaymentModule<O> {
         let shown = mask(phone);
         let (party, held, note) = (party.as_str(), held.as_str(), note.as_deref());
         let (shown, operator) = (shown.as_str(), operator.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            FAVOURITE,
+            "keep_favourite",
+            Moment::BeforeChange,
+        ));
         let entry = ctx
             .transaction_boxed(Cause::operation(FAVOURITE), |tx| {
                 Box::pin(async move {
@@ -336,14 +346,14 @@ mod tests {
                 number: number.to_owned(),
                 code: code.to_owned(),
             };
-            named(Some(operator), "+251911000001")
+            named(Some(operator), "+999911000001")
         };
-        assert!(matches!(answer("+251911000001", "tele"), Ok(code) if code == "tele"));
+        assert!(matches!(answer("+999911000001", "tele"), Ok(code) if code == "tele"));
         assert!(matches!(
-            named(None, "+251911000001"),
+            named(None, "+999911000001"),
             Err(Fault::Own(PaymentError::OperatorNotFound))
         ));
-        for (number, code) in [("+251911000002", "tele"), ("+251911000001", "te le")] {
+        for (number, code) in [("+999911000002", "tele"), ("+999911000001", "te le")] {
             assert!(matches!(
                 answer(number, code),
                 Err(Fault::Own(PaymentError::BillerNoAnswer))

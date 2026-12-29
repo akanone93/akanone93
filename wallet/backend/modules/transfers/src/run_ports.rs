@@ -16,8 +16,8 @@ use crate::{TransferFrequency, op};
 /// The terms of a mandate, for `movement.PutMandate`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MandateTerms {
-    /// The wallet that receives.
-    pub destination: String,
+    /// The wallet or the saved account outside that receives.
+    pub destination: Endpoint,
     /// The most that one run may send.
     pub most: Money,
     /// The rhythm.
@@ -69,6 +69,8 @@ pub struct RunAsk {
     pub destination: Endpoint,
     /// What is sent.
     pub amount: Money,
+    /// `p2p_transfer` to a wallet; `instant_out` or `bank_transfer_out` to an account outside.
+    pub movement_type: String,
 }
 
 /// The quote of an attempt.

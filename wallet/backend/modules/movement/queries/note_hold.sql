@@ -1,4 +1,5 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
-SELECT movement.note_hold($1, $2, $3)
+WITH done AS MATERIALIZED (SELECT movement.note_hold($1, $2, $3) AS answer)
+SELECT d.answer FROM done AS d

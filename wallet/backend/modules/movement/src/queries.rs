@@ -177,14 +177,14 @@ kit_db::queries! {
     read MerchantWallet = "queries/merchant_wallet.sql": (RowId) -> (bool);
     /// The unsettled money of a merchant.
     read UnsettledOf = "queries/unsettled_of.sql": (&'a str, &'a str) -> (i64);
-    write PutShop = "queries/put_shop.sql": (RowId, RowId, &'a str, Option<RowId>, Option<i64>, i64, i64) -> ();
+    write PutShop = "queries/put_shop.sql": (RowId, RowId, &'a str, Option<RowId>, Option<i64>, &'a [i64]) -> ();
     /// The merchants of movements.
     read Shops = "queries/shops.sql": (&'a [RowId]) -> (RowId, RowId, String);
     /// What can still be refunded of a payment.
     /// The fee and the tax of a payment that have not gone back.
     read ChargesLeft = "queries/charges_left.sql": (RowId) -> (i64, i64);
     /// The fee and the tax that the refund of a quote gives back.
-    read RefundBack = "queries/refund_back.sql": (RowId) -> (i64, i64);
+    read RefundBack = "queries/refund_back.sql": (RowId) -> (i64, i64, i64, Vec<String>, Vec<i64>);
     read RefundRoom = "queries/refund_room.sql": (RowId) -> (i64);
     /// The payment that the refund of a quote gives back.
     read Refunded = "queries/refunded.sql": (RowId) -> (RowId);

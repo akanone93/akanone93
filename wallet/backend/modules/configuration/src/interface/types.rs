@@ -349,6 +349,23 @@ kit_contract::message! {
         effective_at: kit_ids::Instant,
         /// Whether it loosens.
         effect: super::ConfigEffect,
+        /// Earliest time that was signed.
+        not_before: kit_ids::Instant,
+        /// Who prepared the release; signs none of it.
+        preparer_id: kit_ids::StaffId,
+        /// Its documents, as the digest of the signatures names them.
+        members: Vec<super::ConfigReleaseMember>,
+    }
+    /// One document of a release.
+    pub struct ConfigReleaseMember {
+        /// Kind of the document.
+        kind: kit_contract::Code,
+        /// Name of the document.
+        name: kit_contract::Code,
+        /// Its version number.
+        number: u64,
+        /// Who wrote it; signs none of the release.
+        author_id: kit_ids::StaffId,
     }
     /// All active versions under one number.
     pub struct ConfigSnapshot {
@@ -739,5 +756,22 @@ kit_contract::message! {
     pub struct WatchSnapshotsResponse {
         /// Snapshots in order.
         snapshots: Vec<super::ConfigSnapshot>,
+        /// Every emergency switch as it stands now.
+        switches: Vec<super::ConfigSwitchState>,
+    }
+    /// One emergency switch with what its clearing is believed by.
+    pub struct ConfigSwitchState {
+        /// The feature.
+        feature: kit_contract::Code,
+        /// Whether it is off.
+        stopped: bool,
+        /// The number of the last stop.
+        number: u64,
+        /// When the clearing was asked for.
+        asked_at: Option<kit_ids::Instant>,
+        /// Who asked for it; signs none of it.
+        asker_id: Option<kit_ids::StaffId>,
+        /// Signatures of the clearing of this number.
+        signatures: Vec<super::ConfigSignature>,
     }
 }

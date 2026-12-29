@@ -3,8 +3,9 @@
 
 //! The alarms and the notices, as they are written and as the watch reads them.
 
-use proofs::Instant;
+use proofs::{Hash, Instant};
 use tokio_postgres::GenericClient;
+use tokio_postgres::types::ToSql;
 
 use super::{Fault, instant, millis, rows, run, signed, unsigned};
 
@@ -32,6 +33,8 @@ pub struct Notice {
     pub owner: Option<String>,
     /// The exit that it may be used with.
     pub exit: Option<String>,
+    /// The last four characters of the account.
+    pub last_four: Option<String>,
     /// `registered` or `ended`.
     pub state: String,
     /// When.
@@ -54,12 +57,16 @@ pub(crate) async fn tell<C: GenericClient>(
     client: &C,
     destination: &str,
     (owner, exit): (Option<String>, Option<String>),
-    state: &str,
-    at: Instant,
+    account: Option<(Hash, String)>,
+    (state, at): (&str, Instant),
 ) -> Result<(), Fault> {
-    let query = "SELECT guard.tell($1, $2, $3, $4, $5)";
+    let query = "SELECT guard.tell($1, $2, $3, $4, $5, $6, $7)";
+    let (keyed, tail) = account.unzip();
+    let keyed = keyed.map(|hash| hash.as_bytes().to_vec());
     let at = millis(at)?;
-    run(client, query, &[&destination, &owner, &exit, &state, &at]).await?;
+    let values: [&(dyn ToSql + Sync); 7] =
+        [&destination, &owner, &exit, &state, &at, &keyed, &tail];
+    run(client, query, &values).await?;
     Ok(())
 }
 
@@ -88,7 +95,7 @@ pub(crate) async fn notices<C: GenericClient>(
     after: u64,
     most: u32,
 ) -> Result<Vec<Notice>, Fault> {
-    let query = "SELECT n, destination, owner, exit, state, at FROM guard.notice \
+    let query = "SELECT n, destination, owner, exit, state, at, last_four FROM guard.notice \
                  WHERE n > $1 ORDER BY n LIMIT $2";
     let found = rows(client, query, &[&signed(after)?, &i64::from(most)]).await?;
     let read = found.into_iter().map(|row| {
@@ -99,6 +106,7 @@ pub(crate) async fn notices<C: GenericClient>(
             exit: row.try_get(3)?,
             state: row.try_get(4)?,
             at: instant(row.try_get(5)?)?,
+            last_four: row.try_get(6)?,
         })
     });
     read.collect()

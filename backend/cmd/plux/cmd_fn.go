@@ -8,9 +8,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -144,6 +146,14 @@ func (e env) fnNew(args []string) int {
 	files, err := scaffold(name, *placement, id.String(), sdk)
 	if err != nil {
 		return e.fail("fn new", err)
+	}
+	switch lock, err := sdkLock(sdk); {
+	case errors.Is(err, fs.ErrNotExist):
+		_, _ = fmt.Fprintf(e.stderr, "note: the SDK at %s has no Cargo.lock beside it, so Cargo will choose the newest dependencies; the builder may refuse them (PLX-7202)\n", sdk)
+	case err != nil:
+		return e.fail("fn new", err)
+	default:
+		files["Cargo.lock"] = lock
 	}
 	for rel, data := range files {
 		p := filepath.Join(dir, filepath.FromSlash(rel))

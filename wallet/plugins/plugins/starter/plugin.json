@@ -1,0 +1,226 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-de1496f6daad",
+  "key": "starter",
+  "name": "Starter",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "ST",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-d1376143cf4a",
+  "pages": [
+    "01d0c450-6c00-7000-9000-d1376143cf4a",
+    "01d0c450-6c00-7000-9000-6433eaf9b079",
+    "01d0c450-6c00-7000-9000-f4624ed706f5",
+    "01d0c450-6c00-7000-9000-01f959dd885c",
+    "01d0c450-6c00-7000-9000-aad43bf27531"
+  ],
+  "x-interfaceVersion": "1.0",
+  "x-noContract": {
+    "function": "pricing-contract"
+  },
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-00242cf1c33d",
+      "name": "reach",
+      "kind": "rest",
+      "type": "StarterReachGetLanguagesOut",
+      "mock": {
+        "languages": [
+          {
+            "code": "mock",
+            "script": "mock"
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ReachService/GetLanguages",
+        "operations": {
+          "getLanguages": {
+            "auth": true,
+            "input": "StarterReachGetLanguagesIn",
+            "output": "StarterReachGetLanguagesOut",
+            "method": "POST",
+            "path": "/wallet.v1.ReachService/GetLanguages"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-494293838e72",
+      "name": "support",
+      "kind": "rest",
+      "type": "StarterSupportGetServiceStateOut",
+      "mock": {
+        "notices": [
+          {
+            "text": "mock",
+            "state": "mock"
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SupportService/GetServiceState",
+        "operations": {
+          "getServiceState": {
+            "auth": true,
+            "input": "StarterSupportGetServiceStateIn",
+            "output": "StarterSupportGetServiceStateOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/GetServiceState"
+          },
+          "searchHelp": {
+            "auth": true,
+            "input": "StarterSupportSearchHelpIn",
+            "output": "StarterSupportSearchHelpOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/SearchHelp"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "StarterReachGetLanguagesIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "StarterReachGetLanguagesOutLanguages",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "script",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "StarterReachGetLanguagesOut",
+      "fields": [
+        {
+          "name": "languages",
+          "type": "list<StarterReachGetLanguagesOutLanguages>"
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportGetServiceStateIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportGetServiceStateOutNotices",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportGetServiceStateOut",
+      "fields": [
+        {
+          "name": "notices",
+          "type": "list<StarterSupportGetServiceStateOutNotices>"
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportSearchHelpIn",
+      "fields": [
+        {
+          "name": "query",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportSearchHelpOutArticles",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportSearchHelpOutNotices",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "StarterSupportSearchHelpOut",
+      "fields": [
+        {
+          "name": "articles",
+          "type": "list<StarterSupportSearchHelpOutArticles>"
+        },
+        {
+          "name": "notices",
+          "type": "list<StarterSupportSearchHelpOutNotices>"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

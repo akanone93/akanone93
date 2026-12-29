@@ -5,6 +5,7 @@
 //! staff queue (MOV-063), and what of a party is not final (MOV-094).
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, PartyId};
 
 use crate::engine::{Engine, Fault, row};
@@ -54,6 +55,11 @@ impl Engine {
         let (created, id) = place(after);
         let asked = (i64::from(page.max(1)), created, id, before_ms);
         let now = self.now();
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.DailyCheck",
+            "unaccounted",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("movement.DailyCheck"), |tx| {
             Box::pin(async move {
                 let listed = opened(tx.all::<Unaccounted>(asked).await?)?;
