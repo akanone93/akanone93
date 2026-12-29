@@ -328,7 +328,7 @@ async fn a_cashier_leaves_every_shop_at_the_end() {
     assert_eq!(left.unwrap().len(), 0);
 }
 
-// Verifies: MER-071 (E), MER-097 (P).
+// Verifies: MER-071 (I), MER-097 (P).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_owner_sees_batches_and_only_the_own_ones() {
     let world = opened("shop+cashier+paid").await;

@@ -93,7 +93,7 @@ async fn a_link_is_paid_as_often_as_it_says() {
     assert_eq!(listed["links"][0]["state"], "MERCHANT_CODE_STATE_PAID");
 }
 
-// Verifies: MER-042 (P, F), MER-034 (E).
+// Verifies: MER-042 (P, F), MER-034 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_code_in_use_is_not_cancelled_and_its_end_stops_no_payment() {
     let world = opened("shop+once").await;
@@ -123,7 +123,7 @@ async fn a_code_in_use_is_not_cancelled_and_its_end_stops_no_payment() {
     assert_eq!(world.claims(1, &ask).await, Err(TAKEN.to_owned()));
 }
 
-// Verifies: MER-050 (E), MER-051 (F, E), MER-054 (P, I), MER-070 (I).
+// Verifies: MER-050 (I), MER-051 (F, E), MER-054 (P, I), MER-070 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn news_that_come_twice_or_late_count_once() {
     let world = opened("shop").await;
@@ -169,7 +169,7 @@ async fn a_movement_without_an_answer_shows_nothing_as_paid() {
     assert_eq!(world.db.ask("SELECT count(*) FROM merchants.payment"), "0");
 }
 
-// Verifies: MER-041 (S, E), MER-044 (E), MER-034 (U).
+// Verifies: MER-041 (S, E), MER-044 (I), MER-034 (U).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_replaced_code_takes_no_money() {
     let world = opened("shop").await;
@@ -236,7 +236,7 @@ async fn above_the_limit_the_customer_approves_too() {
     assert_eq!(seen("charge_customer"), 2);
 }
 
-// Verifies: MER-037 (S, F), MER-043 (F), MER-040 (E).
+// Verifies: MER-037 (S, F), MER-043 (F), MER-040 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_card_is_charged_once_and_booked_once() {
     let world = opened("shop").await;

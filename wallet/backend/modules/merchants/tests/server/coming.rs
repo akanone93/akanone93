@@ -22,7 +22,7 @@ fn fields(content: &str) -> Vec<(String, String)> {
     all
 }
 
-// Verifies: MER-030 (E), MER-039 (U).
+// Verifies: MER-030 (I), MER-039 (U).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_poster_asks_no_amount_and_a_code_the_exact_one() {
     let world = stage("shop".to_owned()).await;
@@ -59,7 +59,7 @@ async fn a_poster_asks_no_amount_and_a_code_the_exact_one() {
     );
 }
 
-// Verifies: MER-038 (E), MER-052 (E, F).
+// Verifies: MER-038 (I), MER-052 (E, F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_payment_from_another_network_is_shown_and_told_like_any_other() {
     let world = stage("shop".to_owned()).await;

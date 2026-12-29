@@ -81,7 +81,7 @@ async fn a_trader_sells_after_check_contract_and_two_persons_of_the_staff() {
     assert_eq!(told(terms).unwrap().timing, "delayed");
 }
 
-// Verifies: MER-002 (E).
+// Verifies: MER-002 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_small_seller_sells_at_once_unless_risk_asks() {
     let ask = |name: &str| {
@@ -414,7 +414,7 @@ async fn futures_all(world: &World, ask: &Value) -> Vec<Result<Value, String>> {
     vec![a, b, c]
 }
 
-// Verifies: MER-020 (E), MER-021 (S).
+// Verifies: MER-020 (I), MER-021 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn payers_see_only_an_approved_name() {
     let world = stage("applied+rival".to_owned()).await;

@@ -309,7 +309,7 @@ async fn a_signature_and_a_later_statement_never_both_act() {
     }
 }
 
-// Verifies: STL-040 (I), STL-041 (F), STL-041 (E), STL-042 (E).
+// Verifies: STL-040 (I), STL-041 (F).
 // Example: STL-041/a (I).
 #[tokio::test]
 async fn a_position_is_cut_off_at_its_cap_and_opens_below_the_first_share() {
@@ -364,7 +364,7 @@ async fn a_position_is_cut_off_at_its_cap_and_opens_below_the_first_share() {
     );
 }
 
-// Verifies: STL-043 (I), STL-044 (E), STL-044 (I).
+// Verifies: STL-043 (I), STL-044 (I).
 // Example: STL-044/a (I).
 #[tokio::test]
 async fn what_is_too_much_is_told_every_day_and_proposed_once() {
