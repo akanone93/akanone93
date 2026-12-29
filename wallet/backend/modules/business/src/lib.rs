@@ -36,6 +36,8 @@ mod formats;
 mod incoming;
 mod interface;
 mod invoices;
+mod mandate_work;
+mod mandates;
 mod module;
 mod notices;
 mod once;
@@ -62,7 +64,9 @@ mod users;
 mod ussd;
 mod work;
 
-pub use debit_ports::{Charge, Collected, DebitOutcome, DebitTerms, Debits, UnjoinedDebits};
+pub use debit_ports::{
+    AskedMandate, Charge, Collected, DebitOutcome, DebitTerms, Debits, PayerSays, UnjoinedDebits,
+};
 pub use debit_run::ConfirmedMandate;
 pub use engine::{Engine, Facts, OutsideAccount, Quoted, Taken};
 mod statements;
@@ -135,6 +139,11 @@ pub const MIGRATIONS: &[Migration] = &[
         349,
         "0349_business_software",
         include_str!("../../../migrations/0349_business_software.sql"),
+    ),
+    Migration::new(
+        458,
+        "0458_business_mandates",
+        include_str!("../../../migrations/0458_business_mandates.sql"),
     ),
 ];
 

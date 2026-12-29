@@ -483,6 +483,67 @@ service BusinessService {
       ]
     };
   }
+  // Uploaded mandates of the company, or those of the payer who asks.
+  rpc ListMandates(BusinessServiceListMandatesRequest) returns (BusinessServiceListMandatesResponse) {
+    option (declaration) = {
+      permission: ["company.files.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One uploaded mandate with its signed document.
+  rpc GetMandate(BusinessServiceGetMandateRequest) returns (BusinessServiceGetMandateResponse) {
+    option (declaration) = {
+      permission: ["company.files.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Uploads a signed mandate of a payer.
+  rpc AddMandate(BusinessServiceAddMandateRequest) returns (BusinessServiceAddMandateResponse) {
+    option (declaration) = {
+      permission: ["company.files.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:business_add_mandate:account"]
+      steps: [
+        "check_payer",
+        "propose"
+      ]
+    };
+  }
+  // Confirms an uploaded mandate as second person.
+  rpc ConfirmMandate(BusinessServiceConfirmMandateRequest) returns (BusinessServiceConfirmMandateResponse) {
+    option (declaration) = {
+      permission: ["company.files.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_confirm_mandate:account"]
+      steps: ["confirm_mandate"]
+    };
+  }
+  // Ends an uploaded mandate, by the company or by the payer.
+  rpc EndMandate(BusinessServiceEndMandateRequest) returns (BusinessServiceEndMandateResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.files.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_mandate"]
+    };
+  }
   // Changes the bank details of a supplier.
   rpc ChangeSupplier(BusinessServiceChangeSupplierRequest) returns (BusinessServiceChangeSupplierResponse) {
     option (declaration) = {
@@ -1189,6 +1250,24 @@ enum BusinessSupplierState {
   BUSINESS_SUPPLIER_STATE_REMOVED = 4;
 }
 
+// MandateState of business banking.
+enum BusinessMandateState {
+  // Not given; refused.
+  BUSINESS_MANDATE_STATE_UNSPECIFIED = 0;
+  // Uploaded; a second person has to confirm.
+  BUSINESS_MANDATE_STATE_PROPOSED = 1;
+  // Confirmed by the sole owner, who waits.
+  BUSINESS_MANDATE_STATE_WAITING_PERIOD = 2;
+  // Confirmed; the payer or the bank of the payer has not answered.
+  BUSINESS_MANDATE_STATE_ASKING = 3;
+  // Debits can be made on it.
+  BUSINESS_MANDATE_STATE_ACTIVE = 4;
+  // The payer, the bank or the pack did not allow it.
+  BUSINESS_MANDATE_STATE_REFUSED = 5;
+  // Ended by the company or the payer.
+  BUSINESS_MANDATE_STATE_ENDED = 6;
+}
+
 // NameCheck of business banking.
 enum BusinessNameCheck {
   // Not given; refused.
@@ -1651,6 +1730,34 @@ message BusinessSupplier {
   optional string usable_from = 8;
   // Since when the saved account is this one. Type: instant.
   optional string details_since = 9;
+}
+
+// Mandate of business banking, as a company uploaded it.
+message BusinessMandate {
+  // Mandate. Type: uuid.
+  string mandate_id = 1;
+  // The company that debits. Type: pty_.
+  string company_id = 2;
+  // Its reference, as the files of the company name it. Type: token.
+  string reference = 3;
+  // Payer account in the vault. Type: xac_.
+  string external_ref = 4;
+  // Masked account. Type: masked.
+  string masked = 5;
+  // The largest amount of one debit.
+  Money largest = 6;
+  // When the payer signed. Type: calendar date.
+  string signed_on = 7;
+  // Of the signed document. Type: hash.
+  string document_sha256 = 8;
+  // State.
+  BusinessMandateState state = 9;
+  // Who uploaded; not shown to the payer. Type: pty_.
+  optional string proposed_by = 10;
+  // Who confirmed; not shown to the payer. Type: pty_.
+  optional string confirmed_by = 11;
+  // From when it can hold. Type: instant.
+  optional string holds_from = 12;
 }
 
 // InvoiceLine of business banking.
@@ -2465,6 +2572,84 @@ message BusinessServiceAddSupplierRequest {
 message BusinessServiceAddSupplierResponse {
   // The supplier.
   BusinessSupplier supplier = 1;
+}
+
+// Request of ListMandates.
+message BusinessServiceListMandatesRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListMandates.
+message BusinessServiceListMandatesResponse {
+  // Mandates.
+  repeated BusinessMandate mandates = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetMandate.
+message BusinessServiceGetMandateRequest {
+  // Mandate. Type: uuid.
+  string mandate_id = 1;
+  // Which part of the signed document; it has one, 0.
+  uint32 position = 2;
+}
+
+// Answer of GetMandate.
+message BusinessServiceGetMandateResponse {
+  // The mandate.
+  BusinessMandate mandate = 1;
+  // The signed document.
+  FilePart document = 2;
+}
+
+// Request of AddMandate.
+message BusinessServiceAddMandateRequest {
+  // Its reference, as the files of the company will name it. Type: token.
+  string reference = 1;
+  // Payer account in the vault. Type: xac_.
+  string external_ref = 2;
+  // The largest amount of one debit.
+  Money largest = 3;
+  // When the payer signed. Type: calendar date.
+  string signed_on = 4;
+  // The signed document as one part: PDF, JPEG or PNG.
+  FilePart document = 5;
+}
+
+// Answer of AddMandate.
+message BusinessServiceAddMandateResponse {
+  // The mandate.
+  BusinessMandate mandate = 1;
+}
+
+// Request of ConfirmMandate.
+message BusinessServiceConfirmMandateRequest {
+  // Mandate. Type: uuid.
+  string mandate_id = 1;
+  // Of the document that the person has seen. Type: hash.
+  string document_sha256 = 2;
+}
+
+// Answer of ConfirmMandate.
+message BusinessServiceConfirmMandateResponse {
+  // The mandate.
+  BusinessMandate mandate = 1;
+}
+
+// Request of EndMandate.
+message BusinessServiceEndMandateRequest {
+  // Mandate. Type: uuid.
+  string mandate_id = 1;
+}
+
+// Answer of EndMandate.
+message BusinessServiceEndMandateResponse {
+  // State now.
+  BusinessMandateState state = 1;
 }
 
 // Request of ChangeSupplier.

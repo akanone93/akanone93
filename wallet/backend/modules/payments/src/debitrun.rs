@@ -380,7 +380,15 @@ impl<O: Outside> PaymentModule<O> {
         };
         let mandate = field(debit, "mandate")?.to_owned();
         if !sent {
-            let (class, mandate, cap) = (class.as_str(), mandate.as_str(), rules.debit_max);
+            let mut cap = rules.debit_max;
+            if class == "debit" {
+                // Without the answer the debit waits: it never runs above the choice of a customer.
+                let Ok(own) = self.outside.own_debit_max(field(debit, "party")?).await else {
+                    return Ok(());
+                };
+                cap = own.map_or(cap, |own| own.min(cap));
+            }
+            let (class, mandate) = (class.as_str(), mandate.as_str());
             let allowed = rules.debits_allowed;
             self.boundaries
                 .step_boundary(Boundary::new(RUN, "decide", Moment::BeforeChange));

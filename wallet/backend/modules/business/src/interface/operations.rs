@@ -680,6 +680,103 @@ pub(super) const ADD_SUPPLIER: Operation = Operation {
     takes_id: true,
 };
 
+/// `business.ListMandates`.
+#[rustfmt::skip]
+pub(super) const LIST_MANDATES: Operation = Operation {
+    name: "ListMandates",
+    full_name: "business.ListMandates",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Business, &[Approval::Session]),
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &["company.files.view"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `business.GetMandate`.
+#[rustfmt::skip]
+pub(super) const GET_MANDATE: Operation = Operation {
+    name: "GetMandate",
+    full_name: "business.GetMandate",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Business, &[Approval::Session]),
+    ],
+    permissions: &["company.files.view"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `business.AddMandate`.
+#[rustfmt::skip]
+pub(super) const ADD_MANDATE: Operation = Operation {
+    name: "AddMandate",
+    full_name: "business.AddMandate",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Business, &[Approval::Approve]),
+    ],
+    permissions: &["company.files.create"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["check_payer", "propose"],
+    acts: &["change:business_add_mandate:account"],
+    confirmation: "",
+    part: "document",
+    takes_id: true,
+};
+
+/// `business.ConfirmMandate`.
+#[rustfmt::skip]
+pub(super) const CONFIRM_MANDATE: Operation = Operation {
+    name: "ConfirmMandate",
+    full_name: "business.ConfirmMandate",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Business, &[Approval::ApprovePlus]),
+    ],
+    permissions: &["company.files.approve"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["confirm_mandate"],
+    acts: &["change:business_confirm_mandate:account"],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
+/// `business.EndMandate`.
+#[rustfmt::skip]
+pub(super) const END_MANDATE: Operation = Operation {
+    name: "EndMandate",
+    full_name: "business.EndMandate",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Business, &[Approval::Session]),
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &["company.files.create", "company.files.approve"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["end_mandate"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `business.ChangeSupplier`.
 #[rustfmt::skip]
 pub(super) const CHANGE_SUPPLIER: Operation = Operation {

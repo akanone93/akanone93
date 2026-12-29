@@ -81,13 +81,15 @@
       "text": "`business.DecideApproval`, `GetOrder`, `trust.GetWarning`, `AnswerWarning`"
     },
     {
-      "allows": "Files for suppliers, refunds and collections",
+      "allows": "Files for suppliers, refunds and collections, and debit mandates",
       "name": "company.files.view",
       "operations": [
         "business.ListFiles",
-        "business.GetFile"
+        "business.GetFile",
+        "business.ListMandates",
+        "business.GetMandate"
       ],
-      "text": "`business.ListFiles`, `GetFile`, `movement.GetContainer`"
+      "text": "`business.ListFiles`, `GetFile`, `ListMandates`, `GetMandate`, `movement.GetContainer`"
     },
     {
       "allows": "Upload, correct, send, stop and repeat such files",
@@ -99,19 +101,23 @@
         "business.SubmitFile",
         "business.StopFile",
         "business.RepeatFailedLines",
+        "business.AddMandate",
+        "business.EndMandate",
         "business.ApiUploadFile",
         "business.ApiGetStatus"
       ],
-      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `AddMandate`, `EndMandate`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
     },
     {
-      "allows": "Decide on such files",
+      "allows": "Decide on such files and confirm debit mandates",
       "name": "company.files.approve",
       "operations": [
         "business.DecideApproval",
-        "business.StopFile"
+        "business.StopFile",
+        "business.ConfirmMandate",
+        "business.EndMandate"
       ],
-      "text": "`business.DecideApproval`, `StopFile`"
+      "text": "`business.DecideApproval`, `StopFile`, `ConfirmMandate`, `EndMandate`"
     },
     {
       "allows": "Salary files with names and amounts",

@@ -175,6 +175,49 @@ async fn without_a_mandate_a_debit_is_refused_unless_the_pack_obliges() {
     let missing = news.iter().filter(|n| **n == DebitNews::Missing).count();
     assert_eq!(missing, 1);
     assert!(news.contains(&DebitNews::Executed) && news.contains(&DebitNews::Refused));
+    let told = world.stub.set(|s| s.debit_told.clone());
+    let one = (PERSON.to_owned(), 4_000, "2026-12-01".to_owned());
+    assert_eq!(told, [one], "told once, to the payer, with the amount");
+}
+
+// Verifies: PMT-082.
+#[tokio::test]
+async fn a_customer_lowers_the_largest_debit_and_never_raises_it() {
+    let world = World::new().await;
+    let mut obliged = rules();
+    obliged.debits_without_confirmation = true;
+    obliged.debit_max = 5_000;
+    *world.stub.rules.lock().unwrap() = obliged;
+    world
+        .stub
+        .set(|s| (s.own_debit_max, s.own_debit_lost) = (Some(3_000), 1));
+    announce(&world, said("a", "p1", "Water Board", 3_000, "2026-12-01")).await;
+    run(&world).await;
+    let waits = states(&world);
+    assert!(
+        !waits.contains("executed") && !waits.contains("refused"),
+        "{waits}"
+    );
+    assert_eq!(
+        world.stub.set(|s| s.debits.len()),
+        0,
+        "unknown is not a yes"
+    );
+    run(&world).await;
+    assert_eq!(states(&world), "a:executed");
+    // The day is used up for this customer, though the institution would allow more.
+    announce(&world, said("b", "p1", "Water Board", 1, "2026-12-01")).await;
+    run(&world).await;
+    assert_eq!(states(&world), "a:executed b:refused/above");
+    // A choice above the setting of the institution counts as that setting.
+    world.stub.set(|s| s.own_debit_max = Some(1_000_000));
+    announce(&world, said("c", "p1", "Water Board", 5_001, "2026-12-01")).await;
+    run(&world).await;
+    assert!(
+        states(&world).ends_with("c:refused/above"),
+        "{}",
+        states(&world)
+    );
 }
 
 // Verifies: PMT-083 (S).

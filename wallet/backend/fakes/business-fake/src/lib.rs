@@ -44,6 +44,11 @@ kit_contract::fake! {
         reads GetFile fn get_file(GetFileRequest) -> GetFileResponse;
         reads ListSuppliers fn list_suppliers(ListSuppliersRequest) -> ListSuppliersResponse;
         acts AddSupplier fn add_supplier(AddSupplierRequest) -> AddSupplierResponse;
+        reads ListMandates fn list_mandates(ListMandatesRequest) -> ListMandatesResponse;
+        reads GetMandate fn get_mandate(GetMandateRequest) -> GetMandateResponse;
+        acts AddMandate fn add_mandate(AddMandateRequest) -> AddMandateResponse;
+        writes ConfirmMandate fn confirm_mandate(ConfirmMandateRequest) -> ConfirmMandateResponse;
+        writes EndMandate fn end_mandate(EndMandateRequest) -> EndMandateResponse;
         acts ChangeSupplier fn change_supplier(ChangeSupplierRequest) -> ChangeSupplierResponse;
         acts RemoveSupplier fn remove_supplier(RemoveSupplierRequest) -> RemoveSupplierResponse;
         writes ConfirmSupplier fn confirm_supplier(ConfirmSupplierRequest) -> ConfirmSupplierResponse;

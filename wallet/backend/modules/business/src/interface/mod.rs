@@ -85,6 +85,16 @@ kit_contract::interface! {
         reads ListSuppliers(operations::LIST_SUPPLIERS) fn list_suppliers(ListSuppliersRequest) -> ListSuppliersResponse;
         /// Adds a supplier.
         acts AddSupplier(operations::ADD_SUPPLIER) fn add_supplier(AddSupplierRequest) -> AddSupplierResponse;
+        /// Uploaded mandates of the company, or those of the payer who asks.
+        reads ListMandates(operations::LIST_MANDATES) fn list_mandates(ListMandatesRequest) -> ListMandatesResponse;
+        /// One uploaded mandate with its signed document.
+        reads GetMandate(operations::GET_MANDATE) fn get_mandate(GetMandateRequest) -> GetMandateResponse;
+        /// Uploads a signed mandate of a payer.
+        acts AddMandate(operations::ADD_MANDATE) fn add_mandate(AddMandateRequest) -> AddMandateResponse;
+        /// Confirms an uploaded mandate as second person.
+        writes ConfirmMandate(operations::CONFIRM_MANDATE) fn confirm_mandate(ConfirmMandateRequest) -> ConfirmMandateResponse;
+        /// Ends an uploaded mandate, by the company or by the payer.
+        writes EndMandate(operations::END_MANDATE) fn end_mandate(EndMandateRequest) -> EndMandateResponse;
         /// Changes the bank details of a supplier.
         acts ChangeSupplier(operations::CHANGE_SUPPLIER) fn change_supplier(ChangeSupplierRequest) -> ChangeSupplierResponse;
         /// Removes a supplier at once.

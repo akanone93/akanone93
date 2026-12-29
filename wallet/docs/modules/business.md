@@ -488,7 +488,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-081` | When a payment carries the reference of a payer, the module **MUST** book it to that payer only, once, including partial and excess amounts as for invoices. | I, F | High | WIP |
 | `BUS-082` | Reminders **MUST** go only to payers with an open amount, and a payer **MUST** be able to see only the own line. If a user removes a payer who has paid, then the module **MUST** refuse with `WLT-2175`; money received stays recorded. | U, E, S | High | WIP |
 | `BUS-083` | A user with `company.collections.create` **MUST** be able to add payers, and to change or remove lines on which nothing was paid, with `business.ChangeCollection`. A payer whose line changed **MUST** be told. | U, E | Medium | WIP |
-| `BUS-084` | Where `debits.allowed` and the feature `direct_debit` are on, a company **MUST** be able to charge the payers of a collection through a network with `payment_network.CollectDebit`, only on a mandate that it has uploaded or that the payer has confirmed, announced `debits.noticeDays` before the day. The file **MUST** need the same approvals as a payment file. | E, S | High | SPEC |
+| `BUS-084` | Where `debits.allowed` and the feature `direct_debit` are on, a company **MUST** be able to charge the payers of a collection through a network with `payment_network.CollectDebit`, only on a mandate that it has uploaded or that the payer has confirmed, announced `debits.noticeDays` before the day. The file **MUST** need the same approvals as a payment file. | E, S | High | WIP |
 | `BUS-085` | Money of a debit **MUST** stay reserved in the amount that `business.debitReserve` sets, until the payer can no longer take it back; a debit that comes back **MUST** be booked against the reserve first, then against the wallet of the company, and reopen the line with the reason of the network. | P, F | High | WIP |
 | `BUS-086` | An invoice or receipt of a kind that `taxes.documents` names **MUST** be registered through `tax_documents` before it is handed out, or within the period of the pack where the law allows it afterwards, and **MUST** carry the number, signature and code of the authority. While the authority is not reachable, the module **MUST** act as the pack says and register later, once each. | F, E | High | WIP |
 
@@ -556,6 +556,11 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.ListSuppliers` | `business` | Suppliers with state and masked account | `session` |
 | `business.AddSupplier`, `ChangeSupplier`, `RemoveSupplier` | `business` | Supplier list | `approve` |
 | `business.ConfirmSupplier` | `business` | Second person | `approve+` |
+| `business.ListMandates` | `business`, `customer` | Debit mandates that the company uploaded; a payer sees the own ones | `session` |
+| `business.GetMandate` | `business` | One uploaded mandate with its signed document | `session` |
+| `business.AddMandate` | `business` | Upload a signed debit mandate of a payer (`BUS-084`) | `approve` |
+| `business.ConfirmMandate` | `business` | Second person, or the sole owner, who waits | `approve+` |
+| `business.EndMandate` | `business`, `customer` | End a mandate, by the company or by the payer | `session` |
 | `business.ListInvoices`, `GetInvoice`, `ListUnmatched` | `business` | Invoices and credit notes with open amounts; payments that no invoice claims | `session` |
 | `business.CreateInvoice`, `ChangeInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment` | `business` | Invoices | `session` |
 | `business.OpenInvoice` | `public` | Read an invoice through its link | `none` |
@@ -615,7 +620,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `WLT-2165` | `FILE_NOT_COVERED` | No cover on the execution day | The file was not paid. Nothing was sent |
 | `WLT-2166` | `FILE_NOT_STOPPABLE` | All lines already sent | All payments of this file have been sent |
 | `WLT-2170` | `SUPPLIER_NOT_USABLE` | Proposed or waiting supplier | This supplier can be paid from the time shown |
-| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation by the proposer | A second person has to confirm |
+| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation of a supplier or debit mandate by the proposer | A second person has to confirm |
 | `WLT-2175` | `PAYER_HAS_PAID` | Removal of a payer with money | This payer has already paid |
 | `WLT-2176` | `INVOICE_LOCKED` | Change of a sent invoice | A sent invoice can be corrected only with a credit note |
 | `WLT-2177` | `CREDIT_TOO_HIGH` | Credit note above the invoice | The largest credit amount |
@@ -668,9 +673,9 @@ Given to a user by the administrators (§2.3), for named accounts and up to an a
 | `company.debits` | See who may charge the account; confirm, block, allow, take back | `payment.ListDebits`, `AnswerDebitMandate`, `BlockDebits`, `AllowDebits`, `ReclaimDebit` |
 | `company.payments.create` | Prepare payments, standing orders, bills and requests for money; withdraw the own ones | `business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel` |
 | `company.payments.approve` | Decide on payments and standing orders | `business.DecideApproval`, `GetOrder`, `trust.GetWarning`, `AnswerWarning` |
-| `company.files.view` | Files for suppliers, refunds and collections | `business.ListFiles`, `GetFile`, `movement.GetContainer` |
-| `company.files.create` | Upload, correct, send, stop and repeat such files | `business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel` |
-| `company.files.approve` | Decide on such files | `business.DecideApproval`, `StopFile` |
+| `company.files.view` | Files for suppliers, refunds and collections, and debit mandates | `business.ListFiles`, `GetFile`, `ListMandates`, `GetMandate`, `movement.GetContainer` |
+| `company.files.create` | Upload, correct, send, stop and repeat such files | `business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `AddMandate`, `EndMandate`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel` |
+| `company.files.approve` | Decide on such files and confirm debit mandates | `business.DecideApproval`, `StopFile`, `ConfirmMandate`, `EndMandate` |
 | `company.salary.view` | Salary files with names and amounts | `business.ListFiles`, `GetFile`, `movement.GetContainer` |
 | `company.salary.create` | The same work for salary files | `business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel` |
 | `company.salary.approve` | Decide on salary files, together with `company.salary.view` | `business.DecideApproval`, `StopFile` |
@@ -851,7 +856,9 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | The content that approvers confirm is made by the database from every line with its mandate, collection line, day and account; only the fee is asked | A charge changed after the approval is not carried out | `business.debit_content` |
 | A line is sent on its day only, after an announcement `debits.noticeDays` before it; else it is refused and never sent | Never early and never to a surprised payer | `business.begin_debit` |
 | A line needs an open line of a collection of the paying-in account that still owes the amount, and no other living debit of it | Nothing is taken twice or above what is owed | `business.debit_open` |
-| A mandate is held by company, reference, payer account hash, currency, signing day and largest amount; it can only end. The payer confirmation comes in through `mandate_confirmed`; **no operation uploads a mandate**, so the upload of the company is not reachable and `BUS-084` stays `SPEC` | Who may upload, and with which approval, is not settled | Question to the lead |
+| A mandate is held by company, reference, payer account hash, currency, signing day and largest amount; it can only end. `business.AddMandate` uploads one with its largest amount and signed document (one part, PDF, JPEG or PNG, checked for viruses and kept in the vault); it holds only after another person confirmed the hash of that document, or the sole owner and `business.ownerChangeDelay`, and after the yes of the payer or bank where the network can ask. No answer is not a yes | [W-0024](../adr/w-0024-answers-business.md) no. 43 | `BUS-084` |
+| The reference of a mandate that ended is not used again for another one | A line of an old file could rest on a new mandate | `BUS-084` |
+| The payer is told once a mandate holds and ends it with `business.EndMandate`; a payer never sees who works for the company. Another person's mandate and an unknown one get the same answer | Equal answers tell nothing | `BUS-084` |
 | A line that was marked and never answered stays `sending` and is only read again by `<file>.<row>` | A line goes at most once to the network | — |
 | A charge is neither corrected online nor repeated: it is uploaded again | A changed or copied line would lose its mandate | `business.correct_line`, `business.copy_file` |
 | `business.debitReserve` is a share of each debit, rounded up; share and `debits.refundDays` are fixed by the database at the settlement; a settlement heard while debits are off or unanswered takes the refund days of the sending | `BUS-085` | — |

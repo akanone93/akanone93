@@ -300,7 +300,9 @@ fn of_the_company() -> Vec<&'static Operation> {
 }
 
 /// The operations whose object or request names an amount.
-const WITH_MONEY: [&str; 9] = [
+const WITH_MONEY: [&str; 11] = [
+    "AddMandate",
+    "ConfirmMandate",
     "PreparePayment",
     "DecideApproval",
     "WithdrawOrder",
@@ -348,7 +350,9 @@ async fn asks_with(operation: &Operation, rights: &str) -> (Result<Value, String
         .unwrap();
     let mut world = situation(case["given"].as_str().unwrap_or_default()).await;
     let keys = Arc::new(Secrets::new(&[1; 32], &[2; 32]).unwrap());
-    world.module = world.module.with_files(Arc::new(Vault::default()), keys);
+    if !operation.name.contains("Mandate") {
+        world.module = world.module.with_files(Arc::new(Vault::default()), keys);
+    }
     let mut request = case["request"].clone();
     let person = format!(
         "WHERE party_id = '{PERSON}' AND account_id = '{}'",
@@ -439,8 +443,10 @@ async fn every_operation_of_a_company_is_closed_without_right_account_and_ceilin
         if !closed(name, &done) || !unchanged {
             found.push(format!("{name} without a right: {done:?}"));
         }
-        // Suppliers belong to the company, not to one account.
+        // Suppliers and mandates belong to the company, not to one account. The account that a
+        // charge is for is asked when the charge is uploaded.
         let by_account = !name.contains("Supplier")
+            && !name.contains("Mandate")
             && operation
                 .of_others()
                 .all(|n| n != "company.manage" && n != "company.owner");

@@ -69,12 +69,12 @@
       "text": "`business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel`"
     },
     {
-      "allows": "Files for suppliers, refunds and collections",
+      "allows": "Files for suppliers, refunds and collections, and debit mandates",
       "name": "company.files.view",
       "operations": [
         "movement.GetContainer"
       ],
-      "text": "`business.ListFiles`, `GetFile`, `movement.GetContainer`"
+      "text": "`business.ListFiles`, `GetFile`, `ListMandates`, `GetMandate`, `movement.GetContainer`"
     },
     {
       "allows": "Upload, correct, send, stop and repeat such files",
@@ -83,7 +83,7 @@
         "movement.SubmitContainer",
         "movement.Cancel"
       ],
-      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `AddMandate`, `EndMandate`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
     },
     {
       "allows": "Salary files with names and amounts",

@@ -8,7 +8,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 | Task | State |
 |---|---|
 | F1 | ready; what needs the reserved engine program stands below |
-| F2 | in work |
+| F2 | ready; what is left out stands below |
 
 ## Built
 
@@ -44,7 +44,27 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   is kept until the last one makes the change (`0457`, `WAL-042`); before, a change that needed all
   holders could never be made through the interface.
 
+- F2: a company uploads a signed debit mandate (`0458`, `mandates.rs`, `mandate_work.rs`; W-0024
+  no. 43, `BUS-084`). A second person confirms its hash, or the sole owner with a wait; then the
+  payer is asked where the network can, and no charge rests on it before that yes. The payer lists and ends it. The document
+  stands in the vault only.
+- F2: the choice of a customer lowers `payment.debitMax` and never raises it (`PMT-082`).
+
 ## Not built, with the place that was read
+
+- For the program of `business` (F4): join `payer_of`, `ask_payer`, `tell_payer`, `keep_document`,
+  `read_document` and the job `run_mandates`. No function of `payment_network` asks a payer
+  (`connector-types.md`), so the adapter answers `NotAsked` only where that is certain. Then the
+  mandate holds after the second person, as W-0024 no. 43 says; a lost answer is an error and waits.
+- `change:business_add_mandate:account` and `change:business_confirm_mandate:account` are not in
+  the reserved list of `wallet/proofs`: until then the guard refuses both approvals.
+- For the program of `payments` (F4): `Settings::own_debit_max` from the choice of the customer.
+- `MER-100` stays `SPEC`: `business` owns the way to the tax authority (`merchants.md` §15), and
+  `merchants` may not call `business` (module map §1). Proposed: `merchants` gets the call to one
+  operation of `business` that registers a paper and gives number and code.
+- `CRD-066` stays `SPEC`: the margin needs the rate of the institution, and `cards` may not call
+  `pricing-limits` (module map §1). `rate` and `fee` of the processor (`connector-types.md`) alone
+  do not make the row.
 
 - **Needs a decision:** `AGT-081`, `AGT-082` from the float (W-0027 no. 1) stay `SPEC` and refused.
   Whether the service is in the class of the outlet, whether the source is its float and whether the

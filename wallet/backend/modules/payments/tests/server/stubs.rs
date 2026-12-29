@@ -62,6 +62,11 @@ pub(crate) struct Says {
     /// Refusals at the network, by reference and reason.
     pub(crate) refused_at_network: Vec<(String, String)>,
     pub(crate) debit_news: Vec<DebitNews>,
+    /// What each executed debit told: the person, the amount and the day.
+    pub(crate) debit_told: Vec<(String, i64, String)>,
+    /// What the customer chose as the largest debit, and how often that has no answer.
+    pub(crate) own_debit_max: Option<i64>,
+    pub(crate) own_debit_lost: u32,
     /// Available money.
     pub(crate) available: Option<i64>,
     /// What the calendar answers for the notice of a debit; today without it.
@@ -407,14 +412,21 @@ impl Messages for Stub {
 
     async fn debit_news(
         &self,
-        _: &str,
+        party: &str,
         news: DebitNews,
-        _: &str,
-        _: Money,
-        _: &str,
+        name: &str,
+        amount: Money,
+        day: &str,
         _: [u8; 16],
     ) -> Answered<()> {
-        self.set(|s| s.debit_news.push(news));
+        assert!(name.starts_with("nte_"), "the name goes as a reference");
+        self.set(|s| {
+            if news == DebitNews::Executed {
+                let told = (party.to_owned(), amount.minor_units(), day.to_owned());
+                s.debit_told.push(told);
+            }
+            s.debit_news.push(news);
+        });
         Ok(())
     }
 
@@ -427,6 +439,13 @@ impl Messages for Stub {
 impl Settings for Stub {
     fn rules(&self) -> Rules {
         self.rules.lock().unwrap().clone()
+    }
+
+    async fn own_debit_max(&self, _: &str) -> Answered<Option<i64>> {
+        if self.set(|s| core::mem::replace(&mut s.own_debit_lost, 0)) > 0 {
+            return Err(Down);
+        }
+        Ok(self.set(|s| s.own_debit_max))
     }
 
     async fn notice_until(&self, today: CalendarDate, _: u16) -> Answered<CalendarDate> {

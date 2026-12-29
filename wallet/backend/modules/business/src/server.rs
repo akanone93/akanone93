@@ -10,25 +10,27 @@ use kit_db::Context;
 use crate::fault::refusal;
 use crate::{
     AcceptInvitationRequest, AcceptInvitationResponse, AddCommentRequest, AddCommentResponse,
-    AddSupplierRequest, AddSupplierResponse, AddUserRequest, AddUserResponse,
-    ApiCreatePaymentRequest, ApiCreatePaymentResponse, ApiGetStatusRequest, ApiGetStatusResponse,
-    ApiUploadFileRequest, ApiUploadFileResponse, BusinessApi, BusinessError, BusinessModule,
-    CancelInvoiceRequest, CancelInvoiceResponse, ChangeCollectionRequest, ChangeCollectionResponse,
-    ChangeInvoiceRequest, ChangeInvoiceResponse, ChangeSupplierRequest, ChangeSupplierResponse,
-    ChangeUserRequest, ChangeUserResponse, CheckFileRequest, CheckFileResponse,
-    CloseCollectionRequest, CloseCollectionResponse, ConfirmSupplierRequest,
-    ConfirmSupplierResponse, ConfirmUsersRequest, ConfirmUsersResponse, CorrectLineRequest,
-    CorrectLineResponse, CreateCollectionRequest, CreateCollectionResponse,
-    CreateCreditNoteRequest, CreateCreditNoteResponse, CreateInvoiceRequest, CreateInvoiceResponse,
-    CreateTechnicalUserRequest, CreateTechnicalUserResponse, DecideApprovalRequest,
-    DecideApprovalResponse, DecideChangeRequest, DecideChangeResponse, GetAccountRequest,
-    GetAccountResponse, GetAuditRequest, GetAuditResponse, GetCollectionRequest,
+    AddMandateRequest, AddMandateResponse, AddSupplierRequest, AddSupplierResponse, AddUserRequest,
+    AddUserResponse, ApiCreatePaymentRequest, ApiCreatePaymentResponse, ApiGetStatusRequest,
+    ApiGetStatusResponse, ApiUploadFileRequest, ApiUploadFileResponse, BusinessApi, BusinessError,
+    BusinessModule, CancelInvoiceRequest, CancelInvoiceResponse, ChangeCollectionRequest,
+    ChangeCollectionResponse, ChangeInvoiceRequest, ChangeInvoiceResponse, ChangeSupplierRequest,
+    ChangeSupplierResponse, ChangeUserRequest, ChangeUserResponse, CheckFileRequest,
+    CheckFileResponse, CloseCollectionRequest, CloseCollectionResponse, ConfirmMandateRequest,
+    ConfirmMandateResponse, ConfirmSupplierRequest, ConfirmSupplierResponse, ConfirmUsersRequest,
+    ConfirmUsersResponse, CorrectLineRequest, CorrectLineResponse, CreateCollectionRequest,
+    CreateCollectionResponse, CreateCreditNoteRequest, CreateCreditNoteResponse,
+    CreateInvoiceRequest, CreateInvoiceResponse, CreateTechnicalUserRequest,
+    CreateTechnicalUserResponse, DecideApprovalRequest, DecideApprovalResponse,
+    DecideChangeRequest, DecideChangeResponse, EndMandateRequest, EndMandateResponse,
+    GetAccountRequest, GetAccountResponse, GetAuditRequest, GetAuditResponse, GetCollectionRequest,
     GetCollectionResponse, GetExportRequest, GetExportResponse, GetFileRequest, GetFileResponse,
-    GetInvoiceRequest, GetInvoiceResponse, GetOrderRequest, GetOrderResponse, GetPositionRequest,
-    GetPositionResponse, ListAccountsRequest, ListAccountsResponse, ListChangesRequest,
-    ListChangesResponse, ListCollectionsRequest, ListCollectionsResponse, ListDeliveriesRequest,
-    ListDeliveriesResponse, ListFilesRequest, ListFilesResponse, ListInvoicesRequest,
-    ListInvoicesResponse, ListOrdersRequest, ListOrdersResponse, ListSignInsRequest,
+    GetInvoiceRequest, GetInvoiceResponse, GetMandateRequest, GetMandateResponse, GetOrderRequest,
+    GetOrderResponse, GetPositionRequest, GetPositionResponse, ListAccountsRequest,
+    ListAccountsResponse, ListChangesRequest, ListChangesResponse, ListCollectionsRequest,
+    ListCollectionsResponse, ListDeliveriesRequest, ListDeliveriesResponse, ListFilesRequest,
+    ListFilesResponse, ListInvoicesRequest, ListInvoicesResponse, ListMandatesRequest,
+    ListMandatesResponse, ListOrdersRequest, ListOrdersResponse, ListSignInsRequest,
     ListSignInsResponse, ListSuppliersRequest, ListSuppliersResponse, ListTechnicalUsersRequest,
     ListTechnicalUsersResponse, ListUnmatchedRequest, ListUnmatchedResponse, ListUsersRequest,
     ListUsersResponse, ListWaitingRequest, ListWaitingResponse, MatchPaymentRequest,
@@ -118,6 +120,11 @@ api! {
     reads get_order / do_get_order(GetOrder, GetOrderRequest) -> GetOrderResponse;
     reads list_suppliers / do_list_suppliers(ListSuppliers, ListSuppliersRequest) -> ListSuppliersResponse;
     acts add_supplier / do_add_supplier(AddSupplier, AddSupplierRequest) -> AddSupplierResponse;
+    reads list_mandates / do_list_mandates(ListMandates, ListMandatesRequest) -> ListMandatesResponse;
+    reads get_mandate / do_get_mandate(GetMandate, GetMandateRequest) -> GetMandateResponse;
+    acts add_mandate / do_add_mandate(AddMandate, AddMandateRequest) -> AddMandateResponse;
+    writes confirm_mandate / do_confirm_mandate(ConfirmMandate, ConfirmMandateRequest) -> ConfirmMandateResponse;
+    writes end_mandate / do_end_mandate(EndMandate, EndMandateRequest) -> EndMandateResponse;
     acts change_supplier / do_change_supplier(ChangeSupplier, ChangeSupplierRequest) -> ChangeSupplierResponse;
     acts remove_supplier / do_remove_supplier(RemoveSupplier, RemoveSupplierRequest) -> RemoveSupplierResponse;
     writes confirm_supplier / do_confirm_supplier(ConfirmSupplier, ConfirmSupplierRequest) -> ConfirmSupplierResponse;

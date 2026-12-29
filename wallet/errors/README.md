@@ -533,7 +533,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-2165` | `FILE_NOT_COVERED` | No cover on the execution day | The file was not paid. Nothing was sent |  |  |
 | `WLT-2166` | `FILE_NOT_STOPPABLE` | All lines already sent | All payments of this file have been sent |  |  |
 | `WLT-2170` | `SUPPLIER_NOT_USABLE` | Proposed or waiting supplier | This supplier can be paid from the time shown |  |  |
-| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation by the proposer | A second person has to confirm |  |  |
+| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation of a supplier or debit mandate by the proposer | A second person has to confirm |  |  |
 | `WLT-2175` | `PAYER_HAS_PAID` | Removal of a payer with money | This payer has already paid |  |  |
 | `WLT-2176` | `INVOICE_LOCKED` | Change of a sent invoice | A sent invoice can be corrected only with a credit note |  |  |
 | `WLT-2177` | `CREDIT_TOO_HIGH` | Credit note above the invoice | *The largest credit amount* |  |  |
