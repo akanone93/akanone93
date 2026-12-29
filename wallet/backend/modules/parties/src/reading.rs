@@ -280,7 +280,7 @@ impl Parties {
             purpose,
             reason,
             &fields[..],
-            self.settings.time_zone,
+            &*self.settings.time_zone,
             i64::from(self.settings.staff_reveal_daily_max),
         );
         match tx.optional::<Reveal>(params).await? {

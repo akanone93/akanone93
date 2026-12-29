@@ -26,8 +26,8 @@ use merchants::{
 
 use crate::absent::absent;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{Net, Opening, step};
+use standing::{Chosen, House};
 
 /// Everything around `merchants`.
 struct Peers {
@@ -212,23 +212,26 @@ pub(crate) async fn serve(
         )
         .await?;
     let register = include_str!("../../../../registers/settings/merchants.json");
-    let peers = Peers {
-        values: values(&Chosen::delivered(register)?, &around.house)?,
-        net: around.net,
-        alerts: around.alerts,
-    };
-    let module = MerchantModule::new(peers, Arc::new(SystemClock), random.clone());
-    let module = Arc::new(module);
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Peers {
+            values: values(chosen, &house)?,
+            net: around.net.clone(),
+            alerts: around.alerts.clone(),
+        };
+        let module = MerchantModule::new(peers, Arc::new(SystemClock), random_of.clone());
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        tend => |ctx| done(module.tend(&mut ctx).await);
-        watch_sales => |ctx| done(module.watch_sales(&mut ctx).await);
+        tend => |ctx| done(module.now().tend(&mut ctx).await);
+        watch_sales => |ctx| done(module.now().watch_sales(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: merchants::Storage,
         service: "wallet.v1.MerchantService",
         operations: merchants::OPERATIONS,
-        door: move |host| merchants::DbDoor(module.clone(), host),
+        door: move |host| merchants::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

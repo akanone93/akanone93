@@ -6,13 +6,33 @@
 use std::sync::Arc;
 
 use kit_program::alerts::Alerts;
+use kit_program::run::StartFault;
+use standing::{Chosen, House, Live, Own, Standing};
 
-use crate::chosen::House;
 use crate::net::Net;
 
 /// The other parts, the institution and the alerts of one module.
+#[derive(Clone)]
 pub(crate) struct Around {
     pub(crate) net: Arc<Net>,
-    pub(crate) house: House,
+    pub(crate) own: Own,
+    pub(crate) standing: Arc<Standing>,
     pub(crate) alerts: Alerts,
+}
+
+impl Around {
+    /// The module as the values of its register and the pack make it, always for the release in
+    /// force (`CFG-113`).
+    pub(crate) fn live<T>(
+        &self,
+        register: &'static str,
+        make: impl Fn(&Self, &Chosen, House) -> Result<T, StartFault> + Send + Sync + 'static,
+    ) -> Result<Arc<Live<T>>, StartFault> {
+        let around = self.clone();
+        let make = move |chosen: &Chosen, release: &standing::Release| {
+            make(&around, chosen, House::of(&around.own, release)?)
+        };
+        let standing = self.standing.clone();
+        Live::new(standing, register, self.alerts.clone(), make).map(Arc::new)
+    }
 }

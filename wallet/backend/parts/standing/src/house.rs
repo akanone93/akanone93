@@ -1,0 +1,206 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The country and the days of the institution, as its pack states them.
+
+use std::collections::BTreeSet;
+
+use configuration::values::Setting;
+use kit_contract::Wire as _;
+use kit_ids::{BusinessZone, CalendarDate, Instant};
+use kit_money::Currency;
+use kit_program::config::{ConfigFault, Settings};
+
+use crate::source::Release;
+
+/// The settings of [`Own`], for the list of known settings.
+pub const OWN: &[&str] = &["currency", "town", "webAddress", "pointsCurrency"];
+
+/// What no document says yet, from the file of the program.
+#[derive(Clone)]
+pub struct Own {
+    currency: Currency,
+    town: String,
+    web: String,
+    points: Currency,
+}
+
+impl Own {
+    /// Reads the file of the program.
+    ///
+    /// # Errors
+    /// Names the setting that is missing or wrong.
+    pub fn read(settings: &Settings) -> Result<Self, ConfigFault> {
+        let currency = Currency::parse(settings.text("currency")?);
+        let points = Currency::parse_points(settings.text("pointsCurrency")?);
+        Ok(Self {
+            currency: currency.map_err(|_| ConfigFault::Invalid("currency", "a currency"))?,
+            town: settings.text("town")?.to_owned(),
+            web: settings.text("webAddress")?.to_owned(),
+            points: points.map_err(|_| ConfigFault::Invalid("pointsCurrency", "points"))?,
+        })
+    }
+}
+
+/// Where the institution is, as the pack states it.
+#[derive(Clone)]
+pub struct Place {
+    /// The country, in two letters.
+    pub country: String,
+    /// The language in which it speaks where a person has chosen none.
+    pub language: String,
+    /// The time zone.
+    pub zone: BusinessZone,
+    /// Its name or rule.
+    pub zone_name: String,
+    /// The days of the week without business, Monday being 1.
+    weekend: BTreeSet<i8>,
+    holidays: BTreeSet<String>,
+}
+
+/// What is known of the institution.
+#[derive(Clone)]
+pub struct House {
+    /// The main currency, which the pack allows.
+    pub currency: Currency,
+    place: Place,
+    /// The town that codes of shops show.
+    pub town: String,
+    /// The address of the institution in front of links.
+    pub web: String,
+    /// The kind of points that the institution gives.
+    pub points: Currency,
+}
+
+fn words(release: &Release, key: &str) -> BTreeSet<String> {
+    match release.law(key) {
+        Some(Setting::List(all)) => all,
+        Some(Setting::Code(word)) => BTreeSet::from([word]),
+        _ => BTreeSet::new(),
+    }
+}
+
+/// The most days in a row on which nothing is done.
+const LONGEST_REST: u8 = 31;
+
+impl core::ops::Deref for House {
+    type Target = Place;
+
+    fn deref(&self) -> &Place {
+        &self.place
+    }
+}
+
+/// The currency, if the pack allows it.
+fn allowed(currency: Currency, release: &Release) -> Result<Currency, ConfigFault> {
+    let known = words(release, "money.currencies").contains(currency.code());
+    known
+        .then_some(currency)
+        .ok_or(ConfigFault::Invalid("currency", "a currency of the pack"))
+}
+
+impl House {
+    /// The institution of this release.
+    ///
+    /// # Errors
+    /// Names the key of the pack that says nothing that can be used.
+    pub fn of(own: &Own, release: &Release) -> Result<Self, ConfigFault> {
+        Ok(Self {
+            currency: allowed(own.currency, release)?,
+            place: Place::of(release)?,
+            town: own.town.clone(),
+            web: own.web.clone(),
+            points: own.points,
+        })
+    }
+}
+
+impl Place {
+    /// The place of this release.
+    ///
+    /// # Errors
+    /// Names the key of the pack that says nothing that can be used.
+    pub fn of(release: &Release) -> Result<Self, ConfigFault> {
+        let first = |key: &'static str| {
+            let found = words(release, key).into_iter().next();
+            found.ok_or(ConfigFault::Invalid(key, "a value of the pack"))
+        };
+        let zone_name = first("calendar.timeZone")?;
+        let zone = BusinessZone::of_pack(&zone_name);
+        let days = words(release, "calendar.weekend").into_iter();
+        let days = days.map(|day| day.parse().ok().filter(|day| (1..=7).contains(day)));
+        let days = days.collect::<Option<_>>();
+        Ok(Self {
+            country: release.country().to_owned(),
+            language: first("languages.default")?,
+            zone: zone.map_err(|_| ConfigFault::Invalid("calendar.timeZone", "a time zone"))?,
+            zone_name,
+            weekend: days.ok_or(ConfigFault::Invalid("calendar.weekend", "days from 1 to 7"))?,
+            holidays: words(release, "holidays.list"),
+        })
+    }
+
+    /// The moment at which this many business days after a moment have ended.
+    #[must_use]
+    pub fn ends(&self, from: Instant, business_days: u16) -> Option<Instant> {
+        let last = self.later(self.now(from).0, business_days)?;
+        self.starts(last.plus_days(1)?)
+    }
+
+    /// The local date and the minute of the day.
+    #[must_use]
+    pub fn now(&self, at: Instant) -> (CalendarDate, u16) {
+        self.zone.local(at)
+    }
+
+    /// How far the local clock is ahead of the world time at the beginning of this day.
+    #[must_use]
+    pub fn offset_seconds(&self, at: Instant) -> Option<i64> {
+        let (day, _) = self.now(at);
+        let start = self.starts(day)?.unix_millis();
+        let world = Instant::accept(format!("{day}T00:00:00Z").into()).ok()?;
+        world.unix_millis().checked_sub(start)?.checked_div(1000)
+    }
+
+    /// The first moment of a day.
+    #[must_use]
+    pub fn starts(&self, day: CalendarDate) -> Option<Instant> {
+        self.zone.starts(day)
+    }
+
+    /// The days without business that the pack names, as `YYYY-MM-DD`.
+    pub fn holidays(&self) -> impl Iterator<Item = &str> {
+        self.holidays.iter().map(String::as_str)
+    }
+
+    /// Whether this day of the week is without business, Monday being 1.
+    #[must_use]
+    pub fn rests(&self, weekday: i8) -> bool {
+        self.weekend.contains(&weekday)
+    }
+
+    /// Whether business is done on this day (`CFG-100`).
+    #[must_use]
+    pub fn business(&self, day: CalendarDate) -> bool {
+        !self.weekend.contains(&day.weekday()) && !self.holidays.contains(&day.to_string())
+    }
+
+    /// The day that lies this many business days after another one.
+    #[must_use]
+    pub fn later(&self, from: CalendarDate, business_days: u16) -> Option<CalendarDate> {
+        let mut day = from;
+        for _ in 0..business_days {
+            day = day.plus_days(1)?;
+            // So many days without business in a row are a mistake, not a calendar.
+            for _ in 0..LONGEST_REST {
+                if !self.business(day) {
+                    day = day.plus_days(1)?;
+                }
+            }
+            if !self.business(day) {
+                return None;
+            }
+        }
+        Some(day)
+    }
+}

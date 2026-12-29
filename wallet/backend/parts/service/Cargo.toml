@@ -44,12 +44,15 @@ operations = { path = "../../modules/operations" }
 reporting = { path = "../../modules/reporting" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 savings = { path = "../../modules/savings" }
+standing = { path = "../standing" }
 support = { path = "../../modules/support" }
 transfers = { path = "../../modules/transfers" }
 trust = { path = "../../modules/trust" }
 tokio = { version = "~1.54", default-features = false, features = ["rt"] }
 
 [dev-dependencies]
+kit-telemetry = { path = "../../kit/telemetry" }
+configuration = { path = "../../modules/configuration" }
 connectors = { path = "../../modules/connectors" }
 consent = { path = "../../modules/consent" }
 movement = { path = "../../modules/movement" }

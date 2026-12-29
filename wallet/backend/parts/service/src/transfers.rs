@@ -26,11 +26,11 @@ use transfers::{
 
 use crate::absent::absent;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{
     self, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, Text, halted, keyed, minted,
     step, text, unsettled,
 };
+use standing::{Chosen, House};
 
 /// Everything around `transfers`.
 struct Peers {
@@ -535,24 +535,29 @@ pub(crate) async fn serve(
         )
         .await?;
     let register = include_str!("../../../../registers/settings/transfers.json");
-    let peers = Arc::new(Peers {
-        net: around.net,
-        house: around.house,
-        rules: rules(&Chosen::delivered(register)?)?,
-    });
-    let module = TransferModule::new(Arc::new(SystemClock), random.clone(), peers, &keys.mark);
-    let module = Arc::new(module);
+    let keys = keys.clone();
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Arc::new(Peers {
+            net: around.net.clone(),
+            house,
+            rules: rules(chosen)?,
+        });
+        let module =
+            TransferModule::new(Arc::new(SystemClock), random_of.clone(), peers, &keys.mark);
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        run_schedules => |ctx| done(module.run_schedules(&mut ctx, PAGE).await);
-        expire_requests => |ctx| done(module.expire_requests(&mut ctx, PAGE).await);
-        lapse_recalls => |ctx| done(module.lapse_recalls(&mut ctx, PAGE).await);
+        run_schedules => |ctx| done(module.now().run_schedules(&mut ctx, PAGE).await);
+        expire_requests => |ctx| done(module.now().expire_requests(&mut ctx, PAGE).await);
+        lapse_recalls => |ctx| done(module.now().lapse_recalls(&mut ctx, PAGE).await);
     );
     let offer = Offer {
         database,
         module: transfers::Storage,
         service: "wallet.v1.TransferService",
         operations: transfers::OPERATIONS,
-        door: move |host| transfers::DbDoor(module.clone(), host),
+        door: move |host| transfers::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

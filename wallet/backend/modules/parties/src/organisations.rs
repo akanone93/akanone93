@@ -264,7 +264,7 @@ impl Parties {
         let verification = document.verification_id.as_ref().map(ToString::to_string);
         let schedule = format!(
             "{} {} {} {}",
-            self.settings.time_zone,
+            &*self.settings.time_zone,
             self.settings.document_reminder_days,
             self.settings.document_grace_days,
             expires.unwrap_or_default(),

@@ -219,37 +219,42 @@ pub(crate) async fn serve(
             marketplace::QUERIES,
         )
         .await?;
-    let peers = Arc::new(Peers {
-        net: around.net,
-        alerts: around.alerts,
-        hashes: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
-    });
-    // Test shops hold no test money until the institution has said how much.
-    let settings = Settings::new(Money::new(around.house.currency, 0), around.house.points);
-    let clock = Arc::new(SystemClock);
-    let module = MarketModule::new(clock, random.clone(), settings, peers.clone(), peers)
-        .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?;
-    let module = Arc::new(module);
+    let register = include_str!("../../../../registers/settings/marketplace.json");
+    let keys = keys.clone();
+    let random_of = random.clone();
+    let module = around.live(register, move |around, _, house| {
+        let peers = Arc::new(Peers {
+            net: around.net.clone(),
+            alerts: around.alerts.clone(),
+            hashes: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
+        });
+        // Test shops hold no test money until the institution has said how much.
+        let settings = Settings::new(Money::new(house.currency, 0), house.points);
+        let clock = Arc::new(SystemClock);
+        let module = MarketModule::new(clock, random_of.clone(), settings, peers.clone(), peers)
+            .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?;
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        advance_rollouts => |ctx| done(module.advance_rollouts(&mut ctx).await);
-        deletions_due => |ctx| done(module.deletions_due(&mut ctx).await);
-        expire_points => |ctx| done(module.expire_points(&mut ctx).await);
-        expire_requests => |ctx| done(module.expire_requests(&mut ctx).await);
-        forget_calls => |ctx| done(module.forget_calls(&mut ctx).await);
-        pay_benefits => |ctx| done(module.pay_benefits(&mut ctx).await);
-        report_points_value => |ctx| done(module.report_points_value(&mut ctx).await);
-        send_marketing => |ctx| done(module.send_marketing(&mut ctx).await);
-        send_notices => |ctx| done(module.send_notices(&mut ctx).await);
-        settle_referrals => |ctx| done(module.settle_referrals(&mut ctx).await);
-        suspend_overdue => |ctx| done(module.suspend_overdue(&mut ctx).await);
-        wind_down => |ctx| done(module.wind_down(&mut ctx).await);
+        advance_rollouts => |ctx| done(module.now().advance_rollouts(&mut ctx).await);
+        deletions_due => |ctx| done(module.now().deletions_due(&mut ctx).await);
+        expire_points => |ctx| done(module.now().expire_points(&mut ctx).await);
+        expire_requests => |ctx| done(module.now().expire_requests(&mut ctx).await);
+        forget_calls => |ctx| done(module.now().forget_calls(&mut ctx).await);
+        pay_benefits => |ctx| done(module.now().pay_benefits(&mut ctx).await);
+        report_points_value => |ctx| done(module.now().report_points_value(&mut ctx).await);
+        send_marketing => |ctx| done(module.now().send_marketing(&mut ctx).await);
+        send_notices => |ctx| done(module.now().send_notices(&mut ctx).await);
+        settle_referrals => |ctx| done(module.now().settle_referrals(&mut ctx).await);
+        suspend_overdue => |ctx| done(module.now().suspend_overdue(&mut ctx).await);
+        wind_down => |ctx| done(module.now().wind_down(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: marketplace::Storage,
         service: "wallet.v1.MarketService",
         operations: marketplace::OPERATIONS,
-        door: move |host| marketplace::DbDoor(module.clone(), host),
+        door: move |host| marketplace::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

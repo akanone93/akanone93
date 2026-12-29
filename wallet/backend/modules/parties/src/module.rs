@@ -18,7 +18,7 @@ use crate::seal::Sealer;
 use crate::{PartyError, PartyEvent, PartyNameScript};
 
 /// The settings of parties.md §9 that the built operations use.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     /// `party.dataKeyCache`, at most 5 minutes.
     pub data_key_cache: Duration,
@@ -35,9 +35,9 @@ pub struct Settings {
     /// `party.staffRevealDailyMax`: parties whose full values one person of staff may read a day.
     pub staff_reveal_daily_max: u32,
     /// The time zone of the institution, which decides where a day begins.
-    pub time_zone: &'static str,
+    pub time_zone: Arc<str>,
     /// The ID that stands in the history for a change that no person made.
-    pub institution: &'static str,
+    pub institution: Arc<str>,
     /// `names.paymentScript` of the country pack.
     pub payment_script: Option<PartyNameScript>,
     /// `party.ownerThreshold` in parts per million.
@@ -70,8 +70,8 @@ impl Default for Settings {
             claim_holder_period: Duration::from_hours(14 * 24),
             claim_check_lifetime: Duration::from_hours(30 * 24),
             staff_reveal_daily_max: 200,
-            time_zone: "Etc/UTC",
-            institution: "ins_01jv000000e00800000000000a",
+            time_zone: "Etc/UTC".into(),
+            institution: "ins_01jv000000e00800000000000a".into(),
             payment_script: None,
             owner_threshold: 250_000,
             majority_age: 18,

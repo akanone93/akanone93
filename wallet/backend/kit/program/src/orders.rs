@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Effect, Module, Operation};
@@ -82,7 +82,12 @@ struct State {
 /// What the watch has ordered. The one interface through which every scope is asked.
 pub struct Orders {
     state: Option<Mutex<State>>,
+    /// Whether the values of the institution are known to be the newest (`CFG-012`).
+    current: OnceLock<Current>,
 }
+
+/// Says whether what a program goes by is current.
+pub type Current = Arc<dyn Fn() -> bool + Send + Sync>;
 
 fn now() -> Option<Instant> {
     let millis = u64::try_from(SystemClock.now().unix_millis()).ok()?;
@@ -120,7 +125,20 @@ impl Orders {
                 last_answer: None,
             })
         });
-        Self { state }
+        Self {
+            state,
+            current: OnceLock::new(),
+        }
+    }
+
+    /// From now on this program changes nothing while `current` says no.
+    pub(crate) fn while_current(&self, current: Current) {
+        // The first one stays: nothing takes a condition away.
+        drop(self.current.set(current));
+    }
+
+    fn outdated(&self) -> bool {
+        self.current.get().is_some_and(|current| !current())
     }
 
     fn state(&self) -> Option<MutexGuard<'_, State>> {
@@ -194,7 +212,7 @@ impl Orders {
             let scope = Scope::read(&scope).ok();
             scope.and_then(|scope| self.held(&scope)) == Some(Held::No)
         });
-        matches!(level, ServiceLevel::Closed | ServiceLevel::ReadOnly) || !free
+        matches!(level, ServiceLevel::Closed | ServiceLevel::ReadOnly) || !free || self.outdated()
     }
 
     /// What an operation of this program by this person is refused with, if it is.
@@ -207,6 +225,9 @@ impl Orders {
         let effect = operation.effect;
         let module = operation.full_name.split('.').next().unwrap_or_default();
         let changes = effect != Effect::Reads;
+        if changes && self.outdated() {
+            return Some(Class::Unavailable);
+        }
         let Some(level) = self.level() else {
             let waits = !NEITHER_SIGN_IN_NOR_MONEY.contains(&module);
             return (changes && waits).then_some(Class::Unavailable);

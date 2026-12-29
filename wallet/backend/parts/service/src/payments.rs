@@ -27,11 +27,11 @@ use serde_json::json;
 
 use crate::absent::absent;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{
     self, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text, halted, keyed,
     minted, step, text, unsettled,
 };
+use standing::{Chosen, House};
 
 /// Everything around `payments`.
 struct Peers {
@@ -48,18 +48,24 @@ fn days(span: core::time::Duration) -> u32 {
 }
 
 fn rules(chosen: &Chosen, house: &House) -> Result<Rules, StartFault> {
+    let term = |key| {
+        let found = chosen.law_number(key).unwrap_or(0);
+        u16::try_from(found).unwrap_or(u16::MAX)
+    };
     let first = |all: Vec<u32>| all.first().copied().unwrap_or(0);
     let mut retries = chosen.spans("payment.tokenRetrySchedule");
     let then = core::time::Duration::from_mins(30);
     retries.retain(|wait| *wait < then);
     Ok(Rules {
-        // Debits of others wait for the country that allows them.
-        debits_allowed: false,
-        debits_without_confirmation: false,
-        debit_refund_days: 0,
-        debit_unauthorised_months: 0,
+        // What the pack leaves open is not allowed, and a term that it does not state is none.
+        debits_allowed: chosen.law_flag("debits.allowed").unwrap_or(false),
+        debits_without_confirmation: chosen
+            .law_flag("debits.withoutConfirmation")
+            .unwrap_or(false),
+        debit_refund_days: term("debits.refundDays"),
+        debit_unauthorised_months: term("debits.unauthorisedMonths"),
         debit_max: 0,
-        debit_notice_days: 1,
+        debit_notice_days: term("debits.noticeDays").max(1),
         catalogue_refresh: chosen.span("payment.catalogueRefresh")?,
         catalogue_max_removal: chosen.count("payment.catalogueMaxRemoval")?,
         lookup_timeout: chosen.span("payment.lookupTimeout")?,
@@ -454,25 +460,29 @@ pub(crate) async fn serve(
         )
         .await?;
     let register = include_str!("../../../../registers/settings/payments.json");
-    let peers = Arc::new(Peers {
-        rules: rules(&Chosen::delivered(register)?, &around.house)?,
-        net: around.net,
-        house: around.house,
-        alerts: around.alerts,
-    });
-    let clock = Arc::new(SystemClock);
-    let module = PaymentModule::new(clock, random.clone(), peers, &keys.mark, &keys.seal);
-    let module = Arc::new(module);
+    let keys = keys.clone();
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Arc::new(Peers {
+            rules: rules(chosen, &house)?,
+            net: around.net.clone(),
+            house,
+            alerts: around.alerts.clone(),
+        });
+        let clock = Arc::new(SystemClock);
+        let module = PaymentModule::new(clock, random_of.clone(), peers, &keys.mark, &keys.seal);
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        run_auto_pays => |ctx| done(module.run_auto_pays(&mut ctx, PAGE).await);
-        run_debits => |ctx| done(module.run_debits(&mut ctx, PAGE).await);
+        run_auto_pays => |ctx| done(module.now().run_auto_pays(&mut ctx, PAGE).await);
+        run_debits => |ctx| done(module.now().run_debits(&mut ctx, PAGE).await);
     );
     let offer = Offer {
         database,
         module: payments::Storage,
         service: "wallet.v1.PaymentService",
         operations: payments::OPERATIONS,
-        door: move |host| payments::DbDoor(module.clone(), host),
+        door: move |host| payments::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

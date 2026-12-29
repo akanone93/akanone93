@@ -136,6 +136,15 @@ impl BusinessZone {
         Ok(Self(zone))
     }
 
+    /// A zone as a country pack names it: by its IANA name, or by its rule in the form of POSIX
+    /// where it has no name.
+    ///
+    /// # Errors
+    /// `UnknownZone` for every other text.
+    pub fn of_pack(text: &str) -> Result<Self, IdError> {
+        Self::parse(text).or_else(|unknown| TimeZone::posix(text).map(Self).map_err(|_| unknown))
+    }
+
     /// The business date of `at`. With a closing time before noon it is the calendar day on which
     /// the last closing time was reached, otherwise the day after that one. It never goes back as
     /// time goes on: a closing time that the clock skips takes effect after the gap, and one that

@@ -31,8 +31,8 @@ use lending::{CodeKey, LendingModule, Parts};
 
 use crate::absent::absent_boxed;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{Net, step, text};
+use standing::House;
 
 /// Everything around `lending`.
 struct Peers {
@@ -243,54 +243,64 @@ pub(crate) async fn serve(
         )
         .await?;
     let register = include_str!("../../../../registers/settings/lending.json");
-    let hours = Chosen::delivered(register)?.minutes("lending.debitHours")?;
-    let house = around.house.clone();
-    let peers = Arc::new(Peers {
-        net: around.net,
-        house: around.house,
-        alerts: around.alerts,
-    });
-    let codes = CodeKey::new(&keys.mark).ok_or(ConfigFault::Invalid("keys", "a module key"))?;
-    let module = LendingModule::new(Parts {
-        codes: Arc::new(codes),
-        catalogue: peers.clone(),
-        parties: peers.clone(),
-        stores: peers.clone(),
-        consent: peers.clone(),
-        risk: peers.clone(),
-        bureau: peers.clone(),
-        history: peers.clone(),
-        notices: peers.clone(),
-        reminders: peers.clone(),
-        assess: peers.clone(),
-        lender: peers.clone(),
-        signals: peers.clone(),
-        staff: peers.clone(),
-        documents: peers.clone(),
-        movements: peers.clone(),
-        calendar: peers,
-        random: random.clone(),
-        clock: Arc::new(SystemClock),
-    });
-    let module = Arc::new(module);
-    let days = Arc::new((module.clone(), house, hours));
-    let work = kit_program::jobs!(jobs, days;
+    let keys = keys.clone();
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let hours = chosen.minutes("lending.debitHours")?;
+        let days = house.clone();
+        let peers = Arc::new(Peers {
+            net: around.net.clone(),
+            house,
+            alerts: around.alerts.clone(),
+        });
+        let codes = CodeKey::new(&keys.mark).ok_or(ConfigFault::Invalid("keys", "a module key"))?;
+        let module = LendingModule::new(Parts {
+            codes: Arc::new(codes),
+            catalogue: peers.clone(),
+            parties: peers.clone(),
+            stores: peers.clone(),
+            consent: peers.clone(),
+            risk: peers.clone(),
+            bureau: peers.clone(),
+            history: peers.clone(),
+            notices: peers.clone(),
+            reminders: peers.clone(),
+            assess: peers.clone(),
+            lender: peers.clone(),
+            signals: peers.clone(),
+            staff: peers.clone(),
+            documents: peers.clone(),
+            movements: peers.clone(),
+            calendar: peers,
+            random: random_of.clone(),
+            clock: Arc::new(SystemClock),
+        });
+        Ok((Arc::new(module), days, hours))
+    })?;
+    let work = kit_program::jobs!(jobs, module;
         day_end => |ctx| {
-            let (today, _) = days.1.now(SystemClock.now());
-            done(days.0.close_day(&mut ctx, today.plus_days(-1)?).await)
+            let held = module.now();
+            let (today, _) = held.1.now(SystemClock.now());
+            done(held.0.close_day(&mut ctx, today.plus_days(-1)?).await)
         };
-        run_debits => |ctx| match slot(&days.2, days.1.now(SystemClock.now()).1) {
-            Some(slot) => done(days.0.run_debits(&mut ctx, slot).await),
-            None => Some(Step::Idle),
+        run_debits => |ctx| {
+            let held = module.now();
+            match slot(&held.2, held.1.now(SystemClock.now()).1) {
+                Some(slot) => done(held.0.run_debits(&mut ctx, slot).await),
+                None => Some(Step::Idle),
+            }
         };
-        tidy => |ctx| done(days.0.tidy(&mut ctx).await);
+        tidy => |ctx| done(module.now().0.tidy(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: lending::Storage,
         service: "wallet.v1.LendingService",
         operations: lending::OPERATIONS,
-        door: move |host| lending::DbDoor(module.clone(), host),
+        door: move |host| {
+            let held = module.now();
+            lending::DbDoor(held.0.clone(), host)
+        },
     };
     Box::pin(common.serve(offer, random, work)).await
 }

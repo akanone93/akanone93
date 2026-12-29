@@ -27,8 +27,8 @@ use serde_json::json;
 
 use crate::absent::absent_boxed;
 use crate::around::Around;
-use crate::chosen::Chosen;
 use crate::net::{APPROVE_ONLINE, Net, step, text};
+use standing::{Chosen, House};
 
 /// Everything around `cards`.
 struct Peers {
@@ -37,9 +37,9 @@ struct Peers {
     settings: Settings,
 }
 
-fn settings(chosen: &Chosen, around: &Around) -> Result<Settings, StartFault> {
+fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
     let count = |key| chosen.count(key);
-    let country = &around.house.country;
+    let country = &house.country;
     Ok(Settings {
         online_approval_lifetime: chosen.span("card.onlineApprovalLifetime")?,
         dispute_window: chosen.span("card.disputeWindow")?,
@@ -58,7 +58,7 @@ fn settings(chosen: &Chosen, around: &Around) -> Result<Settings, StartFault> {
         authorisation_deadline: chosen.span("card.authorisationDeadline")?,
         hold_lifetime: chosen.span("card.holdLifetime")?,
         hold_lifetime_long: chosen.span("card.holdLifetimeLong")?,
-        time_zone: around.house.zone_name.clone(),
+        time_zone: house.zone_name.clone(),
         ..Settings::defaults(country)
     })
 }
@@ -183,31 +183,34 @@ pub(crate) async fn serve(
         .check(cards::Storage, &database, random.as_ref(), cards::QUERIES)
         .await?;
     let register = include_str!("../../../../registers/settings/cards.json");
-    let peers = Arc::new(Peers {
-        settings: settings(&Chosen::delivered(register)?, &around)?,
-        net: around.net,
-        alerts: around.alerts,
-    });
-    let module = CardModule::new(Parts {
-        processor: peers.clone(),
-        parties: peers.clone(),
-        products: peers.clone(),
-        money: peers.clone(),
-        alerts: peers.clone(),
-        configuration: peers,
-        clock: Arc::new(SystemClock),
-        random: random.clone(),
-    });
-    let module = Arc::new(module);
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Arc::new(Peers {
+            settings: settings(chosen, &house)?,
+            net: around.net.clone(),
+            alerts: around.alerts.clone(),
+        });
+        let module = CardModule::new(Parts {
+            processor: peers.clone(),
+            parties: peers.clone(),
+            products: peers.clone(),
+            money: peers.clone(),
+            alerts: peers.clone(),
+            configuration: peers,
+            clock: Arc::new(SystemClock),
+            random: random_of.clone(),
+        });
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        run_due => |ctx| done(module.run_due(&mut ctx).await);
+        run_due => |ctx| done(module.now().run_due(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: cards::Storage,
         service: "wallet.v1.CardService",
         operations: cards::OPERATIONS,
-        door: move |host| cards::DbDoor(module.clone(), host),
+        door: move |host| cards::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

@@ -185,6 +185,15 @@ impl Configuration {
                 at: Some(self.clock.now()),
             });
         }
+        // A law that no program knows weighs as much as a missing one (CFG-114).
+        for key in crate::checks::without_effect(&self.today(), pack, &documents) {
+            items.push(ConfigChecklistItem {
+                item: code(&key)?,
+                state: ConfigChecklistState::Failed,
+                evidence_ref: None,
+                at: Some(self.clock.now()),
+            });
+        }
         Ok(items)
     }
 

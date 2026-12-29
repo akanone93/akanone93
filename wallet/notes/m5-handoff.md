@@ -177,3 +177,14 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   (reserved). `portal`: open; it needs a decision only about its own key for browser sessions.
 - The modules answer over the network one operation each in `parts/service/tests`; their whole
   suites do not run over the network yet.
+- F13, for the lead (an access right): `kit_program::admission` lets the program `operations` ask
+  only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
+  `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
+  delivered values and takes no released one until this is decided.
+- F13: `registers/readers/idle.txt` names the 391 keys and settings that no program reads,
+  `unproven.txt` the 331 with a reader that no test names; `reqcheck` holds both lists exact and
+  lets them only shrink. `CFG-113` stays `SPEC` until both are empty, `CFG-114` until a test
+  refuses `live` for one of them. Of the unread ones, those of sign-in, sessions and devices
+  (`identity`), of `guard`, `ledger`, `movement`, `pricing-limits` and `wallets` belong to
+  programs that are reserved.
+- F13, not built: `CFG-115` for the kinds of §15 beyond the ten in `schema.rs`, and `CFG-116`.

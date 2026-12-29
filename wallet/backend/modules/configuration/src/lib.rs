@@ -37,6 +37,7 @@ mod released;
 mod schema;
 mod sealed;
 mod secret;
+mod settings;
 pub mod sign;
 mod signing;
 mod snapshots;

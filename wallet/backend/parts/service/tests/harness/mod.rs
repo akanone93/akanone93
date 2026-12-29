@@ -5,6 +5,9 @@
 
 #[path = "../../../../kit/program/tests/all/authority.rs"]
 mod authority;
+mod configured;
+
+pub use configured::Configured;
 
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -36,7 +39,6 @@ fn home(part: Part) -> Home {
 
 /// What the institution of a test has chosen.
 pub const HOUSE: &str = "currency = ETB\n\
-    country = ET\nlanguage = en\ntimeZone = Africa/Addis_Ababa\nweekend = 7\n\
     town = Town\nwebAddress = https://pay.example.test/\npointsCurrency = XPA\n";
 
 /// The server, killed with its test also when the test fails.
@@ -73,11 +75,23 @@ pub struct Installation {
     health: SocketAddr,
     authority: Authority,
     server: Part,
+    pub configured: Configured,
 }
 
 impl Installation {
     /// `binary` is the program, `more` the settings that only it has.
-    pub fn new(db: &TestDb, module: Module, binary: &'static str, more: &str) -> Self {
+    pub async fn new(db: &TestDb, module: Module, binary: &'static str, more: &str) -> Self {
+        Self::chosen(db, module, binary, more, "").await
+    }
+
+    /// The same for an institution that has released these values.
+    pub async fn chosen(
+        db: &TestDb,
+        module: Module,
+        binary: &'static str,
+        more: &str,
+        values: &str,
+    ) -> Self {
         let server = Part::home(module).unwrap();
         let own_folder = format!("{}-{}", module.name(), db.ask("SELECT current_database()"));
         let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(own_folder);
@@ -91,6 +105,7 @@ impl Installation {
             format!("mark {key}\nseal {key}\n"),
         )
         .unwrap();
+        let (configured, followed) = Configured::new(&folder, &authority, values).await;
         let (listen, health) = (free_port(), free_port());
         let database = database_address();
         let name = db.ask("SELECT current_database()");
@@ -106,7 +121,7 @@ impl Installation {
              server.listen = {listen}\nserver.health = {health}\nserver.shutdownGrace = 5s\n\
              database.address = {database}\ndatabase.name = {name}\n\
              institution = ins_01m8qedc00e008000000000001\n\
-             certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n{more}",
+             certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n{followed}{more}",
         );
         std::fs::write(folder.join("service.conf"), file).unwrap();
         Self {
@@ -116,6 +131,7 @@ impl Installation {
             health,
             authority,
             server,
+            configured,
         }
     }
 
@@ -130,7 +146,7 @@ impl Installation {
         let mut command = self.command();
         command.stdout(Stdio::null()).stderr(Stdio::from(log));
         let mut child = command.spawn().map(Running).unwrap();
-        for _ in 0..200 {
+        for _ in 0..400 {
             if self.ready() {
                 return child;
             }

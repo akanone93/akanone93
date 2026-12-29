@@ -2835,6 +2835,7 @@ dependencies = [
  "kit-testdb",
  "parties",
  "proofs",
+ "standing",
  "tokio",
  "zeroize",
 ]
@@ -3339,20 +3340,24 @@ name = "risk-part"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "configuration",
  "kit-contract",
  "kit-db",
  "kit-events",
  "kit-flow",
  "kit-ids",
+ "kit-money",
  "kit-program",
  "kit-record",
  "kit-request",
  "kit-sandbox",
+ "kit-telemetry",
  "kit-testdb",
  "parties",
  "proofs",
  "risk",
  "serde_json",
+ "standing",
  "tokio",
 ]
 
@@ -3536,6 +3541,7 @@ dependencies = [
  "aws-lc-rs",
  "business",
  "cards",
+ "configuration",
  "connectors",
  "consent",
  "insights",
@@ -3567,6 +3573,7 @@ dependencies = [
  "risk",
  "savings",
  "serde_json",
+ "standing",
  "support",
  "tokio",
  "transfers",
@@ -3813,6 +3820,22 @@ dependencies = [
  "rustls",
  "serde_json",
  "staff",
+ "tokio",
+]
+
+[[package]]
+name = "standing"
+version = "0.0.0"
+dependencies = [
+ "configuration",
+ "kit-contract",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "kit-request",
+ "proofs",
+ "serde_json",
  "tokio",
 ]
 

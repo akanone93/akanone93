@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The steps of the start of this program. The snapshots of `configuration` do not reach it
-//! yet: currency and country are settings of the program, and it does not start without them.
+//! The steps of the start of this program. Its currency is a setting of the program; the country
+//! and every other value come from the release in force. Only a test cell may start it without
+//! one, and then the file names the country.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -18,6 +19,10 @@ use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
 
+use kit_money::Currency;
+use standing::{Chosen, KEYS, Live, Place, Release, Standing};
+
+use crate::chosen::settings;
 use crate::keys::Signers;
 use crate::news::ToRisk;
 
@@ -29,14 +34,16 @@ const RELOAD: Duration = Duration::from_secs(4);
 
 pub(crate) struct RiskProgram {
     common: Common,
-    currency: String,
-    country: String,
+    standing: Option<Standing>,
+    currency: Currency,
+    /// The country, only without a release.
+    country: Option<String>,
 }
 
 /// The ports of `risk`: a person is restricted through `parties` where the program knows its
 /// address; every other port answers that it does not know.
 struct Joined {
-    settings: Arc<risk::Settings>,
+    settings: Arc<Live<risk::Settings>>,
     parties: Option<Asking>,
     random: Arc<dyn Random>,
     signers: Signers,
@@ -44,7 +51,7 @@ struct Joined {
 
 impl risk::Ports for Joined {
     fn settings(&self) -> Arc<risk::Settings> {
-        self.settings.clone()
+        self.settings.now()
     }
 
     fn signed(&self, staff: &str, digest: &[u8], signature: &[u8]) -> bool {
@@ -65,21 +72,27 @@ impl risk::Ports for Joined {
     }
 }
 
-fn capitals(settings: &Settings, name: &'static str, length: usize) -> Result<String, ConfigFault> {
-    let text = settings.text(name)?;
-    if text.len() == length && text.bytes().all(|byte| byte.is_ascii_uppercase()) {
-        return Ok(text.to_owned());
-    }
-    Err(ConfigFault::Invalid(name, "a code in capital letters"))
-}
-
-fn configured(settings: &Settings) -> Result<RiskProgram, ConfigFault> {
+fn configured(settings: &Settings) -> Result<RiskProgram, StartFault> {
     let invalid = ConfigFault::Invalid("server", "the part of risk");
     let part = Part::home(Module::Risk).ok_or(invalid)?;
+    let common = Common::read(settings, part, "risk")?;
+    let standing = Standing::given(settings, &common)?;
+    let currency = Currency::parse(settings.text("risk.currency")?);
+    let country = match (&standing, settings.text("risk.homeCountry")) {
+        (None, Ok(text)) if text.len() == 2 && text.bytes().all(|b| b.is_ascii_uppercase()) => {
+            Some(text.to_owned())
+        }
+        (Some(_), Err(_)) => None,
+        _ => {
+            let form = "two capital letters, and only without a release";
+            return Err(ConfigFault::Invalid("risk.homeCountry", form).into());
+        }
+    };
     Ok(RiskProgram {
-        common: Common::read(settings, part, "risk")?,
-        currency: capitals(settings, "risk.currency", 3)?,
-        country: capitals(settings, "risk.homeCountry", 2)?,
+        common,
+        standing,
+        currency: currency.map_err(|_| ConfigFault::Invalid("risk.currency", "a currency"))?,
+        country,
     })
 }
 
@@ -98,16 +111,46 @@ async fn follow(module: Arc<risk::RiskModule>, database: Database, random: Arc<d
     }
 }
 
+impl RiskProgram {
+    /// The values of the release in force, which this program then follows.
+    async fn settings(
+        &mut self,
+        random: &Arc<dyn Random>,
+    ) -> Result<Arc<Live<risk::Settings>>, StartFault> {
+        let currency = self.currency;
+        let Some(standing) = self.standing.take() else {
+            let country = self.country.as_deref().unwrap_or_default();
+            let settings = risk::Settings::new(currency.code(), country);
+            return Ok(Arc::new(Live::fixed(settings)));
+        };
+        let alerts = self.common.alerts(Module::Risk, random)?;
+        let standing = Arc::new(standing);
+        let begun = standing.begin(&mut self.common, Module::Risk, &alerts);
+        begun.await?;
+        let register = include_str!("../../../../registers/settings/risk.json");
+        let make = move |chosen: &Chosen, release: &Release| {
+            Ok(settings(chosen, &Place::of(release)?, currency)?)
+        };
+        Live::new(standing, register, alerts, make).map(Arc::new)
+    }
+}
+
 impl Program for RiskProgram {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
-        let known: Vec<&'static str> = COMMON.iter().copied().chain(OWN).collect();
+        let known: Vec<&'static str> = COMMON.iter().copied().chain(OWN).chain(KEYS).collect();
         let settings = Settings::load(&path, &known)?;
-        Ok(configured(&settings)?)
+        configured(&settings)
     }
 
     fn rules(&self) -> Rules {
-        self.common.rules(&[])
+        let files = self.standing.as_ref().map_or(&[][..], Standing::files);
+        let mut rules = self.common.rules(files);
+        if let Some(network) = rules.network.as_mut() {
+            let followed = self.standing.iter().map(Standing::port);
+            network.connect.extend(followed);
+        }
+        rules
     }
 
     async fn serve(mut self) -> Result<(), StartFault> {
@@ -118,7 +161,7 @@ impl Program for RiskProgram {
         self.common
             .check(risk::Storage, &database, random.as_ref(), risk::QUERIES)
             .await?;
-        let settings = risk::Settings::new(&self.currency, &self.country);
+        let settings = self.settings(&random).await?;
         let parties = match self.common.people {
             None => None,
             Some(address) => {
@@ -129,7 +172,7 @@ impl Program for RiskProgram {
             }
         };
         let ports = Joined {
-            settings: Arc::new(settings),
+            settings,
             parties,
             random: random.clone(),
             signers: Signers::read(&self.common.keys),

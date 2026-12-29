@@ -115,7 +115,7 @@ impl Parties {
             });
             let actor = match person {
                 Some(actor) => actor,
-                None => EntityRef::parse(self.settings.institution)
+                None => EntityRef::parse(&self.settings.institution)
                     .map_err(|_| Fault::Damaged("institution"))?,
             };
             entries.push(PartyHistoryEntry {

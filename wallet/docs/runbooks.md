@@ -8,6 +8,8 @@ An alert that needs no action is removed, not muted.
 
 | Alert | Effect on customers | First step | More |
 |---|---|---|---|
+| `config.stale` | None at first: the program goes on with the last released values, but a new price, limit or law does not reach it | Look whether the program of `configuration` runs and answers this one; restart it, never this program, while it still serves | [configuration](modules/configuration.md) |
+| `config.unusable` | None: the program keeps the values that it had, and the newest release has no effect in it | Read the key in the alert, correct its value in `configuration` and release again, or take the release back | [configuration](modules/configuration.md) |
 | `events.noReceiver` | Another module learns nothing: warnings, ratings and pages stay old | Set the address of the named receiver in `events.receivers` of this program and start it again | [events](contracts/events.md) |
 | `events.notDelivered` | The same for one event | Repeat the event with `ops.RepeatJob` once the receiver runs; look for the reason in the log of the receiver | [events](contracts/events.md) |
 | `jobs.failed` | Stands in the register of the jobs, by job | Read the reason in the log by the trace; the job goes on by itself, so repeat nothing before the cause is known | [architecture](architecture.md) §7 |

@@ -6,6 +6,7 @@
 
 use std::pin::Pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use kit_contract::Module;
 use kit_db::Database;
@@ -14,9 +15,13 @@ use kit_jobs::Step;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
+use standing::{Chosen, Live};
+
+use crate::around::Around;
 use reporting::{
-    Alert, Alerts, Answer, Books, Cases, DayExport, Delivery, Fact, FileKey, Files, Outside,
-    PseudonymKey, ReportModule, Residence, Sent, Settings, Staff, Suspicion, Total, Unavailable,
+    Alert, Alerts, Answer, Books, Cases, Configuration, DayExport, Delivery, Fact, FileKey, Files,
+    Outside, PseudonymKey, ReportModule, Residence, Sent, Settings, Staff, Suspicion, Total,
+    Unavailable, WarehouseMode,
 };
 
 struct Absent;
@@ -104,9 +109,42 @@ impl Alerts for Absent {
     }
 }
 
+/// The settings for the release in force, asked for with every run.
+struct Told(Arc<Live<Settings>>);
+
+impl Configuration for Told {
+    fn current(&self) -> Arc<Settings> {
+        self.0.now()
+    }
+}
+
+fn settings(chosen: &Chosen) -> Result<Settings, StartFault> {
+    let word = |key| chosen.word(key);
+    Ok(Settings {
+        residence_reports: chosen.law_words("taxes.residenceReports"),
+        freshness: chosen.span("report.freshness")?,
+        file_lifetime: chosen.span("report.fileLifetime")?,
+        min_group_size: chosen.count("report.minGroupSize")?,
+        warehouse_mode: match word("report.warehouseMode")? {
+            "daily_files" => WarehouseMode::DailyFiles,
+            "stream" => WarehouseMode::Stream,
+            _ => WarehouseMode::Off,
+        },
+        // Reports on money are kept as long as what they tell of; without a law, for ever.
+        retention: chosen
+            .law_number("retention.transactions")
+            .map(|years| Duration::from_secs(u64::from(years).saturating_mul(366 * 86_400))),
+        send_alert_after: chosen.span("report.sendAlertAfter")?,
+        max_attempts: chosen.count("report.maxAttempts")?,
+        concurrent_runs: chosen.count("report.concurrentRuns")?,
+        ..Settings::default()
+    })
+}
+
 pub(crate) async fn serve(
     mut common: Common,
     database: Database,
+    around: Around,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
 ) -> Result<(), StartFault> {
@@ -120,10 +158,12 @@ pub(crate) async fn serve(
         .await?;
     let fault = || StartFault::Keys("the keys of the module");
     let absent = Arc::new(Absent);
+    let register = include_str!("../../../../registers/settings/reporting.json");
+    let told = around.live(register, |_, chosen, _| settings(chosen))?;
     let module = Arc::new(ReportModule::new(Outside {
         clock: Arc::new(SystemClock),
         random: random.clone(),
-        configuration: Arc::new(Arc::new(Settings::default())),
+        configuration: Arc::new(Told(told)),
         books: absent.clone(),
         cases: absent.clone(),
         staff: absent.clone(),
@@ -135,7 +175,7 @@ pub(crate) async fn serve(
         alerts: absent,
         key: FileKey::new(&keys.seal).ok_or_else(fault)?,
     }));
-    let alerts = common.alerts(Module::Reporting, &random)?;
+    let alerts = around.alerts;
     common.delivers::<reporting::ReportEvent>(&database, &alerts)?;
     let jobs = common.jobs(Module::Reporting, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, module;

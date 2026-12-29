@@ -29,8 +29,8 @@ use serde_json::json;
 
 use crate::absent::absent;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{Look, Net, Opening, QuoteBody, step};
+use standing::{Chosen, House};
 
 /// Everything around `savings`.
 struct Peers {
@@ -56,7 +56,7 @@ fn settings(chosen: &Chosen) -> Result<Settings, StartFault> {
         // Without a provider outside, and without the values and names that a country gives:
         // no group takes money, and no rate of a deposit changes.
         connected: false,
-        cooling_off_days: 0,
+        cooling_off_days: chosen.law_number("products.coolingOffDays").unwrap_or(0),
         rate_notice_days: u32::MAX,
         holding_max_age_days: whole("savings.holdingMaxAge", DAY)?,
         arranger_code: String::new(),
@@ -325,26 +325,29 @@ pub(crate) async fn serve(
         )
         .await?;
     let register = include_str!("../../../../registers/settings/savings.json");
-    let peers = Peers {
-        settings: settings(&Chosen::delivered(register)?)?,
-        net: around.net,
-        house: around.house,
-        alerts: around.alerts,
-    };
-    let module = SavingsModule::new(peers, Arc::new(SystemClock), random.clone());
-    let module = Arc::new(module);
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Peers {
+            settings: settings(chosen)?,
+            net: around.net.clone(),
+            house,
+            alerts: around.alerts.clone(),
+        };
+        let module = SavingsModule::new(peers, Arc::new(SystemClock), random_of.clone());
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        run_rules => |ctx| done(module.run_rules(&mut ctx).await);
-        run_deposits => |ctx| done(module.run_deposits(&mut ctx).await);
-        run_groups => |ctx| done(module.run_groups(&mut ctx).await);
-        run_insurance => |ctx| done(module.run_insurance(&mut ctx).await);
+        run_rules => |ctx| done(module.now().run_rules(&mut ctx).await);
+        run_deposits => |ctx| done(module.now().run_deposits(&mut ctx).await);
+        run_groups => |ctx| done(module.now().run_groups(&mut ctx).await);
+        run_insurance => |ctx| done(module.now().run_insurance(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: savings::Storage,
         service: "wallet.v1.SavingsService",
         operations: savings::OPERATIONS,
-        door: move |host| savings::DbDoor(module.clone(), host),
+        door: move |host| savings::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

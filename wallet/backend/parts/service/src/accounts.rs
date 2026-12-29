@@ -25,8 +25,8 @@ use kit_program::run::StartFault;
 
 use crate::absent::absent_boxed;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{Held, Line, Net};
+use standing::{Chosen, House};
 
 /// Everything around `accounts`.
 struct Peers {
@@ -187,31 +187,36 @@ pub(crate) async fn serve(
         )
         .await?;
     let register = include_str!("../../../../registers/settings/accounts.json");
-    let peers = Arc::new(Peers {
-        settings: settings(&Chosen::delivered(register)?, &around.house)?,
-        net: around.net,
-        house: around.house,
-        alerts: around.alerts,
-    });
-    let keys = Keys::new(&keys.mark, &keys.seal);
-    let clock = Arc::new(SystemClock);
-    let module = Arc::new(AccountModule::new(clock, random.clone(), peers, keys));
+    let keys = keys.clone();
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Arc::new(Peers {
+            settings: settings(chosen, &house)?,
+            net: around.net.clone(),
+            house,
+            alerts: around.alerts.clone(),
+        });
+        let keys = Keys::new(&keys.mark, &keys.seal);
+        let clock = Arc::new(SystemClock);
+        let module = AccountModule::new(clock, random_of.clone(), peers, keys);
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        make_papers => |ctx| match module.make_papers(&mut ctx).await {
+        make_papers => |ctx| match module.now().make_papers(&mut ctx).await {
                 Ok(0) => Some(Step::Idle),
                 Ok(_) => Some(Step::Busy),
                 Err(_) => None,
             };
-        begin_monthly => |ctx| done(module.begin_monthly(&mut ctx).await);
-        expire_papers => |ctx| done(module.expire_papers(&mut ctx).await);
-        prepare_older => |ctx| done(module.prepare_older(&mut ctx).await);
+        begin_monthly => |ctx| done(module.now().begin_monthly(&mut ctx).await);
+        expire_papers => |ctx| done(module.now().expire_papers(&mut ctx).await);
+        prepare_older => |ctx| done(module.now().prepare_older(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: accounts::Storage,
         service: "wallet.v1.AccountService",
         operations: accounts::OPERATIONS,
-        door: move |host| accounts::DbDoor(module.clone(), host),
+        door: move |host| accounts::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

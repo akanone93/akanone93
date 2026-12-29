@@ -4,16 +4,23 @@
 //! The ports of `consent` whose other side is not joined yet: every answer is "not known",
 //! which the module refuses.
 
+use std::sync::Arc;
+
 use consent::{
     Answer, ConsentPurpose, Outside, Person, Ports, Processing, Settings, StepRule, Text,
 };
 use kit_ids::{Instant, PartyId};
+use standing::Live;
 
-pub(crate) struct Absent;
+use crate::chosen::Known;
+
+/// Every other part; only the release is known.
+#[derive(Clone)]
+pub(crate) struct Absent(pub(crate) Arc<Live<Known>>);
 
 impl Ports for Absent {
     fn settings(&self) -> Settings {
-        Settings::default()
+        self.0.now().settings
     }
     fn current_text(&self, _: ConsentPurpose, _: &str) -> Option<Text> {
         None
@@ -24,14 +31,14 @@ impl Ports for Absent {
     fn agent_proof(&self, _: PartyId, _: &str, _: &str, _: &str) -> bool {
         false
     }
-    fn incident_steps(&self, _: &str) -> Option<Vec<StepRule>> {
-        None
+    fn incident_steps(&self, class: &str) -> Option<Vec<StepRule>> {
+        self.0.now().steps(class)
     }
-    fn business_due(&self, _: Instant, _: u32) -> Option<Instant> {
-        None
+    fn business_due(&self, found: Instant, days: u32) -> Option<Instant> {
+        self.0.now().ends(found, days)
     }
     fn data_locations(&self) -> Vec<String> {
-        Vec::new()
+        self.0.now().locations()
     }
     fn permits(&self) -> Vec<(String, Instant)> {
         Vec::new()

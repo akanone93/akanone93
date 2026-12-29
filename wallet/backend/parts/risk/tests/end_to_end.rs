@@ -32,7 +32,7 @@ use kit_request::{COPIES_MIGRATION, PASS_MIGRATION, Part};
 use kit_testdb::TestDb;
 
 const BINARY: &str = env!("CARGO_BIN_EXE_risk-program");
-const OWN: &str = "risk.currency = XTS\nrisk.homeCountry = ZZ\n";
+const OWN: &str = "risk.currency = ETB\n";
 
 async fn database() -> TestDb {
     let kit = [
@@ -62,7 +62,7 @@ fn denied(db: &TestDb, schema: &str) -> String {
 #[tokio::test(flavor = "multi_thread")]
 async fn risk_runs_and_refuses_a_module_without_its_line() {
     let db = database().await;
-    let installation = Installation::new(&db, Module::Risk, BINARY, OWN);
+    let installation = Installation::new(&db, Module::Risk, BINARY, OWN).await;
     let child = installation.start();
     let decide = ("wallet.v1.RiskService", "Decide");
     let key = [("wallet-key", "00000000-0000-7000-8000-000000000001")];
@@ -113,7 +113,7 @@ fn payee_added(id: &str, field: &str, value: &str) -> Vec<u8> {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_event_is_taken_once_and_only_from_the_part_of_its_module() {
     let db = database().await;
-    let installation = Installation::new(&db, Module::Risk, BINARY, OWN);
+    let installation = Installation::new(&db, Module::Risk, BINARY, OWN).await;
     let _child = installation.start();
     let deliver = ("wallet.v1.EventService", "Deliver");
     let part = |module| Part::home(module).unwrap();

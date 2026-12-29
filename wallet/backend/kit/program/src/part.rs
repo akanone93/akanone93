@@ -36,7 +36,7 @@ use crate::health::{self, Health, Probe};
 use crate::jobs::Jobs;
 use crate::lists::{Source, keep_if};
 use crate::news::{Courier, Inbox, Intake, deliver};
-use crate::orders::{Orders, Reader};
+use crate::orders::{Current, Orders, Reader};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
 use crate::staffed::StaffRights;
@@ -100,6 +100,7 @@ pub struct Common {
     /// Where the receivers of its events listen, as `risk 127.0.0.1:9001, movement …` says.
     pub receivers: Vec<(Module, SocketAddr)>,
     intake: Option<Intake>,
+    current: Option<Current>,
     beside: Vec<Pin<Box<dyn Future<Output = ()> + Send>>>,
 }
 
@@ -175,6 +176,7 @@ pub fn hex(text: &str) -> Option<Vec<u8>> {
 
 /// The two keys of a module: the file `module` in the folder of keys, with the lines
 /// `mark <64 hex>` and `seal <64 hex>`.
+#[derive(Clone)]
 pub struct ModuleKeys {
     /// Marks and hashes contents.
     pub mark: [u8; 32],
@@ -288,6 +290,7 @@ impl Common {
             },
             receivers: receivers(settings)?,
             intake: None,
+            current: None,
             beside: Vec::new(),
         })
     }
@@ -416,7 +419,7 @@ impl Common {
         reader.follow()
     }
 
-    fn probes(database: Database, source: Arc<FolderSource>) -> Vec<(&'static str, Probe)> {
+    fn probes(&self, database: Database, source: Arc<FolderSource>) -> Vec<(&'static str, Probe)> {
         let ready: Probe = Box::new(move || {
             let database = database.clone();
             Box::pin(async move {
@@ -435,7 +438,15 @@ impl Common {
             let held = source.own().is_some() && source.authority().is_some();
             Box::pin(async move { held })
         });
-        vec![("database", ready), ("certificate", certificate)]
+        let mut probes = vec![("database", ready), ("certificate", certificate)];
+        if let Some(current) = self.current.clone() {
+            let newest: Probe = Box::new(move || {
+                let held = current();
+                Box::pin(async move { held })
+            });
+            probes.push(("configuration", newest));
+        }
+        probes
     }
 
     /// The alerts of a module of this program.
@@ -465,6 +476,17 @@ impl Common {
     /// Takes events for this module while it serves (`ARC-106`).
     pub fn receives(&mut self, module: Module, database: &Database, inbox: Arc<dyn Inbox>) {
         self.intake = Some(Intake::new(module, database.clone(), inbox));
+    }
+
+    /// Runs this beside the server for as long as it serves.
+    pub fn beside(&mut self, work: impl Future<Output = ()> + Send + 'static) {
+        self.beside.push(Box::pin(work));
+    }
+
+    /// Ready, changing and at work only while `current` says yes (`CFG-012`).
+    pub fn while_current(&mut self, current: Current) {
+        self.orders.while_current(current.clone());
+        self.current = Some(current);
     }
 
     /// Delivers the events of a module while it serves. Those for a receiver whose address is
@@ -555,7 +577,7 @@ impl Common {
         let probe = TcpListener::bind(self.health).await.map_err(bound)?;
         let stopping = Arc::new(AtomicBool::new(false));
         let health = Arc::new(Health {
-            dependencies: Self::probes(offer.database.clone(), source.clone()),
+            dependencies: self.probes(offer.database.clone(), source.clone()),
             stopping: stopping.clone(),
         });
         let ground = Arc::new(Ground {

@@ -1,0 +1,346 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The settings of a module: the values that the documents deliver (`registers/settings`), with
+//! what the institution has released in their place, and beside them the values of the country
+//! pack. A law that the pack states always comes first; a module takes the stricter one.
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use configuration::values::Setting;
+use kit_contract::Value;
+use kit_program::config::ConfigFault;
+
+use crate::source::Release;
+
+/// The values of one module.
+pub struct Chosen {
+    values: BTreeMap<String, Vec<String>>,
+    release: Option<Release>,
+}
+
+/// The value without the marks between thousands: `1,000` and `2 000` are one number each.
+fn joined(value: &str) -> String {
+    let letters: Vec<char> = value.chars().collect();
+    let digit = |at: Option<usize>| {
+        at.and_then(|at| letters.get(at))
+            .is_some_and(char::is_ascii_digit)
+    };
+    let mark = |at: usize| {
+        let after = |by| at.checked_add(by);
+        digit(at.checked_sub(1)) && [1, 2, 3].map(after).into_iter().all(digit) && !digit(after(4))
+    };
+    let kept = letters.iter().enumerate();
+    let kept = kept
+        .filter(|(at, letter)| !(matches!(letter, ',' | ' ' | '\u{a0}' | '\u{202f}') && mark(*at)));
+    kept.map(|(_, letter)| *letter).collect()
+}
+
+/// The parts of a delivered value: `3 per day` and `10 per hour, 50 per day` have one and two.
+fn parts(value: &str) -> Vec<String> {
+    let value = joined(value);
+    let parts = value.split([',', '–']).map(str::trim);
+    let parts = parts.filter(|part| !part.is_empty());
+    parts
+        .map(|part| part.trim_matches('`').to_owned())
+        .collect()
+}
+
+fn number(text: &str) -> Option<(u32, &str)> {
+    let end = text
+        .find(|letter: char| !letter.is_ascii_digit())
+        .unwrap_or(text.len());
+    let (digits, rest) = text.split_at_checked(end)?;
+    Some((digits.parse().ok()?, rest.trim()))
+}
+
+const DAY: u64 = 86_400;
+
+fn span(text: &str) -> Option<Duration> {
+    let (count, unit) = number(text)?;
+    let unit = unit.split_whitespace().next()?;
+    let count = u64::from(count);
+    let seconds = match unit {
+        "ms" => return Some(Duration::from_millis(count)),
+        "s" => count,
+        "min" => count.checked_mul(60)?,
+        "h" => count.checked_mul(3600)?,
+        "d" => count.checked_mul(DAY)?,
+        _ => return None,
+    };
+    Some(Duration::from_secs(seconds))
+}
+
+impl Chosen {
+    /// Reads the register of a module.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn delivered(register: &str) -> Result<Self, ConfigFault> {
+        let invalid = ConfigFault::Invalid("settings", "the register of the module");
+        let read = || {
+            let register: Value = serde_json::from_str(register).ok()?;
+            let mut all = BTreeMap::new();
+            for row in register.get("settings")?.as_array()? {
+                let keys = row.get("keys")?.as_array()?;
+                let text = row.get("default")?.as_str()?;
+                let values = parts(text);
+                let apart: Vec<&str> = text.split(';').collect();
+                // A row for several settings has one value for each of them, or one for all.
+                for (at, key) in keys.iter().enumerate() {
+                    let own = if keys.len() > 1 && apart.len() == keys.len() {
+                        parts(apart.get(at)?)
+                    } else if keys.len() > 1 && values.len() == keys.len() {
+                        vec![values.get(at)?.clone()]
+                    } else {
+                        values.clone()
+                    };
+                    all.insert(key.as_str()?.to_owned(), own);
+                }
+            }
+            Some(Self {
+                values: all,
+                release: None,
+            })
+        };
+        read().ok_or(invalid)
+    }
+
+    /// The same values with what this release says of the institution.
+    ///
+    /// # Errors
+    /// If a released value cannot be read.
+    pub fn released(register: &str, release: &Release) -> Result<Self, ConfigFault> {
+        let mut chosen = Self::delivered(register)?;
+        for (key, values) in &mut chosen.values {
+            if let Some(own) = release.setting(key) {
+                *values = parts(&own);
+            }
+        }
+        chosen.release = Some(release.clone());
+        Ok(chosen)
+    }
+
+    /// The value of the country pack, already with that of the institution where it is
+    /// stricter; nothing where the pack states no rule.
+    #[must_use]
+    pub fn law(&self, key: &str) -> Option<Setting> {
+        self.release.as_ref()?.law(key)
+    }
+
+    /// A number of the pack.
+    #[must_use]
+    pub fn law_number(&self, key: &str) -> Option<u32> {
+        match self.law(key)? {
+            Setting::Number(number) => u32::try_from(number).ok(),
+            _ => None,
+        }
+    }
+
+    /// An amount of the pack in minor units.
+    #[must_use]
+    pub fn law_amount(&self, key: &str) -> Option<i64> {
+        match self.law(key)? {
+            Setting::Number(number) => Some(number),
+            _ => None,
+        }
+    }
+
+    /// Whether the pack says yes.
+    #[must_use]
+    pub fn law_flag(&self, key: &str) -> Option<bool> {
+        match self.law(key)? {
+            Setting::Flag(flag) => Some(flag),
+            _ => None,
+        }
+    }
+
+    /// The word or the only word of a list of the pack.
+    #[must_use]
+    pub fn law_word(&self, key: &str) -> Option<String> {
+        match self.law(key)? {
+            Setting::Code(word) => Some(word),
+            Setting::List(all) if all.len() == 1 => all.into_iter().next(),
+            _ => None,
+        }
+    }
+
+    /// The words of a list of the pack; none where it states no rule.
+    #[must_use]
+    pub fn law_words(&self, key: &str) -> Vec<String> {
+        match self.law(key) {
+            Some(Setting::List(all)) => all.into_iter().collect(),
+            Some(Setting::Code(word)) => vec![word],
+            _ => Vec::new(),
+        }
+    }
+
+    /// A table of the pack.
+    #[must_use]
+    pub fn law_table(&self, key: &str) -> Option<serde_json::Value> {
+        match self.law(key)? {
+            Setting::Table(text) => serde_json::from_str(&text).ok(),
+            _ => None,
+        }
+    }
+
+    fn part(&self, key: &str, at: usize) -> Option<&str> {
+        self.values.get(key)?.get(at).map(String::as_str)
+    }
+
+    /// The words at this place of a value.
+    #[must_use]
+    pub fn text_at(&self, key: &str, at: usize) -> Option<&str> {
+        self.part(key, at)
+    }
+
+    /// The span at this place of a value.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn span(&self, key: &'static str) -> Result<Duration, ConfigFault> {
+        let found = self.part(key, 0).and_then(span);
+        found.ok_or(ConfigFault::Invalid(key, "a span"))
+    }
+
+    /// A span that may be given in months; a month stands for its longest length.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn months(&self, key: &'static str) -> Result<Duration, ConfigFault> {
+        let months = |text: &str| {
+            let (count, unit) = number(text)?;
+            let days = u64::from(count).checked_mul(31)?.checked_mul(DAY)?;
+            unit.starts_with("month").then(|| Duration::from_secs(days))
+        };
+        let found = self.part(key, 0);
+        let found = found.and_then(|text| months(text).or_else(|| span(text)));
+        found.ok_or(ConfigFault::Invalid(key, "a span"))
+    }
+
+    /// The span in whole seconds.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn seconds(&self, key: &'static str) -> Result<u32, ConfigFault> {
+        let seconds = u32::try_from(self.span(key)?.as_secs());
+        seconds.map_err(|_| ConfigFault::Invalid(key, "a span"))
+    }
+
+    /// A number with at most one place after the point, in tenths.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn tenths(&self, key: &'static str) -> Result<u32, ConfigFault> {
+        let read = |text: &str| {
+            let text = text.trim_end_matches(['%', ' ']);
+            let (whole, part) = text.split_once('.').unwrap_or((text, "0"));
+            let part: u32 = (part.len() == 1).then(|| part.parse().ok()).flatten()?;
+            whole
+                .parse::<u32>()
+                .ok()?
+                .checked_mul(10)?
+                .checked_add(part)
+        };
+        let found = self.part(key, 0).and_then(read);
+        found.ok_or(ConfigFault::Invalid(key, "a number"))
+    }
+
+    /// A length in metres.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn metres(&self, key: &'static str) -> Result<u32, ConfigFault> {
+        let read = |text: &str| match number(text)? {
+            (count, "m") => Some(count),
+            (count, "km") => count.checked_mul(1000),
+            _ => None,
+        };
+        let found = self.part(key, 0).and_then(read);
+        found.ok_or(ConfigFault::Invalid(key, "a length"))
+    }
+
+    /// The count at this place; a unit after it is not read.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn count_at(&self, key: &'static str, at: usize) -> Result<u32, ConfigFault> {
+        let found = self.part(key, at).and_then(number);
+        let found = found.ok_or(ConfigFault::Invalid(key, "a number"))?;
+        Ok(found.0)
+    }
+
+    /// The first count.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn count(&self, key: &'static str) -> Result<u32, ConfigFault> {
+        self.count_at(key, 0)
+    }
+
+    /// All spans of a plan, as far as they are spans.
+    #[must_use]
+    pub fn spans(&self, key: &'static str) -> Vec<Duration> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        all.iter().filter_map(|part| span(part)).collect()
+    }
+
+    /// The minutes of the day of a list of times.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn minutes(&self, key: &'static str) -> Result<Vec<u32>, ConfigFault> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        let read = |text: &String| {
+            let (hour, minute) = text.split_once(':')?;
+            let (hour, minute): (u32, u32) = (hour.parse().ok()?, minute.parse().ok()?);
+            (hour < 24 && minute < 60)
+                .then(|| hour.checked_mul(60)?.checked_add(minute))
+                .flatten()
+        };
+        all.iter()
+            .map(read)
+            .collect::<Option<_>>()
+            .ok_or(ConfigFault::Invalid(key, "times of the day"))
+    }
+
+    /// The word of a choice.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn word(&self, key: &'static str) -> Result<&str, ConfigFault> {
+        self.part(key, 0).ok_or(ConfigFault::Invalid(key, "a word"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    // Verifies: CFG-116.
+    #[test]
+    fn the_delivered_values_are_read_with_their_units() {
+        let register = r#"{"settings": [
+            {"keys": ["a.span"], "default": "180 d"},
+            {"keys": ["a.limit"], "default": "10 per hour, 50 per day"},
+            {"keys": ["a.first", "a.second"], "default": "3, 24 h"},
+            {"keys": ["a.both", "a.too"], "default": "0"},
+            {"keys": ["a.word"], "default": "`stop`"},
+            {"keys": ["a.times"], "default": "06:00, 18:30"},
+            {"keys": ["a.plan"], "default": "5 s, 2 min, then every 30 min"}]}"#;
+        let chosen = Chosen::delivered(register).unwrap();
+        assert_eq!(chosen.seconds("a.span").unwrap(), 15_552_000);
+        assert_eq!(chosen.count_at("a.limit", 1).unwrap(), 50);
+        assert_eq!(chosen.count("a.first").unwrap(), 3);
+        assert_eq!(chosen.seconds("a.second").unwrap(), 86_400);
+        assert_eq!(chosen.count("a.too").unwrap(), 0);
+        assert_eq!(chosen.word("a.word").unwrap(), "stop");
+        assert_eq!(chosen.minutes("a.times").unwrap(), [360, 1110]);
+        assert_eq!(chosen.spans("a.plan").len(), 2);
+        assert!(chosen.span("a.word").is_err());
+        assert!(chosen.count("a.unknown").is_err());
+    }
+}

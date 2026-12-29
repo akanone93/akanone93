@@ -26,6 +26,7 @@ use std::time::Duration;
 
 use harness::{CAUSE, HOUSE, Installation, Running};
 use kit_contract::Module;
+use kit_ids::PartyId;
 use kit_program::applied::APPLIED_MIGRATION;
 use kit_record::RECORD_MIGRATION;
 use kit_request::{COPIES_MIGRATION, EdgePart, PASS_MIGRATION, Part};
@@ -77,7 +78,7 @@ fn denied(db: &TestDb, schema: &str) -> String {
 #[tokio::test(flavor = "multi_thread")]
 async fn messages_runs_and_refuses_what_nobody_there_can_answer() {
     let db = database(Module::Messages, "message").await;
-    let installation = Installation::new(&db, Module::Messages, BINARY, "");
+    let installation = Installation::new(&db, Module::Messages, BINARY, HOUSE).await;
     let _child = installation.start();
     let cards = Part::home(Module::Cards).unwrap();
     let send = ("wallet.v1.MessageService", "Send");
@@ -117,7 +118,7 @@ async fn operations_and_reporting_run_and_refuse_persons_without_keys() {
     ];
     for (module, schema, service, operation) in cases {
         let db = database(module, schema).await;
-        let installation = Installation::new(&db, module, BINARY, "");
+        let installation = Installation::new(&db, module, BINARY, HOUSE).await;
         let _child = installation.start();
         let portal = Part::Edge(EdgePart::Portal);
         let at = (service, operation);
@@ -156,7 +157,7 @@ async fn trust_support_and_reach_run_and_refuse_who_is_not_allowed() {
     ];
     for (module, schema, service, operation) in cases {
         let db = database(module, schema).await;
-        let installation = Installation::new(&db, module, BINARY, "");
+        let installation = Installation::new(&db, module, BINARY, HOUSE).await;
         let child = installation.start();
         let app = Part::Edge(EdgePart::Api);
         let at = (service, operation);
@@ -178,13 +179,97 @@ async fn trust_support_and_reach_run_and_refuse_who_is_not_allowed() {
 #[tokio::test(flavor = "multi_thread")]
 async fn insights_needs_its_currency_and_refuses_who_is_not_allowed() {
     let db = database(Module::Insights, "insight").await;
-    let installation = Installation::new(&db, Module::Insights, BINARY, "currency = EUR\n");
+    let installation = Installation::new(&db, Module::Insights, BINARY, HOUSE).await;
     let _child = installation.start();
     let at = ("wallet.v1.InsightService", "GetOverview");
     let app = Part::Edge(EdgePart::Api);
     let nobody = installation.ask(app, None, at, &[]).await.unwrap();
     assert_eq!(nobody.status, 403);
     assert_eq!(denied(&db, "insight"), "1");
+}
+
+const PERSON: &str = "pty_01jv000000e00800000000000a";
+
+/// Waits until the program has told its staff about this.
+async fn told(installation: &Installation, about: &str) -> bool {
+    let log = installation.folder.join("log");
+    for _ in 0..600 {
+        if std::fs::read_to_string(&log).unwrap().contains(about) {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    false
+}
+
+/// The code with which `reach` refuses the channel for a person, asked by the sign-in.
+async fn ussd(installation: &Installation) -> (u16, String) {
+    let at = ("wallet.v1.ReachService", "CheckUssdAccess");
+    let from = Part::home(Module::Identity).unwrap();
+    let body = format!(r#"{{"partyId":"{PERSON}"}}"#);
+    let body = body.as_bytes();
+    let answer = installation.ask_with(from, Some(Module::Identity), at, &[], body);
+    let answer = answer.await.unwrap();
+    (answer.status, String::from_utf8(answer.body).unwrap())
+}
+
+// Verifies: CFG-111, CFG-112.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_released_value_acts_without_a_restart_and_a_useless_one_never_does() {
+    let db = database(Module::Reach, "reach").await;
+    // The country wants the choice of the person; this one has chosen the channel.
+    let person = PERSON.parse::<PartyId>().unwrap().to_bytes();
+    let person: String = person.iter().map(|byte| format!("{byte:02x}")).collect();
+    let choice = format!(
+        "INSERT INTO reach.preference (party_id, ussd, cause_id) \
+         VALUES ('{person}', 'on', kit.current_cause())"
+    );
+    db.psql("postgres", &["BEGIN", CAUSE, &choice, "COMMIT"])
+        .unwrap();
+    let off = r#""reach.ussdEnabled":"off""#;
+    let installation = Installation::chosen(&db, Module::Reach, BINARY, HOUSE, off).await;
+    let _child = installation.start();
+    assert!(ussd(&installation).await.1.contains("WLT-2473"));
+    installation
+        .configured
+        .release(r#""reach.ussdEnabled":"on""#);
+    let mut on = String::new();
+    for _ in 0..200 {
+        on = ussd(&installation).await.1;
+        if !on.contains("WLT-2473") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(!on.contains("WLT-2473"), "{on}");
+    // A threshold that the module cannot hold leaves the whole earlier release in force.
+    let useless = r#""reach.gapThreshold":"4000","reach.ussdEnabled":"off""#;
+    installation.configured.release(useless);
+    let mut same = true;
+    for _ in 0..200 {
+        same = same && ussd(&installation).await.1 == on;
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(same && told(&installation, "config.unusable").await);
+}
+
+// Verifies: CFG-012 (E).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_program_whose_configuration_is_silent_is_no_longer_ready_and_changes_nothing() {
+    let db = database(Module::Trust, "trust").await;
+    let installation = Installation::new(&db, Module::Trust, BINARY, HOUSE).await;
+    let _child = installation.start();
+    installation.configured.stop();
+    let mut ready = true;
+    for _ in 0..600 {
+        ready = installation.ready();
+        if !ready {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(!ready);
+    assert!(told(&installation, "config.stale").await);
 }
 
 /// A module that asks others: its scheme, its service, and one operation with the module that
@@ -277,7 +362,7 @@ const ASKED: &[Asked] = &[
 async fn every_module_that_asks_others_runs_answers_and_refuses_nobody() {
     for case in ASKED {
         let db = database(case.module, case.schema).await;
-        let installation = Installation::new(&db, case.module, BINARY, HOUSE);
+        let installation = Installation::new(&db, case.module, BINARY, HOUSE).await;
         let _child = installation.start();
         let at = (case.service, case.operation);
         if let Some(by) = case.by {
@@ -306,7 +391,7 @@ async fn every_module_that_asks_others_runs_answers_and_refuses_nobody() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_program_with_the_user_of_another_module_or_an_unknown_module_does_not_start() {
     let db = database(Module::Trust, "trust").await;
-    let installation = Installation::new(&db, Module::Trust, BINARY, "");
+    let installation = Installation::new(&db, Module::Trust, BINARY, HOUSE).await;
     let file = installation.folder.join("service.conf");
     let good = std::fs::read_to_string(&file).unwrap();
     for wrong in [

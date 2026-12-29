@@ -20,6 +20,7 @@ use kit_ids::{
 };
 use kit_money::Money;
 use kit_program::ask::NotDone;
+use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -27,14 +28,28 @@ use serde_json::json;
 
 use crate::absent::absent;
 use crate::around::Around;
-use crate::chosen::{Chosen, House};
 use crate::net::{Net, Opening, step};
+use standing::{Chosen, House};
 
 /// Everything around `agents`.
 struct Peers {
     net: Arc<Net>,
     house: House,
     values: Values,
+}
+
+/// The smallest coin of the currency. Without it cash could not be counted.
+fn cash_step(chosen: &Chosen, house: &House) -> Result<i64, StartFault> {
+    let key = "money.cashStep";
+    let steps = chosen.law_table(key);
+    let step = steps
+        .as_ref()
+        .and_then(|all| all.get(house.currency.code()));
+    let step = step.and_then(serde_json::Value::as_str);
+    let step = step
+        .and_then(|step| step.parse().ok())
+        .filter(|step| *step > 0);
+    Ok(step.ok_or(ConfigFault::Invalid(key, "a step for the currency"))?)
 }
 
 fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
@@ -45,7 +60,7 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         // of `configuration`; until then nobody can be taken on as an agent.
         classes: Vec::new(),
         contract_version: String::new(),
-        one_institution: true,
+        one_institution: chosen.law_flag("agents.exclusive").unwrap_or(true),
         narrowings: Vec::new(),
         float_loans: false,
         float_low_minimum: 0,
@@ -53,7 +68,7 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         payer_id_threshold: 0,
         cash_out_id_threshold: 0,
         cash_class_thresholds: (0, i64::MAX),
-        cash_step_minor: 1,
+        cash_step_minor: cash_step(chosen, house)?,
         pass_mark: count("agent.passMark")?,
         test_attempts: count("agent.testAttempts")?,
         test_wait_seconds: seconds("agent.testWait")?,
@@ -281,22 +296,25 @@ pub(crate) async fn serve(
         .check(agents::Storage, &database, random.as_ref(), agents::QUERIES)
         .await?;
     let register = include_str!("../../../../registers/settings/agents.json");
-    let peers = Peers {
-        values: values(&Chosen::delivered(register)?, &around.house)?,
-        net: around.net,
-        house: around.house,
-    };
-    let module = AgentModule::new(peers, Arc::new(SystemClock), random.clone());
-    let module = Arc::new(module);
+    let random_of = random.clone();
+    let module = around.live(register, move |around, chosen, house| {
+        let peers = Peers {
+            values: values(chosen, &house)?,
+            net: around.net.clone(),
+            house,
+        };
+        let module = AgentModule::new(peers, Arc::new(SystemClock), random_of.clone());
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        tend => |ctx| done(module.tend(&mut ctx, PAGE).await);
+        tend => |ctx| done(module.now().tend(&mut ctx, PAGE).await);
     );
     let offer = Offer {
         database,
         module: agents::Storage,
         service: "wallet.v1.AgentService",
         operations: agents::OPERATIONS,
-        door: move |host| agents::DbDoor(module.clone(), host),
+        door: move |host| agents::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 use reqcheck::checks::Finding;
 use reqcheck::rules::{
     abilities, against_list, alerts, edge, error_codes, interfaces, one_movement, quarantine,
-    real_data, suites,
+    readers, real_data, suites,
 };
 use reqcheck::tree::Tree;
 
@@ -21,6 +21,8 @@ use reqcheck::tree::Tree;
 const REAL_DATA: usize = 136;
 const UNTESTED_ERRORS: usize = 82;
 const NOT_RUN: usize = 13;
+const IDLE_KEYS: usize = 391;
+const UNPROVEN_KEYS: usize = 331;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")
@@ -241,4 +243,54 @@ fn every_alert_has_a_runbook_and_every_runbook_an_alert() {
         with("closed", "| `shop.closed` | Nobody can buy | — | — |"),
         1
     );
+}
+
+/// Stores one list of keys with its heading.
+fn keep_keys(path: &str, about: &str, keys: &BTreeSet<String>) {
+    let head = "# SPDX-FileCopyrightText: 2026 Plux contributors\n\
+                # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary\n";
+    let lines: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let text = format!("{head}# {about}\n{}\n", lines.join("\n"));
+    std::fs::write(root().join(path), text).unwrap();
+}
+
+// `CFG-113` as far as it goes: the lists name every key that still lacks a reader or a test.
+#[test]
+fn a_key_without_a_reader_or_a_test_stands_in_a_list_that_only_shrinks() {
+    let (idle, unproven) = readers::lists(tree());
+    assert_eq!((idle.len(), unproven.len()), (IDLE_KEYS, UNPROVEN_KEYS));
+    if adding() {
+        let about = "Keys that no program reads (CFG-113). The list only shrinks.";
+        keep_keys(readers::IDLE, about, &idle);
+        let about = "Keys with a reader that no test names (CFG-113). The list only shrinks.";
+        keep_keys(readers::UNPROVEN, about, &unproven);
+        return;
+    }
+    let found = readers::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn a_new_key_without_a_reader_is_found_by_its_name() {
+    let with = |source: &str, test: &str, idle: &str| {
+        let mut tree = one_file(
+            "wallet/backend/modules/configuration/src/keys.rs",
+            "key(\"dormancy.inactiveMonths\", Days),",
+        );
+        for (path, text) in [
+            ("wallet/backend/modules/shop/src/work.rs", source),
+            ("wallet/backend/modules/shop/tests/all.rs", test),
+            (readers::IDLE, idle),
+        ] {
+            tree.files.insert(path.to_owned(), text.to_owned());
+        }
+        readers::findings(&tree)
+    };
+    let used = "chosen.law(\"dormancy.inactiveMonths\")";
+    let found = with("", "", "");
+    assert_eq!(found.first().unwrap().id, "dormancy.inactiveMonths");
+    assert_eq!(with("", "", "# list\ndormancy.inactiveMonths\n").len(), 0);
+    assert_eq!(with(used, used, "").len(), 0);
+    assert_eq!(with(used, "", "").len(), 1);
+    assert_eq!(with(used, used, "dormancy.inactiveMonths\n").len(), 1);
 }

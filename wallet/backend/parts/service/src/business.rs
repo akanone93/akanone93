@@ -264,38 +264,43 @@ pub(crate) async fn serve(
             business::QUERIES,
         )
         .await?;
-    let peers = Arc::new(Peers {
-        net: around.net,
-        currency: around.house.currency,
-        accounts: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
-    });
-    let secrets = Secrets::new(&keys.mark, &keys.seal);
-    let secrets = Arc::new(secrets.ok_or(ConfigFault::Invalid("keys", "a module key"))?);
-    let clock = Arc::new(SystemClock);
-    let module = BusinessModule::new(clock, random.clone(), settings(), peers.clone())
-        .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?
-        .with_billing(peers.clone(), secrets.clone())
-        .with_files(peers.clone(), secrets)
-        .with_debits(peers);
-    let module = Arc::new(module);
+    let register = include_str!("../../../../registers/settings/business.json");
+    let keys = keys.clone();
+    let random_of = random.clone();
+    let module = around.live(register, move |around, _, house| {
+        let peers = Arc::new(Peers {
+            net: around.net.clone(),
+            currency: house.currency,
+            accounts: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
+        });
+        let secrets = Secrets::new(&keys.mark, &keys.seal);
+        let secrets = Arc::new(secrets.ok_or(ConfigFault::Invalid("keys", "a module key"))?);
+        let clock = Arc::new(SystemClock);
+        let module = BusinessModule::new(clock, random_of.clone(), settings(), peers.clone())
+            .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?
+            .with_billing(peers.clone(), secrets.clone())
+            .with_files(peers.clone(), secrets)
+            .with_debits(peers);
+        Ok(module)
+    })?;
     let work = kit_program::jobs!(jobs, module;
-        run_due => |ctx| done(module.run_due(&mut ctx).await);
-        run_orders => |ctx| done(module.run_orders(&mut ctx).await);
-        run_suppliers => |ctx| done(module.run_suppliers(&mut ctx).await);
-        run_mandates => |ctx| done(module.run_mandates(&mut ctx).await);
-        run_debits => |ctx| done(module.run_debits(&mut ctx).await);
-        remind_due => |ctx| done(module.remind_due(&mut ctx).await);
-        register_due => |ctx| done(module.register_due(&mut ctx).await);
-        warn_due => |ctx| done(module.warn_due(&mut ctx).await);
-        make_exports => |ctx| done(module.make_exports(&mut ctx).await);
-        deliver_due => |ctx| done(module.deliver_due(&mut ctx).await);
+        run_due => |ctx| done(module.now().run_due(&mut ctx).await);
+        run_orders => |ctx| done(module.now().run_orders(&mut ctx).await);
+        run_suppliers => |ctx| done(module.now().run_suppliers(&mut ctx).await);
+        run_mandates => |ctx| done(module.now().run_mandates(&mut ctx).await);
+        run_debits => |ctx| done(module.now().run_debits(&mut ctx).await);
+        remind_due => |ctx| done(module.now().remind_due(&mut ctx).await);
+        register_due => |ctx| done(module.now().register_due(&mut ctx).await);
+        warn_due => |ctx| done(module.now().warn_due(&mut ctx).await);
+        make_exports => |ctx| done(module.now().make_exports(&mut ctx).await);
+        deliver_due => |ctx| done(module.now().deliver_due(&mut ctx).await);
     );
     let offer = Offer {
         database,
         module: business::Storage,
         service: "wallet.v1.BusinessService",
         operations: business::OPERATIONS,
-        door: move |host| business::DbDoor(module.clone(), host),
+        door: move |host| business::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }
