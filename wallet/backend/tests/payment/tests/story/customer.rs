@@ -326,6 +326,7 @@ impl Customer {
             to: None,
             page_size: None,
             page_token: None,
+            to_decide: false,
         };
         let mut ctx = world.context(&world.engine_db, "movement");
         let answer = MovementApi::list(&world.engine, &mut ctx, &asked, request).await;

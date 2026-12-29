@@ -129,6 +129,16 @@ impl BusinessZone {
         Ok(BusinessDate(day))
     }
 
+    /// The calendar day of `at` in this zone, and whether `time` of that day has been reached.
+    ///
+    /// # Errors
+    /// `Malformed` at the far ends of the calendar.
+    pub fn reached(&self, at: Instant, time: ClosingTime) -> Result<(BusinessDate, bool), IdError> {
+        let at = Timestamp::from(at);
+        let day = at.to_zoned_datetime(self.0.clone()).date();
+        Ok((BusinessDate(day), at >= self.moment_of(day, time)?))
+    }
+
     /// The moment at which the closing time of a calendar day is reached.
     fn moment_of(&self, day: civil::Date, closing: ClosingTime) -> Result<Timestamp, IdError> {
         self.0

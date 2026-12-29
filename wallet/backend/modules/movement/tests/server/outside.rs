@@ -61,6 +61,8 @@ pub(crate) struct Outside {
     pub(crate) screened: AtomicU32,
     /// 0 today, 1 the next day, 2 no answer, 3 a day that has passed.
     pub(crate) calendar: AtomicU8,
+    /// The network that the calendar was asked about last.
+    pub(crate) asked_network: Mutex<String>,
     /// The script of the fake PIN service; while there is none, it does not answer.
     pub(crate) pin_service: Mutex<Option<pin_fake::PinFake>>,
     /// Whether the guard does not answer, and the mandates that it has ended.
@@ -92,10 +94,11 @@ impl Configuration for Outside {
 
     fn execution_day(
         &self,
-        _: &str,
+        network: &str,
         _: Currency,
         _: kit_ids::Instant,
     ) -> Option<movement::ExecutionDay> {
+        network.clone_into(&mut self.asked_network.lock().unwrap());
         let on = |date| movement::ExecutionDay::On(kit_ids::BusinessDate::parse(date).unwrap());
         match self.calendar.load(Ordering::SeqCst) {
             0 => Some(movement::ExecutionDay::Today),

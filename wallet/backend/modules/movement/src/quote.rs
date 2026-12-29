@@ -197,7 +197,6 @@ impl Engine {
             .configuration
             .rules(name, request.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
-        let day = self.day_of(name, request.amount.currency())?;
         let source = wallet_of(&request.source, "source")?;
         let (destination, owned, shop) = self
             .drawn_to(tx, service, (customer.party, source), request)
@@ -245,7 +244,7 @@ impl Engine {
             priced.price.receiver_gets = priced.price.receiver_gets.checked_add(back)?;
         }
         let received = arrives.unwrap_or(priced.price.receiver_gets);
-        let expected = self.expected(name, received, day, new.now)?;
+        let expected = self.expected(name, received, new.now)?;
         let pays = priced.price.source_pays;
         Self::enough(tx, shop.as_ref(), (source, available), pays).await?;
         let ends = ((source, destination), (customer.party, to.owner));

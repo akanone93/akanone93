@@ -59,7 +59,7 @@ pub(crate) enum Act {
     /// Every check, the limits and `authorised`, before a posting or a hold.
     Authorise,
     /// Money received is booked.
-    Arrived,
+    Arrived(crate::receiving::Decision),
     /// Staff undo a completed movement.
     Reversed(Box<crate::reversal::Reversal>),
     /// What is owed is booked on a rule or a statement.
@@ -117,7 +117,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
         let done = match &self.act {
             Act::Cancel(_) => self.engine.withdrawn(tx, self.id).await,
             Act::Authorise => self.engine.authorise(tx, self.id).await,
-            Act::Arrived => self.engine.arrived(tx, self.id).await,
+            Act::Arrived(decision) => self.engine.arrived(tx, self.id, *decision).await,
             Act::Reversed(one) => self.engine.reversed(tx, self.id, one).await,
             Act::Owed(one) => self.engine.owed(tx, self.id, one).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
@@ -168,7 +168,7 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
             Act::Owed(_) => self.engine.owed_booked(tx, self.id).await,
             // A part that is not the last changes no state.
             // Money received announces itself, and what is held has no event.
-            Act::Served { end: None, .. } | Act::Arrived => Ok(()),
+            Act::Served { end: None, .. } | Act::Arrived(_) => Ok(()),
             _ => self.engine.announce(tx, self.id).await,
         };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
@@ -448,11 +448,11 @@ impl Engine {
         id: MovementId,
         proof: (ProofClass, Digest),
         stored: &Stored,
-        step: u8,
+        decision: crate::receiving::Decision,
         request: PostRequest,
     ) -> Result<(), Fault> {
-        let admitted = self.call_of(stored, None, Vec::new(), step)?;
-        let booking = self.booking(id, Act::Arrived, proof);
+        let admitted = self.call_of(stored, None, Vec::new(), decision.key())?;
+        let booking = self.booking(id, Act::Arrived(decision), proof);
         let provider = &self.parts.provider;
         let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);
         let Err(halt) = posted.await else {

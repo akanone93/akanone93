@@ -7,7 +7,8 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 | Task | State |
 |---|---|
-| F1 | in work |
+| F1 | ready; what needs the reserved engine program stands below |
+| F2 | in work |
 
 ## Built
 
@@ -22,6 +23,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F1: mandates and containers of a company (`0453`, `company.rs`, `containers.rs`,
   `container_run.rs`; `MOV-056`, `MOV-080`, `MOV-081`).
 - F1: reading for whoever has to decide (`0454`, `asked.rs`; W-0027 no. 7).
+- F1: the day of execution from the cut-off time of the network of the route
+  (`configuration::calendar::execution_day`, `Route::network`; W-0027 no. 15).
+- F1: money received that was decided and not booked is booked by the job (`0455`, `arriving.rs`).
+  A fault of before is gone: two reports that decided differently could credit a wallet while the
+  movement said `held`.
 
 ## Not built, with the place that was read
 
@@ -32,6 +38,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   `transfers::claim_offers`, `Claims::claimant` from `may_claim`, and `Directory::asks` for
   guardians and joint wallets. Without them the lists are empty. Both halves are tested. The offer
   of `transfers` had a content that the engine would have refused; the engine alone writes it now.
+- Money to other banks stays refused in the programs: `Current` of the engine program (reserved)
+  must hand `execution_day` on to its `Reader`, and `Configuration::sending` must name
+  `Route::network`.
+- `MOV-031` stays `SPEC`: crediting and its event are tested, also after a crash. Its method is
+  `E`, and the message to the receiver needs `messages` with the events of `movement` (F5, F9).
 - Single payments of a company (`movement.Quote` with `acting_for`): refused; only files and
   mandates are built.
 

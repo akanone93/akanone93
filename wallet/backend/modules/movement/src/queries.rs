@@ -21,6 +21,10 @@ kit_db::queries! {
     read OriginalOf = "queries/original_of.sql": (&'a str, &'a str) -> (RowId, RowId, String, i64);
     write LinkReturn = "queries/link_return.sql": (RowId, &'a str) -> (bool);
     write LockReturn = "queries/lock_return.sql": (RowId,) -> (bool);
+    /// Money received that is decided and not booked.
+    read Arriving = "queries/arriving.sql": (i64, i64, i64, RowId) -> (
+        RowId, i64, String, String, Digest
+    );
     read Incoming = "queries/incoming.sql": (RowId) -> (Option<String>, Option<String>);
     write Receive = "queries/receive.sql": (
         RowId, &'a str, &'a str, RowId, RowId, bool, Option<RowId>, &'a str, RowId, &'a str,

@@ -64,11 +64,11 @@ pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
 
-    /// The day on which a movement to outside quoted at `now` is executed, from the
+    /// The day on which money that leaves over this network at `now` is executed, from the
     /// calendar (MOV-006); nothing where it does not answer, and then there is no quote.
     fn execution_day(
         &self,
-        movement_type: &str,
+        network: &str,
         currency: Currency,
         now: kit_ids::Instant,
     ) -> Option<crate::ExecutionDay>;

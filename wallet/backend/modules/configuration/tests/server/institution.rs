@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use configuration::institution::{Reports, Setup};
+use configuration::values::Pack;
 use configuration::{
     AnnounceMaintenanceRequest, ConfigApi, ConfigInstitutionState as State, Configuration,
     EndMaintenanceRequest, GetCapabilitiesRequest, GetInstitutionRequest, Reader,
@@ -253,4 +254,49 @@ async fn a_notice_is_shown_stops_changes_while_it_runs_and_the_calendar_is_asked
         !november.check_calendar(&mut world.ctx).await.unwrap(),
         "once a day"
     );
+}
+
+// Verifies: CFG-100, MOV-006 (I).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_released_calendar_says_when_money_leaves_and_without_one_nothing_leaves() {
+    let (mut world, _, module) = serving().await;
+    let zone = r#"{"packVersion":"t.1","groups":{"calendar":[{"key":"calendar.timeZone","unit":"code","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-01-01","value":"Africa/Addis_Ababa","direction":"fixed"}]}}"#;
+    let mut reader = Vec::new();
+    for pack in [crate::pack(), Pack::read(zone.as_bytes()).unwrap()] {
+        let rules = Arc::new(crate::Rules("broken"));
+        let trust = crate::staff::trust_with("test", std::time::Duration::ZERO);
+        let ctx = &mut world.ctx;
+        let started = Reader::start(ctx, pack, rules, crate::clock(), trust).await;
+        reader.push(started.unwrap());
+    }
+    let currency = kit_money::Currency::parse("ETB").unwrap();
+    let day = |reader: &Reader, network: &str, now: &str| {
+        let now = kit_ids::Instant::parse(now).unwrap();
+        movement::Configuration::execution_day(reader, network, currency, now)
+    };
+    let (before, after) = ("2026-03-12T12:59:59.999Z", "2026-03-12T13:00:00.000Z");
+    assert_eq!(day(&reader[1], "batch", before), None);
+    let calendar = r#"{"weekend":[6,7],"holidays":[],"cutOffs":{"batch":"16:00"}}"#;
+    let mut request = crate::draft("calendar", "default", calendar);
+    request.title = Some(PersonalText::new("second".to_owned()));
+    world.put(&module, request).await.unwrap();
+    world.activate("second");
+    for reader in &reader {
+        assert!(reader.refresh(&mut world.ctx).await.unwrap());
+    }
+    let next = kit_ids::BusinessDate::parse("2026-03-13").unwrap();
+    let [without_zone, reader] = &reader[..] else {
+        panic!("two readers")
+    };
+    assert_eq!(
+        day(reader, "batch", before),
+        Some(movement::ExecutionDay::Today)
+    );
+    assert_eq!(
+        day(reader, "batch", after),
+        Some(movement::ExecutionDay::On(next))
+    );
+    assert_eq!(day(reader, "instant", before), None);
+    // Without the time zone of the country nobody knows whether it is too late.
+    assert_eq!(day(without_zone, "batch", before), None);
 }

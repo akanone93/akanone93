@@ -43,8 +43,20 @@ pub fn shape(kind: &str, name: &str, value: &Value, found: &mut Vec<Finding>) {
             for path in faults(&schema, value) {
                 fail(found, "schema", kind, name, &path);
             }
+            for network in unread_cut_offs(kind, value) {
+                fail(found, "schema", kind, name, &format!("cutOffs.{network}"));
+            }
         }
     }
+}
+
+/// The networks whose cut-off time cannot be read. Money over them would be refused in silence.
+fn unread_cut_offs<'a>(kind: &str, document: &'a Value) -> impl Iterator<Item = &'a str> {
+    let of_kind = (kind == "calendar").then(|| document.get("cutOffs")?.as_object());
+    let times = of_kind.flatten().into_iter().flatten();
+    times
+        .filter(|(_, time)| !time.as_str().is_some_and(crate::calendar::is_cut_off))
+        .map(|(network, _)| network.as_str())
 }
 
 /// The institution document of a set.

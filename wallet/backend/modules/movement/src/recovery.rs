@@ -84,6 +84,9 @@ impl Engine {
                 }
             }
         }
+        first = first.or(Box::pin(self.carry_arrivals(ctx, before_ms, page))
+            .await
+            .err());
         first = first.or(Box::pin(self.send_due(ctx, page)).await.err());
         first = first.or(Box::pin(self.serve_due(ctx, page)).await.err());
         first = first.or(Box::pin(self.end_claims(ctx, page)).await.err());

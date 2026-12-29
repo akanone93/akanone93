@@ -5,10 +5,14 @@
 //! institution's time zone; the Gregorian date is the one that is stored and compared.
 
 use jiff::civil::Date;
+use kit_ids::{BusinessDate, BusinessZone, ClosingTime, Instant};
 use serde_json::Value;
 
 /// How far the next business day is searched.
 const SEARCH_DAYS: usize = 400;
+
+/// The word in place of a cut-off time for a network that works at every hour of every day.
+pub const ALWAYS: &str = "always";
 
 /// What the calendar says about a date.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,4 +60,33 @@ pub fn next_business_day(calendar: &Value, after: &str) -> Option<(String, bool)
         }
     }
     None
+}
+
+/// Whether a text is a cut-off time: `HH:MM`, or `always`.
+pub(crate) fn is_cut_off(text: &str) -> bool {
+    text == ALWAYS || ClosingTime::parse(text).is_ok()
+}
+
+/// The day on which money that leaves over this network at `now` is executed: today before its
+/// cut-off time on a business day, otherwise the next business day. Nothing for a network
+/// without a cut-off time, and where the calendar cannot be read.
+#[must_use]
+pub fn execution_day(
+    calendar: &Value,
+    zone: &BusinessZone,
+    network: &str,
+    now: Instant,
+) -> Option<movement::ExecutionDay> {
+    let cut = calendar.get("cutOffs")?.get(network)?.as_str()?;
+    if cut == ALWAYS {
+        return Some(movement::ExecutionDay::Today);
+    }
+    let (today, over) = zone.reached(now, ClosingTime::parse(cut).ok()?).ok()?;
+    let today = today.to_string();
+    if !over && day(calendar, &today)?.business {
+        return Some(movement::ExecutionDay::Today);
+    }
+    let (next, _) = next_business_day(calendar, &today)?;
+    let next = BusinessDate::parse(&next).ok()?;
+    Some(movement::ExecutionDay::On(next))
 }

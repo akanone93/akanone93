@@ -20,11 +20,13 @@ use crate::sea::{BANK, Say};
 use crate::world::{CELL, Person, World, key, money};
 use movement::Class;
 
-const CONNECTOR: &str = "switch";
+pub(crate) const CONNECTOR: &str = "switch";
 
 /// The connector and the register of numbers, as the composing program gives them.
 #[derive(Default)]
 pub(crate) struct Door {
+    /// Every third question finds the wallet closed.
+    pub(crate) wavers: std::sync::atomic::AtomicU32,
     pub(crate) numbers: Mutex<BTreeMap<String, Named>>,
     pub(crate) cases: Mutex<Vec<&'static str>>,
 }
@@ -65,7 +67,14 @@ impl Arrivals for Door {
     }
 
     fn named<'t>(&'t self, _: &'t mut Tx<'_>, number: &'t str) -> Work<'t, Option<Named>, DbError> {
-        let found = self.numbers.lock().unwrap().get(number).copied();
+        let mut found = self.numbers.lock().unwrap().get(number).copied();
+        let asked = self.wavers.load(std::sync::atomic::Ordering::SeqCst);
+        if let Some(named) = found.as_mut().filter(|_| asked > 0) {
+            let asked = self
+                .wavers
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            named.closed |= asked.is_multiple_of(3);
+        }
         Box::pin(async move { Ok(found) })
     }
 

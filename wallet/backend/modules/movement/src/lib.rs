@@ -10,6 +10,7 @@
 mod accounted;
 mod api;
 mod approval;
+mod arriving;
 mod asked;
 mod booking;
 mod booking_calls;
@@ -219,6 +220,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         454,
         "0454_movement_asked",
         include_str!("../../../migrations/0454_movement_asked.sql"),
+    ),
+    kit_db::Migration::new(
+        455,
+        "0455_movement_arriving",
+        include_str!("../../../migrations/0455_movement_arriving.sql"),
     ),
 ];
 
