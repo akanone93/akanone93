@@ -39,7 +39,7 @@ queries! {
     read LoanOf = "queries/loan_of.sql": (&'a str,) -> (String,);
     read UnsentContracts = "queries/unsent_contracts.sql": (i64,) -> (String, String, String);
     write ContractSent = "queries/contract_sent.sql": (&'a str,) -> ();
-    read ReadLoan = "queries/read_loan.sql": (&'a str,) -> (String,);
+    read ReadLoan = "queries/read_loan.sql": (&'a [&'a str],) -> (String,);
     read WaitingPayouts = "queries/waiting_payouts.sql": (i64,) -> (String,);
     write StartPayout = "queries/start_payout.sql": (&'a str,) -> ();
     write Activate = "queries/activate.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
@@ -62,6 +62,10 @@ queries! {
     write InsertPenalty = "queries/insert_penalty.sql": (&'a str,) -> ();
     read PenaltyAt = "queries/penalty_at.sql": (&'a str, &'a str) -> (String, i64);
     read DueLoans = "queries/due_loans.sql": (&'a str, &'a str, i64) -> (String,);
+    write LockBorrowers = "queries/lock_borrowers.sql": (&'a [&'a str],) -> (i64,);
+    write InsertAccruals = "queries/insert_accruals.sql": (&'a str, &'a str) -> ();
+    write MarkDays = "queries/mark_days.sql": (&'a str, &'a str) -> ();
+    write InsertReminders = "queries/insert_reminders.sql": (&'a str,) -> (String,);
     write SetArrears = "queries/set_arrears.sql": (&'a str, i32, &'a str) -> ();
     write MarkDay = "queries/mark_day.sql": (&'a str, &'a str) -> ();
     write InsertReminder = "queries/insert_reminder.sql": (&'a str, &'a str, i32) -> (bool,);
@@ -97,7 +101,13 @@ queries! {
     read Untold = "queries/untold.sql": (i64,) -> (String, String, String, bool);
     write Told = "queries/told.sql": (&'a str, &'a str, bool) -> ();
     write InsertProvider = "queries/insert_provider.sql": (&'a str, &'a str, i64) -> ();
-    read ReadProvider = "queries/read_provider.sql": (&'a str,) -> (String, bool);
+    write InsertCreation = "queries/insert_creation.sql": (&'a str, &'a str) -> ();
+    write SendCreation = "queries/send_creation.sql": (&'a str,) -> ();
+    write AnswerCreation = "queries/answer_creation.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    read ReadCreation = "queries/read_creation.sql": (&'a str,) -> (String,);
+    write KeepCopy = "queries/keep_copy.sql": (&'a str, &'a str, i64, i64) -> ();
+    write OutdateCopy = "queries/outdate_copy.sql": (&'a str,) -> ();
+    read ReadProvider = "queries/read_provider.sql": (&'a str,) -> (String, bool, String);
     write AnswerProvider = "queries/answer_provider.sql": (&'a str, &'a str) -> ();
     write ProviderReported = "queries/provider_reported.sql": (&'a str,) -> ();
     read OpenProvider = "queries/open_provider.sql": (i64,) -> (String,);

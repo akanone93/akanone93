@@ -18,7 +18,7 @@ pub(crate) enum Fault {
     #[error("{0}")]
     General(GeneralError),
     #[error("the database did not do the work")]
-    Database(#[from] DbError),
+    Database(DbError),
     #[error("the stored value {0} does not have its form")]
     Damaged(&'static str),
 }
@@ -42,6 +42,19 @@ impl Fault {
 
     pub(crate) const fn unbuilt() -> Self {
         Self::General(GeneralError::FeatureDisabled)
+    }
+}
+
+impl From<DbError> for Fault {
+    fn from(error: DbError) -> Self {
+        match error {
+            DbError::Unexpected { code } => match code.as_str() {
+                "WA001" => AccountError::PeriodInvalid.into(),
+                "WA002" => AccountError::MiniStatementLimit.into(),
+                _ => Self::Damaged("database"),
+            },
+            other => Self::Database(other),
+        }
     }
 }
 

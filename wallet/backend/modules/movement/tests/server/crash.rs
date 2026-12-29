@@ -47,13 +47,13 @@ async fn each_boundary(screen: u8, wanted: MovementState) {
     assert_eq!(movements, (boundaries + 1).to_string());
 }
 
-// Verifies: MOV-012, MOV-015, MOV-061, MOV-062. Example: MOV-015/a.
+// Verifies: MOV-012, MOV-015, MOV-061, MOV-062. Example: MOV-015/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_completed_payment_survives_a_stop_at_every_boundary() {
     each_boundary(0, MovementState::Completed).await;
 }
 
-// Verifies: MOV-061, MOV-062.
+// Verifies: MOV-061, MOV-062 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refused_payment_survives_a_stop_at_every_boundary() {
     each_boundary(1, MovementState::Refused).await;

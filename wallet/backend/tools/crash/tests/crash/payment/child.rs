@@ -10,11 +10,13 @@ use std::sync::atomic::Ordering;
 
 use kit_contract::Hash;
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{BusinessZone, CellId, ClosingTime, DeviceId, PartyId, QuoteId, SessionId, WalletId};
+use kit_ids::{
+    BusinessZone, CellId, ClosingTime, DeviceId, Instant, PartyId, QuoteId, SessionId, WalletId,
+};
 use kit_money::{Currency, Money};
 use movement::{
-    Configuration, Directory, Ends, EndsPage, Engine, Fault, NoAnswer, Parts, Rules, Screened,
-    Screening, SubmitRequest, WalletFacts, op,
+    Configuration, Directory, Ends, EndsPage, Engine, ExecutionDay, Fault, NoAnswer, Parts, Rules,
+    Screened, Screening, SubmitRequest, WalletFacts, op,
 };
 use pricing_limits::PricingLimits;
 use wallets::NativeProvider;
@@ -44,6 +46,20 @@ impl Configuration for Announced {
         self.call("configuration.rules");
         self.inner.rules(movement_type, currency)
     }
+
+    fn execution_day(
+        &self,
+        movement_type: &str,
+        currency: Currency,
+        now: Instant,
+    ) -> Option<ExecutionDay> {
+        self.call("configuration.execution_day");
+        self.inner.execution_day(movement_type, currency, now)
+    }
+
+    fn submit_wait_ms(&self) -> u64 {
+        self.inner.submit_wait_ms()
+    }
 }
 
 impl Directory for Announced {
@@ -67,6 +83,16 @@ impl Screening for Announced {
     ) -> Work<'t, Screened, DbError> {
         self.call("screening.screen");
         self.inner.screen(tx, source, destination, amount)
+    }
+
+    fn risk_hint<'t>(
+        &'t self,
+        tx: &'t mut Tx<'_>,
+        source: PartyId,
+        destination: PartyId,
+    ) -> Work<'t, Option<String>, DbError> {
+        self.call("screening.risk_hint");
+        self.inner.risk_hint(tx, source, destination)
     }
 }
 

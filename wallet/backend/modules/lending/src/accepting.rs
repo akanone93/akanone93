@@ -19,8 +19,8 @@ use crate::offer::{Offer, date};
 use crate::once::Once;
 use crate::product::{APP, Product, Terms};
 use crate::queries::{
-    AcceptOffer, ContractSent, ExpireOffers, InsertLoan, InsertSheet, LoanOf, LockBorrower,
-    MarkOpened, ReadApplication, ReadDecision, ReadOffer, UnsentContracts, VoidOffer,
+    AcceptOffer, ContractSent, ExpireOffers, InsertCreation, InsertLoan, InsertSheet, LoanOf,
+    LockBorrower, MarkOpened, ReadApplication, ReadDecision, ReadOffer, UnsentContracts, VoidOffer,
 };
 use crate::row::Row;
 use crate::{
@@ -83,6 +83,8 @@ struct Acceptance {
     load: i64,
     product: Product,
     terms: Arc<Terms>,
+    /// The approval of the contract, for a lender.
+    approval: String,
 }
 
 /// One transaction: the offer, the application, the reservation under the lock of the
@@ -121,6 +123,9 @@ async fn book(
     let loan = made.loan.to_string();
     if tx.run::<InsertLoan>((id, &loan, made.load)).await? != 1 {
         return Err(Fault::Damaged);
+    }
+    if made.terms.connected {
+        tx.run::<InsertCreation>((&loan, &made.approval)).await?;
     }
     let answer = accepted(made.loan);
     once.keep(tx, &answer).await?;
@@ -187,9 +192,6 @@ impl LendingModule {
         offer: &Offer,
     ) -> Result<Option<Acceptance>, Fault> {
         let terms = self.terms().await?;
-        if terms.connected {
-            return Err(LendingError::CapabilityMissing.into());
-        }
         let current = terms.current(&row.product_code);
         let Some(product) = current.filter(|p| p.version == row.product_version) else {
             return Ok(None);
@@ -222,6 +224,7 @@ impl LendingModule {
             return Ok(None);
         }
         let payout = date(&offer.planned_payout)?;
+        let approval = admitted.evidence().approval();
         let load = monthly_load(
             product,
             offer.amount,
@@ -237,6 +240,7 @@ impl LendingModule {
             load: load.ok_or(Fault::Damaged)?,
             product: product.clone(),
             terms,
+            approval: approval.map_or_else(String::new, |approval| approval.id().to_string()),
         }))
     }
 

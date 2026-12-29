@@ -51,7 +51,7 @@ fn booked(world: &World) -> i64 {
     world.count("ledger.journal")
 }
 
-// Verifies: PRF-004, MOV-051.
+// Verifies: PRF-004, MOV-051 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn three_wrong_pins_start_a_waiting_time_that_refuses_the_right_one() {
     let (world, alice, bob) = pair(DAILY).await;
@@ -76,7 +76,7 @@ async fn three_wrong_pins_start_a_waiting_time_that_refuses_the_right_one() {
     world.assert_consistent(&[(&alice, FUNDS), (&bob, 0)]).await;
 }
 
-// Verifies: PRF-004, PRF-015.
+// Verifies: PRF-004, PRF-015 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_claimed_approval_with_a_wrong_pin_stores_no_movement() {
     let (world, alice, bob) = pair(DAILY).await;
@@ -89,7 +89,7 @@ async fn a_claimed_approval_with_a_wrong_pin_stores_no_movement() {
     world.assert_consistent(&[(&alice, FUNDS), (&bob, 0)]).await;
 }
 
-// Verifies: MOV-011, PRF-007. Example: PRF-007/a.
+// Verifies: MOV-011, PRF-007. Example: PRF-007/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_same_request_twice_at_once_pays_once() {
     let (world, alice, bob) = pair(DAILY).await;
@@ -114,7 +114,7 @@ async fn the_same_request_twice_at_once_pays_once() {
     world.assert_consistent(&[(&alice, FUNDS), (&bob, 0)]).await;
 }
 
-// Verifies: MOV-013, MOV-015.
+// Verifies: MOV-013, MOV-015 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn of_payments_side_by_side_only_as_many_pass_as_the_limit_holds() {
     let (world, alice, bob) = pair(10_000).await;
@@ -143,7 +143,7 @@ async fn of_payments_side_by_side_only_as_many_pass_as_the_limit_holds() {
     world.assert_consistent(&[(&alice, FUNDS), (&bob, 0)]).await;
 }
 
-// Verifies: PRF-004, MOV-013.
+// Verifies: PRF-004, MOV-013 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_phone_removed_or_an_access_blocked_after_the_approval_pays_nothing() {
     let (world, alice, bob) = pair(DAILY).await;
@@ -165,7 +165,7 @@ async fn a_phone_removed_or_an_access_blocked_after_the_approval_pays_nothing() 
         .await;
 }
 
-// Verifies: MOV-013.
+// Verifies: MOV-013 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_restricted_party_neither_pays_nor_is_paid() {
     let (world, alice, bob) = pair(DAILY).await;
@@ -192,7 +192,7 @@ async fn a_restricted_party_neither_pays_nor_is_paid() {
     world.assert_consistent(&all).await;
 }
 
-// Verifies: MOV-012, MOV-015, MOV-061. Example: MOV-015/a.
+// Verifies: MOV-012, MOV-015, MOV-061. Example: MOV-015/a (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_program_killed_between_any_two_steps_pays_once() {
     let (mut world, alice, bob) = pair(DAILY).await;
@@ -234,7 +234,7 @@ async fn a_program_killed_between_any_two_steps_pays_once() {
     assert_eq!(world.count("movement.movement"), paid);
 }
 
-// Verifies: IDN-054, MOV-014.
+// Verifies: IDN-054, MOV-014 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stored_payment_of_a_payer_who_has_ended_since_pays_nothing() {
     let (mut world, alice, bob) = pair(DAILY).await;
@@ -273,7 +273,7 @@ async fn a_stored_payment_of_a_payer_who_has_ended_since_pays_nothing() {
     world.assert_consistent(&all).await;
 }
 
-// Verifies: WAL-041, MOV-052. Example: WAL-041/a.
+// Verifies: WAL-041, MOV-052. Example: WAL-041/a (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_joint_wallet_is_read_as_it_is_and_pays_with_both_confirmations() {
     let (world, alice, bob) = pair(DAILY).await;

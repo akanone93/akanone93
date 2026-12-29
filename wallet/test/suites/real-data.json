@@ -90,7 +90,6 @@
   "wallet/guard/pin/src/rules/weak.rs +251911223344",
   "wallet/portal/e2e/operations.spec.ts +251910004471",
   "wallet/portal/e2e/public.spec.ts +251911000000",
-  "wallet/portal/kit/sample/dist/assets/index-D9eWFRCI.js +251910004471",
   "wallet/portal/kit/src/app/app.browser.ts +251910004471",
   "wallet/portal/kit/src/frame/frame.browser.ts +251910004471",
   "wallet/portal/kit/src/work/sample.tsx +251910004471",

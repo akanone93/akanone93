@@ -218,6 +218,7 @@ pub(crate) struct World {
     pub(crate) clock: Arc<FixedClock>,
     pub(crate) random: Arc<Chosen>,
     pub(crate) fakes: Arc<Fakes>,
+    pub(crate) desk: Arc<crate::desk::Desk>,
 }
 
 struct Shared<T>(Arc<T>);
@@ -247,12 +248,15 @@ impl World {
             fakes.clone(),
             Keys::new(&[1; 32], &[2; 32]),
         );
+        let desk = Arc::new(crate::desk::Desk::default());
+        let module = module.with_papers(desk.clone());
         Self {
             db,
             module,
             clock,
             random,
             fakes,
+            desk,
         }
     }
 

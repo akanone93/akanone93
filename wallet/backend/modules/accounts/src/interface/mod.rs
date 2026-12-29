@@ -30,11 +30,11 @@ kit_contract::interface! {
         /// Whether a receipt or letter is genuine and what state it has now.
         reads VerifyDocument(operations::VERIFY_DOCUMENT) fn verify_document(VerifyDocumentRequest) -> VerifyDocumentResponse;
         /// Asks for a statement of a period.
-        writes RequestStatement(operations::REQUEST_STATEMENT) fn request_statement(RequestStatementRequest) -> RequestStatementResponse;
+        acts RequestStatement(operations::REQUEST_STATEMENT) fn request_statement(RequestStatementRequest) -> RequestStatementResponse;
         /// State of a statement and one part of its file.
         reads GetStatement(operations::GET_STATEMENT) fn get_statement(GetStatementRequest) -> GetStatementResponse;
         /// Quote for a paid letter.
-        writes PrepareDocument(operations::PREPARE_DOCUMENT) fn prepare_document(PrepareDocumentRequest) -> PrepareDocumentResponse;
+        acts PrepareDocument(operations::PREPARE_DOCUMENT) fn prepare_document(PrepareDocumentRequest) -> PrepareDocumentResponse;
         /// Links a bank account that the core reports for the person.
         acts LinkBankAccount(operations::LINK_BANK_ACCOUNT) fn link_bank_account(LinkBankAccountRequest) -> LinkBankAccountResponse;
         /// Removes the link of a bank account.
@@ -54,7 +54,7 @@ kit_contract::interface! {
         /// Details for receiving money.
         reads Share(operations::SHARE) fn share(ShareRequest) -> ShareResponse;
         /// Quote for moving money between a wallet and a bank account.
-        writes PrepareTopUp(operations::PREPARE_TOP_UP) fn prepare_top_up(PrepareTopUpRequest) -> PrepareTopUpResponse;
+        acts PrepareTopUp(operations::PREPARE_TOP_UP) fn prepare_top_up(PrepareTopUpRequest) -> PrepareTopUpResponse;
         /// Asks for a mini statement by SMS.
         writes RequestMiniStatement(operations::REQUEST_MINI_STATEMENT) fn request_mini_statement(RequestMiniStatementRequest) -> RequestMiniStatementResponse;
         /// Statements and letters of an account.

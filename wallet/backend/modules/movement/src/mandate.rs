@@ -9,15 +9,17 @@
 use kit_contract::{Admitted, Approval, Evidence, Module};
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::{ApprovalId, Instant, MandateId, PartyId, WalletId};
+use kit_ids::{ApprovalId, Instant, MandateId, PartyId};
 use kit_money::{Currency, Money};
 
-use crate::content::{Row, canonical_of, is_name, value};
-use crate::engine::{Asker, Fault, row, wallet_of};
+use crate::content::{Row, canonical_of, value};
+use crate::debit::destination_of;
+use crate::engine::{Asker, Fault, row};
+use crate::exchange::act;
 use crate::queries::{
     Activate, Bind, Bound, Confirmed, End, FindMandate, PutMandate, Told, Untold,
 };
-use crate::quote::{act, code};
+use crate::quote::code;
 use crate::submit::{Proof, key_of};
 use crate::{
     EndMandateRequest, EndMandateResponse, Engine, MovementError, MovementEvent, MovementMandate,
@@ -30,7 +32,7 @@ use crate::{
 struct Held {
     party: PartyId,
     owner: String,
-    destination: WalletId,
+    destination: RowId,
     most: Money,
     rhythm: MovementRhythm,
     state: MovementMandateState,
@@ -60,7 +62,7 @@ async fn held(tx: &mut Tx<'_>, id: MandateId) -> Result<Option<Held>, Fault> {
     Ok(Some(Held {
         party: PartyId::parse(&party).map_err(|_| damaged())?,
         owner,
-        destination: WalletId::from_bytes(*destination.as_bytes()).map_err(|_| damaged())?,
+        destination,
         most: Money::new(currency, most),
         rhythm: MovementRhythm::of(&rhythm).ok_or_else(damaged)?,
         state: MovementMandateState::of(&state).ok_or_else(damaged)?,
@@ -170,11 +172,9 @@ impl Engine {
     ) -> Result<MovementMandateState, Fault> {
         let terms = &request.terms;
         terms.most.require_positive()?;
-        let destination = wallet_of(&terms.destination, "destination")?;
-        let to = self.parts.directory.wallet(tx, destination).await?;
-        let to = to
-            .filter(|facts| is_name(&facts.name))
-            .ok_or(MovementError::DestinationNotUsable)?;
+        let to = self
+            .receiving_of(tx, owner, request.party_id, &terms.destination)
+            .await?;
         let sent = request.confirmation.content.as_str();
         let text = tx
             .optional::<Confirmed>((sent, Digest::new(approved)))
@@ -198,14 +198,14 @@ impl Engine {
         }
         let ids = [
             Some(row(request.mandate_id.to_bytes())),
-            Some(row(destination.to_bytes())),
+            Some(to.destination),
             Some(row(approval.to_bytes())),
             request.replaces.map(|id| row(id.to_bytes())),
         ];
         let texts = [
             Some(request.party_id.to_string()),
             Some(owner.to_owned()),
-            Some(to.owner.to_string()),
+            Some(to.party.to_string()),
             Some(terms.most.currency().code().to_owned()),
             Some(terms.rhythm.code().to_owned()),
             terms.last_day.map(|day| day.to_string()),
@@ -227,7 +227,11 @@ impl Engine {
             self.now(),
         );
         let outcome = tx.optional::<PutMandate>(asked).await?;
-        match outcome.as_ref().map(|(outcome,)| outcome.as_str()) {
+        let outcome = outcome.as_ref().map(|(outcome,)| outcome.as_str());
+        if to.outside && outcome == Some("stored") {
+            Self::keep_payee(tx, row(request.mandate_id.to_bytes())).await?;
+        }
+        match outcome {
             Some("stored" | "known") => {
                 let found = held(tx, request.mandate_id).await?;
                 Ok(found.ok_or(Fault::Damaged("mandate"))?.state)
@@ -256,8 +260,9 @@ impl Engine {
     /// Writes `movement.mandateChanged` (MOV-058).
     async fn changed(&self, tx: &mut Tx<'_>, id: MandateId) -> Result<(), Fault> {
         let mandate = held(tx, id).await?.ok_or(Fault::Damaged("mandate"))?;
-        let to = self.parts.directory.wallet(tx, mandate.destination).await?;
-        let number = to.map_or_else(String::new, |facts| facts.number);
+        let number = self
+            .payee_number(tx, mandate.party, mandate.destination)
+            .await?;
         let shown = number.chars().count().saturating_sub(4);
         let masked: String = number
             .chars()
@@ -359,7 +364,8 @@ impl Engine {
                     found.owner == module && found.state == MovementMandateState::Active
                 });
                 let mandate = mandate.ok_or(MovementError::MandateNotValid)?;
-                let fits = wallet_of(&request.destination, "destination")? == mandate.destination
+                let fits = destination_of(request.movement_type.as_str(), &request.destination)?
+                    == mandate.destination
                     && request.amount.currency() == mandate.most.currency()
                     && request.amount.minor_units() <= mandate.most.minor_units();
                 if !fits {
@@ -373,7 +379,7 @@ impl Engine {
                     principal: format!("module:{module}"),
                     key: None,
                 };
-                let answer = self.quote_in(tx, &asker, request).await?;
+                let answer = self.quote_in(tx, &asker, request, None).await?;
                 // Nobody is there to give the stronger approval.
                 if answer.quote.approval_level != crate::MovementApprovalLevel::Approve {
                     return Err(MovementError::MandateNotValid.into());
@@ -381,6 +387,7 @@ impl Engine {
                 let quote = row(answer.quote.quote_id.to_bytes());
                 tx.optional::<Bind>((quote, row(id.to_bytes()), execution))
                     .await?;
+                Self::name_debit(tx, quote, request).await?;
                 Ok(answer)
             })
         })

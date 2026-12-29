@@ -1,0 +1,5 @@
+-- SPDX-FileCopyrightText: 2026 Plux contributors
+-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+WITH done AS MATERIALIZED (SELECT transfer.remit_report($1, $2, $3, $4, $5) AS v)
+SELECT v FROM done

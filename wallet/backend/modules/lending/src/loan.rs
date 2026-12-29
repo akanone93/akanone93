@@ -72,7 +72,7 @@ impl Loan {
 }
 
 pub(crate) async fn read_loan(tx: &mut Tx<'_>, id: &str) -> Result<Loan, Fault> {
-    let found = tx.optional::<ReadLoan>((id,)).await?;
+    let found = tx.optional::<ReadLoan>((&[id],)).await?;
     let (text,) = found.ok_or_else(Fault::not_found)?;
     serde_json::from_str(&text).map_err(|_| Fault::Damaged)
 }
@@ -83,7 +83,7 @@ impl LendingModule {
         let found = ctx
             .read_boxed(|rx| {
                 let id = id.clone();
-                Box::pin(async move { Ok::<_, Fault>(rx.optional::<ReadLoan>((&id,)).await?) })
+                Box::pin(async move { Ok::<_, Fault>(rx.optional::<ReadLoan>((&[&*id],)).await?) })
             })
             .await?;
         let (text,) = found.ok_or_else(Fault::not_found)?;

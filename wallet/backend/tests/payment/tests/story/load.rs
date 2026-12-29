@@ -60,7 +60,7 @@ async fn lane(world: &World, people: &[Customer], from: usize) -> Vec<(usize, Re
     made
 }
 
-// Verifies: MOV-011, MOV-013, MOV-015, LED-001.
+// Verifies: MOV-011, MOV-013, MOV-015, LED-001 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn two_hundred_payments_side_by_side_make_and_lose_nothing() {
     let world = World::new(DAILY).await;

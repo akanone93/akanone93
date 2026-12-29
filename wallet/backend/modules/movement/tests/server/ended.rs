@@ -83,7 +83,7 @@ async fn a_person_who_may_sign_in_again_pays_again_with_the_new_session() {
     assert_eq!(world.available(bob.wallet).await, 400);
 }
 
-// Verifies: IDN-054, MOV-014.
+// Verifies: IDN-054, MOV-014 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_movement_waits_while_the_stream_is_silent_and_catches_up() {
     let world = World::new().await;
@@ -114,7 +114,7 @@ async fn a_movement_waits_while_the_stream_is_silent_and_catches_up() {
     assert_eq!(world.available(bob.wallet).await, 30);
 }
 
-// Verifies: IDN-054, MOV-016.
+// Verifies: IDN-054, MOV-016 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_itself_authorises_nothing_of_an_ended_confirmer() {
     let world = World::new().await;

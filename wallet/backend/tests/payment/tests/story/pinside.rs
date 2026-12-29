@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair as _};
+use kit_db::{Config, NoTls};
 use kit_testdb::TestDb;
 use proofs::{
     Algorithm, Common, Connector, Draft, Effect, Env, Hash, Instant, Kind, Object, PartyId,
@@ -17,7 +18,6 @@ use proofs::{
     Tolerance, Value, Word,
 };
 use tokio::sync::OnceCell;
-use tokio_postgres::{Config, NoTls};
 use wallet_pin::{
     EnvelopeKey, Guard, List, ListChange, ListEntry, Machine, NotConfirmed, Part, PartKey,
     PinReport, PinService, Setup, Source as _, StaffEvidence, WebPlace, WebPlaces,
@@ -151,12 +151,6 @@ impl Staff {
 static TEMPLATE: OnceCell<u16> = OnceCell::const_new();
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
-async fn connect(config: Config) -> tokio_postgres::Client {
-    let (client, connection) = config.connect(NoTls).await.unwrap();
-    tokio::spawn(connection);
-    client
-}
-
 fn config(port: u16, user: &str, database: &str) -> Config {
     let mut config = Config::new();
     config.host("127.0.0.1").port(port);
@@ -177,7 +171,9 @@ async fn template(server: &TestDb) -> u16 {
     let port = answer.lines().next().unwrap().rsplit(':').next().unwrap();
     let port: u16 = port.parse().unwrap();
     let _ = server.ask("CREATE DATABASE template_pin");
-    let owner = connect(config(port, "postgres", "template_pin")).await;
+    let owner = config(port, "postgres", "template_pin");
+    let (owner, connection) = owner.connect(NoTls).await.unwrap();
+    tokio::spawn(connection);
     for (_, sql) in wallet_pin::MIGRATIONS {
         owner.batch_execute(sql).await.unwrap();
     }

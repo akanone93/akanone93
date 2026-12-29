@@ -13,12 +13,12 @@ use kit_ids::{ApprovalId, Instant, MovementId, PartyId, QuoteId};
 use kit_money::Money;
 
 use crate::content::{Payment, canonical, object};
-use crate::engine::{Customer, Fault, row};
+use crate::engine::{Customer, Fault, Receiver, row};
 use crate::events_out::publish_ended;
+use crate::exchange::act;
 use crate::ports::{SealedPin, WalletFacts};
 use crate::process::step;
 use crate::queries::{Decide, FindKey, FindQuote, HashOf, LockMovement, Overdue};
-use crate::quote::act;
 use crate::stored::{Stored, load};
 use crate::submit::{bytes, key_of, proof};
 use crate::{
@@ -149,6 +149,9 @@ impl Engine {
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let (reference, until_text) = (quote.to_string(), until.to_string());
         let payment = Payment {
+            // A PIN approval of an exchange is not built: without the rows of the rate it
+            // never matches, and is refused.
+            exchange: None,
             act: act(&found.0),
             quote: &reference,
             until: &until_text,
@@ -178,6 +181,9 @@ impl Engine {
         admitted: &Admitted<op::DecideApproval>,
         request: DecideApprovalRequest,
     ) -> Result<DecideApprovalResponse, Fault> {
+        if request.decision == MovementDecision::Claim {
+            return self.claim(ctx, admitted, &request).await;
+        }
         let decision = decision(admitted, &request)?;
         let asked = &decision;
         let cause = Cause::operation("movement.DecideApproval");
@@ -209,7 +215,7 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         decision: &Decision,
-    ) -> Result<(Stored, WalletFacts, i64), Fault> {
+    ) -> Result<(Stored, Receiver, i64), Fault> {
         let unknown = || Fault::General(GeneralError::NotFound);
         let ids = [row(decision.movement.to_bytes())];
         tx.lock::<LockMovement>(&ids).await?;
@@ -238,9 +244,22 @@ impl Engine {
         if initiators.is_some_and(|device| device.to_string() == decision.device) {
             return Err(MovementError::ApprovalInvalid.into());
         }
-        let to = self.parts.directory.wallet(tx, stored.destination).await?;
+        // Money sent out asks nobody else, so what waits is between wallets.
+        let destination = crate::stored::wallet(stored.destination)?;
+        let to = self.parts.directory.wallet(tx, destination).await?;
         let to = to.ok_or(MovementError::DestinationNotUsable)?;
-        Ok((stored, to, until))
+        Ok((stored, receiver(to), until))
+    }
+
+    /// Whether the hash of this content is the approved one.
+    pub(crate) async fn confirmed(
+        &self,
+        tx: &mut Tx<'_>,
+        content: &str,
+        approved: [u8; 32],
+    ) -> Result<bool, Fault> {
+        let hash = tx.optional::<HashOf>((content,)).await?;
+        Ok(hash.is_some_and(|(hash,)| hash.as_bytes() == &approved))
     }
 
     /// Records the decision; true if the time has ended, after which the movement is expired.
@@ -331,6 +350,16 @@ impl Engine {
             .await?;
         }
         Ok(())
+    }
+}
+
+fn receiver(to: WalletFacts) -> Receiver {
+    Receiver {
+        owner: to.owner,
+        account: to.number.clone(),
+        name: to.name,
+        counterparty: to.number,
+        limits: Some(to.limits),
     }
 }
 

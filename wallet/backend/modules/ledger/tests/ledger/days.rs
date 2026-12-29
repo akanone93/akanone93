@@ -15,7 +15,7 @@ use crate::keys::{TestKey, TestWatch};
 use crate::world::{World, date, refusal};
 
 impl World {
-    async fn close_due(&self) -> Vec<String> {
+    pub(crate) async fn close_due(&self) -> Vec<String> {
         let mut context = self.context();
         let left = self.ledger.close_days(&mut context, Duration::ZERO).await;
         left.unwrap().iter().map(ToString::to_string).collect()
@@ -29,7 +29,10 @@ impl World {
         read.unwrap()
     }
 
-    async fn export(&self, day: &str) -> Result<ledger::ExportDayResponse, ledger::Fault> {
+    pub(crate) async fn export(
+        &self,
+        day: &str,
+    ) -> Result<ledger::ExportDayResponse, ledger::Fault> {
         self.context()
             .read(async |rx| self.ledger.export_day(rx, date(day)).await)
             .await

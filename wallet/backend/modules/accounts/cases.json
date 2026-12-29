@@ -245,7 +245,7 @@
    },
    "kind": "ACCOUNT_DOCUMENT_KIND_RECEIPT",
    "maskedParties": [
-    "A\u2022\u2022\u2022 B\u2022\u2022\u2022"
+    "A••• B•••"
    ],
    "movementReference": "K7QM-4T2X-9PW",
    "state": "ACCOUNT_ENTRY_STATE_COMPLETED",
@@ -355,15 +355,21 @@
     "fromDate": "2026-11-01",
     "toDate": "2026-11-30",
     "language": "en",
-    "format": "ACCOUNT_FORMAT_PDF"
+    "format": "ACCOUNT_FORMAT_PDF",
+    "shortCode": "0000000000",
+    "expiresAt": "2027-03-01T09:15:04.120Z"
    },
    "part": {
-    "content": "AAAA",
+    "content": "JVBERi0x",
     "format": "ACCOUNT_FORMAT_PDF",
-    "size": "3",
-    "sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
+    "size": "6",
+    "sha256": "21af8e71c8703196df7fe1ff901869a88fe64c07bbaa83d838efb45a52b4f303"
    }
-  }
+  },
+  "varies": [
+   "document.shortCode",
+   "document.expiresAt"
+  ]
  },
  {
   "name": "a statement that could not be made",
@@ -461,7 +467,7 @@
     "currency": "XAF",
     "id": "acc_01m8re5qhre00800000000000m",
     "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
-    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "maskedNumber": "•••• 4821",
     "notPayableReason": "WLT-1750",
     "onStart": true,
     "position": 1,
@@ -486,7 +492,7 @@
     "currency": "XAF",
     "id": "acc_01m8qedc00e008000000000001",
     "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
-    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "maskedNumber": "•••• 4821",
     "notPayableReason": "WLT-1750",
     "onStart": true,
     "position": 1,
@@ -520,7 +526,7 @@
     "currency": "XAF",
     "id": "acc_01m8qedc00e008000000000001",
     "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
-    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "maskedNumber": "•••• 4821",
     "onStart": true,
     "position": 1,
     "right": "ACCOUNT_RIGHT_OWNER",
@@ -540,7 +546,7 @@
     "currency": "XAF",
     "id": "acc_01m8qedc00e008000000000001",
     "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
-    "maskedNumber": "\u2022\u2022\u2022\u2022 4821",
+    "maskedNumber": "•••• 4821",
     "onStart": true,
     "position": 1,
     "right": "ACCOUNT_RIGHT_OWNER",
@@ -1048,7 +1054,7 @@
     "currency": "XAF",
     "id": "acc_01m8qedc00e008000000000002",
     "kind": "ACCOUNT_KIND_BANK_ACCOUNT",
-    "maskedNumber": "\u2022\u2022\u2022\u2022 9999",
+    "maskedNumber": "•••• 9999",
     "onStart": true,
     "position": 2,
     "right": "ACCOUNT_RIGHT_OWNER",
@@ -1182,11 +1188,11 @@
    "accounts": [
     {
      "currency": "XAF",
-     "maskedNumber": "\u2022\u2022\u2022\u2022 4821"
+     "maskedNumber": "•••• 4821"
     },
     {
      "currency": "XAF",
-     "maskedNumber": "\u2022\u2022\u2022\u2022 9999"
+     "maskedNumber": "•••• 9999"
     }
    ]
   }
@@ -1199,7 +1205,10 @@
   },
   "answer": {
    "documentId": "rpt_01m8qedc00e008000000000001"
-  }
+  },
+  "varies": [
+   "documentId"
+  ]
  },
  {
   "name": "a mini statement of another account",
@@ -1210,7 +1219,10 @@
   },
   "answer": {
    "documentId": "rpt_01m8qedc00e008000000000002"
-  }
+  },
+  "varies": [
+   "documentId"
+  ]
  },
  {
   "name": "too many mini statements",

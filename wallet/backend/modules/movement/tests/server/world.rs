@@ -106,7 +106,7 @@ impl World {
             ledger.clone(),
             clock.clone(),
             random.clone(),
-            Arc::new(wallets::Settings::new(vec![etb()])),
+            Arc::new(wallets::Settings::new(vec![etb(), crate::fixtures::usd()])),
             Arc::new(Silent),
             Arc::new(Silent),
         )
@@ -127,6 +127,11 @@ impl World {
             ends: outside.clone(),
             clock: clock.clone(),
             random: random.clone(),
+        })
+        .with_outbound(movement::Outbound {
+            payees: outside.sea.clone(),
+            gate: outside.sea.clone(),
+            network: outside.sea.clone(),
         });
         let world = Self {
             db,
@@ -161,11 +166,22 @@ impl World {
     /// The rules with this limit of a day.
     pub(crate) fn ruled(&mut self, daily: i64) {
         let [p2p, own] = rules(500, daily);
-        self.outside
-            .rules
-            .lock()
-            .unwrap()
-            .extend([("p2p_transfer", p2p), ("own_transfer", own)]);
+        self.outside.rules.lock().unwrap().extend([
+            ("bank_transfer_out", p2p.clone()),
+            ("bill_payment", p2p.clone()),
+            ("prepaid_purchase", p2p.clone()),
+            ("airtime_purchase", p2p.clone()),
+            ("instant_out", p2p.clone()),
+            ("network_debit", p2p.clone()),
+            ("remit_out", p2p.clone()),
+            ("partner_payment", p2p.clone()),
+            ("claim_transfer", p2p.clone()),
+            ("merchant_payment", p2p.clone()),
+            ("refund", own.clone()),
+            ("fx_conversion", own.clone()),
+            ("p2p_transfer", p2p),
+            ("own_transfer", own),
+        ]);
     }
 
     pub(crate) async fn new() -> Self {
@@ -175,7 +191,15 @@ impl World {
         let mut context = kit_testdb::context(&database, "movement");
         world.turn_day("2026-03-10").await;
         let mut opened = Vec::new();
-        for of_account in ["4000", "2500.service", "1000"] {
+        for of_account in [
+            "4000",
+            "2500.service",
+            "1000",
+            "2400",
+            "2410",
+            "2420",
+            "2050",
+        ] {
             let request = ledger::OpenAccountRequest {
                 code: code(of_account),
                 currency: etb(),
@@ -191,6 +215,27 @@ impl World {
                 .await
                 .unwrap();
             opened.push(account.account.id);
+        }
+        for (of_account, currency) in [
+            ("1400", etb()),
+            ("1400", crate::fixtures::usd()),
+            ("4100", etb()),
+            ("2420", crate::fixtures::usd()),
+        ] {
+            let request = ledger::OpenAccountRequest {
+                code: code(of_account),
+                currency,
+                owner_ref: None,
+                policy: None,
+                overdraft_limit: None,
+                busy: false,
+            };
+            context
+                .transaction(Cause::operation("ledger.OpenAccount"), async |tx| {
+                    world.ledger.open_account(tx, &request).await
+                })
+                .await
+                .unwrap();
         }
         world.accounts = [opened[0], opened[1]];
         world.bank = opened[2];
@@ -208,13 +253,35 @@ impl World {
 
     /// Opens a wallet of this owner and records its facts.
     pub(crate) async fn wallet(&self, party: PartyId, purpose: wallets::WalletPurpose) -> WalletId {
+        self.wallet_in(party, purpose, etb()).await
+    }
+
+    pub(crate) async fn wallet_in(
+        &self,
+        party: PartyId,
+        purpose: wallets::WalletPurpose,
+        currency: Currency,
+    ) -> WalletId {
+        let kind = wallets::WalletKind::Customer;
+        let owner = party.to_string();
+        self.wallet_of(party, &owner, kind, purpose, currency).await
+    }
+
+    pub(crate) async fn wallet_of(
+        &self,
+        party: PartyId,
+        owner: &str,
+        kind: wallets::WalletKind,
+        purpose: wallets::WalletPurpose,
+        currency: Currency,
+    ) -> WalletId {
         let nth = self.next();
         let opening = Opening {
             key: key(1_000_000 + nth),
-            kind: wallets::WalletKind::Customer,
+            kind,
             purpose,
-            currency: etb(),
-            owner: EntityRef::parse(&party.to_string()).unwrap(),
+            currency,
+            owner: EntityRef::parse(owner).unwrap(),
             signing: None,
             holders: Vec::new(),
             evidence: Evidence {
@@ -330,6 +397,28 @@ impl World {
             .unwrap()
             .available
             .minor_units()
+    }
+
+    pub(crate) async fn open_account(&self, of_account: &str) {
+        let request = ledger::OpenAccountRequest {
+            code: code(of_account),
+            currency: etb(),
+            owner_ref: None,
+            policy: None,
+            overdraft_limit: None,
+            busy: false,
+        };
+        self.context()
+            .transaction(Cause::operation("ledger.OpenAccount"), async |tx| {
+                self.ledger.open_account(tx, &request).await
+            })
+            .await
+            .unwrap();
+    }
+
+    pub(crate) fn wallet_number(&self, wallet: WalletId) -> String {
+        let facts = self.outside.wallets.lock().unwrap();
+        facts.get(&wallet.to_bytes()).unwrap().number.clone()
     }
 
     pub(crate) fn admitted<O: Declared>(

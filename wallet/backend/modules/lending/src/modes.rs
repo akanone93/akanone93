@@ -29,6 +29,15 @@ pub enum Capability {
     Schedule,
 }
 
+/// Who pays a loan out that a `loan_provider` keeps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PaysOut {
+    /// This system, once the lender has made the loan.
+    WalletSystem,
+    /// The lender: its money arrives first and is then passed on.
+    Provider,
+}
+
 /// The capabilities of which an operation needs one; empty for an operation that needs none.
 fn needed(operation: &str) -> &'static [Capability] {
     use Capability as C;

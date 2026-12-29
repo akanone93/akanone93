@@ -4,45 +4,100 @@
 //! A stored movement, read in the transaction that works on it.
 
 use core::fmt::Write as _;
-use std::collections::BTreeMap;
 
 use kit_contract::{EntityRef, Hash};
 use kit_db::{RowId, Tx};
 use kit_ids::{
-    ApprovalId, DeviceId, HoldId, Instant, MandateId, MovementId, MovementReference, PartyId,
-    PrivateTextId, QuoteId, WalletId,
+    ApprovalId, DeviceId, HoldId, Instant, MandateId, MovementId, MovementReference,
+    OutsideAccountId, PartnerId, PartyId, PrivateTextId, QuoteId, WalletId,
 };
 use kit_money::{Currency, Money};
 
+use crate::MovementRelation;
 use crate::engine::{Fault, row};
-use crate::queries::{Find, FindMore, Uses};
+use crate::exchange::Exchanged;
+use crate::payee::outside_kind;
+use crate::queries::ReversalOf;
+use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, Services, Travel, Uses};
 use crate::quote::code;
+use crate::taxes::{TAX_MARK, Taxes, cut, taxes};
 use crate::{
     Movement, MovementCharge, MovementEndpoint, MovementEndpointKind, MovementInitiator,
     MovementInitiatorKind, MovementOutcome, MovementPayer, MovementProofClass, MovementState,
 };
 
+/// The module that owns the service of a movement.
+#[derive(Clone)]
+pub(crate) struct Served {
+    pub(crate) module: String,
+    pub(crate) lifetime_ms: i64,
+}
+
+impl Stored {
+    /// The margin of an exchange.
+    pub(crate) fn margin(&self) -> Option<Money> {
+        self.exchange.as_ref().map(|given| given.margin)
+    }
+
+    /// What the content of an exchange shows beside the amounts of every payment.
+    pub(crate) fn exchange_shown(&self) -> Option<(Money, String)> {
+        let given = self.exchange.as_ref();
+        given.map(|given| (given.received, given.text.clone()))
+    }
+}
+
+/// The terms of a claim.
+#[derive(Clone, Copy)]
+pub(crate) struct Claim {
+    pub(crate) until_ms: i64,
+    pub(crate) give_back: bool,
+}
+
 /// A movement as the database holds it.
+#[derive(Clone)]
 pub(crate) struct Stored {
     pub(crate) movement: Movement,
     pub(crate) party: PartyId,
     pub(crate) source: WalletId,
-    pub(crate) destination: WalletId,
+    /// A wallet, or for money sent out an account outside.
+    pub(crate) destination: RowId,
     pub(crate) destination_party: PartyId,
     pub(crate) fee: Money,
     pub(crate) tax: Money,
     /// What is due of each tax, by its name.
-    pub(crate) taxes: BTreeMap<String, i64>,
+    pub(crate) taxes: Taxes,
     pub(crate) approval_hash: [u8; 32],
     pub(crate) created_ms: i64,
+    /// Present for an exchange.
+    pub(crate) exchange: Option<Exchanged>,
+    /// Present for money that waits, or has waited, for a claimant.
+    pub(crate) claim: Option<Claim>,
+    /// Present for a movement that waits for a service.
+    pub(crate) service: Option<Served>,
+    /// Of a payment to a merchant or a refund: the merchant and its account.
+    pub(crate) shop: Option<crate::shop::Shop>,
 }
 
 fn instant(ms: i64) -> Result<Instant, Fault> {
     Instant::from_unix_millis(ms).map_err(|_| Fault::Damaged("instant"))
 }
 
-fn wallet(id: RowId) -> Result<WalletId, Fault> {
+pub(crate) fn wallet(id: RowId) -> Result<WalletId, Fault> {
     WalletId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("wallet"))
+}
+
+/// The account of the institution at which money of this type arrives.
+fn arrives_at(kind: &str) -> Option<&'static str> {
+    crate::receiving::arriving_at(kind)
+}
+
+fn institution(account: &str) -> Result<MovementEndpoint, Fault> {
+    Ok(MovementEndpoint {
+        kind: MovementEndpointKind::System,
+        reference: None,
+        account_id: None,
+        account_code: Some(code(account)?),
+    })
 }
 
 fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
@@ -50,6 +105,28 @@ fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
     Ok(MovementEndpoint {
         kind: MovementEndpointKind::Wallet,
         reference: Some(reference),
+        account_id: None,
+        account_code: None,
+    })
+}
+
+fn outside(kind: MovementEndpointKind, id: RowId) -> Result<MovementEndpoint, Fault> {
+    let account = id_of(id, OutsideAccountId::from_bytes)?;
+    let reference = EntityRef::parse(&account.to_string());
+    Ok(MovementEndpoint {
+        kind,
+        reference: Some(reference.map_err(|_| Fault::Damaged("endpoint"))?),
+        account_id: None,
+        account_code: None,
+    })
+}
+
+fn partner(id: RowId) -> Result<MovementEndpoint, Fault> {
+    let partner = id_of(id, PartnerId::from_bytes)?;
+    let reference = EntityRef::parse(&partner.to_string());
+    Ok(MovementEndpoint {
+        kind: MovementEndpointKind::Partner,
+        reference: Some(reference.map_err(|_| Fault::Damaged("endpoint"))?),
         account_id: None,
         account_code: None,
     })
@@ -101,21 +178,6 @@ fn initiator(owner: PartyId, device: &str) -> Result<MovementInitiator, Fault> {
     })
 }
 
-/// Stands before the name of a tax in the stored codes of the charges.
-pub(crate) const TAX_MARK: &str = "tax:";
-
-/// The stored charges that are taxes, added up for each name.
-fn taxes(codes: &[String], amounts: &[i64]) -> Result<BTreeMap<String, i64>, Fault> {
-    let mut found = BTreeMap::new();
-    for (code, units) in codes.iter().zip(amounts) {
-        if let Some(name) = code.strip_prefix(TAX_MARK) {
-            let sum: &mut i64 = found.entry(name.to_owned()).or_default();
-            *sum = sum.checked_add(*units).ok_or(Fault::Damaged("tax"))?;
-        }
-    }
-    Ok(found)
-}
-
 /// The charge lines of a quote or a movement, from their stored columns.
 pub(crate) fn charges(
     codes: &[String],
@@ -154,8 +216,13 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
         return Err(Fault::Damaged("movement"));
     }
     let uses = tx.all::<Uses>((ids,)).await?;
+    let travel = tx.all::<Travel>((ids,)).await?;
+    let services = tx.all::<Services>((ids,)).await?;
+    let claims = tx.all::<ClaimsOf>((ids,)).await?;
+    let shops = tx.all::<crate::queries::Shops>((ids,)).await?;
+    let exchanges = tx.all::<Exchanges>((ids,)).await?;
     let both = found.iter().zip(&more);
-    both.map(|(found, more)| {
+    let read = both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
         let mut stored = assemble(id, found, more)?;
         if let Some((_, mandate, execution, hash)) = uses.iter().find(|used| used.0 == more.11) {
@@ -166,9 +233,96 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
             movement.execution =
                 Some(u32::try_from(*execution).map_err(|_| Fault::Damaged("execution"))?);
         }
+        if let Some(way) = travel.iter().find(|way| way.0 == more.11) {
+            on_its_way(&mut stored.movement, way)?;
+        }
+        if let Some((_, module, lifetime_ms, captured)) =
+            services.iter().find(|one| one.0 == more.11)
+        {
+            stored.service = Some(Served {
+                module: module.clone(),
+                lifetime_ms: *lifetime_ms,
+            });
+            as_booked(&mut stored, *captured)?;
+        }
+        if let Some((_, merchant, account)) = shops.iter().find(|one| one.0 == more.11) {
+            stored.shop = Some(crate::shop::Shop::read(*merchant, account)?);
+        }
+        if let Some((_, currency, received, margin, text)) =
+            exchanges.iter().find(|one| one.0 == more.11)
+        {
+            let currency = Currency::parse(currency).map_err(|_| Fault::Damaged("currency"))?;
+            let received = Money::new(currency, *received);
+            stored.movement.received = received;
+            stored.exchange = Some(Exchanged {
+                received,
+                margin: Money::new(stored.movement.amount.currency(), *margin),
+                text: text.clone(),
+            });
+        }
+        if let Some((_, until_ms, give_back, claimant)) = claims.iter().find(|one| one.0 == more.11)
+        {
+            stored.claim = Some(Claim {
+                until_ms: *until_ms,
+                give_back: *give_back,
+            });
+            if let Some(claimant) = claimant {
+                stored.destination_party = party(claimant)?;
+            }
+        }
         Ok(stored)
-    })
-    .collect()
+    });
+    let mut all = read.collect::<Result<Vec<_>, Fault>>()?;
+    show_reversals(tx, ids, &mut all).await?;
+    Ok(all)
+}
+
+/// A service that was given only in part shows what was booked: the captured part of the
+/// amount with its share of the charges.
+fn as_booked(stored: &mut Stored, captured: i64) -> Result<(), Fault> {
+    let whole = stored.movement.amount.minor_units();
+    if stored.movement.state != MovementState::Completed || captured >= whole {
+        return Ok(());
+    }
+    let part = |money: Money| share(money, captured, whole);
+    let amount = Money::new(stored.movement.amount.currency(), captured);
+    for line in &mut stored.movement.charges {
+        line.amount = part(line.amount)?;
+    }
+    stored.fee = part(stored.fee)?;
+    stored.tax = part(stored.tax)?;
+    stored.taxes = cut(&stored.taxes, 0, stored.tax.minor_units())?;
+    let total = amount.checked_add(stored.fee)?.checked_add(stored.tax)?;
+    stored.movement.amount = amount;
+    stored.movement.received = amount;
+    stored.movement.total = Some(total);
+    Ok(())
+}
+
+/// The share of a charge that goes with `part` of `whole`, rounded down.
+pub(crate) fn share(charge: Money, part: i64, whole: i64) -> Result<Money, Fault> {
+    let units = i128::from(charge.minor_units())
+        .checked_mul(i128::from(part))
+        .and_then(|product| product.checked_div(i128::from(whole)))
+        .and_then(|units| i64::try_from(units).ok())
+        .ok_or(Fault::Damaged("share"))?;
+    Ok(Money::new(charge.currency(), units))
+}
+
+/// Route, deadline, reference of the network and whether the outcome is known.
+fn on_its_way(movement: &mut Movement, way: &<Travel as kit_db::Query>::Row) -> Result<(), Fault> {
+    let (_, _, deadline, connector, .., done, network_ref, _) = way;
+    movement.deadline_at = Some(instant(*deadline)?);
+    movement.route = connector.as_deref().map(code).transpose()?;
+    movement.network_ref = network_ref.as_deref().map(code).transpose()?;
+    let open = matches!(
+        movement.state,
+        MovementState::Dispatched | MovementState::Pending
+    );
+    if open && done.is_none() {
+        movement.outcome = MovementOutcome::Unknown;
+    }
+    Ok(())
 }
 
 type Found = <Find as kit_db::Query>::Row;
@@ -178,7 +332,7 @@ type More = <FindMore as kit_db::Query>::Row;
 struct Ends {
     owner: PartyId,
     source: WalletId,
-    destination: WalletId,
+    destination: RowId,
 }
 
 fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault> {
@@ -186,7 +340,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
     let ends = Ends {
         owner: party(&found.5)?,
         source: wallet(found.7)?,
-        destination: wallet(found.8)?,
+        destination: found.8,
     };
     let (fee, tax) = (found.14, found.15);
     let approval_hash = *more.5.as_bytes();
@@ -203,6 +357,10 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         taxes: taxes(&more.0, &more.1)?,
         approval_hash,
         created_ms,
+        exchange: None,
+        claim: None,
+        service: None,
+        shop: None,
     })
 }
 
@@ -229,17 +387,36 @@ fn movement_of(
         reason: reason.as_deref().map(code).transpose()?,
         outcome: MovementOutcome::Known,
         initiator: initiator(ends.owner, device)?,
-        source: endpoint(ends.source)?,
-        destination: endpoint(ends.destination)?,
+        source: match arrives_at(kind) {
+            Some(account) => institution(account)?,
+            None => endpoint(ends.source)?,
+        },
+        destination: match outside_kind(kind) {
+            Some(kind) => outside(kind, ends.destination)?,
+            None if kind == "partner_payment" => partner(ends.destination)?,
+            // Money received without a receiver waits on the account of what is not clear.
+            None if ends.destination.as_bytes() == &id.to_bytes() => institution("2900")?,
+            None => endpoint(wallet(ends.destination)?)?,
+        },
         amount: money(amount),
         received: money(received),
         total: Some(money(total)),
         charges: charges(codes, amounts, payers, currency)?,
         rate: None,
-        quote_id: Some(id_of(quote, QuoteId::from_bytes)?),
-        approval_id: Some(id_of(approval, ApprovalId::from_bytes)?),
+        // Money received has no quote and no approval of its own.
+        quote_id: match arrives_at(kind) {
+            Some(_) => None,
+            None => Some(id_of(quote, QuoteId::from_bytes)?),
+        },
+        approval_id: match arrives_at(kind) {
+            Some(_) => None,
+            None => Some(id_of(approval, ApprovalId::from_bytes)?),
+        },
         hold_id: hold.map(|id| id_of(id, HoldId::from_bytes)).transpose()?,
-        proof_class: MovementProofClass::Person,
+        proof_class: match arrives_at(kind) {
+            Some(_) => MovementProofClass::Inbound,
+            None => MovementProofClass::Person,
+        },
         proof_hash: Some(hash_of(*hash.as_bytes())?),
         mandate_id: None,
         execution: None,
@@ -247,7 +424,7 @@ fn movement_of(
         network_ref: None,
         parent_id: None,
         relation: None,
-        structured_reference: None,
+        structured_reference: more.12.as_deref().map(code).transpose()?,
         note_ref: note
             .map(|id| id_of(id, PrivateTextId::from_bytes))
             .transpose()?,
@@ -256,4 +433,31 @@ fn movement_of(
         final_at: final_ms.map(instant).transpose()?,
         deadline_at: None,
     })
+}
+
+/// A reversal has no quote and no confirmation of a person: two staff made it.
+async fn show_reversals(tx: &mut Tx<'_>, ids: &[RowId], all: &mut [Stored]) -> Result<(), Fault> {
+    if !all
+        .iter()
+        .any(|one| one.movement.movement_type.as_str() == "reversal")
+    {
+        return Ok(());
+    }
+    let found = tx.all::<ReversalOf>((ids,)).await?;
+    for (id, original, staff) in found {
+        let id = id_of(id, MovementId::from_bytes)?;
+        let Some(one) = all.iter_mut().find(|one| one.movement.movement_id == id) else {
+            continue;
+        };
+        let movement = &mut one.movement;
+        movement.quote_id = None;
+        movement.approval_id = None;
+        movement.proof_class = MovementProofClass::Staff;
+        movement.parent_id = Some(id_of(original, MovementId::from_bytes)?);
+        movement.relation = Some(MovementRelation::Reverses);
+        movement.initiator.kind = MovementInitiatorKind::Staff;
+        movement.initiator.module = None;
+        movement.initiator.staff_id = staff.parse().ok();
+    }
+    Ok(())
 }

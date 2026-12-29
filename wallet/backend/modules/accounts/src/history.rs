@@ -116,7 +116,7 @@ impl AccountModule {
     }
 
     /// Refuses a period older than the index shows directly until it has been fetched.
-    async fn older(&self, ctx: &mut Context, row: RowId) -> Result<(), Fault> {
+    pub(crate) async fn older(&self, ctx: &mut Context, row: RowId) -> Result<(), Fault> {
         let ready = ctx
             .transaction_boxed::<_, Fault, _>(Cause::operation("account.ListEntries"), |tx| {
                 Box::pin(async move {

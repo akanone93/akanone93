@@ -23,6 +23,10 @@ use crate::values::Values;
 /// `movement.quoteLifetime` and `movement.duplicateWindow` as the document states them.
 const QUOTE_MS: i64 = 120_000;
 const DUPLICATE_MS: i64 = 600_000;
+/// `movement.submitWait` as the document states it.
+const SUBMIT_WAIT_MS: u64 = 5_000;
+/// The rules of approval of an institution, which nothing reads yet.
+const APPROVAL_RULES: &str = "movement.approvalRules";
 
 /// Makes the rules of a snapshot.
 pub struct Compiler {
@@ -105,6 +109,10 @@ impl Compiler {
             day: &day,
             currency: self.currency,
         };
+        // A rule that asks for more approval and is not applied would open what it closes.
+        if values.states(APPROVAL_RULES) {
+            return Err(APPROVAL_RULES.to_owned());
+        }
         let home = place_rules(&values, &[self.currency]).map_err(|e| e.to_string())?;
         let calendar = Calendar::new(home.zone.clone(), 1).map_err(|_| "week")?;
         let country = Code::parse(&self.pack.country).map_err(|_| "country")?;
@@ -132,6 +140,9 @@ impl Compiler {
             approve_plus_from: None,
             quote_lifetime_ms: QUOTE_MS,
             duplicate_window_ms: DUPLICATE_MS,
+            submit_wait_ms: SUBMIT_WAIT_MS,
+            approvals: Vec::new(),
+            barred: movement::Barred::default(),
         })
     }
 }
@@ -158,5 +169,19 @@ impl movement::Configuration for Current {
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<movement::Rules> {
         let fresh = self.0.ready();
         fresh.then(|| movement::Configuration::rules(&*self.0, movement_type, currency))?
+    }
+
+    /// The calendar of the institution is not read yet, so there is no quote to outside.
+    fn execution_day(
+        &self,
+        _: &str,
+        _: Currency,
+        _: kit_ids::Instant,
+    ) -> Option<movement::ExecutionDay> {
+        None
+    }
+
+    fn submit_wait_ms(&self) -> u64 {
+        SUBMIT_WAIT_MS
     }
 }

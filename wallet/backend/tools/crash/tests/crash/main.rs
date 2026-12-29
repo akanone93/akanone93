@@ -29,11 +29,17 @@ mod sweep;
 #[path = "../../../../modules/movement/tests/server/canonical.rs"]
 mod canonical;
 #[allow(dead_code, reason = "a part of the world of movement")]
+#[path = "../../../../modules/movement/tests/server/fixtures.rs"]
+mod fixtures;
+#[allow(dead_code, reason = "a part of the world of movement")]
 #[path = "../../../../modules/movement/tests/server/outside.rs"]
 mod outside;
 #[allow(dead_code, reason = "a part of the world of movement")]
 #[path = "../../../../modules/movement/tests/server/pins.rs"]
 mod pins;
+#[allow(dead_code, reason = "a part of the world of movement")]
+#[path = "../../../../modules/movement/tests/server/sea.rs"]
+mod sea;
 #[allow(dead_code, reason = "a part of the world of movement")]
 #[path = "../../../../modules/movement/tests/server/store.rs"]
 mod store;

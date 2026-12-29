@@ -133,20 +133,14 @@ struct Filters {
     times: (Option<i64>, Option<i64>),
     quote: Option<RowId>,
     wallet: Option<WalletId>,
+    structured_reference: Option<String>,
+    network_ref: Option<String>,
 }
 
 fn filters(request: &ListRequest) -> Result<Filters, Fault> {
-    // Filters for staff, and those of what is not built.
-    let refused = [
-        ("party_id", request.party_id.is_some()),
-        ("network_ref", request.network_ref.is_some()),
-        (
-            "structured_reference",
-            request.structured_reference.is_some(),
-        ),
-    ];
-    if let Some((field, _)) = refused.iter().find(|(_, given)| *given) {
-        return Err(Fault::invalid(field));
+    // A filter for staff, whose reads are not built.
+    if request.party_id.is_some() {
+        return Err(Fault::invalid("party_id"));
     }
     let size = request.page_size.unwrap_or(PAGE);
     if !(1..=LARGEST_PAGE).contains(&size) {
@@ -177,6 +171,8 @@ fn filters(request: &ListRequest) -> Result<Filters, Fault> {
         ),
         quote: request.quote_id.map(|quote| row(quote.to_bytes())),
         wallet: wallet.transpose()?,
+        structured_reference: request.structured_reference.as_ref().map(Code::to_string),
+        network_ref: request.network_ref.as_ref().map(ToString::to_string),
     })
 }
 
@@ -213,6 +209,8 @@ impl Engine {
                 filters.times.1,
                 filters.quote,
                 filters.wallet.map(|wallet| row(wallet.to_bytes())),
+                filters.structured_reference.as_deref(),
+                filters.network_ref.as_deref(),
             ))
             .await?;
         let more = found.len() > size;

@@ -49,41 +49,102 @@ fn upcoming(loan: &Loan, from: Date) -> Result<Option<(Date, i64)>, Fault> {
     Ok(None)
 }
 
-/// Notes the step of the plan that is due, once for each loan, instalment and step; steps
-/// that a left out run passed over are not sent late.
-async fn remind(tx: &mut Tx<'_>, loan: &Loan, next: Date, terms: &Terms) -> Result<(), Fault> {
+/// The step of the plan that a loan has reached.
+pub(crate) struct Reached {
+    /// The pay date that it counts from.
+    pub(crate) anchor: Date,
+    pub(crate) step: i32,
+    /// The next instalment, where the step names one.
+    ahead: Option<(Date, i64)>,
+}
+
+/// The step of the plan that is due; steps that a left out run passed over are not sent late.
+pub(crate) fn reached(loan: &Loan, next: Date, terms: &Terms) -> Result<Option<Reached>, Fault> {
     let paused = loan.paused_until.as_deref().map(date).transpose()?;
     if loan.frozen || paused.is_some_and(|until| until >= next) {
-        return Ok(());
+        return Ok(None);
     }
     let ahead = upcoming(loan, next)?;
     let anchor = match oldest_unpaid(loan, next)? {
         Some(oldest) => Some(oldest),
         None => ahead.map(|(pay, _)| pay),
     };
-    let Some(anchor) = anchor else { return Ok(()) };
+    let Some(anchor) = anchor else {
+        return Ok(None);
+    };
     let relative = days_between(anchor, next)?;
     let plan = terms.reminder_plan.iter().copied();
-    let Some(step) = plan.filter(|step| *step <= relative).max() else {
+    let step = plan.filter(|step| *step <= relative).max();
+    Ok(step.map(|step| Reached {
+        anchor,
+        step,
+        ahead: ahead.filter(|_| step <= 0),
+    }))
+}
+
+/// Tells of the instalment that a new reminder names.
+pub(crate) async fn tell_due(tx: &mut Tx<'_>, loan: &Loan, reached: &Reached) -> Result<(), Fault> {
+    let Some((pay, total)) = reached.ahead else {
         return Ok(());
     };
-    let day = anchor.to_string();
+    let event = LendingEvent::InstalmentDue(LendingInstalmentDue {
+        loan_id: loan.id()?,
+        party_id: loan.borrower()?,
+        amount: loan.money(total)?,
+        date: BusinessDate::parse(&pay.to_string()).map_err(|_| Fault::Damaged)?,
+    });
+    write(tx, &loan.id, &event).await?;
+    Ok(())
+}
+
+/// Notes the step that is due, once for each loan, instalment and step.
+async fn remind(tx: &mut Tx<'_>, loan: &Loan, next: Date, terms: &Terms) -> Result<(), Fault> {
+    let Some(reached) = reached(loan, next, terms)? else {
+        return Ok(());
+    };
+    let day = reached.anchor.to_string();
     let new = tx
-        .optional::<InsertReminder>((&loan.id, &day, step))
+        .optional::<InsertReminder>((&loan.id, &day, reached.step))
         .await?;
-    if let (Some(_), Some((pay, total)), true) = (new, ahead, step <= 0) {
-        let event = LendingEvent::InstalmentDue(LendingInstalmentDue {
-            loan_id: loan.id()?,
-            party_id: loan.borrower()?,
-            amount: loan.money(total)?,
-            date: BusinessDate::parse(&pay.to_string()).map_err(|_| Fault::Damaged)?,
-        });
-        write(tx, &loan.id, &event).await?;
+    if new.is_some() {
+        tell_due(tx, loan, &reached).await?;
     }
     Ok(())
 }
 
-/// Marks the loan as it stands at the end of `on`; amounts with that pay date are late.
+/// How a loan stands at the end of a day.
+pub(crate) struct Standing {
+    /// The state that it takes, if another.
+    pub(crate) state: Option<&'static str>,
+    pub(crate) days: i32,
+    pub(crate) class: &'static str,
+    /// It is late in a class that it was not in.
+    pub(crate) worse: bool,
+}
+
+/// How the loan stands on the morning of `next`; amounts with an earlier pay date are late.
+pub(crate) fn standing(loan: &Loan, next: Date) -> Result<Standing, Fault> {
+    let is_late = late(loan, next)?;
+    let days = match oldest_unpaid(loan, next)? {
+        Some(oldest) if is_late => u32::try_from(days_between(oldest, next)?)
+            .unwrap_or(0)
+            .max(1),
+        _ => u32::from(is_late),
+    };
+    let class = class(days);
+    Ok(Standing {
+        state: match (is_late, loan.state.as_str()) {
+            (true, "active" | "restructured") => Some("overdue"),
+            (false, "overdue") => Some("active"),
+            _ => None,
+        },
+        days: i32::try_from(days).map_err(|_| Fault::Damaged)?,
+        class,
+        worse: is_late && loan.arrears_class.as_deref() != Some(class),
+    })
+}
+
+/// Marks the loan as it stands at the end of `on`.
 pub(crate) async fn settle_day(
     tx: &mut Tx<'_>,
     id: &str,
@@ -92,24 +153,13 @@ pub(crate) async fn settle_day(
 ) -> Result<(), Fault> {
     let loan = read_loan(tx, id).await?;
     let next = on.tomorrow().map_err(|_| Fault::Damaged)?;
-    let is_late = late(&loan, next)?;
-    let days = match oldest_unpaid(&loan, next)? {
-        Some(oldest) if is_late => u32::try_from(days_between(oldest, next)?)
-            .unwrap_or(0)
-            .max(1),
-        _ => u32::from(is_late),
-    };
-    let state = match (is_late, loan.state.as_str()) {
-        (true, "active" | "restructured") => Some("overdue"),
-        (false, "overdue") => Some("active"),
-        _ => None,
-    };
-    if let Some(state) = state {
+    let stands = standing(&loan, next)?;
+    if let Some(state) = stands.state {
         tx.run::<SetState>((id, state)).await?;
     }
-    let stored = i32::try_from(days).map_err(|_| Fault::Damaged)?;
-    tx.run::<SetArrears>((id, stored, class(days))).await?;
-    if is_late && loan.arrears_class.as_deref() != Some(class(days)) {
+    tx.run::<SetArrears>((id, stands.days, stands.class))
+        .await?;
+    if stands.worse {
         let owed = crate::accrual::unpaid(&loan, |pay| pay < next)?
             .saturating_add(loan.interest_due)
             .saturating_add(loan.penalty_due)
@@ -117,7 +167,7 @@ pub(crate) async fn settle_day(
         let event = LendingEvent::Overdue(LendingOverdue {
             loan_id: loan.id()?,
             party_id: loan.borrower()?,
-            arrears_class: Code::parse(class(days)).map_err(|_| Fault::Damaged)?,
+            arrears_class: Code::parse(stands.class).map_err(|_| Fault::Damaged)?,
             amount: loan.money(owed)?,
         });
         write(tx, id, &event).await?;

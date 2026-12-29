@@ -32,7 +32,7 @@ use proofs::{Algorithm, Env, PinProof, Release};
 use wallets::{NativeProvider, NativeWallets, Wallets};
 
 use crate::keys::{PROOF_KEY, TestKeys, public_of, signer};
-use crate::outside::{Around, Silent};
+use crate::outside::{Around, Silent, Taking};
 use crate::pinside::{CELL, PinSide, SERVICE, w};
 
 pub(crate) type Desk = PinDesk<TestKeys, crate::pinside::Reports, wallet_pin::Machine>;
@@ -64,6 +64,18 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 pub(crate) fn deadline() -> Instant {
     let now = SystemClock.now().unix_millis();
     Instant::from_unix_millis(now + 60_000).unwrap()
+}
+
+/// The clock of the engine: the present, and as many days ahead as a story has let pass.
+#[derive(Default)]
+pub(crate) struct Ahead(pub(crate) AtomicU32);
+
+impl Clock for Ahead {
+    fn now(&self) -> Instant {
+        let days = i64::from(self.0.load(Ordering::SeqCst));
+        let now = SystemClock.now().unix_millis();
+        Instant::from_unix_millis(now + days * 86_400_000).unwrap()
+    }
 }
 
 fn zone() -> BusinessZone {
@@ -242,11 +254,12 @@ pub(crate) struct Core {
     configuration: Arc<Reader>,
     die_after_pin: Arc<AtomicBool>,
     pub(crate) deaf: Arc<AtomicBool>,
+    pub(crate) ahead: Arc<Ahead>,
 }
 
 /// The program that joins the modules. It keeps nothing that a new one would lack.
 fn program(core: &Core) -> (Arc<Identity>, Arc<Receivers>, Engine) {
-    let clock = Arc::new(SystemClock);
+    let clock = Arc::clone(&core.ahead);
     let random = Arc::new(SystemRandom);
     let around = Around {
         parties: core.parties.clone(),
@@ -284,7 +297,7 @@ fn program(core: &Core) -> (Arc<Identity>, Arc<Receivers>, Engine) {
             inner: pins,
             die: core.die_after_pin.clone(),
         }),
-        guard: Arc::new(Silent),
+        guard: Arc::new(Taking),
         ends: Arc::new(Deafened {
             inner: SignInEnds::new(
                 identity.clone(),
@@ -386,6 +399,7 @@ impl World {
             configuration,
             die_after_pin: Arc::default(),
             deaf: Arc::default(),
+            ahead: Arc::default(),
         };
         list_token_key(&db, &core.identity_db).await;
         let (identity, receivers, engine) = program(&core);

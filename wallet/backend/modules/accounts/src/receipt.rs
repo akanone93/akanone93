@@ -5,9 +5,8 @@
 
 use core::time::Duration;
 
-use aws_lc_rs::digest::{SHA256, digest};
 use kit_class::Personal;
-use kit_contract::{Base64, Hash, Language, Masked, Token};
+use kit_contract::{Language, Masked, Token};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
 use kit_ids::{Instant, MovementId, ReportId};
@@ -15,12 +14,14 @@ use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
 use crate::fault::Fault;
+use crate::making::balance_of;
 use crate::queries::{
     AddDocument, CountVerification, DocumentByCode, DocumentByToken, DocumentsOf, LinksOfMovement,
     ReceiptOf,
 };
 use crate::seal::{base64, hex};
 use crate::sources::{Movement, within};
+use crate::statements::{file_part, kind_of, paper};
 use crate::store::Row;
 use crate::view::{link_of, page_size, token};
 use crate::{
@@ -33,18 +34,16 @@ use crate::{
 /// Letters and digits that are not mistaken for one another; 32, so a byte gives one evenly.
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-const PART: usize = 1 << 20;
-
+/// A document of the list: a receipt, or a paper with its state.
 fn document(row: &Row) -> Result<AccountDocument, Fault> {
+    if row.opt("state").is_some() {
+        return paper(row);
+    }
     let movement = row.opt("movement_id").map(MovementId::parse);
+    let short = Token::parse(row.text("short_code")?);
     Ok(AccountDocument {
         id: ReportId::parse(row.text("id")?).map_err(|_| Fault::Damaged("id"))?,
-        kind: match row.text("kind")? {
-            "statement" => AccountDocumentKind::Statement,
-            "receipt" => AccountDocumentKind::Receipt,
-            "account_proof" => AccountDocumentKind::AccountProof,
-            _ => AccountDocumentKind::BalanceCertificate,
-        },
+        kind: kind_of(row.text("kind")?),
         state: AccountDocumentState::Ready,
         account_id: Some(row.entity("account")?),
         movement_id: movement
@@ -54,13 +53,10 @@ fn document(row: &Row) -> Result<AccountDocument, Fault> {
         to_date: None,
         language: Language::parse(row.text("language")?).map_err(|_| Fault::Damaged("language"))?,
         format: match row.text("format")? {
-            "csv" => AccountFormat::Csv,
             "picture" => AccountFormat::Picture,
             _ => AccountFormat::Pdf,
         },
-        short_code: Some(
-            Token::parse(row.text("short_code")?).map_err(|_| Fault::Damaged("short_code"))?,
-        ),
+        short_code: Some(short.map_err(|_| Fault::Damaged("short_code"))?),
         expires_at: None,
     })
 }
@@ -97,7 +93,34 @@ fn content(movement: &Movement, id: MovementId, issued: Instant) -> Value {
         "issued_at": issued.unix_millis()})
 }
 
+/// What stands on a statement or letter, and nothing else.
+fn genuine(answer: &mut VerifyDocumentResponse, row: &Row) -> Result<(), Fault> {
+    let shown = paper(row)?;
+    let content = row.value("content").ok_or(Fault::Damaged("content"))?;
+    let content = Row::read(&content.to_string())?;
+    answer.verdict = AccountVerdict::Genuine;
+    answer.kind = Some(shown.kind);
+    answer.masked_number = content.opt("number").map(|n| Personal::new(n.to_owned()));
+    answer.from_date = shown.from_date;
+    answer.to_date = shown.to_date;
+    answer.balance = balance_of(&content)?;
+    Ok(())
+}
+
 impl AccountModule {
+    /// A random token of 128 bits and a short code for a document (ACC-042).
+    pub(crate) fn code(&self) -> (String, String) {
+        let mut secret = [0_u8; 16];
+        self.random.fill(&mut secret);
+        let mut chosen = [0_u8; 10];
+        self.random.fill(&mut chosen);
+        let short = chosen
+            .iter()
+            .filter_map(|b| ALPHABET.get(usize::from(b % 32)))
+            .map(|b| char::from(*b));
+        (base64(&secret, true), short.collect())
+    }
+
     async fn movement_now(&self, id: MovementId) -> Result<Option<Movement>, Fault> {
         let wait = self.sources.settings().source_wait;
         let read = within(wait, self.sources.movement(id)).await;
@@ -120,16 +143,7 @@ impl AccountModule {
     ) -> Result<Row, Fault> {
         let (id, movement) = movement;
         let document = ReportId::new(&*self.clock, &*self.random).to_string();
-        let mut secret = [0_u8; 16];
-        self.random.fill(&mut secret);
-        let secret = base64(&secret, true);
-        let mut chosen = [0_u8; 10];
-        self.random.fill(&mut chosen);
-        let short: String = chosen
-            .iter()
-            .filter_map(|b| ALPHABET.get(usize::from(b % 32)))
-            .map(|b| char::from(*b))
-            .collect();
+        let (secret, short) = self.code();
         let hash = self.keys.hash("document", &[secret.as_bytes()]);
         let sealed = self.keys.seal(&format!("token:{document}"), &secret)?;
         let (party, account) = (link.text("party")?, link.text("id")?);
@@ -240,21 +254,7 @@ impl AccountModule {
         let wait = self.sources.settings().source_wait;
         let rendering = self.sources.render(&content, &secret, format, &language);
         let file = within(wait, rendering).await.map_err(|_| Fault::down())?;
-        let wanted = usize::try_from(position).map_err(|_| Fault::invalid("position"))?;
-        let chunk = file
-            .chunks(PART)
-            .nth(wanted)
-            .ok_or(Fault::invalid("position"))?;
-        Ok(AccountFilePart {
-            position,
-            content: Base64::parse(&base64(chunk, false)).map_err(|_| Fault::Damaged("file"))?,
-            format: Some(format),
-            size: u64::try_from(file.len()).ok(),
-            sha256: Some(
-                Hash::parse(&hex(digest(&SHA256, &file).as_ref()))
-                    .map_err(|_| Fault::Damaged("hash"))?,
-            ),
-        })
+        file_part(&file, position, format)
     }
 
     /// Counts the check and refuses above the limit. A call names no address, so all callers
@@ -315,6 +315,14 @@ impl AccountModule {
             balance: None,
         };
         let Some(row) = Row::all(rows)?.into_iter().next() else {
+            let asked = if by_token {
+                json!({"token_hash": hex(&hash)})
+            } else {
+                json!({"short_code": value})
+            };
+            if let Some(row) = self.read_paper(ctx, "check_paper", &asked).await? {
+                genuine(&mut answer, &row)?;
+            }
             return Ok(answer);
         };
         let printed = Row::read(

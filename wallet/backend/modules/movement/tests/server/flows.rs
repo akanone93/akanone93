@@ -13,7 +13,7 @@ use wallets::{
 
 use crate::world::{Person, World, code, etb, key, money};
 
-// Verifies: MOV-004, MOV-010, MOV-015, MOV-070, MOV-110.
+// Verifies: MOV-004, MOV-010, MOV-015, MOV-070, MOV-110 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_transfer_posts_exactly_what_was_approved() {
     let world = World::new().await;
@@ -63,7 +63,7 @@ fn uuid(account: kit_ids::LedgerAccountId) -> String {
     format!("{:032x}", u128::from_be_bytes(account.to_bytes()))
 }
 
-// Verifies: MOV-001.
+// Verifies: MOV-001 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_transfer_to_an_own_wallet_has_no_charge() {
     let world = World::new().await;
@@ -79,7 +79,7 @@ async fn a_transfer_to_an_own_wallet_has_no_charge() {
     world.consistent();
 }
 
-// Verifies: MOV-011. Example: MOV-011/a.
+// Verifies: MOV-011. Example: MOV-011/a (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_same_key_answers_the_first_movement_for_ever() {
     let world = World::new().await;
@@ -107,7 +107,7 @@ async fn the_same_key_answers_the_first_movement_for_ever() {
     world.consistent();
 }
 
-// Verifies: MOV-011, MOV-060.
+// Verifies: MOV-011, MOV-060 (F).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_same_request_at_once_moves_money_once() {
     let world = World::new().await;
@@ -132,7 +132,7 @@ async fn the_same_request_at_once_moves_money_once() {
     world.consistent();
 }
 
-// Verifies: MOV-015, MOV-060, MOV-061.
+// Verifies: MOV-015, MOV-060, MOV-061 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_booking_that_cannot_be_made_waits_and_counts_from_the_day_of_its_creation() {
     let world = World::new().await;
@@ -200,7 +200,7 @@ async fn joint(world: &World, first: &Person, second: PartyId, units: i64) -> Pe
     }
 }
 
-// Verifies: MOV-015, WAL-023.
+// Verifies: MOV-015, WAL-023 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_confirmation_of_a_holder_counts_only_in_the_call_that_carries_it() {
     let world = World::new().await;
@@ -237,7 +237,7 @@ fn instant(text: &str) -> Instant {
 async fn every_query_fits_the_database_and_uses_an_index() {
     let world = World::new().await;
     let checked = kit_db::check_queries(&mut world.context(), QUERIES).await;
-    assert!(checked.is_ok(), "{checked:?}");
+    assert_eq!(format!("{checked:?}"), "Ok([])");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let unused = kit_db::unused_files(folder, "queries", QUERIES).unwrap();
     assert_eq!(unused, Vec::<String>::new());

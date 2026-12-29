@@ -692,6 +692,9 @@ message SettlementStatement {
   string raw_hash = 15;
   // State.
   SettlementStatementState state = 16;
+  // Whether the bank or network also delivers it straight to the watch. A statement that passed the
+  // cell is never this second delivery.
+  bool delivered_to_watch = 17;
 }
 
 // A line of a statement with its result.

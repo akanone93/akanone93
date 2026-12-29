@@ -103,6 +103,16 @@ impl Screening for Risk {
         Box::pin(async { Ok(Screened::Missing) })
     }
 
+    /// The part has no question before a payment yet: no hint, and the movement itself is judged.
+    fn risk_hint<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: PartyId,
+    ) -> Work<'t, Option<String>, DbError> {
+        Box::pin(async { Ok(None) })
+    }
+
     fn screen_movement<'t>(
         &'t self,
         _: &'t mut Tx<'_>,

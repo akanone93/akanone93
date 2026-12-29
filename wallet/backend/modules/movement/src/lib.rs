@@ -7,35 +7,76 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod accounted;
 mod api;
 mod approval;
 mod booking;
+mod booking_calls;
+mod cancel;
+mod claim_ends;
+mod claims;
+mod container;
 mod content;
+mod debit;
+mod definition_check;
 pub mod definitions;
+pub mod designed;
 mod ends;
 mod engine;
 mod events_out;
+mod examples;
+mod exchange;
+mod expected;
+mod governance;
 mod holders;
 mod interface;
+mod journal;
 mod mandate;
+mod open_outcomes;
+mod outbound;
+mod payee;
 mod ports;
+mod price;
 mod process;
 mod queries;
 mod quote;
+mod quote_answer;
 mod reads;
+mod reason;
+mod receiving;
 mod recovery;
+mod refusals;
+mod reports;
+mod returns;
+mod reversal;
+mod sending;
+mod services;
+mod shop;
 mod state;
 mod stored;
 mod submit;
+mod taxes;
+mod timing;
 
+pub use accounted::Open;
+pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
+pub use governance::{ApprovalRule, Barred};
 pub use interface::*;
+pub use open_outcomes::{Contradiction, Exceptions, Unknown};
+pub use outbound::{
+    Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
+    SendRules, Silence,
+};
 pub use ports::{
-    Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
-    WalletFacts,
+    Configuration, Directory, ExchangeRules, MandateGuard, PinCheck, Rules, Screened, Screening,
+    SealedPin, ServiceRules, WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
+pub use services::{Asked, Service, ServiceHandle};
+pub use shop::{Merchant, MerchantAccount, Merchants};
+pub use timing::ExecutionDay;
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
@@ -89,7 +130,70 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0077_movement_holders",
         include_str!("../../../migrations/0077_movement_holders.sql"),
     ),
+    kit_db::Migration::new(
+        78,
+        "0078_movement_send",
+        include_str!("../../../migrations/0078_movement_send.sql"),
+    ),
+    kit_db::Migration::new(
+        79,
+        "0079_movement_ends_and_services",
+        include_str!("../../../migrations/0079_movement_ends_and_services.sql"),
+    ),
+    kit_db::Migration::new(
+        230,
+        "0230_movement_services",
+        include_str!("../../../migrations/0230_movement_services.sql"),
+    ),
+    kit_db::Migration::new(
+        231,
+        "0231_movement_claims",
+        include_str!("../../../migrations/0231_movement_claims.sql"),
+    ),
+    kit_db::Migration::new(
+        232,
+        "0232_movement_exchange",
+        include_str!("../../../migrations/0232_movement_exchange.sql"),
+    ),
+    kit_db::Migration::new(
+        233,
+        "0233_movement_remit",
+        include_str!("../../../migrations/0233_movement_remit.sql"),
+    ),
+    kit_db::Migration::new(
+        234,
+        "0234_movement_incoming",
+        include_str!("../../../migrations/0234_movement_incoming.sql"),
+    ),
+    kit_db::Migration::new(
+        235,
+        "0235_movement_returns",
+        include_str!("../../../migrations/0235_movement_returns.sql"),
+    ),
+    kit_db::Migration::new(
+        236,
+        "0236_movement_shops",
+        include_str!("../../../migrations/0236_movement_shops.sql"),
+    ),
+    kit_db::Migration::new(
+        237,
+        "0237_movement_reversals",
+        include_str!("../../../migrations/0237_movement_reversals.sql"),
+    ),
+    kit_db::Migration::new(
+        238,
+        "0238_movement_container",
+        include_str!("../../../migrations/0238_movement_container.sql"),
+    ),
+    kit_db::Migration::new(
+        239,
+        "0239_movement_debits",
+        include_str!("../../../migrations/0239_movement_debits.sql"),
+    ),
 ];
+
+pub use container::{ContainerLeaf, container_tree};
+pub use receiving::{Arrival, ArrivalCase, Arrivals, Named};
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -48,7 +48,12 @@ impl Keys {
 
     /// Seals a text so that it opens only with the same `place`.
     pub(crate) fn seal(&self, place: &str, text: &str) -> Result<Vec<u8>, Fault> {
-        let mut sealed = text.as_bytes().to_vec();
+        self.seal_bytes(place, text.as_bytes())
+    }
+
+    /// Seals bytes so that they open only with the same `place`.
+    pub(crate) fn seal_bytes(&self, place: &str, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+        let mut sealed = bytes.to_vec();
         let nonce = self
             .key()?
             .seal_in_place_append_tag(Aad::from(place.as_bytes()), &mut sealed)
@@ -59,6 +64,11 @@ impl Keys {
     }
 
     pub(crate) fn open(&self, place: &str, sealed: &[u8]) -> Result<String, Fault> {
+        let plain = self.open_bytes(place, sealed)?;
+        String::from_utf8(plain).map_err(|_| Fault::Damaged("sealed"))
+    }
+
+    pub(crate) fn open_bytes(&self, place: &str, sealed: &[u8]) -> Result<Vec<u8>, Fault> {
         let (nonce, text) = sealed
             .split_at_checked(12)
             .ok_or(Fault::Damaged("sealed"))?;
@@ -68,7 +78,7 @@ impl Keys {
             .key()?
             .open_in_place(nonce, Aad::from(place.as_bytes()), &mut text)
             .map_err(|_| Fault::Damaged("sealed"))?;
-        String::from_utf8(plain.to_vec()).map_err(|_| Fault::Damaged("sealed"))
+        Ok(plain.to_vec())
     }
 
     /// A page mark that holds `body` and is good only for the same `scope`.

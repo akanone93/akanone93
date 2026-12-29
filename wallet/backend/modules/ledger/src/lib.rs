@@ -83,6 +83,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(16, "0016_ledger_days"),
     migration!(17, "0017_ledger_requests"),
     migration!(18, "0018_ledger_keeping"),
+    migration!(19, "0019_ledger_storage"),
 ];
 
 /// Every query of the ledger, for the test that compares them with the database.

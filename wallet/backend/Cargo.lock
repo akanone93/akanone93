@@ -236,6 +236,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
+name = "bills"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "identity",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-request",
+ "kit-testdb",
+ "ledger",
+ "movement",
+ "parties",
+ "payment",
+ "payments",
+ "pin",
+ "pricing-limits",
+ "proofs",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "wallet-pin",
+ "wallets",
+ "zeroize",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2120,6 +2153,33 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "merchants"
+version = "0.0.0"
+dependencies = [
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "merchants",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "merchants-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "merchants",
+ "tokio",
+]
+
+[[package]]
 name = "messages"
 version = "0.0.0"
 dependencies = [
@@ -2221,6 +2281,7 @@ dependencies = [
  "kit-db",
  "kit-errors",
  "kit-events",
+ "kit-flow",
  "kit-ids",
  "kit-jobs",
  "kit-money",
@@ -2485,10 +2546,39 @@ dependencies = [
  "proofs",
  "rustls",
  "tokio",
- "tokio-postgres",
  "wallet-pin",
  "wallets",
  "zeroize",
+]
+
+[[package]]
+name = "payments"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "payments",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "payments-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "payments",
+ "tokio",
 ]
 
 [[package]]
@@ -3755,6 +3845,69 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 dependencies = [
  "once_cell",
+]
+
+[[package]]
+name = "transfer-story"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "identity",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-request",
+ "kit-testdb",
+ "ledger",
+ "movement",
+ "parties",
+ "payment",
+ "pin",
+ "pricing-limits",
+ "proofs",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "transfers",
+ "wallet-pin",
+ "wallets",
+ "zeroize",
+]
+
+[[package]]
+name = "transfers"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "transfers",
+]
+
+[[package]]
+name = "transfers-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "tokio",
+ "transfers",
 ]
 
 [[package]]

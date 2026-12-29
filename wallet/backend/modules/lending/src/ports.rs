@@ -295,6 +295,8 @@ pub trait Movements: Send + Sync {
     /// Says that the service of a reserved movement was `captured` or `released`; a repeat
     /// changes nothing.
     fn report(&self, movement: MovementId, captured: bool) -> Later<'_, Option<()>>;
+    /// Whether the payment of a lender with this reference and amount has arrived.
+    fn arrived<'a>(&'a self, reference: &'a str, amount: Money) -> Later<'a, Option<bool>>;
     /// A payment of a loan by its ID: inner nothing where it is not completed.
     fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
     /// What a wallet has available.
@@ -350,13 +352,120 @@ pub enum Accepted {
     Pending,
 }
 
+/// The one creation of a loan at the lender.
+#[derive(Clone, Debug)]
+pub struct Creation {
+    /// The loan, which is the key.
+    pub loan: LoanId,
+    /// Who owes it.
+    pub borrower: PartyId,
+    /// The product, whose offer at the lender the adapter knows from the configuration.
+    pub product: String,
+    /// Its version.
+    pub version: u32,
+    /// The principal.
+    pub amount: Money,
+    /// The number of instalments or days, as the product counts.
+    pub term: u32,
+    /// The rhythm.
+    pub rhythm: crate::LendingRhythm,
+    /// The hash of the contract that was approved.
+    pub contract_hash: String,
+    /// The approval.
+    pub approval: Option<String>,
+    /// When it was accepted.
+    pub approved_at: Instant,
+}
+
+/// What became of a creation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Made {
+    /// It is proven that the lender never had it (`not_sent`); not merely unknown so far.
+    NeverReceived,
+    /// Not decided, or nobody can say.
+    Pending,
+    /// Declined for good.
+    Refused,
+    /// The lender keeps the loan.
+    Created {
+        /// Its reference.
+        reference: String,
+        /// Its schedule.
+        instalments: Vec<Instalment>,
+    },
+}
+
+/// A date as text.
+mod day {
+    use jiff::civil::Date;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde calls it so")]
+    pub(super) fn serialize<S: Serializer>(date: &Date, to: S) -> Result<S::Ok, S::Error> {
+        to.collect_str(date)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Date, D::Error> {
+        let text = String::deserialize(from)?;
+        text.parse().map_err(serde::de::Error::custom)
+    }
+}
+
+/// An instalment as the lender keeps it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Instalment {
+    /// Nominal date.
+    #[serde(with = "day")]
+    pub due_on: Date,
+    /// Principal.
+    pub principal: i64,
+    /// Interest.
+    pub interest: i64,
+    /// Fees.
+    pub fees: i64,
+    /// Penalty.
+    pub penalty: i64,
+    /// Paid of it.
+    pub paid: i64,
+}
+
+/// A loan as the lender keeps it, in the smallest unit of its currency.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Copy {
+    /// The currency of every amount.
+    pub currency: String,
+    /// The state, by the word of the connector.
+    pub state: String,
+    /// Principal left.
+    pub principal_left: i64,
+    /// Interest due.
+    pub interest_due: i64,
+    /// Penalty due.
+    pub penalty_due: i64,
+    /// Days late.
+    pub days_late: u32,
+    /// What ends the loan on the date that was asked for, where the lender quotes it.
+    pub settlement: Option<i64>,
+    /// The schedule.
+    pub instalments: Vec<Instalment>,
+    /// When it was so, in milliseconds.
+    pub as_of: i64,
+}
+
 /// The connector `loan_provider`, which keeps the loan in the `connected` mode.
 pub trait Lender: Send + Sync {
-    /// `Repay` under a key; nothing where no answer comes.
+    /// `CreateLoan` under the loan as its key. It is called once for a loan.
+    fn create(&self, ask: Creation) -> Later<'_, Option<Made>>;
+    /// `GetLoan` by the key of the creation, and `ListInstalments` of what is found.
+    fn made(&self, loan: LoanId) -> Later<'_, Option<Made>>;
+    /// `GetLoan` with the amount to settle on this date, and `ListInstalments`, by the
+    /// reference of the lender; nothing where one of them has no answer.
+    fn copy<'a>(&'a self, reference: &'a str, settle_on: Date) -> Later<'a, Option<Copy>>;
+    /// `Repay` under a key, by the reference of the lender; nothing where no answer comes.
     fn repay<'a>(
         &'a self,
         key: &'a str,
-        loan: LoanId,
+        reference: &'a str,
         amount: Money,
     ) -> Later<'a, Option<Accepted>>;
     /// What became of the repayment of a key; nothing where no answer comes.

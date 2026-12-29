@@ -133,6 +133,17 @@ impl MovementApi for Engine {
             .map_err(halt)
     }
 
+    async fn receive_payment(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReceivePayment>,
+        request: ReceivePaymentRequest,
+    ) -> Result<ReceivePaymentResponse, Halt<MovementError>> {
+        Engine::receive_payment(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     async fn get(
         &self,
         ctx: &mut Context,
@@ -211,11 +222,30 @@ impl MovementApi for Engine {
             .map_err(halt)
     }
 
+    async fn reverse(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Reverse>,
+        request: ReverseRequest,
+    ) -> Result<ReverseResponse, Halt<MovementError>> {
+        Engine::reverse(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
+    async fn cancel(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Cancel>,
+        request: CancelRequest,
+    ) -> Result<CancelResponse, Halt<MovementError>> {
+        Engine::cancel(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     later_acts! {
-        cancel(CancelRequest) -> CancelResponse = Cancel;
-        reverse(ReverseRequest) -> ReverseResponse = Reverse;
         submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
-        receive_payment(ReceivePaymentRequest) -> ReceivePaymentResponse = ReceivePayment;
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }
 
@@ -234,9 +264,29 @@ impl MovementApi for Engine {
         get_container(GetContainerRequest) -> GetContainerResponse = GetContainer;
     }
 
+    async fn resolve(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Resolve>,
+        request: ResolveRequest,
+    ) -> Result<ResolveResponse, Refusal<MovementError>> {
+        Engine::resolve(self, tx, admitted, request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn report_result(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReportResult>,
+        request: ReportResultRequest,
+    ) -> Result<ReportResultResponse, Refusal<MovementError>> {
+        Engine::report_result(self, tx, admitted, request)
+            .await
+            .map_err(refusal)
+    }
+
     later_writes! {
-        resolve(ResolveRequest) -> ResolveResponse = Resolve;
-        report_result(ReportResultRequest) -> ReportResultResponse = ReportResult;
         replay(ReplayRequest) -> ReplayResponse = Replay;
     }
 }

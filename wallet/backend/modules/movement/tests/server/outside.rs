@@ -43,11 +43,24 @@ impl wallets::Outbox for Silent {
 /// The parts that the engine does not own, changeable by a test.
 #[derive(Default)]
 pub(crate) struct Outside {
+    /// The discount of the operator in parts per million; 0 for none agreed.
+    pub(crate) discount_ppm: AtomicU32,
+    /// Payees, gate and connector of money sent out.
+    pub(crate) sea: Arc<crate::sea::Sea>,
     pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
+    /// `merchant.refundPeriod`; none for no refunds.
+    pub(crate) refund_period: Mutex<Option<i64>>,
+    /// The approval rules of every type, and what is barred.
+    pub(crate) approval: Mutex<Vec<movement::ApprovalRule>>,
+    pub(crate) barred: Mutex<movement::Barred>,
+    /// What the risk side says about two parties.
+    pub(crate) hint: Mutex<Option<String>>,
     pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
     /// 0 clear, 1 refused, 2 no answer.
     pub(crate) screen: AtomicU8,
     pub(crate) screened: AtomicU32,
+    /// 0 today, 1 the next day, 2 no answer, 3 a day that has passed.
+    pub(crate) calendar: AtomicU8,
     /// The script of the fake PIN service; while there is none, it does not answer.
     pub(crate) pin_service: Mutex<Option<pin_fake::PinFake>>,
     /// Whether the guard does not answer, and the mandates that it has ended.
@@ -63,7 +76,72 @@ pub(crate) struct Outside {
 
 impl Configuration for Outside {
     fn rules(&self, movement_type: &str, _: Currency) -> Option<Rules> {
-        self.rules.lock().unwrap().get(movement_type).cloned()
+        let mut rules = self.rules.lock().unwrap().get(movement_type).cloned()?;
+        rules.approvals.clone_from(&self.approval.lock().unwrap());
+        rules.barred.clone_from(&self.barred.lock().unwrap());
+        Some(rules)
+    }
+
+    fn execution_day(
+        &self,
+        _: &str,
+        _: Currency,
+        _: kit_ids::Instant,
+    ) -> Option<movement::ExecutionDay> {
+        let on = |date| movement::ExecutionDay::On(kit_ids::BusinessDate::parse(date).unwrap());
+        match self.calendar.load(Ordering::SeqCst) {
+            0 => Some(movement::ExecutionDay::Today),
+            1 => Some(on("2026-03-11")),
+            3 => Some(on("2026-03-09")),
+            _ => None,
+        }
+    }
+
+    fn submit_wait_ms(&self) -> u64 {
+        if self.screen.load(Ordering::SeqCst) == 3 {
+            1_000
+        } else {
+            20_000
+        }
+    }
+
+    fn service(
+        &self,
+        module: &str,
+        _: &str,
+        partner: &str,
+        _: Currency,
+    ) -> Option<movement::ServiceRules> {
+        (module == "savings" && partner == crate::fixtures::PARTNER).then(|| {
+            movement::ServiceRules {
+                name: "Insurer One Cooperative Society".to_owned(),
+                account: "PN-0001".to_owned(),
+                // Past the real clock of the database, as the deadline of money sent out.
+                lifetime_ms: 400 * 24 * 3_600_000,
+                most_captures: 3,
+            }
+        })
+    }
+
+    fn exchange(&self, from: Currency, to: Currency) -> Option<movement::ExchangeRules> {
+        (from == etb() && to == crate::fixtures::usd()).then(crate::fixtures::terms)
+    }
+
+    fn refund_period_ms(&self, _: Currency) -> Option<i64> {
+        *self.refund_period.lock().unwrap()
+    }
+
+    fn claim_lifetime(&self, _: Currency) -> Option<i64> {
+        Some(7 * 24 * 3_600_000)
+    }
+
+    fn sending(&self, _: &str, _: Currency) -> Option<movement::SendRules> {
+        Some(self.sea.rules.lock().unwrap().clone())
+    }
+
+    fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {
+        let parts = self.discount_ppm.load(Ordering::SeqCst);
+        (parts > 0).then(|| kit_money::Ppm::new(i32::try_from(parts).unwrap()).unwrap())
     }
 }
 
@@ -129,7 +207,35 @@ impl Screening for Outside {
         _: PartyId,
         _: Money,
     ) -> Work<'t, Screened, DbError> {
+        if self.screen.load(Ordering::SeqCst) == 3 {
+            return Box::pin(std::future::pending());
+        }
         self.screened.fetch_add(1, Ordering::SeqCst);
+        let answer = match self.screen.load(Ordering::SeqCst) {
+            0 => Screened::Clear,
+            1 => Screened::Refused,
+            _ => Screened::Missing,
+        };
+        Box::pin(async move { Ok(answer) })
+    }
+
+    fn risk_hint<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: PartyId,
+    ) -> Work<'t, Option<String>, DbError> {
+        let hint = self.hint.lock().unwrap().clone();
+        Box::pin(async move { Ok(hint) })
+    }
+
+    fn screen_payee<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: kit_ids::OutsideAccountId,
+        _: Money,
+    ) -> Work<'t, Screened, DbError> {
         let answer = match self.screen.load(Ordering::SeqCst) {
             0 => Screened::Clear,
             1 => Screened::Refused,
@@ -140,8 +246,23 @@ impl Screening for Outside {
 }
 
 /// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
-#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
 pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
+    rules_with(fee, daily, None)
+}
+
+/// The same rules, with the most that a person may receive in a day.
+pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules; 2] {
+    rules_giving(fee, daily, incoming, pricing::GiveBack::Full)
+}
+
+/// The same rules with this rule for what goes back of the charges.
+#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
+pub(crate) fn rules_giving(
+    fee: i64,
+    daily: i64,
+    incoming: Option<i64>,
+    give_back: pricing::GiveBack,
+) -> [Rules; 2] {
     let tax = pricing::Tax {
         code: pcode("service"),
         place: pricing::PlaceMark::Home,
@@ -166,25 +287,75 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
     let packs = pricing::Packs::new(pcode("XT"), BTreeMap::from([(pcode("XT"), home)])).unwrap();
     let texts =
         |list: &[&str]| -> BTreeSet<pricing::Code> { list.iter().copied().map(pcode).collect() };
-    let allowed: Vec<pricing::Allowed> = ["p2p_transfer", "own_transfer"]
-        .into_iter()
-        .map(|kind| pricing::Allowed {
-            movement_type: pcode(kind),
+    let allowed: Vec<pricing::Allowed> = [
+        "network_debit",
+        "p2p_transfer",
+        "own_transfer",
+        "bank_transfer_out",
+        "instant_out",
+        "bill_payment",
+        "prepaid_purchase",
+        "airtime_purchase",
+        "partner_payment",
+        "claim_transfer",
+        "merchant_payment",
+        "refund",
+    ]
+    .into_iter()
+    .map(|kind| pricing::Allowed {
+        movement_type: pcode(kind),
+        currency: etb(),
+        received_currency: None,
+        channels: texts(&["app"]),
+        roles: texts(&["customer"]),
+        levels: texts(&["level2"]),
+        amounts: (1, 1_000_000_000),
+    })
+    .chain([
+        pricing::Allowed {
+            movement_type: pcode("remit_out"),
             currency: etb(),
-            received_currency: None,
+            received_currency: Some(crate::fixtures::usd()),
             channels: texts(&["app"]),
             roles: texts(&["customer"]),
             levels: texts(&["level2"]),
             amounts: (1, 1_000_000_000),
-        })
-        .collect();
+        },
+        pricing::Allowed {
+            movement_type: pcode("fx_conversion"),
+            currency: etb(),
+            received_currency: Some(crate::fixtures::usd()),
+            channels: texts(&["app"]),
+            roles: texts(&["customer"]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        },
+    ])
+    .collect();
     let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
         code: pcode(name),
         currency: etb(),
-        when: pricing::Condition::is(pricing::CodeField::MovementType, [pcode(kind)]),
+        when: pricing::Condition::is(
+            pricing::CodeField::MovementType,
+            if kind == "p2p_transfer" {
+                vec![
+                    pcode(kind),
+                    pcode("bank_transfer_out"),
+                    pcode("instant_out"),
+                    pcode("network_debit"),
+                    pcode("bill_payment"),
+                    pcode("prepaid_purchase"),
+                    pcode("partner_payment"),
+                    pcode("claim_transfer"),
+                    pcode("remit_out"),
+                ]
+            } else {
+                vec![pcode(kind)]
+            },
+        ),
         charges,
         free: None,
-        give_back: pricing::GiveBack::Full,
+        give_back,
     };
     let charge = pricing::Charge {
         code: pcode("transfer_fee"),
@@ -195,6 +366,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         },
         payer: pricing::ChargePayer::One(pricing::Payer::Source),
     };
+    let shop_charge = charge.clone();
     let effective_from = Instant::parse("2026-01-01T00:00:00.000Z").unwrap();
     let schedule = pricing::FeeSchedule {
         code: pcode("fees"),
@@ -203,6 +375,17 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         rules: vec![
             rule("p2p", "p2p_transfer", vec![charge]),
             rule("own", "own_transfer", Vec::new()),
+            rule("airtime", "airtime_purchase", Vec::new()),
+            rule("fx", "fx_conversion", Vec::new()),
+            rule(
+                "shop",
+                "merchant_payment",
+                vec![pricing::Charge {
+                    payer: pricing::ChargePayer::One(pricing::Payer::Receiver),
+                    ..shop_charge
+                }],
+            ),
+            rule("refund", "refund", Vec::new()),
         ],
     };
     let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();
@@ -225,11 +408,20 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         frees_on_return: true,
         hours: None,
     };
+    let mut limits = vec![limit.clone()];
+    if let Some(most) = incoming {
+        limits.push(pricing::Limit {
+            code: pcode("incoming"),
+            side: pricing::Side::Receiver,
+            maximum: Some(most),
+            ..limit
+        });
+    }
     let set = pricing::LimitSet {
         code: pcode("limits"),
         version: 1,
         effective_from,
-        limits: vec![limit],
+        limits,
         own_groups: Vec::new(),
         own_currency: etb(),
     };
@@ -242,6 +434,9 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         approve_plus_from: None,
         quote_lifetime_ms: 120_000,
         duplicate_window_ms: 600_000,
+        submit_wait_ms: 20_000,
+        approvals: Vec::new(),
+        barred: movement::Barred::default(),
     };
     [one.clone(), one]
 }
@@ -285,5 +480,11 @@ impl wallets::Stops for Silent {
         _: &'t wallets::About,
     ) -> kit_db::Work<'t, Option<bool>, kit_db::DbError> {
         Box::pin(async { Ok(Some(false)) })
+    }
+}
+
+impl Outside {
+    pub(crate) fn discount(&self, parts: u32) {
+        self.discount_ppm.store(parts, Ordering::SeqCst);
     }
 }

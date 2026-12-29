@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
-
-//! The operations of the interface. Those of later steps answer `FeatureDisabled`.
+//! The operations of the interface.
 
 use kit_contract::{Admitted, DbStore, Declared, Halt, Refusal, Store};
 use kit_db::{Cause, Context};
@@ -27,7 +24,7 @@ use crate::{
 
 use crate::fault::Fault;
 use crate::store::Once;
-use crate::view::{Use, link_in, not_viewer, whose};
+use crate::view::{Use, whose};
 
 type Tx<'t> = <DbStore as Store>::Transaction<'t>;
 
@@ -47,14 +44,6 @@ macro_rules! once {
         key.keep($self, $tx, &answer).await?;
         Ok(answer)
     }};
-}
-
-/// An operation of a later step. A viewer is refused first, and another's account does not
-/// exist.
-async fn later<A>(tx: &mut Tx<'_>, account: &str, party: Option<String>) -> Result<A, Fault> {
-    let link = link_in(tx, account, party.as_deref()).await?;
-    not_viewer(&link)?;
-    Err(Fault::unbuilt())
 }
 
 impl AccountApi for AccountModule {
@@ -130,33 +119,29 @@ impl AccountApi for AccountModule {
 
     async fn request_statement(
         &self,
-        tx: &mut Tx<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::RequestStatement>,
         request: RequestStatementRequest,
-    ) -> Result<RequestStatementResponse, Refusal<AccountError>> {
-        let account = request.account_id.to_string();
-        Ok(later(tx, &account, whose(admitted)?).await?)
+    ) -> Result<RequestStatementResponse, Halt<AccountError>> {
+        Ok(self.request_paper(ctx, admitted, request).await?)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "the trait is asynchronous")]
     async fn get_statement(
         &self,
         ctx: &mut Context,
         admitted: &Admitted<op::GetStatement>,
         request: GetStatementRequest,
     ) -> Result<GetStatementResponse, Refusal<AccountError>> {
-        let _ = (ctx, admitted, request);
-        Err(Fault::unbuilt().into())
+        Ok(self.fetch_paper(ctx, admitted, request).await?)
     }
 
     async fn prepare_document(
         &self,
-        tx: &mut Tx<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::PrepareDocument>,
         request: PrepareDocumentRequest,
-    ) -> Result<PrepareDocumentResponse, Refusal<AccountError>> {
-        let account = request.account_id.to_string();
-        Ok(later(tx, &account, whose(admitted)?).await?)
+    ) -> Result<PrepareDocumentResponse, Halt<AccountError>> {
+        Ok(self.prepare_letter(ctx, admitted, request).await?)
     }
 
     async fn link_bank_account(
@@ -286,21 +271,16 @@ impl AccountApi for AccountModule {
         admitted: &Admitted<op::Share>,
         request: ShareRequest,
     ) -> Result<ShareResponse, Refusal<AccountError>> {
-        let party = whose(admitted)?;
-        let account = request.account_id.to_string();
-        let link = crate::view::link_of(ctx, &account, party.as_deref()).await?;
-        not_viewer(&link)?;
-        Err(Fault::unbuilt().into())
+        Ok(self.details(ctx, whose(admitted)?, request).await?)
     }
 
     async fn prepare_top_up(
         &self,
-        tx: &mut Tx<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::PrepareTopUp>,
         request: PrepareTopUpRequest,
-    ) -> Result<PrepareTopUpResponse, Refusal<AccountError>> {
-        let account = request.bank_account_id.to_string();
-        Ok(later(tx, &account, whose(admitted)?).await?)
+    ) -> Result<PrepareTopUpResponse, Halt<AccountError>> {
+        Ok(self.quote_top_up(ctx, admitted, request).await?)
     }
 
     async fn request_mini_statement(
@@ -309,8 +289,14 @@ impl AccountApi for AccountModule {
         admitted: &Admitted<op::RequestMiniStatement>,
         request: RequestMiniStatementRequest,
     ) -> Result<RequestMiniStatementResponse, Refusal<AccountError>> {
-        let account = request.account_id.to_string();
-        Ok(later(tx, &account, whose(admitted)?).await?)
+        let party = own(admitted)?;
+        once!(
+            self,
+            tx,
+            admitted,
+            request,
+            self.begin_mini(tx, &party, &request).await?
+        )
     }
 
     async fn list_documents(

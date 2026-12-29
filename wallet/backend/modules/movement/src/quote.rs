@@ -5,124 +5,40 @@
 //! reserved and no counter changes.
 
 use kit_contract::{Admitted, Code};
-use kit_db::{Cause, Context, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
-use pricing_limits::{
-    CodeField, Effect, Facts, LimitRequest, LimitSide, LineKind, Payer, Price, PriceRequest,
-    PricingRefusal,
-};
+use pricing_limits::{Effect, GiveBack, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
-use crate::content::{Payment, canonical, object};
-use crate::engine::{Asker, Customer, Fault, row, wallet_of};
-use crate::holders::{RULE, others};
+use crate::content::{canonical, object};
+use crate::engine::{Asker, CLAIM, Customer, Fault, Receiver, outbound, row, wallet_of};
+use crate::exchange::{EXCHANGE, Exchanged};
+use crate::expected::Expected;
+use crate::governance::Judged;
+use crate::holders::others;
+use crate::payee::outside_of;
+use crate::ports::ServiceRules;
 use crate::ports::{Rules, WalletFacts};
-use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, Recent};
-use crate::stored::{TAX_MARK, charges};
+use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
+use crate::queries::{
+    NeedHolders, NeedSecond, NoteKey, NoteReference, PutClaim, PutExchange, PutGiveBack, PutQuote,
+    PutService, Recent,
+};
+use crate::refusals::{insufficient, plain};
+use crate::shop::{PAYMENT, REFUND, ShopTerms};
 use crate::{
-    Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
-    MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest, QuoteResponse, op,
+    Engine, MovementAmountMode, MovementError, MovementProofClass, QuoteRequest, QuoteResponse, op,
 };
 
-/// The sums of a price: fees and taxes of both payers.
-pub(crate) struct Sums {
-    pub(crate) fee: Money,
-    pub(crate) tax: Money,
+pub(crate) struct Priced {
+    pub(crate) price: Price,
+    pub(crate) sums: Sums,
+    pub(crate) plus: bool,
 }
 
-/// Fails for what the engine cannot post: a charge that the institution pays, a free movement
-/// whose count nobody keeps here, a tax on another account, or a charge of a type without it.
-fn sums(price: &Price, definition: &crate::definitions::Definition) -> Result<Sums, Fault> {
-    use crate::definitions::Amount;
-    if price.free.is_some() {
-        return Err(MovementError::TypeNotAvailable.into());
-    }
-    let zero = Money::new(price.source_pays.currency(), 0);
-    let (mut fee, mut tax) = (zero, zero);
-    for line in &price.lines {
-        match (&line.kind, line.payer) {
-            (_, Payer::Institution) => return Err(invalid_definition()),
-            (LineKind::Fee, _) => fee = fee.checked_add(line.amount)?,
-            (LineKind::TaxOnFee { account, .. } | LineKind::TaxOnAmount { account }, _)
-                if account.as_str() == "2500" =>
-            {
-                tax = tax.checked_add(line.amount)?;
-            }
-            _ => return Err(invalid_definition()),
-        }
-    }
-    let has = |amount| definition.postings.iter().any(|line| line.amount == amount);
-    if (fee.minor_units() != 0 && !has(Amount::Fee))
-        || (tax.minor_units() != 0 && !has(Amount::Tax))
-    {
-        return Err(invalid_definition());
-    }
-    Ok(Sums { fee, tax })
-}
-
-fn invalid_definition() -> Fault {
-    MovementError::DefinitionInvalid {
-        amounts: Vec::new(),
-    }
-    .into()
-}
-
-pub(crate) fn act(movement_type: &str) -> &'static str {
-    if movement_type == "own_transfer" {
-        "payment_own"
-    } else {
-        "payment_send"
-    }
-}
-
-/// The request for limits of a payment between two customers.
-pub(crate) fn limit_request(
-    movement_type: &Code,
-    at: Instant,
-    (sent, received): (Money, Money),
-    from: &WalletFacts,
-    to: &WalletFacts,
-    plus: bool,
-) -> Result<LimitRequest, Fault> {
-    let positive = |money: Money| money.require_positive();
-    let named = pricing_code(movement_type.as_str())?;
-    let side = |facts: &WalletFacts| -> Result<LimitSide, Fault> {
-        let mut side = facts.limits.clone();
-        side.facts = in_app(side.facts, named.clone())?;
-        Ok(side)
-    };
-    Ok(LimitRequest {
-        movement_type: named.clone(),
-        at,
-        sent: positive(sent)?,
-        received: positive(received)?,
-        source: Some(side(from)?),
-        receiver: Some(side(to)?),
-        receiver_approves: from.owner == to.owner,
-        counterparty: Some(pricing_code(&to.number)?),
-        fulfilled: plus.then_some(Effect::ApproveMore).into_iter().collect(),
-        free: None,
-    })
-}
-
-pub(crate) fn pricing_code(code: &str) -> Result<pricing_limits::Code, Fault> {
-    Ok(pricing_limits::Code::parse(code)?)
-}
-
-/// The facts that the engine knows itself and takes from nobody else.
-fn in_app(facts: Facts, movement_type: pricing_limits::Code) -> Result<Facts, Fault> {
-    Ok(facts
-        .with(CodeField::MovementType, movement_type)
-        .with(CodeField::Channel, pricing_code("app")?)
-        .with(CodeField::Role, pricing_code("customer")?))
-}
-
-struct Priced {
-    price: Price,
-    sums: Sums,
-    plus: bool,
-}
+/// The module that owns a service, and what it is paid by.
+type Owned<'m> = (&'m str, ServiceRules);
 
 impl Engine {
     async fn price(
@@ -131,7 +47,8 @@ impl Engine {
         rules: &Rules,
         request: &QuoteRequest,
         definition: &crate::definitions::Definition,
-        (from, to): (&WalletFacts, &WalletFacts),
+        (from, to, destination): (&WalletFacts, &Receiver, RowId),
+        arrives: Option<Money>,
     ) -> Result<Priced, Fault> {
         let amount: PositiveMoney = request.amount.require_positive()?;
         let facts = in_app(
@@ -157,18 +74,22 @@ impl Engine {
         let limits = limit_request(
             &request.movement_type,
             self.parts.clock.now(),
-            (request.amount, price.receiver_gets),
+            (request.amount, arrives.unwrap_or(price.receiver_gets)),
             from,
             to,
             false,
         )?;
-        // A limit on the largest balance of the receiver needs what it holds now.
-        let destination = wallet_of(&request.destination, "destination")?;
-        let balance = self.parts.wallets.balance(tx, destination).await?.booked;
+        // A limit on the largest balance of a receiving wallet needs what it holds now.
+        let balance = if to.limits.is_some() {
+            let destination = crate::stored::wallet(destination)?;
+            Some(self.parts.wallets.balance(tx, destination).await?.booked)
+        } else {
+            None
+        };
         let verdict = self
             .parts
             .pricing
-            .check_limits(tx, &rules.limits, &rules.rates, &limits, Some(balance))
+            .check_limits(tx, &rules.limits, &rules.rates, &limits, balance)
             .await?;
         if let Some(refusal) = verdict.refusal {
             return Err(
@@ -182,10 +103,7 @@ impl Engine {
         {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        let mut plus = !verdict.demands.is_empty();
-        if let Some(from) = rules.approve_plus_from {
-            plus |= request.amount.checked_cmp(from)?.is_ge();
-        }
+        let plus = !verdict.demands.is_empty();
         Ok(Priced { price, sums, plus })
     }
 
@@ -216,9 +134,44 @@ impl Engine {
         directory.learn(ctx, "movement.Quote", &named).await?;
         let (asker, request) = (&asker, &request);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
-            Box::pin(self.quote_in(tx, asker, request))
+            Box::pin(self.quote_in(tx, asker, request, None))
         })
         .await
+    }
+
+    /// The definition of a type that this build can start and carry out for this asker.
+    fn startable(
+        &self,
+        name: &str,
+        customer: &Asker,
+        service: Option<&'static str>,
+    ) -> Option<&'static crate::definitions::Definition> {
+        // A module pays with a mandate, a person with their word (MOV-110).
+        let class = match customer.key {
+            Some(_) => MovementProofClass::Person,
+            None => MovementProofClass::Mandate,
+        };
+        let known = crate::definitions::definition(name).filter(|d| d.permits(class));
+        known.filter(|d| {
+            if service.is_some() {
+                return d.name == "partner_payment" && customer.key.is_some();
+            }
+            if d.name == CLAIM {
+                return self.claims.is_some() && self.outbound.is_some() && customer.key.is_some();
+            }
+            if matches!(d.name, PAYMENT | REFUND) {
+                return self.merchants.is_some() && customer.key.is_some();
+            }
+            matches!(d.name, "own_transfer" | "p2p_transfer" | EXCHANGE)
+                // Without a person at it only what a mandate for a payee outside carries.
+                || (outbound(d.name)
+                    && self.outbound.is_some()
+                    && if customer.key.is_some() {
+                        d.name != crate::debit::NETWORK_DEBIT
+                    } else {
+                        crate::debit::carries_out(&customer.device, d.name)
+                    })
+        })
     }
 
     pub(crate) async fn quote_in(
@@ -226,39 +179,93 @@ impl Engine {
         tx: &mut Tx<'_>,
         customer: &Asker,
         request: &QuoteRequest,
+        service: Option<&'static str>,
     ) -> Result<QuoteResponse, Fault> {
         let name = request.movement_type.as_str();
-        // Only these two can be started by a customer and posted by this build.
-        let definition = crate::definitions::definition(name)
-            .filter(|d| matches!(d.name, "own_transfer" | "p2p_transfer"))
+        let definition = self
+            .startable(name, customer, service)
             .ok_or(MovementError::TypeNotAvailable)?;
-        plain(request)?;
+        plain(request, service.is_some())?;
         let rules = self
             .parts
             .configuration
             .rules(name, request.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
+        let day = self.day_of(name, request.amount.currency())?;
         let source = wallet_of(&request.source, "source")?;
-        let destination = wallet_of(&request.destination, "destination")?;
-        let (available, from, to) = self
-            .ends(tx, name, customer.party, source, destination)
+        let (destination, owned, shop) = self
+            .drawn_to(tx, service, (customer.party, source), request)
             .await?;
-        let priced = self
-            .price(tx, &rules, request, definition, (&from, &to))
-            .await?;
-        if available.checked_cmp(priced.price.source_pays)?.is_lt() {
-            return Err(insufficient(source, available));
+        let (available, from, mut to) = match &owned {
+            Some((_, payee)) => self.service_ends(tx, customer.party, source, payee).await?,
+            None => {
+                self.ends(tx, name, customer.party, source, destination)
+                    .await?
+            }
+        };
+        if let Some(shop) = &shop {
+            shop.show(&mut to);
         }
+        let mut new = self.new_quote(&rules)?;
+        let exchange = self
+            .drawn_exchange(
+                tx,
+                request,
+                (customer.party, destination),
+                &from.limits.facts,
+                &mut new,
+            )
+            .await?;
+        let arrives = exchange.as_ref().map(|(given, ..)| given.received);
+        let mut priced = self
+            .price(
+                tx,
+                &rules,
+                request,
+                definition,
+                (&from, &to, destination),
+                arrives,
+            )
+            .await?;
+        if let Some(shop) = &shop
+            && !shop.allows(&priced, request.amount)
+        {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
+        // The payer of a refunded payment gets the charges back on top of the amount.
+        if let Some(shop) = &shop {
+            let (fee, tax, _) = shop.back;
+            let back = Money::new(request.amount.currency(), fee.saturating_add(tax));
+            priced.price.receiver_gets = priced.price.receiver_gets.checked_add(back)?;
+        }
+        let received = arrives.unwrap_or(priced.price.receiver_gets);
+        let expected = self.expected(name, received, day, new.now)?;
+        let pays = priced.price.source_pays;
+        Self::enough(tx, shop.as_ref(), (source, available), pays).await?;
+        let ends = ((source, destination), (customer.party, to.owner));
+        let judged = self
+            .governed_quote(tx, &rules, (customer, request), ends)
+            .await?;
+        priced.plus |= judged.plus;
         let others = others(&from, customer.party)?;
         // Nobody is there to confirm for a module, and two needs at once are not built.
         if !others.is_empty() && customer.key.is_none() {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
-        if !others.is_empty() && request.second_person.is_some() {
+        // Money sent out waits for nobody else yet.
+        let alone = outbound(name) || owned.is_some() || name == CLAIM || shop.is_some();
+        if alone && !others.is_empty() {
+            return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
+        }
+        if (alone || !others.is_empty()) && request.second_person.is_some() {
             return Err(MovementError::TypeNotAvailable.into());
         }
-        let new = self.new_quote(&rules)?;
+        let claim = self.claim_terms(name, request.amount, &priced.price)?;
+        let discount = self.discount_for(name, request.amount)?;
         let drawn = Drawn {
+            expected,
+            judged,
+            discount,
             request,
             to,
             priced,
@@ -266,8 +273,63 @@ impl Engine {
             version: definition.version,
             new,
             others,
+            claim,
+            exchange,
+            shop,
+            service: owned.map(|(module, payee)| (module, payee.lifetime_ms, payee.most_captures)),
         };
         self.store(tx, customer, &rules, &drawn).await
+    }
+
+    /// Refuses more than the source holds; for a refund also counts what is not settled yet.
+    async fn enough(
+        tx: &mut Tx<'_>,
+        shop: Option<&ShopTerms>,
+        (source, available): (WalletId, Money),
+        pays: Money,
+    ) -> Result<(), Fault> {
+        // The ledger refuses what the unsettled account does not hold.
+        let held = match shop.and_then(ShopTerms::refunds) {
+            Some(merchant) => Self::unsettled(tx, merchant, pays).await?,
+            None => Money::new(pays.currency(), 0),
+        };
+        if available.checked_add(held)?.checked_cmp(pays)?.is_lt() {
+            return Err(insufficient(source, available));
+        }
+        Ok(())
+    }
+
+    /// The row of the destination; with the payee of a service or the merchant behind it.
+    async fn drawn_to<'m>(
+        &self,
+        tx: &mut Tx<'_>,
+        service: Option<&'m str>,
+        (party, source): (PartyId, WalletId),
+        request: &QuoteRequest,
+    ) -> Result<(RowId, Option<Owned<'m>>, Option<ShopTerms>), Fault> {
+        let name = request.movement_type.as_str();
+        if let Some(module) = service {
+            let currency = request.amount.currency();
+            let (destination, payee) =
+                self.service_rules(module, name, &request.destination, currency)?;
+            return Ok((destination, Some((module, payee)), None));
+        }
+        if matches!(name, PAYMENT | REFUND) {
+            let (wallet, terms) = self.shop_terms(tx, party, source, request).await?;
+            return Ok((row(wallet.to_bytes()), None, Some(terms)));
+        }
+        let destination = if outbound(name) {
+            self.parts
+                .configuration
+                .sending(name, request.amount.currency())
+                .ok_or(MovementError::NetworkUnavailable)?;
+            outside_of(name, &request.destination)?
+        } else if name == CLAIM {
+            outside_of(name, &request.destination)?
+        } else {
+            row(wallet_of(&request.destination, "destination")?.to_bytes())
+        };
+        Ok((destination, None, None))
     }
 
     fn new_quote(&self, rules: &Rules) -> Result<New, Fault> {
@@ -291,6 +353,35 @@ impl Engine {
         let (id_text, until) = (drawn.new.id.to_string(), drawn.new.expires.to_string());
         let payment = drawn.payment(&id_text, &until)?;
         drawn.insert(tx, customer, &canonical(&payment)).await?;
+        if let Some(discount) = drawn.discount {
+            Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
+        }
+        if let Some((given, _, ppm)) = &drawn.exchange {
+            let quote = row(drawn.new.id.to_bytes());
+            tx.optional::<PutExchange>((
+                quote,
+                given.received.currency().code(),
+                given.received.minor_units(),
+                given.margin.minor_units(),
+                &given.text,
+                i64::from(*ppm),
+            ))
+            .await?;
+        }
+        if let Some(terms) = &drawn.shop {
+            Self::keep_shop(tx, row(drawn.new.id.to_bytes()), terms).await?;
+        }
+        if let Some((lifetime, give_back)) = drawn.claim {
+            let quote = row(drawn.new.id.to_bytes());
+            tx.optional::<PutClaim>((quote, lifetime, give_back))
+                .await?;
+        }
+        if let Some((module, lifetime, most)) = drawn.service {
+            let quote = row(drawn.new.id.to_bytes());
+            let most = i32::try_from(most).map_err(|_| Fault::Damaged("captures"))?;
+            tx.optional::<PutService>((quote, module, lifetime, most))
+                .await?;
+        }
         if let Some(key) = &customer.key {
             tx.optional::<NoteKey>((row(drawn.new.id.to_bytes()), key.as_str()))
                 .await?;
@@ -313,15 +404,17 @@ impl Engine {
         let recent = tx
             .optional::<Recent>((
                 row(drawn.wallets.0.to_bytes()),
-                row(drawn.wallets.1.to_bytes()),
+                drawn.wallets.1,
                 drawn.request.amount.minor_units(),
                 since,
             ))
             .await?;
-        let warnings = match recent {
-            Some(_) => vec![code("possible_duplicate")?],
-            None => Vec::new(),
-        };
+        if let Some(reference) = &drawn.request.structured_reference {
+            let quote = row(drawn.new.id.to_bytes());
+            tx.optional::<NoteReference>((quote, reference.as_str()))
+                .await?;
+        }
+        let warnings = drawn.warnings(recent.is_some())?;
         let content = object(&payment, drawn.new.expires)?;
         Ok(QuoteResponse {
             quote: drawn.answer(content, warnings)?,
@@ -329,80 +422,44 @@ impl Engine {
     }
 }
 
-struct New {
-    id: QuoteId,
-    now: Instant,
-    expires: Instant,
+pub(crate) struct New {
+    pub(crate) id: QuoteId,
+    pub(crate) now: Instant,
+    pub(crate) expires: Instant,
 }
 
 /// A quote that has passed every check and is about to be stored.
-struct Drawn<'r> {
-    request: &'r QuoteRequest,
-    to: WalletFacts,
-    priced: Priced,
-    wallets: (WalletId, WalletId),
-    version: u32,
-    new: New,
+pub(crate) struct Drawn<'r> {
+    /// The way and the arrival.
+    pub(crate) expected: Expected,
+    /// What the rules and the risk side say.
+    pub(crate) judged: Judged,
+    pub(crate) shop: Option<ShopTerms>,
+    pub(crate) request: &'r QuoteRequest,
+    pub(crate) to: Receiver,
+    pub(crate) priced: Priced,
+    pub(crate) wallets: (WalletId, RowId),
+    pub(crate) version: u32,
+    pub(crate) new: New,
     /// The other holders who have to confirm.
-    others: Vec<PartyId>,
+    pub(crate) others: Vec<PartyId>,
+    /// What the receiving side leaves to the institution.
+    pub(crate) discount: Option<Money>,
+    /// What an exchange gives and its rate.
+    pub(crate) exchange: Option<(Exchanged, kit_money::Rate, i32)>,
+    /// The lifetime of the claim and whether the charges come back without one.
+    pub(crate) claim: Option<(i64, bool)>,
+    /// The module that owns the service, its lifetime and the most captures.
+    pub(crate) service: Option<(&'static str, i64, u32)>,
 }
 
 impl Drawn<'_> {
-    fn payment<'a>(&'a self, quote: &'a str, until: &'a str) -> Result<Payment<'a>, Fault> {
-        Ok(Payment {
-            act: act(self.request.movement_type.as_str()),
-            quote,
-            until,
-            amount: self.request.amount,
-            to_account: &self.to.number,
-            to_name: &self.to.name,
-            charges: self.priced.sums.fee.checked_add(self.priced.sums.tax)?,
-            total: self.priced.price.source_pays,
-        })
-    }
-
-    /// The columns of the charge lines: code, amount and payer.
-    fn lines(&self) -> (Vec<String>, Vec<i64>, Vec<String>) {
-        let lines = &self.priced.price.lines;
-        (
-            lines
-                .iter()
-                .map(|l| match l.kind {
-                    LineKind::Fee => l.code.as_str().to_owned(),
-                    _ => format!("{TAX_MARK}{}", l.code.as_str()),
-                })
-                .collect(),
-            lines.iter().map(|l| l.amount.minor_units()).collect(),
-            lines.iter().map(|l| payer(l.payer).to_owned()).collect(),
-        )
-    }
-
-    /// What the request asked, or the other holders of the wallet (MOV-054).
-    fn second_person(&self) -> Result<Option<MovementSecondPerson>, Fault> {
-        if self.others.is_empty() {
-            return Ok(self.request.second_person.clone());
-        }
-        Ok(Some(MovementSecondPerson {
-            rule: code(RULE)?,
-            approvers: u32::try_from(self.others.len()).map_err(|_| Fault::Damaged("holders"))?,
-            set_by: code("wallets")?,
-        }))
-    }
-
-    fn level(&self) -> (&'static str, MovementApprovalLevel) {
-        if self.priced.plus {
-            ("approve_plus", MovementApprovalLevel::ApprovePlus)
-        } else {
-            ("approve", MovementApprovalLevel::Approve)
-        }
-    }
-
     async fn insert(&self, tx: &mut Tx<'_>, customer: &Asker, content: &str) -> Result<(), Fault> {
         let ids = [
             row(self.new.id.to_bytes()),
             customer.session,
             row(self.wallets.0.to_bytes()),
-            row(self.wallets.1.to_bytes()),
+            self.wallets.1,
         ];
         let texts = [
             self.request.movement_type.as_str().to_owned(),
@@ -428,86 +485,17 @@ impl Drawn<'_> {
         let (codes, amounts, payers) = self.lines();
         tx.optional::<PutQuote>((&ids, &texts, &numbers, &codes, &amounts, &payers))
             .await?;
+        let rule = match price.give_back {
+            GiveBack::Full => "full",
+            GiveBack::Proportion => "proportion",
+            GiveBack::None => "none",
+        };
+        let id = row(self.new.id.to_bytes());
+        tx.optional::<PutGiveBack>((id, rule)).await?;
         Ok(())
     }
-
-    fn answer(
-        &self,
-        content: MovementContent,
-        warnings: Vec<Code>,
-    ) -> Result<MovementQuote, Fault> {
-        let request = self.request;
-        let (codes, amounts, payers) = self.lines();
-        Ok(MovementQuote {
-            quote_id: self.new.id,
-            movement_type: request.movement_type.clone(),
-            source: request.source.clone(),
-            destination: request.destination.clone(),
-            amount_mode: request.amount_mode,
-            amount: request.amount,
-            received: self.priced.price.receiver_gets,
-            charges: charges(&codes, &amounts, &payers, request.amount.currency())?,
-            total: self.priced.price.source_pays,
-            rate: None,
-            route: None,
-            arrives_from: self.new.now,
-            arrives_to: self.new.now,
-            executes_on: None,
-            approval_level: self.level().1,
-            content: Some(content),
-            commission: None,
-            second_person: self.second_person()?,
-            service_step: false,
-            structured_reference: None,
-            warnings,
-            versions: vec![MovementVersion {
-                kind: code("definition")?,
-                code: request.movement_type.clone(),
-                version: self.version,
-            }],
-            expires_at: self.new.expires,
-        })
-    }
-}
-
-/// What is not built is refused and never ignored.
-fn plain(request: &QuoteRequest) -> Result<(), Fault> {
-    let extra = !request.parts.is_empty()
-        || request.structured_reference.is_some()
-        || request.second_person.as_ref().is_some_and(|second| {
-            // A company rule is decided by business, and more than one person is not built.
-            second.approvers != 1 || second.set_by.as_str() == "business"
-        })
-        || request.service_step
-        || request.parent_id.is_some()
-        || request.relation.is_some();
-    if extra {
-        return Err(MovementError::TypeNotAvailable.into());
-    }
-    Ok(())
 }
 
 pub(crate) fn code(text: &str) -> Result<Code, Fault> {
     Code::parse(text).map_err(|_| Fault::Damaged("code"))
-}
-
-fn insufficient(source: WalletId, available: Money) -> Fault {
-    let account = kit_ids::LedgerAccountId::from_bytes(source.to_bytes());
-    match account {
-        Ok(account_id) => Fault::Wallet(wallets::Fault::Ledger(ledger::Fault::Refused(
-            ledger::LedgerError::InsufficientFunds {
-                account_id,
-                available,
-            },
-        ))),
-        Err(_) => Fault::Damaged("account"),
-    }
-}
-
-fn payer(payer: Payer) -> &'static str {
-    match payer {
-        Payer::Source => "source",
-        Payer::Receiver => "receiver",
-        Payer::Institution => "institution",
-    }
 }

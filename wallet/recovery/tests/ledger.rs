@@ -49,7 +49,7 @@ macro_rules! sql {
     };
 }
 
-const LEDGER: [&str; 14] = [
+const LEDGER: [&str; 15] = [
     sql!("0001_kit"),
     sql!("0002_requests"),
     sql!("0003_events"),
@@ -64,6 +64,7 @@ const LEDGER: [&str; 14] = [
     sql!("0016_ledger_days"),
     sql!("0017_ledger_requests"),
     sql!("0018_ledger_keeping"),
+    sql!("0019_ledger_storage"),
 ];
 
 /// The cause that the kit writes for every transaction.

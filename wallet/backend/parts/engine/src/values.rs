@@ -19,6 +19,18 @@ pub(crate) struct Values<'a> {
     pub(crate) currency: Currency,
 }
 
+impl Values<'_> {
+    /// Whether the pack, the institution or an open product says anything of this setting.
+    pub(crate) fn states(&self, key: &str) -> bool {
+        let mut places =
+            std::iter::once(None).chain(self.products.iter().map(|code| Some(code.as_str())));
+        self.pack.on(key, self.day).is_some()
+            || places.any(|place| {
+                checks::effective(key, place, self.day, self.pack, self.documents).is_some()
+            })
+    }
+}
+
 fn stated_in(unit: &str) -> Option<Currency> {
     Currency::parse(unit.strip_prefix("minor:")?).ok()
 }

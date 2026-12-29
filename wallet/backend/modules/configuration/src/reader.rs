@@ -458,4 +458,23 @@ impl movement::Configuration for Reader {
         let found = of_type.iter().find(|(c, _)| *c == currency);
         found.map(|(_, rules)| rules.clone())
     }
+
+    /// None yet: no document says which cut-off time of which network a type follows, and
+    /// without an answer nothing is quoted to outside.
+    fn execution_day(
+        &self,
+        _: &str,
+        _: Currency,
+        _: kit_ids::Instant,
+    ) -> Option<movement::ExecutionDay> {
+        None
+    }
+
+    fn submit_wait_ms(&self) -> u64 {
+        let snapshot = self.snapshot();
+        let all = snapshot.movements.values().flatten();
+        all.map(|(_, rules)| rules.submit_wait_ms)
+            .min()
+            .unwrap_or(0)
+    }
 }

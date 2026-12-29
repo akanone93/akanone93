@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Carrying out a stored movement between wallets: checks in the order of MOV-013 and the
-//! limits before the booking, state and event after it, all in one transaction (MOV-015). The
-//! money needs no hold: the ledger takes it from what is available when it posts. A refusal
-//! rolls all of it back and is then recorded on its own, so that a refused movement leaves
-//! nothing behind.
+//! Carrying out a stored movement: checks in the order of MOV-013 and the limits before the
+//! booking, state and event after it, all in one transaction (MOV-015). Between wallets no
+//! hold is needed: the ledger takes the money from what is available when it posts. A refusal
+//! rolls all of it back and is then recorded on its own, so that nothing is left behind.
 
 use kit_contract::{Approved as Approval, KeptApproval};
 use kit_db::{Cause, Context, ProofClass, Tx};
@@ -14,34 +13,18 @@ use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
-use crate::definitions::{Definition, definition};
-use crate::engine::{Fault, row, wallet_of};
+use crate::definitions::{Definition, definition_at};
+use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row, wallet_of};
 use crate::events_out::{publish, publish_waiting};
+use crate::exchange::act;
 use crate::ports::{Rules, Screened, WalletFacts};
-use crate::queries::{Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, Open, Step, Use};
-use crate::quote::{act, limit_request};
+use crate::price::limit_request;
+use crate::queries::{
+    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, NoteHold, Step, Use,
+};
+use crate::reason::reason;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
-
-pub(crate) fn registered(error: &impl kit_contract::registry::ModuleError) -> String {
-    kit_contract::registry::code(error).to_string()
-}
-
-/// The code of a refusal; nothing for a failure, after which the movement stays `received`.
-pub(crate) fn reason(fault: &Fault) -> Option<String> {
-    use wallets::Fault as Wallet;
-    match fault {
-        Fault::Refused(error) => Some(registered(error)),
-        Fault::Ended(code) => Some(code.to_string()),
-        Fault::Wallet(Wallet::Refused(error)) => Some(registered(error)),
-        Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Some(registered(error)),
-        Fault::Wallet(Wallet::General(kit_errors::GeneralError::NotFound)) => {
-            Some(registered(&MovementError::DestinationNotUsable))
-        }
-        Fault::Pricing(PricingFault::Refused(error)) => Some(registered(error)),
-        _ => None,
-    }
-}
 
 pub(crate) async fn step(
     tx: &mut Tx<'_>,
@@ -123,7 +106,7 @@ impl Engine {
         };
         let open = [MovementState::Received, MovementState::AwaitingApproval];
         if !open.iter().any(|state| state.code() == found.10) {
-            return Ok(());
+            return Box::pin(self.onward(ctx, id)).await;
         }
         if !heard {
             return Err(Fault::EndsUnknown);
@@ -139,7 +122,8 @@ impl Engine {
             approved,
         };
         let refused = match self.advance(ctx, id, &authority).await {
-            Ok(None) => return Ok(()),
+            // What may leave goes on at once; without a permission it stays as it is.
+            Ok(None) => return Box::pin(self.onward(ctx, id)).await,
             Ok(Some(refused)) => refused,
             Err(fault) => match reason(&fault) {
                 Some(refused) => refused,
@@ -174,22 +158,27 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
-    ) -> Result<(&'static Definition, Rules, WalletFacts, WalletFacts), Fault> {
+    ) -> Result<(&'static Definition, Rules, WalletFacts, Receiver), Fault> {
         let kind = stored.movement.movement_type.as_str();
-        let definition = definition(kind)
-            .filter(|known| known.version == stored.movement.definition_version)
+        let definition = definition_at(kind, stored.movement.definition_version)
             .ok_or(MovementError::TypeNotAvailable)?;
         let rules = self
             .parts
             .configuration
             .rules(kind, stored.movement.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
-        let (_, from, to) = self
-            .ends(tx, kind, stored.party, stored.source, stored.destination)
-            .await?;
+        let (_, from, mut to) = match &stored.service {
+            Some(served) => self.served_ends(tx, stored, served).await?,
+            None => {
+                self.ends(tx, kind, stored.party, stored.source, stored.destination)
+                    .await?
+            }
+        };
+        self.still_shop(tx, stored, &mut to).await?;
         if to.owner != stored.destination_party {
             return Err(MovementError::DestinationNotUsable.into());
         }
+        self.still_allowed(tx, &rules, stored).await?;
         Ok((definition, rules, from, to))
     }
 
@@ -266,6 +255,8 @@ impl Engine {
         let (_, rules, from, to) = self.standing(tx, &stored).await?;
         self.live(tx, id).await?;
         self.holders_agree(tx, &stored, &from).await?;
+        self.abroad_as_quoted(tx, &stored).await?;
+        self.still_exchanged(tx, &stored).await?;
         let plus = self.approved(tx, &stored, &to).await?;
         self.point()?;
         self.limits(tx, &rules, &stored, (&from, &to), plus).await?;
@@ -276,10 +267,27 @@ impl Engine {
         if !matches!(counted, Some((true,))) {
             return Err(MovementError::MandateNotValid.into());
         }
+        if stored.movement.movement_type.as_str() == CLAIM {
+            // It waits for its claimant with the reservation that the same commit books.
+            self.opened(tx, id, now).await?;
+            step(
+                tx,
+                id,
+                (Checking, MovementState::AwaitingApproval),
+                None,
+                now,
+            )
+            .await?;
+            self.point()?;
+            return Ok(true);
+        }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
-        self.parts.pricing.confirm_limits(tx, id).await?;
-        self.point()?;
+        // What can still fail stays reserved until its end (`settle`, `withdrawn`).
+        if !held_first(&stored) {
+            self.parts.pricing.confirm_limits(tx, id).await?;
+            self.point()?;
+        }
         Ok(true)
     }
 
@@ -287,6 +295,10 @@ impl Engine {
     pub(crate) async fn complete(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<(), Fault> {
         use MovementState::{Authorised, Completed};
         self.point()?;
+        let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+        if stored.movement.state == MovementState::AwaitingApproval {
+            return self.announce_claim(tx, &stored).await;
+        }
         step(tx, id, (Authorised, Completed), None, self.now()).await?;
         self.point()?;
         let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
@@ -300,7 +312,7 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
-        to: &WalletFacts,
+        to: &Receiver,
     ) -> Result<(String, bool), Fault> {
         let movement = &stored.movement;
         let quote = movement.quote_id.ok_or(Fault::Damaged("quote"))?;
@@ -308,11 +320,12 @@ impl Engine {
         let found = found.ok_or(Fault::Damaged("quote"))?;
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let content = canonical(&Payment {
+            exchange: stored.exchange_shown(),
             act: act(movement.movement_type.as_str()),
             quote: &quote.to_string(),
             until: &until.to_string(),
             amount: movement.amount,
-            to_account: &to.number,
+            to_account: &to.account,
             to_name: &to.name,
             charges: stored.fee.checked_add(stored.tax)?,
             total: movement.total.ok_or(Fault::Damaged("total"))?,
@@ -326,7 +339,7 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         stored: &Stored,
-        to: &WalletFacts,
+        to: &Receiver,
     ) -> Result<bool, Fault> {
         let (content, plus) = self.written(tx, stored, to).await?;
         let hash = tx.optional::<HashOf>((&content,)).await?;
@@ -341,7 +354,7 @@ impl Engine {
         tx: &mut Tx<'_>,
         rules: &Rules,
         stored: &Stored,
-        (from, to): (&WalletFacts, &WalletFacts),
+        (from, to): (&WalletFacts, &Receiver),
         plus: bool,
     ) -> Result<(), Fault> {
         let movement = &stored.movement;
@@ -360,8 +373,9 @@ impl Engine {
             .lock_limits(tx, &rules.limits, &rules.rates, request)
             .await?;
         // Read only now: from here no other movement can change what counts.
-        let balance = if locked.needs_balance() {
-            let wallet = self.parts.wallets.balance(tx, stored.destination).await?;
+        let balance = if locked.needs_balance() && to.limits.is_some() {
+            let destination = crate::stored::wallet(stored.destination)?;
+            let wallet = self.parts.wallets.balance(tx, destination).await?;
             Some(wallet.booked)
         } else {
             None
@@ -381,16 +395,7 @@ impl Engine {
     }
 
     async fn screened(&self, tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
-        let answer = self
-            .parts
-            .screening
-            .screen_movement(
-                tx,
-                stored.movement.movement_id,
-                (stored.party, stored.destination_party),
-                stored.movement.amount,
-            )
-            .await?;
+        let answer = self.screening(tx, stored).await?;
         match answer {
             Screened::Clear => Ok(()),
             Screened::Refused | Screened::Missing => {
@@ -399,44 +404,80 @@ impl Engine {
         }
     }
 
-    /// Carries out every movement that was stored at or before `before_ms` and is still
-    /// `received`, as after a crash (MOV-061), `page` at a time, the oldest first. A movement
-    /// that fails does not stop those behind it. Answers how many were carried out.
-    ///
-    /// # Errors
-    /// The first failure, after all were tried; a failed movement stays for the next run.
-    pub async fn resume(
+    pub(crate) async fn screening(
         &self,
-        ctx: &mut Context,
-        before_ms: i64,
-        page: u16,
-    ) -> Result<usize, Fault> {
-        let mut first = self.expire(ctx, page).await.err();
-        first = first.or(self.tell_guard(ctx, page).await.err());
-        let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
-        loop {
-            let asked = (before_ms, i64::from(page.max(1)), after, last);
-            let open = ctx.read_boxed(|rx| Box::pin(rx.all::<Open>(asked))).await?;
-            let Some(&(id, created)) = open.last() else {
-                break;
-            };
-            (after, last) = (created, id);
-            for (id, _) in open {
-                let id =
-                    MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"));
-                let carried = match id {
-                    Ok(id) => {
-                        let job = Cause::job("movement.Resume");
-                        self.carry_out(ctx, id, job, None).await
-                    }
-                    Err(fault) => Err(fault),
-                };
-                match carried {
-                    Ok(()) => done = done.saturating_add(1),
-                    Err(fault) => first = first.or(Some(fault)),
-                }
-            }
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+    ) -> Result<Screened, Fault> {
+        let screening = &self.parts.screening;
+        let amount = stored.movement.amount;
+        let answer = if outbound(stored.movement.movement_type.as_str()) {
+            let account = kit_ids::OutsideAccountId::from_bytes(*stored.destination.as_bytes());
+            let account = account.map_err(|_| Fault::Damaged("account"))?;
+            screening
+                .screen_payee(tx, stored.party, account, amount)
+                .await?
+        } else {
+            let parties = (stored.party, stored.destination_party);
+            let id = stored.movement.movement_id;
+            screening.screen_movement(tx, id, parties, amount).await?
+        };
+        Ok(answer)
+    }
+
+    /// The first part of a capture or a release: the movement takes its final state from the
+    /// stored verdict, which the database checks. False if it is not on its way any more.
+    pub(crate) async fn settle(
+        &self,
+        tx: &mut Tx<'_>,
+        id: MovementId,
+        failed: Option<&str>,
+    ) -> Result<bool, Fault> {
+        use MovementState::{Completed, Dispatched, Failed, Pending};
+        let ids = [row(id.to_bytes())];
+        let states = tx.lock::<LockMovement>(&ids).await?;
+        let state = states.into_iter().find_map(|(state,)| state);
+        let state = state.as_deref().and_then(MovementState::of);
+        let Some(from @ (Dispatched | Pending)) = state else {
+            return Ok(false);
+        };
+        self.point()?;
+        let to = if failed.is_some() { Failed } else { Completed };
+        step(tx, id, (from, to), failed, self.now()).await?;
+        self.point()?;
+        // The counters follow the end once, in its transaction.
+        if failed.is_some() {
+            self.parts.pricing.release_limits(tx, id).await?;
+        } else {
+            self.parts.pricing.confirm_limits(tx, id).await?;
         }
-        first.map_or(Ok(done), Err)
+        self.point()?;
+        Ok(true)
+    }
+
+    /// The event of the movement as it now stands.
+    pub(crate) async fn announce(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<(), Fault> {
+        let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+        publish(tx, &done).await?;
+        self.point()
+    }
+
+    /// Keeps the hold of a movement that may leave, in the transaction that places it.
+    pub(crate) async fn reserved(
+        &self,
+        tx: &mut Tx<'_>,
+        id: MovementId,
+        hold: kit_ids::HoldId,
+    ) -> Result<(), Fault> {
+        self.point()?;
+        let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+        let deadline = self.deadline(&stored)?;
+        let noted = tx
+            .optional::<NoteHold>((row(id.to_bytes()), row(hold.to_bytes()), deadline))
+            .await?;
+        match noted {
+            Some((true,)) => self.point(),
+            _ => Err(MovementError::IllegalTransition.into()),
+        }
     }
 }

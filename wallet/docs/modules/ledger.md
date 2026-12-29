@@ -235,7 +235,7 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `LED-090` | Journals, lines, day balances and blocks **MUST** be kept for `ledger.retention` and **MUST NOT** be removed before. | I, S | High | WIP |
-| `LED-091` | Moving an old month to cheaper storage **MUST** keep it readable by the operations of §6 and covered by the proof. | I | Medium | SPEC |
+| `LED-091` | Moving an old month to cheaper storage **MUST** keep it readable by the operations of §6 and covered by the proof. | I | Medium | WIP |
 
 ## 6. Operations
 
@@ -358,6 +358,7 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 | Before a day is settled, `GetDay` and `ListDays` answer with the totals and number of the moment; `ExportDay` answers only for a closed day, else `InvalidRequest` | Zero would claim what is not known | — |
 | The control sum of the export is SHA-256 over the day and the lines `code, currency, debit, credit` in their order, each behind its length | The same day always gives the same sum | Change the version in the first line |
 | A difference of the seal names its block in the check as `seal_block:<number>` | The interface has no field for a block (`LED-073`) | Add the field to `LedgerDifference` |
+| An old month moves to a cheaper tablespace of the same database, with its indexes and guards, by the owner of the tables and only when every day up to its end is closed (`LED-091`) | Reads, keys and proof stay as they are; no second path of reading can differ from the first | An archive outside of the database, with its own proof |
 | `LED-090`: the database removes no journal, line, day balance or block, of any age, also not for the owner of the tables; nothing purges after `ledger.retention` | Stricter; the owner can still drop or alter, which the proof and the watch must show | A purge with its own decision |
 
 ## 15. Default chart of accounts

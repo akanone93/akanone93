@@ -245,114 +245,114 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-001` | When `merchant.Apply` names a kind and category, the module **MUST** create a merchant in `applied`, and **MUST** move it to `checking` on `onboarding.completed` of kind `merchant`. A second open merchant of the same party and legal identity **MUST** be refused with `WLT-2100`. | I, E | High | SPEC |
-| `MER-002` | For the kind `micro`, the module **MUST** need only a party of at least `level1`, apply the low limits of the kind through pricing conditions, and set `active` in one session without staff unless risk asks for review. | E | High | SPEC |
-| `MER-003` | An upgrade from `micro` **MUST** keep the merchant ID, codes and history, require the checks of the new kind, and keep the old limits until approval. | I, E | Medium | SPEC |
-| `MER-004` | If the category is `forbidden`, the module **MUST** refuse with `WLT-2101`; if `restricted`, approval **MUST** need staff with a reason, and the listed evidence. | U, S | High | SPEC |
-| `MER-005` | For `sole_trader` and `company` the contract **MUST** be accepted with approval and approved by a second member of staff; the merchant becomes `active` only with a wallet of kind `merchant` opened with `wallet.Open`, one shop and one till, and then publishes `merchant.registered` with the settlement terms. | E, I | High | SPEC |
-| `MER-006` | A change of category **MUST** need a new check, keep the old category until approved, and report to risk with `risk.OpenCase` when it moves into a restricted class. | I, S | High | SPEC |
+| `MER-001` | When `merchant.Apply` names a kind and category, the module **MUST** create a merchant in `applied`, and **MUST** move it to `checking` on `onboarding.completed` of kind `merchant`. A second open merchant of the same party and legal identity **MUST** be refused with `WLT-2100`. | I, E | High | WIP |
+| `MER-002` | For the kind `micro`, the module **MUST** need only a party of at least `level1`, apply the low limits of the kind through pricing conditions, and set `active` in one session without staff unless risk asks for review. | E | High | WIP |
+| `MER-003` | An upgrade from `micro` **MUST** keep the merchant ID, codes and history, require the checks of the new kind, and keep the old limits until approval. | I, E | Medium | WIP |
+| `MER-004` | If the category is `forbidden`, the module **MUST** refuse with `WLT-2101`; if `restricted`, approval **MUST** need staff with a reason, and the listed evidence. | U, S | High | WIP |
+| `MER-005` | For `sole_trader` and `company` the contract **MUST** be accepted with approval and approved by a second member of staff; the merchant becomes `active` only with a wallet of kind `merchant` opened with `wallet.Open`, one shop and one till, and then publishes `merchant.registered` with the settlement terms. | E, I | High | WIP |
+| `MER-006` | A change of category **MUST** need a new check, keep the old category until approved, and report to risk with `risk.OpenCase` when it moves into a restricted class. | I, S | High | WIP |
 
 ### 5.2 Shops, tills and persons
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-010` | `merchant.AddShop` and `merchant.AddTill` **MUST** create the entity with an ID and a till number with check digit, within `merchant.shopsMax` and `merchant.tillsMax`; above them the module **MUST** refuse with `WLT-2102`. | U, I | Low | SPEC |
-| `MER-011` | `merchant.AddCashier` **MUST** create the relation `cashier_of` with `party.AddRelation`, with rights and refund limits set by owner or manager; the cashier signs in as the cashier's own person. | E, S | High | SPEC |
-| `MER-012` | At every operation the module **MUST** call `party.CheckRight` and additionally check the till, shop and limit of the person; a refusal ends the operation. | S, I | High | SPEC |
-| `MER-013` | A cashier **MUST** see only the own shift and payments of the own till in that shift; a manager sees the own shop; the owner sees all shops. | S | High | SPEC |
-| `MER-014` | A sale at a till with cashiers **MUST** need an open shift of the person, one open shift per person and till; otherwise `WLT-2103`. A shift open after `merchant.shiftMax` is closed and marked `not counted`. | I, F | Medium | SPEC |
-| `MER-015` | When a relation is ended or a device removed, the module **MUST** close the shift, unbind the till and refuse the person at once. | I, F | High | SPEC |
-| `MER-016` | Which right opens which operation **MUST** be taken from §10.2. An operation that no row names **MUST** be refused to every person of a merchant. The map in the programs **MUST** be generated from the table. | C, S | High | SPEC |
+| `MER-010` | `merchant.AddShop` and `merchant.AddTill` **MUST** create the entity with an ID and a till number with check digit, within `merchant.shopsMax` and `merchant.tillsMax`; above them the module **MUST** refuse with `WLT-2102`. | U, I | Low | WIP |
+| `MER-011` | `merchant.AddCashier` **MUST** create the relation `cashier_of` with `party.AddRelation`, with rights and refund limits set by owner or manager; the cashier signs in as the cashier's own person. | E, S | High | WIP |
+| `MER-012` | At every operation the module **MUST** call `party.CheckRight` and additionally check the till, shop and limit of the person; a refusal ends the operation. | S, I | High | WIP |
+| `MER-013` | A cashier **MUST** see only the own shift and payments of the own till in that shift; a manager sees the own shop; the owner sees all shops. | S | High | WIP |
+| `MER-014` | A sale at a till with cashiers **MUST** need an open shift of the person, one open shift per person and till; otherwise `WLT-2103`. A shift open after `merchant.shiftMax` is closed and marked `not counted`. | I, F | Medium | WIP |
+| `MER-015` | When a relation is ended or a device removed, the module **MUST** close the shift, unbind the till and refuse the person at once. | I, F | High | WIP |
+| `MER-016` | Which right opens which operation **MUST** be taken from §10.2. An operation that no row names **MUST** be refused to every person of a merchant. The map in the programs **MUST** be generated from the table. | C, S | High | WIP |
 
 ### 5.3 Public name and logo
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-020` | The public name and logo **MUST** be shown to a payer only after staff approval; a change stays `pending` while the old values remain in use. | E | High | SPEC |
-| `MER-021` | If a proposed name equals or closely resembles the name of another merchant, a reserved name or an institution name, then the module **MUST** flag it to `merchant_review`, and refuse with `WLT-2104` when the match is exact. | U, S | High | SPEC |
+| `MER-020` | The public name and logo **MUST** be shown to a payer only after staff approval; a change stays `pending` while the old values remain in use. | E | High | WIP |
+| `MER-021` | If a proposed name equals or closely resembles the name of another merchant, a reserved name or an institution name, then the module **MUST** flag it to `merchant_review`, and refuse with `WLT-2104` when the match is exact. | U, S | High | WIP |
 
 ### 5.4 Ways to accept
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-030` | Each till **MUST** have a static QR code in the EMVCo merchant-presented format with the data of the institution and, where one exists, the national scheme, and a poster as PDF made in the part `worker`. | C, E | High | SPEC |
-| `MER-031` | `merchant.CreateDynamicCode` **MUST** fix amount and reference, show them on the till and expire after `merchant.dynamicCodeLifetime`; one dynamic code is paid at most once. | P, E | High | SPEC |
-| `MER-032` | `merchant.CreateLink` **MUST** accept one or many uses, expiry up to `merchant.linkLifetimeMax`, and a fixed or open amount within bounds; a link of kind `invoice` **MUST** carry the invoice reference and be paid at most once. | U, I | High | SPEC |
-| `MER-033` | `merchant.ResolveCode` **MUST** return for a QR, till number or link the public name, shop, fixed amount and reference, and **MUST NOT** return any data about a person. | C, S | High | SPEC |
-| `MER-034` | If a code, link or till belongs to a merchant not `active` or `restricted`, is expired, used, cancelled or void, then the module **MUST** answer with `WLT-2105` or `WLT-2106` and the payment **MUST NOT** start. | U, E | High | SPEC |
-| `MER-035` | If two payers pay a single-use code or link at the same time, then exactly one payment **MUST** be accepted; the other is refused with `WLT-2106` before money is taken. | P, I, F | High | SPEC |
-| `MER-036` | Where the merchant scans a customer's one-time payer code, the module **MUST** pass the code as the payer's approval in a `merchant_payment` quote; above `merchant.presentedNoApprovalMax` the payer **MUST** also approve on the own phone. | E, S | High | SPEC |
-| `MER-037` | Card payments on phone or terminal **MUST** use `card_acceptance.StartPayment`; the module **MUST NOT** see or store card numbers, and books a successful result on `card_acceptance.PaymentFinished` with the type `merchant_payment_in`, once per processor reference. | C, S, F | High | SPEC |
-| `MER-038` | Payments arriving from another network by the national QR code **MUST** be received through `movement.ReceivePayment` for the till in the code and shown like any other payment. | C, E | High | SPEC |
-| `MER-043` | If `card_acceptance.PaymentFinished` does not arrive in time, then the module **MUST** ask with `card_acceptance.GetPayment` until the result is clear, keep the till at "not yet received" and never start the card payment a second time by itself. | F, C | High | SPEC |
-| `MER-044` | `merchant.ListLinks` **MUST** show every link with amount, uses, sum paid, end and state, and `merchant.GetPoster` **MUST** give the poster of a till only for its code in force. | E | Low | SPEC |
-| `MER-045` | `merchant.OpenCheckout` **MUST** give anyone who opens the address of a link or an online payment the approved public name, shop, amount or its bounds, description, state, end and the content of the QR code. It **MUST NOT** give anything about a payer or another payment, and **MUST** answer an unknown address like one that has ended. It **MUST** name the return address only for an online payment that is final. | S, C, E | High | SPEC |
-| `MER-039` | The price shown for the customer **MUST** be the amount charged; an amount in another currency is information only and marked as such; a surcharge for paying by wallet **MUST NOT** be added by the module where the country forbids it, and the contract **MUST** forbid it. | U, R | High | SPEC |
-| `MER-040` | A tip **MUST** be optional, chosen by the payer before approval, shown separately and credited with the payment. | E | Low | SPEC |
-| `MER-041` | `merchant.ReplaceCode` **MUST** issue a new static code for a till and set the old one `void`, so that a payment with it is refused with `WLT-2106`. | S, E | High | SPEC |
-| `MER-042` | If a merchant cancels a link or dynamic code while a payment with it is not final, then the module **MUST** refuse the cancellation with `WLT-2106`, and an expiry reached during a payment **MUST NOT** stop that payment. | P, F | Medium | SPEC |
+| `MER-030` | Each till **MUST** have a static QR code in the EMVCo merchant-presented format with the data of the institution and, where one exists, the national scheme, and a poster as PDF made in the part `worker`. | C, E | High | WIP |
+| `MER-031` | `merchant.CreateDynamicCode` **MUST** fix amount and reference, show them on the till and expire after `merchant.dynamicCodeLifetime`; one dynamic code is paid at most once. | P, E | High | WIP |
+| `MER-032` | `merchant.CreateLink` **MUST** accept one or many uses, expiry up to `merchant.linkLifetimeMax`, and a fixed or open amount within bounds; a link of kind `invoice` **MUST** carry the invoice reference and be paid at most once. | U, I | High | WIP |
+| `MER-033` | `merchant.ResolveCode` **MUST** return for a QR, till number or link the public name, shop, fixed amount and reference, and **MUST NOT** return any data about a person. | C, S | High | WIP |
+| `MER-034` | If a code, link or till belongs to a merchant not `active` or `restricted`, is expired, used, cancelled or void, then the module **MUST** answer with `WLT-2105` or `WLT-2106` and the payment **MUST NOT** start. | U, E | High | WIP |
+| `MER-035` | If two payers pay a single-use code or link at the same time, then exactly one payment **MUST** be accepted; the other is refused with `WLT-2106` before money is taken. | P, I, F | High | WIP |
+| `MER-036` | Where the merchant scans a customer's one-time payer code, the module **MUST** pass the code as the payer's approval in a `merchant_payment` quote; above `merchant.presentedNoApprovalMax` the payer **MUST** also approve on the own phone. | E, S | High | WIP |
+| `MER-037` | Card payments on phone or terminal **MUST** use `card_acceptance.StartPayment`; the module **MUST NOT** see or store card numbers, and books a successful result on `card_acceptance.PaymentFinished` with the type `merchant_payment_in`, once per processor reference. | C, S, F | High | WIP |
+| `MER-038` | Payments arriving from another network by the national QR code **MUST** be received through `movement.ReceivePayment` for the till in the code and shown like any other payment. | C, E | High | WIP |
+| `MER-043` | If `card_acceptance.PaymentFinished` does not arrive in time, then the module **MUST** ask with `card_acceptance.GetPayment` until the result is clear, keep the till at "not yet received" and never start the card payment a second time by itself. | F, C | High | WIP |
+| `MER-044` | `merchant.ListLinks` **MUST** show every link with amount, uses, sum paid, end and state, and `merchant.GetPoster` **MUST** give the poster of a till only for its code in force. | E | Low | WIP |
+| `MER-045` | `merchant.OpenCheckout` **MUST** give anyone who opens the address of a link or an online payment the approved public name, shop, amount or its bounds, description, state, end and the content of the QR code. It **MUST NOT** give anything about a payer or another payment, and **MUST** answer an unknown address like one that has ended. It **MUST** name the return address only for an online payment that is final. | S, C, E | High | WIP |
+| `MER-039` | The price shown for the customer **MUST** be the amount charged; an amount in another currency is information only and marked as such; a surcharge for paying by wallet **MUST NOT** be added by the module where the country forbids it, and the contract **MUST** forbid it. | U, R | High | WIP |
+| `MER-040` | A tip **MUST** be optional, chosen by the payer before approval, shown separately and credited with the payment. | E | Low | WIP |
+| `MER-041` | `merchant.ReplaceCode` **MUST** issue a new static code for a till and set the old one `void`, so that a payment with it is refused with `WLT-2106`. | S, E | High | WIP |
+| `MER-042` | If a merchant cancels a link or dynamic code while a payment with it is not final, then the module **MUST** refuse the cancellation with `WLT-2106`, and an expiry reached during a payment **MUST NOT** stop that payment. | P, F | Medium | WIP |
 
 ### 5.5 Confirmation at the till
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-050` | A completed payment **MUST** appear on the till within 2 s with sound, colour and the amount in large figures, and, where switched on, the amount spoken in the shop language, and **MUST** publish `merchant.paymentReceived`. | L, E | High | SPEC |
-| `MER-051` | Until the movement is final the till **MUST** show "not yet received"; no other state **MUST** show money as received. If the connection is lost, the till **MUST** read the state again before showing it. | F, E | High | SPEC |
-| `MER-052` | For shops without a smartphone the module **MUST** send an SMS with amount, till number and receipt code to the number of the till or owner, through `message.Send`; a failed message **MUST NOT** change the payment. | E, F | Medium | SPEC |
-| `MER-053` | `merchant.CheckReceipt` **MUST** confirm for the staff of the merchant by receipt code whether a payment to that merchant exists with amount and time; a code of another merchant or a wrong one **MUST** give the same answer "not found". | S | High | SPEC |
-| `MER-054` | A repeated or late event **MUST NOT** show a payment twice, add it twice to totals or sound twice. | P, I | Medium | SPEC |
-| `MER-055` | USSD **MUST** offer the last `merchant.ussdHistory` payments, the state of a payment by reference, the day total and a refund by receipt code, each limited to the rights of the person; a refund needs the PIN. | E, S | Medium | SPEC |
+| `MER-050` | A completed payment **MUST** appear on the till within 2 s with sound, colour and the amount in large figures, and, where switched on, the amount spoken in the shop language, and **MUST** publish `merchant.paymentReceived`. | L, E | High | WIP |
+| `MER-051` | Until the movement is final the till **MUST** show "not yet received"; no other state **MUST** show money as received. If the connection is lost, the till **MUST** read the state again before showing it. | F, E | High | WIP |
+| `MER-052` | For shops without a smartphone the module **MUST** send an SMS with amount, till number and receipt code to the number of the till or owner, through `message.Send`; a failed message **MUST NOT** change the payment. | E, F | Medium | WIP |
+| `MER-053` | `merchant.CheckReceipt` **MUST** confirm for the staff of the merchant by receipt code whether a payment to that merchant exists with amount and time; a code of another merchant or a wrong one **MUST** give the same answer "not found". | S | High | WIP |
+| `MER-054` | A repeated or late event **MUST NOT** show a payment twice, add it twice to totals or sound twice. | P, I | Medium | WIP |
+| `MER-055` | USSD **MUST** offer the last `merchant.ussdHistory` payments, the state of a payment by reference, the day total and a refund by receipt code, each limited to the rights of the person; a refund needs the PIN. | E, S | Medium | WIP |
 
 ### 5.6 Refunds
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-060` | `merchant.PrepareRefund` **MUST** start from an existing completed payment and accept a full or partial amount; the sum of refunds **MUST NOT** exceed the amount paid, else `WLT-1117`. | P, I | High | SPEC |
-| `MER-061` | A refund **MUST** need the right `refund` and stay within the person's limit per refund and per day, else `WLT-2107`, and be approved by the person. | S, U | High | SPEC |
-| `MER-062` | A refund after `merchant.refundPeriod` **MUST** be refused with `WLT-2108`. | U | Medium | SPEC |
-| `MER-063` | The refund **MUST** take money from the unsettled amount first and then the merchant wallet; if both are too small it **MUST** be refused with `WLT-2109` and a hint to top up, and no negative balance arises. | P, I | High | SPEC |
-| `MER-064` | A refund **MUST** go only to the original payer by the route of the payment; the fee is returned as the fee rule states; a payment in cash **MUST NOT** be recorded as a refund. | U, S | High | SPEC |
-| `MER-065` | If two refunds of one payment run at the same time, then together they **MUST NOT** exceed the amount; a repeat with the same key returns the first. | P, I | High | SPEC |
-| `MER-066` | A refund of a card payment **MUST** use `card_acceptance.RefundPayment` with a unique key; while the answer is unknown the refund stays open and counts towards the amount already refunded. | C, F | High | SPEC |
+| `MER-060` | `merchant.PrepareRefund` **MUST** start from an existing completed payment and accept a full or partial amount; the sum of refunds **MUST NOT** exceed the amount paid, else `WLT-1117`. | P, I | High | WIP |
+| `MER-061` | A refund **MUST** need the right `refund` and stay within the person's limit per refund and per day, else `WLT-2107`, and be approved by the person. | S, U | High | WIP |
+| `MER-062` | A refund after `merchant.refundPeriod` **MUST** be refused with `WLT-2108`. | U | Medium | WIP |
+| `MER-063` | The refund **MUST** take money from the unsettled amount first and then the merchant wallet; if both are too small it **MUST** be refused with `WLT-2109` and a hint to top up, and no negative balance arises. | P, I | High | WIP |
+| `MER-064` | A refund **MUST** go only to the original payer by the route of the payment; the fee is returned as the fee rule states; a payment in cash **MUST NOT** be recorded as a refund. | U, S | High | WIP |
+| `MER-065` | If two refunds of one payment run at the same time, then together they **MUST NOT** exceed the amount; a repeat with the same key returns the first. | P, I | High | WIP |
+| `MER-066` | A refund of a card payment **MUST** use `card_acceptance.RefundPayment` with a unique key; while the answer is unknown the refund stays open and counts towards the amount already refunded. | C, F | High | WIP |
 
 ### 5.7 Money, reports and price list
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-070` | A payment **MUST** be booked to unsettled money (`2210`) unless the agreement says immediate (`2200`); each payment **MUST** show fee, tax and net to the merchant. | I | High | SPEC |
-| `MER-071` | `merchant.GetSettlement` **MUST** show batches, reserve and held amounts from `settlement.GetBatch` and `settlement.ListBatches`, and instant payout uses `settlement.PayOutNow` with approval of the owner. | E | Medium | SPEC |
-| `MER-072` | Reports **MUST** cover till, shift, shop, day and month, best hours, and returning customers as a count only, and be exportable for accounting and tax; totals **MUST** equal the payment records. | P, I | High | SPEC |
-| `MER-073` | The end-of-day closing **MUST** give totals for card, QR and cash typed by hand, and refunds and tips, the same content on every repetition. | P | Medium | SPEC |
-| `MER-074` | A price list **MUST** hold up to `merchant.priceListMax` items to add up an amount and **MUST NOT** keep stock. | U | Low | SPEC |
+| `MER-070` | A payment **MUST** be booked to unsettled money (`2210`) unless the agreement says immediate (`2200`); each payment **MUST** show fee, tax and net to the merchant. | I | High | WIP |
+| `MER-071` | `merchant.GetSettlement` **MUST** show batches, reserve and held amounts from `settlement.GetBatch` and `settlement.ListBatches`, and instant payout uses `settlement.PayOutNow` with approval of the owner. | E | Medium | WIP |
+| `MER-072` | Reports **MUST** cover till, shift, shop, day and month, best hours, and returning customers as a count only, and be exportable for accounting and tax; totals **MUST** equal the payment records. | P, I | High | WIP |
+| `MER-073` | The end-of-day closing **MUST** give totals for card, QR and cash typed by hand, and refunds and tips, the same content on every repetition. | P | Medium | WIP |
+| `MER-074` | A price list **MUST** hold up to `merchant.priceListMax` items to add up an amount and **MUST NOT** keep stock. | U | Low | WIP |
 
 ### 5.8 Disputes, risk, suspension and closing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-080` | On `support.disputeOpened` for a payment of the merchant, the module **MUST** create a notice with deadline, tell owner and manager, and accept evidence files until the deadline. | I, E | High | SPEC |
-| `MER-081` | If no evidence or acceptance arrives by the deadline, then the module **MUST** mark the notice `expired`; late files **MUST** be refused with `WLT-2110`. On `support.disputeDecided` it **MUST** record the result and show the effect on the reserve. | F, I | High | SPEC |
-| `MER-082` | When disputes lost or open exceed `merchant.disputeRatioMax`, the module **MUST** set `restricted`, open a risk case and tell the merchant why. | U, I | High | SPEC |
-| `MER-083` | Limits by kind and age of a merchant **MUST** be passed to pricing as quote conditions; sudden growth, payments by related persons and refunds without sale **MUST** be reported with `risk.OpenCase` when above `merchant.riskThresholds`. | I, S | High | SPEC |
-| `MER-084` | For `merchant.newMerchantDays` after the first payment the module **MUST** publish settlement timing `delayed` in the merchant's terms. | I | High | SPEC |
-| `MER-085` | When a merchant is `suspended`, new payments **MUST** be refused at once and codes show "not available"; money stays, payouts stop until staff decide, and `merchant.statusChanged` is published. A movement already authorised **MUST** finish. | F, E | High | SPEC |
-| `MER-086` | While `restricted`, the module **MUST** allow payments within the reduced limits and refunds, and refuse new tills, links and partner keys with `WLT-2111`. | I | High | SPEC |
-| `MER-087` | `merchant.Close` and the `ClosureParticipant` interface **MUST** list unsettled money, wallet balance, reserve, open disputes, pending payments, links and partner keys; closing voids codes and links, ends relations, pays out through `settlement.PayOutNow` and closes the wallet only when all are settled, else `WLT-2112`. | I, E | High | SPEC |
-| `MER-088` | A merchant **MUST** be able to have the notices of a web address that failed within `merchant.noticeKept` sent again with `merchant.RepeatNotices`. They **MUST** keep event ID and content. | I, E | Medium | SPEC |
+| `MER-080` | On `support.disputeOpened` for a payment of the merchant, the module **MUST** create a notice with deadline, tell owner and manager, and accept evidence files until the deadline. | I, E | High | WIP |
+| `MER-081` | If no evidence or acceptance arrives by the deadline, then the module **MUST** mark the notice `expired`; late files **MUST** be refused with `WLT-2110`. On `support.disputeDecided` it **MUST** record the result and show the effect on the reserve. | F, I | High | WIP |
+| `MER-082` | When disputes lost or open exceed `merchant.disputeRatioMax`, the module **MUST** set `restricted`, open a risk case and tell the merchant why. | U, I | High | WIP |
+| `MER-083` | Limits by kind and age of a merchant **MUST** be passed to pricing as quote conditions; sudden growth, payments by related persons and refunds without sale **MUST** be reported with `risk.OpenCase` when above `merchant.riskThresholds`. | I, S | High | WIP |
+| `MER-084` | For `merchant.newMerchantDays` after the first payment the module **MUST** publish settlement timing `delayed` in the merchant's terms. | I | High | WIP |
+| `MER-085` | When a merchant is `suspended`, new payments **MUST** be refused at once and codes show "not available"; money stays, payouts stop until staff decide, and `merchant.statusChanged` is published. A movement already authorised **MUST** finish. | F, E | High | WIP |
+| `MER-086` | While `restricted`, the module **MUST** allow payments within the reduced limits and refunds, and refuse new tills, links and partner keys with `WLT-2111`. | I | High | WIP |
+| `MER-087` | `merchant.Close` and the `ClosureParticipant` interface **MUST** list unsettled money, wallet balance, reserve, open disputes, pending payments, links and partner keys; closing voids codes and links, ends relations, pays out through `settlement.PayOutNow` and closes the wallet only when all are settled, else `WLT-2112`. | I, E | High | WIP |
+| `MER-088` | A merchant **MUST** be able to have the notices of a web address that failed within `merchant.noticeKept` sent again with `merchant.RepeatNotices`. They **MUST** keep event ID and content. | I, E | Medium | WIP |
 
 ### 5.9 Online shops and partners
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-090` | Requests of the partner interface **MUST** be authenticated by HTTP Message Signatures with a registered key, or mutual TLS, with a time window of 5 min and a unique nonce; a bad, old, replayed or out-of-scope request is refused and logged. | S | High | SPEC |
-| `MER-091` | Each key **MUST** belong to one shop and one environment with scopes, optional address allow-list and limits; a `test` key **MUST NOT** reach live data or money. | S, I | High | SPEC |
-| `MER-092` | Two keys of one shop **MUST** be usable at once for `merchant.keyOverlapMax` so that replacement has no gap; `merchant.RevokeKey` stops a key at once. | E, S | High | SPEC |
-| `MER-093` | Every partner operation that changes state **MUST** use the idempotency rules of the request layer; the same order reference with other content **MUST** be refused with `WLT-2113`. | P, I | High | SPEC |
-| `MER-094` | The hosted checkout page **MUST** show the approved public name and amount from `merchant.OpenCheckout`, return the browser only to a registered return address with the order reference and no payment proof, and state that only the signed notice or `merchant.GetOnlinePayment` is proof. | S, E | High | SPEC |
-| `MER-095` | A signed notice **MUST** be sent for each change of an online payment or refund, with event ID, state and amounts; delivery is repeated after `merchant.webhookSchedule` until a success answer or the last attempt, and may arrive more than once or out of order. | C, F | High | SPEC |
-| `MER-096` | An online refund **MUST** be allowed only with the scope `refund` within the key limits, under the authority given when the key was approved, and follow `MER-060` to `MER-065`. | S, I | High | SPEC |
-| `MER-097` | Settlement files of `merchant.GetSettlement` **MUST** list each movement with reference, order reference, gross, fee, tax and net, and add up to the payout. | P, C | High | SPEC |
-| `MER-098` | Each partner key **MUST** have limits on requests per minute and on amount per payment and day; a request above them **MUST** be refused with `WLT-0009` or `WLT-2115`. | S, L | Medium | SPEC |
-| `MER-099` | Each shop **MUST** have a test shop with its own keys, simulated payments that can succeed, fail or stay unclear, and signed notices, without any live money or data. | C, S | Medium | SPEC |
+| `MER-090` | Requests of the partner interface **MUST** be authenticated by HTTP Message Signatures with a registered key, or mutual TLS, with a time window of 5 min and a unique nonce; a bad, old, replayed or out-of-scope request is refused and logged. | S | High | WIP |
+| `MER-091` | Each key **MUST** belong to one shop and one environment with scopes, optional address allow-list and limits; a `test` key **MUST NOT** reach live data or money. | S, I | High | WIP |
+| `MER-092` | Two keys of one shop **MUST** be usable at once for `merchant.keyOverlapMax` so that replacement has no gap; `merchant.RevokeKey` stops a key at once. | E, S | High | WIP |
+| `MER-093` | Every partner operation that changes state **MUST** use the idempotency rules of the request layer; the same order reference with other content **MUST** be refused with `WLT-2113`. | P, I | High | WIP |
+| `MER-094` | The hosted checkout page **MUST** show the approved public name and amount from `merchant.OpenCheckout`, return the browser only to a registered return address with the order reference and no payment proof, and state that only the signed notice or `merchant.GetOnlinePayment` is proof. | S, E | High | WIP |
+| `MER-095` | A signed notice **MUST** be sent for each change of an online payment or refund, with event ID, state and amounts; delivery is repeated after `merchant.webhookSchedule` until a success answer or the last attempt, and may arrive more than once or out of order. | C, F | High | WIP |
+| `MER-096` | An online refund **MUST** be allowed only with the scope `refund` within the key limits, under the authority given when the key was approved, and follow `MER-060` to `MER-065`. | S, I | High | WIP |
+| `MER-097` | Settlement files of `merchant.GetSettlement` **MUST** list each movement with reference, order reference, gross, fee, tax and net, and add up to the payout. | P, C | High | WIP |
+| `MER-098` | Each partner key **MUST** have limits on requests per minute and on amount per payment and day; a request above them **MUST** be refused with `WLT-0009` or `WLT-2115`. | S, L | Medium | WIP |
+| `MER-099` | Each shop **MUST** have a test shop with its own keys, simulated payments that can succeed, fail or stay unclear, and signed notices, without any live money or data. | C, S | Medium | WIP |
 | `MER-100` | A receipt or refund of a shop whose place asks for registered papers **MUST** follow `BUS-086`; the payer **MUST** get the number and the code with the receipt. | E, C | High | SPEC |
 
 ## 6. Operations
@@ -529,6 +529,16 @@ Merchant applications and queue `merchant_review`, names and categories, restric
 | The browser return of a checkout proves nothing | It can be forged or lost | — |
 | A surcharge is forbidden by contract, not detected | The module sees only the amount charged | `merchant.categories` and contract text |
 | Settlement timing is announced in events rather than set by a call | The module map has no call from this module to set a schedule | Change the module map |
+| A new name is hidden behind the till number until staff have approved it, also for a micro merchant | A name is what a payer trusts (`MER-020`) | — |
+| A move into a restricted category restricts the merchant until staff lift it | The papers were given for the old category | — |
+| A manager gives no right and no limit above the own ones and does not manage managers | A stolen manager gives nothing away that it does not have | — |
+| The sum of a refund is held from its preparation until the quote ends | Two refunds beside each other never pass the payment | Life of the quote |
+| Return addresses are registered with the key; an ended link answers like an unknown one | No open redirect, nothing to learn by trying | — |
+| In the test environment an amount that ends in 01 fails and one that ends in 02 stays open | A shop can test every outcome without money | — |
+| An upgrade needs a new contract; the reference of a refund at an online shop names it for every key of the request | The contract of the old kind does not bind the new one; a repeat never refunds twice | — |
+| A report as a file is CSV with at most 10,000 rows | It is read by programs of the shop, and one request stays small | `GetReport` with a shorter period |
+| Growth, refunds and disputes are counted per day in a table of their own | A busy merchant is watched without adding up its payments | — |
+| `MER-100` waits for papers of `tax_documents` in this module | `business` owns the way to the authority (`BUS-086`) | — |
 
 ## 15. Partner interface
 

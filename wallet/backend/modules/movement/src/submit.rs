@@ -8,11 +8,12 @@
 use kit_contract::{Admitted, Approval, Approved, Declared, Strength, UuidText};
 use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
 
 use crate::engine::{Asker, Customer, Fault, row};
+use crate::exchange::act;
 use crate::queries::{FindQuote, Receive};
-use crate::quote::act;
 use crate::stored::load;
 use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
 
@@ -154,6 +155,14 @@ impl Engine {
             Box::pin(self.receive(tx, asker, proof, intent, request))
         });
         let id = match received.await {
+            // Another refund of the same payment took the room first (MOV-044).
+            Err(Fault::Database(DbError::Refused { name, .. })) if name == "given_back_within" => {
+                return Err(self.no_room(ctx, request).await?.into());
+            }
+            // What goes back of the charges has changed since the quote: a new one is needed.
+            Err(Fault::Database(DbError::Refused { name, .. })) if name == "refund_give_back" => {
+                return Err(MovementError::QuoteExpired.into());
+            }
             Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
                 return Err(unsettled(new, error));
             }
@@ -166,7 +175,29 @@ impl Engine {
                 .await?;
             self.movement(ctx, id).await
         };
-        carried.await.map_err(|fault| unsettled(id, fault))
+        // After `movement.submitWait` the work is left as at any stop, the job carries it on,
+        // and the answer is the present state (MOV-018).
+        match tokio::time::timeout(self.submit_wait(), carried).await {
+            Ok(done) => done,
+            Err(_) => self.movement(ctx, id).await,
+        }
+        .map_err(|fault| unsettled(id, fault))
+    }
+
+    async fn no_room(
+        &self,
+        ctx: &mut Context,
+        request: &SubmitRequest,
+    ) -> Result<MovementError, Fault> {
+        let quote = row(request.quote_id.to_bytes());
+        let cause = Cause::operation("movement.Submit");
+        self.boundaries.step_boundary(Boundary::new(
+            "movement.Submit",
+            "no_room",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(cause, |tx| Box::pin(Self::refund_refused(tx, quote)))
+            .await
     }
 
     async fn receive(

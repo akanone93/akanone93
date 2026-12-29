@@ -164,7 +164,7 @@ pub(super) const VERIFY_DOCUMENT: Operation = Operation {
 pub(super) const REQUEST_STATEMENT: Operation = Operation {
     name: "RequestStatement",
     full_name: "account.RequestStatement",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
         Access::new(Caller::Business, &[Approval::Session]),
@@ -206,7 +206,7 @@ pub(super) const GET_STATEMENT: Operation = Operation {
 pub(super) const PREPARE_DOCUMENT: Operation = Operation {
     name: "PrepareDocument",
     full_name: "account.PrepareDocument",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
         Access::new(Caller::Business, &[Approval::Session]),
@@ -397,7 +397,7 @@ pub(super) const SHARE: Operation = Operation {
 pub(super) const PREPARE_TOP_UP: Operation = Operation {
     name: "PrepareTopUp",
     full_name: "account.PrepareTopUp",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],

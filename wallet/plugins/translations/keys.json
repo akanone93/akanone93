@@ -3821,6 +3821,11 @@
       "description": "Register a customer"
     },
     {
+      "id": "01d0c450-6c00-7000-9000-5a24b1141301",
+      "key": "agent-tools.without-internet-the-customer-dials-the-short-number-of-the",
+      "description": "Without internet the customer dials the short number of the service and picks a line of the menu."
+    },
+    {
       "id": "01d0c450-6c00-7000-9000-5891b205974d",
       "key": "agent-tools.send-balance-to-customer",
       "description": "Send balance to customer"

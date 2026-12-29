@@ -36,7 +36,8 @@ queries! {
     write CloseBatch = "queries/close_batch.sql": (&'a str, &'a str) -> ();
     write SetRequest = "queries/set_request.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
     read RequestBatch = "queries/request_batch.sql": (&'a str, &'a str) -> (String, String);
-    write OpenException = "queries/open_exception.sql": (&'a str,) -> ();
+    write Change = "queries/change.sql": (&'a str, &'a str, &'a str) -> (Option<String>, Option<String>);
+    read Reading = "queries/reading.sql": (&'a str, &'a str, &'a str) -> (Option<String>);
     write Decide = "queries/decide.sql": (&'a str, &'a str) -> ();
     write Carry = "queries/carry.sql": (&'a str,) -> ();
     write CarryFailed = "queries/carry_failed.sql": (&'a str,) -> ();

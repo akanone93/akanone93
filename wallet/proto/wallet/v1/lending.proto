@@ -1041,6 +1041,8 @@ message LendingServiceListLoansResponse {
   optional string next_page_token = 2;
   // When read. Type: instant.
   string as_of = 3;
+  // A lender keeps the loan and did not answer: the last copy.
+  bool outdated = 4;
 }
 
 // Request of lending.GetLoan.
@@ -1057,6 +1059,8 @@ message LendingServiceGetLoanResponse {
   repeated LendingInstalment instalments = 2;
   // When read. Type: instant.
   string as_of = 3;
+  // A lender keeps the loan and did not answer: the last copy.
+  bool outdated = 4;
 }
 
 // Request of lending.PrepareRepayment.

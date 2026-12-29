@@ -13,7 +13,7 @@ const START: i64 = 5_000;
 /// The fixed fee of 500 with its tax.
 const CHARGE: i64 = 575;
 
-// Verifies: MOV-011, MOV-015.
+// Verifies: MOV-011, MOV-015 (P).
 #[test]
 fn any_mix_of_payments_keeps_the_balances_of_the_model() {
     let runtime = tokio::runtime::Builder::new_multi_thread()

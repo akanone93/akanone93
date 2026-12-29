@@ -23,7 +23,7 @@ impl LendingModule {
         &self,
         ctx: &mut Context,
         key: &str,
-    ) -> Result<Option<(String, bool)>, Fault> {
+    ) -> Result<Option<(String, bool, String)>, Fault> {
         ctx.read_boxed(|rx| {
             let key = key.to_owned();
             Box::pin(async move { Ok::<_, Fault>(rx.optional::<ReadProvider>((&key,)).await?) })
@@ -77,7 +77,7 @@ impl LendingModule {
         if self.provider_state(ctx, &key).await?.is_none() {
             self.reserve_at_lender(ctx, movement).await?;
         }
-        let Some((state, reported)) = self.provider_state(ctx, &key).await? else {
+        let Some((state, reported, loan)) = self.provider_state(ctx, &key).await? else {
             return Ok(());
         };
         if reported {
@@ -100,6 +100,9 @@ impl LendingModule {
             "report",
             Moment::BeforeSending,
         ));
+        if captured {
+            self.outdate(ctx, &loan).await?;
+        }
         let told = self.outside.movements.report(movement, captured).await;
         told.ok_or_else(Fault::down)?;
         self.boundaries.step_boundary(Boundary::new(
@@ -135,12 +138,15 @@ impl LendingModule {
         let lender = &self.outside.lender;
         let mut answer = lender.repaid(&key).await;
         if let (Some(Accepted::Absent), Some(paid)) = (answer, paid) {
+            let kept = self.kept(ctx, &paid.loan.to_string()).await?;
+            let reference = kept.and_then(|kept| kept.reference);
+            let reference = reference.ok_or(LendingError::ProviderUnavailable)?;
             self.boundaries.step_boundary(Boundary::new(
                 "lending.Lender",
                 "repay",
                 Moment::BeforeSending,
             ));
-            answer = lender.repay(&key, paid.loan, paid.amount).await;
+            answer = lender.repay(&key, &reference, paid.amount).await;
         }
         let state = match answer {
             Some(Accepted::Yes) => "accepted",

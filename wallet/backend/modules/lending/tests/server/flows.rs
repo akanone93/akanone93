@@ -26,11 +26,11 @@ use crate::world::{World, app, customer};
 const LOAN: &str = "lon_01m8qedc00e008000000000001";
 const MOVEMENT: &str = "mov_01m8qedc00e008000000000009";
 
-type Run = Pin<Box<dyn Future<Output = Result<(), String>> + Send>>;
-type Step = fn(Arc<World>) -> Run;
+pub(crate) type Run = Pin<Box<dyn Future<Output = Result<(), String>> + Send>>;
+pub(crate) type Step = fn(Arc<World>) -> Run;
 
 /// Stops `run` at each boundary in turn and repeats it: it ends as after one whole run.
-async fn everywhere(
+pub(crate) async fn everywhere(
     name: &str,
     given: &str,
     prepare: Step,
@@ -147,7 +147,7 @@ async fn stops_of_a_reserved_repayment_a_batch_and_a_lapsed_notice() {
     let connected: Step = |world| {
         Box::pin(async move {
             holds(&world, 1_000);
-            world.outside.change_terms(|t| t.connected = true);
+            world.at_lender();
             let mut outside = world.outside.get();
             outside.lender_has = Some(Accepted::Absent);
             outside.lender_says = Some(Accepted::Yes);

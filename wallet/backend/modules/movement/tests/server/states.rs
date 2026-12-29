@@ -21,7 +21,7 @@ pub(crate) fn migrations() -> Vec<kit_db::Migration> {
 }
 
 /// The arrows of the diagram of §3 between two states.
-fn arrows() -> Vec<(&'static str, &'static str)> {
+pub(crate) fn arrows() -> Vec<(&'static str, &'static str)> {
     DOCUMENT
         .split("stateDiagram-v2")
         .nth(1)
@@ -35,7 +35,7 @@ fn arrows() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-// Verifies: MOV-016.
+// Verifies: MOV-016 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_permits_exactly_the_changes_of_the_diagram() {
     let db = TestDb::new(&migrations()).await;
@@ -91,7 +91,7 @@ fn every_definition_has_the_class_and_the_exit_of_the_table() {
     }
 }
 
-// Verifies: MOV-070.
+// Verifies: MOV-070 (P).
 #[test]
 fn every_journal_balances_for_all_amounts() {
     use ledger::LedgerSide;
@@ -101,8 +101,9 @@ fn every_journal_balances_for_all_amounts() {
         Amount::Total => a + f + t,
         Amount::Fee => f,
         Amount::Tax => t,
-        Amount::Margin => m,
-        Amount::AmountLessMargin => a - m,
+        Amount::Margin | Amount::Discount => m,
+        Amount::AmountLessMargin | Amount::AmountLessDiscount => a - m,
+        Amount::Sum(_) => panic!("no delivered type has one"),
     };
     for definition in DEFINITIONS {
         for (a, f, t, m) in [(1, 0, 0, 0), (100_000, 500, 75, 30), (7, 3, 1, 7)] {

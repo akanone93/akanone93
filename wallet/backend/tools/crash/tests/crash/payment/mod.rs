@@ -38,7 +38,7 @@ UNION ALL SELECT 'journals do not fit the state (N-07)' FROM movement.movement A
 UNION ALL SELECT 'fee or tax are not those of the movement (N-09)'
     FROM movement.movement AS m CROSS JOIN LATERAL (
         SELECT coalesce(sum(l.amount) FILTER (WHERE a.code = '4000'), 0) AS fee,
-            coalesce(sum(l.amount) FILTER (WHERE a.code = '2500'), 0) AS tax
+            coalesce(sum(l.amount) FILTER (WHERE a.code LIKE '2500%'), 0) AS tax
         FROM ledger.journal AS j JOIN ledger.line AS l ON l.journal_id = j.id
         JOIN ledger.account AS a ON a.id = l.account_id WHERE j.movement_id = m.id) AS booked
     WHERE m.state = 'completed' AND (booked.fee, booked.tax) <> (m.fee, m.tax)

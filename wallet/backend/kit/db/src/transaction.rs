@@ -3,7 +3,9 @@
 
 //! Transactions that change data.
 
+use std::future::poll_fn;
 use std::marker::PhantomData;
+use std::task::Poll;
 
 use crate::cause::open_cause;
 use crate::context::{Work, at_most_one, rows, statement};
@@ -66,6 +68,37 @@ impl Context {
             }
         }
         Err(DbError::Contention.into())
+    }
+
+    /// The same work for several items at the same time, each in a transaction on a connection
+    /// of its own; the results are in the order of the items, and one that fails says nothing
+    /// of the others. For runs over many rows. The context stays borrowed until all have ended,
+    /// so that no call to outside falls into one of them. Works that lock the same rows take
+    /// them in one order.
+    pub async fn transactions_boxed<'env, I, T, E, F>(
+        &mut self,
+        cause: Cause,
+        items: Vec<I>,
+        work: F,
+    ) -> Vec<Result<T, E>>
+    where
+        I: Clone + Send + Sync,
+        T: Send,
+        F: for<'t> Fn(&'t mut Tx<'env>, I) -> Work<'t, T, E> + Sync,
+        E: From<DbError> + Send,
+    {
+        let (this, cause, work) = (&*self, &cause, &work);
+        let running = items.into_iter().map(|item| async move {
+            for _ in 0..=REPEATS {
+                let mut tx = this.open_writing(cause).await?;
+                let result = this.deadline.limit(work(&mut tx, item.clone())).await?;
+                if let Some(value) = tx.end(this.deadline, result).await? {
+                    return Ok(value);
+                }
+            }
+            Err(DbError::Contention.into())
+        });
+        together(running.collect()).await
     }
 
     /// Like [`transaction_boxed`](Self::transaction_boxed), but a first step decides inside the
@@ -311,4 +344,27 @@ impl Tx<'_> {
         }
         rows::<Q>(&mut self.session, Q::MODULE.write_role(), &params).await
     }
+}
+
+/// Waits for all of them at once; the results are in their order.
+async fn together<R>(works: Vec<impl Future<Output = R>>) -> Vec<R> {
+    let mut waiting: Vec<_> = works.into_iter().map(|w| Some(Box::pin(w))).collect();
+    let mut done: Vec<Option<R>> = waiting.iter().map(|_| None).collect();
+    poll_fn(|polled| {
+        for (work, result) in waiting.iter_mut().zip(&mut done) {
+            if let Some(running) = work
+                && let Poll::Ready(value) = running.as_mut().poll(polled)
+            {
+                *result = Some(value);
+                *work = None;
+            }
+        }
+        if waiting.iter().all(Option::is_none) {
+            Poll::Ready(())
+        } else {
+            Poll::Pending
+        }
+    })
+    .await;
+    done.into_iter().flatten().collect()
 }

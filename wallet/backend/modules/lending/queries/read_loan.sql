@@ -21,5 +21,5 @@ SELECT (json_build_object('id', l.id, 'application_id', l.application_id, 'borro
         ORDER BY p.number DESC LIMIT 1), '{}'::jsonb))::text
 FROM lending.loan AS l
     JOIN lending.offer AS o ON o.application_id = l.application_id AND o.version = l.offer_version
-WHERE l.id = $1
-LIMIT 1
+WHERE l.id = ANY ($1)
+ORDER BY l.id LIMIT 1000

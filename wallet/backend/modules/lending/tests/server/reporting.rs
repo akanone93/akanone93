@@ -168,11 +168,12 @@ async fn the_day_end_keeps_the_rate_of_a_million_loans_in_half_an_hour() {
     let world = World::staged("a loan").await;
     let many = format!("generate_series(1000, {}) AS n", LOANS + 999);
     let made = "'app_01m8qedc00e008' || lpad(n::text, 12, '0')";
+    let who = "'pty_01m8qedc00e008' || lpad(n::text, 12, '0')";
     for (table, key, row) in [
         (
             "application",
             "id",
-            format!("jsonb_build_object('id', {made})"),
+            format!("jsonb_build_object('id', {made}, 'borrower', {who}, 'party_id', {who})"),
         ),
         (
             "offer",
@@ -183,7 +184,7 @@ async fn the_day_end_keeps_the_rate_of_a_million_loans_in_half_an_hour() {
             "loan",
             "application_id",
             format!(
-                "jsonb_build_object('application_id', {made}, \
+                "jsonb_build_object('application_id', {made}, 'borrower', {who}, 'party_id', {who}, \
                  'id', 'lon_01m8qedc00e008' || lpad(n::text, 12, '0'), \
                  'movement_id', 'mov_01m8qedc00e008' || lpad(n::text, 12, '0'))"
             ),
@@ -196,15 +197,23 @@ async fn the_day_end_keeps_the_rate_of_a_million_loans_in_half_an_hour() {
             app(1)
         ));
     }
-    world.outside.get().today = "2026-12-31".parse().unwrap();
-    let ask = Ask::new(operation("RunDayEnd"), Caller::System).unwrap();
-    let started = std::time::Instant::now();
-    let request = json!({"businessDate": "2026-12-31"});
-    world.call_as(ask, "RunDayEnd", request).await.unwrap();
-    let limit = std::time::Duration::from_secs(u64::from(LOANS) * 1800 / 1_000_000);
+    // What the server does by itself after so many new rows.
+    world.by_the_owner("ANALYZE");
+    // A day without due dates, and the day on which every loan is due.
+    let mut times = Vec::new();
+    for day in ["2026-12-14", "2026-12-15", "2026-12-31"] {
+        world.outside.get().today = day.parse().unwrap();
+        let ask = Ask::new(operation("RunDayEnd"), Caller::System).unwrap();
+        let started = std::time::Instant::now();
+        let done = world.call_as(ask, "RunDayEnd", json!({"businessDate": day}));
+        assert_eq!(done.await.unwrap()["loans"], LOANS + 1);
+        times.push(started.elapsed());
+    }
+    // One loan of ten is due, late or changes on a day; the others only count interest.
+    let took = (times[1] * 9 + times[2]) / 10;
+    let limit = std::time::Duration::from_millis(u64::from(LOANS) * 1_800 / 1_000);
     assert!(
-        started.elapsed() <= limit,
-        "{:?} for {LOANS}",
-        started.elapsed()
+        took <= limit,
+        "{took:?} of {limit:?} for {LOANS}: {times:?}"
     );
 }

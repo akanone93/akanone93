@@ -236,14 +236,48 @@ async fn a_stop_at_any_step_of_the_day_leaves_one_effect_after_the_repeat() {
     panic!("never ran through");
 }
 
-// Verifies: LND-151.
-#[tokio::test]
-async fn a_lender_that_keeps_the_loans_is_not_replaced_here() {
-    let world = World::staged("offered").await;
-    world.outside.change_terms(|terms| terms.connected = true);
-    let request = json!({"applicationId": crate::world::app(1), "contractHash": "0".repeat(64),
-        "amount": {"currencyCode": "XAF", "minorUnits": "100000"}});
-    let accepted = world.keyed(1, "AcceptOffer", request).await;
-    assert_eq!(accepted, Err("WLT-1973".to_owned()));
-    assert_eq!(world.count("lending.loan"), 0);
+// Verifies: LND-120, LND-121.
+#[tokio::test(flavor = "multi_thread")]
+async fn loans_written_together_end_as_loans_written_alone() {
+    const ALL: &str = "SELECT (SELECT jsonb_agg(to_jsonb(l) - 'cause_id' - 'version' ORDER BY id)::text \
+        FROM lending.loan AS l WHERE id < 'lon_01m8qedc00e008000000000009') \
+        || (SELECT jsonb_agg(to_jsonb(a) - 'cause_id' ORDER BY loan_id, number)::text \
+            FROM lending.accrual AS a) \
+        || (SELECT jsonb_agg(to_jsonb(r) - 'cause_id' ORDER BY loan_id, anchor, step)::text \
+            FROM lending.reminder AS r) \
+        || (SELECT string_agg(kind || subject || data, ',' ORDER BY subject, sequence) \
+            FROM lending.kit_outbox)";
+    let mut ends = Vec::new();
+    for alone in [false, true] {
+        let world = World::staged("two loans").await;
+        if alone {
+            // A loan of an unknown product: its page is not written together.
+            world.seed(9, PERSON);
+            world.loan_of(9);
+            world.by_the_owner(
+                "UPDATE lending.loan SET product_version = 9 \
+                 WHERE id = 'lon_01m8qedc00e008000000000009'",
+            );
+        }
+        let days = [
+            "2026-12-02",
+            "2026-12-20",
+            "2026-12-28",
+            "2026-12-29",
+            "2026-12-31",
+            "2027-01-02",
+            "2027-01-03",
+            "2027-02-03",
+        ];
+        for (key, on) in (1_u32..).zip(days) {
+            assert_eq!(run(&world, key, on, on).await.is_err(), alone, "{on}");
+        }
+        assert_eq!(
+            read(&world, "count(*) FILTER (WHERE day_done = '2027-02-03')"),
+            "2"
+        );
+        ends.push(world.db.ask(ALL));
+    }
+    assert!(ends[0].contains("instalmentDue"), "{}", ends[0]);
+    assert_eq!(ends[0], ends[1]);
 }
