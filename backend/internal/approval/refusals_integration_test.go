@@ -240,7 +240,10 @@ func TestRequire_CoveredByAnotherRequest_GOV_022(t *testing.T) {
 	own.Author = f.reviewer.UserID
 	wantCode(t, f.require(t, own), plxerr.ApprovalRequired, "covered by the decision of its author")
 	other := change(25, id)
-	other.Environment.ID = f.envs["staging"]
+	other.Environment.ID = f.envs["development"]
+	if other.Environment.ID == "" {
+		t.Fatal("the app has no development environment")
+	}
 	wantCode(t, f.require(t, other), plxerr.ApprovalRequired, "covered in another environment")
 	if err := f.require(t, change(26, id)); err != nil {
 		t.Errorf("the covered change was refused: %v", err)
