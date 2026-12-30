@@ -281,7 +281,7 @@ func TestBenchControlPropagation_NFR_024(t *testing.T) {
 		pushHTTP:   fcm.srv.Client(),
 	})
 	project := st.project(t, "loan-calculator")
-	delegateControl(t, st, "staging")
+	delegateControl(t, st)
 	st.run(t, 0, "publish", "-C", project, "--promote", "staging", "--json")
 	if _, err := st.svc.Tenancy.SetSecret(t.Context(), st.owner, envIDOf(t, st, "staging"), push.FCMAccountVar, fcm.credentials(t)); err != nil {
 		t.Fatal(err)
@@ -335,7 +335,7 @@ func TestBenchControlPropagation_NFR_024(t *testing.T) {
 func TestLoadGeneratorAgainstTheServer_DEP_051(t *testing.T) {
 	st := startStackWith(t, "127.0.0.1:0", stackOptions{serverYAML: "  trustedProxies: [127.0.0.1/32]\n"})
 	project := st.project(t, "loan-calculator")
-	delegateControl(t, st, "staging")
+	delegateControl(t, st)
 	st.run(t, 0, "publish", "-C", project, "--promote", "staging", "--json")
 	st.run(t, 0, "control", "kill", "-C", project, "--env", "staging", "--json", "plugin", "loans")
 

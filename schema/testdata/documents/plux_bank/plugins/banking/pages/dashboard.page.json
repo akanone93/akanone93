@@ -7,6 +7,11 @@
       "steps": [
         {
           "action": "subscribe",
+          "channels": {
+            "ussd": {
+              "hide": true
+            }
+          },
           "id": "open",
           "input": {
             "stream": "notifications"
@@ -24,6 +29,38 @@
         "slots": {
           "actions": [
             {
+              "channels": {
+                "ussd": {
+                  "alternative": {
+                    "events": {
+                      "onSuccess": {
+                        "steps": [
+                          {
+                            "action": "refreshData",
+                            "id": "accounts",
+                            "input": {
+                              "source": "accounts"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "id": "01d0c450-6c00-7000-8000-00000000a002",
+                    "props": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-8000-000000000283"
+                      },
+                      "reason": {
+                        "$t": "01d0c450-6c00-7000-8000-000000000298"
+                      }
+                    },
+                    "type": "BiometricButton",
+                    "visible": {
+                      "$expr": "!user.authenticated"
+                    }
+                  }
+                }
+              },
               "events": {
                 "onPressed": {
                   "steps": [
@@ -68,6 +105,11 @@
       "body": {
         "children": [
           {
+            "channels": {
+              "ussd": {
+                "hide": true
+              }
+            },
             "id": "01d0c450-6c00-7000-8000-00000000201e",
             "slots": {
               "child": {
@@ -158,6 +200,40 @@
             },
             "slots": {
               "child": {
+                "channels": {
+                  "ussd": {
+                    "alternative": {
+                      "events": {
+                        "onSuccess": {
+                          "steps": [
+                            {
+                              "action": "navigate",
+                              "id": "go",
+                              "input": {
+                                "params": {
+                                  "balanceCents": {
+                                    "$expr": "first(data.accounts.value ?? [])?.balanceCents ?? 0"
+                                  }
+                                },
+                                "route": "transfer"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "id": "01d0c450-6c00-7000-8000-00000000a003",
+                      "props": {
+                        "label": {
+                          "$t": "01d0c450-6c00-7000-8000-000000000288"
+                        },
+                        "reason": {
+                          "$t": "01d0c450-6c00-7000-8000-000000000298"
+                        }
+                      },
+                      "type": "BiometricButton"
+                    }
+                  }
+                },
                 "events": {
                   "onPressed": {
                     "steps": [
@@ -195,6 +271,11 @@
             "type": "Padding"
           },
           {
+            "channels": {
+              "ussd": {
+                "hide": true
+              }
+            },
             "id": "01d0c450-6c00-7000-8000-000000002025",
             "props": {
               "padding": {
@@ -215,6 +296,11 @@
             "type": "Padding"
           },
           {
+            "channels": {
+              "ussd": {
+                "hide": true
+              }
+            },
             "id": "01d0c450-6c00-7000-8000-000000002026",
             "slots": {
               "child": {

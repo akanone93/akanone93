@@ -14,7 +14,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
-	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -240,7 +239,7 @@ func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set,
 	}
 	out, err := people.New(people.Options{
 		Registry: reader, Keys: b.keys, Functions: calls, SIM: ops.SIMSwap, Cache: shared, Auditor: parts.NewAuditor(b.db, b.log),
-		Policy: httpx.Policy{}, ProofKey: proof, Limits: b.limits, Log: s.log.With("component", "ussd-people"),
+		Policy: s.institutions, ProofKey: proof, Limits: b.limits, Log: s.log.With("component", "ussd-people"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
