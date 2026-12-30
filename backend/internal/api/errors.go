@@ -237,6 +237,9 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.SocketTicketInvalid:             connect.CodeUnauthenticated,
 	plxerr.DevSessionDeviceLimit:           connect.CodeResourceExhausted,
 
+	// The institution's delegate gave no usable answer (USSD-020, CHN-017).
+	plxerr.AuthDelegateFailed:     connect.CodeUnavailable,
+	plxerr.UserDataDelegateFailed: connect.CodeUnavailable,
 	// A server runtime that is not enrolled, or not for this (USSD-031).
 	plxerr.ServerRuntimeRefused: connect.CodePermissionDenied,
 	// What a session of a text channel may not do (CHN-019, USSD-022,

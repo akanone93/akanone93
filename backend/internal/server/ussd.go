@@ -25,12 +25,14 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/config"
 	"github.com/nightCode42/plux3/backend/internal/document"
+	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/release"
+	"github.com/nightCode42/plux3/backend/internal/runtimegateway"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/security/settings"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -39,6 +41,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/operators"
 	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
@@ -84,13 +87,19 @@ func buildConnections(k *serviceKit, ten *tenancy.Service) (*connections.Service
 }
 
 // buildIdentities builds the control plane of what an app says about identity
-// on a text channel (USSD-020, USSD-026).
-func buildIdentities(k *serviceKit, ten *tenancy.Service, drafts registry.Drafts) (*registry.Service, error) {
+// on a text channel (USSD-020, USSD-026). The function runtime is built after
+// it, so a test call looks for the runner when it is made.
+func buildIdentities(k *serviceKit, svc *Services) (*registry.Service, error) {
 	s, err := registry.New(registry.Options{
-		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals, Drafts: drafts,
+		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals, Drafts: svc.Documents,
 		ResidencyRegion: k.cfg.USSD.DataResidencyRegion,
 		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
-			return ten.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
+			return svc.Tenancy.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
+		},
+		Functions: func(f registry.DelegateFunction) delegate.Transport {
+			return runtimegateway.FunctionDelegate(svc.serverInvoker(), function.ServerCall{
+				OrganizationID: f.Organization, AppID: f.App, EnvironmentID: f.Environment, Function: f.Name,
+			})
 		},
 	})
 	if err != nil {
