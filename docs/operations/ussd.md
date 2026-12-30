@@ -12,8 +12,6 @@ enrol it, and where to keep its data. Operator contracts are in the
 - A push names a person by their number. Plux keeps only a hash of it, so a push cannot name an
   end-user ID.
 - A plugin has no action that pushes, so no session asks for a confirmation by itself.
-- Inside the role, the limits are those of the installation. An organisation's or an app's own
-  lower value is applied by the `api` role only.
 
 ## Switching it on
 
@@ -98,6 +96,10 @@ checks a file without starting.
 Pin the roots in production. `sha256sum 1.root.json` prints the value for `trustedRoots`.
 
 Sizes, rates and time budgets are limits of the registry (`ussd.*`, `sms.*`), not settings.
+A lower value that an administrator sets for an organisation or an app is in force on USSD within
+two minutes. Two kinds stay the installation's: the rate per short code
+(`ussd.requestsPerSecondPerCode`), and the sizes of a bundle (`bundle.*`), which are checked when a
+release is made; a published release goes on being served.
 
 ## Keys
 

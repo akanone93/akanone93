@@ -66,7 +66,7 @@ func (c *caller) chose(p textrt.Profile) {
 func (c *caller) save(ctx context.Context, x index) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return x.save(ctx, c.name, c.entry)
+	return x.save(ctx, c.name, c.entry, lifetimeOf(c.step.Limits))
 }
 
 // held are the events of a session that nobody has seen yet: a push the

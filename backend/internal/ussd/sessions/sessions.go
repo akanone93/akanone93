@@ -50,7 +50,7 @@ type Reports interface {
 	Report(ctx context.Context, adapterID string, r adapter.DeliveryReport) error
 }
 
-// Options is what a Handler works with. All but MaxRunning, Connection,
+// Options is what a Handler works with. All but LimitsOf, MaxRunning, Connection,
 // Reports, Now, Log and Registerer are required.
 type Options struct {
 	Routes Routes
@@ -64,7 +64,13 @@ type Options struct {
 	// a session can be the caller's number.
 	IndexKey []byte
 	Parts    Parts
-	Limits   limits.Set
+	// Limits are those of the installation. They hold until the app of a
+	// session is known.
+	Limits limits.Set
+	// LimitsOf returns the limits in force for an app, which its administrators
+	// may have lowered (LIM-002). It is asked with every event, so it must not
+	// block; release.Releases has it. Nil when no app has limits of its own.
+	LimitsOf func(organization, app, environment string) limits.Set
 	// MaxRunning is how many events this process answers at once before it
 	// turns new sessions away. Zero is what one short code may bring in the
 	// response budget.
@@ -90,7 +96,6 @@ type Handler struct {
 	guard   *guard
 	metrics *metrics
 	log     *slog.Logger
-	budget  textchan.Budget
 	// controls are the switches this process has reported.
 	controls controls
 }
@@ -117,11 +122,14 @@ func New(o Options) (*Handler, error) {
 	if o.Connection == nil {
 		o.Connection = func(string) Connection { return Connection{} }
 	}
+	if o.LimitsOf == nil {
+		o.LimitsOf = func(string, string, string) limits.Set { return o.Limits }
+	}
 	ussd, ok := registry.LookupChannel(registry.ChannelUSSD)
 	if !ok {
 		return nil, errors.New("sessions: the registry has no USSD channel")
 	}
-	x, err := newIndex(o.Cache, o.IndexKey, time.Duration(o.Limits.Get(limits.UssdSessionLifetime))*time.Millisecond)
+	x, err := newIndex(o.Cache, o.IndexKey)
 	if err != nil {
 		return nil, err
 	}
@@ -144,13 +152,6 @@ func New(o Options) (*Handler, error) {
 	}
 	return &Handler{
 		o: o, engine: engine, channel: channel, guard: g, metrics: m, log: o.Log, index: x, controls: controls{last: map[routing.AppRef]uint64{}},
-		budget: textchan.Budget{
-			Chars: map[string]int{
-				encodingGSM7: int(o.Limits.Get(limits.UssdScreenCharsGsm)),
-				encodingUCS2: int(o.Limits.Get(limits.UssdScreenCharsUnicode)),
-			},
-			Items: int(o.Limits.Get(limits.UssdMenuItemsPerScreen)),
-		},
 	}, nil
 }
 
@@ -168,7 +169,6 @@ func (h *Handler) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Repl
 	h.guard.running.Add(1)
 	defer h.guard.running.Add(-1)
 	v := &visit{handler: h, event: e, connection: h.o.Connection(e.Adapter), code: unknownCode}
-	v.budget = h.lowered(v.connection.Limits)
 	text, outcome := v.answer(ctx)
 	h.metrics.count(e.Adapter, v.code, outcome)
 	if e.Kind == adapter.EventBegin || e.Kind == adapter.EventContinue {
@@ -195,17 +195,22 @@ const (
 	encodingUCS2 = "ucs2"
 )
 
-// lowered is the budget of a screen under the limits of an operator
-// (USSD-016).
-func (h *Handler) lowered(l adapter.Limits) textchan.Budget {
-	b := textchan.Budget{Chars: map[string]int{}, Items: h.budget.Items}
-	for name, own := range map[string]int{encodingGSM7: l.CharsGSM7, encodingUCS2: l.CharsUCS2} {
-		b.Chars[name] = h.budget.Chars[name]
-		if own > 0 && own < b.Chars[name] {
-			b.Chars[name] = own
+// budgetOf is the budget of a screen under the limits in force and those of an
+// operator (USSD-016).
+func budgetOf(set limits.Set, l adapter.Limits) textchan.Budget {
+	lower := func(k limits.Key, own int) int {
+		if most := int(set.Get(k)); own <= 0 || own > most {
+			return most
 		}
+		return own
 	}
-	return b
+	return textchan.Budget{
+		Chars: map[string]int{
+			encodingGSM7: lower(limits.UssdScreenCharsGsm, l.CharsGSM7),
+			encodingUCS2: lower(limits.UssdScreenCharsUnicode, l.CharsUCS2),
+		},
+		Items: int(set.Get(limits.UssdMenuItemsPerScreen)),
+	}
 }
 
 // logFailure logs a failure by its code, or by the type of its cause when it

@@ -23,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
 	"github.com/nightCode42/plux3/backend/internal/runtimeproof"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/upstream"
@@ -150,6 +151,36 @@ func TestProof_USSD_022(t *testing.T) {
 	}
 	if _, err := host(t, gatewayURL, apiURL, spy{err: errors.New("the key is away")}, nil).Call(t.Context(), textrt.Call{}); err == nil || code(err) != 0 {
 		t.Errorf("without a proof: %v", err)
+	}
+}
+
+// An answer is bounded by the limits in force for the app of the session, or by
+// the client's for a session that brings none.
+//
+// Verifies: LIM-002.
+func TestAnswerIsBounded_LIM_002(t *testing.T) {
+	t.Parallel()
+	url, _ := start(t, &role{call: func(context.Context, *runtimepb.CallRequest) (*runtimepb.CallResponse, error) {
+		return &runtimepb.CallResponse{Status: 200, Body: []byte("0123456789")}, nil
+	}})
+	c, err := upstream.NewClient(upstream.ClientOptions{HTTP: &http.Client{Transport: &http.Transport{}}, GatewayURL: url, APIURL: url, RuntimeID: "runtime-1", Prover: spy{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for most, want := range map[int64]plxerr.Code{0: 0, 10: 0, 9: plxerr.GatewayUpstreamFailed} {
+		s := upstream.Session{ID: "session-1", AppID: "app-1", EnvironmentID: "env-1", Channel: "ussd"}
+		if most > 0 {
+			if s.Limits, err = limits.Defaults().Tighten(limits.GatewayResponseBytes, limits.ScopeApp, most); err != nil {
+				t.Fatal(err)
+			}
+		}
+		h, err := c.Session(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.Call(t.Context(), textrt.Call{DataSource: "bank"}); code(err) != want || (err != nil) != (want != 0) {
+			t.Errorf("under a limit of %d bytes: %v, want %v", most, err, want)
+		}
 	}
 }
 

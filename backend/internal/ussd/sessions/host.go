@@ -131,7 +131,7 @@ func (h *host) calls() (Calls, error) {
 		return nil, notAvailable("calls")
 	}
 	s := h.caller.at()
-	x := upstream.Session{ID: s.Session, AppID: s.App, EnvironmentID: s.Environment, Channel: registry.ChannelUSSD}
+	x := upstream.Session{ID: s.Session, AppID: s.App, EnvironmentID: s.Environment, Channel: registry.ChannelUSSD, Limits: s.Limits}
 	if h.parts.People != nil {
 		x.Evidence = h.evidence
 	}

@@ -10,7 +10,7 @@ import (
 
 // Opened returns everything a contact's stored session holds, decrypted.
 func (e *Engine) Opened(ctx context.Context, c Contact) (string, error) {
-	p, err := e.store.place(ctx, c)
+	p, err := e.store.place(ctx, c, e.within(c))
 	if err != nil {
 		return "", err
 	}

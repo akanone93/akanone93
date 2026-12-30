@@ -14,6 +14,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimesync"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -36,8 +37,12 @@ func (s *Server) registerRuntimeSync(svc *Services) error {
 		secrets[runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE] = delegates
 		secrets[runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE] = delegates
 	}
+	inForce := appLimits(s.db, svc.Tenancy, s.limits)
 	h, err := runtimesync.New(runtimesync.Options{
-		Runtimes: svc.Runtimes, Releases: svc.Releases, Secrets: secrets,
+		Runtimes: svc.Runtimes, Releases: svc.Releases, Secrets: secrets, Installation: s.limits,
+		Limits: func(ctx context.Context, organization, app string) (limits.Set, error) {
+			return inForce(ctx, device.Identity{OrganizationID: organization, AppID: app})
+		},
 		Connect: []connect.HandlerOption{
 			connect.WithInterceptors(s.InternalInterceptors()...),
 			connect.WithReadMaxBytes(int(s.limits.Get(limits.APIRequestSize))),

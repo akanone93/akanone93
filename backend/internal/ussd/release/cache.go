@@ -4,7 +4,6 @@
 package release
 
 import (
-	"crypto/sha256"
 	"slices"
 	"sync"
 
@@ -19,10 +18,8 @@ type releaseID struct {
 
 // opened is a release that is ready to run.
 type opened struct {
-	id releaseID
-	// content is the hash of the bundles it was opened from. The same release
-	// has other bundles after the environment began to seal them.
-	content [sha256.Size]byte
+	opening
+
 	release *textrt.Release
 }
 
@@ -41,12 +38,12 @@ func newReleaseCache(most int) *releaseCache {
 	return &releaseCache{most: most, apps: map[string][]*opened{}}
 }
 
-// get returns the release with this content.
-func (c *releaseCache) get(id releaseID, content [sha256.Size]byte) (*opened, bool) {
+// get returns the release that was opened so.
+func (c *releaseCache) get(what opening) (*opened, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, o := range c.apps[id.app] {
-		if o.id == id && o.content == content {
+	for _, o := range c.apps[what.id.app] {
+		if o.opening == what {
 			return o, true
 		}
 	}

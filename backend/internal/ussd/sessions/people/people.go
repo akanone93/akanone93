@@ -67,9 +67,10 @@ type Options struct {
 	Policy httpx.Policy
 	// ProofKey is the thumbprint of the key the runtime proves its calls with.
 	ProofKey string
-	Limits   limits.Set
-	Now      func() time.Time
-	Log      *slog.Logger
+	// Limits hold for a step that brings none.
+	Limits limits.Set
+	Now    func() time.Time
+	Log    *slog.Logger
 }
 
 // People implements sessions.People. It is safe for concurrent use.
@@ -84,9 +85,11 @@ type People struct {
 var _ sessions.People = (*People)(nil)
 
 // line is the connection to a delegate. It is made anew when the delegate or
-// its secret has changed.
+// its secret has changed, or the time the app gives it.
 type line struct {
-	version   int64
+	version int64
+	// budget is the ussd.apiBudget it was made with.
+	budget    int64
 	transport delegate.Transport
 }
 
@@ -124,7 +127,7 @@ func (p *People) Open(ctx context.Context, s sessions.Step, c session.Challenges
 	d := session.Deps{
 		Delegate: calls, Registry: registered{from: p.o.Registry, serving: s.Serving}, SIM: operator{ask: p.o.SIM, adapter: s.Adapter},
 		Cache: p.o.Cache, Auditor: p.o.Auditor, Challenges: c, InApp: p.o.InApp, Sealer: seal, Settings: values{s.Serving.Settings},
-		ProofKey: p.o.ProofKey, IdentifyWait: p.wait(), Now: p.o.Now, Logger: p.o.Log,
+		ProofKey: p.o.ProofKey, IdentifyWait: wait(p.limits(s)), Now: p.o.Now, Logger: p.o.Log,
 	}
 	out, err := session.New(d, session.Scope{
 		Organization: s.Organization, App: s.App, Environment: s.Environment, EnvironmentKey: s.Serving.Environment, Session: s.Session,
@@ -141,8 +144,16 @@ func (p *People) Open(ctx context.Context, s sessions.Step, c session.Challenges
 const identifyShare = 3
 
 // wait is how long the first screen waits for the institution.
-func (p *People) wait() time.Duration {
-	return time.Duration(p.o.Limits.Get(limits.UssdAPIBudget)) * time.Millisecond / identifyShare
+func wait(set limits.Set) time.Duration {
+	return time.Duration(set.Get(limits.UssdAPIBudget)) * time.Millisecond / identifyShare
+}
+
+// limits are those in force for the app of a step (LIM-002).
+func (p *People) limits(s sessions.Step) limits.Set {
+	if s.Limits.IsZero() {
+		return p.o.Limits
+	}
+	return s.Limits
 }
 
 // delegate returns the auth delegate of the app of a step. An app without one
@@ -158,7 +169,7 @@ func (p *People) delegate(ctx context.Context, s sessions.Step) (session.Delegat
 	if d.Transport != registry.TransportHTTPS {
 		return nobody{why: "this server does not call an auth delegate that is a function"}, nil
 	}
-	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE)
+	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE, p.limits(s))
 	if err != nil {
 		// The person is told that the institution does not answer; what is
 		// wrong with the connection is for the operator of the server.
@@ -168,7 +179,7 @@ func (p *People) delegate(ctx context.Context, s sessions.Step) (session.Delegat
 	out, err := delegate.New(delegate.Config{
 		Transport:        transport,
 		MaxTokenLifetime: time.Duration(values{s.Serving.Settings}.Get(settings.UssdSessionTokenLifetime).Int()) * time.Second,
-		MaxReplyBytes:    p.o.Limits.Get(limits.UssdDelegateResponseBytes),
+		MaxReplyBytes:    p.limits(s).Get(limits.UssdDelegateResponseBytes),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("people: %w", err)
@@ -187,7 +198,7 @@ func (p *People) Storage(ctx context.Context, s sessions.Step) (userdata.Delegat
 	if !ok || s.Serving == nil || d.Transport != registry.TransportHTTPS {
 		return userdata.Delegate{}, plxerr.New(plxerr.UserDataDelegateFailed, "the app has no storage delegate in service that this server can call")
 	}
-	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE)
+	transport, err := p.line(ctx, d, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE, p.limits(s))
 	if err != nil {
 		return userdata.Delegate{}, plxerr.Wrap(plxerr.UserDataDelegateFailed, err, "the storage delegate cannot be called")
 	}
@@ -195,11 +206,12 @@ func (p *People) Storage(ctx context.Context, s sessions.Step) (userdata.Delegat
 }
 
 // line returns the connection to a delegate. No error of it holds a secret.
-func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runtimepb.ConnectionKind) (delegate.Transport, error) {
+func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runtimepb.ConnectionKind, set limits.Set) (delegate.Transport, error) {
 	p.mu.Lock()
 	known, ok := p.lines[d.ID]
 	p.mu.Unlock()
-	if ok && known.version == d.Version {
+	budget := set.Get(limits.UssdAPIBudget)
+	if ok && known.version == d.Version && known.budget == budget {
 		return known.transport, nil
 	}
 	var clientKey string
@@ -214,7 +226,7 @@ func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runt
 	if kind == runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE {
 		dial = registry.DialStorage
 	}
-	transport, err := dial(d.Endpoint, d.ServerRoots, d.ClientCertificate, clientKey, p.o.Policy, p.o.Limits)
+	transport, err := dial(d.Endpoint, d.ServerRoots, d.ClientCertificate, clientKey, p.o.Policy, set)
 	if err != nil {
 		return nil, fmt.Errorf("people: %w", err)
 	}
@@ -223,7 +235,7 @@ func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runt
 	if len(p.lines) >= linesKept {
 		clear(p.lines)
 	}
-	p.lines[d.ID] = line{version: d.Version, transport: transport}
+	p.lines[d.ID] = line{version: d.Version, budget: budget, transport: transport}
 	return transport, nil
 }
 
