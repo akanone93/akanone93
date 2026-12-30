@@ -14,6 +14,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 	"github.com/nightCode42/plux3/backend/internal/pxl/decimal"
+	"github.com/nightCode42/plux3/backend/internal/textrt/screen"
 )
 
 const typedPIN = "SECRET-4711"
@@ -206,6 +207,40 @@ func TestBiometricAuth_USSD_020(t *testing.T) {
 	wantFailure(t, err, plxerr.ActionValueInvalid, "validation")
 	_, err = hostStep{name: "biometricAuth"}.run(t, s)
 	wantFailure(t, err, plxerr.ActionValueInvalid, "validation")
+}
+
+// Verifies: USSD-020, USSD-023.
+// A button that signs in says how many attempts are left as a step that asks
+// for the PIN does, in the person's language, and only when the institution
+// refused the PIN: never of a lock, of no answer, or in words of the host.
+func TestAttemptsOfASignInButton_USSD_020(t *testing.T) {
+	t.Parallel()
+	rel := testPage{root: column(txt("Protected"), w("BiometricButton", obj{"reason": "Why", "label": "Show"}, on("onSuccess", says("shown"))))}.release(t)
+	left := func(code plxerr.Code, n string) error {
+		return (&plxerr.Error{Code: code, Message: "SECRET"}).WithDetail(detailAttempts, n)
+	}
+	for _, c := range []struct {
+		name, locale string
+		err          error
+		want         string
+	}{
+		{"wrong", "en", left(plxerr.PINRejected, "2"), "The PIN was not accepted. Attempts left: 2"},
+		{"in Amharic", "am", left(plxerr.PINRejected, "1"), "የሚስጥር ቁጥሩ ተቀባይነት አላገኘም። የቀሩ ሙከራዎች፦ 1"},
+		{"no number", "en", left(plxerr.PINRejected, "SECRET"), "The PIN was not accepted."},
+		{"not counted", "en", plxerr.New(plxerr.PINRejected, "SECRET"), "The PIN was not accepted."},
+		{"locked", "en", left(plxerr.PINLockedOut, "2"), "The PIN was not accepted."},
+		{"no answer", "en", context.DeadlineExceeded, "The PIN was not accepted."},
+		{"not signed in", "en", nil, "The PIN was not accepted."},
+	} {
+		p, h := play(t, rel, sessionOptions{locale: c.locale}), hostWith(nil)
+		h.verify = func(string) (Identity, error) { return Identity{}, c.err }
+		p.s.host = h
+		p.choose("Show")
+		now := p.reply(screen.Reply{Kind: screen.ReplySecret, Text: "0000"})
+		if now.Error != c.want || now.Prompt == nil || now.Prompt.Kind != screen.PromptSecret {
+			t.Errorf("%s: the screen says %q, want %q\n%s", c.name, now.Error, c.want, drawn(now))
+		}
+	}
 }
 
 func sign(amount string, payee string) hostStep {

@@ -39,16 +39,22 @@ func (s *Session) pinQuestion(kind questionKind, lines []string, data any) (acti
 
 // askAgain repeats a question after a PIN the institution did not accept.
 func (s *Session) askAgain(q question, err error) (actionResult, error) {
+	q.Error = s.pinRefused(err)
+	return actionResult{ask: &q}, nil
+}
+
+// pinRefused tells the person that a PIN was not accepted and, when the
+// institution refused it, how many attempts are left.
+func (s *Session) pinRefused(err error) string {
 	text := s.text(textPINRefused)
 	var e *plxerr.Error
-	if errors.As(err, &e) {
+	if errors.As(err, &e) && e.Code == plxerr.PINRejected {
 		// Only a number is taken from what the host said.
 		if n, err := strconv.ParseUint(e.Details[detailAttempts], 10, 16); err == nil {
 			text += " " + s.say(textAttempts()) + " " + strconv.FormatUint(n, 10)
 		}
 	}
-	q.Error = text
-	return actionResult{ask: &q}, nil
+	return text
 }
 
 func cancelledByPerson(what string) error {
