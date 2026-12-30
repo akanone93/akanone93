@@ -1,0 +1,611 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "page",
+  "id": "01d0c450-6c00-7000-9000-10b66f44333d",
+  "key": "cash-out",
+  "route": "home-cash-out",
+  "pageKind": "screen",
+  "title": {
+    "$t": "01d0c450-6c00-7000-9000-04072198d63b"
+  },
+  "state": [
+    {
+      "id": "01d0c450-6c00-7000-9000-eac6e020499b",
+      "name": "busy",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-78d57c5315f3",
+      "name": "failureCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3f19cf4deb5b",
+      "name": "failureKind",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d35a91906c22",
+      "name": "movementId",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-67d49d3d99f8",
+      "name": "allowed",
+      "type": "bool",
+      "default": false
+    }
+  ],
+  "root": {
+    "id": "01d0c450-6c00-7000-9000-f59ea854923d",
+    "type": "Scaffold",
+    "slots": {
+      "appBar": {
+        "id": "01d0c450-6c00-7000-9000-b426b67e4606",
+        "type": "AppBar",
+        "slots": {
+          "title": {
+            "id": "01d0c450-6c00-7000-9000-5ccd8c40cb61",
+            "type": "Text",
+            "props": {
+              "data": {
+                "$t": "01d0c450-6c00-7000-9000-04072198d63b"
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "id": "01d0c450-6c00-7000-9000-48e61f469c72",
+        "type": "SingleChildScrollView",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-a62e2c0c55c8",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-0daef05e49b2",
+                "type": "Column",
+                "props": {
+                  "crossAxisAlignment": "stretch"
+                },
+                "children": [
+                  {
+                    "id": "01d0c450-6c00-7000-9000-2433f664d99e",
+                    "type": "OfflineBanner",
+                    "props": {
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-093ec4144a34"
+                      },
+                      "visible": {
+                        "$expr": "page.failureKind == \"unknown\""
+                      }
+                    },
+                    "testId": "state-offline"
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-ef47518a9b23",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-bbf734465fc0"
+                      }
+                    },
+                    "testId": "state-unknown",
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-5d4fbfef6def",
+                    "type": "SkeletonLoader",
+                    "props": {
+                      "lines": 3
+                    },
+                    "testId": "state-loading",
+                    "visible": {
+                      "$expr": "page.busy"
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-dc1d601c16a0"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-489c324dc296",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-99f44e010c4b"
+                      }
+                    },
+                    "testId": "state-empty",
+                    "visible": {
+                      "$expr": "false"
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-5186a492f359",
+                    "type": "ErrorState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-26ba07750015"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-07c9fa1151b3",
+                        "args": {
+                          "code": {
+                            "$expr": "page.failureCode"
+                          }
+                        }
+                      },
+                      "retryLabel": {
+                        "$t": "01d0c450-6c00-7000-9000-37aa5719dab3"
+                      }
+                    },
+                    "testId": "state-error",
+                    "visible": {
+                      "$expr": "page.failureKind == \"refused\""
+                    },
+                    "events": {
+                      "onRetry": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "again",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-b42f82b3e5b0",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-f9620d3a429b"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-d6560f00f28c"
+                      }
+                    },
+                    "testId": "state-denied",
+                    "visible": {
+                      "$expr": "page.failureKind == \"denied\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-8761ad0ed96d",
+                    "type": "SizedBox",
+                    "props": {
+                      "height": 12.0
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-123c6b77fbd2",
+                    "type": "OutlinedButton",
+                    "testId": "check",
+                    "events": {
+                      "onPressed": {
+                        "steps": [
+                          {
+                            "action": "navigate",
+                            "id": "go",
+                            "input": {
+                              "route": "home"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "child": {
+                        "id": "01d0c450-6c00-7000-9000-05aeec1c3df6",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-9a41816309a8"
+                          }
+                        }
+                      }
+                    },
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-c9d0aafa9ec1",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-83f9c6c3257e"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-f78bb9e5556a",
+                    "type": "TextField",
+                    "props": {
+                      "value": {
+                        "$expr": "page.movementId"
+                      },
+                      "decoration": {
+                        "labelText": {
+                          "$t": "01d0c450-6c00-7000-9000-45969ecb12c6"
+                        }
+                      }
+                    },
+                    "testId": "movementId",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.movementId",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-45969ecb12c6"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-5ef5a99809d8",
+                    "type": "SwitchListTile",
+                    "props": {
+                      "value": {
+                        "$expr": "page.allowed"
+                      }
+                    },
+                    "testId": "allowed",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.allowed",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "title": {
+                        "id": "01d0c450-6c00-7000-9000-78977b8d841c",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-a35e794bad2a"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-8d7e7f04b600",
+                    "type": "OutlinedButton",
+                    "props": {
+                      "enabled": {
+                        "$expr": "page.failureKind != \"unknown\""
+                      }
+                    },
+                    "testId": "reportnocash",
+                    "events": {
+                      "onPressed": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "busy",
+                            "input": {
+                              "path": "page.busy",
+                              "value": true
+                            },
+                            "next": "clear"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "clear",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": ""
+                            },
+                            "next": "reset"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "reset",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            },
+                            "next": "call"
+                          },
+                          {
+                            "action": "apiCall",
+                            "id": "call",
+                            "input": {
+                              "operation": "agent.reportNoCash",
+                              "input": {
+                                "movementId": {
+                                  "$expr": "page.movementId"
+                                }
+                              }
+                            },
+                            "onSuccess": "done",
+                            "onError": "failed"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "done",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "ok"
+                          },
+                          {
+                            "action": "showSnackbar",
+                            "id": "ok",
+                            "input": {
+                              "message": {
+                                "$t": "01d0c450-6c00-7000-9000-c76c3b7b11bb"
+                              }
+                            },
+                            "next": "finish"
+                          },
+                          {
+                            "action": "stop",
+                            "id": "finish"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "failed",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "code"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "code",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": {
+                                "$expr": "steps.call.error?.code ?? \"\""
+                              }
+                            },
+                            "next": "kind"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "kind",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": {
+                                "$expr": "steps.call.error?.status == 403 ? \"denied\" : (steps.call.error?.kind == \"network\" || steps.call.error?.kind == \"timeout\" ? \"unknown\" : \"refused\")"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "child": {
+                        "id": "01d0c450-6c00-7000-9000-0d95134943cd",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-995776104720"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-b24632d7194a",
+                    "type": "OutlinedButton",
+                    "props": {
+                      "enabled": {
+                        "$expr": "page.failureKind != \"unknown\""
+                      }
+                    },
+                    "testId": "setstrangerdeposits",
+                    "events": {
+                      "onPressed": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "busy",
+                            "input": {
+                              "path": "page.busy",
+                              "value": true
+                            },
+                            "next": "clear"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "clear",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": ""
+                            },
+                            "next": "reset"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "reset",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            },
+                            "next": "call"
+                          },
+                          {
+                            "action": "apiCall",
+                            "id": "call",
+                            "input": {
+                              "operation": "agent.setStrangerDeposits",
+                              "input": {
+                                "allowed": {
+                                  "$expr": "page.allowed"
+                                }
+                              }
+                            },
+                            "onSuccess": "done",
+                            "onError": "failed"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "done",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "ok"
+                          },
+                          {
+                            "action": "showSnackbar",
+                            "id": "ok",
+                            "input": {
+                              "message": {
+                                "$t": "01d0c450-6c00-7000-9000-c76c3b7b11bb"
+                              }
+                            },
+                            "next": "finish"
+                          },
+                          {
+                            "action": "stop",
+                            "id": "finish"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "failed",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "code"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "code",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": {
+                                "$expr": "steps.call.error?.code ?? \"\""
+                              }
+                            },
+                            "next": "kind"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "kind",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": {
+                                "$expr": "steps.call.error?.status == 403 ? \"denied\" : (steps.call.error?.kind == \"network\" || steps.call.error?.kind == \"timeout\" ? \"unknown\" : \"refused\")"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "child": {
+                        "id": "01d0c450-6c00-7000-9000-5192c9fa24a6",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-1bca91b00b0d"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "bottomNavigationBar": {
+        "id": "01d0c450-6c00-7000-9000-73f2aa2f2ec9",
+        "type": "SafeArea",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-4bd14b071bab",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-34e268747906",
+                "type": "FilledButton",
+                "testId": "payer-code",
+                "events": {
+                  "onPressed": {
+                    "steps": [
+                      {
+                        "action": "navigate",
+                        "id": "go",
+                        "input": {
+                          "route": "payer-code"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "slots": {
+                  "child": {
+                    "id": "01d0c450-6c00-7000-9000-daa5fd498617",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-e3dc3ee7f472"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": {
+    "secure": true
+  }
+}

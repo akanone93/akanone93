@@ -1,0 +1,447 @@
+enum wallet.v1.LendingApplicationState
+enum wallet.v1.LendingCostMethod
+enum wallet.v1.LendingDecisionChoice
+enum wallet.v1.LendingHardshipState
+enum wallet.v1.LendingHardshipStep
+enum wallet.v1.LendingInterestMethod
+enum wallet.v1.LendingLoanState
+enum wallet.v1.LendingProductKind
+enum wallet.v1.LendingRhythm
+enum wallet.v1.LendingStep
+enum wallet.v1.LendingTermUnit
+message wallet.v1.LendingAllowanceLine
+message wallet.v1.LendingAnswer
+message wallet.v1.LendingApplication
+message wallet.v1.LendingApplicationEntry
+message wallet.v1.LendingDataUse
+message wallet.v1.LendingDecisionInput
+message wallet.v1.LendingGuaranteeDocument
+message wallet.v1.LendingInstalment
+message wallet.v1.LendingLoan
+message wallet.v1.LendingOffer
+message wallet.v1.LendingProduct
+message wallet.v1.LendingServiceAcceptHardshipOptionRequest
+message wallet.v1.LendingServiceAcceptHardshipOptionResponse
+message wallet.v1.LendingServiceAcceptOfferRequest
+message wallet.v1.LendingServiceAcceptOfferResponse
+message wallet.v1.LendingServiceAnswerGuaranteeRequest
+message wallet.v1.LendingServiceAnswerGuaranteeResponse
+message wallet.v1.LendingServiceCancelLoanRequest
+message wallet.v1.LendingServiceCancelLoanResponse
+message wallet.v1.LendingServiceCheckCoverRequest
+message wallet.v1.LendingServiceCheckCoverResponse
+message wallet.v1.LendingServiceCheckEligibilityRequest
+message wallet.v1.LendingServiceCheckEligibilityResponse
+message wallet.v1.LendingServiceConfirmFraudRequest
+message wallet.v1.LendingServiceConfirmFraudResponse
+message wallet.v1.LendingServiceDecideApplicationRequest
+message wallet.v1.LendingServiceDecideApplicationResponse
+message wallet.v1.LendingServiceDecideDisputeRequest
+message wallet.v1.LendingServiceDecideDisputeResponse
+message wallet.v1.LendingServiceDecideHardshipRequest
+message wallet.v1.LendingServiceDecideHardshipResponse
+message wallet.v1.LendingServiceDisputeRecordRequest
+message wallet.v1.LendingServiceDisputeRecordResponse
+message wallet.v1.LendingServiceGetAllowanceRequest
+message wallet.v1.LendingServiceGetAllowanceResponse
+message wallet.v1.LendingServiceGetApplicationRequest
+message wallet.v1.LendingServiceGetApplicationResponse
+message wallet.v1.LendingServiceGetGuaranteeRequest
+message wallet.v1.LendingServiceGetGuaranteeResponse
+message wallet.v1.LendingServiceGetLoanRequest
+message wallet.v1.LendingServiceGetLoanResponse
+message wallet.v1.LendingServiceInviteGuarantorRequest
+message wallet.v1.LendingServiceInviteGuarantorResponse
+message wallet.v1.LendingServiceListApplicationsRequest
+message wallet.v1.LendingServiceListApplicationsResponse
+message wallet.v1.LendingServiceListLoansRequest
+message wallet.v1.LendingServiceListLoansResponse
+message wallet.v1.LendingServiceListProductsRequest
+message wallet.v1.LendingServiceListProductsResponse
+message wallet.v1.LendingServiceOpenOfferRequest
+message wallet.v1.LendingServiceOpenOfferResponse
+message wallet.v1.LendingServicePrepareRepaymentRequest
+message wallet.v1.LendingServicePrepareRepaymentResponse
+message wallet.v1.LendingServiceRecordContactRequest
+message wallet.v1.LendingServiceRecordContactResponse
+message wallet.v1.LendingServiceReleaseAllowanceRequest
+message wallet.v1.LendingServiceReleaseAllowanceResponse
+message wallet.v1.LendingServiceRequestHardshipRequest
+message wallet.v1.LendingServiceRequestHardshipResponse
+message wallet.v1.LendingServiceRequestReviewRequest
+message wallet.v1.LendingServiceRequestReviewResponse
+message wallet.v1.LendingServiceRunDayEndRequest
+message wallet.v1.LendingServiceRunDayEndResponse
+message wallet.v1.LendingServiceSaveStepRequest
+message wallet.v1.LendingServiceSaveStepResponse
+message wallet.v1.LendingServiceSetAutoRepaymentRequest
+message wallet.v1.LendingServiceSetAutoRepaymentResponse
+message wallet.v1.LendingServiceStartApplicationRequest
+message wallet.v1.LendingServiceStartApplicationResponse
+message wallet.v1.LendingServiceStopPenaltyRequest
+message wallet.v1.LendingServiceStopPenaltyResponse
+message wallet.v1.LendingServiceSubmitApplicationRequest
+message wallet.v1.LendingServiceSubmitApplicationResponse
+message wallet.v1.LendingServiceWithdrawApplicationRequest
+message wallet.v1.LendingServiceWithdrawApplicationResponse
+message wallet.v1.LendingServiceWriteOffRequest
+message wallet.v1.LendingServiceWriteOffResponse
+service wallet.v1.LendingService
+wallet.v1.LendingAllowanceLine.allowance 2 Money
+wallet.v1.LendingAllowanceLine.arrears_class 1 string
+wallet.v1.LendingAllowanceLine.change 3 Money
+wallet.v1.LendingAnswer.code 1 string
+wallet.v1.LendingAnswer.value 2 string
+wallet.v1.LendingApplication.acting_for 3 optional string
+wallet.v1.LendingApplication.amount 6 optional Money
+wallet.v1.LendingApplication.answers 13 repeated LendingAnswer
+wallet.v1.LendingApplication.document_refs 14 repeated string
+wallet.v1.LendingApplication.etag 18 string
+wallet.v1.LendingApplication.expires_at 17 string
+wallet.v1.LendingApplication.id 1 string
+wallet.v1.LendingApplication.language 12 string
+wallet.v1.LendingApplication.missing_documents 16 repeated string
+wallet.v1.LendingApplication.party_id 2 string
+wallet.v1.LendingApplication.payout_target 9 optional string
+wallet.v1.LendingApplication.product_code 4 string
+wallet.v1.LendingApplication.product_version 5 uint32
+wallet.v1.LendingApplication.purpose_code 8 optional string
+wallet.v1.LendingApplication.reason_codes 11 repeated string
+wallet.v1.LendingApplication.saved_steps 15 repeated LendingStep
+wallet.v1.LendingApplication.state 10 LendingApplicationState
+wallet.v1.LendingApplication.term 7 optional uint32
+wallet.v1.LendingApplicationEntry.expires_at 4 string
+wallet.v1.LendingApplicationEntry.id 1 string
+wallet.v1.LendingApplicationEntry.product_code 2 string
+wallet.v1.LendingApplicationEntry.state 3 LendingApplicationState
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_ACCEPTED 7
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_CHECKING 3
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_EXPIRED 10
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_OFFERED 6
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_REFUSED 8
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_REVIEW 5
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_STARTED 1
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_SUBMITTED 2
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_UNSPECIFIED 0
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_WAITING_DOCUMENTS 4
+wallet.v1.LendingApplicationState.LENDING_APPLICATION_STATE_WITHDRAWN 9
+wallet.v1.LendingCostMethod.LENDING_COST_METHOD_EFFECTIVE 1
+wallet.v1.LendingCostMethod.LENDING_COST_METHOD_NOMINAL 2
+wallet.v1.LendingCostMethod.LENDING_COST_METHOD_UNSPECIFIED 0
+wallet.v1.LendingDataUse.data_code 1 string
+wallet.v1.LendingDataUse.purpose_code 3 string
+wallet.v1.LendingDataUse.source_code 2 string
+wallet.v1.LendingDecisionChoice.LENDING_DECISION_CHOICE_APPROVE 1
+wallet.v1.LendingDecisionChoice.LENDING_DECISION_CHOICE_ASK_DOCUMENTS 3
+wallet.v1.LendingDecisionChoice.LENDING_DECISION_CHOICE_REFUSE 2
+wallet.v1.LendingDecisionChoice.LENDING_DECISION_CHOICE_UNSPECIFIED 0
+wallet.v1.LendingDecisionInput.at 4 string
+wallet.v1.LendingDecisionInput.code 1 string
+wallet.v1.LendingDecisionInput.source_code 3 string
+wallet.v1.LendingDecisionInput.value 2 string
+wallet.v1.LendingGuaranteeDocument.kind_code 1 string
+wallet.v1.LendingGuaranteeDocument.opened 4 bool
+wallet.v1.LendingGuaranteeDocument.ref 2 optional string
+wallet.v1.LendingGuaranteeDocument.required 3 bool
+wallet.v1.LendingHardshipState.LENDING_HARDSHIP_STATE_AGREED 3
+wallet.v1.LendingHardshipState.LENDING_HARDSHIP_STATE_LAPSED 5
+wallet.v1.LendingHardshipState.LENDING_HARDSHIP_STATE_PROPOSED 2
+wallet.v1.LendingHardshipState.LENDING_HARDSHIP_STATE_REFUSED 4
+wallet.v1.LendingHardshipState.LENDING_HARDSHIP_STATE_REQUESTED 1
+wallet.v1.LendingHardshipState.LENDING_HARDSHIP_STATE_UNSPECIFIED 0
+wallet.v1.LendingHardshipStep.LENDING_HARDSHIP_STEP_APPROVE 2
+wallet.v1.LendingHardshipStep.LENDING_HARDSHIP_STEP_PROPOSE 1
+wallet.v1.LendingHardshipStep.LENDING_HARDSHIP_STEP_REFUSE 3
+wallet.v1.LendingHardshipStep.LENDING_HARDSHIP_STEP_UNSPECIFIED 0
+wallet.v1.LendingInstalment.due_date 2 string
+wallet.v1.LendingInstalment.fees 6 Money
+wallet.v1.LendingInstalment.interest 5 Money
+wallet.v1.LendingInstalment.number 1 uint32
+wallet.v1.LendingInstalment.outstanding 7 Money
+wallet.v1.LendingInstalment.pay_date 3 string
+wallet.v1.LendingInstalment.principal 4 Money
+wallet.v1.LendingInterestMethod.LENDING_INTEREST_METHOD_DECLINING 1
+wallet.v1.LendingInterestMethod.LENDING_INTEREST_METHOD_FLAT 2
+wallet.v1.LendingInterestMethod.LENDING_INTEREST_METHOD_NONE 3
+wallet.v1.LendingInterestMethod.LENDING_INTEREST_METHOD_UNSPECIFIED 0
+wallet.v1.LendingLoan.costs_due 9 Money
+wallet.v1.LendingLoan.days_late 10 uint32
+wallet.v1.LendingLoan.etag 11 string
+wallet.v1.LendingLoan.id 1 string
+wallet.v1.LendingLoan.interest_due 7 Money
+wallet.v1.LendingLoan.outstanding 6 Money
+wallet.v1.LendingLoan.penalty_due 8 Money
+wallet.v1.LendingLoan.principal 5 Money
+wallet.v1.LendingLoan.product_code 2 string
+wallet.v1.LendingLoan.product_version 3 uint32
+wallet.v1.LendingLoan.state 4 LendingLoanState
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_ACCEPTED 1
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_ACTIVE 3
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_CANCELLED 8
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_DISBURSING 2
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_OVERDUE 4
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_REPAID 6
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_RESTRUCTURED 5
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_UNSPECIFIED 0
+wallet.v1.LendingLoanState.LENDING_LOAN_STATE_WRITTEN_OFF 7
+wallet.v1.LendingOffer.accepted_at 15 optional string
+wallet.v1.LendingOffer.amount 2 Money
+wallet.v1.LendingOffer.cancellation_days 9 uint32
+wallet.v1.LendingOffer.contract_hash 10 string
+wallet.v1.LendingOffer.contract_ref 12 string
+wallet.v1.LendingOffer.cost_method 7 LendingCostMethod
+wallet.v1.LendingOffer.fact_sheet_ref 11 string
+wallet.v1.LendingOffer.instalments 4 repeated LendingInstalment
+wallet.v1.LendingOffer.opened_at 14 optional string
+wallet.v1.LendingOffer.paid_out 3 Money
+wallet.v1.LendingOffer.penalty_text_code 8 string
+wallet.v1.LendingOffer.total_cost 5 Money
+wallet.v1.LendingOffer.valid_until 13 string
+wallet.v1.LendingOffer.version 1 uint32
+wallet.v1.LendingOffer.yearly_cost 6 Ppm
+wallet.v1.LendingProduct.amount_max 5 Money
+wallet.v1.LendingProduct.amount_min 4 Money
+wallet.v1.LendingProduct.cancellation_days 14 uint32
+wallet.v1.LendingProduct.code 1 string
+wallet.v1.LendingProduct.cost_method 13 LendingCostMethod
+wallet.v1.LendingProduct.interest_method 10 LendingInterestMethod
+wallet.v1.LendingProduct.kind 3 LendingProductKind
+wallet.v1.LendingProduct.rhythm 9 LendingRhythm
+wallet.v1.LendingProduct.term_max 7 uint32
+wallet.v1.LendingProduct.term_min 6 uint32
+wallet.v1.LendingProduct.term_unit 8 LendingTermUnit
+wallet.v1.LendingProduct.version 2 uint32
+wallet.v1.LendingProduct.yearly_cost 12 Ppm
+wallet.v1.LendingProduct.yearly_rate 11 Ppm
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_COVER 3
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_INSTALMENT 1
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_MERCHANT_ADVANCE 5
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_MURABAHA 7
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_PURCHASE 6
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_SALARY_ADVANCE 4
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_SHORT 2
+wallet.v1.LendingProductKind.LENDING_PRODUCT_KIND_UNSPECIFIED 0
+wallet.v1.LendingRhythm.LENDING_RHYTHM_BIWEEKLY 3
+wallet.v1.LendingRhythm.LENDING_RHYTHM_MONTHLY 4
+wallet.v1.LendingRhythm.LENDING_RHYTHM_SHARE_OF_SALES 5
+wallet.v1.LendingRhythm.LENDING_RHYTHM_SINGLE 1
+wallet.v1.LendingRhythm.LENDING_RHYTHM_UNSPECIFIED 0
+wallet.v1.LendingRhythm.LENDING_RHYTHM_WEEKLY 2
+wallet.v1.LendingService rpc AcceptHardshipOption ( LendingServiceAcceptHardshipOptionRequest ) returns ( LendingServiceAcceptHardshipOptionResponse )
+wallet.v1.LendingService rpc AcceptOffer ( LendingServiceAcceptOfferRequest ) returns ( LendingServiceAcceptOfferResponse )
+wallet.v1.LendingService rpc AnswerGuarantee ( LendingServiceAnswerGuaranteeRequest ) returns ( LendingServiceAnswerGuaranteeResponse )
+wallet.v1.LendingService rpc CancelLoan ( LendingServiceCancelLoanRequest ) returns ( LendingServiceCancelLoanResponse )
+wallet.v1.LendingService rpc CheckCover ( LendingServiceCheckCoverRequest ) returns ( LendingServiceCheckCoverResponse )
+wallet.v1.LendingService rpc CheckEligibility ( LendingServiceCheckEligibilityRequest ) returns ( LendingServiceCheckEligibilityResponse )
+wallet.v1.LendingService rpc ConfirmFraud ( LendingServiceConfirmFraudRequest ) returns ( LendingServiceConfirmFraudResponse )
+wallet.v1.LendingService rpc DecideApplication ( LendingServiceDecideApplicationRequest ) returns ( LendingServiceDecideApplicationResponse )
+wallet.v1.LendingService rpc DecideDispute ( LendingServiceDecideDisputeRequest ) returns ( LendingServiceDecideDisputeResponse )
+wallet.v1.LendingService rpc DecideHardship ( LendingServiceDecideHardshipRequest ) returns ( LendingServiceDecideHardshipResponse )
+wallet.v1.LendingService rpc DisputeRecord ( LendingServiceDisputeRecordRequest ) returns ( LendingServiceDisputeRecordResponse )
+wallet.v1.LendingService rpc GetAllowance ( LendingServiceGetAllowanceRequest ) returns ( LendingServiceGetAllowanceResponse )
+wallet.v1.LendingService rpc GetApplication ( LendingServiceGetApplicationRequest ) returns ( LendingServiceGetApplicationResponse )
+wallet.v1.LendingService rpc GetGuarantee ( LendingServiceGetGuaranteeRequest ) returns ( LendingServiceGetGuaranteeResponse )
+wallet.v1.LendingService rpc GetLoan ( LendingServiceGetLoanRequest ) returns ( LendingServiceGetLoanResponse )
+wallet.v1.LendingService rpc InviteGuarantor ( LendingServiceInviteGuarantorRequest ) returns ( LendingServiceInviteGuarantorResponse )
+wallet.v1.LendingService rpc ListApplications ( LendingServiceListApplicationsRequest ) returns ( LendingServiceListApplicationsResponse )
+wallet.v1.LendingService rpc ListLoans ( LendingServiceListLoansRequest ) returns ( LendingServiceListLoansResponse )
+wallet.v1.LendingService rpc ListProducts ( LendingServiceListProductsRequest ) returns ( LendingServiceListProductsResponse )
+wallet.v1.LendingService rpc OpenOffer ( LendingServiceOpenOfferRequest ) returns ( LendingServiceOpenOfferResponse )
+wallet.v1.LendingService rpc PrepareRepayment ( LendingServicePrepareRepaymentRequest ) returns ( LendingServicePrepareRepaymentResponse )
+wallet.v1.LendingService rpc RecordContact ( LendingServiceRecordContactRequest ) returns ( LendingServiceRecordContactResponse )
+wallet.v1.LendingService rpc ReleaseAllowance ( LendingServiceReleaseAllowanceRequest ) returns ( LendingServiceReleaseAllowanceResponse )
+wallet.v1.LendingService rpc RequestHardship ( LendingServiceRequestHardshipRequest ) returns ( LendingServiceRequestHardshipResponse )
+wallet.v1.LendingService rpc RequestReview ( LendingServiceRequestReviewRequest ) returns ( LendingServiceRequestReviewResponse )
+wallet.v1.LendingService rpc RunDayEnd ( LendingServiceRunDayEndRequest ) returns ( LendingServiceRunDayEndResponse )
+wallet.v1.LendingService rpc SaveStep ( LendingServiceSaveStepRequest ) returns ( LendingServiceSaveStepResponse )
+wallet.v1.LendingService rpc SetAutoRepayment ( LendingServiceSetAutoRepaymentRequest ) returns ( LendingServiceSetAutoRepaymentResponse )
+wallet.v1.LendingService rpc StartApplication ( LendingServiceStartApplicationRequest ) returns ( LendingServiceStartApplicationResponse )
+wallet.v1.LendingService rpc StopPenalty ( LendingServiceStopPenaltyRequest ) returns ( LendingServiceStopPenaltyResponse )
+wallet.v1.LendingService rpc SubmitApplication ( LendingServiceSubmitApplicationRequest ) returns ( LendingServiceSubmitApplicationResponse )
+wallet.v1.LendingService rpc WithdrawApplication ( LendingServiceWithdrawApplicationRequest ) returns ( LendingServiceWithdrawApplicationResponse )
+wallet.v1.LendingService rpc WriteOff ( LendingServiceWriteOffRequest ) returns ( LendingServiceWriteOffResponse )
+wallet.v1.LendingServiceAcceptHardshipOptionRequest.hardship_id 2 string
+wallet.v1.LendingServiceAcceptHardshipOptionRequest.loan_id 1 string
+wallet.v1.LendingServiceAcceptHardshipOptionRequest.schedule_version 3 uint32
+wallet.v1.LendingServiceAcceptHardshipOptionResponse.schedule_version 1 uint32
+wallet.v1.LendingServiceAcceptOfferRequest.acting_for 4 optional string
+wallet.v1.LendingServiceAcceptOfferRequest.amount 3 Money
+wallet.v1.LendingServiceAcceptOfferRequest.application_id 1 string
+wallet.v1.LendingServiceAcceptOfferRequest.contract_hash 2 string
+wallet.v1.LendingServiceAcceptOfferResponse.loan_id 1 string
+wallet.v1.LendingServiceAcceptOfferResponse.state 2 LendingLoanState
+wallet.v1.LendingServiceAnswerGuaranteeRequest.accept 2 bool
+wallet.v1.LendingServiceAnswerGuaranteeRequest.code 1 string
+wallet.v1.LendingServiceAnswerGuaranteeRequest.version_hash 3 optional string
+wallet.v1.LendingServiceAnswerGuaranteeResponse.accepted 1 bool
+wallet.v1.LendingServiceCancelLoanRequest.loan_id 1 string
+wallet.v1.LendingServiceCancelLoanResponse.return_by 2 string
+wallet.v1.LendingServiceCancelLoanResponse.total 1 Money
+wallet.v1.LendingServiceCheckCoverRequest.lacking 1 Money
+wallet.v1.LendingServiceCheckCoverResponse.fee 3 optional Money
+wallet.v1.LendingServiceCheckCoverResponse.offered 1 bool
+wallet.v1.LendingServiceCheckCoverResponse.product_code 2 optional string
+wallet.v1.LendingServiceCheckCoverResponse.total 4 optional Money
+wallet.v1.LendingServiceCheckCoverResponse.yearly_cost 5 optional Ppm
+wallet.v1.LendingServiceCheckEligibilityRequest.amount 2 optional Money
+wallet.v1.LendingServiceCheckEligibilityRequest.product_code 1 string
+wallet.v1.LendingServiceCheckEligibilityRequest.term 3 optional uint32
+wallet.v1.LendingServiceCheckEligibilityResponse.amount_max 2 optional Money
+wallet.v1.LendingServiceCheckEligibilityResponse.data_uses 4 repeated LendingDataUse
+wallet.v1.LendingServiceCheckEligibilityResponse.eligible 1 bool
+wallet.v1.LendingServiceCheckEligibilityResponse.reason_codes 3 repeated string
+wallet.v1.LendingServiceConfirmFraudRequest.etag 3 optional string
+wallet.v1.LendingServiceConfirmFraudRequest.loan_id 1 string
+wallet.v1.LendingServiceConfirmFraudRequest.reason_code 2 string
+wallet.v1.LendingServiceConfirmFraudResponse.loan 1 LendingLoan
+wallet.v1.LendingServiceDecideApplicationRequest.amount 3 optional Money
+wallet.v1.LendingServiceDecideApplicationRequest.application_id 1 string
+wallet.v1.LendingServiceDecideApplicationRequest.choice 2 LendingDecisionChoice
+wallet.v1.LendingServiceDecideApplicationRequest.document_codes 5 repeated string
+wallet.v1.LendingServiceDecideApplicationRequest.etag 8 optional string
+wallet.v1.LendingServiceDecideApplicationRequest.note_ref 7 optional string
+wallet.v1.LendingServiceDecideApplicationRequest.reason_code 6 string
+wallet.v1.LendingServiceDecideApplicationRequest.term 4 optional uint32
+wallet.v1.LendingServiceDecideApplicationResponse.application 1 LendingApplication
+wallet.v1.LendingServiceDecideDisputeRequest.correct 3 bool
+wallet.v1.LendingServiceDecideDisputeRequest.loan_id 1 string
+wallet.v1.LendingServiceDecideDisputeRequest.period 2 string
+wallet.v1.LendingServiceDecideDisputeRequest.reason_code 4 string
+wallet.v1.LendingServiceDecideDisputeResponse.corrected 1 bool
+wallet.v1.LendingServiceDecideHardshipRequest.first_due_date 6 optional string
+wallet.v1.LendingServiceDecideHardshipRequest.hardship_id 2 string
+wallet.v1.LendingServiceDecideHardshipRequest.loan_id 1 string
+wallet.v1.LendingServiceDecideHardshipRequest.option_code 4 optional string
+wallet.v1.LendingServiceDecideHardshipRequest.reason_code 7 string
+wallet.v1.LendingServiceDecideHardshipRequest.step 3 LendingHardshipStep
+wallet.v1.LendingServiceDecideHardshipRequest.term 5 optional uint32
+wallet.v1.LendingServiceDecideHardshipResponse.state 1 LendingHardshipState
+wallet.v1.LendingServiceDisputeRecordRequest.loan_id 1 string
+wallet.v1.LendingServiceDisputeRecordRequest.period 2 string
+wallet.v1.LendingServiceDisputeRecordRequest.reason_code 3 string
+wallet.v1.LendingServiceDisputeRecordResponse.due_at 1 string
+wallet.v1.LendingServiceGetAllowanceRequest.business_date 1 optional string
+wallet.v1.LendingServiceGetAllowanceResponse.as_of 2 string
+wallet.v1.LendingServiceGetAllowanceResponse.lines 1 repeated LendingAllowanceLine
+wallet.v1.LendingServiceGetApplicationRequest.application_id 1 string
+wallet.v1.LendingServiceGetApplicationResponse.application 1 LendingApplication
+wallet.v1.LendingServiceGetApplicationResponse.as_of 4 string
+wallet.v1.LendingServiceGetApplicationResponse.inputs 3 repeated LendingDecisionInput
+wallet.v1.LendingServiceGetApplicationResponse.offer 2 optional LendingOffer
+wallet.v1.LendingServiceGetGuaranteeRequest.application_id 2 optional string
+wallet.v1.LendingServiceGetGuaranteeRequest.code 1 optional string
+wallet.v1.LendingServiceGetGuaranteeRequest.guarantee_id 3 optional string
+wallet.v1.LendingServiceGetGuaranteeRequest.open_document 4 optional string
+wallet.v1.LendingServiceGetGuaranteeResponse.accept_from 13 optional string
+wallet.v1.LendingServiceGetGuaranteeResponse.amount 3 Money
+wallet.v1.LendingServiceGetGuaranteeResponse.asked_when_code 8 string
+wallet.v1.LendingServiceGetGuaranteeResponse.borrower_name 2 string
+wallet.v1.LendingServiceGetGuaranteeResponse.documents 10 repeated LendingGuaranteeDocument
+wallet.v1.LendingServiceGetGuaranteeResponse.guarantee_id 1 optional string
+wallet.v1.LendingServiceGetGuaranteeResponse.instalments 4 repeated LendingInstalment
+wallet.v1.LendingServiceGetGuaranteeResponse.most_owed 7 Money
+wallet.v1.LendingServiceGetGuaranteeResponse.state_code 12 string
+wallet.v1.LendingServiceGetGuaranteeResponse.total_to_pay 5 Money
+wallet.v1.LendingServiceGetGuaranteeResponse.version_hash 11 string
+wallet.v1.LendingServiceGetGuaranteeResponse.withdraw_code 9 string
+wallet.v1.LendingServiceGetGuaranteeResponse.yearly_cost 6 Ppm
+wallet.v1.LendingServiceGetLoanRequest.loan_id 1 string
+wallet.v1.LendingServiceGetLoanResponse.as_of 3 string
+wallet.v1.LendingServiceGetLoanResponse.instalments 2 repeated LendingInstalment
+wallet.v1.LendingServiceGetLoanResponse.loan 1 LendingLoan
+wallet.v1.LendingServiceGetLoanResponse.outdated 4 bool
+wallet.v1.LendingServiceInviteGuarantorRequest.application_id 1 string
+wallet.v1.LendingServiceInviteGuarantorResponse.code 1 string
+wallet.v1.LendingServiceInviteGuarantorResponse.expires_at 2 string
+wallet.v1.LendingServiceListApplicationsRequest.expires_before 3 optional string
+wallet.v1.LendingServiceListApplicationsRequest.page_size 4 optional uint32
+wallet.v1.LendingServiceListApplicationsRequest.page_token 5 optional string
+wallet.v1.LendingServiceListApplicationsRequest.product_code 2 optional string
+wallet.v1.LendingServiceListApplicationsRequest.state 1 optional LendingApplicationState
+wallet.v1.LendingServiceListApplicationsResponse.as_of 3 string
+wallet.v1.LendingServiceListApplicationsResponse.entries 1 repeated LendingApplicationEntry
+wallet.v1.LendingServiceListApplicationsResponse.next_page_token 2 optional string
+wallet.v1.LendingServiceListLoansRequest.page_size 2 optional uint32
+wallet.v1.LendingServiceListLoansRequest.page_token 3 optional string
+wallet.v1.LendingServiceListLoansRequest.party_id 1 optional string
+wallet.v1.LendingServiceListLoansResponse.as_of 3 string
+wallet.v1.LendingServiceListLoansResponse.entries 1 repeated LendingLoan
+wallet.v1.LendingServiceListLoansResponse.next_page_token 2 optional string
+wallet.v1.LendingServiceListLoansResponse.outdated 4 bool
+wallet.v1.LendingServiceListProductsRequest.language 1 optional string
+wallet.v1.LendingServiceListProductsResponse.as_of 2 string
+wallet.v1.LendingServiceListProductsResponse.products 1 repeated LendingProduct
+wallet.v1.LendingServiceOpenOfferRequest.application_id 1 string
+wallet.v1.LendingServiceOpenOfferResponse.offer 1 LendingOffer
+wallet.v1.LendingServicePrepareRepaymentRequest.amount 2 optional Money
+wallet.v1.LendingServicePrepareRepaymentRequest.loan_id 1 string
+wallet.v1.LendingServicePrepareRepaymentResponse.as_of 6 string
+wallet.v1.LendingServicePrepareRepaymentResponse.borrower_name 8 optional string
+wallet.v1.LendingServicePrepareRepaymentResponse.costs 5 Money
+wallet.v1.LendingServicePrepareRepaymentResponse.due_now 7 optional Money
+wallet.v1.LendingServicePrepareRepaymentResponse.interest 3 Money
+wallet.v1.LendingServicePrepareRepaymentResponse.penalty 4 Money
+wallet.v1.LendingServicePrepareRepaymentResponse.principal 2 Money
+wallet.v1.LendingServicePrepareRepaymentResponse.total 1 Money
+wallet.v1.LendingServiceRecordContactRequest.kind_code 2 string
+wallet.v1.LendingServiceRecordContactRequest.loan_id 1 string
+wallet.v1.LendingServiceRecordContactRequest.note_ref 4 optional string
+wallet.v1.LendingServiceRecordContactRequest.outcome_code 3 string
+wallet.v1.LendingServiceRecordContactRequest.reason_code 5 string
+wallet.v1.LendingServiceRecordContactResponse.contact_id 1 string
+wallet.v1.LendingServiceRecordContactResponse.telephone_number 2 optional string
+wallet.v1.LendingServiceReleaseAllowanceRequest.business_date 1 string
+wallet.v1.LendingServiceReleaseAllowanceRequest.change 2 Money
+wallet.v1.LendingServiceReleaseAllowanceRequest.reason_code 3 string
+wallet.v1.LendingServiceReleaseAllowanceResponse.booked 1 bool
+wallet.v1.LendingServiceRequestHardshipRequest.loan_id 1 string
+wallet.v1.LendingServiceRequestHardshipRequest.note_ref 3 optional string
+wallet.v1.LendingServiceRequestHardshipRequest.reason_code 2 string
+wallet.v1.LendingServiceRequestHardshipResponse.answer_by 2 string
+wallet.v1.LendingServiceRequestHardshipResponse.hardship_id 1 string
+wallet.v1.LendingServiceRequestReviewRequest.application_id 1 string
+wallet.v1.LendingServiceRequestReviewResponse.application 1 LendingApplication
+wallet.v1.LendingServiceRunDayEndRequest.business_date 1 string
+wallet.v1.LendingServiceRunDayEndResponse.loans 1 uint32
+wallet.v1.LendingServiceSaveStepRequest.amount 3 optional Money
+wallet.v1.LendingServiceSaveStepRequest.answers 7 repeated LendingAnswer
+wallet.v1.LendingServiceSaveStepRequest.application_id 1 string
+wallet.v1.LendingServiceSaveStepRequest.document_refs 8 repeated string
+wallet.v1.LendingServiceSaveStepRequest.etag 9 optional string
+wallet.v1.LendingServiceSaveStepRequest.payout_target 6 optional string
+wallet.v1.LendingServiceSaveStepRequest.purpose_code 5 optional string
+wallet.v1.LendingServiceSaveStepRequest.step 2 LendingStep
+wallet.v1.LendingServiceSaveStepRequest.term 4 optional uint32
+wallet.v1.LendingServiceSaveStepResponse.application 1 LendingApplication
+wallet.v1.LendingServiceSetAutoRepaymentRequest.enabled 2 bool
+wallet.v1.LendingServiceSetAutoRepaymentRequest.loan_id 1 string
+wallet.v1.LendingServiceSetAutoRepaymentRequest.partial_allowed 4 bool
+wallet.v1.LendingServiceSetAutoRepaymentRequest.source_ref 3 optional string
+wallet.v1.LendingServiceSetAutoRepaymentResponse.enabled 1 bool
+wallet.v1.LendingServiceStartApplicationRequest.language 2 string
+wallet.v1.LendingServiceStartApplicationRequest.product_code 1 string
+wallet.v1.LendingServiceStartApplicationResponse.application 1 LendingApplication
+wallet.v1.LendingServiceStartApplicationResponse.data_uses 2 repeated LendingDataUse
+wallet.v1.LendingServiceStopPenaltyRequest.etag 3 optional string
+wallet.v1.LendingServiceStopPenaltyRequest.loan_id 1 string
+wallet.v1.LendingServiceStopPenaltyRequest.reason_code 2 string
+wallet.v1.LendingServiceStopPenaltyResponse.loan 1 LendingLoan
+wallet.v1.LendingServiceSubmitApplicationRequest.application_id 1 string
+wallet.v1.LendingServiceSubmitApplicationRequest.data_use_confirmed 2 bool
+wallet.v1.LendingServiceSubmitApplicationRequest.etag 3 optional string
+wallet.v1.LendingServiceSubmitApplicationResponse.application 1 LendingApplication
+wallet.v1.LendingServiceWithdrawApplicationRequest.application_id 1 string
+wallet.v1.LendingServiceWithdrawApplicationRequest.etag 2 optional string
+wallet.v1.LendingServiceWithdrawApplicationResponse.application 1 LendingApplication
+wallet.v1.LendingServiceWriteOffRequest.amount 2 Money
+wallet.v1.LendingServiceWriteOffRequest.etag 4 optional string
+wallet.v1.LendingServiceWriteOffRequest.loan_id 1 string
+wallet.v1.LendingServiceWriteOffRequest.reason_code 3 string
+wallet.v1.LendingServiceWriteOffResponse.loan 1 LendingLoan
+wallet.v1.LendingStep.LENDING_STEP_ANSWERS 2
+wallet.v1.LendingStep.LENDING_STEP_DOCUMENTS 3
+wallet.v1.LendingStep.LENDING_STEP_REQUEST 1
+wallet.v1.LendingStep.LENDING_STEP_UNSPECIFIED 0
+wallet.v1.LendingTermUnit.LENDING_TERM_UNIT_DAYS 1
+wallet.v1.LendingTermUnit.LENDING_TERM_UNIT_MONTHS 2
+wallet.v1.LendingTermUnit.LENDING_TERM_UNIT_UNSPECIFIED 0

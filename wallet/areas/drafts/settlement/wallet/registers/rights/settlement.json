@@ -1,0 +1,56 @@
+{
+  "module": "settlement",
+  "permissions": [
+    {
+      "allows": "Read batches, positions, statements, runs and exceptions",
+      "name": "wallet.settlement.view",
+      "operations": [
+        "settlement.ListBatches",
+        "settlement.GetBatch",
+        "settlement.ListPositions",
+        "settlement.GetPosition",
+        "settlement.ListStatements",
+        "settlement.GetStatement",
+        "settlement.GetReconciliation",
+        "settlement.ListExceptions",
+        "settlement.GetException"
+      ],
+      "text": "`settlement.ListBatches`, `GetBatch`, `ListPositions`, `GetPosition`, `ListStatements`, `GetStatement`, `GetReconciliation`, `ListExceptions`, `GetException`"
+    },
+    {
+      "allows": "Fetch a statement or bring one by hand",
+      "name": "wallet.settlement.import",
+      "operations": [
+        "settlement.ImportStatement",
+        "settlement.StartReconciliation"
+      ],
+      "text": "`settlement.ImportStatement`, `StartReconciliation`"
+    },
+    {
+      "allows": "Hold batches; prepare payments and resolutions",
+      "name": "wallet.settlement.prepare",
+      "operations": [
+        "settlement.ExportBatch",
+        "settlement.HoldBatch",
+        "settlement.ApproveBatch",
+        "settlement.PayOutNow",
+        "settlement.PayCounterparty",
+        "settlement.ResolveException"
+      ],
+      "text": "`settlement.ExportBatch`, `HoldBatch`, `ApproveBatch`, `PayOutNow`, `PayCounterparty`, `ResolveException`"
+    },
+    {
+      "allows": "Sign batches, payments, statements by hand and resolutions as the second person",
+      "name": "wallet.settlement.approve",
+      "operations": [
+        "settlement.ApproveBatch",
+        "settlement.PayOutNow",
+        "settlement.PayCounterparty",
+        "settlement.ImportStatement",
+        "settlement.ResolveException"
+      ],
+      "text": "Signs `settlement.ApproveBatch`, `PayOutNow`, `PayCounterparty`, `ImportStatement`, `ResolveException`"
+    }
+  ],
+  "rights": []
+}

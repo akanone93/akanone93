@@ -1,0 +1,241 @@
+{
+  "step": "W0-05.1",
+  "commit": "896e24247525aefdd60c8e612a7cac31e16b34a8",
+  "reviewed_state": "eca92aec8d63c23b0c67daebbcdab5faae77e9ef",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "none: has worked on neither side; the order names no side"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "PRF-003"
+  ],
+  "verdict": "The code keeps the rule; no way around it was found. One gap in the contract is to be closed. The row stays WIP, also because the library needs a review by a session of each side.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes, or a gate is red; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "ok",
+      "reason": "Reader and writer do what PRF-003 says. What the contract does not say is in R4-1"
+    },
+    "RV-02": {
+      "result": "ok",
+      "reason": "Pure functions: no repeat, time-out or lost connection. Order, white space, escapes, a member twice, numbers, nesting, size and text after the end are refused and tested"
+    },
+    "RV-03": {
+      "result": "ok",
+      "reason": "PRF-003/a runs in tests/statements.rs with a signature that fits the changed order"
+    },
+    "RV-04": {
+      "result": "ok",
+      "reason": "Done, see broken_rules; a named test failed each time"
+    },
+    "RV-05": {
+      "result": "not applicable",
+      "reason": "Values are texts here; amounts belong to W0-05.2"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-07": {
+      "result": "not applicable",
+      "reason": "No outside call"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "not applicable",
+      "reason": "No locks"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "ok",
+      "reason": "The bytes that were signed are the bytes that are read: any other form of them is refused"
+    },
+    "RV-12": {
+      "result": "ok",
+      "reason": "Object and Value cannot be printed; a refusal names only the check"
+    },
+    "RV-13": {
+      "result": "not applicable",
+      "reason": "No keys or random values"
+    },
+    "RV-14": {
+      "result": "ok",
+      "reason": "The limit is asked before reading; the reader has no recursion; a million brackets are refused. Fuzzing and kani are W0-05.4"
+    },
+    "RV-15": {
+      "result": "not applicable",
+      "reason": "No operation; the refusals are codes of the library"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "The module uses only alloc and core"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "No name of a document is changed"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "not applicable",
+      "reason": "No interface or event"
+    },
+    "RV-21": {
+      "result": "ok",
+      "reason": "A statement of 1 MiB without meaning is refused in 0.12 s in a build without optimisation"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "Library, not a running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page"
+    },
+    "RV-24": {
+      "result": "ok",
+      "reason": "The module needs no library; proptest is on the list of W-0013"
+    },
+    "RV-25": {
+      "result": "ok",
+      "reason": "Nothing was weakened by the change; the red gate is R4-3 in w0-05-2.json"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface or store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "Short functions; the comments say why the reader writes again and compares"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "The note names choices that belong in the contract, see R4-1. One note serves both steps"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "Pure function; no part gains an ability"
+    },
+    "RV-30": {
+      "result": "ok",
+      "reason": "Every receiver reads the bytes itself"
+    },
+    "RV-31": {
+      "result": "not applicable",
+      "reason": "No future and no writing"
+    },
+    "RV-32": {
+      "result": "ok",
+      "reason": "No misuse of the form succeeded"
+    },
+    "RV-33": {
+      "result": "finding",
+      "reason": "Author and reviewer are different sub-agents of one leading session with the same model family. testing §13.1 asks for one review by each side; this record is at most one of them"
+    }
+  },
+  "commands": [
+    {
+      "command": "make wallet-check CRATE=proofs",
+      "result": "exit 2: clippy refuses aws_lc_rs::rand::SystemRandom::new in wallet/proofs/tests/support/mod.rs:79, see R4-3 in w0-05-2.json"
+    },
+    {
+      "command": "make wallet-test CRATE=proofs",
+      "result": "35 tests and 8 documentation tests pass, 1 ignored"
+    },
+    {
+      "command": "own reader in Python over canonical.json",
+      "result": "49 lines, no difference"
+    },
+    {
+      "command": "own reader in Python against Object::read over 200,000 made and damaged inputs with a fixed seed",
+      "result": "75,736 accepted by both, no difference"
+    },
+    {
+      "command": "cargo test --locked --no-fail-fast, once for each entry of broken_rules and ways_around, in a copy of the crate outside the repository; the source restored and compared after each",
+      "result": "as stated there"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/canonical.rs:105: the comparison of the written bytes with the input left out",
+      "failed": "another_form_of_the_same_content_is_refused, another_order_of_the_members_is_refused_although_the_signature_fits, canonical_vectors_pass, statement_vectors_pass, what_is_accepted_after_an_edit_is_written_the_same"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/canonical.rs:47: a member twice accepted by put",
+      "failed": "values_that_the_form_does_not_know_are_not_built; the reader still refuses it by the comparison"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/canonical.rs:47: an empty value accepted",
+      "failed": "canonical_vectors_pass, values_that_the_form_does_not_know_are_not_built, what_every_receiver_would_refuse_is_not_made"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/canonical.rs:47: an empty name accepted",
+      "failed": "canonical_vectors_pass, values_that_the_form_does_not_know_are_not_built"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/canonical.rs: the limit left out",
+      "failed": "canonical_vectors_pass, size_and_depth_are_limited"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/base64url.rs: unused bits accepted",
+      "failed": "base64url::tests::an_accepted_text_is_the_only_one_for_its_bytes, base64url::tests::known_texts_fit_and_loose_ones_are_refused, every_changed_byte_is_refused_with_es256, every_changed_byte_is_refused_with_ed25519"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/words.rs: a second written form of a value accepted",
+      "failed": "statement_vectors_pass, values_have_one_written_form"
+    },
+    {
+      "row": "PRF-003",
+      "broken": "wallet/proofs/src/words.rs: an ID above 128 bits accepted",
+      "failed": "values_have_one_written_form"
+    }
+  ],
+  "ways_around": [],
+  "findings": [
+    {
+      "id": "R4-1",
+      "class": "important",
+      "rows": [
+        "PRF-002",
+        "PRF-003"
+      ],
+      "place": "wallet/docs/contracts/proofs.md §1.1; wallet/notes/w0-05-1.md, Choices made while building",
+      "reason": "The form is unique in the code, not in the contract. How characters are escaped (RFC 8785), that an empty member is left out and that a hash is base64url without padding stand only in the note. Someone who writes the Dart side from the contract may choose other escapes, and right statements are then refused. The sentences belong in §1.1; the maintainer decides.",
+      "state": "open"
+    },
+    {
+      "id": "R4-2",
+      "class": "minor",
+      "rows": [
+        "PRF-003"
+      ],
+      "place": "wallet/proofs/src/canonical.rs:105",
+      "reason": "In the reader the refusal of order and escapes rests on this one comparison. That is a good design, and six trials show it is guarded, but kani and fuzzing (W0-05.4) should name this line as their first aim.",
+      "state": "open"
+    }
+  ]
+}

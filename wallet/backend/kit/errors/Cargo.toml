@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-errors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Builds the generator of the register; no program of a cell switches it on.
+generator = ["dep:serde", "dep:serde_json"]
+# Reads and writes the form of the errors contract as JSON.
+json = ["dep:serde_json"]
+
+[dependencies]
+kit-ids = { path = "../ids" }
+kit-money = { path = "../money" }
+serde = { version = "1.0.230", default-features = false, features = ["derive", "std"], optional = true }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"], optional = true }
+
+[[bin]]
+name = "errors-gen"
+path = "src/bin/errors-gen.rs"
+required-features = ["generator"]
+
+[dev-dependencies]
+kit-ids = { path = "../ids", features = ["testing"] }

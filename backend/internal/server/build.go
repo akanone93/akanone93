@@ -277,6 +277,9 @@ func addRoleComponents(cfg *config.Config, srv *Server, services *Services, log 
 		}
 		srv.AddComponent(sched)
 	}
+	if cfg.Has(config.RoleAI) && services.AI != nil {
+		srv.AddComponent(aiComponent{proposals: services.AI.Proposals})
+	}
 	if services.EventConsumer != nil {
 		srv.AddComponent(&telemetry.Component{Consumer: services.EventConsumer})
 	}
@@ -348,6 +351,7 @@ func addWorkers(workers *jobs.Workers, services *Services, deps WorkDeps, log *s
 	if services.Shells != nil {
 		jobs.AddWorker(workers, &projectWorker{svc: services})
 	}
+	addAIWorkers(workers, services.AI)
 	if services.Functions != nil && deps.Builder != nil && deps.Signer != nil {
 		jobs.AddWorker(workers, &functionBuildWorker{runner: services.Functions, log: log})
 	}
@@ -380,6 +384,12 @@ func buildWork(ctx context.Context, cfg *config.Config, log *slog.Logger, metric
 			return nil, nil, err
 		}
 	}
+	if cfg.Has(config.RoleAI) {
+		// It unwraps the credentials of providers and signs nothing.
+		if deps.ModelTransport, err = modelTransport(cfg); err != nil {
+			return nil, nil, err
+		}
+	}
 	services, err := BuildServices(ctx, cfg, db, shared, set, backend, deps)
 	if pinger, ok := backend.(interface{ Ping(context.Context) error }); ok && err == nil {
 		services.KMS = pinger.Ping
@@ -399,6 +409,7 @@ func buildWork(ctx context.Context, cfg *config.Config, log *slog.Logger, metric
 		Pool:     db.Pool(),
 		Workers:  workers,
 		Run:      cfg.Has(config.RoleWorker),
+		RunAI:    cfg.Has(config.RoleAI),
 		Periodic: periodic,
 		Log:      log,
 	})

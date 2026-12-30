@@ -1,0 +1,267 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The manifest of a connector (contracts/connectors.md §7). It is also its
+// registration: what it does not contain is neither offered nor sent.
+package connector.v1;
+
+import "connector/v1/shared.proto";
+import "wallet/v1/types.proto";
+
+// How a connector reaches an address.
+enum Transport {
+  // Not given; refused.
+  TRANSPORT_UNSPECIFIED = 0;
+  // HTTPS.
+  TRANSPORT_HTTPS = 1;
+  // SFTP.
+  TRANSPORT_SFTP = 2;
+  // SMTP.
+  TRANSPORT_SMTP = 3;
+  // A TLS connection held open.
+  TRANSPORT_STREAM = 4;
+}
+
+// An address the gate connects to; no other one is used.
+message ManifestAddress {
+  // Name used by messages.
+  string name = 1;
+  // Host.
+  string host = 2;
+  // Port.
+  uint32 port = 3;
+  // Transport.
+  Transport transport = 4;
+  // Whether the address is private.
+  bool private = 5;
+}
+
+// A credential; its value exists only in the gate.
+message ManifestCredential {
+  // Name used by messages.
+  string name = 1;
+  // Format of §7.1, a code such as client_certificate.
+  string format = 2;
+  // Whether the external system allows a second one.
+  bool second_possible = 3;
+}
+
+// A place in a message and the form of the value there.
+message ManifestPlace {
+  // "json:", "xpath:", "iso8583:", "column:", "header:" or "path:" and the path; occurs exactly once.
+  string place = 1;
+  // How the value is written, a code such as minor_units; empty where there is one form.
+  string form = 2;
+  // For a destination: the places that are joined to the machine form.
+  optional string join = 3;
+}
+
+// A place with the only value permitted there.
+message ManifestFixed {
+  // Place.
+  string place = 1;
+  // Permitted value.
+  string value = 2;
+}
+
+// What the gate keeps of a message.
+enum RecordKind {
+  // Not given; counts as full.
+  RECORD_KIND_UNSPECIFIED = 0;
+  // Encrypted for the watch.
+  RECORD_KIND_FULL = 1;
+  // Only size and SHA-256.
+  RECORD_KIND_HASH = 2;
+}
+
+// One message that an operation may send.
+message ManifestMessage {
+  // Name of an address.
+  string address = 1;
+  // Name of a credential.
+  string credential = 2;
+  // Method, with a path.
+  optional string method = 3;
+  // Path; a part in braces is filled by the program and holds no "/".
+  optional string path = 4;
+  // Type of the message, instead of method and path.
+  optional string message_type = 5;
+  // Place of the amount; required with money, absent without.
+  optional ManifestPlace amount = 6;
+  // Place of the currency.
+  optional ManifestPlace currency = 7;
+  // Place of the destination.
+  optional ManifestPlace destination = 8;
+  // Place of the reference.
+  optional ManifestPlace reference = 9;
+  // Place of the result in the answer, which the gate signs.
+  optional ManifestPlace status = 10;
+  // Places with one permitted value.
+  repeated ManifestFixed fixed = 11;
+  // Places that must not occur.
+  repeated string absent = 12;
+  // What the gate keeps.
+  RecordKind record = 13;
+}
+
+// How the requests of an operation leave.
+enum OperationWay {
+  // Not given; refused.
+  OPERATION_WAY_UNSPECIFIED = 0;
+  // One call each.
+  OPERATION_WAY_CALL = 1;
+  // Collected into a payment file.
+  OPERATION_WAY_FILE = 2;
+}
+
+// How an unknown request is found out.
+enum EnquiryKind {
+  // Not given; refused where an enquiry is required.
+  ENQUIRY_KIND_UNSPECIFIED = 0;
+  // By an enquiry.
+  ENQUIRY_KIND_SUPPORTED = 1;
+  // By a reversal that may be repeated.
+  ENQUIRY_KIND_REVERSAL = 2;
+  // Only by a statement or report.
+  ENQUIRY_KIND_STATEMENT_ONLY = 3;
+}
+
+// The highest number and amounts for each minute, counted by the gate.
+message PerMinute {
+  // Highest number.
+  uint32 number = 1;
+  // Highest amount per currency; required with money.
+  repeated wallet.v1.Money amounts = 2;
+}
+
+// One operation that a connector offers.
+message ManifestOperation {
+  // Name, at most 40 characters.
+  string name = 1;
+  // Call or file.
+  OperationWay way = 2;
+  // Whether money can leave.
+  bool value = 3;
+  // Permitted purposes of an operation without money.
+  repeated string purposes = 4;
+  // Messages the operation may send.
+  repeated ManifestMessage messages = 5;
+  // Limits per minute.
+  PerMinute per_minute = 6;
+  // Largest amounts, one per currency.
+  repeated wallet.v1.Money largest_amounts = 7;
+  // Required for operations that answer a repeat with the first answer.
+  EnquiryKind enquiry = 8;
+  // Waiting time after which "not known" is proof.
+  string not_found_after = 9;
+  // How long enquiries are answered, at least 24 h.
+  string kept_for = 10;
+  // Time within which a repeated reference is recognised; 0 for none.
+  string repeat_window = 11;
+  // Only with a written guarantee of the external system.
+  bool server_error_means_not_executed = 12;
+  // Usual time to the final result.
+  string expected_duration = 13;
+}
+
+// How a callback arrives.
+enum CallbackWay {
+  // Not given; refused.
+  CALLBACK_WAY_UNSPECIFIED = 0;
+  // At the callback address.
+  CALLBACK_WAY_ADDRESS = 1;
+  // On a connection held by the gate.
+  CALLBACK_WAY_CONNECTION = 2;
+}
+
+// One callback of a type.
+message ManifestCallback {
+  // Name.
+  string name = 1;
+  // Way in.
+  CallbackWay way = 2;
+  // Only where the external system waits.
+  optional string answer_within = 3;
+}
+
+// One kind of file of a type.
+message ManifestFile {
+  // Kind of §8.2.
+  string kind = 1;
+  // "in" or "out".
+  string direction = 2;
+}
+
+// A code that the external system is known to send.
+message KnownCode {
+  // Operation.
+  string operation = 1;
+  // Code.
+  string code = 2;
+  // Meaning, for the person who checks the translation.
+  string meaning = 3;
+  // Suggested reason of the error catalogue.
+  string suggested_reason = 4;
+}
+
+// What the external system receives, for the register of processing.
+message PersonalDataUse {
+  // Category of data.
+  string category = 1;
+  // Purpose.
+  string purpose = 2;
+  // Legal basis.
+  string legal_basis = 3;
+  // Receiver.
+  string receiver = 4;
+  // Place of processing.
+  string location = 5;
+  // Period of keeping.
+  string period = 6;
+}
+
+// One connector type that a program offers.
+message ManifestType {
+  // Type of §10, a code.
+  string type = 1;
+  // Currencies.
+  repeated string currencies = 2;
+  // Opening hours.
+  Hours hours = 3;
+  // Operations.
+  repeated ManifestOperation operations = 4;
+  // Callbacks.
+  repeated ManifestCallback callbacks = 5;
+  // Files.
+  repeated ManifestFile files = 6;
+  // Features named for the type.
+  repeated NamedValue features = 7;
+  // Codes the system is known to send.
+  repeated KnownCode known_codes = 8;
+  // Personal data the system receives.
+  repeated PersonalDataUse personal_data = 9;
+}
+
+// What a connector program is and offers.
+message Manifest {
+  // Name of the program, at most 64 characters.
+  string name = 1;
+  // Semantic version.
+  string version = 2;
+  // SHA-256 of the delivered image.
+  bytes build_id = 3;
+  // Version of this contract, such as 1.2.
+  string contract_version = 4;
+  // True only in the simulator.
+  bool simulator = 5;
+  // JSON Schema of the settings; no credential.
+  string settings_schema = 6;
+  // The only addresses the gate connects to.
+  repeated ManifestAddress addresses = 7;
+  // Credentials.
+  repeated ManifestCredential credentials = 8;
+  // Types offered.
+  repeated ManifestType types = 9;
+}

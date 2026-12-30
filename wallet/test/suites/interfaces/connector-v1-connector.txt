@@ -1,0 +1,151 @@
+connector.v1.Callback.answer_by 8 optional string
+connector.v1.Callback.callback_ref 1 string
+connector.v1.Callback.content 9 google.protobuf.Any
+connector.v1.Callback.external_message_id 4 optional string
+connector.v1.Callback.external_ref 6 optional string
+connector.v1.Callback.name 2 string
+connector.v1.Callback.occurred_at 7 optional string
+connector.v1.Callback.request_key 5 optional string
+connector.v1.Callback.statement 10 optional string
+connector.v1.Callback.type 3 string
+connector.v1.CallbackAnswer.answer 2 google.protobuf.Any
+connector.v1.CallbackAnswer.callback_ref 1 string
+connector.v1.CallbackAnswer.instruction 3 optional string
+connector.v1.CallbackAnswer.permit 4 optional string
+connector.v1.ChangeCredentialRequest.action 3 CredentialAction
+connector.v1.ChangeCredentialRequest.change 4 string
+connector.v1.ChangeCredentialRequest.context 1 RequestContext
+connector.v1.ChangeCredentialRequest.name 2 string
+connector.v1.ChangeCredentialResponse.credential 2 GateCredential
+connector.v1.ChangeCredentialResponse.outcome 1 Outcome
+connector.v1.CheckHealthRequest.context 1 RequestContext
+connector.v1.CheckHealthRequest.deep 2 bool
+connector.v1.CheckHealthResponse.build_id 4 bytes
+connector.v1.CheckHealthResponse.config_version 5 string
+connector.v1.CheckHealthResponse.external_checked_at 7 optional string
+connector.v1.CheckHealthResponse.gate 8 GateState
+connector.v1.CheckHealthResponse.outcome 1 Outcome
+connector.v1.CheckHealthResponse.program_time 6 string
+connector.v1.CheckHealthResponse.state 2 HealthAnswer
+connector.v1.CheckHealthResponse.version 3 string
+connector.v1.ConfigureFinding.code 2 string
+connector.v1.ConfigureFinding.path 1 string
+connector.v1.ConfigureRequest.config_version 2 string
+connector.v1.ConfigureRequest.context 1 RequestContext
+connector.v1.ConfigureRequest.document 3 string
+connector.v1.ConfigureResponse.findings 3 repeated ConfigureFinding
+connector.v1.ConfigureResponse.outcome 1 Outcome
+connector.v1.ConfigureResponse.state 2 ConfigureState
+connector.v1.ConfigureState.CONFIGURE_STATE_INVALID 2
+connector.v1.ConfigureState.CONFIGURE_STATE_READY 1
+connector.v1.ConfigureState.CONFIGURE_STATE_UNSPECIFIED 0
+connector.v1.ConnectorService rpc ChangeCredential ( ChangeCredentialRequest ) returns ( ChangeCredentialResponse )
+connector.v1.ConnectorService rpc CheckHealth ( CheckHealthRequest ) returns ( CheckHealthResponse )
+connector.v1.ConnectorService rpc Configure ( ConfigureRequest ) returns ( ConfigureResponse )
+connector.v1.ConnectorService rpc Describe ( DescribeRequest ) returns ( DescribeResponse )
+connector.v1.ConnectorService rpc FetchFile ( FetchFileRequest ) returns ( stream FetchFileResponse )
+connector.v1.ConnectorService rpc FetchObject ( FetchObjectRequest ) returns ( stream FetchObjectResponse )
+connector.v1.ConnectorService rpc GetOutcome ( GetOutcomeRequest ) returns ( GetOutcomeResponse )
+connector.v1.ConnectorService rpc ListFiles ( ListFilesRequest ) returns ( ListFilesResponse )
+connector.v1.ConnectorService rpc PutFile ( stream PutFileRequest ) returns ( PutFileResponse )
+connector.v1.ConnectorService rpc ReadCallback ( ReadCallbackRequest ) returns ( ReadCallbackResponse )
+connector.v1.ConnectorService rpc ReadFile ( stream ReadFileRequest ) returns ( stream ReadFileResponse )
+connector.v1.ConnectorService rpc WriteAnswer ( WriteAnswerRequest ) returns ( WriteAnswerResponse )
+connector.v1.ConnectorService rpc WriteFile ( stream WriteFileRequest ) returns ( stream WriteFileResponse )
+connector.v1.CredentialAction.CREDENTIAL_ACTION_END 4
+connector.v1.CredentialAction.CREDENTIAL_ACTION_PREPARE 1
+connector.v1.CredentialAction.CREDENTIAL_ACTION_SWITCH 2
+connector.v1.CredentialAction.CREDENTIAL_ACTION_TAKE_BACK 3
+connector.v1.CredentialAction.CREDENTIAL_ACTION_UNSPECIFIED 0
+connector.v1.DeliverRequest.callbacks 4 repeated Callback
+connector.v1.DeliverRequest.connector_id 1 string
+connector.v1.DeliverRequest.masked_body 3 bytes
+connector.v1.DeliverRequest.raw_hash 2 bytes
+connector.v1.DeliverResponse.answers 3 repeated CallbackAnswer
+connector.v1.DeliverResponse.repeated 2 bool
+connector.v1.DeliverResponse.stored 1 bool
+connector.v1.DescribeRequest.context 1 RequestContext
+connector.v1.DescribeResponse.manifest 2 Manifest
+connector.v1.DescribeResponse.outcome 1 Outcome
+connector.v1.FetchObjectRequest.context 1 RequestContext
+connector.v1.FetchObjectRequest.object_ref 2 string
+connector.v1.FetchObjectResponse.chunk 2 bytes
+connector.v1.FetchObjectResponse.outcome 1 Outcome
+connector.v1.GateCredential.expires_at 5 optional string
+connector.v1.GateCredential.fingerprint 3 string
+connector.v1.GateCredential.format 2 string
+connector.v1.GateCredential.name 1 string
+connector.v1.GateCredential.state 4 GateCredentialState
+connector.v1.GateCredential.tested_at 6 optional string
+connector.v1.GateCredentialState.GATE_CREDENTIAL_STATE_CURRENT 2
+connector.v1.GateCredentialState.GATE_CREDENTIAL_STATE_PREPARED 1
+connector.v1.GateCredentialState.GATE_CREDENTIAL_STATE_PREVIOUS 3
+connector.v1.GateCredentialState.GATE_CREDENTIAL_STATE_UNSPECIFIED 0
+connector.v1.GateState.connections_expected 4 uint32
+connector.v1.GateState.connections_open 3 uint32
+connector.v1.GateState.credentials 5 repeated GateCredential
+connector.v1.GateState.minute_counts 7 repeated NamedValue
+connector.v1.GateState.registration_digest 1 bytes
+connector.v1.GateState.stop_orders 6 repeated string
+connector.v1.GateState.version 2 string
+connector.v1.GetOutcomeRequest.context 1 RequestContext
+connector.v1.GetOutcomeRequest.enquired_operation 2 string
+connector.v1.GetOutcomeRequest.enquiry 3 Enquiry
+connector.v1.GetOutcomeResponse.answer 2 google.protobuf.Any
+connector.v1.GetOutcomeResponse.outcome 1 Outcome
+connector.v1.HealthAnswer.HEALTH_ANSWER_DOWN 3
+connector.v1.HealthAnswer.HEALTH_ANSWER_LIMITED 2
+connector.v1.HealthAnswer.HEALTH_ANSWER_OK 1
+connector.v1.HealthAnswer.HEALTH_ANSWER_UNSPECIFIED 0
+connector.v1.InboundService rpc Deliver ( DeliverRequest ) returns ( DeliverResponse )
+connector.v1.Raw.body 1 bytes
+connector.v1.Raw.certificate 4 optional string
+connector.v1.Raw.headers 3 repeated RawHeader
+connector.v1.Raw.media_type 2 string
+connector.v1.Raw.received_at 5 string
+connector.v1.RawHeader.name 1 string
+connector.v1.RawHeader.value 2 string
+connector.v1.ReadCallbackRequest.context 1 RequestContext
+connector.v1.ReadCallbackRequest.raw 2 Raw
+connector.v1.ReadCallbackResponse.callbacks 4 repeated Callback
+connector.v1.ReadCallbackResponse.masked_body 5 bytes
+connector.v1.ReadCallbackResponse.outcome 1 Outcome
+connector.v1.ReadCallbackResponse.reason 3 optional string
+connector.v1.ReadCallbackResponse.sender_proven 2 bool
+connector.v1.WriteAnswerRequest.answer 2 CallbackAnswer
+connector.v1.WriteAnswerRequest.context 1 RequestContext
+connector.v1.WriteAnswerResponse.body 4 bytes
+connector.v1.WriteAnswerResponse.headers 3 repeated RawHeader
+connector.v1.WriteAnswerResponse.outcome 1 Outcome
+connector.v1.WriteAnswerResponse.status 2 uint32
+enum connector.v1.ConfigureState
+enum connector.v1.CredentialAction
+enum connector.v1.GateCredentialState
+enum connector.v1.HealthAnswer
+message connector.v1.Callback
+message connector.v1.CallbackAnswer
+message connector.v1.ChangeCredentialRequest
+message connector.v1.ChangeCredentialResponse
+message connector.v1.CheckHealthRequest
+message connector.v1.CheckHealthResponse
+message connector.v1.ConfigureFinding
+message connector.v1.ConfigureRequest
+message connector.v1.ConfigureResponse
+message connector.v1.DeliverRequest
+message connector.v1.DeliverResponse
+message connector.v1.DescribeRequest
+message connector.v1.DescribeResponse
+message connector.v1.FetchObjectRequest
+message connector.v1.FetchObjectResponse
+message connector.v1.GateCredential
+message connector.v1.GateState
+message connector.v1.GetOutcomeRequest
+message connector.v1.GetOutcomeResponse
+message connector.v1.Raw
+message connector.v1.RawHeader
+message connector.v1.ReadCallbackRequest
+message connector.v1.ReadCallbackResponse
+message connector.v1.WriteAnswerRequest
+message connector.v1.WriteAnswerResponse
+service connector.v1.ConnectorService
+service connector.v1.InboundService

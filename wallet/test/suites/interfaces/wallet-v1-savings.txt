@@ -1,0 +1,666 @@
+enum wallet.v1.SavingsClaimState
+enum wallet.v1.SavingsDepositState
+enum wallet.v1.SavingsGoalState
+enum wallet.v1.SavingsGroupKind
+enum wallet.v1.SavingsGroupState
+enum wallet.v1.SavingsMaturityChoice
+enum wallet.v1.SavingsMemberState
+enum wallet.v1.SavingsPayoutOrder
+enum wallet.v1.SavingsPolicyState
+enum wallet.v1.SavingsRequestKind
+enum wallet.v1.SavingsRequestState
+enum wallet.v1.SavingsRole
+enum wallet.v1.SavingsRuleKind
+enum wallet.v1.SavingsRulePeriod
+enum wallet.v1.SavingsRuleState
+enum wallet.v1.SavingsVoteSubject
+message wallet.v1.SavingsClaim
+message wallet.v1.SavingsClosing
+message wallet.v1.SavingsDeposit
+message wallet.v1.SavingsDepositTerm
+message wallet.v1.SavingsGoal
+message wallet.v1.SavingsGroup
+message wallet.v1.SavingsGroupEntry
+message wallet.v1.SavingsGroupRequest
+message wallet.v1.SavingsGroupRules
+message wallet.v1.SavingsHolding
+message wallet.v1.SavingsHoldingTransaction
+message wallet.v1.SavingsInterestLine
+message wallet.v1.SavingsInterestPosting
+message wallet.v1.SavingsMember
+message wallet.v1.SavingsPolicy
+message wallet.v1.SavingsProduct
+message wallet.v1.SavingsProtection
+message wallet.v1.SavingsQuote
+message wallet.v1.SavingsRule
+message wallet.v1.SavingsServiceAcceptInvitationRequest
+message wallet.v1.SavingsServiceAcceptInvitationResponse
+message wallet.v1.SavingsServiceAnswerClaimRequest
+message wallet.v1.SavingsServiceAnswerClaimResponse
+message wallet.v1.SavingsServiceBuyPolicyRequest
+message wallet.v1.SavingsServiceBuyPolicyResponse
+message wallet.v1.SavingsServiceCancelEmergencyExitRequest
+message wallet.v1.SavingsServiceCancelEmergencyExitResponse
+message wallet.v1.SavingsServiceCancelGroupRequest
+message wallet.v1.SavingsServiceCancelGroupResponse
+message wallet.v1.SavingsServiceCancelPolicyRequest
+message wallet.v1.SavingsServiceCancelPolicyResponse
+message wallet.v1.SavingsServiceCastVoteRequest
+message wallet.v1.SavingsServiceCastVoteResponse
+message wallet.v1.SavingsServiceCloseDepositRequest
+message wallet.v1.SavingsServiceCloseDepositResponse
+message wallet.v1.SavingsServiceCloseGoalRequest
+message wallet.v1.SavingsServiceCloseGoalResponse
+message wallet.v1.SavingsServiceCreateGoalRequest
+message wallet.v1.SavingsServiceCreateGoalResponse
+message wallet.v1.SavingsServiceCreateGroupRequest
+message wallet.v1.SavingsServiceCreateGroupResponse
+message wallet.v1.SavingsServiceDecideGroupRequestRequest
+message wallet.v1.SavingsServiceDecideGroupRequestResponse
+message wallet.v1.SavingsServiceEndRuleRequest
+message wallet.v1.SavingsServiceEndRuleResponse
+message wallet.v1.SavingsServiceFileClaimRequest
+message wallet.v1.SavingsServiceFileClaimResponse
+message wallet.v1.SavingsServiceFreezeGroupRequest
+message wallet.v1.SavingsServiceFreezeGroupResponse
+message wallet.v1.SavingsServiceGetClaimRequest
+message wallet.v1.SavingsServiceGetClaimResponse
+message wallet.v1.SavingsServiceGetDepositRequest
+message wallet.v1.SavingsServiceGetDepositResponse
+message wallet.v1.SavingsServiceGetGoalRequest
+message wallet.v1.SavingsServiceGetGoalResponse
+message wallet.v1.SavingsServiceGetGroupRequest
+message wallet.v1.SavingsServiceGetGroupResponse
+message wallet.v1.SavingsServiceGetInterestStatementRequest
+message wallet.v1.SavingsServiceGetInterestStatementResponse
+message wallet.v1.SavingsServiceInviteMemberRequest
+message wallet.v1.SavingsServiceInviteMemberResponse
+message wallet.v1.SavingsServiceLeaveGroupRequest
+message wallet.v1.SavingsServiceLeaveGroupResponse
+message wallet.v1.SavingsServiceListDepositTermsRequest
+message wallet.v1.SavingsServiceListDepositTermsResponse
+message wallet.v1.SavingsServiceListDepositsRequest
+message wallet.v1.SavingsServiceListDepositsResponse
+message wallet.v1.SavingsServiceListGoalsRequest
+message wallet.v1.SavingsServiceListGoalsResponse
+message wallet.v1.SavingsServiceListGroupEntriesRequest
+message wallet.v1.SavingsServiceListGroupEntriesResponse
+message wallet.v1.SavingsServiceListGroupsRequest
+message wallet.v1.SavingsServiceListGroupsResponse
+message wallet.v1.SavingsServiceListHoldingsRequest
+message wallet.v1.SavingsServiceListHoldingsResponse
+message wallet.v1.SavingsServiceListInsuranceProductsRequest
+message wallet.v1.SavingsServiceListInsuranceProductsResponse
+message wallet.v1.SavingsServiceListPoliciesRequest
+message wallet.v1.SavingsServiceListPoliciesResponse
+message wallet.v1.SavingsServiceOpenDepositRequest
+message wallet.v1.SavingsServiceOpenDepositResponse
+message wallet.v1.SavingsServiceOpenVoteRequest
+message wallet.v1.SavingsServiceOpenVoteResponse
+message wallet.v1.SavingsServicePrepareContributionRequest
+message wallet.v1.SavingsServicePrepareContributionResponse
+message wallet.v1.SavingsServicePrepareGroupContributionRequest
+message wallet.v1.SavingsServicePrepareGroupContributionResponse
+message wallet.v1.SavingsServicePrepareWithdrawalRequest
+message wallet.v1.SavingsServicePrepareWithdrawalResponse
+message wallet.v1.SavingsServiceProposeRulesRequest
+message wallet.v1.SavingsServiceProposeRulesResponse
+message wallet.v1.SavingsServicePutRuleRequest
+message wallet.v1.SavingsServicePutRuleResponse
+message wallet.v1.SavingsServiceQuotePolicyRequest
+message wallet.v1.SavingsServiceQuotePolicyResponse
+message wallet.v1.SavingsServiceReleaseDeceasedShareRequest
+message wallet.v1.SavingsServiceReleaseDeceasedShareResponse
+message wallet.v1.SavingsServiceRequestEmergencyExitRequest
+message wallet.v1.SavingsServiceRequestEmergencyExitResponse
+message wallet.v1.SavingsServiceRequestGroupPayoutRequest
+message wallet.v1.SavingsServiceRequestGroupPayoutResponse
+message wallet.v1.SavingsServiceSetAutoRenewRequest
+message wallet.v1.SavingsServiceSetAutoRenewResponse
+message wallet.v1.SavingsServiceSetMaturityChoiceRequest
+message wallet.v1.SavingsServiceSetMaturityChoiceResponse
+message wallet.v1.SavingsServiceSetNomineeRequest
+message wallet.v1.SavingsServiceSetNomineeResponse
+message wallet.v1.SavingsServiceUnfreezeGroupRequest
+message wallet.v1.SavingsServiceUnfreezeGroupResponse
+message wallet.v1.SavingsServiceUpdateGoalRequest
+message wallet.v1.SavingsServiceUpdateGoalResponse
+message wallet.v1.SavingsServiceVerifyCertificateRequest
+message wallet.v1.SavingsServiceVerifyCertificateResponse
+message wallet.v1.SavingsVote
+service wallet.v1.SavingsService
+wallet.v1.SavingsClaim.answers_ref 4 string
+wallet.v1.SavingsClaim.id 1 string
+wallet.v1.SavingsClaim.photo_refs 5 repeated string
+wallet.v1.SavingsClaim.policy_id 2 string
+wallet.v1.SavingsClaim.state 3 SavingsClaimState
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_ACCEPTED 4
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_CLOSED 7
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_DECLINED 5
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_INFORMATION_NEEDED 3
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_PAID 6
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_RECEIVED 2
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_SENDING 1
+wallet.v1.SavingsClaimState.SAVINGS_CLAIM_STATE_UNSPECIFIED 0
+wallet.v1.SavingsClosing.amount_received 3 Money
+wallet.v1.SavingsClosing.cooling_off 5 bool
+wallet.v1.SavingsClosing.interest_earned 1 Money
+wallet.v1.SavingsClosing.interest_lost 2 Money
+wallet.v1.SavingsClosing.tax 4 Money
+wallet.v1.SavingsDeposit.amount 4 Money
+wallet.v1.SavingsDeposit.certificate_ref 13 optional string
+wallet.v1.SavingsDeposit.id 1 string
+wallet.v1.SavingsDeposit.matures_on 11 string
+wallet.v1.SavingsDeposit.maturity_choice 12 SavingsMaturityChoice
+wallet.v1.SavingsDeposit.opened_on 10 string
+wallet.v1.SavingsDeposit.owner_party_id 2 string
+wallet.v1.SavingsDeposit.product_code 8 string
+wallet.v1.SavingsDeposit.protection 16 SavingsProtection
+wallet.v1.SavingsDeposit.rate 6 Ppm
+wallet.v1.SavingsDeposit.remaining 5 Money
+wallet.v1.SavingsDeposit.source_wallet_id 3 string
+wallet.v1.SavingsDeposit.state 15 SavingsDepositState
+wallet.v1.SavingsDeposit.term_days 9 uint32
+wallet.v1.SavingsDeposit.terms_version 7 uint32
+wallet.v1.SavingsDeposit.verification_code 14 optional string
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_CLOSED 5
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_CLOSING 4
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_FAILED 3
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_MATURED 6
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_OPEN 2
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_OPENING 1
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_PAID_OUT 8
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_RENEWED 7
+wallet.v1.SavingsDepositState.SAVINGS_DEPOSIT_STATE_UNSPECIFIED 0
+wallet.v1.SavingsDepositTerm.default_choice 12 SavingsMaturityChoice
+wallet.v1.SavingsDepositTerm.early_rate 10 Ppm
+wallet.v1.SavingsDepositTerm.expected_interest 7 optional Money
+wallet.v1.SavingsDepositTerm.expected_tax 8 optional Money
+wallet.v1.SavingsDepositTerm.matures_on 9 optional string
+wallet.v1.SavingsDepositTerm.maximum 5 Money
+wallet.v1.SavingsDepositTerm.minimum 4 Money
+wallet.v1.SavingsDepositTerm.partial_allowed 11 bool
+wallet.v1.SavingsDepositTerm.product_code 1 string
+wallet.v1.SavingsDepositTerm.protection 13 SavingsProtection
+wallet.v1.SavingsDepositTerm.rate 6 Ppm
+wallet.v1.SavingsDepositTerm.term_days 3 uint32
+wallet.v1.SavingsDepositTerm.terms_version 2 uint32
+wallet.v1.SavingsGoal.balance 17 Money
+wallet.v1.SavingsGoal.controller_party_id 3 optional string
+wallet.v1.SavingsGoal.created_at 20 string
+wallet.v1.SavingsGoal.exit_available_at 13 optional string
+wallet.v1.SavingsGoal.exit_requested_at 12 optional string
+wallet.v1.SavingsGoal.floor 9 Money
+wallet.v1.SavingsGoal.forecast_month 18 optional string
+wallet.v1.SavingsGoal.id 1 string
+wallet.v1.SavingsGoal.lock_until 10 optional string
+wallet.v1.SavingsGoal.lock_until_target 11 bool
+wallet.v1.SavingsGoal.name_ref 5 string
+wallet.v1.SavingsGoal.owner_party_id 2 string
+wallet.v1.SavingsGoal.picture_code 6 string
+wallet.v1.SavingsGoal.pot_wallet_id 4 string
+wallet.v1.SavingsGoal.product_code 14 string
+wallet.v1.SavingsGoal.protection 19 SavingsProtection
+wallet.v1.SavingsGoal.state 16 SavingsGoalState
+wallet.v1.SavingsGoal.target 7 Money
+wallet.v1.SavingsGoal.target_date 8 optional string
+wallet.v1.SavingsGoal.terms_version 15 uint32
+wallet.v1.SavingsGoalState.SAVINGS_GOAL_STATE_CLOSED 3
+wallet.v1.SavingsGoalState.SAVINGS_GOAL_STATE_OPEN 1
+wallet.v1.SavingsGoalState.SAVINGS_GOAL_STATE_REACHED 2
+wallet.v1.SavingsGoalState.SAVINGS_GOAL_STATE_UNSPECIFIED 0
+wallet.v1.SavingsGroup.balance 11 Money
+wallet.v1.SavingsGroup.frozen 10 bool
+wallet.v1.SavingsGroup.id 1 string
+wallet.v1.SavingsGroup.kind 2 SavingsGroupKind
+wallet.v1.SavingsGroup.members 12 repeated SavingsMember
+wallet.v1.SavingsGroup.name_ref 4 string
+wallet.v1.SavingsGroup.protection 13 SavingsProtection
+wallet.v1.SavingsGroup.rules 6 optional SavingsGroupRules
+wallet.v1.SavingsGroup.rules_version 5 uint32
+wallet.v1.SavingsGroup.seed 8 optional string
+wallet.v1.SavingsGroup.seed_commitment 7 optional string
+wallet.v1.SavingsGroup.state 9 SavingsGroupState
+wallet.v1.SavingsGroup.wallet_id 3 string
+wallet.v1.SavingsGroupEntry.amount 3 Money
+wallet.v1.SavingsGroupEntry.booked_at 6 string
+wallet.v1.SavingsGroupEntry.disputed 5 bool
+wallet.v1.SavingsGroupEntry.incoming 4 bool
+wallet.v1.SavingsGroupEntry.movement_id 1 string
+wallet.v1.SavingsGroupEntry.party_id 2 string
+wallet.v1.SavingsGroupKind.SAVINGS_GROUP_KIND_MUTUAL_AID 3
+wallet.v1.SavingsGroupKind.SAVINGS_GROUP_KIND_ROTATING 1
+wallet.v1.SavingsGroupKind.SAVINGS_GROUP_KIND_SHARED 2
+wallet.v1.SavingsGroupKind.SAVINGS_GROUP_KIND_UNSPECIFIED 0
+wallet.v1.SavingsGroupRequest.amount 5 Money
+wallet.v1.SavingsGroupRequest.approvals_given 7 uint32
+wallet.v1.SavingsGroupRequest.approvals_needed 8 uint32
+wallet.v1.SavingsGroupRequest.expires_at 10 string
+wallet.v1.SavingsGroupRequest.group_id 2 string
+wallet.v1.SavingsGroupRequest.id 1 string
+wallet.v1.SavingsGroupRequest.kind 3 SavingsRequestKind
+wallet.v1.SavingsGroupRequest.reason_ref 6 optional string
+wallet.v1.SavingsGroupRequest.receiver_party_id 4 string
+wallet.v1.SavingsGroupRequest.state 9 SavingsRequestState
+wallet.v1.SavingsGroupRules.contribution 1 Money
+wallet.v1.SavingsGroupRules.death_pays_heirs 11 bool
+wallet.v1.SavingsGroupRules.end_date 12 optional string
+wallet.v1.SavingsGroupRules.grace_days 5 uint32
+wallet.v1.SavingsGroupRules.late_fee 6 Money
+wallet.v1.SavingsGroupRules.leaving_share 9 Ppm
+wallet.v1.SavingsGroupRules.order 4 SavingsPayoutOrder
+wallet.v1.SavingsGroupRules.payout_approvals 7 uint32
+wallet.v1.SavingsGroupRules.period 2 SavingsRulePeriod
+wallet.v1.SavingsGroupRules.solidarity_cover 10 bool
+wallet.v1.SavingsGroupRules.start_date 3 string
+wallet.v1.SavingsGroupRules.votes_needed 8 uint32
+wallet.v1.SavingsGroupState.SAVINGS_GROUP_STATE_ACTIVE 2
+wallet.v1.SavingsGroupState.SAVINGS_GROUP_STATE_CANCELLED 5
+wallet.v1.SavingsGroupState.SAVINGS_GROUP_STATE_CLOSED 4
+wallet.v1.SavingsGroupState.SAVINGS_GROUP_STATE_CLOSING 3
+wallet.v1.SavingsGroupState.SAVINGS_GROUP_STATE_FORMING 1
+wallet.v1.SavingsGroupState.SAVINGS_GROUP_STATE_UNSPECIFIED 0
+wallet.v1.SavingsHolding.document_refs 8 repeated string
+wallet.v1.SavingsHolding.instrument_code 2 string
+wallet.v1.SavingsHolding.old 7 bool
+wallet.v1.SavingsHolding.provider_code 1 string
+wallet.v1.SavingsHolding.quantity 3 string
+wallet.v1.SavingsHolding.source_code 6 string
+wallet.v1.SavingsHolding.value 4 Money
+wallet.v1.SavingsHolding.value_date 5 string
+wallet.v1.SavingsHoldingTransaction.amount 6 Money
+wallet.v1.SavingsHoldingTransaction.document_refs 7 repeated string
+wallet.v1.SavingsHoldingTransaction.instrument_code 2 string
+wallet.v1.SavingsHoldingTransaction.kind_code 3 string
+wallet.v1.SavingsHoldingTransaction.provider_code 1 string
+wallet.v1.SavingsHoldingTransaction.quantity 5 string
+wallet.v1.SavingsHoldingTransaction.traded_on 4 string
+wallet.v1.SavingsInterestLine.accrued 6 string
+wallet.v1.SavingsInterestLine.balance 2 Money
+wallet.v1.SavingsInterestLine.business_date 1 string
+wallet.v1.SavingsInterestLine.rate 3 Ppm
+wallet.v1.SavingsInterestLine.terms_version 5 uint32
+wallet.v1.SavingsInterestLine.tier_code 4 string
+wallet.v1.SavingsInterestPosting.correction 8 bool
+wallet.v1.SavingsInterestPosting.from_date 2 string
+wallet.v1.SavingsInterestPosting.gross 4 Money
+wallet.v1.SavingsInterestPosting.movement_id 7 optional string
+wallet.v1.SavingsInterestPosting.net 6 Money
+wallet.v1.SavingsInterestPosting.posting_id 1 string
+wallet.v1.SavingsInterestPosting.tax 5 Money
+wallet.v1.SavingsInterestPosting.to_date 3 string
+wallet.v1.SavingsMaturityChoice.SAVINGS_MATURITY_CHOICE_PAY_OUT 1
+wallet.v1.SavingsMaturityChoice.SAVINGS_MATURITY_CHOICE_RENEW_ALL 3
+wallet.v1.SavingsMaturityChoice.SAVINGS_MATURITY_CHOICE_RENEW_PRINCIPAL 2
+wallet.v1.SavingsMaturityChoice.SAVINGS_MATURITY_CHOICE_UNSPECIFIED 0
+wallet.v1.SavingsMember.accepted_rules_version 6 optional uint32
+wallet.v1.SavingsMember.draw_number 7 optional string
+wallet.v1.SavingsMember.name 2 optional string
+wallet.v1.SavingsMember.party_id 1 string
+wallet.v1.SavingsMember.position 5 optional uint32
+wallet.v1.SavingsMember.role 3 SavingsRole
+wallet.v1.SavingsMember.role_since 8 optional string
+wallet.v1.SavingsMember.state 4 SavingsMemberState
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_ACCEPTED 2
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_ACTIVE 4
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_DECEASED 8
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_DECLINED 3
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_EXPELLED 7
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_INVITED 1
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_LEAVING 5
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_LEFT 6
+wallet.v1.SavingsMemberState.SAVINGS_MEMBER_STATE_UNSPECIFIED 0
+wallet.v1.SavingsPayoutOrder.SAVINGS_PAYOUT_ORDER_AGREED 2
+wallet.v1.SavingsPayoutOrder.SAVINGS_PAYOUT_ORDER_DRAWN 3
+wallet.v1.SavingsPayoutOrder.SAVINGS_PAYOUT_ORDER_FIXED 1
+wallet.v1.SavingsPayoutOrder.SAVINGS_PAYOUT_ORDER_UNSPECIFIED 0
+wallet.v1.SavingsPolicy.auto_renew 10 bool
+wallet.v1.SavingsPolicy.cover_from 8 string
+wallet.v1.SavingsPolicy.cover_to 9 string
+wallet.v1.SavingsPolicy.disclosure_version 11 uint32
+wallet.v1.SavingsPolicy.frequency 7 SavingsRulePeriod
+wallet.v1.SavingsPolicy.holder_party_id 2 string
+wallet.v1.SavingsPolicy.id 1 string
+wallet.v1.SavingsPolicy.insured_party_id 3 string
+wallet.v1.SavingsPolicy.insurer_code 4 string
+wallet.v1.SavingsPolicy.premium 6 Money
+wallet.v1.SavingsPolicy.product_code 5 string
+wallet.v1.SavingsPolicy.state 12 SavingsPolicyState
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_ACTIVE 2
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_BUYING 1
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_CANCELLED 5
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_ENDED 6
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_LAPSED 4
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_REJECTED 3
+wallet.v1.SavingsPolicyState.SAVINGS_POLICY_STATE_UNSPECIFIED 0
+wallet.v1.SavingsProduct.cancellation_days 5 uint32
+wallet.v1.SavingsProduct.disclosure_version 3 uint32
+wallet.v1.SavingsProduct.document_refs 4 repeated string
+wallet.v1.SavingsProduct.insurer_code 1 string
+wallet.v1.SavingsProduct.product_code 2 string
+wallet.v1.SavingsProduct.renews 6 bool
+wallet.v1.SavingsProtection.limit 3 optional Money
+wallet.v1.SavingsProtection.protected 2 bool
+wallet.v1.SavingsProtection.text_code 1 string
+wallet.v1.SavingsQuote.arranger_code 12 string
+wallet.v1.SavingsQuote.complaint_code 13 string
+wallet.v1.SavingsQuote.cover 10 Money
+wallet.v1.SavingsQuote.cover_from 6 string
+wallet.v1.SavingsQuote.cover_to 7 string
+wallet.v1.SavingsQuote.disclosure_version 8 uint32
+wallet.v1.SavingsQuote.exclusions 11 repeated string
+wallet.v1.SavingsQuote.expires_at 9 string
+wallet.v1.SavingsQuote.frequency 5 SavingsRulePeriod
+wallet.v1.SavingsQuote.insurer_code 2 string
+wallet.v1.SavingsQuote.premium 4 Money
+wallet.v1.SavingsQuote.product_code 3 string
+wallet.v1.SavingsQuote.quote_ref 1 string
+wallet.v1.SavingsRequestKind.SAVINGS_REQUEST_KIND_AID 2
+wallet.v1.SavingsRequestKind.SAVINGS_REQUEST_KIND_REFUND 4
+wallet.v1.SavingsRequestKind.SAVINGS_REQUEST_KIND_ROTATION_PAYOUT 1
+wallet.v1.SavingsRequestKind.SAVINGS_REQUEST_KIND_SHARE_OUT 3
+wallet.v1.SavingsRequestKind.SAVINGS_REQUEST_KIND_UNSPECIFIED 0
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_APPROVING 1
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_EXECUTING 2
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_EXPIRED 4
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_FAILED 6
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_PAID 5
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_REFUSED 3
+wallet.v1.SavingsRequestState.SAVINGS_REQUEST_STATE_UNSPECIFIED 0
+wallet.v1.SavingsRole.SAVINGS_ROLE_CHAIR 1
+wallet.v1.SavingsRole.SAVINGS_ROLE_MEMBER 3
+wallet.v1.SavingsRole.SAVINGS_ROLE_TREASURER 2
+wallet.v1.SavingsRole.SAVINGS_ROLE_UNSPECIFIED 0
+wallet.v1.SavingsRule.amount 5 optional Money
+wallet.v1.SavingsRule.approval_id 13 optional string
+wallet.v1.SavingsRule.day 8 optional uint32
+wallet.v1.SavingsRule.goal_id 2 string
+wallet.v1.SavingsRule.id 1 string
+wallet.v1.SavingsRule.kind 4 SavingsRuleKind
+wallet.v1.SavingsRule.max_per_month 12 Money
+wallet.v1.SavingsRule.max_per_run 11 Money
+wallet.v1.SavingsRule.period 7 optional SavingsRulePeriod
+wallet.v1.SavingsRule.rounding_unit 10 optional Money
+wallet.v1.SavingsRule.share 6 optional Ppm
+wallet.v1.SavingsRule.source_wallet_id 3 string
+wallet.v1.SavingsRule.state 14 SavingsRuleState
+wallet.v1.SavingsRule.threshold 9 optional Money
+wallet.v1.SavingsRuleKind.SAVINGS_RULE_KIND_FIXED_PLAN 1
+wallet.v1.SavingsRuleKind.SAVINGS_RULE_KIND_INCOME_SHARE 3
+wallet.v1.SavingsRuleKind.SAVINGS_RULE_KIND_MONTH_END_SURPLUS 4
+wallet.v1.SavingsRuleKind.SAVINGS_RULE_KIND_ROUND_UP 2
+wallet.v1.SavingsRuleKind.SAVINGS_RULE_KIND_UNSPECIFIED 0
+wallet.v1.SavingsRulePeriod.SAVINGS_RULE_PERIOD_DAILY 1
+wallet.v1.SavingsRulePeriod.SAVINGS_RULE_PERIOD_MONTHLY 3
+wallet.v1.SavingsRulePeriod.SAVINGS_RULE_PERIOD_UNSPECIFIED 0
+wallet.v1.SavingsRulePeriod.SAVINGS_RULE_PERIOD_WEEKLY 2
+wallet.v1.SavingsRuleState.SAVINGS_RULE_STATE_ACTIVE 1
+wallet.v1.SavingsRuleState.SAVINGS_RULE_STATE_ENDED 3
+wallet.v1.SavingsRuleState.SAVINGS_RULE_STATE_PAUSED 2
+wallet.v1.SavingsRuleState.SAVINGS_RULE_STATE_UNSPECIFIED 0
+wallet.v1.SavingsService rpc AcceptInvitation ( SavingsServiceAcceptInvitationRequest ) returns ( SavingsServiceAcceptInvitationResponse )
+wallet.v1.SavingsService rpc AnswerClaim ( SavingsServiceAnswerClaimRequest ) returns ( SavingsServiceAnswerClaimResponse )
+wallet.v1.SavingsService rpc BuyPolicy ( SavingsServiceBuyPolicyRequest ) returns ( SavingsServiceBuyPolicyResponse )
+wallet.v1.SavingsService rpc CancelEmergencyExit ( SavingsServiceCancelEmergencyExitRequest ) returns ( SavingsServiceCancelEmergencyExitResponse )
+wallet.v1.SavingsService rpc CancelGroup ( SavingsServiceCancelGroupRequest ) returns ( SavingsServiceCancelGroupResponse )
+wallet.v1.SavingsService rpc CancelPolicy ( SavingsServiceCancelPolicyRequest ) returns ( SavingsServiceCancelPolicyResponse )
+wallet.v1.SavingsService rpc CastVote ( SavingsServiceCastVoteRequest ) returns ( SavingsServiceCastVoteResponse )
+wallet.v1.SavingsService rpc CloseDeposit ( SavingsServiceCloseDepositRequest ) returns ( SavingsServiceCloseDepositResponse )
+wallet.v1.SavingsService rpc CloseGoal ( SavingsServiceCloseGoalRequest ) returns ( SavingsServiceCloseGoalResponse )
+wallet.v1.SavingsService rpc CreateGoal ( SavingsServiceCreateGoalRequest ) returns ( SavingsServiceCreateGoalResponse )
+wallet.v1.SavingsService rpc CreateGroup ( SavingsServiceCreateGroupRequest ) returns ( SavingsServiceCreateGroupResponse )
+wallet.v1.SavingsService rpc DecideGroupRequest ( SavingsServiceDecideGroupRequestRequest ) returns ( SavingsServiceDecideGroupRequestResponse )
+wallet.v1.SavingsService rpc EndRule ( SavingsServiceEndRuleRequest ) returns ( SavingsServiceEndRuleResponse )
+wallet.v1.SavingsService rpc FileClaim ( SavingsServiceFileClaimRequest ) returns ( SavingsServiceFileClaimResponse )
+wallet.v1.SavingsService rpc FreezeGroup ( SavingsServiceFreezeGroupRequest ) returns ( SavingsServiceFreezeGroupResponse )
+wallet.v1.SavingsService rpc GetClaim ( SavingsServiceGetClaimRequest ) returns ( SavingsServiceGetClaimResponse )
+wallet.v1.SavingsService rpc GetDeposit ( SavingsServiceGetDepositRequest ) returns ( SavingsServiceGetDepositResponse )
+wallet.v1.SavingsService rpc GetGoal ( SavingsServiceGetGoalRequest ) returns ( SavingsServiceGetGoalResponse )
+wallet.v1.SavingsService rpc GetGroup ( SavingsServiceGetGroupRequest ) returns ( SavingsServiceGetGroupResponse )
+wallet.v1.SavingsService rpc GetInterestStatement ( SavingsServiceGetInterestStatementRequest ) returns ( SavingsServiceGetInterestStatementResponse )
+wallet.v1.SavingsService rpc InviteMember ( SavingsServiceInviteMemberRequest ) returns ( SavingsServiceInviteMemberResponse )
+wallet.v1.SavingsService rpc LeaveGroup ( SavingsServiceLeaveGroupRequest ) returns ( SavingsServiceLeaveGroupResponse )
+wallet.v1.SavingsService rpc ListDepositTerms ( SavingsServiceListDepositTermsRequest ) returns ( SavingsServiceListDepositTermsResponse )
+wallet.v1.SavingsService rpc ListDeposits ( SavingsServiceListDepositsRequest ) returns ( SavingsServiceListDepositsResponse )
+wallet.v1.SavingsService rpc ListGoals ( SavingsServiceListGoalsRequest ) returns ( SavingsServiceListGoalsResponse )
+wallet.v1.SavingsService rpc ListGroupEntries ( SavingsServiceListGroupEntriesRequest ) returns ( SavingsServiceListGroupEntriesResponse )
+wallet.v1.SavingsService rpc ListGroups ( SavingsServiceListGroupsRequest ) returns ( SavingsServiceListGroupsResponse )
+wallet.v1.SavingsService rpc ListHoldings ( SavingsServiceListHoldingsRequest ) returns ( SavingsServiceListHoldingsResponse )
+wallet.v1.SavingsService rpc ListInsuranceProducts ( SavingsServiceListInsuranceProductsRequest ) returns ( SavingsServiceListInsuranceProductsResponse )
+wallet.v1.SavingsService rpc ListPolicies ( SavingsServiceListPoliciesRequest ) returns ( SavingsServiceListPoliciesResponse )
+wallet.v1.SavingsService rpc OpenDeposit ( SavingsServiceOpenDepositRequest ) returns ( SavingsServiceOpenDepositResponse )
+wallet.v1.SavingsService rpc OpenVote ( SavingsServiceOpenVoteRequest ) returns ( SavingsServiceOpenVoteResponse )
+wallet.v1.SavingsService rpc PrepareContribution ( SavingsServicePrepareContributionRequest ) returns ( SavingsServicePrepareContributionResponse )
+wallet.v1.SavingsService rpc PrepareGroupContribution ( SavingsServicePrepareGroupContributionRequest ) returns ( SavingsServicePrepareGroupContributionResponse )
+wallet.v1.SavingsService rpc PrepareWithdrawal ( SavingsServicePrepareWithdrawalRequest ) returns ( SavingsServicePrepareWithdrawalResponse )
+wallet.v1.SavingsService rpc ProposeRules ( SavingsServiceProposeRulesRequest ) returns ( SavingsServiceProposeRulesResponse )
+wallet.v1.SavingsService rpc PutRule ( SavingsServicePutRuleRequest ) returns ( SavingsServicePutRuleResponse )
+wallet.v1.SavingsService rpc QuotePolicy ( SavingsServiceQuotePolicyRequest ) returns ( SavingsServiceQuotePolicyResponse )
+wallet.v1.SavingsService rpc ReleaseDeceasedShare ( SavingsServiceReleaseDeceasedShareRequest ) returns ( SavingsServiceReleaseDeceasedShareResponse )
+wallet.v1.SavingsService rpc RequestEmergencyExit ( SavingsServiceRequestEmergencyExitRequest ) returns ( SavingsServiceRequestEmergencyExitResponse )
+wallet.v1.SavingsService rpc RequestGroupPayout ( SavingsServiceRequestGroupPayoutRequest ) returns ( SavingsServiceRequestGroupPayoutResponse )
+wallet.v1.SavingsService rpc SetAutoRenew ( SavingsServiceSetAutoRenewRequest ) returns ( SavingsServiceSetAutoRenewResponse )
+wallet.v1.SavingsService rpc SetMaturityChoice ( SavingsServiceSetMaturityChoiceRequest ) returns ( SavingsServiceSetMaturityChoiceResponse )
+wallet.v1.SavingsService rpc SetNominee ( SavingsServiceSetNomineeRequest ) returns ( SavingsServiceSetNomineeResponse )
+wallet.v1.SavingsService rpc UnfreezeGroup ( SavingsServiceUnfreezeGroupRequest ) returns ( SavingsServiceUnfreezeGroupResponse )
+wallet.v1.SavingsService rpc UpdateGoal ( SavingsServiceUpdateGoalRequest ) returns ( SavingsServiceUpdateGoalResponse )
+wallet.v1.SavingsService rpc VerifyCertificate ( SavingsServiceVerifyCertificateRequest ) returns ( SavingsServiceVerifyCertificateResponse )
+wallet.v1.SavingsServiceAcceptInvitationRequest.draw_number 3 string
+wallet.v1.SavingsServiceAcceptInvitationRequest.group_id 1 string
+wallet.v1.SavingsServiceAcceptInvitationRequest.rules_version 2 uint32
+wallet.v1.SavingsServiceAcceptInvitationResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceAnswerClaimRequest.answers_ref 2 string
+wallet.v1.SavingsServiceAnswerClaimRequest.claim_id 1 string
+wallet.v1.SavingsServiceAnswerClaimRequest.photo_refs 3 repeated string
+wallet.v1.SavingsServiceAnswerClaimResponse.claim 1 SavingsClaim
+wallet.v1.SavingsServiceBuyPolicyRequest.auto_renew 4 bool
+wallet.v1.SavingsServiceBuyPolicyRequest.disclosure_version 2 uint32
+wallet.v1.SavingsServiceBuyPolicyRequest.quote_ref 1 string
+wallet.v1.SavingsServiceBuyPolicyRequest.source_wallet_id 3 string
+wallet.v1.SavingsServiceBuyPolicyResponse.policy 1 SavingsPolicy
+wallet.v1.SavingsServiceCancelEmergencyExitRequest.goal_id 1 string
+wallet.v1.SavingsServiceCancelEmergencyExitResponse.goal 1 SavingsGoal
+wallet.v1.SavingsServiceCancelGroupRequest.group_id 1 string
+wallet.v1.SavingsServiceCancelGroupResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceCancelPolicyRequest.policy_id 1 string
+wallet.v1.SavingsServiceCancelPolicyResponse.policy 1 SavingsPolicy
+wallet.v1.SavingsServiceCastVoteRequest.vote_id 1 string
+wallet.v1.SavingsServiceCastVoteRequest.yes 2 bool
+wallet.v1.SavingsServiceCastVoteResponse.vote 1 SavingsVote
+wallet.v1.SavingsServiceCloseDepositRequest.amount 2 optional Money
+wallet.v1.SavingsServiceCloseDepositRequest.deposit_id 1 string
+wallet.v1.SavingsServiceCloseDepositResponse.closing 2 SavingsClosing
+wallet.v1.SavingsServiceCloseDepositResponse.deposit 1 SavingsDeposit
+wallet.v1.SavingsServiceCloseGoalRequest.goal_id 1 string
+wallet.v1.SavingsServiceCloseGoalResponse.goal 1 SavingsGoal
+wallet.v1.SavingsServiceCreateGoalRequest.floor 6 optional Money
+wallet.v1.SavingsServiceCreateGoalRequest.holder_party_id 1 optional string
+wallet.v1.SavingsServiceCreateGoalRequest.lock_until 7 optional string
+wallet.v1.SavingsServiceCreateGoalRequest.lock_until_target 8 bool
+wallet.v1.SavingsServiceCreateGoalRequest.name_ref 2 string
+wallet.v1.SavingsServiceCreateGoalRequest.picture_code 3 string
+wallet.v1.SavingsServiceCreateGoalRequest.product_code 9 string
+wallet.v1.SavingsServiceCreateGoalRequest.target 4 Money
+wallet.v1.SavingsServiceCreateGoalRequest.target_date 5 optional string
+wallet.v1.SavingsServiceCreateGoalResponse.goal 1 SavingsGoal
+wallet.v1.SavingsServiceCreateGroupRequest.currency 3 string
+wallet.v1.SavingsServiceCreateGroupRequest.kind 1 SavingsGroupKind
+wallet.v1.SavingsServiceCreateGroupRequest.name_ref 2 string
+wallet.v1.SavingsServiceCreateGroupResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceDecideGroupRequestRequest.approve 2 bool
+wallet.v1.SavingsServiceDecideGroupRequestRequest.request_id 1 string
+wallet.v1.SavingsServiceDecideGroupRequestResponse.request 1 SavingsGroupRequest
+wallet.v1.SavingsServiceEndRuleRequest.rule_id 1 string
+wallet.v1.SavingsServiceEndRuleResponse.rule 1 SavingsRule
+wallet.v1.SavingsServiceFileClaimRequest.answers_ref 3 string
+wallet.v1.SavingsServiceFileClaimRequest.event_date 2 string
+wallet.v1.SavingsServiceFileClaimRequest.photo_refs 4 repeated string
+wallet.v1.SavingsServiceFileClaimRequest.policy_id 1 string
+wallet.v1.SavingsServiceFileClaimResponse.claim 1 SavingsClaim
+wallet.v1.SavingsServiceFreezeGroupRequest.group_id 1 string
+wallet.v1.SavingsServiceFreezeGroupRequest.reason_code 2 string
+wallet.v1.SavingsServiceFreezeGroupResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceGetClaimRequest.claim_id 1 string
+wallet.v1.SavingsServiceGetClaimResponse.claim 1 SavingsClaim
+wallet.v1.SavingsServiceGetDepositRequest.closing_amount 2 optional Money
+wallet.v1.SavingsServiceGetDepositRequest.deposit_id 1 string
+wallet.v1.SavingsServiceGetDepositResponse.closing 2 optional SavingsClosing
+wallet.v1.SavingsServiceGetDepositResponse.deposit 1 SavingsDeposit
+wallet.v1.SavingsServiceGetGoalRequest.goal_id 1 string
+wallet.v1.SavingsServiceGetGoalResponse.goal 1 SavingsGoal
+wallet.v1.SavingsServiceGetGoalResponse.rules 2 repeated SavingsRule
+wallet.v1.SavingsServiceGetGroupRequest.group_id 1 string
+wallet.v1.SavingsServiceGetGroupResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceGetGroupResponse.requests 2 repeated SavingsGroupRequest
+wallet.v1.SavingsServiceGetGroupResponse.votes 3 repeated SavingsVote
+wallet.v1.SavingsServiceGetInterestStatementRequest.from_date 2 optional string
+wallet.v1.SavingsServiceGetInterestStatementRequest.subject_id 1 string
+wallet.v1.SavingsServiceGetInterestStatementRequest.to_date 3 optional string
+wallet.v1.SavingsServiceGetInterestStatementResponse.lines 1 repeated SavingsInterestLine
+wallet.v1.SavingsServiceGetInterestStatementResponse.postings 2 repeated SavingsInterestPosting
+wallet.v1.SavingsServiceInviteMemberRequest.group_id 1 string
+wallet.v1.SavingsServiceInviteMemberRequest.party_id 2 string
+wallet.v1.SavingsServiceInviteMemberRequest.role 3 SavingsRole
+wallet.v1.SavingsServiceInviteMemberResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceLeaveGroupRequest.group_id 1 string
+wallet.v1.SavingsServiceLeaveGroupResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceListDepositTermsRequest.amount 2 optional Money
+wallet.v1.SavingsServiceListDepositTermsRequest.currency 1 string
+wallet.v1.SavingsServiceListDepositTermsRequest.term_days 3 optional uint32
+wallet.v1.SavingsServiceListDepositTermsResponse.terms 1 repeated SavingsDepositTerm
+wallet.v1.SavingsServiceListDepositsRequest.page_size 2 optional uint32
+wallet.v1.SavingsServiceListDepositsRequest.page_token 3 optional string
+wallet.v1.SavingsServiceListDepositsRequest.party_id 1 optional string
+wallet.v1.SavingsServiceListDepositsResponse.deposits 1 repeated SavingsDeposit
+wallet.v1.SavingsServiceListDepositsResponse.next_page_token 2 optional string
+wallet.v1.SavingsServiceListGoalsRequest.page_size 2 optional uint32
+wallet.v1.SavingsServiceListGoalsRequest.page_token 3 optional string
+wallet.v1.SavingsServiceListGoalsRequest.party_id 1 optional string
+wallet.v1.SavingsServiceListGoalsResponse.goals 1 repeated SavingsGoal
+wallet.v1.SavingsServiceListGoalsResponse.next_page_token 2 optional string
+wallet.v1.SavingsServiceListGroupEntriesRequest.group_id 1 string
+wallet.v1.SavingsServiceListGroupEntriesRequest.page_size 2 optional uint32
+wallet.v1.SavingsServiceListGroupEntriesRequest.page_token 3 optional string
+wallet.v1.SavingsServiceListGroupEntriesResponse.entries 1 repeated SavingsGroupEntry
+wallet.v1.SavingsServiceListGroupEntriesResponse.next_page_token 2 optional string
+wallet.v1.SavingsServiceListGroupsRequest.page_size 2 optional uint32
+wallet.v1.SavingsServiceListGroupsRequest.page_token 3 optional string
+wallet.v1.SavingsServiceListGroupsRequest.party_id 1 optional string
+wallet.v1.SavingsServiceListGroupsResponse.groups 1 repeated SavingsGroup
+wallet.v1.SavingsServiceListGroupsResponse.next_page_token 2 optional string
+wallet.v1.SavingsServiceListHoldingsRequest.page_size 1 optional uint32
+wallet.v1.SavingsServiceListHoldingsRequest.page_token 2 optional string
+wallet.v1.SavingsServiceListHoldingsResponse.holdings 1 repeated SavingsHolding
+wallet.v1.SavingsServiceListHoldingsResponse.next_page_token 2 optional string
+wallet.v1.SavingsServiceListHoldingsResponse.risk_notice_code 4 string
+wallet.v1.SavingsServiceListHoldingsResponse.transactions 3 repeated SavingsHoldingTransaction
+wallet.v1.SavingsServiceListInsuranceProductsRequest.currency 1 optional string
+wallet.v1.SavingsServiceListInsuranceProductsResponse.products 1 repeated SavingsProduct
+wallet.v1.SavingsServiceListPoliciesRequest.page_size 2 optional uint32
+wallet.v1.SavingsServiceListPoliciesRequest.page_token 3 optional string
+wallet.v1.SavingsServiceListPoliciesRequest.party_id 1 optional string
+wallet.v1.SavingsServiceListPoliciesResponse.next_page_token 2 optional string
+wallet.v1.SavingsServiceListPoliciesResponse.policies 1 repeated SavingsPolicy
+wallet.v1.SavingsServiceOpenDepositRequest.amount 5 Money
+wallet.v1.SavingsServiceOpenDepositRequest.maturity_choice 7 SavingsMaturityChoice
+wallet.v1.SavingsServiceOpenDepositRequest.product_code 1 string
+wallet.v1.SavingsServiceOpenDepositRequest.rate 4 Ppm
+wallet.v1.SavingsServiceOpenDepositRequest.source_wallet_id 6 string
+wallet.v1.SavingsServiceOpenDepositRequest.term_days 3 uint32
+wallet.v1.SavingsServiceOpenDepositRequest.terms_version 2 uint32
+wallet.v1.SavingsServiceOpenDepositResponse.deposit 1 SavingsDeposit
+wallet.v1.SavingsServiceOpenVoteRequest.group_id 1 string
+wallet.v1.SavingsServiceOpenVoteRequest.party_id 3 optional string
+wallet.v1.SavingsServiceOpenVoteRequest.rules 4 optional SavingsGroupRules
+wallet.v1.SavingsServiceOpenVoteRequest.subject 2 SavingsVoteSubject
+wallet.v1.SavingsServiceOpenVoteResponse.vote 1 SavingsVote
+wallet.v1.SavingsServicePrepareContributionRequest.amount 3 Money
+wallet.v1.SavingsServicePrepareContributionRequest.goal_id 1 string
+wallet.v1.SavingsServicePrepareContributionRequest.source_wallet_id 2 string
+wallet.v1.SavingsServicePrepareContributionResponse.amount 2 Money
+wallet.v1.SavingsServicePrepareContributionResponse.quote_id 1 string
+wallet.v1.SavingsServicePrepareGroupContributionRequest.amount 3 Money
+wallet.v1.SavingsServicePrepareGroupContributionRequest.group_id 1 string
+wallet.v1.SavingsServicePrepareGroupContributionRequest.source_wallet_id 2 string
+wallet.v1.SavingsServicePrepareGroupContributionResponse.amount 2 Money
+wallet.v1.SavingsServicePrepareGroupContributionResponse.quote_id 1 string
+wallet.v1.SavingsServicePrepareWithdrawalRequest.amount 3 Money
+wallet.v1.SavingsServicePrepareWithdrawalRequest.destination_wallet_id 2 string
+wallet.v1.SavingsServicePrepareWithdrawalRequest.goal_id 1 string
+wallet.v1.SavingsServicePrepareWithdrawalResponse.amount 2 Money
+wallet.v1.SavingsServicePrepareWithdrawalResponse.quote_id 1 string
+wallet.v1.SavingsServiceProposeRulesRequest.group_id 1 string
+wallet.v1.SavingsServiceProposeRulesRequest.rules 2 SavingsGroupRules
+wallet.v1.SavingsServiceProposeRulesResponse.group 1 SavingsGroup
+wallet.v1.SavingsServicePutRuleRequest.amount 5 optional Money
+wallet.v1.SavingsServicePutRuleRequest.day 8 optional uint32
+wallet.v1.SavingsServicePutRuleRequest.goal_id 2 string
+wallet.v1.SavingsServicePutRuleRequest.kind 4 SavingsRuleKind
+wallet.v1.SavingsServicePutRuleRequest.max_per_month 12 Money
+wallet.v1.SavingsServicePutRuleRequest.max_per_run 11 Money
+wallet.v1.SavingsServicePutRuleRequest.paused 13 bool
+wallet.v1.SavingsServicePutRuleRequest.period 7 optional SavingsRulePeriod
+wallet.v1.SavingsServicePutRuleRequest.rounding_unit 10 optional Money
+wallet.v1.SavingsServicePutRuleRequest.rule_id 1 optional string
+wallet.v1.SavingsServicePutRuleRequest.share 6 optional Ppm
+wallet.v1.SavingsServicePutRuleRequest.source_wallet_id 3 string
+wallet.v1.SavingsServicePutRuleRequest.threshold 9 optional Money
+wallet.v1.SavingsServicePutRuleResponse.rule 1 SavingsRule
+wallet.v1.SavingsServiceQuotePolicyRequest.answers_ref 4 optional string
+wallet.v1.SavingsServiceQuotePolicyRequest.insured_party_id 3 optional string
+wallet.v1.SavingsServiceQuotePolicyRequest.insurer_code 1 string
+wallet.v1.SavingsServiceQuotePolicyRequest.product_code 2 string
+wallet.v1.SavingsServiceQuotePolicyResponse.quote 1 SavingsQuote
+wallet.v1.SavingsServiceReleaseDeceasedShareRequest.deceased_party_id 2 string
+wallet.v1.SavingsServiceReleaseDeceasedShareRequest.group_id 1 string
+wallet.v1.SavingsServiceReleaseDeceasedShareRequest.reason_code 4 string
+wallet.v1.SavingsServiceReleaseDeceasedShareRequest.receiver_party_id 3 string
+wallet.v1.SavingsServiceReleaseDeceasedShareResponse.request 1 SavingsGroupRequest
+wallet.v1.SavingsServiceRequestEmergencyExitRequest.goal_id 1 string
+wallet.v1.SavingsServiceRequestEmergencyExitResponse.goal 1 SavingsGoal
+wallet.v1.SavingsServiceRequestGroupPayoutRequest.amount 4 Money
+wallet.v1.SavingsServiceRequestGroupPayoutRequest.group_id 1 string
+wallet.v1.SavingsServiceRequestGroupPayoutRequest.kind 2 SavingsRequestKind
+wallet.v1.SavingsServiceRequestGroupPayoutRequest.reason_ref 5 optional string
+wallet.v1.SavingsServiceRequestGroupPayoutRequest.receiver_party_id 3 string
+wallet.v1.SavingsServiceRequestGroupPayoutResponse.request 1 SavingsGroupRequest
+wallet.v1.SavingsServiceSetAutoRenewRequest.auto_renew 2 bool
+wallet.v1.SavingsServiceSetAutoRenewRequest.policy_id 1 string
+wallet.v1.SavingsServiceSetAutoRenewResponse.policy 1 SavingsPolicy
+wallet.v1.SavingsServiceSetMaturityChoiceRequest.choice 2 SavingsMaturityChoice
+wallet.v1.SavingsServiceSetMaturityChoiceRequest.deposit_id 1 string
+wallet.v1.SavingsServiceSetMaturityChoiceResponse.deposit 1 SavingsDeposit
+wallet.v1.SavingsServiceSetNomineeRequest.group_id 1 string
+wallet.v1.SavingsServiceSetNomineeRequest.nominee_party_id 2 string
+wallet.v1.SavingsServiceSetNomineeResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceUnfreezeGroupRequest.group_id 1 string
+wallet.v1.SavingsServiceUnfreezeGroupRequest.reason_code 2 string
+wallet.v1.SavingsServiceUnfreezeGroupResponse.group 1 SavingsGroup
+wallet.v1.SavingsServiceUpdateGoalRequest.floor 6 optional Money
+wallet.v1.SavingsServiceUpdateGoalRequest.goal_id 1 string
+wallet.v1.SavingsServiceUpdateGoalRequest.lock_until 7 optional string
+wallet.v1.SavingsServiceUpdateGoalRequest.lock_until_target 8 optional bool
+wallet.v1.SavingsServiceUpdateGoalRequest.name_ref 2 optional string
+wallet.v1.SavingsServiceUpdateGoalRequest.picture_code 3 optional string
+wallet.v1.SavingsServiceUpdateGoalRequest.target 4 optional Money
+wallet.v1.SavingsServiceUpdateGoalRequest.target_date 5 optional string
+wallet.v1.SavingsServiceUpdateGoalResponse.goal 1 SavingsGoal
+wallet.v1.SavingsServiceVerifyCertificateRequest.code 1 string
+wallet.v1.SavingsServiceVerifyCertificateResponse.amount 2 Money
+wallet.v1.SavingsServiceVerifyCertificateResponse.matures_on 4 string
+wallet.v1.SavingsServiceVerifyCertificateResponse.opened_on 3 string
+wallet.v1.SavingsServiceVerifyCertificateResponse.state 1 SavingsDepositState
+wallet.v1.SavingsVote.deadline 7 string
+wallet.v1.SavingsVote.group_id 2 string
+wallet.v1.SavingsVote.id 1 string
+wallet.v1.SavingsVote.needed 4 uint32
+wallet.v1.SavingsVote.no 6 uint32
+wallet.v1.SavingsVote.passed 8 optional bool
+wallet.v1.SavingsVote.subject 3 SavingsVoteSubject
+wallet.v1.SavingsVote.yes 5 uint32
+wallet.v1.SavingsVoteSubject.SAVINGS_VOTE_SUBJECT_ADMISSION 3
+wallet.v1.SavingsVoteSubject.SAVINGS_VOTE_SUBJECT_CLOSE 4
+wallet.v1.SavingsVoteSubject.SAVINGS_VOTE_SUBJECT_CONTINUE 5
+wallet.v1.SavingsVoteSubject.SAVINGS_VOTE_SUBJECT_EXPULSION 2
+wallet.v1.SavingsVoteSubject.SAVINGS_VOTE_SUBJECT_RULES 1
+wallet.v1.SavingsVoteSubject.SAVINGS_VOTE_SUBJECT_UNSPECIFIED 0

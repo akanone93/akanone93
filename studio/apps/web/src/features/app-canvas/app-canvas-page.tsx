@@ -16,6 +16,7 @@ import { canvasViewKey, rememberedView, rememberView } from "../../lib/canvas-vi
 import { useApp } from "../../lib/use-app.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import type { RouterContext } from "../../router.tsx";
+import { aiMessages } from "../ai/index.ts";
 import { DevLinkBar, DevLinkProvider } from "../devices/dev-link.tsx";
 import { tabEditorSession } from "../editor/document-transport.ts";
 import { EditorProvider, useEditor, useEditSession } from "../editor/editor-provider.tsx";
@@ -1141,6 +1142,7 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
       <PluginDialogs
         dialogue={dialogue}
         messages={m}
+        fromPrompt={aiMessages(i18n).fromPrompt}
         summary={one}
         taken={new Set(list.map((s) => s.plugin?.key ?? ""))}
         selectedBoxes={boxes.filter((b) => selected.has(b.id))}
@@ -1151,7 +1153,18 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
         }}
         saving={mutation.isPending}
         refusal={mutation.isError ? withReason(m.failed, mutation.error) : undefined}
-        onCreate={(name, key) => mutation.mutate(() => plugins.createPlugin({ appId, key, name, starter: true }))}
+        onCreate={(name, key, describe) =>
+          mutation.mutate(async () => {
+            const { plugin } = await plugins.createPlugin({ appId, key, name, starter: true });
+            if (describe && plugin !== undefined) {
+              await navigate({
+                to: "/o/$org/apps/$app/plugins/$plugin",
+                params: { org: orgKey, app: appId, plugin: plugin.id },
+                search: { ask: "screens" },
+              });
+            }
+          })
+        }
         onSettings={(id, name, description, tags, owningTeamId) =>
           mutation.mutate(() =>
             plugins.updatePlugin({ id, name, metadata: { description, setTags: true, tags, owningTeamId } }),

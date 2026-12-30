@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+package sample.v1;
+
+// A service that answers what it was asked, to test the transport.
+service EchoService {
+  rpc Echo(EchoRequest) returns (EchoResponse);
+}
+
+message EchoRequest {
+  string text = 1;
+  int64 minor_units = 2;
+}
+
+message EchoResponse {
+  string text = 1;
+  int64 minor_units = 2;
+}

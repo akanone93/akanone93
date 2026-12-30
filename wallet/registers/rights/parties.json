@@ -1,0 +1,92 @@
+{
+  "module": "parties",
+  "permissions": [
+    {
+      "allows": "Read masked records and relations",
+      "name": "wallet.party.view",
+      "operations": [
+        "party.GetMasked",
+        "party.ListRelations",
+        "party.ListCases"
+      ],
+      "text": "`party.GetMasked`, `ListRelations`, `ListCases`"
+    },
+    {
+      "allows": "Read full values with a reason",
+      "name": "wallet.party.reveal",
+      "operations": [
+        "party.Get"
+      ],
+      "text": "`party.Get`"
+    },
+    {
+      "allows": "Look up by value or name",
+      "name": "wallet.party.search",
+      "operations": [
+        "party.FindByValue",
+        "party.SearchByName"
+      ],
+      "text": "`party.FindByValue`, `SearchByName`"
+    },
+    {
+      "allows": "Change data with evidence",
+      "name": "wallet.party.edit",
+      "operations": [
+        "party.Update",
+        "party.AddDocument",
+        "party.SetIdentityNumber",
+        "party.AddContact",
+        "party.ChangePhone",
+        "party.CancelPhoneChange",
+        "party.AddRelation",
+        "party.AcceptRelation",
+        "party.EndRelation",
+        "party.SetOwnership",
+        "party.PutNominee"
+      ],
+      "text": "`party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee`"
+    },
+    {
+      "allows": "Read field history",
+      "name": "wallet.party.history",
+      "operations": [
+        "party.GetHistory"
+      ],
+      "text": "`party.GetHistory`"
+    },
+    {
+      "allows": "Propose or approve merges and duplicate decisions",
+      "name": "wallet.party.merge",
+      "operations": [
+        "party.Merge",
+        "party.DecideDuplicate"
+      ],
+      "text": "`party.Merge`, `DecideDuplicate`"
+    },
+    {
+      "allows": "Change state",
+      "name": "wallet.party.status",
+      "operations": [
+        "party.SetStatus",
+        "party.ReportDeath",
+        "party.CancelDeath"
+      ],
+      "text": "`party.SetStatus`, `ReportDeath`, `CancelDeath`"
+    },
+    {
+      "allows": "Decide number claims",
+      "name": "wallet.party.claim",
+      "operations": [
+        "party.DecideNumberClaim"
+      ],
+      "text": "`party.DecideNumberClaim`"
+    },
+    {
+      "allows": "Prepare or approve exports",
+      "name": "wallet.party.export",
+      "operations": [],
+      "text": "Needed as well for `ops.RequestExport` with personal columns"
+    }
+  ],
+  "rights": []
+}

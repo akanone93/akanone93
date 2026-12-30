@@ -1,0 +1,218 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of savings. The envelope is the same for every event and
+// stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+
+// savings.goalCreated: Goal made, target reached.
+message SavingsGoalCreated {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// savings.goalReached: Goal made, target reached.
+message SavingsGoalReached {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// savings.ruleSkipped: Run skipped, rule paused.
+message SavingsRuleSkipped {
+  // Rule id. Type: uuid.
+  string rule_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// savings.rulePaused: Run skipped, rule paused.
+message SavingsRulePaused {
+  // Rule id. Type: uuid.
+  string rule_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// savings.exitRequested: Emergency way out asked.
+message SavingsExitRequested {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+  // Time. Type: instant.
+  string time = 2;
+}
+
+// savings.interestPosted: Interest posted.
+message SavingsInterestPosted {
+  // Subject id. Type: entity.
+  string subject_id = 1;
+  // Gross.
+  Money gross = 2;
+  // Tax.
+  Money tax = 3;
+  // Net.
+  Money net = 4;
+}
+
+// savings.rateChanged: A rate change is announced.
+message SavingsRateChanged {
+  // Product code. Type: code.
+  string product_code = 1;
+  // Date. Type: business date.
+  string date = 2;
+  // Rate.
+  Ppm rate = 3;
+}
+
+// savings.depositOpened: Deposit life.
+message SavingsDepositOpened {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Date. Type: business date.
+  string date = 3;
+}
+
+// savings.depositMaturing: Deposit life.
+message SavingsDepositMaturing {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Date. Type: business date.
+  string date = 3;
+}
+
+// savings.depositMatured: Deposit life.
+message SavingsDepositMatured {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Date. Type: business date.
+  string date = 3;
+}
+
+// savings.depositClosed: Deposit life.
+message SavingsDepositClosed {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Date. Type: business date.
+  string date = 3;
+}
+
+// savings.groupInvited: Member invited.
+message SavingsGroupInvited {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+}
+
+// savings.groupChanged: Group or member state changed.
+message SavingsGroupChanged {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // State. Type: code.
+  string state = 2;
+  // Party id. Type: pty_.
+  optional string party_id = 3;
+}
+
+// savings.groupContributionDue: Due or unpaid.
+message SavingsGroupContributionDue {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// savings.groupContributionMissed: Due or unpaid.
+message SavingsGroupContributionMissed {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// savings.groupVoteOpened: A vote starts.
+message SavingsGroupVoteOpened {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Vote id. Type: uuid.
+  string vote_id = 2;
+  // Deadline. Type: instant.
+  string deadline = 3;
+}
+
+// savings.groupWithdrawalRequested: Payout asked, decided or paid.
+message SavingsGroupWithdrawalRequested {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Request id. Type: uuid.
+  string request_id = 2;
+  // Amount.
+  Money amount = 3;
+  // State. Type: code.
+  string state = 4;
+}
+
+// savings.groupPayoutDecided: Payout asked, decided or paid.
+message SavingsGroupPayoutDecided {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Request id. Type: uuid.
+  string request_id = 2;
+  // Amount.
+  Money amount = 3;
+  // State. Type: code.
+  string state = 4;
+}
+
+// savings.policyBought: Policy life.
+message SavingsPolicyBought {
+  // Policy id. Type: sav_.
+  string policy_id = 1;
+  // State. Type: code.
+  string state = 2;
+}
+
+// savings.policyChanged: Policy life.
+message SavingsPolicyChanged {
+  // Policy id. Type: sav_.
+  string policy_id = 1;
+  // State. Type: code.
+  string state = 2;
+}
+
+// savings.premiumFailed: Premium not paid.
+message SavingsPremiumFailed {
+  // Policy id. Type: sav_.
+  string policy_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Last date. Type: business date.
+  string last_date = 3;
+}
+
+// savings.claimChanged: Claim state.
+message SavingsClaimChanged {
+  // Claim id. Type: uuid.
+  string claim_id = 1;
+  // State. Type: code.
+  string state = 2;
+}

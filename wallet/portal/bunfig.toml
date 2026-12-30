@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[install]
+# Every version is pinned exactly; a new one is added without a range.
+exact = true

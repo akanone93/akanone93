@@ -1,0 +1,179 @@
+{
+  "module": "staff",
+  "range": [
+    2750,
+    2799
+  ],
+  "errors": [
+    {
+      "code": "WLT-2750",
+      "reason": "STAFF_NOT_SIGNED_IN",
+      "when": "No valid session, or no signature of the browser key",
+      "customer": null,
+      "note": "(staff: sign in)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2751",
+      "reason": "KEY_NOT_ACCEPTED",
+      "when": "Unknown or ended key, model not permitted, no check of the person",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2752",
+      "reason": "STAFF_RIGHT_MISSING",
+      "when": "The right, its scope or its time does not cover the request",
+      "customer": null,
+      "note": "(staff, names the right)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2753",
+      "reason": "RIGHTS_IN_CONFLICT",
+      "when": "Two rights that may not meet",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2754",
+      "reason": "SIGNATURE_NEEDED",
+      "when": "The operation needs a change with signatures",
+      "customer": null,
+      "note": "(staff, opens the change)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2755",
+      "reason": "SAME_PERSON",
+      "when": "The signer prepared the change or has signed already",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2756",
+      "reason": "CHANGE_DIFFERS",
+      "when": "The content no longer has the signed digest",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2757",
+      "reason": "CHANGE_OVER",
+      "when": "Expired, withdrawn, objected or already applied",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2758",
+      "reason": "CHANGE_WAITING",
+      "when": "The waiting time has not passed",
+      "customer": null,
+      "note": "(staff, with the time)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2759",
+      "reason": "SECOND_LOOK_MISSING",
+      "when": "No signature from the safety console",
+      "customer": null,
+      "note": "(staff, names the console)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2760",
+      "reason": "PERSON_NOT_ACTIVE",
+      "when": "Invited, suspended or left",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2761",
+      "reason": "TWO_KEYS_NEEDED",
+      "when": "Activation or removal would leave fewer than two keys",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2762",
+      "reason": "GROUPS_SEPARATED",
+      "when": "A person of one group for a task of another",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2763",
+      "reason": "OWN_RECORD",
+      "when": "The record belongs to the person or a relative",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2764",
+      "reason": "LISTS_TOO_OLD",
+      "when": "The signed lists could not be renewed",
+      "customer": null,
+      "note": "(staff: only reading and stopping)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2765",
+      "reason": "EMERGENCY_NOT_POSSIBLE",
+      "when": "Unknown procedure, or an earlier access was not checked",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2766",
+      "reason": "COMPUTER_NOT_KNOWN",
+      "when": "A managed computer is required",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

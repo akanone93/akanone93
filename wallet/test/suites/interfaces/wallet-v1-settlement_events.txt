@@ -1,0 +1,69 @@
+message wallet.v1.SettlementBatchClosed
+message wallet.v1.SettlementBatchFailed
+message wallet.v1.SettlementBatchHeld
+message wallet.v1.SettlementBatchPaid
+message wallet.v1.SettlementExceptionOpened
+message wallet.v1.SettlementExceptionResolved
+message wallet.v1.SettlementPayoutAccountChanged
+message wallet.v1.SettlementPositionChanged
+message wallet.v1.SettlementReconciliationFinished
+wallet.v1.SettlementBatchClosed.batch_id 1 string
+wallet.v1.SettlementBatchClosed.carried_out 14 Money
+wallet.v1.SettlementBatchClosed.chargebacks 12 Money
+wallet.v1.SettlementBatchClosed.counterparty 3 string
+wallet.v1.SettlementBatchClosed.currency 5 string
+wallet.v1.SettlementBatchClosed.fees 9 Money
+wallet.v1.SettlementBatchClosed.gross 8 Money
+wallet.v1.SettlementBatchClosed.kind 2 SettlementBatchKind
+wallet.v1.SettlementBatchClosed.party_id 4 optional string
+wallet.v1.SettlementBatchClosed.payout 13 Money
+wallet.v1.SettlementBatchClosed.period_from 6 optional string
+wallet.v1.SettlementBatchClosed.period_to 7 string
+wallet.v1.SettlementBatchClosed.refunds 11 Money
+wallet.v1.SettlementBatchClosed.taxes 10 Money
+wallet.v1.SettlementBatchFailed.amount 4 Money
+wallet.v1.SettlementBatchFailed.batch_id 1 string
+wallet.v1.SettlementBatchFailed.counterparty 2 string
+wallet.v1.SettlementBatchFailed.next_step 6 string
+wallet.v1.SettlementBatchFailed.party_id 3 optional string
+wallet.v1.SettlementBatchFailed.reason_code 5 string
+wallet.v1.SettlementBatchHeld.batch_id 1 string
+wallet.v1.SettlementBatchHeld.counterparty 2 string
+wallet.v1.SettlementBatchHeld.party_id 3 optional string
+wallet.v1.SettlementBatchHeld.reason_code 4 string
+wallet.v1.SettlementBatchPaid.amount 4 Money
+wallet.v1.SettlementBatchPaid.batch_id 1 string
+wallet.v1.SettlementBatchPaid.counterparty 2 string
+wallet.v1.SettlementBatchPaid.currency 5 string
+wallet.v1.SettlementBatchPaid.movement_id 7 string
+wallet.v1.SettlementBatchPaid.party_id 3 optional string
+wallet.v1.SettlementBatchPaid.pay_to 6 SettlementPayTo
+wallet.v1.SettlementExceptionOpened.amount 7 Money
+wallet.v1.SettlementExceptionOpened.batch_id 5 optional string
+wallet.v1.SettlementExceptionOpened.counterparty 6 optional string
+wallet.v1.SettlementExceptionOpened.customer_charged 8 bool
+wallet.v1.SettlementExceptionOpened.due_at 9 string
+wallet.v1.SettlementExceptionOpened.exception_id 1 string
+wallet.v1.SettlementExceptionOpened.kind 2 SettlementExceptionKind
+wallet.v1.SettlementExceptionOpened.movement_id 4 optional string
+wallet.v1.SettlementExceptionOpened.source 3 string
+wallet.v1.SettlementExceptionResolved.exception_id 1 string
+wallet.v1.SettlementExceptionResolved.kind 2 SettlementExceptionKind
+wallet.v1.SettlementExceptionResolved.movement_ids 4 repeated string
+wallet.v1.SettlementExceptionResolved.resolution 3 string
+wallet.v1.SettlementPayoutAccountChanged.counterparty 1 string
+wallet.v1.SettlementPayoutAccountChanged.destination_id 3 string
+wallet.v1.SettlementPayoutAccountChanged.party_id 2 string
+wallet.v1.SettlementPayoutAccountChanged.state 4 SettlementDestinationState
+wallet.v1.SettlementPayoutAccountChanged.usable_from 5 optional string
+wallet.v1.SettlementPositionChanged.cap 5 Money
+wallet.v1.SettlementPositionChanged.counterparty 1 string
+wallet.v1.SettlementPositionChanged.currency 2 string
+wallet.v1.SettlementPositionChanged.exposure 4 Money
+wallet.v1.SettlementPositionChanged.state 3 SettlementPositionState
+wallet.v1.SettlementReconciliationFinished.business_date 3 string
+wallet.v1.SettlementReconciliationFinished.exceptions 6 repeated SettlementSum
+wallet.v1.SettlementReconciliationFinished.matched 4 repeated SettlementSum
+wallet.v1.SettlementReconciliationFinished.open 5 repeated SettlementSum
+wallet.v1.SettlementReconciliationFinished.run_id 1 string
+wallet.v1.SettlementReconciliationFinished.source 2 string

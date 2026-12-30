@@ -1,0 +1,93 @@
+{
+  "module": "reporting",
+  "permissions": [
+    {
+      "allows": "List and read `open` reports",
+      "name": "wallet.report.view",
+      "operations": [
+        "report.ListReports",
+        "report.RequestReport",
+        "report.CancelReport",
+        "report.GetReport",
+        "report.DownloadReport"
+      ],
+      "text": "`report.ListReports`, `RequestReport`, `CancelReport`, `GetReport`, `DownloadReport`; reports of the class `open`"
+    },
+    {
+      "allows": "Read `confidential` reports of the own area",
+      "name": "wallet.report.confidential",
+      "operations": [],
+      "text": "The operations of `wallet.report.view` for the class `confidential` of the own area"
+    },
+    {
+      "allows": "Read `secret` reports",
+      "name": "wallet.report.secret",
+      "operations": [],
+      "text": "The operations of `wallet.report.view` for the class `secret`"
+    },
+    {
+      "allows": "Include personal columns, with a reason",
+      "name": "wallet.report.personal",
+      "operations": [
+        "report.RequestReport"
+      ],
+      "text": "Needed as well for `report.RequestReport` with personal columns"
+    },
+    {
+      "allows": "Run financial reports and general ledger deliveries",
+      "name": "wallet.report.finance",
+      "operations": [
+        "report.ListDeliveries",
+        "report.RepeatDelivery",
+        "report.RequestReport"
+      ],
+      "text": "`report.ListDeliveries`, `RepeatDelivery`; `report.RequestReport` for financial reports"
+    },
+    {
+      "allows": "Management pages",
+      "name": "wallet.report.figures",
+      "operations": [
+        "report.GetFigures"
+      ],
+      "text": "`report.GetFigures`"
+    },
+    {
+      "allows": "Prepare submissions",
+      "name": "wallet.report.regulatory.prepare",
+      "operations": [
+        "report.ListObligations",
+        "report.GetSubmission",
+        "report.PrepareSubmission"
+      ],
+      "text": "`report.ListObligations`, `GetSubmission`, `PrepareSubmission`"
+    },
+    {
+      "allows": "Approve submissions",
+      "name": "wallet.report.regulatory.approve",
+      "operations": [
+        "report.ListObligations",
+        "report.GetSubmission",
+        "report.ApproveSubmission"
+      ],
+      "text": "`report.ListObligations`, `GetSubmission`, `ApproveSubmission`"
+    },
+    {
+      "allows": "Send or record hand-over",
+      "name": "wallet.report.regulatory.send",
+      "operations": [
+        "report.SubmitReport"
+      ],
+      "text": "`report.SubmitReport`"
+    },
+    {
+      "allows": "The authorised group for suspicious-activity reports",
+      "name": "wallet.report.suspicious",
+      "operations": [
+        "report.PrepareSuspiciousReport",
+        "report.GetSubmission"
+      ],
+      "text": "`report.PrepareSuspiciousReport`, `GetSubmission`; the second only for these reports"
+    }
+  ],
+  "rights": []
+}

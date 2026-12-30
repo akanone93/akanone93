@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# Not built: the screen for a room (STF-007).
+StartDisplay answers: WLT-0013 instead of an answer
+StartDisplay with another request, refused: refused with WLT-0013 instead of WLT-2752
+staff.StartDisplay: the bench reports no effect of an answered change
+staff.StartDisplay: the caller staff: is declared and refused with WLT-0013
+staff.StartDisplay: two at the same time do not get one answer
+
+# The module follows the document and the sample does not: rights of staff are prepared only by this module; an
+# invitation is approved on the request (four-eyes).
+PrepareChange answers: WLT-2752 instead of an answer
+an invitation without signatures: an answer instead of WLT-2754
+staff.PrepareChange: the bench reports no effect of an answered change
+staff.PrepareChange: two at the same time do not get one answer
+
+# The session and its browser key are checked by the request layer, which the bench stands in for.
+FinishSignIn answers: WLT-2750 instead of an answer
+FinishSignIn with another request, refused: refused with WLT-2750 instead of WLT-2751
+ObjectChange with another request, refused: refused with WLT-0004 instead of WLT-2750
+SignChange with another request, refused: refused with WLT-0004 instead of WLT-2750
+WithdrawChange with another request, refused: refused with WLT-0004 instead of WLT-2750
+a request without the signature of the browser key: an answer instead of WLT-2750
+an ended key signs in: refused with WLT-2750 instead of WLT-2751
+staff.RenewToken: the key with other content: WLT-2750 instead of WLT-0007
+
+# Sign-in keeps no answer for a repeat (decision of the module document).
+staff.BeginSignIn: a repeat does not get the first answer
+staff.BeginSignIn: two at the same time do not get one answer
+staff.FinishSignIn: the bench reports no effect of an answered change
+staff.FinishSignIn: two at the same time do not get one answer
+staff.RenewToken: two at the same time do not get one answer
+
+# The sample shows what the module does not have: signed key entries, the current session (no request names
+# it), a session of 24 h (STF-003 allows 12 h).
+EndSession answers: the answer differs from the sample at session.endsAt
+GetLists answers: the answer differs from the sample at assignments
+ListSessions answers: the answer differs from the sample at sessions.0.current
+WatchLists answers: the answer differs from the sample at assignments
+
+# The answer is made; the sample shows values of another situation (dates, other rows, more persons).
+DecideReview answers: the answer differs from the sample at review.dueAt
+EndAssignment answers: the answer differs from the sample at assignment.from
+GetChange answers: the answer differs from the sample at change.expiresAt
+GetPerson answers: the answer differs from the sample at assignments.0.from
+ListChanges answers: the answer differs from the sample at changes.0.expiresAt
+ListClients answers: the answer differs from the sample at clients
+ListEmergencies answers: the answer differs from the sample at emergencies
+ListPeople answers: the answer differs from the sample at people
+ListReviews answers: the answer differs from the sample at reviews.0.dueAt
+ListRoles answers: the answer differs from the sample at roles
+ObjectChange answers: the answer differs from the sample at change.expiresAt
+RequestEmergency answers: the answer differs from the sample at emergency.steps
+SignChange answers: the answer differs from the sample at change.expiresAt
+WithdrawChange answers: the answer differs from the sample at change.expiresAt
+
+# The bench does not yet build this situation: not proven on the real module.
+ActivatePerson answers: WLT-2760 instead of an answer
+AddKey answers: WLT-2751 instead of an answer
+ApproveEmergency answers: WLT-0004 instead of an answer
+BeginSignIn with another request, refused: an answer instead of WLT-2751
+CheckEmergency answers: WLT-0004 instead of an answer
+EndKey answers: WLT-0004 instead of an answer
+a role before the waiting time has passed: an answer instead of WLT-2758
+a role without the approval of the console: an answer instead of WLT-2759
+one of two keys is ended: refused with WLT-0004 instead of WLT-2761
+staff.ActivatePerson: the bench reports no effect of an answered change
+staff.ActivatePerson: two at the same time do not get one answer
+staff.AddKey: the bench reports no effect of an answered change
+staff.AddKey: two at the same time do not get one answer
+staff.ApproveEmergency: the bench reports no effect of an answered change
+staff.ApproveEmergency: two at the same time do not get one answer
+staff.CheckEmergency: the bench reports no effect of an answered change
+staff.CheckEmergency: two at the same time do not get one answer
+staff.EndKey: the bench reports no effect of an answered change
+staff.EndKey: two at the same time do not get one answer
+the preparer signs as approver: an answer instead of WLT-2755
+two roles that may not meet: an answer instead of WLT-2753

@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of reach. The envelope is the same for every event
+// and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/reach.proto";
+
+// reach.preferenceChanged: a preference changed.
+message ReachPreferenceChanged {
+  // Person. Type: pty_.
+  string party_id = 1;
+  // Field. Type: code.
+  string field = 2;
+  // Value. Type: code.
+  string value_code = 3;
+}
+
+// reach.windowChanged: joined, leaving, left.
+message ReachWindowChanged {
+  // Person. Type: pty_.
+  string party_id = 1;
+  // Window. Type: code.
+  string window = 2;
+  // State.
+  ReachWindowState state = 3;
+}
+
+// reach.translationMissing: a fallback was used.
+message ReachTranslationMissing {
+  // Text key. Type: code.
+  string text_key = 1;
+  // Language. Type: language.
+  string language = 2;
+}
+
+// reach.accessGapFound: a group is behind.
+message ReachAccessGapFound {
+  // Task. Type: code.
+  string task = 1;
+  // Group. Type: code.
+  string group_code = 2;
+  // Difference in points.
+  uint32 difference = 3;
+}

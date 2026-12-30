@@ -314,12 +314,12 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-510` | The name of the organisation **MUST** stand in the header of every page, on every `PhoneSheet`, on every printed page and in every file that the portal hands out. | E | High | SPEC |
-| `PRT-511` | The portal **MUST** show a page, part or action only if a right of the person opens the operation behind it (`BUS-019`, `MER-016`). The module **MUST** refuse the operation for everybody else, whatever the portal shows. | S, E | High | SPEC |
-| `PRT-512` | When the organisation is changed or the session ends in one tab, all other tabs of the browser **MUST** stop within 2 s, empty themselves and name the organisation for which the browser now acts. A form that was open in such a tab **MUST NOT** be sent for the new one. | S, E | High | SPEC |
+| `PRT-510` | The name of the organisation **MUST** stand in the header of every page, on every `PhoneSheet`, on every printed page and in every file that the portal hands out. | E | High | WIP |
+| `PRT-511` | The portal **MUST** show a page, part or action only if a right of the person opens the operation behind it (`BUS-019`, `MER-016`). The module **MUST** refuse the operation for everybody else, whatever the portal shows. | S, E | High | WIP |
+| `PRT-512` | When the organisation is changed or the session ends in one tab, all other tabs of the browser **MUST** stop within 2 s, empty themselves and name the organisation for which the browser now acts. A form that was open in such a tab **MUST NOT** be sent for the new one. | S, E | High | WIP |
 | `PRT-513` | Tab title, address, history of the browser, messages of the browser and the clipboard **MUST NOT** receive a name, an amount, an account number or a payment text from the portal, except a value that the person copies with a button. | S, E | High | SPEC |
-| `PRT-514` | The page **MUST** show the time left from 2 min before the end of a session. At the end it **MUST** remove all values from the page and the memory of the browser. | S, E | Medium | SPEC |
-| `PRT-515` | For a person with `company.manage` the emergency stop **MUST** be reachable from every page in at most two steps, also with the keyboard alone, and **MUST** work while other parts of the page fail. | E, F, A | High | SPEC |
+| `PRT-514` | The page **MUST** show the time left from 2 min before the end of a session. At the end it **MUST** remove all values from the page and the memory of the browser. | S, E | Medium | WIP |
+| `PRT-515` | For a person with `company.manage` the emergency stop **MUST** be reachable from every page in at most two steps, also with the keyboard alone, and **MUST** work while other parts of the page fail. | E, F, A | High | WIP |
 
 ### 8.3 Asking the phone
 
@@ -337,7 +337,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-530` | A person without `company.salary.view` **MUST** see of a salary file only kind, number of lines, total, day and state, also in searches, in the record of actions, in messages and in the answer of the server. | S, E | High | SPEC |
+| `PRT-530` | A person without `company.salary.view` **MUST** see of a salary file only kind, number of lines, total, day and state, also in searches, in the record of actions, in messages and in the answer of the server. | S, E | High | WIP |
 | `PRT-531` | A text, name or amount that a person searches for **MUST** go to the server only inside the request, and **MUST NOT** be in an address. A list **MUST** be searched in the page only when it has been read to its end. | S, E | High | SPEC |
 | `PRT-532` | Files with rows **MUST** be made only by the server, through the operations named on the card. The portal **MUST NOT** make one in the browser. | S, E | High | SPEC |
 | `PRT-533` | The full account number of a supplier or receiver **MUST** be visible only while the person who enters it has the form open. Afterwards every page **MUST** show name, bank and the last four digits. | S, E | High | SPEC |
@@ -346,7 +346,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-540` | The browser **MUST** send a file unread, with length and digest. Every line, sum and fault on the page **MUST** come from the server. | S, E | High | SPEC |
+| `PRT-540` | The browser **MUST** send a file unread, with length and digest. Every line, sum and fault on the page **MUST** come from the server. | S, E | High | WIP |
 | `PRT-541` | An upload that was interrupted **MUST** be refused as a whole or continued from the last complete part. A file **MUST NOT** appear with fewer lines than it has. | F, E | High | SPEC |
 | `PRT-542` | The page of a file with 10,000 lines **MUST** show the first screen within 2.5 s and scroll without dropped frames (`QLT-009`). | L | Medium | SPEC |
 
@@ -354,7 +354,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-550` | Fields for keys **MUST** take only public keys and certificates. If a text contains a private key, then the portal **MUST** refuse it before it leaves the browser, the server **MUST** refuse it as well and store nothing of it, and the page **MUST** say that this key has to be replaced. | S, E | High | SPEC |
+| `PRT-550` | Fields for keys **MUST** take only public keys and certificates. If a text contains a private key, then the portal **MUST** refuse it before it leaves the browser, the server **MUST** refuse it as well and store nothing of it, and the page **MUST** say that this key has to be replaced. | S, E | High | WIP |
 | `PRT-551` | Every page, code, link and file of a test shop or test area **MUST** carry the badge "Test". A test code **MUST NOT** be payable with real money, and a live one **MUST NOT** be payable in the test. | S, E | High | SPEC |
 | `PRT-552` | An operation for company software, online shops or partner servers **MUST** be refused to a browser session, and an operation of a page **MUST** be refused to such a key. | S, C | High | SPEC |
 
@@ -362,11 +362,11 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-560` | The pages without a sign-in **MUST** be a program of their own at an origin of their own. They **MUST NOT** use a session, a cookie or a store of the browser, and **MUST NOT** load anything from another origin. | S, C | High | SPEC |
-| `PRT-561` | They **MUST NOT** ask for a PIN, a password, a code or a card number. The only personal fields **MUST** be those of the page that stops an account (BP-94), and they **MUST** be emptied after sending. | S, E | High | SPEC |
-| `PRT-562` | For an unknown, an ended and a foreign code the answer **MUST** be the same in words, status and time. Tries **MUST** be limited for each network address and each code space. | S, L | High | SPEC |
-| `PRT-563` | They **MUST** show nothing about a person or company beyond what stands on the document, invoice or link itself, **MUST** forbid search engines to list them, and **MUST** send no referrer to another page. | S, E | High | SPEC |
-| `PRT-564` | They **MUST NOT** start a payment. "Pay in the app" **MUST** only open the app with fields filled in (`SCR-062`), and "Back to the shop" **MUST** lead only to the registered address of the shop. | S, E | High | SPEC |
+| `PRT-560` | The pages without a sign-in **MUST** be a program of their own at an origin of their own. They **MUST NOT** use a session, a cookie or a store of the browser, and **MUST NOT** load anything from another origin. | S, C | High | WIP |
+| `PRT-561` | They **MUST NOT** ask for a PIN, a password, a code or a card number. The only personal fields **MUST** be those of the page that stops an account (BP-94), and they **MUST** be emptied after sending. | S, E | High | WIP |
+| `PRT-562` | For an unknown, an ended and a foreign code the answer **MUST** be the same in words, status and time. Tries **MUST** be limited for each network address and each code space. | S, L | High | WIP |
+| `PRT-563` | They **MUST** show nothing about a person or company beyond what stands on the document, invoice or link itself, **MUST** forbid search engines to list them, and **MUST** send no referrer to another page. | S, E | High | WIP |
+| `PRT-564` | They **MUST NOT** start a payment. "Pay in the app" **MUST** only open the app with fields filled in (`SCR-062`), and "Back to the shop" **MUST** lead only to the registered address of the shop. | S, E | High | WIP |
 | `PRT-565` | Each of them **MUST** transfer at most 150 KB and show its main content within 5 s on a connection of 400 kbit/s with 400 ms delay. | L, A | Medium | SPEC |
 
 ### 8.8 Rights and rules in words
@@ -418,3 +418,9 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | Companies, shops and partners share one portal | Many are two or three of them at once; one sign-in, one team, one record of actions | §3 |
 | Pages without a sign-in are a separate program | What anybody can open must not carry code or memory of a session | `PRT-560` |
 | The portal says what it never does | People recognise an imitation by what it asks for | §2.6 |
+| The stop page offers no way with a stop code | `PRT-561` and the order of the pages refuse every code; the card BP-94 names one, so the stricter reading holds | Say in `PRT-561` that the stop code is the exception |
+| A public request carries no pass, and a stop is called received only where the server says so or answers `WLT-2405` | There is no session; an unknown outcome stays unknown | `PRT-560`, `TRS-015` |
+| A typed code of up to 16 characters is a short code, a longer one the token | BP-90 has one address for both | Two addresses on the card |
+| Sign-in is by passkey alone | No interface gives the page the number after a scan, and the portal has no part that draws the code | `identity.StartSignIn` and a drawing part |
+| An operation with a mark is refused before a question is asked | No interface says how the repeated request carries its approval ID, and none withdraws a question | Name both; then `CARRY` in `business/src/phone.ts` |
+| A session ends after 5 min without use | `business.sessionIdle` cannot be read by the portal; the shortest value holds | Give the value in an answer |

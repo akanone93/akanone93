@@ -388,7 +388,7 @@ The faults are produced by `wallet-sim fault`, which stops programs and changes 
 | F-30 | Server of the platform, staff directory of the institution | Both stopped | Customers and staff unaffected; new releases wait; a person removed in the directory is found after its return |
 | F-31 | App without a connection after submitting | Flight mode for 5 min | The same movement is shown afterwards (`MOV-011`) |
 | F-32 | App ended during the confirmation | App killed by the system | No payment, or exactly the confirmed one |
-| F-33 | Wrong clock of the phone | One day ahead, one day behind | The package learns the time of the cell and signs with it; quotes follow the time of the cell |
+| F-33 | Wrong clock of the phone | One day ahead, one day behind | The runtime learns the time of the cell and signs with it; quotes follow the time of the cell |
 | F-34 | Jump of a server clock | 3 s ahead; 1 h back | Processes on it are not ready, signal raised, machine replaced (`SCR-046`) |
 | F-35 | Day closing and change of the clock under load | Simulated time with `XT` | Every journal has the right day, no counter counts an hour twice (`LED-081`) |
 | F-36 | Old and new version together | Rolling change of version under RL-1 | No failed request (`QLT-021`, `ARC-026`) |
@@ -582,8 +582,8 @@ Screen readers: TalkBack on D-1 and D-2, VoiceOver on D-5, D-6 and Safari, NVDA 
 | Gate registration, one per external system | The registered places give amount, currency, destination and reference of every message type of the system; every other message is refused | Recorded messages of the test system, and each of them with one field changed |
 | Wallet provider | The same operations and results in native and connected mode | Both implementations at every change |
 | Statements | Every type of [proofs](contracts/proofs.md) with its valid and invalid samples | The library in Rust, its form for phones and browsers, and `wallet-verify` |
-| Platform contract | Assertion, sealed calls through the gateway, confirmation with its evidence, streams, releases (`PLT-060`) | The pinned platform and the simulator of the gateway, with the same expected results |
-| USSD delegates | Sign-in in two steps, storage with versions, relay of the PIN | The simulator of the platform's side (`PLT-043`) |
+| Platform contract | Assertion, sealed calls through the gateway, session, secret input, request key, confirmation with its evidence, second address, streams, releases, text packs (`PLT-060`) | The pinned platform and the simulator of the gateway, with the same expected results |
+| USSD gateway | Page written from content and text pack, difference found, PIN sealed, statement signed, sign-in in two steps, nothing left after a session | The USSD server and gateway of the pinned platform, and the simulator (`PLT-090`) |
 | Partner interface | The cases of the FAPI 2.0 conformance plan; signature and repeat of webhooks | `business` in a test installation |
 | Compatibility | Interfaces and events only grow; an app of the previous minor version works | Last release and candidate |
 
@@ -660,7 +660,7 @@ For a change with High risk the pull request shows on one page: the rows touched
 
 | Gate | Everything below holds |
 |---|---|
-| Merge | `make wallet-check` and `make wallet-e2e` passed on the merged state; `reqcheck` has no finding; the note of the step is complete; the review record exists for High and Medium; the maintainer approved a change with High risk; no open blocking finding; pictures approved |
+| Merge | `make wallet-check` and `make wallet-e2e` passed on the merged state; `reqcheck` has no finding; the note of the step is complete; the review record exists for High and Medium; for the merge into `main` the maintainer has approved the changes with High risk; no open blocking finding; pictures approved |
 | Wave | All steps of the wave are merged; every condition of its gate in the [build plan](build-plan.md) has a result on the merged state in `wallet/notes/gate-w<n>.md`; from wave 4 on the attack programs have run and no finding of class critical or high is open; the maintainer has entered the decision (`DLV-020`) |
 | Release | All suites of §2 passed on the candidate; every requirement is `DONE`; no quarantine; comparison of speed within 5%; mutation test reached; every measurement of the intruders within its row; attack programs done (`SCR-115`); no open critical or high finding (`SCR-152`); two equal digests, signatures and component list; the release was installed over the last one and back in `test` within 5 min |
 | Correction of a critical weakness | `make wallet-check`, `make wallet-e2e`, the intruders of the parts concerned, 20 h of attack programs on the changed parts, two equal digests. The rest of the gate Release follows within 7 d |
@@ -703,27 +703,27 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-001` | Every requirement **MUST** be verified by each of its codes with the method of §1.1. The code of a test **MUST** follow from its file name or its marked step, so that one test counts for one code only. | U | Medium | SPEC |
-| `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | SPEC |
+| `VER-001` | Every requirement **MUST** be verified by each of its codes with the method of §1.1. The code of a test **MUST** follow from its file name or its marked step, so that one test counts for one code only. | U | Medium | WIP |
+| `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | WIP |
 | `VER-003` | Every test **MUST** create its own persons and data and **MUST** pass alone, beside all others and in any order. | U, I | Medium | SPEC |
-| `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | SPEC |
+| `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | WIP |
 | `VER-005` | Every error code that an operation can return **MUST** be caused by at least one test. A code that no test causes **MUST** fail the check. | U, C | Medium | SPEC |
 
 ### 16.2 `reqcheck`
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-010` | `reqcheck` **MUST** judge by the results of a run on the same commit. A result without a commit, or of another commit, **MUST** count as missing. | U | High | SPEC |
-| `VER-011` | `reqcheck` **MUST** carry out every check of §3.2, write the output of §3.3 and end with its exit codes. | U | Medium | SPEC |
-| `VER-012` | A row **MUST** be accepted as `DONE` only if each of its codes has a passed test, or a review record for `R`. A skipped test, a test in quarantine and a test that did not run **MUST** count as missing. | U | High | SPEC |
-| `VER-013` | A row with the risk High **MUST** be accepted as `DONE` only with a review record of a separate session for this change and without an open finding. | U | High | SPEC |
-| `VER-014` | For every check of §3.2 a faulty sample **MUST** exist, and a test **MUST** show that `reqcheck` finds its fault and nothing else. | U | Medium | SPEC |
+| `VER-010` | `reqcheck` **MUST** judge by the results of a run on the same commit. A result without a commit, or of another commit, **MUST** count as missing. | U | High | WIP |
+| `VER-011` | `reqcheck` **MUST** carry out every check of §3.2, write the output of §3.3 and end with its exit codes. | U | Medium | WIP |
+| `VER-012` | A row **MUST** be accepted as `DONE` only if each of its codes has a passed test, or a review record for `R`. A skipped test, a test in quarantine and a test that did not run **MUST** count as missing. | U | High | WIP |
+| `VER-013` | A row with the risk High **MUST** be accepted as `DONE` only with a review record of a separate session for this change and without an open finding. | U | High | WIP |
+| `VER-014` | For every check of §3.2 a faulty sample **MUST** exist, and a test **MUST** show that `reqcheck` finds its fault and nothing else. | U | Medium | WIP |
 
 ### 16.3 Test data
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-020` | The generator **MUST** produce the same bytes from the same version, seed and profile, on every machine. | P, U | Medium | SPEC |
+| `VER-020` | The generator **MUST** produce the same bytes from the same version, seed and profile, on every machine. | P, U | Medium | WIP |
 | `VER-021` | Tests, demonstrations and the environment `test` **MUST** use only data of the generator. Data of real persons, also masked or shortened, **MUST NOT** be used; the only exception is a trial of `migration` under the rules of that module. | S, R | High | SPEC |
 | `VER-022` | The generated data **MUST** contain every form of §4.1, and every end-to-end run **MUST** use at least one person of each script. | U, E | Medium | SPEC |
 | `VER-023` | Every end-to-end run **MUST** plant the marker values of §4.3 and search every place named there. One hit **MUST** fail the run. | S, E | High | SPEC |
@@ -732,8 +732,8 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-030` | Clock, random values and IDs **MUST** be given into every crate that uses them. A direct call outside the start of a program **MUST** fail the build. | U | Medium | SPEC |
-| `VER-031` | All programs, simulators and databases of a test installation **MUST** follow one simulated clock. When it is set forward, everything that falls due in between **MUST** happen in its order. | I, E | Medium | SPEC |
+| `VER-030` | Clock, random values and IDs **MUST** be given into every crate that uses them. A direct call outside the start of a program **MUST** fail the build. | U | Medium | WIP |
+| `VER-031` | All programs, simulators and databases of a test installation **MUST** follow one simulated clock. When it is set forward, everything that falls due in between **MUST** happen in its order. | I, E | Medium | WIP |
 | `VER-032` | A failed test **MUST** print its seed and simulated time, and **MUST** fail again when both are given to it. | U | Medium | SPEC |
 
 ### 16.5 Money model
@@ -752,10 +752,10 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-050` | Every flow that moves money or changes a person, a right or a key **MUST** register its step boundaries through one function. A step that writes or sends without a registered boundary **MUST** fail the build. | U | High | SPEC |
-| `VER-051` | When the process is stopped at a boundary, the outcome after the restart **MUST** be one that is possible without a stop, every invariant of §5.3 **MUST** hold, and every outside effect **MUST** exist once. | F | High | SPEC |
-| `VER-052` | The nightly run and the release run **MUST** stop the process at 100% of the registered boundaries. A boundary without a run **MUST** fail them. | F | High | SPEC |
-| `VER-053` | Each boundary **MUST** also be run with a second stop during recovery and with the loss of the database, the guard, the connector and the key service in place of the stop. | F | High | SPEC |
+| `VER-050` | Every flow that moves money or changes a person, a right or a key **MUST** register its step boundaries through one function. A step that writes or sends without a registered boundary **MUST** fail the build. | U | High | WIP |
+| `VER-051` | When the process is stopped at a boundary, the outcome after the restart **MUST** be one that is possible without a stop, every invariant of §5.3 **MUST** hold, and every outside effect **MUST** exist once. | F | High | WIP |
+| `VER-052` | The nightly run and the release run **MUST** stop the process at 100% of the registered boundaries. A boundary without a run **MUST** fail them. | F | High | WIP |
+| `VER-053` | Each boundary **MUST** also be run with a second stop during recovery and with the loss of the database, the guard, the connector and the key service in place of the stop. | F | High | WIP |
 | `VER-054` | The simulated cell of §6.2 **MUST** play at least 10,000 days each night and 100,000 before a release, with new seeds, without breaking an invariant of §5.3. | F, M | High | SPEC |
 | `VER-055` | Every program **MUST** be able to run inside the simulated cell without a change of its code; whatever cannot **MUST** be listed with a reason and tested in §8. | U, F | Medium | SPEC |
 
@@ -786,8 +786,8 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-090` | The access matrix of §10.1 **MUST** be produced from the declarations and be tried completely at every change. An operation without an expected result for a principal, calling part or case **MUST** fail the build. | S | High | SPEC |
-| `VER-091` | Every kind of signed, sealed or confirmed message **MUST** be tested with the attacks of §10.2. Each attack **MUST** be refused without effect. | S | High | SPEC |
+| `VER-090` | The access matrix of §10.1 **MUST** be produced from the declarations and be tried completely at every change. An operation without an expected result for a principal, calling part or case **MUST** fail the build. | S | High | WIP |
+| `VER-091` | Every kind of signed, sealed or confirmed message **MUST** be tested with the attacks of §10.2. Each attack **MUST** be refused without effect. | S | High | WIP |
 | `VER-092` | Every reader of §10.3 **MUST** be fuzzed for 10 min each night and for 1 h before a release. A crash, an endless run or memory above the limit **MUST** become a permanent test. | S, P | High | SPEC |
 | `VER-093` | The scans of §10.4 **MUST** run at the times named there. A new critical or high finding **MUST** stop the merge. | S | High | SPEC |
 | `VER-094` | A finding of the nightly scan of portals and partner interface **MUST** be judged within 5 bd. A finding **MUST** be set aside only with a reason and the approval of the maintainer. | S, R | High | SPEC |
@@ -801,7 +801,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-100` | Every page **MUST** pass the automated rules of §11.1 in each of its states, at every merge. | A | High | SPEC |
+| `VER-100` | Every page **MUST** pass the automated rules of §11.1 in each of its states, at every merge. | A | High | WIP |
 | `VER-101` | Before every release a person **MUST** complete each journey marked ◆ with every screen reader of §11.3. Every obstacle **MUST** be recorded, and one that prevents a step **MUST** stop the release. | A, R | High | SPEC |
 | `VER-102` | Every page **MUST** be compared with its approved picture in all variants of §11.2. A larger difference than permitted **MUST** stop the merge until the new picture is approved. | E | Medium | SPEC |
 | `VER-103` | Before every release of the app the journeys named in §11.3 **MUST** pass on each device of the list. | E | Medium | SPEC |
@@ -810,26 +810,26 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-110` | A connector **MUST** be opened in `live` only with a passed and signed report for exactly its version, contract and image. | C, S | High | SPEC |
-| `VER-111` | Native and connected mode **MUST** pass one and the same suite for `WalletProvider` at every change. | C | High | SPEC |
-| `VER-112` | The platform contract suite **MUST** give the same results against the pinned platform and against the simulator of the gateway. | C | High | SPEC |
+| `VER-110` | A connector **MUST** be opened in `live` only with a passed and signed report for exactly its version, contract and image. | C, S | High | WIP |
+| `VER-111` | Native and connected mode **MUST** pass one and the same suite for `WalletProvider` at every change. | C | High | WIP |
+| `VER-112` | The platform contract suite **MUST** give the same results against the pinned platform and against the simulator of the gateway. | C | High | WIP |
 | `VER-113` | Every simulator **MUST** pass the conformance suite of its contract, before it may be used in another suite. | C | High | SPEC |
 
 ### 16.13 Review
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-120` | A change that touches a requirement with High or Medium risk **MUST** be reviewed by a session that did not write it, on every point of §13.2 that applies, with the record of §13.3. | U, R | High | SPEC |
-| `VER-121` | The reviewing session **MUST** run the checks itself. For each High-risk row it **MUST** break the rule in the code once and see the named test fail. | R | High | SPEC |
-| `VER-122` | A finding **MUST** be closed only by the reviewing session after a change, or by a written decision of the maintainer. The author **MUST NOT** close it. | U, R | High | SPEC |
-| `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The note of the step **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | SPEC |
+| `VER-120` | A change that touches a requirement with High or Medium risk **MUST** be reviewed by a session that did not write it, on every point of §13.2 that applies, with the record of §13.3. | U, R | High | WIP |
+| `VER-121` | The reviewing session **MUST** run the checks itself. For each High-risk row it **MUST** break the rule in the code once and see the named test fail. | R | High | WIP |
+| `VER-122` | A finding **MUST** be closed only by the reviewing session after a change, or by a written decision of the maintainer. The author **MUST NOT** close it. | U, R | High | WIP |
+| `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The note of the step **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | WIP |
 | `VER-124` | Expected values in tests of the watch, the guard and `wallet-verify` **MUST** come from the documents or from hand calculation, never from output of the engine. | R | High | SPEC |
 
 ### 16.14 Unstable and slow tests
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-130` | A failed test **MUST NOT** be repeated automatically. The first result counts. | U | Medium | SPEC |
+| `VER-130` | A failed test **MUST NOT** be repeated automatically. The first result counts. | U | Medium | WIP |
 | `VER-131` | A test whose result changes without a change of the code **MUST** be repaired or put into quarantine with an issue on the day it is found. After 7 d in quarantine it **MUST** fail the suite. | U | Medium | SPEC |
 | `VER-132` | A test that proves a requirement on money, identity or access **MUST NOT** be put into quarantine. Until it is repaired, changes to its module **MUST NOT** be merged, except the repair. | U | High | SPEC |
 | `VER-133` | A suite **MUST** end within the limit of §2; one that exceeds it **MUST** fail. A test **MUST NOT** be removed or shortened for that reason. | U, R | Medium | SPEC |
@@ -850,6 +850,7 @@ Every week `cargo mutants` changes the code of the crates named in `QLT-050` in 
 | `VER-151` | The release process **MUST** refuse to sign a release while a condition of the gate Release does not hold. | U, S | High | SPEC |
 | `VER-152` | An institution **MUST** start in `live` only when every condition of its gate holds and the four signatures of §14.1 exist. | I, R | High | SPEC |
 | `VER-153` | Every release **MUST** carry the evidence package of §14.2, produced by the release process and not by hand. For any requirement ID it **MUST** show text, tests, results and review without access to the source. | U, R | High | SPEC |
+| `VER-154` | The matrix **MUST** show for each row whether its proof ran with the real programs or with a fake, and `reqcheck` **MUST** count both. A row that names another part **MUST NOT** be `DONE` while its proof used a fake for this part. | U | High | SPEC |
 
 ### 16.17 Tests in live
 
@@ -904,3 +905,8 @@ Every week `cargo mutants` changes the code of the crates named in `QLT-050` in 
 | The simulated cell plays with a store in memory | 10,000 days in a night are impossible with a real database; what depends on it is tested apart | Decision record |
 | Formal models only for seven subjects | They cost time and pay where order and repetition decide about money or evidence | Add a row to §5.5 |
 | Checks and what they check have different authors | An error in the understanding of one session would otherwise pass on both sides | — |
+| The check for step boundaries knows a write or a send by the form of the call; each needs a `step_boundary` before it, after the one before | It reads the sources without building them; a call of a new form adds its form | Edit `tools/crash/src/scan.rs` |
+| The list of calls without a boundary is held with its length; a list that no longer fits the sources fails | So it can only be shortened by building, and any lengthening is seen in review | — |
+| Where a flow registers no boundary, each commit (before and after) and each call to another part is one | The flow is tested before its module registers | Register the boundaries in the module |
+| The full crash run is the ignored tests of `crash` (`-- --ignored full`); the other tests stop at a spread of boundaries | A run at every boundary is too slow for each change | A target for the night and the release run |
+| A service that a flow does not call is not lost in its runs | Nothing would differ | Add it to the flow of the test |

@@ -1,0 +1,850 @@
+enum wallet.v1.IdentityAccessState
+enum wallet.v1.IdentityActor
+enum wallet.v1.IdentityAnswer
+enum wallet.v1.IdentityApprovalState
+enum wallet.v1.IdentityAssurance
+enum wallet.v1.IdentityAttemptSpread
+enum wallet.v1.IdentityChallengeKind
+enum wallet.v1.IdentityChannel
+enum wallet.v1.IdentityCodePurpose
+enum wallet.v1.IdentityConfirmerState
+enum wallet.v1.IdentityCoolingOffCause
+enum wallet.v1.IdentityDeviceState
+enum wallet.v1.IdentityEndedKind
+enum wallet.v1.IdentityKeyKind
+enum wallet.v1.IdentityLevel
+enum wallet.v1.IdentityMethod
+enum wallet.v1.IdentityMonitoredLimit
+enum wallet.v1.IdentityPath
+enum wallet.v1.IdentityPayerCodePurpose
+enum wallet.v1.IdentityPinPurpose
+enum wallet.v1.IdentityPinState
+enum wallet.v1.IdentityPinWay
+enum wallet.v1.IdentityProofKind
+enum wallet.v1.IdentityProofSource
+enum wallet.v1.IdentityProofState
+enum wallet.v1.IdentityQuestionKind
+enum wallet.v1.IdentityRecoveryCase
+enum wallet.v1.IdentityRecoveryState
+enum wallet.v1.IdentityReviewDecision
+enum wallet.v1.IdentityRole
+enum wallet.v1.IdentitySecurityEvent
+enum wallet.v1.IdentitySessionEnd
+enum wallet.v1.IdentitySessionState
+enum wallet.v1.IdentitySignalKind
+enum wallet.v1.IdentityUssdStart
+enum wallet.v1.IdentityWay
+message wallet.v1.IdentityAccess
+message wallet.v1.IdentityAsked
+message wallet.v1.IdentityBrowserStart
+message wallet.v1.IdentityCompanySessions
+message wallet.v1.IdentityConfirmation
+message wallet.v1.IdentityConfirmer
+message wallet.v1.IdentityDevice
+message wallet.v1.IdentityEnded
+message wallet.v1.IdentityExternalAnswer
+message wallet.v1.IdentityExternalStart
+message wallet.v1.IdentityFaceCheck
+message wallet.v1.IdentityMonitoredKey
+message wallet.v1.IdentityOrigin
+message wallet.v1.IdentityOtherSessions
+message wallet.v1.IdentityPasskey
+message wallet.v1.IdentityPasskeyAnswer
+message wallet.v1.IdentityPayerCodeInput
+message wallet.v1.IdentityPerson
+message wallet.v1.IdentityPersonCode
+message wallet.v1.IdentityPinEntries
+message wallet.v1.IdentityPlanned
+message wallet.v1.IdentityPlannedChange
+message wallet.v1.IdentityPlannedPayment
+message wallet.v1.IdentityProgress
+message wallet.v1.IdentityProof
+message wallet.v1.IdentityProofRequest
+message wallet.v1.IdentityProofResult
+message wallet.v1.IdentityProofSet
+message wallet.v1.IdentityQuestion
+message wallet.v1.IdentityReachedLimit
+message wallet.v1.IdentityRecovery
+message wallet.v1.IdentityRefusalCount
+message wallet.v1.IdentityRoleChoice
+message wallet.v1.IdentitySealedPin
+message wallet.v1.IdentityServiceAddPasskeyRequest
+message wallet.v1.IdentityServiceAddPasskeyResponse
+message wallet.v1.IdentityServiceAddProofRequest
+message wallet.v1.IdentityServiceAddProofResponse
+message wallet.v1.IdentityServiceAnswerApprovalRequest
+message wallet.v1.IdentityServiceAnswerApprovalResponse
+message wallet.v1.IdentityServiceBlockAccessRequest
+message wallet.v1.IdentityServiceBlockAccessResponse
+message wallet.v1.IdentityServiceCancelPayerCodeRequest
+message wallet.v1.IdentityServiceCancelPayerCodeResponse
+message wallet.v1.IdentityServiceChangePhoneRequest
+message wallet.v1.IdentityServiceChangePhoneResponse
+message wallet.v1.IdentityServiceChangePinRequest
+message wallet.v1.IdentityServiceChangePinResponse
+message wallet.v1.IdentityServiceCompleteRecoveryRequest
+message wallet.v1.IdentityServiceCompleteRecoveryResponse
+message wallet.v1.IdentityServiceCompleteSignInRequest
+message wallet.v1.IdentityServiceCompleteSignInResponse
+message wallet.v1.IdentityServiceConfirmPersonRequest
+message wallet.v1.IdentityServiceConfirmPersonResponse
+message wallet.v1.IdentityServiceCreatePayerCodeRequest
+message wallet.v1.IdentityServiceCreatePayerCodeResponse
+message wallet.v1.IdentityServiceDecideRecoveryRequest
+message wallet.v1.IdentityServiceDecideRecoveryResponse
+message wallet.v1.IdentityServiceEndSessionRequest
+message wallet.v1.IdentityServiceEndSessionResponse
+message wallet.v1.IdentityServiceExpectPersonRequest
+message wallet.v1.IdentityServiceExpectPersonResponse
+message wallet.v1.IdentityServiceGetApprovalRequest
+message wallet.v1.IdentityServiceGetApprovalResponse
+message wallet.v1.IdentityServiceGetChallengeRequest
+message wallet.v1.IdentityServiceGetChallengeResponse
+message wallet.v1.IdentityServiceGetCodeOwnerRequest
+message wallet.v1.IdentityServiceGetCodeOwnerResponse
+message wallet.v1.IdentityServiceGetEvidenceRequest
+message wallet.v1.IdentityServiceGetEvidenceResponse
+message wallet.v1.IdentityServiceGetMonitorRequest
+message wallet.v1.IdentityServiceGetMonitorResponse
+message wallet.v1.IdentityServiceGetRecoveryRequest
+message wallet.v1.IdentityServiceGetRecoveryResponse
+message wallet.v1.IdentityServiceGetSecurityStateRequest
+message wallet.v1.IdentityServiceGetSecurityStateResponse
+message wallet.v1.IdentityServiceListConfirmersRequest
+message wallet.v1.IdentityServiceListConfirmersResponse
+message wallet.v1.IdentityServiceListDevicesRequest
+message wallet.v1.IdentityServiceListDevicesResponse
+message wallet.v1.IdentityServiceListOpenApprovalsRequest
+message wallet.v1.IdentityServiceListOpenApprovalsResponse
+message wallet.v1.IdentityServiceListSecurityEventsRequest
+message wallet.v1.IdentityServiceListSecurityEventsResponse
+message wallet.v1.IdentityServiceListSessionsRequest
+message wallet.v1.IdentityServiceListSessionsResponse
+message wallet.v1.IdentityServicePrepareApprovalRequest
+message wallet.v1.IdentityServicePrepareApprovalResponse
+message wallet.v1.IdentityServiceRedeemPayerCodeRequest
+message wallet.v1.IdentityServiceRedeemPayerCodeResponse
+message wallet.v1.IdentityServiceRegisterDeviceRequest
+message wallet.v1.IdentityServiceRegisterDeviceResponse
+message wallet.v1.IdentityServiceRemoveDeviceRequest
+message wallet.v1.IdentityServiceRemoveDeviceResponse
+message wallet.v1.IdentityServiceRemovePasskeyRequest
+message wallet.v1.IdentityServiceRemovePasskeyResponse
+message wallet.v1.IdentityServiceRenewTokenRequest
+message wallet.v1.IdentityServiceRenewTokenResponse
+message wallet.v1.IdentityServiceReplaceKeyRequest
+message wallet.v1.IdentityServiceReplaceKeyResponse
+message wallet.v1.IdentityServiceRequestSecondProofRequest
+message wallet.v1.IdentityServiceRequestSecondProofResponse
+message wallet.v1.IdentityServiceScanWebCodeRequest
+message wallet.v1.IdentityServiceScanWebCodeResponse
+message wallet.v1.IdentityServiceSendCodeRequest
+message wallet.v1.IdentityServiceSendCodeResponse
+message wallet.v1.IdentityServiceSetConfirmerRequest
+message wallet.v1.IdentityServiceSetConfirmerResponse
+message wallet.v1.IdentityServiceSetPinRequest
+message wallet.v1.IdentityServiceSetPinResponse
+message wallet.v1.IdentityServiceSignOutRequest
+message wallet.v1.IdentityServiceSignOutResponse
+message wallet.v1.IdentityServiceStartRecoveryRequest
+message wallet.v1.IdentityServiceStartRecoveryResponse
+message wallet.v1.IdentityServiceStartSignInRequest
+message wallet.v1.IdentityServiceStartSignInResponse
+message wallet.v1.IdentityServiceStartUssdSessionRequest
+message wallet.v1.IdentityServiceStartUssdSessionResponse
+message wallet.v1.IdentityServiceStopRecoveryRequest
+message wallet.v1.IdentityServiceStopRecoveryResponse
+message wallet.v1.IdentityServiceSwitchRoleRequest
+message wallet.v1.IdentityServiceSwitchRoleResponse
+message wallet.v1.IdentityServiceUnblockAccessRequest
+message wallet.v1.IdentityServiceUnblockAccessResponse
+message wallet.v1.IdentityServiceUnlockSessionRequest
+message wallet.v1.IdentityServiceUnlockSessionResponse
+message wallet.v1.IdentityServiceVerifyApprovalRequest
+message wallet.v1.IdentityServiceVerifyApprovalResponse
+message wallet.v1.IdentityServiceVerifyUssdPinRequest
+message wallet.v1.IdentityServiceVerifyUssdPinResponse
+message wallet.v1.IdentityServiceWatchEndedRequest
+message wallet.v1.IdentityServiceWatchEndedResponse
+message wallet.v1.IdentitySession
+message wallet.v1.IdentitySessionChoice
+message wallet.v1.IdentitySignInStart
+message wallet.v1.IdentitySignal
+message wallet.v1.IdentityToken
+message wallet.v1.IdentityTypedCode
+service wallet.v1.IdentityService
+wallet.v1.IdentityAccess.blocked_by 3 optional IdentityActor
+wallet.v1.IdentityAccess.cooling_off_until 6 optional string
+wallet.v1.IdentityAccess.party_id 1 string
+wallet.v1.IdentityAccess.pin_state 7 optional IdentityPinState
+wallet.v1.IdentityAccess.read_until 5 optional string
+wallet.v1.IdentityAccess.reason_code 4 optional string
+wallet.v1.IdentityAccess.state 2 IdentityAccessState
+wallet.v1.IdentityAccessState.IDENTITY_ACCESS_STATE_BLOCKED 2
+wallet.v1.IdentityAccessState.IDENTITY_ACCESS_STATE_CLOSED 4
+wallet.v1.IdentityAccessState.IDENTITY_ACCESS_STATE_OPEN 1
+wallet.v1.IdentityAccessState.IDENTITY_ACCESS_STATE_READ_ONLY 3
+wallet.v1.IdentityAccessState.IDENTITY_ACCESS_STATE_UNSPECIFIED 0
+wallet.v1.IdentityActor.IDENTITY_ACTOR_CUSTOMER 1
+wallet.v1.IdentityActor.IDENTITY_ACTOR_PARTY 4
+wallet.v1.IdentityActor.IDENTITY_ACTOR_STAFF 2
+wallet.v1.IdentityActor.IDENTITY_ACTOR_TRUST 3
+wallet.v1.IdentityActor.IDENTITY_ACTOR_UNSPECIFIED 0
+wallet.v1.IdentityAnswer.IDENTITY_ANSWER_ALLOW 1
+wallet.v1.IdentityAnswer.IDENTITY_ANSWER_DENY 2
+wallet.v1.IdentityAnswer.IDENTITY_ANSWER_NOT_ME 3
+wallet.v1.IdentityAnswer.IDENTITY_ANSWER_UNSPECIFIED 0
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_CANCELLED 7
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_EXPIRED 8
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_GRANTED 4
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_OPEN 2
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_PARTIAL 3
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_REFUSED 6
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_REVIEW 1
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_UNSPECIFIED 0
+wallet.v1.IdentityApprovalState.IDENTITY_APPROVAL_STATE_USED 5
+wallet.v1.IdentityAsked.device_id 1 string oneof
+wallet.v1.IdentityAsked.party_id 2 string oneof
+wallet.v1.IdentityAssurance.IDENTITY_ASSURANCE_AL0 1
+wallet.v1.IdentityAssurance.IDENTITY_ASSURANCE_AL1 2
+wallet.v1.IdentityAssurance.IDENTITY_ASSURANCE_AL2 3
+wallet.v1.IdentityAssurance.IDENTITY_ASSURANCE_AL3 4
+wallet.v1.IdentityAssurance.IDENTITY_ASSURANCE_UNSPECIFIED 0
+wallet.v1.IdentityAttemptSpread.IDENTITY_ATTEMPT_SPREAD_MANY_NUMBERS 1
+wallet.v1.IdentityAttemptSpread.IDENTITY_ATTEMPT_SPREAD_MANY_PHONES 2
+wallet.v1.IdentityAttemptSpread.IDENTITY_ATTEMPT_SPREAD_UNSPECIFIED 0
+wallet.v1.IdentityBrowserStart.public_key 1 string
+wallet.v1.IdentityChallengeKind.IDENTITY_CHALLENGE_KIND_ENVELOPE 1
+wallet.v1.IdentityChallengeKind.IDENTITY_CHALLENGE_KIND_PASSKEY 2
+wallet.v1.IdentityChallengeKind.IDENTITY_CHALLENGE_KIND_UNSPECIFIED 0
+wallet.v1.IdentityChannel.IDENTITY_CHANNEL_APP 1
+wallet.v1.IdentityChannel.IDENTITY_CHANNEL_BUSINESS 3
+wallet.v1.IdentityChannel.IDENTITY_CHANNEL_PARTNER 4
+wallet.v1.IdentityChannel.IDENTITY_CHANNEL_UNSPECIFIED 0
+wallet.v1.IdentityChannel.IDENTITY_CHANNEL_USSD 2
+wallet.v1.IdentityCodePurpose.IDENTITY_CODE_PURPOSE_PHONE_CHANGE 3
+wallet.v1.IdentityCodePurpose.IDENTITY_CODE_PURPOSE_RECOVERY 2
+wallet.v1.IdentityCodePurpose.IDENTITY_CODE_PURPOSE_SIGN_IN 1
+wallet.v1.IdentityCodePurpose.IDENTITY_CODE_PURPOSE_UNSPECIFIED 0
+wallet.v1.IdentityCompanySessions.acting_for 2 string
+wallet.v1.IdentityCompanySessions.party_id 1 string
+wallet.v1.IdentityConfirmation.evidence 1 string oneof
+wallet.v1.IdentityConfirmation.sealed_pin 2 IdentitySealedPin oneof
+wallet.v1.IdentityConfirmer.confirmations_30_days 7 uint32
+wallet.v1.IdentityConfirmer.confirmations_today 6 uint32
+wallet.v1.IdentityConfirmer.ended_at 5 optional string
+wallet.v1.IdentityConfirmer.outlet_id 2 string
+wallet.v1.IdentityConfirmer.party_id 1 string
+wallet.v1.IdentityConfirmer.refused_later 8 uint32
+wallet.v1.IdentityConfirmer.since 4 string
+wallet.v1.IdentityConfirmer.state 3 IdentityConfirmerState
+wallet.v1.IdentityConfirmerState.IDENTITY_CONFIRMER_STATE_ACTIVE 1
+wallet.v1.IdentityConfirmerState.IDENTITY_CONFIRMER_STATE_ENDED 2
+wallet.v1.IdentityConfirmerState.IDENTITY_CONFIRMER_STATE_UNSPECIFIED 0
+wallet.v1.IdentityCoolingOffCause.IDENTITY_COOLING_OFF_CAUSE_NEW_DEVICE 1
+wallet.v1.IdentityCoolingOffCause.IDENTITY_COOLING_OFF_CAUSE_RECOVERY 2
+wallet.v1.IdentityCoolingOffCause.IDENTITY_COOLING_OFF_CAUSE_SIM_CHANGED 3
+wallet.v1.IdentityCoolingOffCause.IDENTITY_COOLING_OFF_CAUSE_UNSPECIFIED 0
+wallet.v1.IdentityDevice.assurance 8 IdentityAssurance
+wallet.v1.IdentityDevice.can_confirm 10 bool
+wallet.v1.IdentityDevice.current 12 bool
+wallet.v1.IdentityDevice.has_approval_key 11 bool
+wallet.v1.IdentityDevice.id 1 string
+wallet.v1.IdentityDevice.last_place 13 optional string
+wallet.v1.IdentityDevice.last_used_at 16 optional string
+wallet.v1.IdentityDevice.model 4 string
+wallet.v1.IdentityDevice.name 3 string
+wallet.v1.IdentityDevice.party_id 2 string
+wallet.v1.IdentityDevice.registered_at 14 string
+wallet.v1.IdentityDevice.removed_at 17 optional string
+wallet.v1.IdentityDevice.removed_reason 7 optional string
+wallet.v1.IdentityDevice.state 6 IdentityDeviceState
+wallet.v1.IdentityDevice.system 5 string
+wallet.v1.IdentityDevice.trust_basis 9 repeated IdentityProofKind
+wallet.v1.IdentityDevice.trusted_at 15 optional string
+wallet.v1.IdentityDeviceState.IDENTITY_DEVICE_STATE_BLOCKED 4
+wallet.v1.IdentityDeviceState.IDENTITY_DEVICE_STATE_LIMITED 3
+wallet.v1.IdentityDeviceState.IDENTITY_DEVICE_STATE_REGISTERED 1
+wallet.v1.IdentityDeviceState.IDENTITY_DEVICE_STATE_REMOVED 5
+wallet.v1.IdentityDeviceState.IDENTITY_DEVICE_STATE_TRUSTED 2
+wallet.v1.IdentityDeviceState.IDENTITY_DEVICE_STATE_UNSPECIFIED 0
+wallet.v1.IdentityEnded.ended_at 5 string
+wallet.v1.IdentityEnded.key 4 optional string
+wallet.v1.IdentityEnded.kind 1 IdentityEndedKind
+wallet.v1.IdentityEnded.party_id 3 optional string
+wallet.v1.IdentityEnded.session_id 2 optional string
+wallet.v1.IdentityEndedKind.IDENTITY_ENDED_KIND_KEY 3
+wallet.v1.IdentityEndedKind.IDENTITY_ENDED_KIND_PERSON 2
+wallet.v1.IdentityEndedKind.IDENTITY_ENDED_KIND_SESSION 1
+wallet.v1.IdentityEndedKind.IDENTITY_ENDED_KIND_UNSPECIFIED 0
+wallet.v1.IdentityExternalAnswer.code 1 string
+wallet.v1.IdentityExternalAnswer.code_verifier 3 string
+wallet.v1.IdentityExternalAnswer.state 2 string
+wallet.v1.IdentityExternalStart.code_challenge 1 string
+wallet.v1.IdentityExternalStart.public_key 2 optional string
+wallet.v1.IdentityFaceCheck.check_ref 1 string
+wallet.v1.IdentityKeyKind.IDENTITY_KEY_KIND_APPROVAL 1
+wallet.v1.IdentityKeyKind.IDENTITY_KEY_KIND_PASSKEY 3
+wallet.v1.IdentityKeyKind.IDENTITY_KEY_KIND_PHONE 2
+wallet.v1.IdentityKeyKind.IDENTITY_KEY_KIND_UNSPECIFIED 0
+wallet.v1.IdentityLevel.IDENTITY_LEVEL_APPROVE 1
+wallet.v1.IdentityLevel.IDENTITY_LEVEL_APPROVE_PLUS 2
+wallet.v1.IdentityLevel.IDENTITY_LEVEL_UNSPECIFIED 0
+wallet.v1.IdentityMethod.IDENTITY_METHOD_APPROVAL_KEY 1
+wallet.v1.IdentityMethod.IDENTITY_METHOD_OTHER_PERSON 4
+wallet.v1.IdentityMethod.IDENTITY_METHOD_OTHER_PHONE 3
+wallet.v1.IdentityMethod.IDENTITY_METHOD_PAYER_CODE 5
+wallet.v1.IdentityMethod.IDENTITY_METHOD_PIN 2
+wallet.v1.IdentityMethod.IDENTITY_METHOD_UNSPECIFIED 0
+wallet.v1.IdentityMonitoredKey.key_id 1 string
+wallet.v1.IdentityMonitoredKey.next_change_at 3 string
+wallet.v1.IdentityMonitoredKey.purpose 2 string
+wallet.v1.IdentityMonitoredLimit.IDENTITY_MONITORED_LIMIT_CELL 4
+wallet.v1.IdentityMonitoredLimit.IDENTITY_MONITORED_LIMIT_DEVICE 2
+wallet.v1.IdentityMonitoredLimit.IDENTITY_MONITORED_LIMIT_NETWORK_ADDRESS 3
+wallet.v1.IdentityMonitoredLimit.IDENTITY_MONITORED_LIMIT_PHONE_NUMBER 1
+wallet.v1.IdentityMonitoredLimit.IDENTITY_MONITORED_LIMIT_TOKEN_RATE 5
+wallet.v1.IdentityMonitoredLimit.IDENTITY_MONITORED_LIMIT_UNSPECIFIED 0
+wallet.v1.IdentityOrigin.browser 3 optional string
+wallet.v1.IdentityOrigin.channel 1 IdentityChannel
+wallet.v1.IdentityOrigin.model 2 optional string
+wallet.v1.IdentityOrigin.place 4 optional string
+wallet.v1.IdentityOtherSessions.kept_session_id 2 optional string
+wallet.v1.IdentityOtherSessions.party_id 1 optional string
+wallet.v1.IdentityPasskey.credential_id 1 string
+wallet.v1.IdentityPasskey.name 2 string
+wallet.v1.IdentityPasskeyAnswer.authenticator_data 2 string
+wallet.v1.IdentityPasskeyAnswer.client_data 3 string
+wallet.v1.IdentityPasskeyAnswer.credential_id 1 string
+wallet.v1.IdentityPasskeyAnswer.signature 4 string
+wallet.v1.IdentityPath.IDENTITY_PATH_EXTERNAL 6
+wallet.v1.IdentityPath.IDENTITY_PATH_KNOWN_DEVICE 1
+wallet.v1.IdentityPath.IDENTITY_PATH_NEW_DEVICE 2
+wallet.v1.IdentityPath.IDENTITY_PATH_RECOVERY 4
+wallet.v1.IdentityPath.IDENTITY_PATH_REGISTRATION 3
+wallet.v1.IdentityPath.IDENTITY_PATH_UNSPECIFIED 0
+wallet.v1.IdentityPath.IDENTITY_PATH_USSD 7
+wallet.v1.IdentityPath.IDENTITY_PATH_WEB 5
+wallet.v1.IdentityPayerCodeInput.scanned 2 string oneof
+wallet.v1.IdentityPayerCodeInput.typed 1 IdentityTypedCode oneof
+wallet.v1.IdentityPayerCodePurpose.IDENTITY_PAYER_CODE_PURPOSE_BALANCE_PRINT 3
+wallet.v1.IdentityPayerCodePurpose.IDENTITY_PAYER_CODE_PURPOSE_CARD_HANDOUT 4
+wallet.v1.IdentityPayerCodePurpose.IDENTITY_PAYER_CODE_PURPOSE_CASH_OUT 1
+wallet.v1.IdentityPayerCodePurpose.IDENTITY_PAYER_CODE_PURPOSE_MERCHANT_PAYMENT 2
+wallet.v1.IdentityPayerCodePurpose.IDENTITY_PAYER_CODE_PURPOSE_UNSPECIFIED 0
+wallet.v1.IdentityPerson.code 1 string oneof
+wallet.v1.IdentityPerson.phone 2 string oneof
+wallet.v1.IdentityPersonCode.digits 2 string
+wallet.v1.IdentityPersonCode.expires_at 3 string
+wallet.v1.IdentityPersonCode.scan 1 string
+wallet.v1.IdentityPinEntries.first 1 IdentitySealedPin
+wallet.v1.IdentityPinEntries.second 2 IdentitySealedPin
+wallet.v1.IdentityPinPurpose.IDENTITY_PIN_PURPOSE_APPROVE 1
+wallet.v1.IdentityPinPurpose.IDENTITY_PIN_PURPOSE_CHANGE 2
+wallet.v1.IdentityPinPurpose.IDENTITY_PIN_PURPOSE_SIGN_IN 3
+wallet.v1.IdentityPinPurpose.IDENTITY_PIN_PURPOSE_UNSPECIFIED 0
+wallet.v1.IdentityPinPurpose.IDENTITY_PIN_PURPOSE_VIEW 4
+wallet.v1.IdentityPinState.IDENTITY_PIN_STATE_ACTIVE 2
+wallet.v1.IdentityPinState.IDENTITY_PIN_STATE_ENDED 5
+wallet.v1.IdentityPinState.IDENTITY_PIN_STATE_LOCKED 4
+wallet.v1.IdentityPinState.IDENTITY_PIN_STATE_NOT_SET 1
+wallet.v1.IdentityPinState.IDENTITY_PIN_STATE_UNSPECIFIED 0
+wallet.v1.IdentityPinState.IDENTITY_PIN_STATE_WAITING 3
+wallet.v1.IdentityPinWay.IDENTITY_PIN_WAY_CHANGED 2
+wallet.v1.IdentityPinWay.IDENTITY_PIN_WAY_FIRST 1
+wallet.v1.IdentityPinWay.IDENTITY_PIN_WAY_RECOVERED 3
+wallet.v1.IdentityPinWay.IDENTITY_PIN_WAY_UNSPECIFIED 0
+wallet.v1.IdentityPlanned.change 1 IdentityPlannedChange oneof
+wallet.v1.IdentityPlanned.payment 2 IdentityPlannedPayment oneof
+wallet.v1.IdentityPlannedChange.operation 1 string
+wallet.v1.IdentityPlannedChange.request 2 string
+wallet.v1.IdentityPlannedPayment.content 2 string
+wallet.v1.IdentityPlannedPayment.reference 1 string
+wallet.v1.IdentityProgress.expires_at 6 string
+wallet.v1.IdentityProgress.person_code 4 optional IdentityPersonCode
+wallet.v1.IdentityProgress.proofs 2 repeated IdentityProofResult
+wallet.v1.IdentityProgress.session_id 1 string
+wallet.v1.IdentityProgress.sets 3 repeated IdentityProofSet
+wallet.v1.IdentityProgress.web_number 5 optional string
+wallet.v1.IdentityProof.confirmation 3 IdentityConfirmation oneof
+wallet.v1.IdentityProof.external 4 IdentityExternalAnswer oneof
+wallet.v1.IdentityProof.face 2 IdentityFaceCheck oneof
+wallet.v1.IdentityProof.request 5 IdentityProofRequest oneof
+wallet.v1.IdentityProof.sms_code 1 string oneof
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_AGENT 5
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_BRANCH 4
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_FACE 7
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_LINKED 6
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_NUMBER 8
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_OLD_PHONE 3
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_OWN_PHONE 2
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_PIN 1
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_REVIEW 10
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_UNSPECIFIED 0
+wallet.v1.IdentityProofKind.IDENTITY_PROOF_KIND_WAIT 9
+wallet.v1.IdentityProofRequest.source 1 IdentityProofSource
+wallet.v1.IdentityProofResult.given_at 3 optional string
+wallet.v1.IdentityProofResult.kind 1 IdentityProofKind
+wallet.v1.IdentityProofResult.state 2 IdentityProofState
+wallet.v1.IdentityProofSet.missing 1 repeated IdentityProofKind
+wallet.v1.IdentityProofSet.possible_at 2 optional string
+wallet.v1.IdentityProofSource.IDENTITY_PROOF_SOURCE_GUARDIAN 3
+wallet.v1.IdentityProofSource.IDENTITY_PROOF_SOURCE_IN_PERSON 2
+wallet.v1.IdentityProofSource.IDENTITY_PROOF_SOURCE_OLD_PHONE 1
+wallet.v1.IdentityProofSource.IDENTITY_PROOF_SOURCE_UNSPECIFIED 0
+wallet.v1.IdentityProofSource.IDENTITY_PROOF_SOURCE_WEB_SCAN 4
+wallet.v1.IdentityProofState.IDENTITY_PROOF_STATE_ASKED 1
+wallet.v1.IdentityProofState.IDENTITY_PROOF_STATE_GIVEN 2
+wallet.v1.IdentityProofState.IDENTITY_PROOF_STATE_REFUSED 3
+wallet.v1.IdentityProofState.IDENTITY_PROOF_STATE_UNSPECIFIED 0
+wallet.v1.IdentityQuestion.approval_id 1 string
+wallet.v1.IdentityQuestion.asked_at 8 string
+wallet.v1.IdentityQuestion.asked_for 6 string
+wallet.v1.IdentityQuestion.content 3 string
+wallet.v1.IdentityQuestion.expires_at 9 string
+wallet.v1.IdentityQuestion.kind 2 IdentityQuestionKind
+wallet.v1.IdentityQuestion.level 4 IdentityLevel
+wallet.v1.IdentityQuestion.origin 7 IdentityOrigin
+wallet.v1.IdentityQuestion.state 5 IdentityApprovalState
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_CALLER_CHECK 9
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_CHANGE 2
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_GUARDIAN 7
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_NEW_DEVICE 3
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_PAYMENT 1
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_RECOVERY 8
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_SECOND_DEVICE 4
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_SECOND_PERSON 5
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_UNSPECIFIED 0
+wallet.v1.IdentityQuestionKind.IDENTITY_QUESTION_KIND_WEB_SIGN_IN 6
+wallet.v1.IdentityReachedLimit.count 3 uint32
+wallet.v1.IdentityReachedLimit.hour 2 string
+wallet.v1.IdentityReachedLimit.limit 1 IdentityMonitoredLimit
+wallet.v1.IdentityRecovery.approval_id 1 string
+wallet.v1.IdentityRecovery.case 2 IdentityRecoveryCase
+wallet.v1.IdentityRecovery.content 5 string
+wallet.v1.IdentityRecovery.end_reason 4 optional string
+wallet.v1.IdentityRecovery.expires_at 9 string
+wallet.v1.IdentityRecovery.proofs 6 repeated IdentityProofResult
+wallet.v1.IdentityRecovery.sets 7 repeated IdentityProofSet
+wallet.v1.IdentityRecovery.started_by_staff 10 bool
+wallet.v1.IdentityRecovery.state 3 IdentityRecoveryState
+wallet.v1.IdentityRecovery.wait_until 8 optional string
+wallet.v1.IdentityRecoveryCase.IDENTITY_RECOVERY_CASE_BLOCKED_ACCESS 4
+wallet.v1.IdentityRecoveryCase.IDENTITY_RECOVERY_CASE_FORGOTTEN_PIN 1
+wallet.v1.IdentityRecoveryCase.IDENTITY_RECOVERY_CASE_LOST_PHONE 2
+wallet.v1.IdentityRecoveryCase.IDENTITY_RECOVERY_CASE_LOST_PHONE_AND_NUMBER 3
+wallet.v1.IdentityRecoveryCase.IDENTITY_RECOVERY_CASE_UNSPECIFIED 0
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_COMPLETED 5
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_EXPIRED 8
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_PROVING 1
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_READY 4
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_REFUSED 6
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_REVIEW 3
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_STOPPED 7
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_UNSPECIFIED 0
+wallet.v1.IdentityRecoveryState.IDENTITY_RECOVERY_STATE_WAITING 2
+wallet.v1.IdentityRefusalCount.count 3 uint32
+wallet.v1.IdentityRefusalCount.error_code 1 string
+wallet.v1.IdentityRefusalCount.hour 2 string
+wallet.v1.IdentityReviewDecision.IDENTITY_REVIEW_DECISION_ALLOW 1
+wallet.v1.IdentityReviewDecision.IDENTITY_REVIEW_DECISION_REFUSE 2
+wallet.v1.IdentityReviewDecision.IDENTITY_REVIEW_DECISION_UNSPECIFIED 0
+wallet.v1.IdentityRole.IDENTITY_ROLE_AGENT 2
+wallet.v1.IdentityRole.IDENTITY_ROLE_BUSINESS 4
+wallet.v1.IdentityRole.IDENTITY_ROLE_CUSTOMER 1
+wallet.v1.IdentityRole.IDENTITY_ROLE_MERCHANT 3
+wallet.v1.IdentityRole.IDENTITY_ROLE_PARTNER 5
+wallet.v1.IdentityRole.IDENTITY_ROLE_UNSPECIFIED 0
+wallet.v1.IdentityRoleChoice.acting_for 2 optional string
+wallet.v1.IdentityRoleChoice.role 1 IdentityRole
+wallet.v1.IdentitySealedPin.content 2 string
+wallet.v1.IdentitySealedPin.envelope 1 string
+wallet.v1.IdentitySealedPin.shown 3 string
+wallet.v1.IdentitySealedPin.signature 4 optional string
+wallet.v1.IdentitySealedPin.to_name 6 optional string
+wallet.v1.IdentitySealedPin.ussd_input 5 optional string
+wallet.v1.IdentitySecurityEvent.IDENTITY_SECURITY_EVENT_NEW_DEVICE 1
+wallet.v1.IdentitySecurityEvent.IDENTITY_SECURITY_EVENT_PHONE_CHANGED 4
+wallet.v1.IdentitySecurityEvent.IDENTITY_SECURITY_EVENT_PIN_CHANGED 3
+wallet.v1.IdentitySecurityEvent.IDENTITY_SECURITY_EVENT_RECOVERY 2
+wallet.v1.IdentitySecurityEvent.IDENTITY_SECURITY_EVENT_UNSPECIFIED 0
+wallet.v1.IdentityService rpc AddPasskey ( IdentityServiceAddPasskeyRequest ) returns ( IdentityServiceAddPasskeyResponse )
+wallet.v1.IdentityService rpc AddProof ( IdentityServiceAddProofRequest ) returns ( IdentityServiceAddProofResponse )
+wallet.v1.IdentityService rpc AnswerApproval ( IdentityServiceAnswerApprovalRequest ) returns ( IdentityServiceAnswerApprovalResponse )
+wallet.v1.IdentityService rpc BlockAccess ( IdentityServiceBlockAccessRequest ) returns ( IdentityServiceBlockAccessResponse )
+wallet.v1.IdentityService rpc CancelPayerCode ( IdentityServiceCancelPayerCodeRequest ) returns ( IdentityServiceCancelPayerCodeResponse )
+wallet.v1.IdentityService rpc ChangePhone ( IdentityServiceChangePhoneRequest ) returns ( IdentityServiceChangePhoneResponse )
+wallet.v1.IdentityService rpc ChangePin ( IdentityServiceChangePinRequest ) returns ( IdentityServiceChangePinResponse )
+wallet.v1.IdentityService rpc CompleteRecovery ( IdentityServiceCompleteRecoveryRequest ) returns ( IdentityServiceCompleteRecoveryResponse )
+wallet.v1.IdentityService rpc CompleteSignIn ( IdentityServiceCompleteSignInRequest ) returns ( IdentityServiceCompleteSignInResponse )
+wallet.v1.IdentityService rpc ConfirmPerson ( IdentityServiceConfirmPersonRequest ) returns ( IdentityServiceConfirmPersonResponse )
+wallet.v1.IdentityService rpc CreatePayerCode ( IdentityServiceCreatePayerCodeRequest ) returns ( IdentityServiceCreatePayerCodeResponse )
+wallet.v1.IdentityService rpc DecideRecovery ( IdentityServiceDecideRecoveryRequest ) returns ( IdentityServiceDecideRecoveryResponse )
+wallet.v1.IdentityService rpc EndSession ( IdentityServiceEndSessionRequest ) returns ( IdentityServiceEndSessionResponse )
+wallet.v1.IdentityService rpc ExpectPerson ( IdentityServiceExpectPersonRequest ) returns ( IdentityServiceExpectPersonResponse )
+wallet.v1.IdentityService rpc GetApproval ( IdentityServiceGetApprovalRequest ) returns ( IdentityServiceGetApprovalResponse )
+wallet.v1.IdentityService rpc GetChallenge ( IdentityServiceGetChallengeRequest ) returns ( IdentityServiceGetChallengeResponse )
+wallet.v1.IdentityService rpc GetCodeOwner ( IdentityServiceGetCodeOwnerRequest ) returns ( IdentityServiceGetCodeOwnerResponse )
+wallet.v1.IdentityService rpc GetEvidence ( IdentityServiceGetEvidenceRequest ) returns ( IdentityServiceGetEvidenceResponse )
+wallet.v1.IdentityService rpc GetMonitor ( IdentityServiceGetMonitorRequest ) returns ( IdentityServiceGetMonitorResponse )
+wallet.v1.IdentityService rpc GetRecovery ( IdentityServiceGetRecoveryRequest ) returns ( IdentityServiceGetRecoveryResponse )
+wallet.v1.IdentityService rpc GetSecurityState ( IdentityServiceGetSecurityStateRequest ) returns ( IdentityServiceGetSecurityStateResponse )
+wallet.v1.IdentityService rpc ListConfirmers ( IdentityServiceListConfirmersRequest ) returns ( IdentityServiceListConfirmersResponse )
+wallet.v1.IdentityService rpc ListDevices ( IdentityServiceListDevicesRequest ) returns ( IdentityServiceListDevicesResponse )
+wallet.v1.IdentityService rpc ListOpenApprovals ( IdentityServiceListOpenApprovalsRequest ) returns ( IdentityServiceListOpenApprovalsResponse )
+wallet.v1.IdentityService rpc ListSecurityEvents ( IdentityServiceListSecurityEventsRequest ) returns ( IdentityServiceListSecurityEventsResponse )
+wallet.v1.IdentityService rpc ListSessions ( IdentityServiceListSessionsRequest ) returns ( IdentityServiceListSessionsResponse )
+wallet.v1.IdentityService rpc PrepareApproval ( IdentityServicePrepareApprovalRequest ) returns ( IdentityServicePrepareApprovalResponse )
+wallet.v1.IdentityService rpc RedeemPayerCode ( IdentityServiceRedeemPayerCodeRequest ) returns ( IdentityServiceRedeemPayerCodeResponse )
+wallet.v1.IdentityService rpc RegisterDevice ( IdentityServiceRegisterDeviceRequest ) returns ( IdentityServiceRegisterDeviceResponse )
+wallet.v1.IdentityService rpc RemoveDevice ( IdentityServiceRemoveDeviceRequest ) returns ( IdentityServiceRemoveDeviceResponse )
+wallet.v1.IdentityService rpc RemovePasskey ( IdentityServiceRemovePasskeyRequest ) returns ( IdentityServiceRemovePasskeyResponse )
+wallet.v1.IdentityService rpc RenewToken ( IdentityServiceRenewTokenRequest ) returns ( IdentityServiceRenewTokenResponse )
+wallet.v1.IdentityService rpc ReplaceKey ( IdentityServiceReplaceKeyRequest ) returns ( IdentityServiceReplaceKeyResponse )
+wallet.v1.IdentityService rpc RequestSecondProof ( IdentityServiceRequestSecondProofRequest ) returns ( IdentityServiceRequestSecondProofResponse )
+wallet.v1.IdentityService rpc ScanWebCode ( IdentityServiceScanWebCodeRequest ) returns ( IdentityServiceScanWebCodeResponse )
+wallet.v1.IdentityService rpc SendCode ( IdentityServiceSendCodeRequest ) returns ( IdentityServiceSendCodeResponse )
+wallet.v1.IdentityService rpc SetConfirmer ( IdentityServiceSetConfirmerRequest ) returns ( IdentityServiceSetConfirmerResponse )
+wallet.v1.IdentityService rpc SetPin ( IdentityServiceSetPinRequest ) returns ( IdentityServiceSetPinResponse )
+wallet.v1.IdentityService rpc SignOut ( IdentityServiceSignOutRequest ) returns ( IdentityServiceSignOutResponse )
+wallet.v1.IdentityService rpc StartRecovery ( IdentityServiceStartRecoveryRequest ) returns ( IdentityServiceStartRecoveryResponse )
+wallet.v1.IdentityService rpc StartSignIn ( IdentityServiceStartSignInRequest ) returns ( IdentityServiceStartSignInResponse )
+wallet.v1.IdentityService rpc StartUssdSession ( IdentityServiceStartUssdSessionRequest ) returns ( IdentityServiceStartUssdSessionResponse )
+wallet.v1.IdentityService rpc StopRecovery ( IdentityServiceStopRecoveryRequest ) returns ( IdentityServiceStopRecoveryResponse )
+wallet.v1.IdentityService rpc SwitchRole ( IdentityServiceSwitchRoleRequest ) returns ( IdentityServiceSwitchRoleResponse )
+wallet.v1.IdentityService rpc UnblockAccess ( IdentityServiceUnblockAccessRequest ) returns ( IdentityServiceUnblockAccessResponse )
+wallet.v1.IdentityService rpc UnlockSession ( IdentityServiceUnlockSessionRequest ) returns ( IdentityServiceUnlockSessionResponse )
+wallet.v1.IdentityService rpc VerifyApproval ( IdentityServiceVerifyApprovalRequest ) returns ( IdentityServiceVerifyApprovalResponse )
+wallet.v1.IdentityService rpc VerifyUssdPin ( IdentityServiceVerifyUssdPinRequest ) returns ( IdentityServiceVerifyUssdPinResponse )
+wallet.v1.IdentityService rpc WatchEnded ( IdentityServiceWatchEndedRequest ) returns ( IdentityServiceWatchEndedResponse )
+wallet.v1.IdentityServiceAddPasskeyRequest.attestation 2 string
+wallet.v1.IdentityServiceAddPasskeyRequest.client_data 3 string
+wallet.v1.IdentityServiceAddPasskeyRequest.credential_id 1 string
+wallet.v1.IdentityServiceAddPasskeyRequest.name 4 string
+wallet.v1.IdentityServiceAddPasskeyResponse.passkey 1 IdentityPasskey
+wallet.v1.IdentityServiceAddProofRequest.proof 2 IdentityProof
+wallet.v1.IdentityServiceAddProofRequest.session_id 1 string
+wallet.v1.IdentityServiceAddProofResponse.progress 1 IdentityProgress
+wallet.v1.IdentityServiceAnswerApprovalRequest.answer 2 IdentityAnswer
+wallet.v1.IdentityServiceAnswerApprovalRequest.approval_id 1 string
+wallet.v1.IdentityServiceAnswerApprovalRequest.web_number 3 optional string
+wallet.v1.IdentityServiceAnswerApprovalResponse.state 1 IdentityApprovalState
+wallet.v1.IdentityServiceBlockAccessRequest.party_id 1 optional string
+wallet.v1.IdentityServiceBlockAccessRequest.read_until 3 optional string
+wallet.v1.IdentityServiceBlockAccessRequest.reason_code 2 string
+wallet.v1.IdentityServiceBlockAccessResponse.access 1 IdentityAccess
+wallet.v1.IdentityServiceCancelPayerCodeRequest.approval_id 1 string
+wallet.v1.IdentityServiceCancelPayerCodeResponse.approval_id 1 string
+wallet.v1.IdentityServiceChangePhoneRequest.new_phone 1 string
+wallet.v1.IdentityServiceChangePhoneRequest.sms_code 2 string
+wallet.v1.IdentityServiceChangePhoneResponse.takes_effect_at 1 string
+wallet.v1.IdentityServiceChangePinRequest.entries 1 IdentityPinEntries
+wallet.v1.IdentityServiceChangePinRequest.present 2 IdentitySealedPin
+wallet.v1.IdentityServiceChangePinResponse.pin_set_at 1 string
+wallet.v1.IdentityServiceCompleteRecoveryRequest.approval_id 1 string
+wallet.v1.IdentityServiceCompleteRecoveryRequest.confirmation 3 optional IdentityConfirmation
+wallet.v1.IdentityServiceCompleteRecoveryRequest.entries 2 optional IdentityPinEntries
+wallet.v1.IdentityServiceCompleteRecoveryResponse.recovery 1 IdentityRecovery
+wallet.v1.IdentityServiceCompleteSignInRequest.confirmation 2 optional IdentityConfirmation
+wallet.v1.IdentityServiceCompleteSignInRequest.passkey 3 optional IdentityPasskeyAnswer
+wallet.v1.IdentityServiceCompleteSignInRequest.replaced_device_id 4 optional string
+wallet.v1.IdentityServiceCompleteSignInRequest.session_id 1 string
+wallet.v1.IdentityServiceCompleteSignInResponse.roles 3 repeated IdentityRoleChoice
+wallet.v1.IdentityServiceCompleteSignInResponse.session 1 IdentitySession
+wallet.v1.IdentityServiceCompleteSignInResponse.token 2 IdentityToken
+wallet.v1.IdentityServiceConfirmPersonRequest.document_kind 2 string
+wallet.v1.IdentityServiceConfirmPersonRequest.person 1 IdentityPerson
+wallet.v1.IdentityServiceConfirmPersonResponse.approval_id 1 string
+wallet.v1.IdentityServiceConfirmPersonResponse.expires_at 3 string
+wallet.v1.IdentityServiceConfirmPersonResponse.proof 2 IdentityProofKind
+wallet.v1.IdentityServiceCreatePayerCodeRequest.ceiling 2 optional Money
+wallet.v1.IdentityServiceCreatePayerCodeRequest.purpose 1 IdentityPayerCodePurpose
+wallet.v1.IdentityServiceCreatePayerCodeRequest.receiver_id 3 optional string
+wallet.v1.IdentityServiceCreatePayerCodeResponse.approval_id 1 string
+wallet.v1.IdentityServiceCreatePayerCodeResponse.digits 2 string
+wallet.v1.IdentityServiceCreatePayerCodeResponse.expires_at 4 string
+wallet.v1.IdentityServiceCreatePayerCodeResponse.scan 3 string
+wallet.v1.IdentityServiceDecideRecoveryRequest.approval_id 1 string
+wallet.v1.IdentityServiceDecideRecoveryRequest.decision 2 IdentityReviewDecision
+wallet.v1.IdentityServiceDecideRecoveryResponse.state 1 IdentityApprovalState
+wallet.v1.IdentityServiceEndSessionRequest.choice 1 IdentitySessionChoice
+wallet.v1.IdentityServiceEndSessionResponse.ended 1 uint32
+wallet.v1.IdentityServiceExpectPersonRequest.guardian_id 2 optional string
+wallet.v1.IdentityServiceExpectPersonRequest.party_id 1 string
+wallet.v1.IdentityServiceExpectPersonResponse.party_id 1 string
+wallet.v1.IdentityServiceGetApprovalRequest.approval_id 1 string
+wallet.v1.IdentityServiceGetApprovalResponse.state 1 IdentityApprovalState
+wallet.v1.IdentityServiceGetChallengeRequest.kind 1 IdentityChallengeKind
+wallet.v1.IdentityServiceGetChallengeRequest.pin_purpose 3 optional IdentityPinPurpose
+wallet.v1.IdentityServiceGetChallengeRequest.session_id 2 optional string
+wallet.v1.IdentityServiceGetChallengeRequest.signed_hash 4 optional string
+wallet.v1.IdentityServiceGetChallengeResponse.expires_at 2 string
+wallet.v1.IdentityServiceGetChallengeResponse.number 1 string
+wallet.v1.IdentityServiceGetChallengeResponse.party_id 4 optional string
+wallet.v1.IdentityServiceGetChallengeResponse.public_key 3 optional string
+wallet.v1.IdentityServiceGetCodeOwnerRequest.code 1 string
+wallet.v1.IdentityServiceGetCodeOwnerRequest.reason_code 2 string
+wallet.v1.IdentityServiceGetCodeOwnerResponse.masked_name 1 string
+wallet.v1.IdentityServiceGetEvidenceRequest.approval_id 1 string
+wallet.v1.IdentityServiceGetEvidenceRequest.movement_id 2 string
+wallet.v1.IdentityServiceGetEvidenceResponse.evidence 1 repeated string
+wallet.v1.IdentityServiceGetMonitorResponse.as_of 5 string
+wallet.v1.IdentityServiceGetMonitorResponse.keys 2 repeated IdentityMonitoredKey
+wallet.v1.IdentityServiceGetMonitorResponse.limits 4 repeated IdentityReachedLimit
+wallet.v1.IdentityServiceGetMonitorResponse.pin_service_available 1 bool
+wallet.v1.IdentityServiceGetMonitorResponse.refusals 3 repeated IdentityRefusalCount
+wallet.v1.IdentityServiceGetRecoveryRequest.approval_id 1 optional string
+wallet.v1.IdentityServiceGetRecoveryRequest.party_id 2 optional string
+wallet.v1.IdentityServiceGetRecoveryResponse.recovery 1 IdentityRecovery
+wallet.v1.IdentityServiceGetSecurityStateRequest.party_id 1 string
+wallet.v1.IdentityServiceGetSecurityStateResponse.access 1 IdentityAccessState
+wallet.v1.IdentityServiceGetSecurityStateResponse.cooling_off_until 2 optional string
+wallet.v1.IdentityServiceGetSecurityStateResponse.methods 8 repeated IdentityMethod
+wallet.v1.IdentityServiceGetSecurityStateResponse.pin_state 7 IdentityPinState
+wallet.v1.IdentityServiceGetSecurityStateResponse.security_event 3 optional IdentitySecurityEvent
+wallet.v1.IdentityServiceGetSecurityStateResponse.security_event_at 4 optional string
+wallet.v1.IdentityServiceGetSecurityStateResponse.sim_changed_at 6 optional string
+wallet.v1.IdentityServiceGetSecurityStateResponse.sim_checked_at 5 optional string
+wallet.v1.IdentityServiceListConfirmersRequest.page_size 2 optional uint32
+wallet.v1.IdentityServiceListConfirmersRequest.page_token 3 optional string
+wallet.v1.IdentityServiceListConfirmersRequest.state 1 optional IdentityConfirmerState
+wallet.v1.IdentityServiceListConfirmersResponse.as_of 3 string
+wallet.v1.IdentityServiceListConfirmersResponse.confirmers 1 repeated IdentityConfirmer
+wallet.v1.IdentityServiceListConfirmersResponse.next_page_token 2 optional string
+wallet.v1.IdentityServiceListDevicesRequest.page_size 2 optional uint32
+wallet.v1.IdentityServiceListDevicesRequest.page_token 3 optional string
+wallet.v1.IdentityServiceListDevicesRequest.party_id 1 optional string
+wallet.v1.IdentityServiceListDevicesResponse.access 1 IdentityAccess
+wallet.v1.IdentityServiceListDevicesResponse.as_of 5 string
+wallet.v1.IdentityServiceListDevicesResponse.devices 2 repeated IdentityDevice
+wallet.v1.IdentityServiceListDevicesResponse.next_page_token 4 optional string
+wallet.v1.IdentityServiceListDevicesResponse.passkeys 3 repeated IdentityPasskey
+wallet.v1.IdentityServiceListOpenApprovalsRequest.page_size 1 optional uint32
+wallet.v1.IdentityServiceListOpenApprovalsRequest.page_token 2 optional string
+wallet.v1.IdentityServiceListOpenApprovalsResponse.as_of 3 string
+wallet.v1.IdentityServiceListOpenApprovalsResponse.next_page_token 2 optional string
+wallet.v1.IdentityServiceListOpenApprovalsResponse.questions 1 repeated IdentityQuestion
+wallet.v1.IdentityServiceListSecurityEventsRequest.from 2 optional string
+wallet.v1.IdentityServiceListSecurityEventsRequest.page_size 3 optional uint32
+wallet.v1.IdentityServiceListSecurityEventsRequest.page_token 4 optional string
+wallet.v1.IdentityServiceListSecurityEventsRequest.party_id 1 optional string
+wallet.v1.IdentityServiceListSecurityEventsResponse.as_of 3 string
+wallet.v1.IdentityServiceListSecurityEventsResponse.events 1 repeated IdentitySignal
+wallet.v1.IdentityServiceListSecurityEventsResponse.next_page_token 2 optional string
+wallet.v1.IdentityServiceListSessionsRequest.acting_for 2 optional string
+wallet.v1.IdentityServiceListSessionsRequest.page_size 4 optional uint32
+wallet.v1.IdentityServiceListSessionsRequest.page_token 5 optional string
+wallet.v1.IdentityServiceListSessionsRequest.party_id 1 optional string
+wallet.v1.IdentityServiceListSessionsRequest.state 3 optional IdentitySessionState
+wallet.v1.IdentityServiceListSessionsResponse.as_of 3 string
+wallet.v1.IdentityServiceListSessionsResponse.next_page_token 2 optional string
+wallet.v1.IdentityServiceListSessionsResponse.sessions 1 repeated IdentitySession
+wallet.v1.IdentityServicePrepareApprovalRequest.planned 1 IdentityPlanned
+wallet.v1.IdentityServicePrepareApprovalResponse.approval_id 1 string
+wallet.v1.IdentityServicePrepareApprovalResponse.content 2 string
+wallet.v1.IdentityServicePrepareApprovalResponse.expires_at 6 string
+wallet.v1.IdentityServicePrepareApprovalResponse.level 3 IdentityLevel
+wallet.v1.IdentityServicePrepareApprovalResponse.methods 4 repeated IdentityMethod
+wallet.v1.IdentityServicePrepareApprovalResponse.state 5 IdentityApprovalState
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.action_key 4 string
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.input 1 IdentityPayerCodeInput
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.movement_id 8 optional string
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.operation 3 string
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.purpose 2 IdentityPayerCodePurpose
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.receiver_device_id 6 string
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.receiver_id 5 string
+wallet.v1.IdentityServiceRedeemPayerCodeRequest.total 7 optional Money
+wallet.v1.IdentityServiceRedeemPayerCodeResponse.approval_id 2 string
+wallet.v1.IdentityServiceRedeemPayerCodeResponse.evidence 3 string
+wallet.v1.IdentityServiceRedeemPayerCodeResponse.party_id 1 string
+wallet.v1.IdentityServiceRegisterDeviceRequest.approval_key 4 optional string
+wallet.v1.IdentityServiceRegisterDeviceRequest.first_entry_hash 8 optional string
+wallet.v1.IdentityServiceRegisterDeviceRequest.model 6 string
+wallet.v1.IdentityServiceRegisterDeviceRequest.name 5 string
+wallet.v1.IdentityServiceRegisterDeviceRequest.phone_key 2 string
+wallet.v1.IdentityServiceRegisterDeviceRequest.phone_key_proof 3 string
+wallet.v1.IdentityServiceRegisterDeviceRequest.session_id 1 string
+wallet.v1.IdentityServiceRegisterDeviceRequest.system 7 string
+wallet.v1.IdentityServiceRegisterDeviceResponse.content 2 string
+wallet.v1.IdentityServiceRegisterDeviceResponse.device_id 1 string
+wallet.v1.IdentityServiceRemoveDeviceRequest.device_id 1 string
+wallet.v1.IdentityServiceRemoveDeviceResponse.device 1 IdentityDevice
+wallet.v1.IdentityServiceRemovePasskeyRequest.credential_id 1 string
+wallet.v1.IdentityServiceRemovePasskeyResponse.credential_id 1 string
+wallet.v1.IdentityServiceRenewTokenResponse.token 1 IdentityToken
+wallet.v1.IdentityServiceReplaceKeyRequest.approval_key 1 string
+wallet.v1.IdentityServiceReplaceKeyResponse.device 1 IdentityDevice
+wallet.v1.IdentityServiceRequestSecondProofRequest.approval_id 1 string
+wallet.v1.IdentityServiceRequestSecondProofRequest.asked 2 IdentityAsked
+wallet.v1.IdentityServiceRequestSecondProofResponse.expires_at 2 string
+wallet.v1.IdentityServiceRequestSecondProofResponse.state 1 IdentityApprovalState
+wallet.v1.IdentityServiceScanWebCodeRequest.code 1 string
+wallet.v1.IdentityServiceScanWebCodeResponse.approval_id 1 string
+wallet.v1.IdentityServiceScanWebCodeResponse.asked_at 5 string
+wallet.v1.IdentityServiceScanWebCodeResponse.browser 3 string
+wallet.v1.IdentityServiceScanWebCodeResponse.content 2 string
+wallet.v1.IdentityServiceScanWebCodeResponse.expires_at 7 string
+wallet.v1.IdentityServiceScanWebCodeResponse.numbers 6 repeated string
+wallet.v1.IdentityServiceScanWebCodeResponse.place 4 optional string
+wallet.v1.IdentityServiceSendCodeRequest.new_phone 3 optional string
+wallet.v1.IdentityServiceSendCodeRequest.purpose 1 IdentityCodePurpose
+wallet.v1.IdentityServiceSendCodeRequest.session_id 2 optional string
+wallet.v1.IdentityServiceSendCodeResponse.expires_at 1 string
+wallet.v1.IdentityServiceSetConfirmerRequest.outlet_id 2 string
+wallet.v1.IdentityServiceSetConfirmerRequest.party_id 1 string
+wallet.v1.IdentityServiceSetConfirmerRequest.state 3 IdentityConfirmerState
+wallet.v1.IdentityServiceSetConfirmerResponse.confirmer 1 IdentityConfirmer
+wallet.v1.IdentityServiceSetPinRequest.entries 2 IdentityPinEntries
+wallet.v1.IdentityServiceSetPinRequest.session_id 1 string
+wallet.v1.IdentityServiceSetPinResponse.pin_set_at 1 string
+wallet.v1.IdentityServiceSignOutResponse.session_id 1 string
+wallet.v1.IdentityServiceStartRecoveryRequest.case 1 IdentityRecoveryCase
+wallet.v1.IdentityServiceStartRecoveryRequest.new_phone 4 optional string
+wallet.v1.IdentityServiceStartRecoveryRequest.party_id 3 optional string
+wallet.v1.IdentityServiceStartRecoveryRequest.session_id 2 optional string
+wallet.v1.IdentityServiceStartRecoveryResponse.recovery 1 IdentityRecovery
+wallet.v1.IdentityServiceStartSignInRequest.start 1 IdentitySignInStart
+wallet.v1.IdentityServiceStartSignInResponse.expires_at 2 string
+wallet.v1.IdentityServiceStartSignInResponse.external_address 5 optional string
+wallet.v1.IdentityServiceStartSignInResponse.session_id 1 string
+wallet.v1.IdentityServiceStartSignInResponse.web_code 3 optional string
+wallet.v1.IdentityServiceStartSignInResponse.web_code_expires_at 4 optional string
+wallet.v1.IdentityServiceStartUssdSessionRequest.extra_input 3 bool
+wallet.v1.IdentityServiceStartUssdSessionRequest.phone 2 string
+wallet.v1.IdentityServiceStartUssdSessionRequest.statement 1 string
+wallet.v1.IdentityServiceStartUssdSessionResponse.attempts_left 5 optional uint32
+wallet.v1.IdentityServiceStartUssdSessionResponse.language 4 optional string
+wallet.v1.IdentityServiceStartUssdSessionResponse.session_id 2 optional string
+wallet.v1.IdentityServiceStartUssdSessionResponse.start 1 IdentityUssdStart
+wallet.v1.IdentityServiceStartUssdSessionResponse.token 3 optional IdentityToken
+wallet.v1.IdentityServiceStartUssdSessionResponse.wait_until 6 optional string
+wallet.v1.IdentityServiceStopRecoveryRequest.approval_id 1 string
+wallet.v1.IdentityServiceStopRecoveryResponse.recovery 1 IdentityRecovery
+wallet.v1.IdentityServiceSwitchRoleRequest.acting_for 2 optional string
+wallet.v1.IdentityServiceSwitchRoleRequest.role 1 IdentityRole
+wallet.v1.IdentityServiceSwitchRoleResponse.session 1 IdentitySession
+wallet.v1.IdentityServiceSwitchRoleResponse.token 2 IdentityToken
+wallet.v1.IdentityServiceUnblockAccessRequest.device_ids 3 repeated string
+wallet.v1.IdentityServiceUnblockAccessRequest.party_id 1 string
+wallet.v1.IdentityServiceUnblockAccessRequest.reason_code 2 string
+wallet.v1.IdentityServiceUnblockAccessResponse.access 1 IdentityAccess
+wallet.v1.IdentityServiceUnlockSessionRequest.confirmation 1 IdentityConfirmation
+wallet.v1.IdentityServiceUnlockSessionResponse.session 1 IdentitySession
+wallet.v1.IdentityServiceVerifyApprovalRequest.action_key 2 string
+wallet.v1.IdentityServiceVerifyApprovalRequest.approval_id 7 optional string
+wallet.v1.IdentityServiceVerifyApprovalRequest.confirmations 6 repeated IdentityConfirmation
+wallet.v1.IdentityServiceVerifyApprovalRequest.content 4 string
+wallet.v1.IdentityServiceVerifyApprovalRequest.level 5 IdentityLevel
+wallet.v1.IdentityServiceVerifyApprovalRequest.movement_id 8 optional string
+wallet.v1.IdentityServiceVerifyApprovalRequest.operation 1 string
+wallet.v1.IdentityServiceVerifyApprovalRequest.party_id 3 string
+wallet.v1.IdentityServiceVerifyApprovalResponse.approval_id 1 string
+wallet.v1.IdentityServiceVerifyApprovalResponse.evidence_hash 5 string
+wallet.v1.IdentityServiceVerifyApprovalResponse.level 4 IdentityLevel
+wallet.v1.IdentityServiceVerifyApprovalResponse.methods 3 repeated IdentityMethod
+wallet.v1.IdentityServiceVerifyApprovalResponse.party_id 2 string
+wallet.v1.IdentityServiceVerifyUssdPinRequest.sealed_pin 2 IdentitySealedPin
+wallet.v1.IdentityServiceVerifyUssdPinRequest.session_id 1 string
+wallet.v1.IdentityServiceVerifyUssdPinResponse.token 1 IdentityToken
+wallet.v1.IdentityServiceWatchEndedRequest.after 1 optional string
+wallet.v1.IdentityServiceWatchEndedRequest.lists_from 2 optional uint64
+wallet.v1.IdentityServiceWatchEndedResponse.ended 1 repeated IdentityEnded
+wallet.v1.IdentityServiceWatchEndedResponse.lists 3 repeated string
+wallet.v1.IdentityServiceWatchEndedResponse.position 2 string
+wallet.v1.IdentitySession.acting_for 10 optional string
+wallet.v1.IdentitySession.browser 11 optional string
+wallet.v1.IdentitySession.channel 4 IdentityChannel
+wallet.v1.IdentitySession.created_at 14 string
+wallet.v1.IdentitySession.current 13 bool
+wallet.v1.IdentitySession.device_id 3 optional string
+wallet.v1.IdentitySession.end_reason 7 optional IdentitySessionEnd
+wallet.v1.IdentitySession.ended_at 18 optional string
+wallet.v1.IdentitySession.expires_at 17 string
+wallet.v1.IdentitySession.id 1 string
+wallet.v1.IdentitySession.last_token_at 16 optional string
+wallet.v1.IdentitySession.party_id 2 optional string
+wallet.v1.IdentitySession.path 5 IdentityPath
+wallet.v1.IdentitySession.place 12 optional string
+wallet.v1.IdentitySession.role 9 optional IdentityRole
+wallet.v1.IdentitySession.signed_in_at 15 optional string
+wallet.v1.IdentitySession.state 6 IdentitySessionState
+wallet.v1.IdentitySession.way 8 optional IdentityWay
+wallet.v1.IdentitySessionChoice.company 3 IdentityCompanySessions oneof
+wallet.v1.IdentitySessionChoice.others 2 IdentityOtherSessions oneof
+wallet.v1.IdentitySessionChoice.session_id 1 string oneof
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_BLOCKED 10
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_DEVICE_REMOVED 7
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_EXPIRED 4
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_FAILED 3
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_NOT_ME 2
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_PARTY_STATUS 15
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_PIN_CHANGED 8
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_RECOVERY 9
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_RELATION_ENDED 14
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_REPLACED 5
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_RISK 12
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_ROLE_SWITCHED 6
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_SIGNED_OUT 1
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_STAFF 11
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_STOP_ORDER 13
+wallet.v1.IdentitySessionEnd.IDENTITY_SESSION_END_UNSPECIFIED 0
+wallet.v1.IdentitySessionState.IDENTITY_SESSION_STATE_ACTIVE 2
+wallet.v1.IdentitySessionState.IDENTITY_SESSION_STATE_ENDED 4
+wallet.v1.IdentitySessionState.IDENTITY_SESSION_STATE_LOCKED 3
+wallet.v1.IdentitySessionState.IDENTITY_SESSION_STATE_STARTING 1
+wallet.v1.IdentitySessionState.IDENTITY_SESSION_STATE_UNSPECIFIED 0
+wallet.v1.IdentitySignInStart.browser 3 IdentityBrowserStart oneof
+wallet.v1.IdentitySignInStart.device_id 1 string oneof
+wallet.v1.IdentitySignInStart.external 4 IdentityExternalStart oneof
+wallet.v1.IdentitySignInStart.phone 2 string oneof
+wallet.v1.IdentitySignal.approval_id 5 optional string
+wallet.v1.IdentitySignal.at 2 string
+wallet.v1.IdentitySignal.device_id 3 optional string
+wallet.v1.IdentitySignal.kind 1 IdentitySignalKind
+wallet.v1.IdentitySignal.place 6 optional string
+wallet.v1.IdentitySignal.result 7 optional string
+wallet.v1.IdentitySignal.session_id 4 optional string
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_ACCESS_BLOCKED 22
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_ACCESS_UNBLOCKED 23
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_APPROVAL_REFUSED 19
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_COOLING_OFF_STARTED 14
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_DEVICE_BLOCKED 7
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_DEVICE_LIMITED 8
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_DEVICE_REMOVED 6
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_ENROLMENT_REFUSED 27
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_ENVELOPE_REFUSED 24
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_EVIDENCE_REFUSED 26
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_FOREIGN_DEVICE 25
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_KEY_CHANGED 9
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_NEW_DEVICE 5
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_PAYER_CODE_MADE 20
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_PAYER_CODE_REFUSED 21
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_PERSON_CONFIRMED 15
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_PIN_CHANGED 10
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_PIN_LOCKED 11
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_RECOVERY_COMPLETED 18
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_RECOVERY_PROOF_REFUSED 28
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_RECOVERY_STARTED 16
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_RECOVERY_STOPPED 17
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_ROLE_CHANGED 3
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_SESSION_ENDED 4
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_SIGNED_IN 1
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_SIGN_IN_FAILED 2
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_SIM_CHANGED 12
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_SIM_CHECK_MISSING 13
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_TOKEN_RATE_REACHED 29
+wallet.v1.IdentitySignalKind.IDENTITY_SIGNAL_KIND_UNSPECIFIED 0
+wallet.v1.IdentityToken.expires_at 2 string
+wallet.v1.IdentityToken.token 1 string
+wallet.v1.IdentityTypedCode.digits 2 string
+wallet.v1.IdentityTypedCode.phone 1 string
+wallet.v1.IdentityUssdStart.IDENTITY_USSD_START_MENU 1
+wallet.v1.IdentityUssdStart.IDENTITY_USSD_START_NEW_PIN 2
+wallet.v1.IdentityUssdStart.IDENTITY_USSD_START_PUBLIC 3
+wallet.v1.IdentityUssdStart.IDENTITY_USSD_START_UNSPECIFIED 0
+wallet.v1.IdentityWay.IDENTITY_WAY_CODE 5
+wallet.v1.IdentityWay.IDENTITY_WAY_DEVICE 3
+wallet.v1.IdentityWay.IDENTITY_WAY_KEY 4
+wallet.v1.IdentityWay.IDENTITY_WAY_NONE 1
+wallet.v1.IdentityWay.IDENTITY_WAY_PIN 2
+wallet.v1.IdentityWay.IDENTITY_WAY_UNSPECIFIED 0

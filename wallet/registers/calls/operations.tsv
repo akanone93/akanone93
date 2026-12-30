@@ -1,0 +1,279 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# ops.ApproveAction: peers.rs act: an action of sensitive.rs that a second person approves
+ops.ApproveAction	card.Unblock
+ops.ApproveAction	config.Activate
+ops.ApproveAction	config.SetFeature
+ops.ApproveAction	config.SetInstitutionStatus
+ops.ApproveAction	config.Submit
+ops.ApproveAction	connector.Resume
+ops.ApproveAction	connector.RotateCredential
+ops.ApproveAction	consent.DecidePrivacyRequest
+ops.ApproveAction	consent.LiftHold
+ops.ApproveAction	guard.RegisterDestination
+ops.ApproveAction	identity.ConfirmPerson
+ops.ApproveAction	identity.DecideRecovery
+ops.ApproveAction	identity.SetConfirmer
+ops.ApproveAction	identity.UnblockAccess
+ops.ApproveAction	lending.DecideApplication
+ops.ApproveAction	lending.DecideHardship
+ops.ApproveAction	lending.WriteOff
+ops.ApproveAction	market.DecidePartner
+ops.ApproveAction	market.ReviewVersion
+ops.ApproveAction	migration.AdvanceWave
+ops.ApproveAction	migration.ApproveRun
+ops.ApproveAction	migration.ConfirmDeletion
+ops.ApproveAction	migration.RollbackRun
+ops.ApproveAction	migration.SignOpeningBalances
+ops.ApproveAction	migration.StartFullExport
+ops.ApproveAction	movement.Resolve
+ops.ApproveAction	movement.Reverse
+ops.ApproveAction	onboarding.DecideApplication
+ops.ApproveAction	onboarding.LinkCustomer
+ops.ApproveAction	onboarding.RequestClosure
+ops.ApproveAction	party.ChangePhone
+ops.ApproveAction	party.DecideNumberClaim
+ops.ApproveAction	party.Merge
+ops.ApproveAction	party.SetStatus
+ops.ApproveAction	party.Update
+ops.ApproveAction	risk.DecideCase
+ops.ApproveAction	risk.KeepAmount
+ops.ApproveAction	risk.ReleaseAmount
+ops.ApproveAction	savings.ReleaseDeceasedShare
+ops.ApproveAction	settlement.ApproveBatch
+ops.ApproveAction	settlement.ImportStatement
+ops.ApproveAction	settlement.PayCounterparty
+ops.ApproveAction	settlement.PayOutNow
+ops.ApproveAction	settlement.ResolveException
+ops.ApproveAction	support.DecideDispute
+ops.ApproveAction	trust.LiftEmergencyStop
+ops.ApproveAction	wallet.Close
+ops.ApproveAction	wallet.DecideClaim
+ops.ApproveAction	wallet.LiftRestriction
+ops.ApproveAction	wallet.ReleaseEstate
+ops.ApproveAction	wallet.ReleaseHandOver
+# ops.ApproveAction: peers.rs end_change
+ops.ApproveAction	staff.ObjectChange
+ops.ApproveAction	staff.WithdrawChange
+# ops.ApproveAction: through onboarding.LinkCustomer: ports.rs Parties::prospect, record_register, activate, set_level
+ops.ApproveAction	party.Create
+ops.ApproveAction	party.SetLevel
+# ops.ApproveAction: through onboarding.LinkCustomer: ports.rs Screening::screen
+ops.ApproveAction	risk.Screen
+# ops.ApproveAction: through onboarding.LinkCustomer: ports.rs Wallets::open_first
+ops.ApproveAction	wallet.Open
+# ops.ApproveAction: through onboarding.LinkCustomer: ports.rs Consents::give
+ops.ApproveAction	consent.Give
+# ops.ApproveAction: through onboarding.LinkCustomer: ports_people.rs Relations::add_guardian
+ops.ApproveAction	party.AddRelation
+# ops.ApproveAction: through onboarding.LinkCustomer: ports_people.rs BankLink::record_bank_reference
+ops.ApproveAction	party.PutExternalAccount
+# ops.ApproveAction: through onboarding.RequestClosure: ports.rs Leaving::restrict, set
+ops.ApproveAction	wallet.SetRestriction
+# ops.ApproveAction: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+ops.ApproveAction	ledger.ReleaseHold
+# ops.ApproveAction: through wallet.Close: the closed wallet closes its account (endings.rs)
+ops.ApproveAction	ledger.CloseAccount
+# ops.ApproveAction: through config.Submit: sign.rs Changes::prepare
+ops.ApproveAction	staff.PrepareChange
+# ops.ApproveAction: through settlement.ApproveBatch: ports.rs Outside::book
+ops.ApproveAction	ledger.PlaceHold
+ops.ApproveAction	ledger.Post
+# ops.ApproveAction: through settlement.PayOutNow: ports.rs Outside::book and pay
+ops.ApproveAction	movement.Submit
+# ops.ApproveAction: through trust.LiftEmergencyStop: ports.rs Ports::lift
+ops.ApproveAction	risk.SetProtection
+# ops.ApproveAction: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+ops.ApproveAction	ledger.OpenAccount
+# ops.ApproveAdjustment: peers.rs post
+ops.ApproveAdjustment	movement.Submit
+# ops.ApproveBulk: peers.rs act: a bulk action has approvers
+ops.ApproveBulk	card.Cancel
+ops.ApproveBulk	card.Replace
+ops.ApproveBulk	card.Unblock
+ops.ApproveBulk	config.Activate
+ops.ApproveBulk	config.SetFeature
+ops.ApproveBulk	config.SetInstitutionStatus
+ops.ApproveBulk	config.Submit
+ops.ApproveBulk	connector.Resume
+ops.ApproveBulk	connector.RotateCredential
+ops.ApproveBulk	consent.DecidePrivacyRequest
+ops.ApproveBulk	consent.LiftHold
+ops.ApproveBulk	consent.PlaceHold
+ops.ApproveBulk	consent.Withdraw
+ops.ApproveBulk	guard.EndDestination
+ops.ApproveBulk	guard.RegisterDestination
+ops.ApproveBulk	identity.ConfirmPerson
+ops.ApproveBulk	identity.DecideRecovery
+ops.ApproveBulk	identity.SetConfirmer
+ops.ApproveBulk	identity.StartRecovery
+ops.ApproveBulk	identity.UnblockAccess
+ops.ApproveBulk	lending.DecideApplication
+ops.ApproveBulk	lending.DecideHardship
+ops.ApproveBulk	lending.WriteOff
+ops.ApproveBulk	market.DecidePartner
+ops.ApproveBulk	market.ReviewVersion
+ops.ApproveBulk	message.SendAgain
+ops.ApproveBulk	migration.AdvanceWave
+ops.ApproveBulk	migration.ApproveRun
+ops.ApproveBulk	migration.ConfirmDeletion
+ops.ApproveBulk	migration.RollbackRun
+ops.ApproveBulk	migration.SignOpeningBalances
+ops.ApproveBulk	migration.StartFullExport
+ops.ApproveBulk	movement.Cancel
+ops.ApproveBulk	movement.Resolve
+ops.ApproveBulk	movement.Reverse
+ops.ApproveBulk	onboarding.DecideApplication
+ops.ApproveBulk	onboarding.LinkCustomer
+ops.ApproveBulk	onboarding.RequestClosure
+ops.ApproveBulk	party.ChangePhone
+ops.ApproveBulk	party.DecideNumberClaim
+ops.ApproveBulk	party.Merge
+ops.ApproveBulk	party.SetStatus
+ops.ApproveBulk	party.Update
+ops.ApproveBulk	risk.DecideCase
+ops.ApproveBulk	risk.KeepAmount
+ops.ApproveBulk	risk.ReleaseAmount
+ops.ApproveBulk	savings.ReleaseDeceasedShare
+ops.ApproveBulk	settlement.ApproveBatch
+ops.ApproveBulk	settlement.ImportStatement
+ops.ApproveBulk	settlement.PayCounterparty
+ops.ApproveBulk	settlement.PayOutNow
+ops.ApproveBulk	settlement.ResolveException
+ops.ApproveBulk	support.AnswerComplaint
+ops.ApproveBulk	support.DecideDispute
+ops.ApproveBulk	trust.LiftEmergencyStop
+ops.ApproveBulk	wallet.Close
+ops.ApproveBulk	wallet.DecideClaim
+ops.ApproveBulk	wallet.LiftRestriction
+ops.ApproveBulk	wallet.ReleaseEstate
+ops.ApproveBulk	wallet.ReleaseHandOver
+# ops.ApproveBulk: through onboarding.LinkCustomer: ports.rs Parties::prospect, record_register, activate, set_level
+ops.ApproveBulk	party.Create
+ops.ApproveBulk	party.SetLevel
+# ops.ApproveBulk: through onboarding.LinkCustomer: ports.rs Screening::screen
+ops.ApproveBulk	risk.Screen
+# ops.ApproveBulk: through onboarding.LinkCustomer: ports.rs Wallets::open_first
+ops.ApproveBulk	wallet.Open
+# ops.ApproveBulk: through onboarding.LinkCustomer: ports.rs Consents::give
+ops.ApproveBulk	consent.Give
+# ops.ApproveBulk: through onboarding.LinkCustomer: ports_people.rs Relations::add_guardian
+ops.ApproveBulk	party.AddRelation
+# ops.ApproveBulk: through onboarding.LinkCustomer: ports_people.rs BankLink::record_bank_reference
+ops.ApproveBulk	party.PutExternalAccount
+# ops.ApproveBulk: through onboarding.RequestClosure: ports.rs Leaving::restrict, set
+ops.ApproveBulk	wallet.SetRestriction
+# ops.ApproveBulk: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+ops.ApproveBulk	ledger.ReleaseHold
+# ops.ApproveBulk: through wallet.Close: the closed wallet closes its account (endings.rs)
+ops.ApproveBulk	ledger.CloseAccount
+# ops.ApproveBulk: through config.Submit: sign.rs Changes::prepare
+ops.ApproveBulk	staff.PrepareChange
+# ops.ApproveBulk: through settlement.ApproveBatch: ports.rs Outside::book
+ops.ApproveBulk	ledger.PlaceHold
+ops.ApproveBulk	ledger.Post
+# ops.ApproveBulk: through settlement.PayOutNow: ports.rs Outside::book and pay
+ops.ApproveBulk	movement.Submit
+# ops.ApproveBulk: through trust.LiftEmergencyStop: ports.rs Ports::lift
+ops.ApproveBulk	risk.SetProtection
+# ops.ApproveBulk: through card.Replace: ports.rs Movements::reserve_fee
+ops.ApproveBulk	movement.Quote
+# ops.ApproveBulk: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+ops.ApproveBulk	ledger.OpenAccount
+# ops.ApproveDecision: peers.rs decide: a queue of operations.md 18
+ops.ApproveDecision	consent.DecidePrivacyRequest
+ops.ApproveDecision	identity.DecideRecovery
+ops.ApproveDecision	lending.DecideApplication
+ops.ApproveDecision	lending.DecideHardship
+ops.ApproveDecision	market.DecidePartner
+ops.ApproveDecision	market.ReviewVersion
+ops.ApproveDecision	migration.DecideMatch
+ops.ApproveDecision	movement.Resolve
+ops.ApproveDecision	onboarding.DecideApplication
+ops.ApproveDecision	risk.DecideCase
+ops.ApproveDecision	risk.KeepAmount
+ops.ApproveDecision	risk.ReleaseAmount
+ops.ApproveDecision	settlement.ResolveException
+ops.ApproveDecision	support.AnswerComplaint
+ops.ApproveDecision	support.DecideDispute
+ops.ApproveDecision	wallet.Close
+ops.ApproveDecision	wallet.LiftRestriction
+# ops.ApproveDecision: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+ops.ApproveDecision	ledger.ReleaseHold
+# ops.ApproveDecision: through wallet.Close: the closed wallet closes its account (endings.rs)
+ops.ApproveDecision	ledger.CloseAccount
+# ops.ApproveDecision: through risk.KeepAmount: ports.rs restrict_amount and free_amount
+ops.ApproveDecision	wallet.SetRestriction
+# ops.ApproveDecision: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+ops.ApproveDecision	ledger.PlaceHold
+# ops.DecideItem: peers.rs decide: a queue of operations.md 18
+ops.DecideItem	consent.DecidePrivacyRequest
+ops.DecideItem	identity.DecideRecovery
+ops.DecideItem	lending.DecideApplication
+ops.DecideItem	lending.DecideHardship
+ops.DecideItem	market.DecidePartner
+ops.DecideItem	market.ReviewVersion
+ops.DecideItem	migration.DecideMatch
+ops.DecideItem	movement.Resolve
+ops.DecideItem	onboarding.DecideApplication
+ops.DecideItem	risk.DecideCase
+ops.DecideItem	risk.KeepAmount
+ops.DecideItem	risk.ReleaseAmount
+ops.DecideItem	settlement.ResolveException
+ops.DecideItem	support.AnswerComplaint
+ops.DecideItem	support.DecideDispute
+ops.DecideItem	wallet.Close
+ops.DecideItem	wallet.LiftRestriction
+# ops.DecideItem: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+ops.DecideItem	ledger.ReleaseHold
+# ops.DecideItem: through wallet.Close: the closed wallet closes its account (endings.rs)
+ops.DecideItem	ledger.CloseAccount
+# ops.DecideItem: through risk.KeepAmount: ports.rs restrict_amount and free_amount
+ops.DecideItem	wallet.SetRestriction
+# ops.DecideItem: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+ops.DecideItem	ledger.PlaceHold
+# ops.PrepareAction: ports.rs prepare_change
+ops.PrepareAction	staff.PrepareChange
+# ops.PrepareAction: peers.rs act: an action of class 0 or 1 of sensitive.rs
+ops.PrepareAction	card.Block
+ops.PrepareAction	card.Cancel
+ops.PrepareAction	card.Replace
+ops.PrepareAction	config.SetFeature
+ops.PrepareAction	connector.Pause
+ops.PrepareAction	consent.PlaceHold
+ops.PrepareAction	consent.Withdraw
+ops.PrepareAction	guard.EndDestination
+ops.PrepareAction	identity.BlockAccess
+ops.PrepareAction	identity.EndSession
+ops.PrepareAction	identity.RemoveDevice
+ops.PrepareAction	identity.StartRecovery
+ops.PrepareAction	ledger.RunProof
+ops.PrepareAction	market.StopMiniApp
+ops.PrepareAction	message.SendAgain
+ops.PrepareAction	movement.Cancel
+ops.PrepareAction	party.SetStatus
+ops.PrepareAction	risk.DecideCase
+ops.PrepareAction	support.AnswerComplaint
+ops.PrepareAction	trust.SetEmergencyStop
+ops.PrepareAction	wallet.SetRestriction
+# ops.PrepareAction: through trust.SetEmergencyStop: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
+ops.PrepareAction	card.Freeze
+ops.PrepareAction	risk.SetProtection
+# ops.PrepareAction: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+ops.PrepareAction	ledger.PlaceHold
+# ops.PrepareAction: through card.Replace: ports.rs Movements::reserve_fee
+ops.PrepareAction	movement.Quote
+ops.PrepareAction	movement.Submit
+# ops.PrepareAdjustment: peers.rs open_adjustment
+ops.PrepareAdjustment	staff.PrepareChange
+# ops.PrepareBulk: ports.rs prepare_change
+ops.PrepareBulk	staff.PrepareChange
+# ops.RejectAction: peers.rs end_change
+ops.RejectAction	staff.ObjectChange
+ops.RejectAction	staff.WithdrawChange
+# ops.RejectAdjustment: peers.rs end_change
+ops.RejectAdjustment	staff.ObjectChange
+ops.RejectAdjustment	staff.WithdrawChange
+# ops.WithdrawAdjustment: peers.rs end_change
+ops.WithdrawAdjustment	staff.ObjectChange
+ops.WithdrawAdjustment	staff.WithdrawChange

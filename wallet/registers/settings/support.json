@@ -1,0 +1,266 @@
+{
+  "module": "support",
+  "settings": [
+    {
+      "bounds": "`own`, `external`",
+      "change": "Four-eyes",
+      "default": "`own`",
+      "keys": [
+        "support.mode"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off",
+      "change": "Four-eyes",
+      "default": "off",
+      "keys": [
+        "support.assistant"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–30 s",
+      "change": "Live",
+      "default": "10 s",
+      "keys": [
+        "support.assistantTimeout"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "per day and team",
+      "change": "Live",
+      "default": "Monday to Friday 08:00–17:00",
+      "keys": [
+        "support.openingHours"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–500",
+      "change": "Live",
+      "default": "50",
+      "keys": [
+        "support.waitSample"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "5–30",
+      "change": "Live",
+      "default": "10",
+      "keys": [
+        "support.offlineArticles"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "support.openConversations"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "24 h–14 d",
+      "change": "Live",
+      "default": "72 h, 72 h",
+      "keys": [
+        "support.conversationIdle",
+        "support.conversationReopen"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–25 MB, 15–300 s, 1–30",
+      "change": "Live",
+      "default": "10 MB, 120 s, 10",
+      "keys": [
+        "support.fileMaxSize",
+        "support.voiceMaxLength",
+        "support.filesPerCase"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Live",
+      "default": "5 min, 15 min, 30 min",
+      "keys": [
+        "support.scanTimeout",
+        "support.deskDelayAlert",
+        "support.claimIdle"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 min",
+      "change": "Four-eyes",
+      "default": "5 min, 2 min, 15 min",
+      "keys": [
+        "support.callCodeLifetime",
+        "support.confirmLifetime",
+        "support.outgoingCallLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "at most the pack, by category",
+      "change": "Four-eyes",
+      "default": "`complaints.deadlines` and `.deadlineUnit` of the pack",
+      "keys": [
+        "support.complaintDeadline"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10 d, less than the deadline",
+      "change": "Four-eyes",
+      "default": "2 d",
+      "keys": [
+        "support.noticeBefore"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–14 d",
+      "change": "Live",
+      "default": "5 d",
+      "keys": [
+        "support.customerReplyTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–90 d; at most the deadline",
+      "change": "Four-eyes",
+      "default": "30 d, half the category deadline",
+      "keys": [
+        "support.reopenWindow",
+        "support.reopenTime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 to any",
+      "change": "Four-eyes",
+      "default": "none allowed (0)",
+      "keys": [
+        "support.compensationMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–540 d, not below the country pack",
+      "change": "Four-eyes",
+      "default": "§15",
+      "keys": [
+        "support.disputeWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "at most the pack; 24 h–14 d; 1–10 bd",
+      "change": "Four-eyes",
+      "default": "§15; §15; 2 bd",
+      "keys": [
+        "support.disputeTime",
+        "support.otherSideTime",
+        "support.executionTime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "per kind with maximum amount; 1–10 bd",
+      "change": "Four-eyes",
+      "default": "§15; 2 bd",
+      "keys": [
+        "support.provisionalCredit",
+        "support.provisionalTime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 to any",
+      "change": "Four-eyes",
+      "default": "100 units of the currency",
+      "keys": [
+        "support.fourEyesAmount"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "14–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "support.appealWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–50",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "support.caseRate"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

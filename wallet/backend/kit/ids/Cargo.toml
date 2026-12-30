@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-ids"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Clock and random source that a test controls. Never enabled by a program.
+testing = []
+
+[dependencies]
+jiff = { version = "~1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+kit-class = { path = "../class" }
+kit-money = { path = "../money" }
+uuid = { version = "~1.29", default-features = false, features = ["std", "v4"] }
+
+[dev-dependencies]
+kit-ids = { path = ".", features = ["testing"] }
+proptest = { version = "1", default-features = false, features = ["std"] }

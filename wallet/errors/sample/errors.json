@@ -1,0 +1,732 @@
+{
+  "valid": [
+    {
+      "name": "amount and instant",
+      "answer": {
+        "code": "WLT-1201",
+        "reason": "LIMIT_PERIOD_AMOUNT",
+        "message_key": "error.WLT-1201",
+        "message_args": {
+          "remaining": {
+            "currency_code": "KWD",
+            "minor_units": "50000"
+          },
+          "resets_at": "2026-12-24T00:00:00.000Z"
+        },
+        "retry": "new_intention",
+        "next_step": "security/limits",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "largest amount",
+      "answer": {
+        "code": "WLT-1200",
+        "reason": "LIMIT_PER_PAYMENT",
+        "message_key": "error.WLT-1200",
+        "message_args": {
+          "largest": {
+            "currency_code": "JPY",
+            "minor_units": "9223372036854775807"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "smallest amount",
+      "answer": {
+        "code": "WLT-1200",
+        "reason": "LIMIT_PER_PAYMENT",
+        "message_key": "error.WLT-1200",
+        "message_args": {
+          "largest": {
+            "currency_code": "JPY",
+            "minor_units": "-9223372036854775808"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "count",
+      "answer": {
+        "code": "WLT-1358",
+        "reason": "PIN_WRONG",
+        "message_key": "error.WLT-1358",
+        "message_args": {
+          "attempts_left": 2
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "field",
+      "answer": {
+        "code": "WLT-0002",
+        "reason": "INVALID_REQUEST",
+        "message_key": "error.WLT-0002",
+        "message_args": {
+          "field": "amount"
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "after a time",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "retry_after": 90,
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "refused proof",
+      "answer": {
+        "code": "WLT-0012",
+        "reason": "APPROVAL_REQUIRED",
+        "message_key": "error.WLT-0012",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "unknown outcome",
+      "answer": {
+        "code": "WLT-1604",
+        "reason": "OUTCOME_UNKNOWN",
+        "message_key": "error.WLT-1604",
+        "message_args": {},
+        "retry": "read_state",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "unknown outcome of a record",
+      "answer": {
+        "code": "WLT-1604",
+        "reason": "OUTCOME_UNKNOWN",
+        "message_key": "error.WLT-1604",
+        "message_args": {},
+        "retry": "read_state",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "unknown after the deadline",
+      "answer": {
+        "code": "WLT-0011",
+        "reason": "DEADLINE_EXCEEDED",
+        "message_key": "error.WLT-0011",
+        "message_args": {},
+        "retry": "read_state",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "code and field of a later release",
+      "answer": {
+        "code": "WLT-9999",
+        "reason": "OF_A_LATER_RELEASE",
+        "message_key": "error.WLT-9999",
+        "message_args": {
+          "left": 0
+        },
+        "retry": "read_state",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1",
+        "later_field": [
+          1
+        ]
+      },
+      "written": {
+        "code": "WLT-9999",
+        "reason": "OF_A_LATER_RELEASE",
+        "message_key": "error.WLT-9999",
+        "message_args": {
+          "left": 0
+        },
+        "retry": "read_state",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "no object",
+      "answer": [
+        "WLT-0009"
+      ]
+    },
+    {
+      "name": "no code",
+      "answer": {
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "no reason",
+      "answer": {
+        "code": "WLT-0009",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "no message_key",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "no message_args",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "no retry",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "no trace_id",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no"
+      }
+    },
+    {
+      "name": "code in another form",
+      "answer": {
+        "code": "WLT-009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "code as a number",
+      "answer": {
+        "code": 9,
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "unknown advice",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "again",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "after without a time",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "time without after",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1",
+        "retry_after": 90
+      }
+    },
+    {
+      "name": "time that is no whole number",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "trace_id": "t-1",
+        "retry_after": 1.5
+      }
+    },
+    {
+      "name": "time below zero",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "trace_id": "t-1",
+        "retry_after": -1
+      }
+    },
+    {
+      "name": "time beyond the range",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "trace_id": "t-1",
+        "retry_after": 4294967296
+      }
+    },
+    {
+      "name": "time as text",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "trace_id": "t-1",
+        "retry_after": "90"
+      }
+    },
+    {
+      "name": "time that is null",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1",
+        "retry_after": null
+      }
+    },
+    {
+      "name": "unknown outcome without its movement",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "unknown outcome with another entity",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "trace_id": "t-1",
+        "movement_id": "wal_01kd2ta000ephs4d2pf28aqkff"
+      }
+    },
+    {
+      "name": "unknown outcome with a short identifier",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "trace_id": "t-1",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkf"
+      }
+    },
+    {
+      "name": "record that is a movement",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "record_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "record with a short identifier",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkf",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "movement and record at once",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "read_state",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "record without read_state",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "record with after",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "retry_after": 90,
+        "record_id": "crd_01kd2ta000ephs4d2pf28aqkff",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "movement without read_state",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1",
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff"
+      }
+    },
+    {
+      "name": "movement with after",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "after",
+        "trace_id": "t-1",
+        "retry_after": 90,
+        "movement_id": "mov_01kd2ta000ephs4d2pf28aqkff"
+      }
+    },
+    {
+      "name": "next step that is null",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1",
+        "next_step": null
+      }
+    },
+    {
+      "name": "next step that is no text",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {},
+        "retry": "no",
+        "trace_id": "t-1",
+        "next_step": 1
+      }
+    },
+    {
+      "name": "values in a list",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": [],
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "value that is null",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": null
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "value that is a choice",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": true
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "value that is a list",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": [
+            1
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "count below zero",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": -1
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "count that is no whole number",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": 0.5
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "count beyond the range",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": 4294967296
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount as a number",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": 50000
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount with a point",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": "1.5"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount with a plus sign",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": "+5"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount with a leading zero",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": "05"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount below zero without a number",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": "-0"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount beyond 64 bits",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": "9223372036854775808"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "currency in small letters",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "kwd",
+            "minor_units": "5"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount without a currency",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "minor_units": "5"
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "amount with a further field",
+      "answer": {
+        "code": "WLT-0009",
+        "reason": "TOO_MANY_REQUESTS",
+        "message_key": "error.WLT-0009",
+        "message_args": {
+          "left": {
+            "currency_code": "KWD",
+            "minor_units": "5",
+            "decimals": 3
+          }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    }
+  ]
+}

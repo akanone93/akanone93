@@ -1,0 +1,43 @@
+enum wallet.v1.ConfirmationMethod
+message wallet.v1.Confirmation
+message wallet.v1.FileHead
+message wallet.v1.FilePart
+message wallet.v1.Location
+message wallet.v1.Money
+message wallet.v1.Name
+message wallet.v1.Ppm
+message wallet.v1.Rate
+wallet.v1.Confirmation.challenge 4 string
+wallet.v1.Confirmation.content 2 string
+wallet.v1.Confirmation.device 7 string
+wallet.v1.Confirmation.key 6 string
+wallet.v1.Confirmation.method 1 ConfirmationMethod
+wallet.v1.Confirmation.pin_proof 8 string
+wallet.v1.Confirmation.shown 3 string
+wallet.v1.Confirmation.signature 5 string
+wallet.v1.ConfirmationMethod.CONFIRMATION_METHOD_PIN 2
+wallet.v1.ConfirmationMethod.CONFIRMATION_METHOD_SIGNATURE 1
+wallet.v1.ConfirmationMethod.CONFIRMATION_METHOD_UNSPECIFIED 0
+wallet.v1.FileHead.kind 1 string
+wallet.v1.FileHead.media_type 2 string
+wallet.v1.FileHead.sha256 4 string
+wallet.v1.FileHead.size_bytes 3 uint64
+wallet.v1.FilePart.content 2 string
+wallet.v1.FilePart.head 3 FileHead
+wallet.v1.FilePart.position 1 uint32
+wallet.v1.Location.accuracy_metres 3 uint32
+wallet.v1.Location.latitude 1 string
+wallet.v1.Location.longitude 2 string
+wallet.v1.Location.measured_at 4 string
+wallet.v1.Money.currency_code 1 string
+wallet.v1.Money.minor_units 2 int64
+wallet.v1.Name.display_name 1 string
+wallet.v1.Name.family_name 5 string
+wallet.v1.Name.father_name 3 string
+wallet.v1.Name.given_name 2 string
+wallet.v1.Name.grandfather_name 4 string
+wallet.v1.Ppm.value 1 int32
+wallet.v1.Rate.base 1 string
+wallet.v1.Rate.quote 2 string
+wallet.v1.Rate.valid_until 4 string
+wallet.v1.Rate.value 3 string

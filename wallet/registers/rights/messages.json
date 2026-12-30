@@ -1,0 +1,62 @@
+{
+  "module": "messages",
+  "permissions": [
+    {
+      "allows": "Deliveries, costs, reports",
+      "name": "wallet.message.view",
+      "operations": [
+        "message.GetReport",
+        "message.GetStatus",
+        "message.ListCampaigns",
+        "message.GetCampaign"
+      ],
+      "text": "`message.GetReport`, `GetStatus`, `ListCampaigns`, `GetCampaign`"
+    },
+    {
+      "allows": "Send a stored message again, with a reason",
+      "name": "wallet.message.resend",
+      "operations": [
+        "message.SendAgain"
+      ],
+      "text": "`message.SendAgain`"
+    },
+    {
+      "allows": "Open a document of a customer, with a reason",
+      "name": "wallet.message.document",
+      "operations": [
+        "message.GetDocument"
+      ],
+      "text": "`message.GetDocument`"
+    },
+    {
+      "allows": "Preview and test templates",
+      "name": "wallet.message.template",
+      "operations": [
+        "message.PreviewTemplate",
+        "message.TestTemplate"
+      ],
+      "text": "`message.PreviewTemplate`, `TestTemplate`; drafts of `message_rules`"
+    },
+    {
+      "allows": "Prepare, try and control campaigns",
+      "name": "wallet.message.campaign",
+      "operations": [
+        "message.PrepareCampaign",
+        "message.StartTrial",
+        "message.PauseCampaign",
+        "message.ResumeCampaign",
+        "message.StopCampaign"
+      ],
+      "text": "`message.PrepareCampaign`, `StartTrial`, `PauseCampaign`, `ResumeCampaign`, `StopCampaign`"
+    },
+    {
+      "allows": "Approve campaigns of others",
+      "name": "wallet.message.approve",
+      "operations": [
+        "message.ApproveCampaign"
+      ],
+      "text": "`message.ApproveCampaign`"
+    }
+  ],
+  "rights": []
+}

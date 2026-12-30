@@ -1,0 +1,5 @@
+-- SPDX-FileCopyrightText: 2026 Plux contributors
+-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+INSERT INTO cards.card (id, holder, controller, connector, processor_ref, last_four, scheme, kind, form, product_code, design_code, name_form, funding_ref, currency, expiry_month, state, block_reason, frozen_by, address_ref, branch_code, tracking_state, tracking_ref, replaces_id, replaced_by_id, activation_failures, fee_minor, fee_state, reminded, processor_position, state_unsent, controls_unsent, version, created_ms, sent_ms, activated_ms, closed_ms)
+SELECT n.id, n.holder, n.controller, n.connector, n.processor_ref, n.last_four, n.scheme, n.kind, n.form, n.product_code, n.design_code, n.name_form, n.funding_ref, n.currency, n.expiry_month, n.state, n.block_reason, n.frozen_by, n.address_ref, n.branch_code, n.tracking_state, n.tracking_ref, n.replaces_id, n.replaced_by_id, n.activation_failures, n.fee_minor, n.fee_state, n.reminded, n.processor_position, n.state_unsent, n.controls_unsent, n.version, n.created_ms, n.sent_ms, n.activated_ms, n.closed_ms
+FROM jsonb_populate_record(NULL::cards.card, $1::text::jsonb) AS n

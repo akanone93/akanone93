@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# plux-server configuration of the ai role (AI-001, ADR-0134): it takes the
+# requests of people who are authoring from the database, asks a model and
+# leaves a proposal. It opens no listener, signs nothing, and reaches a model
+# through plux-egress only. Providers, models and who may use them are data an
+# administrator manages, not configuration (docs/guides/ai-setup.md).
+server:
+  roles: [ai]
+  publicBaseURL: "https://localhost:8080"
+  shutdownGrace: "30s"
+database:
+  migrateOnStart: true
+# The role opens no object; the section only has to be complete.
+objectStorage:
+  backend: "s3"
+  endpoint: "http://seaweedfs:8333"
+  bucket: "plux"
+  pathStyle: true
+cache:
+  backend: "valkey"
+  valkeyURL: "redis://valkey:6379"
+# Opens the credentials of providers, which the api role sealed. The file
+# backend keeps every key of this development stack in one directory; with
+# Vault the role gets a token that may only decrypt.
+signing:
+  backend: "file"
+  directory: "/var/lib/plux/keys"
+observability:
+  logFormat: "json"
+  otlpEndpoint: "http://otel-collector:4318"
+ai:
+  enabled: true
+  egressAddr: "plux-egress:8444"
+  internalTLS:
+    caFile: "/etc/plux/internal/ca.crt"
+    certFile: "/etc/plux/internal/tls.crt"
+    keyFile: "/etc/plux/internal/tls.key"
+# The same list as in plux-server.yaml and plux-egress.yaml.
+egress:
+  ai:
+    privateHosts: ["ollama:11434"]

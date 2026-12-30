@@ -1,0 +1,20 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000001",
+  "type": "transfer.scheduleFailed.v1",
+  "source": "cel_01m8qedc00e008000000000001/transfers",
+  "subject": "sch_01m8qedc00e008000000000001",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000001",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "scheduleId": "sch_01m8qedc00e008000000000001",
+    "dueDate": "2026-12-05",
+    "amount": {
+      "currencyCode": "ETB",
+      "minorUnits": "10000"
+    },
+    "reasonCode": "funds"
+  }
+}

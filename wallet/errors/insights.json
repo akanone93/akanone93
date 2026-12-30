@@ -1,0 +1,89 @@
+{
+  "module": "insights",
+  "range": [
+    2350,
+    2399
+  ],
+  "errors": [
+    {
+      "code": "WLT-2350",
+      "reason": "CONSENT_REQUIRED",
+      "when": "No consent, or deletion running",
+      "customer": "What the service does, with the consent choice",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2351",
+      "reason": "NOT_READY",
+      "when": "Still building, or too little history",
+      "customer": "From when results are shown",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2352",
+      "reason": "BUDGET_CONFLICT",
+      "when": "Duplicate or too many budgets",
+      "customer": "The existing budget, or the largest number",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2353",
+      "reason": "SPLIT_INVALID",
+      "when": "Parts do not add up, or not a cash withdrawal",
+      "customer": "The amount that the parts must give",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2354",
+      "reason": "BUREAU_CONSENT_REQUIRED",
+      "when": "No consent for the bureau",
+      "customer": "The consent is needed to show the score",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2355",
+      "reason": "SCORE_LIMIT",
+      "when": "Views of the month used",
+      "customer": "The date of the next free view",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2356",
+      "reason": "RULES_BELOW_QUALITY",
+      "when": "Test set below 90%",
+      "customer": null,
+      "note": "(configuration)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2357",
+      "reason": "SCORE_UNAVAILABLE",
+      "when": "Bureau down or slow",
+      "customer": "The score is not available at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

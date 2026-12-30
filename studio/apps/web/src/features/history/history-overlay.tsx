@@ -6,6 +6,7 @@ import { type Client, createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
 import { type DocumentChange, DocumentService, type Snapshot } from "@plux/api";
 import { AlertDialog, Button, Dialog, Icon, Select, Tooltip, TypeTag } from "@plux/ui";
+import { Badge } from "@plux/ui/components/badge";
 import { useParams } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { SheetEmpty, SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
@@ -254,6 +255,12 @@ export function HistoryOverlay({ open, onClose }: HistoryOverlayProps) {
                       </span>
                       <span className="flex items-center gap-1.5">
                         <TypeTag>{reasonOf(s.reason, m)}</TypeTag>
+                        {s.proposalId !== "" && (
+                          <Badge variant="secondary">
+                            <Icon name="sparkle" />
+                            {m.fromAi}
+                          </Badge>
+                        )}
                         {s.editorSessionId !== "" && (
                           <Tooltip content={m.sessionTitle}>
                             <span className="text-tag text-muted-foreground">

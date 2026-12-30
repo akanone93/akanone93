@@ -1,0 +1,289 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The shared messages of contracts/connectors.md §2. An instant is RFC 3339 text,
+// a date "YYYY-MM-DD", a duration a number with a unit. Money is wallet.v1.Money.
+package connector.v1;
+
+import "wallet/v1/types.proto";
+
+// The name of a person or an organisation.
+message Name {
+  // The name as it is shown, at most 140 characters.
+  string display = 1;
+  // Given name, at most 70 characters.
+  optional string given = 2;
+  // Father's name, at most 70 characters.
+  optional string fathers = 3;
+  // Grandfather's name, at most 70 characters.
+  optional string grandfathers = 4;
+  // Family name, at most 70 characters.
+  optional string family = 5;
+}
+
+// A postal address.
+message Address {
+  // One to four lines of at most 70 characters.
+  repeated string lines = 1;
+  // City, at most 70 characters.
+  optional string city = 2;
+  // Region, at most 70 characters.
+  optional string region = 3;
+  // Postal code, at most 16 characters.
+  optional string postal_code = 4;
+  // Country, two letters.
+  string country = 5;
+}
+
+// A document that identifies a person.
+message IdentityDocument {
+  // Kind, a code.
+  string kind = 1;
+  // Number, at most 50 characters.
+  string number = 2;
+  // Country that issued it, two letters.
+  string country = 3;
+  // Date of issue.
+  optional string issued_on = 4;
+  // Date of expiry.
+  optional string expires_on = 5;
+}
+
+// Whether a party is a person or an organisation.
+enum PartyKind {
+  // Not given.
+  PARTY_KIND_UNSPECIFIED = 0;
+  // A person.
+  PARTY_KIND_PERSON = 1;
+  // An organisation.
+  PARTY_KIND_ORGANISATION = 2;
+}
+
+// What is known about a party.
+message PartyDetails {
+  // Person or organisation.
+  PartyKind kind = 1;
+  // Name.
+  Name name = 2;
+  // Date of birth.
+  optional string birth_date = 3;
+  // Nationality, two letters.
+  optional string nationality = 4;
+  // Phone number, E.164.
+  optional string phone = 5;
+  // Postal address.
+  optional Address address = 6;
+  // Identity document.
+  optional IdentityDocument document = 7;
+}
+
+// The kind of an outside account.
+enum AccountKind {
+  // Not given.
+  ACCOUNT_KIND_UNSPECIFIED = 0;
+  // A bank account.
+  ACCOUNT_KIND_BANK_ACCOUNT = 1;
+  // A wallet.
+  ACCOUNT_KIND_WALLET = 2;
+  // A card.
+  ACCOUNT_KIND_CARD = 3;
+  // Cash.
+  ACCOUNT_KIND_CASH = 4;
+}
+
+// An account outside; its machine form stands in contracts/proofs.md §1.3.
+message Account {
+  // Kind.
+  AccountKind kind = 1;
+  // Code of the bank or provider, at most 35 characters.
+  optional string participant = 2;
+  // Number, at most 34 characters.
+  string number = 3;
+  // Currency code.
+  optional string currency = 4;
+}
+
+// The side of an entry or of a net amount.
+enum Side {
+  // Not given.
+  SIDE_UNSPECIFIED = 0;
+  // Money comes in.
+  SIDE_CREDIT = 1;
+  // Money leaves.
+  SIDE_DEBIT = 2;
+}
+
+// One booking of an account of an external system.
+message Entry {
+  // Reference of the entry, at most 64 characters.
+  string entry_ref = 1;
+  // Position within the account.
+  int64 position = 2;
+  // Instant of the booking.
+  string booked_at = 3;
+  // Value date.
+  string value_date = 4;
+  // Credit or debit.
+  Side side = 5;
+  // Amount.
+  wallet.v1.Money amount = 6;
+  // Balance after the entry.
+  optional wallet.v1.Money balance_after = 7;
+  // Code of the external system, at most 35 characters.
+  optional string entry_code = 8;
+  // Text of the external system, at most 500 characters; never an instruction.
+  optional string text = 9;
+  // Who paid or was paid.
+  optional PartyDetails counterparty = 10;
+  // Account of the counterparty.
+  optional Account counterparty_account = 11;
+  // Key of the request that caused it.
+  optional string request_key = 12;
+  // Movement reference.
+  optional string movement_reference = 13;
+  // Reference for machines, carried unchanged.
+  optional string structured_reference = 14;
+  // Reference of the external system.
+  optional string external_ref = 15;
+  // Entry that this one reverses.
+  optional string reverses_entry_ref = 16;
+}
+
+// Names an earlier request that is enquired about; it never executes it.
+message Enquiry {
+  // Request key of the enquired request.
+  string enquired_key = 1;
+  // Request number of the enquired request.
+  int64 enquired_number = 2;
+  // Reference of the external system, at most 64 characters.
+  optional string external_ref = 3;
+  // Instant of the first sending.
+  string first_sent_at = 4;
+  // Instant of the last sending.
+  string last_sent_at = 5;
+  // Whether the request was accepted before; then "not known" proves nothing.
+  bool was_accepted = 6;
+}
+
+// A merchant as an external system names it.
+message Merchant {
+  // Reference, at most 64 characters.
+  string merchant_ref = 1;
+  // Label, at most 40 characters.
+  string label = 2;
+  // Category of four characters.
+  string category = 3;
+  // Country, two letters.
+  string country = 4;
+}
+
+// A short-lived session of a component of an external system.
+message ComponentSession {
+  // Web address of the component, at most 500 characters.
+  string component_url = 1;
+  // Token of the session, secret: never stored, logged or masked into a message.
+  string session_token = 2;
+  // End of the session.
+  string expires_at = 3;
+}
+
+// A value with a name.
+message NamedValue {
+  // Name, at most 64 characters.
+  string name = 1;
+  // Exactly one value.
+  oneof value {
+    // A whole number.
+    int64 whole = 2;
+    // A decimal text, at most 30 characters.
+    string decimal = 3;
+    // Yes or no.
+    bool yes = 4;
+    // A word, at most 100 characters.
+    string word = 5;
+  }
+}
+
+// The description of a file that is streamed to an external system.
+message Upload {
+  // Kind, a code.
+  string kind = 1;
+  // Name, at most 255 characters.
+  optional string name = 2;
+  // Media type, at most 100 characters.
+  string media_type = 3;
+  // Size in bytes.
+  int64 size = 4;
+  // SHA-256 of the bytes.
+  bytes sha256 = 5;
+}
+
+// An object held by an external system, read with FetchObject.
+message ObjectInfo {
+  // Reference, at most 128 characters.
+  string object_ref = 1;
+  // Kind, a code.
+  string kind = 2;
+  // Media type, at most 100 characters.
+  string media_type = 3;
+  // Size in bytes.
+  int64 size = 4;
+  // SHA-256 of the bytes.
+  bytes sha256 = 5;
+  // Instant until which it can be read.
+  string available_until = 6;
+}
+
+// Opening hours of one weekday.
+message HoursPeriod {
+  // Weekday, 1 for Monday to 7 for Sunday.
+  uint32 weekday = 1;
+  // Local time of the start, "HH:MM".
+  string from = 2;
+  // Local time of the end, "HH:MM".
+  string to = 3;
+}
+
+// Which days are holidays.
+enum HolidayRule {
+  // Not given.
+  HOLIDAY_RULE_UNSPECIFIED = 0;
+  // No holidays.
+  HOLIDAY_RULE_NONE = 1;
+  // The holidays of the institution.
+  HOLIDAY_RULE_INSTITUTION = 2;
+  // The listed dates.
+  HOLIDAY_RULE_DATES = 3;
+}
+
+// When an external system is open.
+message Hours {
+  // IANA name of the time zone.
+  string time_zone = 1;
+  // Periods in which everything is answered.
+  repeated HoursPeriod open = 2;
+  // Periods in which only readings are answered.
+  repeated HoursPeriod read_only = 3;
+  // Which days are holidays.
+  HolidayRule holidays = 4;
+  // The dates, only with the rule dates.
+  repeated string holiday_dates = 5;
+}
+
+// The page that is asked for.
+message PageRequest {
+  // 1 to 100 entries.
+  uint32 page_size = 1;
+  // Token of the answer before, at most 500 characters.
+  optional string page_token = 2;
+}
+
+// The page that is answered.
+message PageAnswer {
+  // Token of the next page; absent at the end.
+  optional string next_page_token = 1;
+  // Time to which the list is complete.
+  string as_of = 2;
+}

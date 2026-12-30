@@ -234,104 +234,113 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-001` | Help articles **MUST** be documents of kind `help` with one text per language of the institution; a release with a missing language **MUST** fail the check of `configuration`. | U, C | Low | SPEC |
-| `SUP-002` | When an error with a code is shown and a released article links that code, the app **MUST** offer that article; otherwise it **MUST** offer the help search with the page as context. | E | Low | SPEC |
-| `SUP-003` | `support.SearchHelp` **MUST** find a word with one wrong, missing or swapped letter when it has 4 to 7 letters and with two when longer, in every language, ignoring marks that the language treats as equal. | U, P | Low | SPEC |
-| `SUP-004` | If a search finds nothing, then the module **MUST** record the text without digits, addresses and links in `search_miss`, count it per day, and show editors the list by count. | U, S | Medium | SPEC |
-| `SUP-005` | Public articles **MUST** be readable without sign-in, and the app **MUST** keep the first `support.offlineArticles` by `offline_rank` in the chosen language for use without a connection. | E | Low | SPEC |
-| `SUP-006` | A reader **MUST** be able to say "helped" or "not helped" once per article version; a second answer **MUST** replace the first, and editors **MUST** see the shares. | U | Low | SPEC |
+| `SUP-001` | Help articles **MUST** be documents of kind `help` with one text per language of the institution; a release with a missing language **MUST** fail the check of `configuration`. | U, C | Low | WIP |
+| `SUP-002` | When an error with a code is shown and a released article links that code, the app **MUST** offer that article; otherwise it **MUST** offer the help search with the page as context. | E | Low | WIP |
+| `SUP-003` | `support.SearchHelp` **MUST** find a word with one wrong, missing or swapped letter when it has 4 to 7 letters and with two when longer, in every language, ignoring marks that the language treats as equal. | U, P | Low | WIP |
+| `SUP-004` | If a search finds nothing, then the module **MUST** record the text without digits, addresses and links in `search_miss`, count it per day, and show editors the list by count. | U, S | Medium | WIP |
+| `SUP-005` | Public articles **MUST** be readable without sign-in, and the app **MUST** keep the first `support.offlineArticles` by `offline_rank` in the chosen language for use without a connection. | E | Low | WIP |
+| `SUP-006` | A reader **MUST** be able to say "helped" or "not helped" once per article version; a second answer **MUST** replace the first, and editors **MUST** see the shares. | U | Low | WIP |
 
 ### 5.2 Conversations
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-010` | When a customer starts a conversation from a page, the module **MUST** attach the movement, card or error of the page only if the customer ticked it; the tick **MUST** be off until set. | E, S | Medium | SPEC |
-| `SUP-011` | Before and during a conversation the module **MUST** show the opening hours and the expected waiting time, computed from the median of the last `support.waitSample` first answers of that team; outside the hours it **MUST** show the next opening time. | U, E | Low | SPEC |
-| `SUP-012` | If the same message with the same `Idempotency-Key` arrives twice, or the app sends it again after a lost connection, then the module **MUST** store it once and keep the order of `seq`. | I, F | Medium | SPEC |
-| `SUP-013` | If a customer already has `support.openConversations` open conversations, then `support.StartConversation` **MUST** refuse with `WLT-2301` and show the open ones. | U | Low | SPEC |
-| `SUP-014` | A file or voice message **MUST** be accepted only within `support.fileMaxSize`, `support.voiceMaxLength`, the allowed types and `support.filesPerCase`; the type **MUST** be read from the content; otherwise `WLT-2302`. | U, S | Medium | SPEC |
-| `SUP-015` | A file **MUST NOT** be downloadable by anyone before `file_scan.Scan` marked it `clean`; a `rejected` file **MUST** be deleted and the sender told; while the scanner does not answer the file stays `checking` and staff are alerted after `support.scanTimeout`. | S, F | High | SPEC |
-| `SUP-016` | Staff **MUST** see masked customer data; a full value **MUST** be opened only with a reason through `ops.OpenCustomer`, and templates and notes **MUST** refuse card numbers, PINs and codes with `WLT-2303`. | S, E | High | SPEC |
-| `SUP-017` | A hand-over to another team **MUST** carry a note and keep the history and waiting start; the customer **MUST NOT** be asked to repeat the facts. | I | Low | SPEC |
-| `SUP-018` | If two staff claim one conversation at once, then exactly one **MUST** succeed and the other receive `WLT-0006`; a claim without activity for `support.claimIdle` **MUST** return to the team. | I | Medium | SPEC |
-| `SUP-020` | Where `support.mode` is `external`, the module **MUST** mirror conversations to the connector `support_desk` with `CreateTicket`, `AddMessage` and `CloseTicket`, keeping its own copy; complaints and disputes **MUST** stay in the module. | C | Medium | SPEC |
-| `SUP-021` | If the external desk does not answer, then the module **MUST** accept messages, queue them in order and repeat until delivered, and **MUST** alert staff after `support.deskDelayAlert`; a repeated or late `TicketUpdated` **MUST** have no second effect. | C, F | Medium | SPEC |
+| `SUP-010` | When a customer starts a conversation from a page, the module **MUST** attach the movement, card or error of the page only if the customer ticked it; the tick **MUST** be off until set. | E, S | Medium | WIP |
+| `SUP-011` | Before and during a conversation the module **MUST** show the opening hours and the expected waiting time, computed from the median of the last `support.waitSample` first answers of that team; outside the hours it **MUST** show the next opening time. | U, E | Low | WIP |
+| `SUP-012` | If the same message with the same `Idempotency-Key` arrives twice, or the app sends it again after a lost connection, then the module **MUST** store it once and keep the order of `seq`. | I, F | Medium | WIP |
+| `SUP-013` | If a customer already has `support.openConversations` open conversations, then `support.StartConversation` **MUST** refuse with `WLT-2301` and show the open ones. | U | Low | WIP |
+| `SUP-014` | A file or voice message **MUST** be accepted only within `support.fileMaxSize`, `support.voiceMaxLength`, the allowed types and `support.filesPerCase`; the type **MUST** be read from the content; otherwise `WLT-2302`. | U, S | Medium | WIP |
+| `SUP-015` | A file **MUST NOT** be downloadable by anyone before `file_scan.Scan` marked it `clean`; a `rejected` file **MUST** be deleted and the sender told; while the scanner does not answer the file stays `checking` and staff are alerted after `support.scanTimeout`. | S, F | High | WIP |
+| `SUP-016` | Staff **MUST** see masked customer data; a full value **MUST** be opened only with a reason through `ops.OpenCustomer`, and templates and notes **MUST** refuse card numbers, PINs and codes with `WLT-2303`. | S, E | High | WIP |
+| `SUP-017` | A hand-over to another team **MUST** carry a note and keep the history and waiting start; the customer **MUST NOT** be asked to repeat the facts. | I | Low | WIP |
+| `SUP-018` | If two staff claim one conversation at once, then exactly one **MUST** succeed and the other receive `WLT-0006`; a claim without activity for `support.claimIdle` **MUST** return to the team. | I | Medium | WIP |
+| `SUP-020` | Where `support.mode` is `external`, the module **MUST** mirror conversations to the connector `support_desk` with `CreateTicket`, `AddMessage` and `CloseTicket`, keeping its own copy; complaints and disputes **MUST** stay in the module. | C | Medium | WIP |
+| `SUP-021` | If the external desk does not answer, then the module **MUST** accept messages, queue them in order and repeat until delivered, and **MUST** alert staff after `support.deskDelayAlert`; a repeated or late `TicketUpdated` **MUST** have no second effect. | C, F | Medium | WIP |
 
 ### 5.3 Automatic assistant
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-025` | Where `support.assistant` is on, the assistant **MUST** answer only from released articles and the state of the customer's own movements, and **MUST** mark every answer as automatic. | U, S, R | High | SPEC |
-| `SUP-026` | When the customer asks for a person, or after two answers marked "not helped" or without an answer, the module **MUST** move the conversation to `waiting_staff` with the whole history. If the assistant fails, answers later than `support.assistantTimeout`, or cites no released source, then the module **MUST** discard the answer and hand over to staff. | E, F, U | Medium | SPEC |
-| `SUP-027` | The assistant **MUST NOT** call any operation that changes state other than its own messages and the hand-over, **MUST NOT** ask for a PIN, password, code or card number, and **MUST** delete such values typed by the customer before storing. | S | High | SPEC |
+| `SUP-025` | Where `support.assistant` is on, the assistant **MUST** answer only from released articles and the state of the customer's own movements, and **MUST** mark every answer as automatic. | U, S, R | High | WIP |
+| `SUP-026` | When the customer asks for a person, or after two answers marked "not helped" or without an answer, the module **MUST** move the conversation to `waiting_staff` with the whole history. If the assistant fails, answers later than `support.assistantTimeout`, or cites no released source, then the module **MUST** discard the answer and hand over to staff. | E, F, U | Medium | WIP |
+| `SUP-027` | The assistant **MUST NOT** call any operation that changes state other than its own messages and the hand-over, **MUST NOT** ask for a PIN, password, code or card number, and **MUST** delete such values typed by the customer before storing. | S | High | WIP |
 
 ### 5.4 Calls
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-030` | When a signed-in customer starts a call, `support.StartCall` **MUST** return the institution's number and a one-time code valid for `support.callCodeLifetime`; `support.CheckCallCode` **MUST** mark the caller as proven once only. | E, S | High | SPEC |
-| `SUP-031` | If a call code is wrong, used or expired, then the module **MUST** refuse with `WLT-2305` and record the attempt; after 3 wrong codes on one staff session it **MUST** raise an alert. | S | High | SPEC |
-| `SUP-032` | Staff **MUST** be able to ask the customer for a confirmation in the app; the sheet **MUST** say that it only identifies the caller and moves no money, and needs `identity.PrepareApproval`; without an answer within `support.confirmLifetime` it **MUST** become `expired`. | E, S | High | SPEC |
-| `SUP-033` | When staff call a customer, they **MUST** register the call with `support.VerifyCaller` first, and the app **MUST** show "The institution is calling" only while such a call is open, at most `support.outgoingCallLifetime`; if none is open the app **MUST** say that the institution is not calling and offer the fraud report. | E, S | High | SPEC |
-| `SUP-034` | A customer **MUST** be able to ask for a call back within opening hours; a second open request **MUST** replace the first; a request not served by its end **MUST** become `missed`, be raised in priority and the customer told. | E | Low | SPEC |
+| `SUP-030` | When a signed-in customer starts a call, `support.StartCall` **MUST** return the institution's number and a one-time code valid for `support.callCodeLifetime`; `support.CheckCallCode` **MUST** mark the caller as proven once only. | E, S | High | WIP |
+| `SUP-031` | If a call code is wrong, used or expired, then the module **MUST** refuse with `WLT-2305` and record the attempt; after 3 wrong codes on one staff session it **MUST** raise an alert. | S | High | WIP |
+| `SUP-032` | Staff **MUST** be able to ask the customer for a confirmation in the app; the sheet **MUST** say that it only identifies the caller and moves no money, and needs `identity.PrepareApproval`; without an answer within `support.confirmLifetime` it **MUST** become `expired`. | E, S | High | WIP |
+| `SUP-033` | When staff call a customer, they **MUST** register the call with `support.VerifyCaller` first, and the app **MUST** show "The institution is calling" only while such a call is open, at most `support.outgoingCallLifetime`; if none is open the app **MUST** say that the institution is not calling and offer the fraud report. | E, S | High | WIP |
+| `SUP-034` | A customer **MUST** be able to ask for a call back within opening hours; a second open request **MUST** replace the first; a request not served by its end **MUST** become `missed`, be raised in priority and the customer told. | E | Low | WIP |
 
 ### 5.5 Complaints
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-040` | A complaint **MUST** be accepted from app, USSD, business portal, agent, branch, letter and staff; a letter or branch entry **MUST** use the date of receipt, not of entry, as `received_at`. | E | High | SPEC |
-| `SUP-041` | When a complaint is registered, the module **MUST** give the number and date of answer in the same response, publish `support.complaintReceived`, and put an item in the queue `complaints`. | I, E | High | SPEC |
-| `SUP-042` | The date of answer **MUST** be computed from `support.complaintDeadline` of the category, in business days or calendar days with the calendar of `configuration`, ending at the close of that day; the time **MUST NOT** stop while the module waits for the customer. | U, P | High | SPEC |
-| `SUP-043` | If an open complaint of the same party, movement and category exists, then `support.OpenComplaint` **MUST** refuse with `WLT-2310` and give its number. | U, I | Low | SPEC |
-| `SUP-044` | At 50% of the time without a claim the module **MUST** alert the team lead; at 80% without an answer it **MUST** raise the priority and alert the lead; at 100% it **MUST** set `escalated`, alert the head of complaints and publish `support.complaintEscalated`. | U, F | High | SPEC |
-| `SUP-045` | When `support.noticeBefore` remains and no answer is released, the module **MUST** send one intermediate notice with the reason and date, through `support.complaintDelayed`. | E, F | High | SPEC |
-| `SUP-046` | An answer **MUST** be written, state the finding, the reason and the way to the body named in the country pack, and be released as a document and inbox entry; a release without reason code and root cause **MUST** be refused with `WLT-2311`. | E | High | SPEC |
-| `SUP-047` | A complaint **MUST** be reopenable within `support.reopenWindow`, with a new date of answer of `support.reopenTime`; later `support.ReopenComplaint` **MUST** refuse with `WLT-2312` and offer a new linked complaint. | U, E | Medium | SPEC |
-| `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | SPEC |
-| `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | SPEC |
-| `SUP-050` | Every complaint **MUST** carry category and root cause at closing, and the module **MUST** give a monthly report of numbers, times, outcomes, reopened and root causes for `reporting`. | I | Medium | SPEC |
-| `SUP-051` | `support.ListOwnCases` **MUST** list every complaint and dispute of the party for which the person acts, open ones first, with number, state and date of answer. For a company it **MUST** name the user who opened each. | E, S | Low | SPEC |
+| `SUP-040` | A complaint **MUST** be accepted from app, USSD, business portal, agent, branch, letter and staff; a letter or branch entry **MUST** use the date of receipt, not of entry, as `received_at`. | E | High | WIP |
+| `SUP-041` | When a complaint is registered, the module **MUST** give the number and date of answer in the same response, publish `support.complaintReceived`, and put an item in the queue `complaints`. | I, E | High | WIP |
+| `SUP-042` | The date of answer **MUST** be computed from `support.complaintDeadline` of the category, in business days or calendar days with the calendar of `configuration`, ending at the close of that day; the time **MUST NOT** stop while the module waits for the customer. | U, P | High | WIP |
+| `SUP-043` | If an open complaint of the same party, movement and category exists, then `support.OpenComplaint` **MUST** refuse with `WLT-2310` and give its number. | U, I | Low | WIP |
+| `SUP-044` | At 50% of the time without a claim the module **MUST** alert the team lead; at 80% without an answer it **MUST** raise the priority and alert the lead; at 100% it **MUST** set `escalated`, alert the head of complaints and publish `support.complaintEscalated`. | U, F | High | WIP |
+| `SUP-045` | When `support.noticeBefore` remains and no answer is released, the module **MUST** send one intermediate notice with the reason and date, through `support.complaintDelayed`. | E, F | High | WIP |
+| `SUP-046` | An answer **MUST** be written, state the finding, the reason and the way to the body named in the country pack, and be released as a document and inbox entry; a release without reason code and root cause **MUST** be refused with `WLT-2311`. | E | High | WIP |
+| `SUP-047` | A complaint **MUST** be reopenable within `support.reopenWindow`, with a new date of answer of `support.reopenTime`; later `support.ReopenComplaint` **MUST** refuse with `WLT-2312` and offer a new linked complaint. | U, E | Medium | WIP |
+| `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | WIP |
+| `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | WIP |
+| `SUP-050` | Every complaint **MUST** carry category and root cause at closing, and the module **MUST** give a monthly report of numbers, times, outcomes, reopened and root causes for `reporting`. | I | Medium | WIP |
+| `SUP-051` | `support.ListOwnCases` **MUST** list every complaint and dispute of the party for which the person acts, open ones first, with number, state and date of answer. For a company it **MUST** name the user who opened each. | E, S | Low | WIP |
 
 ### 5.6 Disputes
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-060` | `support.OpenDispute` **MUST** accept one movement of the customer and one kind of §15; a movement of another party **MUST** be answered with `WLT-0004`, and a kind that does not fit the movement type with `WLT-2320`. | U, S | High | SPEC |
-| `SUP-061` | If an open dispute exists for the movement, then a second **MUST** be refused with `WLT-2321`; two requests at the same moment **MUST** create one. | I | Medium | SPEC |
-| `SUP-062` | If the movement is older than `support.disputeWindow` of the kind, then the module **MUST** refuse with `WLT-2322` and offer a complaint. | U | High | SPEC |
-| `SUP-063` | When a dispute is opened, the module **MUST** collect the evidence of §15 itself, store it unchanged with source and time, and **MUST NOT** ask the customer for facts that it holds. | I | Medium | SPEC |
-| `SUP-064` | When a dispute is opened, the module **MUST** offer or carry out the protective steps of §15 at once; a step that fails **MUST** be repeated and put in the queue, without stopping the dispute. | E, F | High | SPEC |
-| `SUP-065` | Where `support.provisionalCredit` allows it for the kind and amount, staff **MUST** book it as an `adjustment` with a second person within `support.provisionalTime`; if the dispute is refused or the result pays the customer, then it **MUST** be taken back with `movement.Reverse` after a notice. | I, E | High | SPEC |
-| `SUP-066` | Where the kind has another side, the module **MUST** send that party the reference, amount, time and question, never more customer data than it already holds, and give it `support.otherSideTime`; silence **MUST** lead to a decision on the evidence. | E, S, F | High | SPEC |
-| `SUP-067` | A decision **MUST** have a result, amount, reason code and text, **MUST** be approved by a second person above `support.fourEyesAmount` and always for `not_me`, and **MUST NOT** be taken by a party to the movement. | U, S | High | SPEC |
-| `SUP-068` | A result **MUST** be carried out only by the owner: `reversal` by `movement.Reverse`, `refund` by the merchant module, `return` by the recall of transfers, `chargeback` by `cards`, `adjustment` by `operations`; the module **MUST** record the movement and close only after `movement.linked` or `movement.completed`. If carrying out a result fails or stays unknown for `support.executionTime`, then the dispute **MUST** stay `decided`, the queue item **MUST** be raised and the customer told; the module **MUST NOT** start a second route. | I, F | High | SPEC |
-| `SUP-070` | A party **MUST** be able to appeal once within `support.appealWindow`; the appeal **MUST** be decided by another person than the first. | U, S | Medium | SPEC |
-| `SUP-071` | When a movement fails or settlement opens an exception and money left the customer without a completed payment, the module **MUST** open a system dispute `failed_but_charged` with result `reversal` prepared and tell the customer, unless the engine has already released the money. If a customer opens `failed_but_charged` while the movement is `pending` with unknown outcome, then the module **MUST** refuse with `WLT-2323`, show the expected time and open the dispute itself when the movement fails with money taken. | I, F, E | High | SPEC |
-| `SUP-072` | When `payment.tokenMissing` arrives, the module **MUST** open one system dispute `not_delivered` for the movement, ask the biller through it, and tell the customer the number and the date of the answer. When `payment.tokenReady` arrives for it, the module **MUST** close it with the result `delivered`. | I, F | High | SPEC |
-| `SUP-073` | For `no_cash_from_agent`, `cash_wrong_at_agent` and `wrong_amount` at an agent, the evidence **MUST** hold the records of both sides: approval, device ID, times, location when consented, the result reported by each device and the agent's float entry. | I | High | SPEC |
-| `SUP-074` | When `card.disputeRaised` arrives, the module **MUST** create one dispute for it, however often delivered, and **MUST** follow `card.disputeChanged` without setting a result itself. | C, I | High | SPEC |
-| `SUP-075` | A dispute that exceeds its longest time **MUST** be raised to the head of disputes, the customer told a new date and the way to the external body; it **MUST NOT** be closed by time. | F | High | SPEC |
+| `SUP-060` | `support.OpenDispute` **MUST** accept one movement of the customer and one kind of §15; a movement of another party **MUST** be answered with `WLT-0004`, and a kind that does not fit the movement type with `WLT-2320`. | U, S | High | WIP |
+| `SUP-061` | If an open dispute exists for the movement, then a second **MUST** be refused with `WLT-2321`; two requests at the same moment **MUST** create one. | I | Medium | WIP |
+| `SUP-062` | If the movement is older than `support.disputeWindow` of the kind, then the module **MUST** refuse with `WLT-2322` and offer a complaint. | U | High | WIP |
+| `SUP-063` | When a dispute is opened, the module **MUST** collect the evidence of §15 itself, store it unchanged with source and time, and **MUST NOT** ask the customer for facts that it holds. | I | Medium | WIP |
+| `SUP-064` | When a dispute is opened, the module **MUST** offer or carry out the protective steps of §15 at once; a step that fails **MUST** be repeated and put in the queue, without stopping the dispute. | E, F | High | WIP |
+| `SUP-065` | Where `support.provisionalCredit` allows it for the kind and amount, staff **MUST** book it as an `adjustment` with a second person within `support.provisionalTime`; if the dispute is refused or the result pays the customer, then it **MUST** be taken back with `movement.Reverse` after a notice. | I, E | High | WIP |
+| `SUP-091` | Where `liability.creditDays` of the place sets a period and a dispute of the kind `not_me` or an error of the institution is not decided at its end, the module **MUST** have the amount credited at once with a `dispute_credit` movement by rule, up to `liability.creditMax`; for the part above it, staff **MUST** be asked two business days before the end, and the watch **MUST** report a period that has passed. | F, I, E | High | WIP |
+| `SUP-092` | The part of an unauthorised payment that the customer bears **MUST NOT** be above `liability.customerMax` for the time of the report, and **MUST** be nothing for what happened after the report. The decision **MUST** show how it was worked out. | U, P | High | WIP |
+| `SUP-093` | A payment that a person confirmed because of a deception **MUST** be a dispute of the kind `tricked`. It **MUST** be accepted from the report in `trust`, on the help line and at a branch, whatever the pack says about a refund, and **MUST** be answered with its number and the time of the decision within `complaints.ackHours`. | E, I | High | SPEC |
+| `SUP-094` | Where `tricked.refund` of the place is on, the loss **MUST** be refunded unless staff prove a reason of `tricked.refusalReasons`; a report within `tricked.reportDays` is in time. The burden **MUST** lie with the institution. A refusal **MUST** need two staff and **MUST** state the reason, its proof and the way to the authority. | E, S | High | SPEC |
+| `SUP-095` | The decision **MUST** fall within `tricked.decideDays` after the report, and the money **MUST** be booked within `tricked.refundHours` after it. Staff **MUST** be alerted at half and at 80% of each period, and the watch **MUST** report one that has passed. | F, I | High | SPEC |
+| `SUP-096` | The refund **MUST** be the loss, at most `tricked.refundMax`, less at most `tricked.excessMax`. All payments of one deception **MUST** count as one case with one excess. The decision **MUST** show how the amount was worked out. | U, P | High | SPEC |
+| `SUP-097` | The refund **MUST NOT** wait for another institution. The share of the other one (`tricked.receiverShare`) **MUST** stand as a claim in `settlement` until it is paid. Money that comes back by a recall **MUST** be set against refund and claims, so that no loss is paid twice. | P, F | High | SPEC |
+| `SUP-098` | Where the deceived person is a customer of another institution and the money arrived here, the claim of that institution **MUST** be a case with a deadline, **MUST** be decided by two staff, and **MUST NOT** be paid above the share of the pack and the amount received. | I, S | High | SPEC |
+| `SUP-099` | If the name check did not run or was wrong, a warning that was due was not shown, or an alert about this payment was left open, then the case **MUST** show it as evidence by itself, and a refusal for negligence **MUST NOT** be possible. The same holds for a person with a mark of `PTY-109`. | U, S | High | SPEC |
+| `SUP-066` | Where the kind has another side, the module **MUST** send that party the reference, amount, time and question, never more customer data than it already holds, and give it `support.otherSideTime`; silence **MUST** lead to a decision on the evidence. | E, S, F | High | WIP |
+| `SUP-067` | A decision **MUST** have a result, amount, reason code and text, **MUST** be approved by a second person above `support.fourEyesAmount` and always for `not_me`, and **MUST NOT** be taken by a party to the movement. | U, S | High | WIP |
+| `SUP-068` | A result **MUST** be carried out only by the owner: `reversal` by `movement.Reverse`, `refund` by the merchant module, `return` by the recall of transfers, `chargeback` by `cards`, `adjustment` by `operations`; the module **MUST** record the movement and close only after `movement.linked` or `movement.completed`. If carrying out a result fails or stays unknown for `support.executionTime`, then the dispute **MUST** stay `decided`, the queue item **MUST** be raised and the customer told; the module **MUST NOT** start a second route. | I, F | High | WIP |
+| `SUP-070` | A party **MUST** be able to appeal once within `support.appealWindow`; the appeal **MUST** be decided by another person than the first. | U, S | Medium | WIP |
+| `SUP-071` | When a movement fails or settlement opens an exception and money left the customer without a completed payment, the module **MUST** open a system dispute `failed_but_charged` with result `reversal` prepared and tell the customer, unless the engine has already released the money. If a customer opens `failed_but_charged` while the movement is `pending` with unknown outcome, then the module **MUST** refuse with `WLT-2323`, show the expected time and open the dispute itself when the movement fails with money taken. | I, F, E | High | WIP |
+| `SUP-072` | When `payment.tokenMissing` arrives, the module **MUST** open one system dispute `not_delivered` for the movement, ask the biller through it, and tell the customer the number and the date of the answer. When `payment.tokenReady` arrives for it, the module **MUST** close it with the result `delivered`. | I, F | High | WIP |
+| `SUP-073` | For `no_cash_from_agent`, `cash_wrong_at_agent` and `wrong_amount` at an agent, the evidence **MUST** hold the records of both sides: approval, device ID, times, location when consented, the result reported by each device and the agent's float entry. | I | High | WIP |
+| `SUP-074` | When `card.disputeRaised` arrives, the module **MUST** create one dispute for it, however often delivered, and **MUST** follow `card.disputeChanged` without setting a result itself. | C, I | High | WIP |
+| `SUP-075` | A dispute that exceeds its longest time **MUST** be raised to the head of disputes, the customer told a new date and the way to the external body; it **MUST NOT** be closed by time. | F | High | WIP |
 
 ### 5.7 Service state, closing, records and measures
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-080` | The service state page **MUST** show known faults of `service_notice` and planned work announced by `configuration`, readable before sign-in, with the same text on app, USSD and portals. If a customer asks for help, searches or starts a conversation about a service with an open notice, then the module **MUST** show the notice first and offer to be told when it is over, once. | E | Medium | SPEC |
-| `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | SPEC |
-| `SUP-083` | After a conversation, complaint or dispute closes, the module **MUST** ask one question of satisfaction at most once, **MUST NOT** repeat or reward it, and **MUST NOT** let the answer change the case. A team lead **MUST** be able to give a quality mark with a reason to a closed or solved conversation, never to an own one. | E, U | Low | SPEC |
-| `SUP-084` | Staff **MUST** see the earlier cases of a customer beside the current one, use answer templates with placeholders, and **MUST NOT** copy customer values into notes; a note with a phone or account number **MUST** be refused with `WLT-2303`. | E, S | Medium | SPEC |
-| `SUP-085` | Every item handed to the queues `complaints` and `disputes` **MUST** carry kind, subject ID, priority, deadline and reason code, and **MUST** be shown green, amber from 50% and red from 80% of its time. | E | Low | SPEC |
-| `SUP-086` | Cases, evidence, files and steps **MUST** be kept for `retention.complaints` of the country pack and then deleted under `consent`; while a case is open, records it refers to **MUST** be held from deletion. | I | High | SPEC |
-| `SUP-087` | As `ClosureParticipant` the module **MUST** list open complaints and disputes as obligations, and at closing **MUST** close conversations and stop notices while keeping answers reachable by letter. | I | Medium | SPEC |
-| `SUP-088` | The module **MUST** measure time to first answer, time to solve, share reopened, and complaints and disputes per 10,000 movements by type, without personal data. | I | Low | SPEC |
-| `SUP-089` | A customer without the app **MUST** be able to hear the state of a complaint and ask for a call back on USSD; an agent **MUST** be able to open a complaint for a customer only with the customer's confirmation on the customer's own phone, and sees only its number. | E, S | High | SPEC |
-| `SUP-090` | If a person opens more than `support.caseRate` complaints and disputes in 24 hours, then the module **MUST** still register them, group them in one queue item and tell `risk` through `support.disputeOpened`; it **MUST NOT** refuse a legal right. | U | Medium | SPEC |
+| `SUP-080` | The service state page **MUST** show known faults of `service_notice` and planned work announced by `configuration`, readable before sign-in, with the same text on app, USSD and portals. If a customer asks for help, searches or starts a conversation about a service with an open notice, then the module **MUST** show the notice first and offer to be told when it is over, once. | E | Medium | WIP |
+| `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | WIP |
+| `SUP-083` | After a conversation, complaint or dispute closes, the module **MUST** ask one question of satisfaction at most once, **MUST NOT** repeat or reward it, and **MUST NOT** let the answer change the case. A team lead **MUST** be able to give a quality mark with a reason to a closed or solved conversation, never to an own one. | E, U | Low | WIP |
+| `SUP-084` | Staff **MUST** see the earlier cases of a customer beside the current one, use answer templates with placeholders, and **MUST NOT** copy customer values into notes; a note with a phone or account number **MUST** be refused with `WLT-2303`. | E, S | Medium | WIP |
+| `SUP-085` | Every item handed to the queues `complaints` and `disputes` **MUST** carry kind, subject ID, priority, deadline and reason code, and **MUST** be shown green, amber from 50% and red from 80% of its time. | E | Low | WIP |
+| `SUP-086` | Cases, evidence, files and steps **MUST** be kept for `retention.complaints` of the country pack and then deleted under `consent`; while a case is open, records it refers to **MUST** be held from deletion. | I | High | WIP |
+| `SUP-087` | As `ClosureParticipant` the module **MUST** list open complaints and disputes as obligations, and at closing **MUST** close conversations and stop notices while keeping answers reachable by letter. | I | Medium | WIP |
+| `SUP-088` | The module **MUST** measure time to first answer, time to solve, share reopened, and complaints and disputes per 10,000 movements by type, without personal data. | I | Low | WIP |
+| `SUP-089` | A customer without the app **MUST** be able to hear the state of a complaint and ask for a call back on USSD; an agent **MUST** be able to open a complaint for a customer only with the customer's confirmation on the customer's own phone, and sees only its number. | E, S | High | WIP |
+| `SUP-090` | If a person opens more than `support.caseRate` complaints and disputes in 24 hours, then the module **MUST** still register them, group them in one queue item and tell `risk` through `support.disputeOpened`; it **MUST NOT** refuse a legal right. | U | Medium | WIP |
 
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `support.SearchHelp`, `GetArticle`, `GetServiceState` | anyone | Articles and notices | `none` |
+| `support.SearchHelp`, `GetArticle`, `GetServiceState` | `public` | Articles and notices | `none` |
 | `support.RateArticle`, `WatchNotice` | `customer` | Feedback; be told when over | `session` |
 | `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation` | `customer`, `merchant`, `business`, `agent` | Conversation | `session` |
 | `support.ListConversations`, `GetConversation` | `customer`, `merchant`, `business`, `agent`, `staff` | Own conversations; for staff those of the own team and of an open customer view | `session`, `permission` |
@@ -342,15 +351,22 @@ sequenceDiagram
 | `support.GetComplaint` | `customer`, `merchant`, `business`, `agent`, `staff` | One complaint with its answers | `session`, `permission` |
 | `support.ListCases`, `GetMeasures` | `staff` | Complaints and disputes by state, level, team and deadline; measures of §5.7 | `permission` |
 | `support.GetDispute` | `customer`, `merchant`, `business`, `agent`, `staff` | One dispute with the answers of both sides | `session`, `permission` |
-| `support.OpenDispute`, `AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent`; the first also `system` (`trust`, with the pass of the person who reports) | Own disputes and answers of the other side | `session` |
+| `support.OpenDispute` | `customer`, `merchant`, `business`, `agent`, `system` (`trust`) | Open an own dispute; `trust` with the pass of the person who reports | `session` |
+| `support.AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent` | Own disputes and answers of the other side | `session` |
 | `support.AnswerDispute` | `customer`, `merchant`, `business`, `agent` | Statement of the other side | `session` |
 | `support.OpenComplaintFor` | `agent` | Complaint for a customer at the outlet | `session` |
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |
 | `support.ReplyConversation`, `HandOver`, `MarkQuality` | `staff` | Work conversations | `permission` |
 | `support.VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` | `staff` | Calls | `permission` |
+| `support.BookProvisionalCredit`, `Compensate` | `staff` | Provisional credit of a dispute; compensation of a complaint; within the limit of the role of both | `four-eyes+reason` |
+| `support.GetDisputeEvidence` | `staff` | The evidence of one dispute; each reading recorded | `permission+reason` |
+| `support.ClaimComplaint`, `AskComplaintQuestion`, `NameConcernedStaff` | `staff` | Claim a complaint, ask the customer, name the staff it concerns | `permission+reason` |
+| `support.ReleaseFile` | `staff` | A file that has passed the check for harmful content, one part each call | `permission+reason` |
+| `support.ReleaseCallCheck` | `staff` | Lift the refusal after five wrong call codes, never the own one | `permission+reason` |
 | `support.AnswerComplaint`, `Escalate`, `RecordRootCause` | `staff` | Work complaints | `permission+reason` |
-| `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` |
-| `support.PublishNotice`, `EndNotice` | `staff` | Service state | `permission`, `permission+reason` |
+| `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
+| `support.PublishNotice` | `staff` | Service state | `permission` |
+| `support.EndNotice` | `staff` | End a notice | `permission+reason` |
 
 ## 7. Events
 
@@ -424,7 +440,14 @@ sequenceDiagram
 | `wallet.support.complaints` | Register, work and answer complaints | `support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause` |
 | `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute` |
 | `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute` |
-| `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality` |
+| `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality`, `ReleaseCallCheck` |
+| `wallet.support.credit` | Sign a provisional credit | `support.BookProvisionalCredit` |
+| `wallet.support.compensate` | Sign a compensation | `support.Compensate` |
+| `wallet.support.evidence` | See evidence of a dispute | `support.GetDisputeEvidence` |
+| `wallet.support.claim` | Claim complaints | `support.ClaimComplaint` |
+| `wallet.support.question` | Ask the customer about a complaint | `support.AskComplaintQuestion` |
+| `wallet.support.concerned` | Name the staff a complaint concerns | `support.NameConcernedStaff` |
+| `wallet.support.files` | Give out checked files | `support.ReleaseFile` |
 | `wallet.support.content` | Edit articles, templates, categories | Drafts of `help` |
 | `wallet.support.notices` | Publish service notices | `support.PublishNotice`, `EndNotice` |
 
@@ -476,6 +499,12 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | `SUP-072/a` | A customer paid ETB 300 for electricity; after 30 min there is no code | `payment.tokenMissing` arrives twice; the code comes 5 h later | One dispute, one message with number and date; then the code by SMS and in the inbox, and the dispute is closed with `delivered` |
 | `SUP-071/b` | A transfer is `pending`, outcome unknown | The customer opens `failed_but_charged` | `WLT-2323` with the expected time |
 | `SUP-074/a` | `card.disputeRaised` is delivered twice | Both are handled | One dispute |
+| `SUP-091/a` | Period 10 business days, dispute `not_me` over XUS 120.00, no decision | The 10th business day ends | One `dispute_credit` of XUS 120.00 without an act of staff; the dispute stays open |
+| `SUP-092/a` | Reported after one day, the customer bears at most XUS 50.00; loss XUS 300.00 | The dispute is decided for the customer | XUS 250.00 are paid; the working shows both values |
+| `SUP-094/a` | Place `XT`, where `tricked.refund` is off; loss XTS 900.00 | The person reports it | A dispute `tricked` with a number exists; staff decide; the answer names the ombud |
+| `SUP-096/a` | Two payments of XUS 60,000.00 and 40,000.00 in one deception; largest refund 85,000.00, excess 100.00 | The case is decided for the customer | XUS 84,900.00 are paid once; the working shows all values |
+| `SUP-097/a` | A refund of XUS 200.00 was paid, the share of the other bank is 50% | The recall brings XUS 80.00 back | The rest of the loss is XUS 120.00, the claim against the other bank 60.00; the customer keeps 200.00 |
+| `SUP-099/a` | The name check answered "close match" and the page showed no warning | Staff choose the reason `gross_negligence` | Refused; the case shows the missing warning |
 
 ## 14. Decisions taken here
 
@@ -487,6 +516,55 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Files are scanned by the connector type `file_scan` | The institution chooses the scanner; the delivered one runs inside the cell | [Connector types](../contracts/connector-types.md) §24 |
 | The assistant uses the connector type `assistant` and is off by default | No provider is assumed; wrong answers about money are harmful | `support.assistant` |
 | Known faults are entities of this module; planned work stays in `configuration` | Faults need publishing within minutes without a release | — |
+| The accepted files are JPEG, PNG, PDF and, for voice, Opus in Ogg, whose length is counted from its packets | The stricter reading: each type is told from its content | A new row with the reader of the type |
+| A public operation learns nothing of who asks, so `SearchHelp` and `GetArticle` give out public articles only | Who calls is not the module's to change | A decision on an operation for signed-in readers |
+| No operation gives out a file; its parts stay sealed in the database of the module | The table of operations names none | An operation as `contracts/types.md` §5.1 |
+| Digits of secrets are removed from texts of customers and the desk; a text of staff with a long number, or that names a PIN or code and asks, is refused | The stricter reading of `SUP-016` | Change the words in the module |
+| A conversation that takes no message answers `WLT-0002` on `conversation_id`; rejected files count towards `support.filesPerCase` | The stricter reading | — |
+| Staff write only in conversations of the own team; an open customer view lets them read | The stricter reading | — |
+| A conversation with the assistant waits for staff at the same time; the assistant answers until a member of staff writes or claims, a person is asked for, a file is sent or two answers did not help | An assistant that stops never leaves a customer unanswered | A state of its own in §3.1 |
+| `SendMessage` carries `ask_person` and `not_helped`; a mark counts only for the automatic answer that stands last | `SUP-026` needs both and no operation took them | The interface of `SendMessage` |
+| Only an assistant that runs at the institution is asked; an answer of low confidence, with a link, address, ID, long number, request for a secret or a source that was not given is discarded | The stricter reading: texts are not yet stripped for a supplier | Placeholders as `connector-types.md` §25 |
+| The words for a PIN or code come from the text pack for each language; where they are not known every number of three digits of a customer is removed and no text of staff or assistant is taken | What cannot be read is not known | Name the words in the text pack |
+| `CheckCallCode` acts instead of writes; wrong codes are counted for each member of staff over 24 hours | A refused code must be recorded, and no session of staff is told to a module | The interface of `CheckCallCode` |
+| A checked code opens the call for `support.outgoingCallLifetime`; only the member of staff who checked or registered it asks for a confirmation in that time; a new `StartCall` ends the earlier code | The stricter reading: a confirmation needs a call | A new row with the end of a call |
+| A call back needs both ends of its window within opening hours of the first team; registering a call to the person marks the request `done` | No operation ends a request | An operation for it |
+| The number of a complaint is a movement reference without its hyphens; `WLT-2310` carries it as `number`. The same category without a movement counts as the same matter | `SUP-043` asks for the number, and the samples refuse a second case without a movement | — |
+| A day ends at the closing minute that the calendar setting names; calendar days count every day; a year without entered holidays counts weekends only, which gives the earlier date; without a calendar, a deadline of the category or a body of the country pack the work is refused | The stricter reading of `SUP-042` and `SUP-046` | — |
+| A text of staff is taken only where the words for a PIN or code are known for every language of the institution and none of them refuses it | The stricter reading of `SUP-084`; a complaint names no language of staff | A language in the request |
+| Who a complaint is about comes from the program when it is registered; a refused try to handle it is handed to the program as an alert, because a refused change is rolled back | No operation names the person, `SUP-049` | An operation that records it |
+| No operation asks the customer a question or claims a complaint: `waiting_customer` is entered by none, and a claim comes from the program through `assigned` | §3.2 names both, the table of operations neither | An operation for each |
+| A withdrawn complaint without a root cause gets `withdrawn`; staff who answered a complaint do not answer it again after it is reopened (`WLT-2313`) | `SUP-050` asks for a root cause at closing; a second look needs another person | — |
+| Intermediate notice, escalation, end of waiting and end of the window come from the sweep by the clock of the database | One clock for what time brings | — |
+| A complaint is reopened once, only from `answered`; a second try or one after the window gets `WLT-2312`, and a new complaint about the same matter is linked to it | The stricter reading of `SUP-047` | — |
+| `support.reopenTime` without a value is half the days of the category, rounded down, never below 1 | §9 | The setting |
+| Compensation has no operation of support: the program calls `compensate`, which asks the owner of the money under the complaint as key; one amount for each complaint, none for a rejected or withdrawn one; the approver is another person than the one who asked | `SUP-048`; who starts it is not said | An operation |
+| Closure lists open complaints (not answered) as `other` obligations, closes the own conversations and ends the watching of notices; complaints and answers stay | `SUP-087` | — |
+| A case is deleted only when closed, without unknown money and when the program answers that no hold covers it | The stricter reading of `SUP-086`; no answer counts as a hold | — |
+| Beyond `support.caseRate` in 24 hours every complaint is still taken and shares one queue item of the party and day | `SUP-090`; complaints and disputes count together; `risk` learns of disputes by `support.disputeOpened` | — |
+| `movement` says which kinds fit a movement; `not_delivered` is refused to a customer with `WLT-2320` | §15: the system opens it; the document maps no movement types to kinds | A table of kinds by movement type |
+| No dispute of any kind is opened while the outcome of the movement is unknown | The stricter reading of `SUP-071` and `WLT-2323` | — |
+| Offers of §15 (emergency stop, freeze, block) are shown by the app; the module carries out the report, the hold, the watch, the asking and the freeze of a kept card (answer `card_kept` = `yes`) | `SUP-064` says offer or carry out; only those are steps of other parts | — |
+| A text of staff is refused also where a number is spelled in words of the text pack, written in other digits or parted by brackets, commas or signs; a language without digit words takes no text of staff | `SUP-084`, `SUP-016`: the stricter reading; large amounts are written in words | `SecretWords.digits` |
+| Editors read the searches without a result and the shares of "helped" through a function that asks for `wallet.support.content` | `SUP-004`, `SUP-006`; §6 has no operation for it | `help_report` |
+| The check of `help` documents names every article and language without a text | `SUP-001`; `configuration` calls it | `check_articles` |
+| The app asks once whether the question of satisfaction is to be shown and hands over the answer; both stand apart from the case | `SUP-083`; §6 has no operation for it | `ask_satisfaction`, `answer_satisfaction` |
+| The seven abilities of ADR W-0022 write one record that nobody can change, with both signers and the sealed reason, before they act; each reading records again. Nobody uses one for the own case, that of a declared relative, or a complaint that concerns the person | ADR W-0022, `STF-015` | `support.ability_record` |
+| A provisional credit or compensation is refused above the limit of the role of either signer, and where a limit is not known; the typed functions for them are gone | ADR W-0022: always with a second person | `role_limit` |
+| Errors of the institution in `SUP-091` are `failed_but_charged` and the kinds that the country pack lists | ADR W-0022 | `institution_errors` |
+| After five wrong call codes within 24 hours `support.CheckCallCode` refuses this member of staff, also with a right code, until a team lead has looked with `support.ReleaseCallCheck`; counting starts anew then | ADR W-0022; the database counts and refuses | `support.code_block` |
+| `partyId` of `OpenDispute` counts for `trust` alone and is refused from everybody else; `trust` must give it | ADR W-0022 | — |
+| The period of `liability.creditDays` counts business days from the opening, and creditMax and customerMax are kept as they stood then | A setting changed later moves no date | — |
+| The other side of a dispute sees its own ID as the party, only its own words and no evidence; its own deadline comes with the question | `SUP-066`: never more customer data than it holds | — |
+| A second person is asked above `support.fourEyesAmount` of the disputed amount, not only of the result | The stricter reading of `SUP-067`: one person refuses no large claim | Maintainer |
+| Each side appeals once; an appeal is decided only while nothing is left unanswered by the owner. Where it grants less than was paid, the difference is taken back by a second movement by rule, after the customer was told; the first movement stays | ADR W-0022, `SUP-065`, `SUP-068` | `take_back_result` |
+| A `wrong_receiver` reversal is decided only when the receiver accepted | §15 names consent or order; no operation records an order | An operation that records an order |
+| One system dispute exists for each movement and kind, and none is added while another of the movement is open; a card dispute then follows the open one | `SUP-061` and repeated events | — |
+| A dispute about cash at an agent stays in collecting until approval, both devices, both reports and the float entry are there; past its longest time staff get what exists, with an item `evidence_incomplete` | `SUP-073`, `SUP-075`: unknown is never complete, and no claim is stuck | Maintainer |
+| A dispute past its longest time gets one new date, the same time from the old one or from now | `SUP-075` names no length | A setting |
+| The expected time of `WLT-2323` comes from `movement`: the refusal has no field for it | The interface has none | A field of the error |
+| Colours of queue items (green, amber, red) are shown by the portal from the deadline each item carries | `SUP-085`: the module hands the date | — |
+| No file or voice upload; the app does not yet offer the article for an error code (`SUP-002`): `support.SearchHelp` with `error_code` answers it | Upload and the page context need functions of the platform | Build the element from the platform's widget and test it on a device |
 
 ## 15. Dispute kinds
 
@@ -495,6 +573,7 @@ Default windows count from the movement. "Longest" is the default of `support.di
 | Kind | Questions | Evidence collected automatically | Protective steps | Provisional credit | Decides | Window, longest, other | Possible results |
 |---|---|---|---|---|---|---|---|
 | `not_me` | Phone or card lost; code or PIN shared; when noticed | Sign-ins, devices, approval method, address, risk decisions, payee age | Offer emergency stop, freeze card, block access; report through `trust` | On, up to `support.fourEyesAmount` | Disputes staff and second person | 120 d, 10 bd, none | `reversal`, `return`, `chargeback`, `adjustment`, `refused` |
+| `tricked` | How the contact began; what was promised; which payments belong together; report to the police where the pack asks for it | Name check and its answer, warnings shown and the answers, risk decisions, payee age, reports about the same receiver | The recall of `trust`; offer the emergency stop | Off | Disputes staff; a refusal needs a second person | `tricked.reportDays`, `tricked.decideDays`, 30 min | `return`, `adjustment`, `refused` |
 | `wrong_amount` | Amount expected; proof | Quote, approval summary, both device reports, receipt | None | Off | Disputes staff | 60 d, 10 bd, 48 h | `reversal`, `refund`, `adjustment`, `refused` |
 | `twice` | Which payment is the second | Both movements, keys, approvals, times | None | Off | Disputes staff | 60 d, 5 bd, 5 d | `reversal`, `refund`, `chargeback`, `refused` |
 | `not_received` | Who should receive; contact made | Network status, settlement lines | None | Off | Disputes staff | 60 d, 10 bd, 5 d | `return`, `reversal`, `adjustment`, `refused` |

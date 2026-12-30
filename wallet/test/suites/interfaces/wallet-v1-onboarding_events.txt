@@ -1,0 +1,44 @@
+message wallet.v1.OnboardingClosed
+message wallet.v1.OnboardingClosureCancelled
+message wallet.v1.OnboardingClosureRequested
+message wallet.v1.OnboardingCompleted
+message wallet.v1.OnboardingExpired
+message wallet.v1.OnboardingFirstUsed
+message wallet.v1.OnboardingLevelReached
+message wallet.v1.OnboardingRefused
+message wallet.v1.OnboardingReviewNeeded
+message wallet.v1.OnboardingStarted
+message wallet.v1.OnboardingStepCompleted
+wallet.v1.OnboardingClosed.closure_id 2 string
+wallet.v1.OnboardingClosed.initiator 3 OnboardingInitiator
+wallet.v1.OnboardingClosed.party_id 1 string
+wallet.v1.OnboardingClosed.reason_class 4 optional string
+wallet.v1.OnboardingClosureCancelled.closure_id 2 string
+wallet.v1.OnboardingClosureCancelled.party_id 1 string
+wallet.v1.OnboardingClosureRequested.closure_id 2 string
+wallet.v1.OnboardingClosureRequested.initiator 3 OnboardingInitiator
+wallet.v1.OnboardingClosureRequested.party_id 1 string
+wallet.v1.OnboardingClosureRequested.reason_class 4 optional string
+wallet.v1.OnboardingCompleted.application_id 1 string
+wallet.v1.OnboardingCompleted.kind 3 OnboardingKind
+wallet.v1.OnboardingCompleted.level 4 string
+wallet.v1.OnboardingCompleted.party_id 2 string
+wallet.v1.OnboardingExpired.application_id 1 string
+wallet.v1.OnboardingExpired.last_step_code 2 optional string
+wallet.v1.OnboardingFirstUsed.application_id 3 string
+wallet.v1.OnboardingFirstUsed.outlet_id 2 string
+wallet.v1.OnboardingFirstUsed.party_id 1 string
+wallet.v1.OnboardingLevelReached.new_level 3 string
+wallet.v1.OnboardingLevelReached.old_level 2 string
+wallet.v1.OnboardingLevelReached.party_id 1 string
+wallet.v1.OnboardingRefused.application_id 1 string
+wallet.v1.OnboardingRefused.reason_code 2 string
+wallet.v1.OnboardingReviewNeeded.application_id 1 string
+wallet.v1.OnboardingReviewNeeded.reason_code 2 string
+wallet.v1.OnboardingStarted.application_id 1 string
+wallet.v1.OnboardingStarted.channel 4 OnboardingChannel
+wallet.v1.OnboardingStarted.kind 2 OnboardingKind
+wallet.v1.OnboardingStarted.target_level 3 string
+wallet.v1.OnboardingStepCompleted.application_id 1 string
+wallet.v1.OnboardingStepCompleted.duration 3 string
+wallet.v1.OnboardingStepCompleted.step_code 2 string

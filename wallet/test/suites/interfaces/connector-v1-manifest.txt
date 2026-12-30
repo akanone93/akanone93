@@ -1,0 +1,110 @@
+connector.v1.CallbackWay.CALLBACK_WAY_ADDRESS 1
+connector.v1.CallbackWay.CALLBACK_WAY_CONNECTION 2
+connector.v1.CallbackWay.CALLBACK_WAY_UNSPECIFIED 0
+connector.v1.EnquiryKind.ENQUIRY_KIND_REVERSAL 2
+connector.v1.EnquiryKind.ENQUIRY_KIND_STATEMENT_ONLY 3
+connector.v1.EnquiryKind.ENQUIRY_KIND_SUPPORTED 1
+connector.v1.EnquiryKind.ENQUIRY_KIND_UNSPECIFIED 0
+connector.v1.KnownCode.code 2 string
+connector.v1.KnownCode.meaning 3 string
+connector.v1.KnownCode.operation 1 string
+connector.v1.KnownCode.suggested_reason 4 string
+connector.v1.Manifest.addresses 7 repeated ManifestAddress
+connector.v1.Manifest.build_id 3 bytes
+connector.v1.Manifest.contract_version 4 string
+connector.v1.Manifest.credentials 8 repeated ManifestCredential
+connector.v1.Manifest.name 1 string
+connector.v1.Manifest.settings_schema 6 string
+connector.v1.Manifest.simulator 5 bool
+connector.v1.Manifest.types 9 repeated ManifestType
+connector.v1.Manifest.version 2 string
+connector.v1.ManifestAddress.host 2 string
+connector.v1.ManifestAddress.name 1 string
+connector.v1.ManifestAddress.port 3 uint32
+connector.v1.ManifestAddress.private 5 bool
+connector.v1.ManifestAddress.transport 4 Transport
+connector.v1.ManifestCallback.answer_within 3 optional string
+connector.v1.ManifestCallback.name 1 string
+connector.v1.ManifestCallback.way 2 CallbackWay
+connector.v1.ManifestCredential.format 2 string
+connector.v1.ManifestCredential.name 1 string
+connector.v1.ManifestCredential.second_possible 3 bool
+connector.v1.ManifestFile.direction 2 string
+connector.v1.ManifestFile.kind 1 string
+connector.v1.ManifestFixed.place 1 string
+connector.v1.ManifestFixed.value 2 string
+connector.v1.ManifestMessage.absent 12 repeated string
+connector.v1.ManifestMessage.address 1 string
+connector.v1.ManifestMessage.amount 6 optional ManifestPlace
+connector.v1.ManifestMessage.credential 2 string
+connector.v1.ManifestMessage.currency 7 optional ManifestPlace
+connector.v1.ManifestMessage.destination 8 optional ManifestPlace
+connector.v1.ManifestMessage.fixed 11 repeated ManifestFixed
+connector.v1.ManifestMessage.message_type 5 optional string
+connector.v1.ManifestMessage.method 3 optional string
+connector.v1.ManifestMessage.path 4 optional string
+connector.v1.ManifestMessage.record 13 RecordKind
+connector.v1.ManifestMessage.reference 9 optional ManifestPlace
+connector.v1.ManifestMessage.status 10 optional ManifestPlace
+connector.v1.ManifestOperation.enquiry 8 EnquiryKind
+connector.v1.ManifestOperation.expected_duration 13 string
+connector.v1.ManifestOperation.kept_for 10 string
+connector.v1.ManifestOperation.largest_amounts 7 repeated wallet.v1.Money
+connector.v1.ManifestOperation.messages 5 repeated ManifestMessage
+connector.v1.ManifestOperation.name 1 string
+connector.v1.ManifestOperation.not_found_after 9 string
+connector.v1.ManifestOperation.per_minute 6 PerMinute
+connector.v1.ManifestOperation.purposes 4 repeated string
+connector.v1.ManifestOperation.repeat_window 11 string
+connector.v1.ManifestOperation.server_error_means_not_executed 12 bool
+connector.v1.ManifestOperation.value 3 bool
+connector.v1.ManifestOperation.way 2 OperationWay
+connector.v1.ManifestPlace.form 2 string
+connector.v1.ManifestPlace.join 3 optional string
+connector.v1.ManifestPlace.place 1 string
+connector.v1.ManifestType.callbacks 5 repeated ManifestCallback
+connector.v1.ManifestType.currencies 2 repeated string
+connector.v1.ManifestType.features 7 repeated NamedValue
+connector.v1.ManifestType.files 6 repeated ManifestFile
+connector.v1.ManifestType.hours 3 Hours
+connector.v1.ManifestType.known_codes 8 repeated KnownCode
+connector.v1.ManifestType.operations 4 repeated ManifestOperation
+connector.v1.ManifestType.personal_data 9 repeated PersonalDataUse
+connector.v1.ManifestType.type 1 string
+connector.v1.OperationWay.OPERATION_WAY_CALL 1
+connector.v1.OperationWay.OPERATION_WAY_FILE 2
+connector.v1.OperationWay.OPERATION_WAY_UNSPECIFIED 0
+connector.v1.PerMinute.amounts 2 repeated wallet.v1.Money
+connector.v1.PerMinute.number 1 uint32
+connector.v1.PersonalDataUse.category 1 string
+connector.v1.PersonalDataUse.legal_basis 3 string
+connector.v1.PersonalDataUse.location 5 string
+connector.v1.PersonalDataUse.period 6 string
+connector.v1.PersonalDataUse.purpose 2 string
+connector.v1.PersonalDataUse.receiver 4 string
+connector.v1.RecordKind.RECORD_KIND_FULL 1
+connector.v1.RecordKind.RECORD_KIND_HASH 2
+connector.v1.RecordKind.RECORD_KIND_UNSPECIFIED 0
+connector.v1.Transport.TRANSPORT_HTTPS 1
+connector.v1.Transport.TRANSPORT_SFTP 2
+connector.v1.Transport.TRANSPORT_SMTP 3
+connector.v1.Transport.TRANSPORT_STREAM 4
+connector.v1.Transport.TRANSPORT_UNSPECIFIED 0
+enum connector.v1.CallbackWay
+enum connector.v1.EnquiryKind
+enum connector.v1.OperationWay
+enum connector.v1.RecordKind
+enum connector.v1.Transport
+message connector.v1.KnownCode
+message connector.v1.Manifest
+message connector.v1.ManifestAddress
+message connector.v1.ManifestCallback
+message connector.v1.ManifestCredential
+message connector.v1.ManifestFile
+message connector.v1.ManifestFixed
+message connector.v1.ManifestMessage
+message connector.v1.ManifestOperation
+message connector.v1.ManifestPlace
+message connector.v1.ManifestType
+message connector.v1.PerMinute
+message connector.v1.PersonalDataUse

@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The gate of one external system (contracts/connectors.md §8.5). It holds the
+// credential and has no code for a single external system; it knows only the
+// registration. An instruction and a permit are signed statements in compact form.
+package connector.v1;
+
+import "connector/v1/connector.proto";
+import "connector/v1/envelope.proto";
+import "connector/v1/files.proto";
+
+// Served by every gate, called by its own connector program and nobody else.
+service GateService {
+  // Checks a finished message, adds the credential, sends it and returns the
+  // answer as it came. What is not registered or not permitted is not sent.
+  rpc Exchange(GateServiceExchangeRequest) returns (GateServiceExchangeResponse);
+  // Lists, gets or puts files. One line of a payment file that does not fit its
+  // permit stops the file.
+  rpc Transfer(stream GateServiceTransferRequest) returns (stream GateServiceTransferResponse);
+  // Gives the messages that arrive on held connections, as they came.
+  rpc Listen(GateServiceListenRequest) returns (stream GateServiceListenResponse);
+  // Answers a message of a held connection; with money only with its permit.
+  rpc Reply(GateServiceReplyRequest) returns (GateServiceReplyResponse);
+  // Carries out a signed change of a credential, which the gate checks itself.
+  rpc ChangeCredential(GateServiceChangeCredentialRequest) returns (GateServiceChangeCredentialResponse);
+  // Enters a target of file deliveries and makes its key pair.
+  rpc PutTarget(GateServicePutTargetRequest) returns (GateServicePutTargetResponse);
+  // Removes a target of file deliveries.
+  rpc RemoveTarget(GateServiceRemoveTargetRequest) returns (GateServiceRemoveTargetResponse);
+  // Says what is registered, connected, held, stopped and counted.
+  rpc GetState(GateServiceGetStateRequest) returns (GateServiceGetStateResponse);
+}
+
+// Request of Exchange.
+message GateServiceExchangeRequest {
+  // Registered operation, at most 40 characters.
+  string operation = 1;
+  // Place of the message in the registered list of the operation.
+  uint32 message = 2;
+  // Key of the request, equal on every repeat.
+  string request_key = 3;
+  // Number of the request, for systems that take short numeric references.
+  int64 request_number = 4;
+  // Rises by 1 with each attempt, from 1.
+  uint32 attempt = 5;
+  // Instant by which the answer must have arrived.
+  string deadline = 6;
+  // Signed instruction of the engine; required with money, absent without.
+  optional string instruction = 7;
+  // Signed permit of the guard; required with money, absent without.
+  optional string permit = 8;
+  // Registered purpose; required without money, absent with it.
+  optional string purpose = 9;
+  // Path with its parts in braces filled.
+  string path = 10;
+  // Headers. One at the place of the credential is refused.
+  repeated RawHeader headers = 11;
+  // Finished message.
+  bytes body = 12;
+}
+
+// What an external system answered, unread but for the place of the status.
+message GateAnswer {
+  // Status of the transport.
+  uint32 status = 1;
+  // Headers.
+  repeated RawHeader headers = 2;
+  // Body as it came.
+  bytes body = 3;
+}
+
+// Answer of Exchange.
+message GateServiceExchangeResponse {
+  // False only if it is certain that no byte of the message has left.
+  bool written = 1;
+  // What went wrong; never which check of the permit failed.
+  optional Detail detail = 2;
+  // The answer; absent if none came.
+  optional GateAnswer answer = 3;
+}
+
+// What is done with files.
+enum TransferAction {
+  // Not given; refused.
+  TRANSFER_ACTION_UNSPECIFIED = 0;
+  // List a folder.
+  TRANSFER_ACTION_LIST = 1;
+  // Get a file.
+  TRANSFER_ACTION_GET = 2;
+  // Put a file.
+  TRANSFER_ACTION_PUT = 3;
+}
+
+// One part of the request of Transfer; the first holds action, operation, folder
+// and name.
+message GateServiceTransferRequest {
+  // Action.
+  TransferAction action = 1;
+  // Registered operation, at most 40 characters.
+  string operation = 2;
+  // Folder.
+  string folder = 3;
+  // Name of the file; absent to list a folder.
+  optional string name = 4;
+  // For a payment file: instruction and permit of each line.
+  repeated LinePermit permits = 5;
+  // Bytes, at most 1 MiB.
+  bytes chunk = 6;
+}
+
+// One part of the answer of Transfer.
+message GateServiceTransferResponse {
+  // Files of the folder, for a list.
+  repeated ExternalFile files = 1;
+  // Bytes, at most 1 MiB, for a file that is fetched.
+  bytes chunk = 2;
+  // For a file that is put: false only if it is certain that no byte has left.
+  optional bool written = 3;
+}
+
+// Request of Listen.
+message GateServiceListenRequest {}
+
+// One message of a held connection.
+message GateServiceListenResponse {
+  // Reference that Reply names.
+  string message_ref = 1;
+  // Body as it came.
+  bytes body = 2;
+  // Instant of arrival.
+  string received_at = 3;
+}
+
+// Request of Reply.
+message GateServiceReplyRequest {
+  // The message that is answered.
+  string message_ref = 1;
+  // Finished answer.
+  bytes body = 2;
+  // Signed instruction of the engine; required with money, absent without.
+  optional string instruction = 3;
+  // Signed permit of the guard; required with money, absent without.
+  optional string permit = 4;
+}
+
+// Answer of Reply.
+message GateServiceReplyResponse {
+  // False only if it is certain that no byte of the answer has left.
+  bool written = 1;
+}
+
+// Request of ChangeCredential.
+message GateServiceChangeCredentialRequest {
+  // Name of the credential, at most 40 characters.
+  string name = 1;
+  // Action.
+  CredentialAction action = 2;
+  // The signed change of class S3, as the program got it.
+  string change = 3;
+}
+
+// Answer of ChangeCredential.
+message GateServiceChangeCredentialResponse {
+  // The credential.
+  GateCredential credential = 1;
+}
+
+// How a target is reached.
+enum GateTargetWay {
+  // Not given; refused.
+  GATE_TARGET_WAY_UNSPECIFIED = 0;
+  // SFTP.
+  GATE_TARGET_WAY_SFTP = 1;
+  // A signed webhook.
+  GATE_TARGET_WAY_WEBHOOK = 2;
+}
+
+// A server that receives files.
+message GateTarget {
+  // Reference by which program and module know it, at most 64 characters.
+  string target_ref = 1;
+  // Way.
+  GateTargetWay way = 2;
+  // Host.
+  string host = 3;
+  // Port.
+  uint32 port = 4;
+  // Path.
+  optional string path = 5;
+  // Name for signing in, with SFTP.
+  optional string sign_in_name = 6;
+  // SHA-256 of the host key, with SFTP.
+  optional bytes host_key_sha256 = 7;
+}
+
+// Request of PutTarget.
+message GateServicePutTargetRequest {
+  // The target.
+  GateTarget target = 1;
+  // Evidence of the person or staff who approved it, in the form of
+  // contracts/proofs.md §2.2 or §4.
+  string evidence = 2;
+}
+
+// Answer of PutTarget.
+message GateServicePutTargetResponse {
+  // Public key of the pair made for the target.
+  bytes public_key = 1;
+}
+
+// Request of RemoveTarget.
+message GateServiceRemoveTargetRequest {
+  // The target.
+  string target_ref = 1;
+  // Evidence of the person or staff who approved the removal, in the form of
+  // contracts/proofs.md §2.2 or §4.
+  string evidence = 2;
+}
+
+// Answer of RemoveTarget.
+message GateServiceRemoveTargetResponse {}
+
+// Request of GetState.
+message GateServiceGetStateRequest {}
+
+// Answer of GetState.
+message GateServiceGetStateResponse {
+  // State.
+  GateState state = 1;
+}
