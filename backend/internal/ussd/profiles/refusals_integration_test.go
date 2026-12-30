@@ -309,6 +309,39 @@ func TestThePurgeRemovesAllThatIsDue_SEC_162(t *testing.T) {
 	w.wants(t, at, textrt.Profile{})
 }
 
+// Verifies: SEC-162.
+//
+// One call takes no more than its batch, so that no transaction is long.
+func TestAPurgeTakesItsBatch_SEC_162(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.save(t, w.person("a", "production"), textrt.Profile{Locale: "en"})
+	var got []int64
+	if err := w.Tx(t.Context(), func(ctx context.Context, tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO text_channel_profiles
+			(organization_id, app_id, environment_id, channel, person_hash, locale, consent, updated_at)
+			SELECT organization_id, app_id, environment_id, channel, lpad(to_hex(n), 64, '0'), locale, consent, updated_at
+			  FROM text_channel_profiles, generate_series(1, 24) n`); err != nil {
+			return err
+		}
+		for range 4 {
+			n, err := dbgen.New(tx).PurgeTextChannelProfiles(ctx, dbgen.PurgeTextChannelProfilesParams{
+				OrganizationID: storage.MustUUID(w.Org), AppID: storage.MustUUID(w.App), Before: storage.Timestamp(w.now.AddDate(0, 0, 1)), Batch: 10,
+			})
+			if err != nil {
+				return err
+			}
+			got = append(got, n)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if want := []int64{10, 10, 5, 0}; !slices.Equal(got, want) {
+		t.Errorf("the calls removed %v, want %v", got, want)
+	}
+}
+
 // Without the limits of an app nothing of it is removed.
 func TestThePurgeStopsWithoutLimits(t *testing.T) {
 	t.Parallel()
