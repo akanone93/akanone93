@@ -83,7 +83,7 @@ t46 transfer.error.reference "Use at most 40 characters"
 t47 transfer.unavailable.title "Transfers are paused"
 t48 transfer.unavailable.message "Transfers are unavailable for now. Your money is safe; please try again later."
 # The document to edit: page p3 banking/login
-{"kind":"page","id":"p3","key":"login","forms":[
+{"kind":"page","id":"p3","key":"login","channels":{"ussd":{"exclude":true}},"forms":[
  {"id":"n3","name":"login","fields":[
   {"name":"username","type":"string","initial":"","validators":[
    {"kind":"required","message":{"$t":"t1"}}]},
