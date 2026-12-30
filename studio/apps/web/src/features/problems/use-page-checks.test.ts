@@ -58,3 +58,25 @@ describe("PC-34 every page checked in full [SCH-040] [ANI-008]", () => {
     expect(result.current.state).toBe("running");
   });
 });
+
+// Verifies: STU-136.
+test("keeps a blocked element the load found until the page hides or replaces it [STU-136]", () => {
+  const blocked: Problem = {
+    severity: "error",
+    code: "PLX-2400",
+    file: "a.page.json",
+    path: "/root/children/0",
+    message: "blocked",
+  };
+  const action: Problem = { ...blocked, path: "/root/events/onPressed/steps/0/action" };
+  const pages = new Map([["a.page.json", []]]);
+  const left = (root: object) =>
+    mergedProblems([blocked, action], pages, [{ path: "a.page.json", kind: "page", parsed: { root } }]).map(
+      (p) => p.path,
+    );
+  const events = (step: object) => ({ onPressed: { steps: [step] } });
+  expect(left({ children: [{}], events: events({}) })).toEqual([blocked.path, action.path]);
+  expect(left({ children: [{ channels: { ussd: { hide: true } } }], events: events({}) })).toEqual([action.path]);
+  expect(left({ children: [{ channels: { ussd: { alternative: {} } } }], events: events({}) })).toEqual([action.path]);
+  expect(left({ children: [], events: events({ channels: { ussd: { hide: true } } }) })).toEqual([]);
+});

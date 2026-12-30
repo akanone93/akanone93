@@ -36,7 +36,7 @@ function blockedProject() {
   const plugin = own.find((d) => d.kind === "plugin");
   const entry = own.find((d) => d.json.id === plugin?.json.entryPage);
   const manifest = appDocuments.find((d) => d.kind === "app");
-  const blocked = widgets.find((w) => w.channels.ussd?.class === "blocked" && w.props.every((x) => !x.required));
+  const blocked = widgets.find((w) => w.channels["ussd"]?.class === "blocked" && w.props.every((x) => !x.required));
   if (plugin === undefined || entry === undefined || manifest === undefined || blocked === undefined) {
     throw new Error("the starter project or the widget registry changed");
   }
@@ -103,20 +103,22 @@ async function fixBlocked(p: Page): Promise<void> {
     permissions: ["plugin.read", "plugin.edit"],
     summaries: [{ id: project.id, key: "welcome", name: "Welcome" }],
     appDocuments: project.appDocuments,
-    pluginDocuments: { [project.id]: project.own },
+    // Not `pluginDocuments`: the fake applies an edit only to what `documents` or `appDocuments` hold.
+    documents: project.own,
   });
   await p.goto(`${app}/plugins/${project.id}`);
   await expect(p.getByRole("application")).toBeVisible({ timeout: 30_000 });
   await p.getByRole("button", { name: "Problems", exact: true }).click();
-  const hide = p.getByRole("button", { name: "Hide on USSD" });
+  // The starter's host app actions are blocked too: the widget's own entry is the one that names it.
+  const entries = p.getByRole("listitem").filter({ hasText: "PLX-2400" });
+  const finding = entries.filter({ hasText: `${project.widget} is not available on USSD` });
   // The validator is the whole Go compiler in WebAssembly: its first run takes a while.
-  await expect(hide).toHaveCount(1, { timeout: 60_000 });
-  const finding = p.getByRole("listitem").filter({ has: hide }).last();
-  await expect(finding).toContainText(project.widget);
+  await expect(finding).toHaveCount(1, { timeout: 60_000 });
+  const before = await entries.count();
   await accessible(p);
-  await hide.click();
-  await expect(hide).toHaveCount(0, { timeout: 30_000 });
-  await expect(p.getByText(project.widget, { exact: false }).filter({ hasText: "USSD" })).toHaveCount(0);
+  await finding.getByRole("button", { name: "Hide on USSD" }).click();
+  await expect(finding).toHaveCount(0, { timeout: 30_000 });
+  await expect(entries).toHaveCount(before - 1);
   await accessible(p);
 }
 
