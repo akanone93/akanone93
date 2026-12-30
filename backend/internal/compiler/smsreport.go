@@ -112,14 +112,7 @@ func (u *unit) measureSMS(pl *plugin, tpl schema.SmsTemplate, ptr string) SMSTem
 		}
 		return out
 	}
-	have := map[string]string{}
-	for _, t := range u.project.Translations {
-		if t.Doc != nil {
-			if s, ok := t.Doc.Messages[ref.ID]; ok {
-				have[t.Doc.Locale] = s
-			}
-		}
-	}
+	have := u.messages(ref.ID)
 	for _, tag := range app.SupportedLocales {
 		if _, ok := have[tag]; !ok {
 			out.Missing = append(out.Missing, tag)
@@ -140,6 +133,20 @@ func (u *unit) measureSMS(pl *plugin, tpl schema.SmsTemplate, ptr string) SMSTem
 			return s, err == nil
 		}
 		out.Languages = append(out.Languages, measureText(tag, render))
+	}
+	return out
+}
+
+// messages returns the translations of a message, by locale.
+func (u *unit) messages(id string) map[string]string {
+	out := map[string]string{}
+	for _, t := range u.project.Translations {
+		if t.Doc == nil {
+			continue
+		}
+		if s, ok := t.Doc.Messages[id]; ok {
+			out[t.Doc.Locale] = s
+		}
 	}
 	return out
 }

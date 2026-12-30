@@ -180,7 +180,7 @@ func (g *paginator) fits(p page) bool {
 	return n <= g.budget.Chars[encoding]
 }
 
-func (g *paginator) with(p page, line string) page {
+func (*paginator) with(p page, line string) page {
 	p.content = append(slices.Clip(p.content), line)
 	return p
 }
@@ -272,42 +272,56 @@ func (g *paginator) last(part, next int) (page, bool) {
 // returns the atom to go on with. It leaves something for the next part and
 // fails when it cannot place anything.
 func (g *paginator) fill(p page, part, next int) (page, int, bool) {
-	choices := 0
-	for ; next < len(g.atoms); next++ {
+	p, next, full := g.fillWhole(p, next)
+	if full {
+		return p, next, len(p.content) > 0
+	}
+	return g.fillPart(p, part, next)
+}
+
+// fillWhole adds the atoms that fit as they are, up to the first that does not
+// or the last one. The page is full when it may take no more choices.
+func (g *paginator) fillWhole(p page, next int) (out page, at int, full bool) {
+	for choices := 0; next < len(g.atoms); next++ {
 		a := g.atoms[next]
 		if a.choice && g.budget.Items > 0 && choices == g.budget.Items {
-			break
+			return p, next, true
 		}
-		final := next == len(g.atoms)-1
-		if whole := g.with(p, a.line()); !final && g.fits(whole) {
-			p = whole
-			if a.choice {
-				choices++
-			}
-			continue
+		whole := g.with(p, a.line())
+		if next == len(g.atoms)-1 || !g.fits(whole) {
+			return p, next, false
 		}
-		empty := len(p.content) == 0
+		p = whole
 		if a.choice {
-			if empty && !final {
-				if short, ok := g.shorten(p, a); ok {
-					return short, next + 1, true
-				}
-			}
-			break
+			choices++
 		}
-		if a.tail && g.fits(page{content: []string{a.text}, foot: g.footer(max(part, 1), false)}) {
-			break
-		}
-		if head, rest, ok := g.cut(p, a.text, empty); ok {
-			g.atoms[next].text = rest
-			return g.with(p, head), next, true
-		}
-		if whole := g.with(p, a.line()); empty && g.fits(whole) {
-			return whole, next + 1, true
-		}
-		break
 	}
-	return p, next, len(p.content) > 0
+	return p, next, true
+}
+
+// fillPart adds what fits of an atom that does not fit as it is, or is the
+// last.
+func (g *paginator) fillPart(p page, part, next int) (page, int, bool) {
+	a, final, empty := g.atoms[next], next == len(g.atoms)-1, len(p.content) == 0
+	if a.choice {
+		if empty && !final {
+			if short, ok := g.shorten(p, a); ok {
+				return short, next + 1, true
+			}
+		}
+		return p, next, !empty
+	}
+	if a.tail && g.fits(page{content: []string{a.text}, foot: g.footer(max(part, 1), false)}) {
+		return p, next, !empty
+	}
+	if head, rest, ok := g.cut(p, a.text, empty); ok {
+		g.atoms[next].text = rest
+		return g.with(p, head), next, true
+	}
+	if whole := g.with(p, a.line()); empty && g.fits(whole) {
+		return whole, next + 1, true
+	}
+	return p, next, !empty
 }
 
 // cut splits a text so that its head fits on p: after a line, else after a

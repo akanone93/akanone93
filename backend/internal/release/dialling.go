@@ -73,27 +73,35 @@ func (s *Service) handsOff(ctx context.Context, rel dbgen.Release, app dbgen.Plu
 	return false, nil
 }
 
-// dialMember builds the member from the routes to one app. The lowest code
-// wins; a page with several sub-codes takes the shortest, then the lowest.
-func dialMember(rows []dbgen.ListAppDialRoutesRow) (*SignedUssd, error) {
-	lowest := slices.MinFunc(rows, func(a, b dbgen.ListAppDialRoutesRow) int { return compareDigits(a.Code, b.Code) }).Code
-	out := &SignedUssd{Pages: []SignedDialPage{}}
-	type target struct{ plugin, page string }
-	best := map[target]string{}
-	opensApp := false
+// dialTarget is what a sub-code opens; the zero one is the app itself.
+type dialTarget struct{ plugin, page string }
+
+// bestSubCodes returns the lowest sub-code of a code for each page, and
+// whether the code alone opens the app.
+func bestSubCodes(rows []dbgen.ListAppDialRoutesRow, code string) (best map[dialTarget]string, opensApp bool) {
+	best = map[dialTarget]string{}
 	for _, r := range rows {
-		if r.Code != lowest {
+		if r.Code != code {
 			continue
 		}
 		if r.Kind != routeSub {
 			opensApp = true
 			continue
 		}
-		t := target{r.PluginKey, r.Route}
+		t := dialTarget{r.PluginKey, r.Route}
 		if have, ok := best[t]; !ok || compareSubCodes(r.SubCode, have) < 0 {
 			best[t] = r.SubCode
 		}
 	}
+	return best, opensApp
+}
+
+// dialMember builds the member from the routes to one app. The lowest code
+// wins; a page with several sub-codes takes the shortest, then the lowest.
+func dialMember(rows []dbgen.ListAppDialRoutesRow) (*SignedUssd, error) {
+	lowest := slices.MinFunc(rows, func(a, b dbgen.ListAppDialRoutesRow) int { return compareDigits(a.Code, b.Code) }).Code
+	out := &SignedUssd{Pages: []SignedDialPage{}}
+	best, opensApp := bestSubCodes(rows, lowest)
 	dial := func(sub string) string {
 		if sub == "" {
 			return "*" + lowest + "#"
@@ -104,7 +112,7 @@ func dialMember(rows []dbgen.ListAppDialRoutesRow) (*SignedUssd, error) {
 		out.Dial = dial("")
 	}
 	for t, sub := range best {
-		if t == (target{}) {
+		if t == (dialTarget{}) {
 			if !opensApp {
 				out.Dial = dial(sub)
 			}

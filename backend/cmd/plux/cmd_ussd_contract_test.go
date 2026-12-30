@@ -59,7 +59,7 @@ func person(prompts io.Reader, answers io.Writer, target, number, answer string)
 		default:
 			continue
 		}
-		res, err := http.PostForm(target, url.Values{
+		res, err := http.PostForm(target, url.Values{ //nolint:gosec,noctx // G107: the test server
 			"sessionId": {"S1"}, "serviceCode": {"*847#"}, "phoneNumber": {number}, "networkCode": {"63902"}, "text": {strings.Join(text, "*")},
 		})
 		if err == nil {

@@ -67,19 +67,19 @@ func renderXML(root string, values map[string]string) ([]byte, error) {
 	enc := xml.NewEncoder(&b)
 	start := xml.StartElement{Name: xml.Name{Local: root}}
 	if err := enc.EncodeToken(start); err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	for _, name := range slices.Sorted(maps.Keys(values)) {
 		child := xml.StartElement{Name: xml.Name{Local: name}}
 		if err := enc.EncodeElement(values[name], child); err != nil {
-			return nil, err
+			return nil, err //nolint:wrapcheck // a domain error
 		}
 	}
 	if err := enc.EncodeToken(start.End()); err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	if err := enc.Flush(); err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	return b.Bytes(), nil
 }

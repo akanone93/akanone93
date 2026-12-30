@@ -173,7 +173,7 @@ type client struct {
 	last *smpp.PDU
 }
 
-func (c *client) Supports(adapter.EventKind) bool { return true }
+func (*client) Supports(adapter.EventKind) bool { return true }
 
 func (c *client) Do(t *testing.T, s adaptertest.Step) adapter.Reply {
 	t.Helper()

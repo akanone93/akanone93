@@ -53,13 +53,13 @@ func New(cfg adapter.Config) *Adapter {
 }
 
 // Capabilities are all of them.
-func (a *Adapter) Capabilities() adapter.Capability {
+func (*Adapter) Capabilities() adapter.Capability {
 	return adapter.CapabilityPush | adapter.CapabilitySMS | adapter.CapabilityDeliveryReports |
 		adapter.CapabilitySIMSwap | adapter.CapabilityUCS2
 }
 
 // Limits are the registry's.
-func (a *Adapter) Limits() adapter.Limits { return adapter.Limits{} }
+func (*Adapter) Limits() adapter.Limits { return adapter.Limits{} }
 
 // Attach sets the handler without waiting in Run.
 func (a *Adapter) Attach(h adapter.Handler) {
@@ -147,7 +147,7 @@ func (a *Adapter) deliver(ctx context.Context, id string, e adapter.Event) (adap
 		select {
 		case <-time.After(delay):
 		case <-ctx.Done():
-			return adapter.Reply{}, ctx.Err()
+			return adapter.Reply{}, ctx.Err() //nolint:wrapcheck // the end of the context
 		}
 	}
 	e.ReceivedAt = a.now()
@@ -157,7 +157,7 @@ func (a *Adapter) deliver(ctx context.Context, id string, e adapter.Event) (adap
 		delete(a.sessions, id)
 		a.mu.Unlock()
 	}
-	return reply, err
+	return reply, err //nolint:wrapcheck // the handler's own error
 }
 
 // Push records the push and opens a session when the person can answer.
@@ -188,7 +188,7 @@ func (a *Adapter) Report(ctx context.Context, providerID string, state adapter.D
 	if h == nil {
 		return errNotConnected
 	}
-	return h.HandleDelivery(ctx, adapter.DeliveryReport{Adapter: a.id, ProviderID: providerID, State: state, At: a.now()})
+	return h.HandleDelivery(ctx, adapter.DeliveryReport{Adapter: a.id, ProviderID: providerID, State: state, At: a.now()}) //nolint:wrapcheck // the handler's own error
 }
 
 // SetSIMSwap sets the answer about a number.

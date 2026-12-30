@@ -146,7 +146,7 @@ func (e env) ussdCodesList(ctx context.Context, svc pluxv1connect.UssdServiceCli
 	err := eachPage(func(token string) (string, error) {
 		res, err := svc.ListShortCodes(ctx, connect.NewRequest(&pluxv1.ListShortCodesRequest{OrgId: c.org, Page: &pluxv1.Page{PageToken: token}}))
 		if err != nil {
-			return "", err
+			return "", err //nolint:wrapcheck // reported as is
 		}
 		codes = append(codes, res.Msg.GetShortCodes()...)
 		return res.Msg.GetPage().GetNextPageToken(), nil

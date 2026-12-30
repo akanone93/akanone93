@@ -155,7 +155,7 @@ func newWorld(t *testing.T) *world {
 		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: engine, Drafts: w.docs, ResidencyRegion: "ET", Now: w.Clock,
 		Policy: httpx.Policy{AllowLoopback: true},
 		Limits: func(ctx context.Context, tx pgx.Tx, org, _ string) (limits.Set, error) {
-			return w.World.Limits(ctx, tx, org)
+			return w.Limits(ctx, tx, org)
 		},
 	}); err != nil {
 		t.Fatal(err)

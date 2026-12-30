@@ -14,6 +14,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
 	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
 )
 
@@ -74,44 +75,27 @@ func (e env) ussdSimulate(args []string) int {
 	if err != nil {
 		return e.fail(cmd, err)
 	}
-	var script *simulator.Script
-	if scriptPath != "" {
-		s, err := readScript(scriptPath)
-		if err != nil {
-			return e.fail(cmd, err)
-		}
-		script = &s
+	script, err := optionalScript(scriptPath)
+	if err != nil {
+		return e.fail(cmd, err)
 	}
 	var driver simulator.Driver
 	if c.app != "" || environment != "" || release != 0 {
-		if err = c.resolve(); err != nil {
-			return e.fail(cmd, err)
-		}
-		if driver, err = e.simulatedApp(c, environment, &pluxv1.SimulateStartRequest{ReleaseSequence: release, Profile: p.ID, Locale: locale}); err != nil {
-			return e.fail(cmd, err)
+		if err = c.resolve(); err == nil {
+			driver, err = e.simulatedApp(c, environment, &pluxv1.SimulateStartRequest{ReleaseSequence: release, Profile: p.ID, Locale: locale})
 		}
 	} else {
-		if _, ok := project(cmd, c.dir, e.stderr); !ok {
-			return exitUsage
-		}
-		compiled, err := compileProject(c.dir, true, nil)
-		if err != nil {
-			return e.fail(cmd, err)
-		}
-		if compiled.Diagnostics.HasErrors() {
-			return finish(compiled.Diagnostics, nil, c.json, e.stdout, e.stderr)
-		}
-		if driver, err = e.simulator(simulator.Project{Result: compiled, Environment: "development", Profile: p, Locale: locale, Limits: limits.Defaults()}); err != nil {
-			return e.fail(cmd, err)
+		var code int
+		if driver, code, err = e.simulatedProject(cmd, c, p, locale); driver == nil && err == nil {
+			return code
 		}
 	}
+	if err != nil {
+		return e.fail(cmd, err)
+	}
 	result := simResult{Profile: p.ID, Screens: []simulator.Shown{}}
-	if script == nil && dial == "" {
-		line, err := e.ask("Dial: ", false)
-		if err != nil {
-			return e.fail(cmd, usageError("nothing to dial"))
-		}
-		dial = strings.TrimSpace(line)
+	if dial, err = e.dialled(dial, script != nil); err != nil {
+		return e.fail(cmd, err)
 	}
 	err = simulator.NewPhone(driver).Play(context.Background(), simulator.PlayOptions{
 		Dial: dial, Script: script,
@@ -136,6 +120,49 @@ func (e env) ussdSimulate(args []string) int {
 		return e.fail(cmd, err)
 	}
 	return exitOK
+}
+
+// dialled returns what to dial, which is asked for unless it was given or a
+// script says it.
+func (e env) dialled(given string, scripted bool) (string, error) {
+	if given != "" || scripted {
+		return given, nil
+	}
+	line, err := e.ask("Dial: ", false)
+	if err != nil {
+		return "", usageError("nothing to dial")
+	}
+	return strings.TrimSpace(line), nil
+}
+
+// optionalScript reads the script at path; without a path there is none.
+func optionalScript(path string) (*simulator.Script, error) {
+	if path == "" {
+		return nil, nil //nolint:nilnil // no script is no error
+	}
+	s, err := readScript(path)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+// simulatedProject plays the project of the working folder. A project that
+// does not compile has no driver; what is wrong is then shown, and the code is
+// that of the command.
+func (e env) simulatedProject(cmd string, c common, p profile.Profile, locale string) (driver simulator.Driver, code int, err error) {
+	if _, ok := project(cmd, c.dir, e.stderr); !ok {
+		return nil, exitUsage, nil
+	}
+	compiled, err := compileProject(c.dir, true, nil)
+	if err != nil {
+		return nil, exitOK, err
+	}
+	if compiled.Diagnostics.HasErrors() {
+		return nil, finish(compiled.Diagnostics, nil, c.json, e.stdout, e.stderr), nil
+	}
+	driver, err = e.simulator(simulator.Project{Result: compiled, Environment: "development", Profile: p, Locale: locale, Limits: limits.Defaults()})
+	return driver, exitOK, err
 }
 
 // showScreen prints a screen, after the reply that led to it, and the codes

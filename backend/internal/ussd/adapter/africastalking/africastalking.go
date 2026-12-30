@@ -54,7 +54,7 @@ var _ adapter.Served = (*Adapter)(nil)
 func New(cfg adapter.Config, opts Options) (*Adapter, error) {
 	p, err := profile.Lookup(ProfileID)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	set := opts.Limits
 	if set.IsZero() {
@@ -62,7 +62,7 @@ func New(cfg adapter.Config, opts Options) (*Adapter, error) {
 	}
 	g, err := httpgw.New(cfg, httpgw.Options{Profile: p, Limits: set, PathSecret: cfg.Secrets["pathSecret"]})
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	return &Adapter{
 		Gateway: g, client: cfg.Client,
@@ -87,7 +87,7 @@ func (a *Adapter) Capabilities() adapter.Capability {
 // holds the number, the text or the key.
 func (a *Adapter) SendSMS(ctx context.Context, m adapter.SMS) (string, error) {
 	if !a.sends() {
-		return "", adapter.Missing("SMS")
+		return "", adapter.Missing("SMS") //nolint:wrapcheck // a domain error
 	}
 	form := url.Values{"username": {a.username}, "to": {m.MSISDN}, "message": {m.Text}}
 	if m.Sender != "" {

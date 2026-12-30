@@ -60,7 +60,7 @@ func septet(r rune) (byte, bool) {
 	if i < 0 || r == Escape {
 		return 0, false
 	}
-	return byte(utf8.RuneCountInString(basic[:i])), true
+	return byte(utf8.RuneCountInString(basic[:i])), true //nolint:gosec // G115: the alphabet has 128 letters
 }
 
 func isBasic(r rune) bool { return r != Escape && strings.ContainsRune(basic, r) }

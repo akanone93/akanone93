@@ -34,7 +34,7 @@ func spanText(s sdktrace.ReadOnlySpan) string {
 	var out strings.Builder
 	attributes := func(all []attribute.KeyValue) {
 		for _, a := range all {
-			fmt.Fprintf(&out, "%s=%s\n", a.Key, a.Value.Emit())
+			fmt.Fprintf(&out, "%s=%s\n", a.Key, a.Value.String())
 		}
 	}
 	fmt.Fprintf(&out, "%s\n%s\n%s\n%s\n", s.Name(), s.Status().Description, s.SpanContext().TraceState(), s.Parent().TraceState())

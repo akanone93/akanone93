@@ -56,18 +56,8 @@ func (a *authenticator) proven(r *http.Request, segment string, signed []byte) b
 	if a.pathSecret != "" && !same(segment, a.pathSecret) {
 		return false
 	}
-	if a.certFingerprint != "" || a.certSubject != "" {
-		if r.TLS == nil || len(r.TLS.PeerCertificates) == 0 {
-			return false
-		}
-		cert := r.TLS.PeerCertificates[0]
-		sum := sha256.Sum256(cert.Raw)
-		if a.certFingerprint != "" && !same(hex.EncodeToString(sum[:]), a.certFingerprint) {
-			return false
-		}
-		if a.certSubject != "" && cert.Subject.CommonName != a.certSubject {
-			return false
-		}
+	if !a.certified(r) {
+		return false
 	}
 	if len(a.hmacKey) != 0 && !a.signed(r, signed) {
 		return false
@@ -86,6 +76,23 @@ func (a *authenticator) proven(r *http.Request, segment string, signed []byte) b
 		}
 	}
 	return true
+}
+
+// certified reports whether the request came with the client certificate the
+// gateway is known by; without such a setting it did.
+func (a *authenticator) certified(r *http.Request) bool {
+	if a.certFingerprint == "" && a.certSubject == "" {
+		return true
+	}
+	if r.TLS == nil || len(r.TLS.PeerCertificates) == 0 {
+		return false
+	}
+	cert := r.TLS.PeerCertificates[0]
+	sum := sha256.Sum256(cert.Raw)
+	if a.certFingerprint != "" && !same(hex.EncodeToString(sum[:]), a.certFingerprint) {
+		return false
+	}
+	return a.certSubject == "" || cert.Subject.CommonName == a.certSubject
 }
 
 func (a *authenticator) signed(r *http.Request, body []byte) bool {

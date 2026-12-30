@@ -192,7 +192,7 @@ func (a *Adapter) keep(ctx context.Context, stop <-chan struct{}, mode BindMode)
 			case <-l.done:
 				a.logger.Warn("SMPP connection lost", "adapter", a.id)
 			case <-stop:
-				l.unbind()
+				l.unbind() //nolint:contextcheck // it is sent when the context has ended
 			}
 			a.remove(l)
 			l.wg.Wait()
@@ -207,7 +207,7 @@ func (a *Adapter) keep(ctx context.Context, stop <-chan struct{}, mode BindMode)
 		}
 		wait := a.p.ReconnectMin
 		if ceiling > wait {
-			wait += mathrand.N(ceiling - wait)
+			wait += mathrand.N(ceiling - wait) //nolint:gosec // G404: a spread of retries, no secret
 		}
 		select {
 		case <-ctx.Done():
@@ -517,7 +517,7 @@ func (a *Adapter) serve(ctx context.Context, l *link, m message, busy bool) {
 	}
 	out := &PDU{
 		ID: SubmitSM, ServiceType: a.p.ServiceType, Source: m.in.Dest, Dest: m.in.Source,
-		TLVs: []TLV{{Tag: TagUSSDServiceOp, Value: []byte{byte(op)}}},
+		TLVs: []TLV{{Tag: TagUSSDServiceOp, Value: []byte{byte(op)}}}, //nolint:gosec // G115: one octet (settings.op)
 	}
 	if info, ok := m.in.TLV(TagITSSessionInfo); ok && len(info) == 2 {
 		last := info[1] &^ 1
@@ -532,7 +532,7 @@ func (a *Adapter) serve(ctx context.Context, l *link, m message, busy bool) {
 	// The budget may be spent; the screen that says so must still go out.
 	sending, cancel := context.WithTimeout(context.Background(), a.p.ReplyTimeout)
 	defer cancel()
-	if _, err := a.submit(sending, l, out); err != nil {
+	if _, err := a.submit(sending, l, out); err != nil { //nolint:contextcheck // see above
 		a.logger.Error("gateway screen not sent", "adapter", a.id, "error", err)
 	}
 }
@@ -557,14 +557,14 @@ func (a *Adapter) ask(ctx context.Context, e adapter.Event) (adapter.Reply, erro
 	case res := <-done:
 		return res.reply, res.err
 	case <-ctx.Done():
-		return adapter.Reply{}, ctx.Err()
+		return adapter.Reply{}, ctx.Err() //nolint:wrapcheck // the end of the context
 	}
 }
 
 // Push starts a session from the network's side.
 func (a *Adapter) Push(ctx context.Context, p adapter.Push) (string, error) {
 	if !a.p.Capabilities.Has(adapter.CapabilityPush) {
-		return "", adapter.Missing("push")
+		return "", adapter.Missing("push") //nolint:wrapcheck // a domain error
 	}
 	op, last := a.p.Ops.Push, byte(0)
 	if !p.Reply {
@@ -575,7 +575,7 @@ func (a *Adapter) Push(ctx context.Context, p adapter.Push) (string, error) {
 	out := &PDU{
 		ID: SubmitSM, ServiceType: a.p.ServiceType,
 		Source: Address{Addr: p.ShortCode}, Dest: a.destination(p.MSISDN),
-		TLVs: []TLV{{Tag: TagUSSDServiceOp, Value: []byte{byte(op)}}},
+		TLVs: []TLV{{Tag: TagUSSDServiceOp, Value: []byte{byte(op)}}}, //nolint:gosec // G115: one octet (settings.op)
 	}
 	session := a.sessionID(p.MSISDN, nil)
 	if a.p.SessionBy == SessionByITS {

@@ -97,20 +97,7 @@ func (u *unit) checkStep(g *graph, i int, index map[string]int32) *step {
 	if dbActions[a.Name] {
 		u.useRevision(dbFeature, dbRuntimes, 1, vctx{file: g.file, ptr: ptr + "/action", pl: g.plugin})
 	}
-	for _, e := range []struct {
-		name, target string
-		dst          *int32
-	}{{"next", st.Next, &out.next}, {"onSuccess", st.OnSuccess, &out.onSuccess}, {"onError", st.OnError, &out.onError}} {
-		if e.target == "" {
-			continue
-		}
-		j, found := index[e.target]
-		if !found {
-			u.report(plxerr.InvalidActionGraph, g.file, ptr+"/"+e.name, "no step %q", e.target)
-			continue
-		}
-		*e.dst = j
-	}
+	u.checkTargets(g, i, out, index)
 	allowed := branchNames(&a, input)
 	for _, name := range sortedKeys(st.Branches) {
 		bptr := ptr + plxerr.Pointer("branches", name)
@@ -129,6 +116,25 @@ func (u *unit) checkStep(g *graph, i int, index map[string]int32) *step {
 		u.unused(!u.channelOn(g.plugin), func() { u.checkStepChannel(g, i, out) })
 	}
 	return out
+}
+
+// checkTargets resolves the steps a step goes on to.
+func (u *unit) checkTargets(g *graph, i int, out *step, index map[string]int32) {
+	st, ptr := g.steps[i], out.ptr
+	for _, e := range []struct {
+		name, target string
+		dst          *int32
+	}{{"next", st.Next, &out.next}, {"onSuccess", st.OnSuccess, &out.onSuccess}, {"onError", st.OnError, &out.onError}} {
+		if e.target == "" {
+			continue
+		}
+		j, found := index[e.target]
+		if !found {
+			u.report(plxerr.InvalidActionGraph, g.file, ptr+"/"+e.name, "no step %q", e.target)
+			continue
+		}
+		*e.dst = j
+	}
 }
 
 // branchNames lists an action's branches: declared ones and the values of
