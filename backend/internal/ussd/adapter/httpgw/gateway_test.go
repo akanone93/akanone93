@@ -478,6 +478,20 @@ func FuzzRequest(f *testing.F) {
 // Verifies: USSD-007.
 func TestContract_EthioTelecomHTTP_USSD_007(t *testing.T) {
 	t.Parallel()
+	operatorContract(t, "ethio-telecom-http")
+}
+
+// The Safaricom Ethiopia profile does so as well; its SMPP half is in the smpp
+// package.
+//
+// Verifies: USSD-008.
+func TestContract_SafaricomHTTP_USSD_008(t *testing.T) {
+	t.Parallel()
+	operatorContract(t, "safaricom-et-http")
+}
+
+func operatorContract(t *testing.T, id string) {
+	t.Helper()
 	values := map[string]string{
 		"requestFormat": "json", "sessionField": "sessionId", "msisdnField": "msisdn", "codeField": "serviceCode",
 		"textField": "text", "textMode": "last", "typeField": "type",
@@ -486,7 +500,7 @@ func TestContract_EthioTelecomHTTP_USSD_007(t *testing.T) {
 		"continueValue": "continue", "endValue": "end",
 	}
 	adaptertest.Run(t, func(t *testing.T, h adapter.Handler) (adapter.Adapter, adaptertest.Client) {
-		g := gateway(t, "ethio-telecom-http", config(values))
+		g := gateway(t, id, config(values))
 		return g, client{g.HTTPHandler(h)}
 	})
 }
