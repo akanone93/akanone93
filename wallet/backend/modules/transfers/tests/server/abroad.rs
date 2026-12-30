@@ -260,3 +260,29 @@ async fn a_cancellation_at_the_moment_of_the_payout_keeps_the_payout() {
         "paid_out"
     );
 }
+
+// Verifies: TRF-085 (C).
+// Example: TRF-085/a (C).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_law_asks_for_more_than_the_partner_abroad() {
+    let world = World::new().await;
+    world.around.state().corridor_items = vec!["payee.name".to_owned()];
+    let rule = "cross_border:any:payer.name+payer.account+payer.town+payee.name+payee.town";
+    world.around.state().party_data = vec![PartyData::parse(rule).unwrap()];
+    let shown = world.corridors(1).await;
+    assert_eq!(
+        shown["corridors"][0]["required"],
+        json!(["payee.name", "payee.town"])
+    );
+    let lacking = naming(world.prepare(2, order()).await);
+    assert_eq!(lacking, ("WLT-1811".to_owned(), vec!["payee.town"]));
+    assert_eq!(world.count("prepared"), 0);
+    let mut body = order();
+    body["abroad"]["fields"] = json!([{"code": "payee.name", "value": "A Receiver"},
+        {"code": "payee.town", "value": "A Town"}]);
+    world.around.state().sender_lacks = vec!["payer.town".to_owned()];
+    let lacking = naming(world.prepare(3, body.clone()).await);
+    assert_eq!(lacking.1, ["payer.town"]);
+    world.around.state().sender_lacks.clear();
+    assert_eq!(code(world.prepare(4, body).await), "");
+}

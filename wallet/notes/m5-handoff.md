@@ -71,6 +71,13 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F3: forms in `forms.rs` of `accounts`, `business`, `settlement`, `merchants`, `lending`,
   `savings` and `agents`. The test doubles of these modules fill them with every content that a
   test makes, so a new value without a place fails there.
+- F15: the report of cash, the statement of yearly charges (`0465`, `reporting/src/cash.rs`,
+  `yearly.rs`) and the resolution pack (`0466`, `wallets/src/pack.rs`).
+- F15: which data of payer and payee the law asks for (`transfers/src/party_data.rs`): abroad, to
+  banks, for schedules and for payments that a network asks for. A schedule could go on although
+  the law had begun to ask for more; it pauses now.
+- F16: the package for the maker (`operations/src/help.rs`, `OPS-112`) as an export of the kind
+  `help`, and the six [instructions](../docs/instructions.md).
 
 ## Not built, with the place that was read
 
@@ -191,7 +198,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
   `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
   delivered values and takes no released one until this is decided.
-- F13: `registers/readers/idle.txt` names the 385 keys and settings that no program reads,
+- F13: `registers/readers/idle.txt` names the 379 keys and settings that no program reads,
   `unproven.txt` the 329 with a reader that no test names; `reqcheck` holds both lists exact and
   lets them only shrink. `CFG-113` stays `SPEC` until both are empty, `CFG-114` until a test
   refuses `live` for one of them. Of the unread ones, those of sign-in, sessions and devices
@@ -339,3 +346,26 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F12: `VER-054`, `VER-055` stay `SPEC`. The simulated cell of [testing](../docs/testing.md) §6.2 runs
   all programs in one process with a simulated network, disk and clock; the programs open real
   sockets and PostgreSQL has no simulated form. That is a step of its own.
+
+- F15, `TRF-085` stays `SPEC`: the data are complete before the confirmation, but do not travel.
+  `movement.Quote` carries no data of parties, and nothing hands them to the connector
+  (`connector-types.md`, `PartyDetails`). It needs a reference to them in the quote (engine, F1/L3).
+- F15, `TRF-086` stays `SPEC`: `movement` receives money without data of the payer beside a name
+  (`connectors.md`); `transfers.partyDataMissing` has no reader.
+- F15, `TRF-084` stays `SPEC`: the register is asked (`CNX-113`), but `movement` and `risk` have no
+  field for its answer.
+- F15, `RPT-061` stays `SPEC`: the definition `suppliers` is missing. Names of suppliers are texts,
+  which no read model takes (`reporting.md` §2). `RPT-062` stays `SPEC`: its method E did not run.
+  The program has no `Statements`, `Books` or facts of the new data sets yet; every one of these
+  answers "not available", and nothing is sent.
+- F15, `WAL-093` stays `SPEC`: pack and sums are built and tested; no program writes it, because
+  the taker that encrypts is `WAL-094`. That one needs keys of the named persons and the archive
+  outside the cell (L4, L7), and a decision about the format of encryption.
+- F15, `WAL-095` is not built: no document describes the format of the insurer (`xu.md` names only
+  `bond_insurer_1`).
+- F16, `QLT-063` stays `SPEC`: somebody who did not write the instructions has to carry each one
+  out. What they mark as **Open** waits for images, the key service and the procedures of
+  `recovery.md` §6.
+- F16, `OPS-112` stays `SPEC`: package, signatures and the search for personal values are tested, but the
+  program of `operations` has no source for versions, digests and failures of the other parts; it
+  says `not_known` for them until `Help` is given.

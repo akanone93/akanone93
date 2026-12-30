@@ -341,6 +341,11 @@ impl Settings for Around {
     fn rules(&self) -> Rules {
         self.state().rules
     }
+
+    fn party_data(&self) -> (Currency, Vec<PartyData>) {
+        let home = Currency::parse("ETB").unwrap();
+        (home, self.state().party_data.clone())
+    }
 }
 
 #[expect(

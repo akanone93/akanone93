@@ -22,6 +22,7 @@ mod fault;
 mod files;
 mod filters;
 mod foreign;
+mod help;
 mod interface;
 mod module;
 mod once;
@@ -43,6 +44,7 @@ pub use books::{Account, Books, journal};
 pub use daily::Daily;
 pub use files::{Files, Sheet};
 pub use foreign::{ForeignEntry, Restriction};
+pub use help::{Help, HelpFact};
 pub use interface::*;
 pub use module::OpsModule;
 pub use peers::{

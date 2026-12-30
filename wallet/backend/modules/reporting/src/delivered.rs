@@ -11,14 +11,20 @@ macro_rules! delivered {
         /// Every delivered definition.
         #[must_use]
         pub fn delivered() -> Vec<Definition> {
-            vec![$(Definition::standard(
+            let mut all = vec![$(Definition::standard(
                 $code,
                 $set,
                 ReportPeriod::$period,
                 ReportClass::$class,
                 $area,
                 ReportKind::$kind,
-            )),+]
+            )),+];
+            // Cash is reported by person and business, one line for each.
+            for cash in all.iter_mut().filter(|one| one.code == crate::cash::CASH) {
+                cash.columns = ["party_id", "category", "amount"].map(str::to_owned).to_vec();
+                cash.grouping.clear();
+            }
+            all
         }
     };
 }
@@ -43,6 +49,8 @@ delivered! {
     "regulator_complaints" "complaints" Quarter Confidential "regulator" Regulatory;
     "regulator_fraud" "fraud" Quarter Secret "regulator" Regulatory;
     "suspicious_activity" "cases" Range Secret "regulator" Suspicious;
+    "cash_transactions" "cash_transactions" Day Secret "regulator" Regulatory;
+    "tricked_refunds" "tricked_refunds" Quarter Secret "regulator" Regulatory;
     "agent_network" "outlets" Week Confidential "agents" Management;
     "agent_cash" "agent_cash" Day Confidential "agents" Management;
     "agent_commission" "commissions" Month Confidential "agents" Management;
@@ -53,6 +61,9 @@ delivered! {
     "risk_decisions" "risk_decisions" Day Confidential "risk" Management;
     "risk_queue" "risk_items" Day Confidential "risk" Management;
     "screening_summary" "screening" Month Confidential "risk" Management;
+    "risk_assessment" "risk_assessment" Quarter Confidential "risk" Management;
+    "rating_changes" "rating_changes" Month Secret "risk" Management;
+    "alert_service" "alerts" Month Confidential "risk" Management;
     "customer_growth" "customers" Week Open "customers" Management;
     "customer_activity" "customers" Month Open "customers" Management;
     "customer_closures" "customers" Month Confidential "customers" Management;

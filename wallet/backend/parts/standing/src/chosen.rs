@@ -391,4 +391,32 @@ mod tests {
         assert_eq!(without.law_number("tricked.reportDays"), None);
         assert_eq!(without.law_amount("tricked.refundMax"), None);
     }
+
+    #[test]
+    fn reports_of_cash_yearly_charges_and_data_of_both_parties_are_read() {
+        let base = include_str!("../../../../countries/xb/pack.json");
+        let with = of_pack(
+            include_str!("../../../../countries/xu/pack.json"),
+            Some(base),
+        );
+        assert_eq!(with.law_number("aml.cashReportDays"), Some(15));
+        let person = with.law_amount("aml.cashReportThresholdPerson");
+        assert_eq!(person, Some(1_000_000));
+        let business = with.law_amount("aml.cashReportThresholdBusiness");
+        assert_eq!(business, Some(1_000_000));
+        assert_eq!(with.law_flag("fees.yearlyStatement"), Some(true));
+        let rules = with.law_words("transfers.partyData");
+        assert_eq!(rules.len(), 1);
+        assert!(
+            rules
+                .iter()
+                .all(|r| r.starts_with("cross_border:any:payer.name+"))
+        );
+        let without = of_pack(include_str!("../../../../countries/xt/pack.json"), None);
+        let business = without.law_amount("aml.cashReportThresholdBusiness");
+        assert_eq!(business, Some(70_000));
+        assert_eq!(without.law_flag("fees.yearlyStatement"), Some(false));
+        let none = without.law_words("transfers.partyData");
+        assert!(none.iter().all(|word| word == "none"));
+    }
 }

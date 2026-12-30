@@ -333,7 +333,7 @@ stateDiagram-v2
 | `ops.ApproveAdjustment`, `RejectAdjustment` | `staff` | Approve or refuse | `four-eyes+reason` |
 | `ops.ListAudit`, `VerifyAudit` | `staff` | Read and check the audit log | `permission` |
 | `ops.ListExports`, `GetExport` | `staff` | Own exports; with the right to approve also those of others, without content | `permission` |
-| `ops.RequestExport` | `staff` | Exports | `permission+reason`, `four-eyes+reason` with personal columns or audit entries (`OPS-076`, `OPS-101`) |
+| `ops.RequestExport` | `staff` | Exports | `permission+reason`, `four-eyes+reason` with personal columns or audit entries or the package for the maker (`OPS-076`, `OPS-101`, `OPS-112`) |
 | `ops.DownloadExport` | `staff` | Fetch an own export | `permission+reason` |
 | `ops.ListBulk`, `GetBulk` | `staff` | Bulk actions with result by row | `permission` |
 | `ops.PrepareBulk` | `staff` | Prepare a bulk action | `permission+reason` |
@@ -697,6 +697,7 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | Announcements are shown for their time; acknowledging a required one and holding back the next claim are not built (`OPS-092`) | No operation for it stands in the document | Declare the operation |
 | The probe runs once per minute in `live` through a port without wallet and amount (`QLT-044`) | The module must not choose either | The `Daily` port |
 | An export is one CSV part of at most 1 MiB, ready at once with the signatures of the request; cells that would begin a formula get a quote mark; audit exports leave out restricted entries | Stricter reading; no new library | The export |
+| The package for the maker is an export of the kind `help`, signed by two in class `S2` or higher; it takes no filter. A word with four digits in a row and an ID that is not of an event or a cause stand as `withheld`; a part that does not answer stands as `not_known` | `OPS-112`; an ID of a movement or wallet leads to a person | The export |
 | Refused downloads are written to the audit log by the next round of own work and are lost by a restart before it | The refusing transaction rolls back | Let a write operation keep its refusal |
 | A bulk action is offered only for actions that have an approver; its change signs the hash of the file and the number of rows; whoever resumes it is checked against every line again | Stricter reading | The bulk action |
 | `risk` is asked as `staff_action` before every action above class `S0`, every queue decision and every approval; only `allow` lets it run | `RSK-100`; a further confirmation cannot be asked for here, so `challenge` counts as refused; class `S0` only stops and stays free of risk (`OPS-036`) | A port that asks for the confirmation |

@@ -165,3 +165,50 @@ async fn the_quote_of_movement_and_its_limit_refusal_come_through_unchanged() {
     assert_eq!(code(refused), "WLT-1201");
     assert_eq!(world.count("prepared"), 1);
 }
+
+fn law(world: &World, rules: &[&str]) {
+    let read = |rule: &&str| transfers::PartyData::parse(rule).unwrap();
+    world.around.state().party_data = rules.iter().map(read).collect();
+}
+
+// Verifies: TRF-085 (C).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_payment_to_a_bank_without_the_data_of_the_law_is_never_quoted() {
+    let world = World::new().await;
+    let bank = || payment(account("BANKA"), 500);
+    let missing = async |key| match world.prepare(key, bank()).await {
+        Ok(_) => Vec::new(),
+        Err(refused) => {
+            let (code, names) = naming(Err::<(), _>(refused));
+            assert_eq!(code, "WLT-1811");
+            names
+        }
+    };
+    // Account and name of both are known; the data of the payer are asked of `parties`.
+    let both = "domestic:any:payer.name+payer.account+payer.address+payee.name+payee.account";
+    law(&world, &[both]);
+    world.around.state().sender_lacks = vec!["payer.address".to_owned()];
+    assert_eq!(missing(1).await, ["payer.address"]);
+    assert_eq!(world.count("prepared"), 0);
+    assert!(
+        world.around.state().asks.is_empty(),
+        "movement is not asked"
+    );
+    world.around.state().sender_lacks.clear();
+    assert_eq!(missing(2).await, [""; 0]);
+    // What nobody asks the customer for is missing, from the amount on that the rule names.
+    law(&world, &[both, "instant_out:500:payee.town"]);
+    assert_eq!(missing(3).await, ["payee.town"]);
+    law(
+        &world,
+        &[
+            both,
+            "instant_out:501:payee.town",
+            "cross_border:any:payee.town",
+        ],
+    );
+    assert_eq!(missing(4).await, [""; 0]);
+    // Between wallets nothing travels to another institution.
+    law(&world, &["any:any:payee.town"]);
+    assert!(world.prepare(5, payment(number(2), 500)).await.is_ok());
+}

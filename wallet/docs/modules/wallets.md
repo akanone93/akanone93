@@ -523,6 +523,8 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The resolution pack is eight files of text with commas, written by a call of the program after a daily proof, for a taker that encrypts them. Claims of wallets, of other accounts, shared money and interest owed must equal the proof, or nothing is complete | `WAL-093`; readable without the system | The format |
+| Kept unclaimed money stands in the pack as one sum. Contracts, agents, suppliers and persons are lists of the caller; a missing list is refused, an empty one has its first line | `WAL-093`; the module does not hold them | Module map |
 | The share of each bank is worked out with the daily check at `wallet.coverDeadline`. Accounts for which no bank is named count together as one bank, an account below zero holds nothing, and finance is told each day on which a bank is above `safeguarding.bankShareMax` | `WAL-096`; an unknown bank must not make a share look smaller | Name the bank of each account in the settings |
 | The ledger account of a wallet has the wallet as its owner | The ledger gives one account for each owner, code and currency; a person can have several wallets | [ledger](ledger.md) account rule |
 | State `restricted` and the blocked sides are worked out from the restrictions, not stored | A stored copy would be wrong once a restriction ends by itself | Decision record |

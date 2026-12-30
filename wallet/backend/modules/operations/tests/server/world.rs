@@ -26,9 +26,9 @@ use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId,
 use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
-    Account, ActFault, ActionCall, AdjustmentLine, Books, Criterion, DecisionCall, Down, OpsEntry,
-    OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, StaffAct, StaffOutcome,
-    System, SystemValue, Visibility,
+    Account, ActFault, ActionCall, AdjustmentLine, Books, Criterion, DecisionCall, Down, Help,
+    HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, StaffAct,
+    StaffOutcome, System, SystemValue, Visibility,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -40,6 +40,12 @@ pub(crate) const PARTY: &str = "pty_01m8qedc00e008000000000001";
 /// What the other parts answer, and what they were told.
 #[derive(Default)]
 pub(crate) struct Others {
+    /// `ops.exportMaxRows`, if a test needs another.
+    pub(crate) max_rows: Mutex<Option<u32>>,
+    /// What the parts report for the package of the maker.
+    pub(crate) facts: Mutex<Vec<HelpFact>>,
+    /// Values of every system page, beside the usual one.
+    pub(crate) shown: Mutex<Vec<SystemValue>>,
     pub(crate) found: Mutex<usize>,
     pub(crate) protected: Mutex<bool>,
     pub(crate) down: Mutex<bool>,
@@ -178,16 +184,31 @@ impl Books for Others {
     }
 }
 
+impl Help for Others {
+    async fn facts(&self, _: &Principal) -> Result<Vec<HelpFact>, Down> {
+        if *self.down.lock().unwrap() {
+            return Err(Down);
+        }
+        Ok(self.facts.lock().unwrap().clone())
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
 impl System for Others {
     async fn area(&self, _: &Principal, _: &'static str) -> Result<Vec<SystemValue>, Down> {
         if *self.down.lock().unwrap() {
             return Err(Down);
         }
-        Ok(vec![SystemValue {
+        let mut values = self.shown.lock().unwrap().clone();
+        values.push(SystemValue {
             name: Code::parse("sample").unwrap(),
             state: Code::parse("sample").unwrap(),
             job: None,
-        }])
+        });
+        Ok(values)
     }
 
     async fn repeat_job(&self, _: &Principal, _: &EntityRef, key: &str) -> Result<(), ActFault> {

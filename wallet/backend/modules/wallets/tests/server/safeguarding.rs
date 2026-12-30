@@ -36,7 +36,7 @@ fn date(text: &str) -> BusinessDate {
 pub(crate) struct Banked {
     pub(crate) world: World,
     pub(crate) a: LedgerAccountId,
-    b: LedgerAccountId,
+    pub(crate) b: LedgerAccountId,
     pub(crate) wallet: WalletId,
     pub(crate) settings: Settings,
 }

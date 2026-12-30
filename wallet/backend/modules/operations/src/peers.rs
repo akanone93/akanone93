@@ -13,6 +13,7 @@ use kit_ids::{Instant, PartyId, StaffChangeId, StaffId};
 use crate::books::Books;
 use crate::daily::Daily;
 use crate::files::Files;
+use crate::help::Help;
 use crate::ports::{Alarms, Watch};
 use crate::system::System;
 use crate::{OpsEntry, OpsMatch, OpsSearchKind, OpsSection};
@@ -147,7 +148,7 @@ pub struct Root {
 }
 
 /// The other parts of the system, and the settings.
-pub trait Peers: Files + Daily + System + Books + Watch + Alarms + Send + Sync {
+pub trait Peers: Files + Daily + System + Help + Books + Watch + Alarms + Send + Sync {
     /// Records that have exactly this value, masked by the module that owns them.
     fn find(
         &self,

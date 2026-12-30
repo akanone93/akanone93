@@ -142,6 +142,11 @@ kit_db::queries! {
     read SarContent = "queries/sar_content.sql": (RowId) -> (Vec<u8>);
     read UntoldSar = "queries/untold_sar.sql": () -> (RowId, String);
     write SarTold = "queries/sar_told.sql": (RowId) -> ();
+    write FillCash = "queries/fill_cash.sql":
+        (&'a str, i32, &'a [String], &'a [i64], &'a [i64], i64) -> (i64);
+    read YearlyReady = "queries/yearly_ready.sql": () -> (Option<i32>, Option<String>);
+    read YearlyLines = "queries/yearly_lines.sql": (i32) -> (String, String, String, i64);
+    write YearlySent = "queries/yearly_sent.sql": (&'a [String], i32) -> ();
     write Overdue = "queries/overdue.sql": (i64) -> (RowId, String, i64);
     write Remind = "queries/remind.sql": (i64) -> (String);
 }

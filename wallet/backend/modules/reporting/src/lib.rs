@@ -6,6 +6,7 @@
 //! Other modules see [`ReportApi`], its types and [`ReportError`]. The operations stand in
 //! `docs/modules/reporting.md`.
 
+mod cash;
 mod catalogue;
 mod definition;
 mod delivered;
@@ -31,6 +32,7 @@ mod views;
 mod warehouse;
 pub use warehouse::{EXTRACT_COLUMNS, EXTRACT_SCHEMA};
 mod worker;
+mod yearly;
 
 pub use catalogue::{DATA_SETS, DataSet, Field, FieldType};
 pub use definition::{Definition, Template, check};
@@ -44,6 +46,7 @@ pub use ports::{
     GlMapping, GlTotal, Obligation, Residence, RuleTest, Scheduled, Sent, Settings, Staff,
     Suspicion, Unavailable, WarehouseMode,
 };
+pub use ports::{CashReport, Statements, YearlyStatement};
 pub use readmodel::{Applied, Fact, Total, age, apply, totals};
 pub use seal::{FileKey, PseudonymKey};
 
@@ -101,6 +104,11 @@ pub const MIGRATIONS: &[Migration] = &[
         464,
         "0464_report_extract_late",
         include_str!("../../../migrations/0464_report_extract_late.sql"),
+    ),
+    Migration::new(
+        465,
+        "0465_report_cash_and_charges",
+        include_str!("../../../migrations/0465_report_cash_and_charges.sql"),
     ),
 ];
 

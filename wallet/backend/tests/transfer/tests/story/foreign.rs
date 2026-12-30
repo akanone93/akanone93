@@ -6,10 +6,11 @@
 use std::time::Duration;
 
 use kit_contract::Refused;
+use kit_money::Currency;
 use transfers::{
     AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
-    CodeTarget, Corridor, Down, LocalNow, Network, RemitReport, Remittances, Rules, Settings,
-    TransferFindable, Wish,
+    CodeTarget, Corridor, Down, LocalNow, Network, PartyData, RemitReport, Remittances, Rules,
+    Settings, TransferFindable, Wish,
 };
 
 #[derive(Default)]
@@ -95,6 +96,10 @@ impl Settings for Foreign {
             claim_lifetime: Duration::from_hours(24),
             return_at_original_rate: true,
         }
+    }
+
+    fn party_data(&self) -> (Currency, Vec<PartyData>) {
+        (Currency::parse("ETB").unwrap(), Vec::new())
     }
 }
 

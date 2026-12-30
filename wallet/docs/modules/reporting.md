@@ -416,6 +416,10 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| Cash that a person paid in and took out counts together, for one transaction or within a window of days; the window is a setting of the module, one week in the program, because the pack states none | `RPT-061`; amounts that are split must not hide | A key of the pack |
+| A currency for which the pack states no threshold is reported whole; the report is due at the first moment (UTC) of its last day | `RPT-061`; stricter reading | A key of the pack |
+| The report of cash is prepared without a person and without a reason, although a report with personal columns is otherwise never scheduled; nobody can take it out without right, reason and signature | `RPT-061` says "by itself" | — |
+| The yearly statement waits until every day of the year is filled and its sums equal the ledger; a difference alerts staff and nothing is sent | `RPT-062` | — |
 | Financial reports use only closed days | Figures that can still change cannot be reconciled | — |
 | A financial difference blocks release completely | A nearly right figure is used as if right | Decision record |
 | Suspicious-activity reports are answered with "not found" to others | A refusal would reveal that one exists | — |

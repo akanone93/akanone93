@@ -125,6 +125,10 @@ pub struct Settings {
     pub rules: Vec<CheckRule>,
     /// `report.calendar`.
     pub calendar: Vec<Obligation>,
+    /// The report of cash above the thresholds of the pack; none if the pack asks for none.
+    pub cash: Option<CashReport>,
+    /// `fees.yearlyStatement`: each customer gets a statement of the year.
+    pub yearly_statement: bool,
     /// `taxes.residenceReports`: definition codes.
     pub residence_reports: Vec<String>,
     /// Runs whose schedule is due.
@@ -156,6 +160,8 @@ impl Default for Settings {
             definitions: delivered(),
             rules: Vec::new(),
             calendar: Vec::new(),
+            cash: None,
+            yearly_statement: false,
             residence_reports: Vec::new(),
             scheduled: Vec::new(),
             freshness: Duration::from_secs(300),
@@ -181,6 +187,35 @@ impl Configuration for Arc<Settings> {
     fn current(&self) -> Arc<Settings> {
         Self::clone(self)
     }
+}
+
+/// When cash is reported to the authority.
+#[derive(Clone, Debug)]
+pub struct CashReport {
+    /// `aml.cashReportThresholdPerson` and `aml.cashReportThresholdBusiness`, by currency. Cash
+    /// in any other currency is reported whole.
+    pub thresholds: Vec<(Money, Money)>,
+    /// How many days, the reported one included, count together.
+    pub window_days: u16,
+    /// `aml.cashReportDays`: how many days after its day the report must have left.
+    pub report_days: u16,
+}
+
+/// All fees, taxes and interest of one customer in one year.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct YearlyStatement {
+    /// The customer.
+    pub party_id: PartyId,
+    /// The year.
+    pub year: i32,
+    /// The sum of each service and currency.
+    pub lines: Vec<(String, Money)>,
+}
+
+/// Hands statements to customers, as a letter in their language.
+pub trait Statements: Send + Sync {
+    /// Takes one. The same customer and year may come again after a fault and is one statement.
+    fn send<'a>(&'a self, statement: &'a YearlyStatement) -> Answer<'a, ()>;
 }
 
 /// The confirmed tax residence of one customer and the balance at the end of a day.

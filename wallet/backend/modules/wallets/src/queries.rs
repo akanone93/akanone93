@@ -141,6 +141,14 @@ kit_db::queries! {
         Option<String>, i32, String, Option<String>, i64, i64, i64, i64, i64, i64, String, String,
         String, i64, Option<i64>
     );
+    /// The claims of the next owners for the resolution pack.
+    read PackClaims = "queries/pack_claims.sql": (&'a str, &'a str, &'a str, bool)
+        -> (String, i64, String);
+    /// What belongs to customers together, and what is on its way.
+    read PackShared = "queries/pack_shared.sql": (&'a str, &'a str) -> (String, String, i64);
+    /// The proofs of the last days.
+    read PackProofs = "queries/pack_proofs.sql": (&'a str, &'a str)
+        -> (String, i32, String, String, i64, i64, i64, i64);
     /// The free own money by the latest proofs.
     read FreeOwnMoney = "queries/free_own.sql": (&'a str) -> (Option<i64>);
     /// The proven days that a new statement changes.

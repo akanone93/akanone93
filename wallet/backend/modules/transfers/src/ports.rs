@@ -327,6 +327,9 @@ pub struct Rules {
 pub trait Settings: Send + Sync {
     /// The settings that count now.
     fn rules(&self) -> Rules;
+    /// Which data of payer and payee the law asks for (`transfers.partyData`), with the currency
+    /// in which its amounts are given.
+    fn party_data(&self) -> (Currency, Vec<crate::PartyData>);
 }
 
 /// Everything around the module.

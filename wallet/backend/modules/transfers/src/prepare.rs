@@ -249,6 +249,10 @@ impl<O: Outside> TransferModule<O> {
         if !confirmed && (accepted.is_some() || needs_confirmation(check.result)) {
             return Err(TransferError::NameConfirmationNeeded.into());
         }
+        if plan.ask.destination.kind == "bank_account" {
+            let terms = (plan.ask.movement_type.as_str(), plan.ask.amount);
+            self.complete(party, terms, &check).await?;
+        }
         plan.check = Some(check);
         Ok(plan)
     }

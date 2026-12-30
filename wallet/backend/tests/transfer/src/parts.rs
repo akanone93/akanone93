@@ -8,6 +8,7 @@ use std::future::{Future, ready};
 use kit_contract::{Code, PersonalText, Refused};
 use kit_db::{Cause, DbError};
 use kit_ids::{PartyId, PrivateTextId, WalletId};
+use kit_money::Currency;
 use parties::{
     FindByValueRequest, GetMaskedRequest, GetNoteRequest, PartyApi, PartyError, PartyNote,
     PartyNoteKind, PartyState, PartyTextLine, PartyValueKind, PutNoteRequest,
@@ -15,8 +16,8 @@ use parties::{
 use payment::context;
 use transfers::{
     AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
-    CodeTarget, Corridor, Down, LinkedAccount, LocalNow, Network, Parties, Person, RemitReport,
-    Remittances, Rules, Settings, Wallet, Wallets, Wish,
+    CodeTarget, Corridor, Down, LinkedAccount, LocalNow, Network, Parties, PartyData, Person,
+    RemitReport, Remittances, Rules, Settings, Wallet, Wallets, Wish,
 };
 use wallets::{GetRequest, WalletApi, WalletKind, WalletState};
 
@@ -323,6 +324,10 @@ impl<H: Host, F: Acting> Acting for Real<H, F> {
 impl<H: Host, F: Settings> Settings for Real<H, F> {
     fn rules(&self) -> Rules {
         self.parts.foreign.rules()
+    }
+
+    fn party_data(&self) -> (Currency, Vec<PartyData>) {
+        self.parts.foreign.party_data()
     }
 }
 

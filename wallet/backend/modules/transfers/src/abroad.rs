@@ -16,6 +16,7 @@ use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
 use crate::module::TransferModule;
 use crate::once::Once;
+use crate::party_data::SENDER;
 use crate::ports::{Endpoint, Outside, QuoteAsk};
 use crate::prepare::{Plan, Source};
 use crate::queries::{RemitCancel, RemitQuote, RemitReported, RemitView};
@@ -37,9 +38,6 @@ pub(crate) struct RemitTerms {
     relation: String,
     funds: String,
 }
-
-/// The items of the sender start with this.
-const SENDER: &str = "payer.";
 
 /// Adds a missing item. An item that the register of names does not have is named as `fields`,
 /// so that no text of another system leaves in a refusal.
@@ -76,11 +74,20 @@ fn listed(
 }
 
 impl<O: Outside> TransferModule<O> {
+    /// Adds what the law asks for beside the partner (TRF-085).
+    fn with_law(&self, corridor: &mut Corridor, amount: Option<Money>) {
+        for item in self.asked_by_law("remit_out", amount).iter() {
+            if !corridor.required.iter().any(|known| known == item) {
+                corridor.required.push(item.to_owned());
+            }
+        }
+    }
+
     /// The open corridor for this order and amount (TRF-030).
     async fn corridor(&self, order: &TransferAbroad, amount: Money) -> Result<Corridor, Fault> {
         let method = order.method.as_str();
         let corridors = self.outside.corridors().await?;
-        let found = corridors.into_iter().find(|c| {
+        let mut found = corridors.into_iter().find(|c| {
             c.open
                 && c.country == order.country.as_str()
                 && METHODS.contains(&method)
@@ -88,6 +95,9 @@ impl<O: Outside> TransferModule<O> {
                 && c.most.currency() == amount.currency()
                 && c.most.minor_units() >= amount.minor_units()
         });
+        if let Some(corridor) = &mut found {
+            self.with_law(corridor, Some(amount));
+        }
         Ok(found.ok_or(TransferError::CorridorNotAvailable)?)
     }
 
@@ -118,12 +128,8 @@ impl<O: Outside> TransferModule<O> {
             code.as_ref().map(|c| c.as_str().to_owned())
         });
         let sender = corridor.required.iter().map(String::as_str);
-        let sender: Vec<&str> = sender.filter(|item| item.starts_with(SENDER)).collect();
-        if !sender.is_empty() {
-            let lacks = self.outside.sender_lacks(party, &sender).await?;
-            for item in &lacks {
-                lacking(&mut missing, item);
-            }
+        for item in self.sender_missing(party, sender).await?.iter() {
+            lacking(&mut missing, item);
         }
         let (Some(purpose), Some(relation), Some(funds), true) =
             (purpose, relation, funds, missing.is_empty())
@@ -202,7 +208,8 @@ impl<O: Outside> TransferModule<O> {
 
     pub(crate) async fn corridors_of(&self) -> Result<ListCorridorsResponse, Fault> {
         let open = self.outside.corridors().await?;
-        let shown = open.into_iter().filter(|c| c.open).map(|c| {
+        let shown = open.into_iter().filter(|c| c.open).map(|mut c| {
+            self.with_law(&mut c, None);
             let codes = |words: &[String]| words.iter().map(|w| code(w)).collect::<Result<_, _>>();
             // The sender is asked only for what is not known from the verified data.
             let asked = c.required.iter().filter(|item| !item.starts_with(SENDER));

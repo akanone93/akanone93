@@ -47,6 +47,8 @@ pub struct Outside {
     pub warehouse: Arc<dyn Delivery>,
     /// The key of the pseudonyms.
     pub pseudonyms: PseudonymKey,
+    /// The way of yearly statements to customers.
+    pub statements: Arc<dyn crate::Statements>,
     /// Alerts.
     pub alerts: Arc<dyn Alerts>,
     /// The key of files and reasons.

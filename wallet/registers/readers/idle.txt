@@ -25,9 +25,6 @@ agents.records
 agents.settlement
 ages.customerMin
 ages.minorProductsAllowed
-aml.cashReportDays
-aml.cashReportThresholdBusiness
-aml.cashReportThresholdPerson
 aml.modelReviewMonths
 authentication.factorsForbidden
 authentication.liveCheck
@@ -85,7 +82,6 @@ dormancy.noticeRule
 dormancy.transferTo
 dormancy.unclaimedYears
 fees.freeServices
-fees.yearlyStatement
 guard.caps
 guard.cardDeadline
 guard.coverAllowance
@@ -350,7 +346,6 @@ support.provisionalCredit
 support.reopenTime
 taxes.documents
 texts.required
-transfers.partyData
 transfers.partyDataMissing
 trust.firstPaymentWait
 trust.keepAtReceiver

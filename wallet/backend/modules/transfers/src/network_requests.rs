@@ -118,6 +118,8 @@ impl<O: Outside> TransferModule<O> {
         }
         let destination = target.payee.external_ref.clone();
         let check = self.check_without_name(ctx, party, once, &target).await?;
+        self.complete(party, (movement_type, amount), &check)
+            .await?;
         Ok(Plan {
             ask: QuoteAsk {
                 movement_type: movement_type.to_owned(),

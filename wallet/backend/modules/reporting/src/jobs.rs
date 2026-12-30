@@ -7,6 +7,7 @@
 use kit_db::{Cause, Context, RowId};
 use kit_ids::{BusinessDate, ReportId};
 
+use crate::cash::CASH;
 use crate::model::date;
 use crate::queries as q;
 use crate::{DATA_SETS, Fault, ReportModule};
@@ -63,6 +64,8 @@ impl ReportModule {
         pass.note("tell_cases", outcome);
         let outcome = self.night(context).await;
         pass.note("night", outcome);
+        let outcome = self.yearly_statements(context).await;
+        pass.note("yearly_statements", outcome);
         let outcome = self.general_ledger(context).await;
         pass.note("general_ledger", outcome);
         let outcome = self.warehouse(context).await;
@@ -118,14 +121,22 @@ impl ReportModule {
     }
 
     async fn night_of(&self, context: &mut Context, day: BusinessDate) -> Result<(), Fault> {
-        let residence = !self.settings().residence_reports.is_empty();
+        let settings = self.settings();
+        let residence = !settings.residence_reports.is_empty();
+        let (cash, yearly) = (settings.cash.is_some(), settings.yearly_statement);
         for set in DATA_SETS {
-            // Declarations are not totals of an owner: they are filled, never compared.
-            let declarations = set.code == "tax_residence";
-            if set.financial && (!declarations || residence) {
+            // Declarations are not totals of an owner, and the report of cash is worked out here:
+            // they are filled, never compared.
+            let (wanted, compared) = match set.code {
+                "tax_residence" => (residence, false),
+                CASH => (cash, false),
+                "customer_charges" => (yearly, yearly),
+                _ => (true, true),
+            };
+            if set.financial && wanted {
                 self.fill(context, set.code, day).await?;
             }
-            if !declarations {
+            if compared {
                 self.compare(context, set.code, day).await?;
             }
         }

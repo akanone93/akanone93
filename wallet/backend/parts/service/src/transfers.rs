@@ -11,7 +11,9 @@ use kit_contract::{Admitted, Halted, Module, Names, Refused, Value, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
 use kit_ids::{Clock as _, Random, SystemClock};
+use kit_money::Currency;
 use kit_program::ask::{NotDone, confirmation};
+use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -19,8 +21,8 @@ use serde_json::json;
 use transfers::{
     AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
     CodeTarget, Corridor, Credited, Down, Endpoint, LinkedAccount, LocalNow, MandateStanding,
-    MandateTerms, Mandated, Mandates, Network, Parties, Payments, Person, QuoteAsk, Quoted,
-    RemitReport, Remittances, ReturnCredit, Rules, RunAsk, RunQuote, Settings, Standing,
+    MandateTerms, Mandated, Mandates, Network, Parties, PartyData, Payments, Person, QuoteAsk,
+    Quoted, RemitReport, Remittances, ReturnCredit, Rules, RunAsk, RunQuote, Settings, Standing,
     TransferFindable, TransferFrequency, TransferModule, TransferQuote, Wallet, Wallets, Wish, op,
 };
 
@@ -37,6 +39,7 @@ struct Peers {
     net: Arc<Net>,
     house: House,
     rules: Rules,
+    party_data: Vec<PartyData>,
 }
 
 fn rules(chosen: &Chosen) -> Result<Rules, StartFault> {
@@ -72,6 +75,18 @@ fn rules(chosen: &Chosen) -> Result<Rules, StartFault> {
         claim_lifetime: chosen.span("transfer.claimLifetime")?,
         return_at_original_rate: chosen.word("transfer.remitReturnRate")? == "original",
     })
+}
+
+/// The rules of the law on the data of payer and payee. One that cannot be read stops the
+/// module: without it a payment would leave that must not.
+fn party_data(chosen: &Chosen) -> Result<Vec<PartyData>, StartFault> {
+    let rules = chosen.law_words("transfers.partyData");
+    let stated = rules.iter().filter(|text| *text != "none");
+    let read = |text: &String| {
+        PartyData::parse(text)
+            .ok_or_else(|| ConfigFault::Invalid("transfers.partyData", "a list of rules").into())
+    };
+    stated.map(read).collect()
 }
 
 fn down(_: NotDone) -> Down {
@@ -478,6 +493,10 @@ impl Settings for Peers {
     fn rules(&self) -> Rules {
         self.rules
     }
+
+    fn party_data(&self) -> (Currency, Vec<PartyData>) {
+        (self.house.currency, self.party_data.clone())
+    }
 }
 
 /// The days around a date that count for a schedule.
@@ -542,6 +561,7 @@ pub(crate) async fn serve(
             net: around.net.clone(),
             house,
             rules: rules(chosen)?,
+            party_data: party_data(chosen)?,
         });
         let module =
             TransferModule::new(Arc::new(SystemClock), random_of.clone(), peers, &keys.mark);

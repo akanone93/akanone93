@@ -25,8 +25,8 @@ use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use operations::{
     Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, Daily, DecisionCall,
-    Down, Files, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, Sheet,
-    StaffAct, StaffOutcome, System, SystemValue, Visibility, Watch,
+    Down, Files, Help, HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers,
+    Record, Root, Sheet, StaffAct, StaffOutcome, System, SystemValue, Visibility, Watch,
 };
 
 struct Absent {
@@ -136,6 +136,16 @@ impl Daily for Absent {
         true
     }
     async fn probe(&self, _: &str) -> Result<(), Down> {
+        down()
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl Help for Absent {
+    async fn facts(&self, _: &Principal) -> Result<Vec<HelpFact>, Down> {
         down()
     }
 }

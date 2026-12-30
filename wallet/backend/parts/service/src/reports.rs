@@ -12,6 +12,7 @@ use kit_contract::Module;
 use kit_db::Database;
 use kit_ids::{BusinessDate, PartyId, Random, ReportId, StaffId, SystemClock};
 use kit_jobs::Step;
+use kit_money::{Currency, Money};
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -19,9 +20,9 @@ use standing::{Chosen, Live};
 
 use crate::around::Around;
 use reporting::{
-    Alert, Alerts, Answer, Books, Cases, Configuration, DayExport, Delivery, Fact, FileKey, Files,
-    Outside, PseudonymKey, ReportModule, Residence, Sent, Settings, Staff, Suspicion, Total,
-    Unavailable, WarehouseMode,
+    Alert, Alerts, Answer, Books, Cases, CashReport, Configuration, DayExport, Delivery, Fact,
+    FileKey, Files, Outside, PseudonymKey, ReportModule, Residence, Sent, Settings, Staff,
+    Statements, Suspicion, Total, Unavailable, WarehouseMode, YearlyStatement,
 };
 
 struct Absent;
@@ -103,6 +104,12 @@ impl Delivery for Absent {
     }
 }
 
+impl Statements for Absent {
+    fn send<'a>(&'a self, _: &'a YearlyStatement) -> Answer<'a, ()> {
+        no()
+    }
+}
+
 impl Alerts for Absent {
     fn raise(&self, _: Alert) -> Answer<'_, ()> {
         no()
@@ -118,9 +125,29 @@ impl Configuration for Told {
     }
 }
 
-fn settings(chosen: &Chosen) -> Result<Settings, StartFault> {
+/// How many days of cash count together: a week, as for the rule of `risk` on amounts that are
+/// kept below the same threshold (`splitting_week`).
+const CASH_DAYS: u16 = 7;
+
+/// The report of cash, where the pack states a time for it. A threshold that it does not state
+/// is zero: then all cash is reported.
+fn cash(chosen: &Chosen, home: Currency) -> Option<CashReport> {
+    let report_days = chosen.law_number("aml.cashReportDays")?;
+    let above = |key| Money::new(home, chosen.law_amount(key).unwrap_or(0));
+    let person = above("aml.cashReportThresholdPerson");
+    let business = above("aml.cashReportThresholdBusiness");
+    Some(CashReport {
+        thresholds: vec![(person, business)],
+        window_days: CASH_DAYS,
+        report_days: u16::try_from(report_days).unwrap_or(0),
+    })
+}
+
+fn settings(chosen: &Chosen, home: Currency) -> Result<Settings, StartFault> {
     let word = |key| chosen.word(key);
     Ok(Settings {
+        cash: cash(chosen, home),
+        yearly_statement: chosen.law_flag("fees.yearlyStatement") == Some(true),
         residence_reports: chosen.law_words("taxes.residenceReports"),
         freshness: chosen.span("report.freshness")?,
         file_lifetime: chosen.span("report.fileLifetime")?,
@@ -159,7 +186,9 @@ pub(crate) async fn serve(
     let fault = || StartFault::Keys("the keys of the module");
     let absent = Arc::new(Absent);
     let register = include_str!("../../../../registers/settings/reporting.json");
-    let told = around.live(register, |_, chosen, _| settings(chosen))?;
+    let told = around.live(register, |_, chosen, house| {
+        settings(chosen, house.currency)
+    })?;
     let module = Arc::new(ReportModule::new(Outside {
         clock: Arc::new(SystemClock),
         random: random.clone(),
@@ -172,6 +201,7 @@ pub(crate) async fn serve(
         general_ledger: absent.clone(),
         warehouse: absent.clone(),
         pseudonyms: PseudonymKey::new(&keys.mark).ok_or_else(fault)?,
+        statements: absent.clone(),
         alerts: absent,
         key: FileKey::new(&keys.seal).ok_or_else(fault)?,
     }));

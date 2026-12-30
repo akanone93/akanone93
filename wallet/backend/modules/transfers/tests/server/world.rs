@@ -121,6 +121,8 @@ pub(crate) struct State {
     /// What the corridor lists, and what of it the data of the sender lack.
     pub(crate) corridor_items: Vec<String>,
     pub(crate) sender_lacks: Vec<String>,
+    /// `transfers.partyData` of the pack.
+    pub(crate) party_data: Vec<PartyData>,
     /// How the partner answers a cancellation and what it holds.
     pub(crate) cancels: CancelOutcome,
     pub(crate) partner: Option<RemitReport>,
@@ -207,6 +209,7 @@ impl State {
             corridor_open: true,
             corridor_items: vec!["payee.name".to_owned()],
             sender_lacks: Vec::new(),
+            party_data: Vec::new(),
             cancels: CancelOutcome::Unclear,
             partner: None,
             partner_down: false,

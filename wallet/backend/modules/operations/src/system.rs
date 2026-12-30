@@ -21,7 +21,7 @@ use crate::queries::{KeepValue, KnownValues};
 use crate::{GetSystemStateRequest, GetSystemStateResponse, OpsSystemEntry};
 
 /// The pages of `OPS-080`.
-const AREAS: [&str; 10] = [
+pub(crate) const AREAS: [&str; 10] = [
     "connectors",
     "failed_jobs",
     "failed_events",
@@ -81,7 +81,7 @@ fn code(text: &str) -> Result<Code, Fault> {
 
 impl<P: Peers> OpsModule<P> {
     /// The values of one area, or the last known ones as not known.
-    async fn area_entries(
+    pub(crate) async fn area_entries(
         &self,
         context: &mut Context,
         principal: &Principal,

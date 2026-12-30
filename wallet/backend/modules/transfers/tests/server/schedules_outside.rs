@@ -10,7 +10,7 @@
 
 use kit_contract::Wire;
 use serde_json::{Value, json};
-use transfers::{MandateStanding, RunAsk};
+use transfers::{MandateStanding, PartyData, RunAsk};
 
 use crate::schedules::{
     at, change, create, made, run, run_into_trouble, runs, state_of, submits, terms, told,
@@ -130,6 +130,21 @@ async fn a_changed_name_account_or_mandate_sends_nothing_and_pauses() {
     assert_eq!(
         (submits(&world), state_of(&world).as_str()),
         (0, "paused payee_not_usable")
+    );
+
+    // The law asks for data that the payer does not have.
+    let (world, payee) = saved("BANKB", Names::Offers).await;
+    made(&world, 1, daily(&payee, AFTER)).await;
+    let rule = PartyData::parse("any:any:payer.town+payee.name").unwrap();
+    world.around.state().party_data = vec![rule];
+    world.around.state().sender_lacks = vec!["payer.town".to_owned()];
+    let refused = naming(create(&world, 2, daily(&payee, AFTER)).await);
+    assert_eq!(refused.1, ["payer.town"]);
+    at(&world, "2026-12-01", 400);
+    run(&world).await;
+    assert_eq!(
+        (submits(&world), state_of(&world).as_str()),
+        (0, "paused data_missing")
     );
 
     // The vault answers with another account than was confirmed: nothing leaves.
