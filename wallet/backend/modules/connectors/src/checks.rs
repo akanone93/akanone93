@@ -325,6 +325,34 @@ fn complete(r: &Registration, document: &Value) -> bool {
         .all(|t| offers_all(text(t, "type"), &names))
 }
 
+/// The document names its supplier: function, classes and places of the data, subcontractors,
+/// whether a service stops without it, and the plan for leaving with the day of its last test,
+/// which is not after `today` (CNX-115). An empty list of subcontractors says that there are none.
+pub(crate) fn supplier_named(document: &Value, today: kit_ids::CalendarDate) -> bool {
+    let supplier = part(document, "supplier");
+    let names = |name: &str, may_be_empty: bool| {
+        supplier
+            .get(name)
+            .and_then(Value::as_array)
+            .is_some_and(|all| {
+                (may_be_empty || !all.is_empty())
+                    && all
+                        .iter()
+                        .all(|one| one.as_str().is_some_and(|one| !one.trim().is_empty()))
+            })
+    };
+    let leaving = part(supplier, "leaving");
+    !text(supplier, "name").trim().is_empty()
+        && !text(supplier, "function").trim().is_empty()
+        && names("data_classes", false)
+        && names("places", false)
+        && names("subcontractors", true)
+        && supplier.get("service_stops").is_some_and(Value::is_boolean)
+        && !text(leaving, "plan").trim().is_empty()
+        && kit_ids::CalendarDate::parse(text(leaving, "tested_on"))
+            .is_ok_and(|tested| tested <= today)
+}
+
 /// Every finding of the checks that need no conversation with program or gate.
 pub(crate) fn findings(
     document: &Value,

@@ -402,7 +402,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-093` | With every proof of §4.3 the module **MUST** make a resolution pack: the claim of each customer by currency, the safeguarded accounts with bank and balance, payments on their way, the last proofs with differences, and a list of contracts, agents, suppliers and responsible persons. Its sums **MUST** equal the proof. | P, I | High | SPEC |
 | `WAL-094` | The pack **MUST** be encrypted for named persons, **MUST** lie in the archive outside the cell, **MUST** be readable without any part of the wallet system, and **MUST** be handed over within `safeguarding.packHours`. The hand-over **MUST** be exercised once a year. | S, E, R | High | SPEC |
 | `WAL-095` | Where `safeguarding.insurerFile` names a format, the module **MUST** make the file for the insurer of deposits from the same claims, so that each customer is insured by name. | I, C | Medium | SPEC |
-| `WAL-096` | Each day the module **MUST** work out the share of customers' money at each bank and **MUST** alert finance when one is above `safeguarding.bankShareMax`. An institution **MUST** be able to use several banks without a change of program code. | U, I | Medium | SPEC |
+| `WAL-096` | Each day the module **MUST** work out the share of customers' money at each bank and **MUST** alert finance when one is above `safeguarding.bankShareMax`. An institution **MUST** be able to use several banks without a change of program code. | U, I | Medium | WIP |
 
 ## 6. Operations
 
@@ -523,6 +523,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The share of each bank is worked out with the daily check at `wallet.coverDeadline`. Accounts for which no bank is named count together as one bank, an account below zero holds nothing, and finance is told each day on which a bank is above `safeguarding.bankShareMax` | `WAL-096`; an unknown bank must not make a share look smaller | Name the bank of each account in the settings |
 | The ledger account of a wallet has the wallet as its owner | The ledger gives one account for each owner, code and currency; a person can have several wallets | [ledger](ledger.md) account rule |
 | State `restricted` and the blocked sides are worked out from the restrictions, not stored | A stored copy would be wrong once a restriction ends by itself | Decision record |
 | A payment locks its wallets shared, a restriction locks its wallet alone | One of the two comes first as a whole (`WAL-030`) | Decision record |

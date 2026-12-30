@@ -108,8 +108,11 @@ kit_db::queries! {
         -> (String, String, String, String, Option<String>);
     read WarehouseDay = "queries/warehouse_day.sql": (&'a str) -> (String, String);
     read WarehouseDays = "queries/warehouse_days.sql": () -> (String);
-    read DayFacts = "queries/day_facts.sql": (&'a str, &'a str, &'a str)
-        -> (String, String, Option<String>, String, Option<String>, Option<i64>);
+    write TakeExtract = "queries/take_extract.sql": (&'a str) -> (i64);
+    read ExtractLines = "queries/extract_lines.sql": (i64)
+        -> (i64, String, String, Option<String>, String, String, Option<String>, Option<i64>,
+            String);
+    write ExtractStored = "queries/extract_stored.sql": (i64) -> ();
     read Unlisted = "queries/unlisted.sql": () -> (String);
     write PutBatches = "queries/put_batches.sql": (&'a str, &'a str) -> ();
     write MarkListed = "queries/mark_listed.sql": (&'a str, &'a Vec<String>) -> ();

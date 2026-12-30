@@ -45,6 +45,10 @@ pub struct Settings {
     pub dormancy_notice_days: Vec<u8>,
     /// `wallet.safeguardAccounts`: the accounts of the safeguarded bank accounts.
     pub safeguard_accounts: Vec<(Currency, LedgerAccountId)>,
+    /// The code of the bank of each safeguarded account.
+    pub safeguard_banks: Vec<(LedgerAccountId, String)>,
+    /// `safeguarding.bankShareMax` of the country pack, in percent; nothing is no limit.
+    pub bank_share_max: Option<u8>,
     /// `wallet.safeguardCounting`.
     pub safeguard_counting: Counting,
     /// `wallet.safeguardTolerance` in parts per million of the required money, 0 to 10.
@@ -96,6 +100,8 @@ impl Settings {
             dormant_after_months: 12,
             dormancy_notice_days: vec![60, 30, 7],
             safeguard_accounts: Vec::new(),
+            safeguard_banks: Vec::new(),
+            bank_share_max: None,
             safeguard_counting: Counting {
                 networks: 2,
                 cards: 3,

@@ -83,6 +83,7 @@ No field holds a name or other personal value in the schema `report`; data sets 
 |---|---|
 | `download` | Run ID, staff ID, time, reason, client |
 | `gl_delivery` | Business date, mapping version, control sum, state, receipt, attempts |
+| `extract_waiting`, `extract_line`, `extracted` | What no extract holds yet, the lines taken for the next one, and what the extracts hold of each record |
 | `warehouse_batch` | Date, data set, schema version, file, row count, hash, state |
 | `sar_entry` | Number `STR` with year and counter, case ID, run ID, state, authorised group only |
 | `deletion_list` | Pseudonym, date of erasure, delivered at |
@@ -190,7 +191,7 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-035` | The module **MUST** remind the owner `report.reminderBefore` the due time, mark `overdue` after it, publish `report.overdue` and alert the compliance officer. | I | High | WIP |
 | `RPT-036` | A sent report and its receipt **MUST** be kept for `report.retention` and **MUST NOT** be removed earlier. | S | High | WIP |
 | `RPT-059` | Where `taxes.residenceReports` names a report, the module **MUST** make it from the confirmed declarations of tax residence and the balances of the period, and **MUST** list customers whose declaration is missing or contradicts their place. | U, I | High | WIP |
-| `RPT-060` | What arrives after the extract of its day was made **MUST** go into the next extract, marked with its own day. The sum over all extracts **MUST** equal the ledger. | P, F | Medium | SPEC |
+| `RPT-060` | What arrives after the extract of its day was made **MUST** go into the next extract, marked with its own day. The sum over all extracts **MUST** equal the ledger. | P, F | Medium | WIP |
 | `RPT-061` | The module **MUST** offer the definitions `cash_transactions`, `risk_assessment`, `rating_changes`, `alert_service`, `tricked_refunds` and `suppliers`. The report of cash above the threshold of the pack **MUST** be prepared by itself in time for `aml.cashReportDays`. | I, U | High | SPEC |
 | `RPT-062` | Where `fees.yearlyStatement` is on, each customer **MUST** get once a year a statement of all fees, taxes and interest by service. Its sums **MUST** equal the ledger. | P, E | Medium | SPEC |
 
@@ -448,6 +449,6 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | A day for the general ledger is blocked also if the ledger's control sum differs from the one computed here or the debits and credits of a currency differ | A posting that does not balance is wrong | — |
 | Only figures of account balances and payment count and value of 30 days are given; balances take the balance that the ledger states | The other figures of §15 need data that the read models do not hold exactly | Add data sets |
 | Small groups are combined for everybody | `report.GetFigures` proves no right for personal data | Declare `wallet.report.personal` on it |
-| The extract leaves out the data set of tax residence, carries codes, amounts and keyed pseudonyms only, and takes a day once, after the night | Places of residence are personal; a later event of that day is not extracted | Document change in §4 |
+| The extract leaves out the data set of tax residence, carries codes, amounts and keyed pseudonyms only, and takes a day once, after the night. A record that arrives or changes later goes with the next day's files, with its own day and the column `entry`: what was counted is `taken_back` with a negative amount and `counted` anew | Places of residence are personal; the plain sum of all lines is always that of the read model (`RPT-060`) | Document change in §4 |
 | Lines of runs of an erased person are removed and those runs end; files that a return names and reports of suspicion stay | The law asks to keep them | — |
 | `RPT-057`: `modules/reporting/extract.tsv` records the columns and a test refuses a removed or moved one within a version; a second version is delivered beside the first only once one exists | There is one version | With version 2 |

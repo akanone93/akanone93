@@ -265,3 +265,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - `CNX-075` belongs to the gate, which alone opens connections to external systems and is not
   built. `ACC-015`: the module translates and tells staff; the table comes with the release of a
   connector, whose program refuses `translations` until they have an owner (`parts/connector`).
+- F15, built: `RSK-113`, `ONB-081`, `WAL-096`, `RPT-060`. For the engine (leading session): the
+  wallets module needs `safeguard_banks` (ledger account and bank of each safeguarded account) and
+  `bank_share_max` (`safeguarding.bankShareMax`) in its settings and the alarm `bank_share`;
+  without them the share cannot be told and the alarm says so. The extract of the warehouse has the
+  new last column `entry`.
+- `CNX-115` stays `SPEC`: the document of a connector names its supplier and without it nothing goes
+  active in `live`, but the report `suppliers` is missing. The read models of `reporting` hold codes
+  and amounts, no texts (`RPT-055`); a data set with names of suppliers is a decision on its form.

@@ -60,7 +60,7 @@ pub use opening::{Evidence, HolderChange, Opened, Opening, Proposed};
 pub use owed::Spendable;
 pub use replacement::{CarryOver, Replacement, ReplacementProof, Rounding};
 pub use restrictions::{Restriction, TwoStaff};
-pub use safeguarding::{Alarm, BankBalance, BankBalances, Banks};
+pub use safeguarding::{Alarm, BankBalance, BankBalances, BankShare, Banks};
 pub use stops::{About, Stops};
 pub use tell::{EventOutbox, Storage};
 pub use unclaimed::{Booked, OtherClaim};

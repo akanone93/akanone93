@@ -239,6 +239,61 @@ async fn live_needs_a_passed_report_for_exactly_this_build_and_these_settings() 
     assert_eq!(plain(&world, registration("net-a"), active).await, "taken");
 }
 
+// Verifies: CNX-115 (U, I).
+#[tokio::test]
+async fn nothing_goes_live_whose_supplier_and_way_out_are_not_named() {
+    let world = World::new().await;
+    simulated(&world);
+    let active = ConnectorUse::Active;
+    let first = plain(&world, registration("net-a"), ConnectorUse::Prepared).await;
+    assert_eq!(first, "taken");
+    let written = document(&registration("net-a"), active);
+    let schema = &written["manifest"]["settings_schema"];
+    let behaviour = connectors::behaviour_hash(schema, &written["settings"]);
+    let mut passed = report(1, START);
+    passed.build_id = kit_contract::Hash::parse(&"09".repeat(32)).unwrap();
+    passed.behaviour_hash = kit_contract::Hash::parse(&behaviour).unwrap();
+    sign_report(&mut passed, 6);
+    store(&world, &passed);
+    let wrong: [(&str, Value); 12] = [
+        ("/supplier", Value::Null),
+        ("/supplier/name", json!(" ")),
+        ("/supplier/function", Value::Null),
+        ("/supplier/data_classes", json!([])),
+        ("/supplier/places", json!(["XX", ""])),
+        ("/supplier/places", json!("XX")),
+        ("/supplier/subcontractors", Value::Null),
+        ("/supplier/service_stops", json!("no")),
+        ("/supplier/leaving/plan", json!("")),
+        ("/supplier/leaving/tested_on", Value::Null),
+        ("/supplier/leaving/tested_on", json!("2026-02-30")),
+        ("/supplier/leaving/tested_on", json!("2027-01-01")),
+    ];
+    for (place, value) in wrong {
+        // Null stands for a member that is not there.
+        let change = |d: &mut Value| {
+            let (parent, name) = place.rsplit_once('/').unwrap();
+            let parent = d.pointer_mut(parent).unwrap().as_object_mut().unwrap();
+            if value.is_null() {
+                parent.remove(name).unwrap();
+            } else {
+                parent.insert(name.to_owned(), value.clone());
+            }
+        };
+        let refused = take(&world, registration("net-a"), change, |_| (), active).await;
+        assert!(refused.contains("1611"), "{place}: {refused}");
+        assert_eq!(in_use(&world), "net-a:prepared:1.4.0");
+    }
+    let without = |d: &mut Value| {
+        d.as_object_mut().unwrap().remove("supplier");
+    };
+    // It may wait prepared, and in a test environment nothing is asked.
+    let prepared = ConnectorUse::Prepared;
+    let waits = take(&world, registration("net-a"), without, |_| (), prepared).await;
+    assert_eq!(waits, "taken");
+    assert_eq!(plain(&world, registration("net-a"), active).await, "taken");
+}
+
 /// Writes a report as somebody with the rights of the module could.
 fn store(world: &World, report: &connectors::ConnectorReport) {
     use kit_contract::Wire as _;

@@ -744,6 +744,7 @@ The external system is `wallet-sim` (contract §9).
 | `operations`, `currencies`, `largest_amounts`, `hours`, `limits` | no | Can only narrow the manifest; `limits` holds the values of §9 |
 | `callback_sender` | no | Method, headers, signed parts, algorithm, key that only checks, sender addresses |
 | `files`, `translations` | no | Per kind of file: days, time, name, folder; per external code: reason, text key |
+| `supplier` | no | `name`, `function`, `data_classes`, `places`, `subcontractors` (an empty list says none), `service_stops`, and `leaving` with `plan` and `tested_on`; asked for `active` in `live` (`CNX-115`) |
 | `register_entries` | no | For each entry of `personal_data` its entry in the register of processing |
 
 No field holds a credential or the place of one. A change of a field that needs a new report, of an address or of `callback_sender` is of class `S4`; one that only narrows or stops is `S2`.
@@ -761,6 +762,7 @@ No field holds a credential or the place of one. A change of a field that needs 
 | Addresses are complete, without wildcard, private ones marked | `WLT-1617` |
 | Every entry of `personal_data` is in the register, and every receiver in a permitted place | `WLT-1611`, `WLT-1507` |
 | `identity_verification` has the declaration of `ONB-024`; `scoring` asks for no value that `LND-021` forbids | `WLT-1611` |
+| With `use: active` in `live`: `supplier` is complete and the last test of the plan for leaving is not in the future | `WLT-1611` |
 | In `live`: no simulator; with `use: active` a passed report | `WLT-1614`, `WLT-1610` |
 | The change of `use` follows §3.1; a type that the institution cannot do without keeps one active connector | `WLT-1613`, `WLT-1616`, `WLT-1611` |
 

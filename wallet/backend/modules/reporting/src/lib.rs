@@ -97,6 +97,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0318_reporting_deliveries",
         include_str!("../../../migrations/0318_reporting_deliveries.sql"),
     ),
+    Migration::new(
+        464,
+        "0464_report_extract_late",
+        include_str!("../../../migrations/0464_report_extract_late.sql"),
+    ),
 ];
 
 kit_db::module!(

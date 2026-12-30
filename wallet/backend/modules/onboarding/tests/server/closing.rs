@@ -269,6 +269,45 @@ async fn silence_at_the_end_neither_closes_nor_cancels() {
     }
 }
 
+// Verifies: ONB-081.
+#[tokio::test]
+async fn a_silent_module_keeps_the_closing_open_and_is_named_to_staff_once() {
+    for at_the_end in [false, true] {
+        let world = World::new().await;
+        close(&world).await.unwrap();
+        // A minute after it took effect nobody is told yet.
+        world.tamper(
+            "SET LOCAL session_replication_role = replica; \
+             UPDATE onboarding.closure SET created_at = created_at - interval '60 days', \
+             effective_at = transaction_timestamp() - interval '1 minute', \
+             restrict_asked_at = restrict_asked_at - interval '60 days'",
+        );
+        if at_the_end {
+            world.fake.state().lost = Some(EndStep::Cards);
+        } else {
+            world.fake.state().silent = true;
+        }
+        let open = if at_the_end { "closing" } else { "waiting" };
+        world.sweep().await;
+        assert_eq!(state(&world), open);
+        assert_eq!(world.fake.state().silent_told.len(), 0);
+        let named = if at_the_end { "cards" } else { "savings" };
+        let silent = "SELECT array_to_string(silent, ',') FROM onboarding.closure";
+        assert_eq!(world.db.ask(silent), named);
+        pass(&world);
+        for _ in 0..3 {
+            world.sweep().await;
+        }
+        assert_eq!(state(&world), open);
+        assert_eq!(world.fake.state().silent_told, [named]);
+        world.fake.state().silent = false;
+        world.fake.state().lost = None;
+        world.sweep().await;
+        assert_eq!(state(&world), "closed");
+        assert_eq!(world.fake.state().silent_told, [named]);
+    }
+}
+
 // Verifies: ONB-074, ONB-075.
 #[tokio::test]
 async fn money_between_the_check_and_the_close_ends_nothing() {

@@ -220,9 +220,9 @@ impl<P: Ports> OnboardingModule<P> {
     /// (`ONB-071`).
     async fn refuse_obliged(&self, party: PartyId) -> Result<(), Fault> {
         let obligations = match self.ports.obligations(party).await {
-            Some(found) if found.is_empty() => return Ok(()),
-            Some(found) => found.into_iter().map(shown).collect::<Result<_, _>>()?,
-            None => vec![OnboardingObligation {
+            Ok(found) if found.is_empty() => return Ok(()),
+            Ok(found) => found.into_iter().map(shown).collect::<Result<_, _>>()?,
+            Err(_) => vec![OnboardingObligation {
                 kind: code("other")?,
                 reference: None,
                 next_step: code("try_later")?,

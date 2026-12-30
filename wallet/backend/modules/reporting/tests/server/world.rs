@@ -417,6 +417,12 @@ impl World {
         while self.module.work(&mut context).await.unwrap().is_some() {}
     }
 
+    /// The lines that the database answers.
+    pub(crate) fn lines(&self, question: &str) -> Vec<String> {
+        let answer = self.db.ask(question);
+        answer.lines().map(str::to_owned).collect()
+    }
+
     pub(crate) fn count(&self, question: &str) -> u64 {
         self.db.ask(question).parse().unwrap()
     }

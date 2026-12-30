@@ -17,8 +17,8 @@ use kit_ids::{BusinessDate, LedgerAccountId, WalletId};
 use ledger::LedgerSide::{Credit, Debit};
 use ledger::{LedgerPosting, LedgerPostingLine, PostRequest};
 use wallets::{
-    Alarm, BankBalance, Banks, Fault, OPERATIONS, Place, Settings, WalletEvent, WalletProofKind,
-    WalletProofResult, WalletSafeguardProof,
+    Alarm, BankBalance, BankShare, Banks, Fault, OPERATIONS, Place, Settings, WalletEvent,
+    WalletProofKind, WalletProofResult, WalletSafeguardProof,
 };
 
 use crate::interface::door;
@@ -336,7 +336,7 @@ impl Banks for Told {
 }
 
 #[derive(Default)]
-struct Rung(Mutex<u32>);
+struct Rung(Mutex<u32>, Mutex<Vec<BankShare>>);
 
 impl Alarm for Rung {
     fn cover_missing<'t>(
@@ -346,6 +346,16 @@ impl Alarm for Rung {
         _: BusinessDate,
     ) -> Work<'t, Option<bool>, DbError> {
         *self.0.lock().unwrap() += 1;
+        Box::pin(async { Ok(Some(true)) })
+    }
+
+    fn bank_share<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        share: &'t BankShare,
+        _: BusinessDate,
+    ) -> Work<'t, Option<bool>, DbError> {
+        self.1.lock().unwrap().push(share.clone());
         Box::pin(async { Ok(Some(true)) })
     }
 }
@@ -454,4 +464,65 @@ async fn present_balances_are_covered_only_when_every_bank_answers_for_itself() 
     let proof = proven(world, NEXT).await.unwrap();
     assert_eq!(proof.interest_owed.minor_units(), 5);
     assert_eq!(proof.required.minor_units(), 1055);
+}
+
+// Verifies: WAL-096.
+#[tokio::test(flavor = "multi_thread")]
+async fn finance_hears_each_day_of_a_bank_that_holds_too_much() {
+    let mut banked = banked().await;
+    let (a, b) = (banked.a, banked.b);
+    let told = Arc::new(Told::default());
+    let rung = Arc::new(Rung::default());
+    let mut settings = banked.settings.clone();
+    settings.bank_share_max = Some(60);
+    settings.safeguard_banks = vec![(a, "bank_one".to_owned()), (b, "bank_two".to_owned())];
+    let ready = |banked: &mut Banked, settings: &Settings, heard: bool| {
+        banked.world.configure(settings.clone());
+        let wallets = banked.world.wallets.clone().with_banks(told.clone());
+        banked.world.wallets = if heard {
+            wallets.with_alarm(rung.clone())
+        } else {
+            wallets
+        };
+    };
+    ready(&mut banked, &settings, true);
+    // Sixty of a hundred is allowed, and one unit more is not.
+    *told.0.lock().unwrap() = vec![(a, a, 600), (b, b, 400)];
+    now(&banked.world, true).await.unwrap();
+    assert!(rung.1.lock().unwrap().is_empty());
+    *told.0.lock().unwrap() = vec![(a, a, 601), (b, b, 399)];
+    now(&banked.world, true).await.unwrap();
+    let over = BankShare {
+        bank: Some("bank_one".to_owned()),
+        held: money(601),
+        of: money(1000),
+    };
+    assert_eq!(*rung.1.lock().unwrap(), [over]);
+    // An account below zero makes no other share smaller.
+    rung.1.lock().unwrap().clear();
+    *told.0.lock().unwrap() = vec![(a, a, 1000), (b, b, -500)];
+    now(&banked.world, true).await.unwrap();
+    assert_eq!(rung.1.lock().unwrap().len(), 1);
+    // Two accounts whose bank nobody has named count as one bank.
+    rung.1.lock().unwrap().clear();
+    settings.safeguard_banks.clear();
+    ready(&mut banked, &settings, true);
+    *told.0.lock().unwrap() = vec![(a, a, 500), (b, b, 500)];
+    now(&banked.world, true).await.unwrap();
+    let unnamed = rung.1.lock().unwrap().clone();
+    assert_eq!(unnamed.len(), 1);
+    assert_eq!(unnamed[0].bank, None);
+    // The check is not done as long as nobody can be told.
+    ready(&mut banked, &settings, false);
+    let unheard = now(&banked.world, true).await;
+    assert!(matches!(
+        unheard,
+        Err(Fault::General(GeneralError::FeatureDisabled))
+    ));
+    // Without a limit nothing is told.
+    rung.1.lock().unwrap().clear();
+    settings.bank_share_max = None;
+    ready(&mut banked, &settings, true);
+    now(&banked.world, true).await.unwrap();
+    assert!(rung.1.lock().unwrap().is_empty());
 }

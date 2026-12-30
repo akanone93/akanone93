@@ -17,7 +17,8 @@ use crate::condition::Facts;
 use crate::fault::Fault;
 use crate::once::uuid;
 use crate::queries::{
-    ClaimDaily, ClaimHourly, LockSubjects, MonitorFrom, PutAlert, PutRun, SignalValues,
+    ClaimDaily, ClaimHourly, LockSubjects, MonitorFrom, PutAlert, PutRun, RatingOf, SignalValues,
+    SoonerCase,
 };
 use crate::release::InForce;
 use crate::rules::{Grain, Rule};
@@ -129,16 +130,22 @@ async fn raise(
     let period = format!("{}|{}", grain.word(), end.0);
     let id = RowId::new(CaseId::derived(&key, &period)?.to_bytes());
     let case = RowId::new(CaseId::derived(&period, &key)?.to_bytes());
+    let rated = tx.optional::<RatingOf>((subject,)).await?;
+    // A person without a rating is no known low risk.
+    let high = rated.is_none_or(|r| matches!(&*r.0, "high" | "prohibited"));
+    let seconds = settings.cases.alert_deadline(kind, high);
     let new = New {
         id: case,
         kind,
         subject,
         party: subject.starts_with("pty_").then_some(subject),
         parties: &[],
-        seconds: settings.cases.deadline(kind),
+        seconds,
     };
     let case = cases::open(tx, settings, new).await?;
     let case = RowId::new(case.to_bytes());
+    // An alert that joins an open case waits no longer than its own severity allows.
+    tx.run::<SoonerCase>((case, seconds)).await?;
     let params = (id, &*rule.id, subject, start, end, case, grain.word());
     let added = tx.optional::<PutAlert>(params).await?;
     if added.is_some_and(|r| r.0) {

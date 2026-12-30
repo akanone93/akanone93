@@ -12,7 +12,7 @@ use kit_db::{Cause, Context, Tx};
 use proofs::Word as _;
 use serde_json::json;
 
-use crate::checks::{addresses, findings, list, part, text};
+use crate::checks::{addresses, findings, list, part, supplier_named, text};
 use crate::contract::NEEDED;
 use crate::decode::parsed;
 use crate::evidence::{Signed, behaviour_hash};
@@ -142,6 +142,10 @@ impl ConnectorModule {
             if !found.is_empty() {
                 return Err(invalid(&found));
             }
+            let live = self.ports().trust().env == proofs::Env::Live;
+            if live && r#use == ConnectorUse::Active && !self.supplier_named(&document) {
+                return Err(invalid(&["supplier"]));
+            }
         } else if text(&document, "use") != r#use.code() {
             return Err(invalid(&["document_differs"]));
         }
@@ -191,6 +195,13 @@ impl ConnectorModule {
         agrees
             .then_some(())
             .ok_or_else(|| invalid(&["description"]))
+    }
+
+    /// The supplier is named, and its plan for leaving was tested on a day that has begun.
+    fn supplier_named(&self, document: &Value) -> bool {
+        let now = self.0.clock.now().to_string();
+        let today = now.get(..10).map(kit_ids::CalendarDate::parse);
+        today.is_some_and(|today| today.is_ok_and(|today| supplier_named(document, today)))
     }
 
     /// The gate reports every required credential as tested and valid for at least 7 d.

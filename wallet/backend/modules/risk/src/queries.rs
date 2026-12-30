@@ -150,6 +150,7 @@ kit_db::queries! {
     write AddLink = "queries/add_link.sql": (RowId, RowId, &'a str) -> ();
     read PreviousCase = "queries/previous_case.sql": (&'a str, &'a str) -> (RowId);
     write GiveBack = "queries/give_back.sql": (i32) -> ();
+    write SoonerCase = "queries/sooner_case.sql": (RowId, i64) -> ();
     write RaiseOverdue = "queries/raise_overdue.sql": () -> ();
     write PutLink = "queries/put_link.sql": (&'a str, &'a str, &'a [String], &'a str, &'a str) -> ();
     /// Records who has opened a case by hand.

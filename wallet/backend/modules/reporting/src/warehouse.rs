@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The extract for the warehouse (RPT-055 to RPT-058): one file for each data set and day
-//! that the night has done, with pseudonyms only, and the deletion list. The files are kept
+//! that the night has done, with pseudonyms only, and the deletion list. A record that arrives
+//! or changes after its day goes with the next one, marked with its own day: what was counted
+//! is taken back with a negative amount and counted anew (RPT-060). The files are kept
 //! and leave in their order; a receiver that is unreachable holds back the later ones.
 
 use std::collections::BTreeMap;
@@ -19,11 +21,13 @@ use crate::{Alert, DATA_SETS, Fault, ReportModule, Sent, WarehouseMode};
 /// other change is a new version.
 pub const EXTRACT_SCHEMA: i32 = 1;
 /// The columns of the extract in their order (RPT-057).
-pub const EXTRACT_COLUMNS: &str = "record,person,business_date,category,currency,amount";
+pub const EXTRACT_COLUMNS: &str = "record,person,business_date,category,currency,amount,entry";
 const DELETIONS: &str = "deletion_list";
 
 /// The lines and their number for one data set.
 type File = (String, i64);
+/// The files, the last line that they hold and how many.
+type Taken = (Vec<Value>, i64, u64);
 
 fn batch(data_set: &str, day: &str, columns: &str, (lines, rows): &File) -> Value {
     let head = format!("plux.warehouse.v1|{data_set}|{day}|{EXTRACT_SCHEMA}|{rows}\n{columns}\n");
@@ -82,54 +86,68 @@ impl ReportModule {
         Ok(())
     }
 
-    /// The lines of each data set of a day.
-    async fn files(&self, context: &mut Context, day: &str) -> Result<Vec<Value>, Fault> {
+    /// Takes what no extract holds yet, up to this day.
+    async fn take_late(&self, context: &mut Context, day: &str) -> Result<(), Fault> {
+        loop {
+            let taken = context
+                .transaction_boxed::<_, Fault, _>(Cause::operation("report.TakeExtract"), |tx| {
+                    let day = day.to_owned();
+                    Box::pin(async move {
+                        let taken = tx.optional::<q::TakeExtract>((&day,)).await?;
+                        Ok(taken.map_or(0, |row| row.0))
+                    })
+                })
+                .await?;
+            if taken == 0 {
+                return Ok(());
+            }
+        }
+    }
+
+    /// The files of each data set with what was taken, and the last line and number of lines.
+    async fn files(&self, context: &mut Context, day: &str) -> Result<Taken, Fault> {
         let mut files = BTreeMap::<String, File>::new();
         for set in DATA_SETS {
             if set.code != "tax_residence" {
                 files.insert(set.code.to_owned(), File::default());
             }
         }
-        let mut after = (String::new(), String::new());
+        let (mut last, mut lines) = (0, 0_u64);
         loop {
-            let (day_text, from) = (day.to_owned(), after.clone());
             let rows = context
                 .read_boxed::<_, Fault, _>(|rx| {
-                    let (day, from) = (day_text.clone(), from.clone());
-                    Box::pin(async move {
-                        let params = (&*day, &*from.0, &*from.1);
-                        Ok(rx.all::<q::DayFacts>(params).await?)
-                    })
+                    Box::pin(async move { Ok(rx.all::<q::ExtractLines>((last,)).await?) })
                 })
                 .await?;
             let more = rows.len() == 1000;
-            for (data_set, key, party, category, currency, amount) in rows {
+            for (n, data_set, key, party, on, category, currency, amount, entry) in rows {
                 let pseudonyms = &self.outside.pseudonyms;
                 let record = pseudonyms.of("record", &format!("{data_set}/{key}"));
                 let person = party.map(|party| pseudonyms.of("person", &party));
                 let line = format!(
-                    "{record},{},{day},{category},{},{}\n",
+                    "{record},{},{on},{category},{},{},{entry}\n",
                     person.unwrap_or_default(),
                     currency.unwrap_or_default(),
                     amount.map_or_else(String::new, |a| a.to_string()),
                 );
-                let file = files.entry(data_set.clone()).or_default();
+                let file = files.entry(data_set).or_default();
                 file.0.push_str(&line);
                 file.1 = file.1.saturating_add(1);
-                after = (data_set, key);
+                last = n;
+                lines = lines.saturating_add(1);
             }
             if !more {
                 let files = files.iter();
-                return Ok(files
-                    .map(|(set, file)| batch(set, day, EXTRACT_COLUMNS, file))
-                    .collect());
+                let files = files.map(|(set, file)| batch(set, day, EXTRACT_COLUMNS, file));
+                return Ok((files.collect(), last, lines));
             }
         }
     }
 
     /// Stores all files of one day, or none.
     async fn extract(&self, context: &mut Context, day: String) -> Result<(), Fault> {
-        let files = self.files(context, &day).await?;
+        self.take_late(context, &day).await?;
+        let (files, last, held) = self.files(context, &day).await?;
         context
             .transaction_boxed::<_, Fault, _>(Cause::operation("report.Extract"), |tx| {
                 let (day, mut files) = (day.clone(), files.clone());
@@ -142,6 +160,11 @@ impl ReportModule {
                     let files = Value::Array(files).to_string();
                     if tx.run::<q::PutBatches>((&day, &files)).await? > 0 {
                         tx.run::<q::MarkListed>((&day, &listed)).await?;
+                        // The lines leave only as the files hold them; if another instance took
+                        // more meanwhile, nothing is stored and the next pass makes them anew.
+                        if tx.run::<q::ExtractStored>((last,)).await? != held {
+                            return Err(Fault::Damaged("extract"));
+                        }
                     }
                     Ok(())
                 })

@@ -42,6 +42,20 @@ fn report(chosen: &Chosen) -> Option<u32> {
     Some(law.min(own))
 }
 
+/// The hours for an alert of high, medium and low severity, in seconds. A law that is there and
+/// cannot be read gives no time at all: the alert is due at once.
+fn alerts(chosen: &Chosen) -> Option<[u32; 3]> {
+    Some(hours(&chosen.law_table("aml.alertHours")?))
+}
+
+fn hours(law: &serde_json::Value) -> [u32; 3] {
+    ["high", "medium", "low"].map(|name| {
+        let hours = law.get(name).and_then(serde_json::Value::as_u64);
+        let hours = hours.and_then(|hours| u32::try_from(hours).ok());
+        hours.and_then(|h| h.checked_mul(3_600)).unwrap_or(0)
+    })
+}
+
 pub(crate) fn settings(
     chosen: &Chosen,
     place: &Place,
@@ -82,6 +96,7 @@ pub(crate) fn settings(
             information: chosen.seconds("risk.informationTime")?,
             report: report(chosen),
             file_max: u64::from(chosen.count("risk.fileMax")?).saturating_mul(1 << 20),
+            alert: alerts(chosen),
             ..CaseTimes::default()
         },
         rating: RatingSettings {
@@ -96,4 +111,20 @@ pub(crate) fn settings(
             .ok_or(ConfigFault::Invalid("risk.recheckShare", "percent"))?,
         ..Settings::new(currency.code(), &place.country)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    // Verifies: CFG-113.
+    #[test]
+    fn hours_that_cannot_be_read_make_an_alert_due_at_once() {
+        let key = "aml.alertHours";
+        let read = |law| super::hours(&law);
+        let whole = json!({"high": 24, "medium": 72, "low": 168});
+        assert_eq!(read(whole), [86_400, 259_200, 604_800], "{key}");
+        assert_eq!(read(json!({"high": "24", "low": -1})), [0, 0, 0], "{key}");
+        assert_eq!(read(json!({"high": 4_000_000_000_u64})), [0, 0, 0], "{key}");
+    }
 }
