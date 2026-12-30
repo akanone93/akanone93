@@ -79,6 +79,7 @@ func TestRegistryContainsAppendixFExamples_DX_003(t *testing.T) {
 		2002: "PXL_TYPE_MISMATCH",
 		2010: "PXL_BUDGET_EXCEEDED",
 		3010: "UNSUPPORTED_REQUIRED_FEATURE",
+		9001: "AI_OUTPUT_INVALID",
 		9100: "CLI_CONFIGURATION_INVALID",
 	}
 	for code, reason := range want {

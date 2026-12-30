@@ -1,0 +1,15 @@
+message wallet.v1.ReachAccessGapFound
+message wallet.v1.ReachPreferenceChanged
+message wallet.v1.ReachTranslationMissing
+message wallet.v1.ReachWindowChanged
+wallet.v1.ReachAccessGapFound.difference 3 uint32
+wallet.v1.ReachAccessGapFound.group_code 2 string
+wallet.v1.ReachAccessGapFound.task 1 string
+wallet.v1.ReachPreferenceChanged.field 2 string
+wallet.v1.ReachPreferenceChanged.party_id 1 string
+wallet.v1.ReachPreferenceChanged.value_code 3 string
+wallet.v1.ReachTranslationMissing.language 2 string
+wallet.v1.ReachTranslationMissing.text_key 1 string
+wallet.v1.ReachWindowChanged.party_id 1 string
+wallet.v1.ReachWindowChanged.state 3 ReachWindowState
+wallet.v1.ReachWindowChanged.window 2 string

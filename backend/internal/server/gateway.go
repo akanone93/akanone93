@@ -86,6 +86,11 @@ type gatewayDeps struct {
 	// for the audience of a user token for a function; nil when the
 	// installation runs no functions.
 	functions *function.Service
+	// exceptions and approvalKeys are what the apps have registered for their
+	// text channels. Without the first no session has an exception, and
+	// without the second no transaction of a session is confirmed.
+	exceptions   gateway.Exceptions
+	approvalKeys gateway.ApprovalKeys
 }
 
 // buildGateway assembles the gateway for a process with the api or the
@@ -112,7 +117,11 @@ func buildGateway(d gatewayDeps) (*GatewayParts, error) {
 	}
 	resolver := &gateway.ConfigResolver{Source: configs, Cache: d.cache}
 	users := &gateway.UserTokens{Signer: d.signer, Keys: keys, Issuer: base, MaxToken: d.set.Get(limits.GatewayUserTokenBytes)}
-	sca := &gateway.SCA{Cache: d.cache, Keys: d.devices}
+	sca := &gateway.SCA{Cache: d.cache, Keys: d.devices, Approvals: d.approvalKeys}
+	exchange, err := newExchange(d, registry, users)
+	if err != nil {
+		return nil, err
+	}
 	gw, err := gateway.New(gateway.Options{
 		Upstreams:  registry,
 		Egress:     egress,
@@ -124,12 +133,20 @@ func buildGateway(d gatewayDeps) (*GatewayParts, error) {
 		Count:      d.cache.Increment,
 		Production: d.devices.EnvironmentIsProduction,
 		Observe:    observeGateway(d.metrics),
+		Text:       textAccess(d, exchange),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("server: %w", err)
 	}
+	return &GatewayParts{Gateway: gw, Upstreams: registry, Exchange: exchange, Configs: configs, Resolver: resolver, Keys: keys, SCA: sca}, nil
+}
+
+// newExchange returns what verifies the tokens of customers' identity
+// providers and exchanges them (SEC-026).
+func newExchange(d gatewayDeps, registry *gateway.Registry, users *gateway.UserTokens) (*gateway.Exchanger, error) {
 	identityHTTP := d.identityHTTP
 	if identityHTTP == nil {
+		var err error
 		identityHTTP, err = httpx.NewClient(httpx.Options{Destination: httpx.KindIdentityKeySet, Timeout: 10 * time.Second})
 		if err != nil {
 			return nil, fmt.Errorf("server: %w", err)
@@ -144,7 +161,7 @@ func buildGateway(d gatewayDeps) (*GatewayParts, error) {
 	if d.functions != nil {
 		exchange.Functions = functionDeployed(d.functions)
 	}
-	return &GatewayParts{Gateway: gw, Upstreams: registry, Exchange: exchange, Configs: configs, Resolver: resolver, Keys: keys, SCA: sca}, nil
+	return exchange, nil
 }
 
 // functionDeployed checks that a function has a version in the device's

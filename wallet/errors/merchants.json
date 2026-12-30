@@ -1,0 +1,169 @@
+{
+  "module": "merchants",
+  "range": [
+    2100,
+    2149
+  ],
+  "errors": [
+    {
+      "code": "WLT-2100",
+      "reason": "MERCHANT_EXISTS",
+      "when": "Second merchant for the same identity",
+      "customer": "A merchant registration already exists",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2101",
+      "reason": "CATEGORY_FORBIDDEN",
+      "when": "Category not accepted",
+      "customer": "This kind of business cannot be registered",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2102",
+      "reason": "STRUCTURE_LIMIT",
+      "when": "Too many shops or tills",
+      "customer": "The largest number has been reached",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2103",
+      "reason": "SHIFT_REQUIRED",
+      "when": "No open shift, or one already open",
+      "customer": "Open a shift to sell",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2104",
+      "reason": "NAME_NOT_ALLOWED",
+      "when": "Name of another or reserved",
+      "customer": "This name cannot be used",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2105",
+      "reason": "MERCHANT_NOT_AVAILABLE",
+      "when": "Merchant not accepting",
+      "customer": "This shop cannot be paid at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2106",
+      "reason": "CODE_NOT_PAYABLE",
+      "when": "Expired, used, cancelled or void",
+      "customer": "This code or link can no longer be paid. Ask for a new one",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2107",
+      "reason": "REFUND_NOT_PERMITTED",
+      "when": "Right or limit of the person",
+      "customer": "This refund needs a person with a higher limit",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2108",
+      "reason": "REFUND_TOO_LATE",
+      "when": "Period passed",
+      "customer": "The time for a refund has ended",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2109",
+      "reason": "REFUND_NOT_FUNDED",
+      "when": "Too little money",
+      "customer": "Add money to the merchant wallet to make this refund",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2110",
+      "reason": "DISPUTE_DEADLINE_PASSED",
+      "when": "Late evidence",
+      "customer": "The time to answer has ended",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2111",
+      "reason": "MERCHANT_RESTRICTED",
+      "when": "Action blocked while restricted",
+      "customer": "This is not possible while the account is restricted",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2112",
+      "reason": "OBLIGATIONS_OPEN",
+      "when": "Closing with open items",
+      "customer": "The list of items to settle first",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2113",
+      "reason": "ORDER_CONFLICT",
+      "when": "Same order reference, other content",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2114",
+      "reason": "PARTNER_REQUEST_REFUSED",
+      "when": "Signature, time, nonce, scope or address wrong",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2115",
+      "reason": "AMOUNT_NOT_ALLOWED",
+      "when": "Outside the bounds of a link or till",
+      "customer": "The allowed amounts",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

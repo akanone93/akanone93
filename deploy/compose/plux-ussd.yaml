@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# plux-server configuration of the ussd role (USSD-001, DEP-061). The database
+# URL of plux_ussd comes from .secrets/plux-ussd.env, which `make compose-up`
+# generates. Everything here is for development: a production installation
+# never allows the simulator.
+server:
+  roles: [ussd]
+  shutdownGrace: "30s"
+cache:
+  backend: "valkey"
+  valkeyURL: "redis://valkey:6379"
+signing:
+  backend: "file"
+  directory: "/var/lib/plux/keys"
+observability:
+  logFormat: "json"
+  otlpEndpoint: "http://otel-collector:4318"
+ussd:
+  listen: ":8447"
+  tls:
+    certFile: "/etc/plux/tls/server.crt"
+    keyFile: "/etc/plux/tls/server.key"
+  internalTLS:
+    caFile: "/etc/plux/internal/ca.crt"
+    certFile: "/etc/plux/internal/tls.crt"
+    keyFile: "/etc/plux/internal/tls.key"
+  # Both are the api role's internal listener, over mutual TLS (SEC-043).
+  apiURL: "https://plux-server:8443"
+  gatewayURL: "https://plux-server:8443"
+  # The server runtime enrolled for this deployment (USSD-031).
+  runtimeID: ""
+  # The simulator stands in for an operator. Whoever reaches it can pose as
+  # any caller.
+  allowSimulator: true

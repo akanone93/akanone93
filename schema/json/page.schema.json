@@ -165,6 +165,40 @@
     },
     "a11yWaivers": {
       "$ref": "common.schema.json#/$defs/a11yWaivers"
+    },
+    "channels": {
+      "type": "object",
+      "x-plux-type": "PageChannels",
+      "description": "The page's settings for text channels (CHN-007).",
+      "properties": {
+        "ussd": {
+          "type": "object",
+          "x-plux-type": "PageChannel",
+          "description": "How a text channel treats the page.",
+          "properties": {
+            "exclude": {
+              "type": "boolean",
+              "description": "Leaves the page out of the channel; a route to it ends on the \"available in the app\" screen (CHN-008)."
+            },
+            "only": {
+              "type": "boolean",
+              "description": "Shows the page on the channel only: device runtimes never open it."
+            },
+            "title": {
+              "$ref": "common.schema.json#/$defs/propValue",
+              "description": "The first line of the page's screens; absent means the page's title."
+            }
+          },
+          "patternProperties": {
+            "^x-": true
+          },
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": {
+        "^x-": true
+      },
+      "additionalProperties": false
     }
   },
   "patternProperties": {

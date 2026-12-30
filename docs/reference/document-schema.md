@@ -70,6 +70,31 @@ How a node moves in or out (ANI-003).
 
 One of `fade`, `scale`, `slideUp`, `slideDown`, `slideLeft`, `slideRight`.
 
+### AppChannel
+
+The app's settings on a text channel. Short codes, gateways and delegates are run-time configuration and not part of the document.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `flutter` | boolean |  | `false` makes the app one that is used through text channels only (USSD-035). |
+| `title` | JSON value |  | The first line of the home menu; absent means the app's name. |
+| `homeMenu` | list of [ChannelMenuEntry](#channelmenuentry) |  | The home menu in order; absent means every enabled plugin (USSD-014). |
+| `userData` | [UserDataMode](#userdatamode) |  | Where text channels keep what a phone would store: with Plux, or behind the institution's storage delegate. A plugin that uses storage needs a choice (CHN-015). |
+| `slowCall` | [SlowCallPolicy](#slowcallpolicy) |  | What happens when a call outlasts the time budget: the run goes on and its result comes by SMS, or the session ends (CHN-020); absent means `end`. |
+| `consent` | boolean |  | Asks for telemetry consent at the first contact (CHN-021). |
+| `appLink` | string |  | The link the "available in the app" screen offers by SMS (CHN-008). |
+| `handoff` | boolean |  | Lets the app offer to continue over USSD when the phone has no data connection (USSD-036). |
+| `controls` | [ChannelControls](#channelcontrols) |  | The app's own labels of the channel's controls (USSD-015). |
+| `riskLimits` | list of [ChannelRiskLimit](#channelrisklimit) |  | The sensitive operations the channel may run, each within its limits; none is allowed without an entry (USSD-025). |
+
+### AppChannels
+
+The app on text channels (spec §36).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `ussd` | [AppChannel](#appchannel) |  | The app's settings on a text channel. Short codes, gateways and delegates are run-time configuration and not part of the document. |
+
 ### AppDocument
 
 An app: its plugins, theme, locales, environments, shared data and policies (SCH-020). File: `app.json`.
@@ -111,6 +136,7 @@ An app: its plugins, theme, locales, environments, shared data and policies (SCH
 | `triggers` | [Triggers](#triggers) |  | Triggers besides widget events and page lifecycle (ACT-002), and the owner's error handler (ACT-020). A page's runs are cancelled with the page; a plugin's and the app's run while the release is active. |
 | `localisation` | [LocalisationSettings](#localisationsettings) |  | Calendars, numbering systems and translation policy (I18N-010, I18N-011, I18N-008, I18N-013). |
 | `goldens` | [GoldenSettings](#goldensettings) |  | Golden-image test policy (TST-003). |
+| `channels` | [AppChannels](#appchannels) |  | The app on text channels (spec §36). |
 
 ### AppSecurity
 
@@ -143,6 +169,7 @@ The capabilities the app approves for its plugins (SEC-080, ADR-0051); a release
 | `networkDomains` | list of string |  |  |
 | `networkPins` | map of list of string |  | Optional certificate pins for customer API domains the runtime calls directly (SEC-042): a domain from `networkDomains`, without a wildcard, and at least two distinct pins, each the base64 of the SHA-256 of a certificate's SubjectPublicKeyInfo (RFC 7469), one of them a backup key. A connection to the domain is accepted only when a certificate of its chain has a pinned key, and fails closed otherwise (`PLX-6020`). |
 | `functions` | list of string |  |  |
+| `messaging` | list of [MessagingCapability](#messagingcapability) |  | What the app approves for its plugins to send (CHN-027, USSD-029); absent means nothing. |
 
 ### AssetDelivery
 
@@ -244,6 +271,42 @@ Capabilities the plugin requests; everything else is denied (SEC-080).
 | `functions` | list of [FunctionGrant](#functiongrant) |  |  |
 | `deviceApis` | list of [DeviceAPI](#deviceapi) |  |  |
 | `nativeRoutes` | list of string |  |  |
+| `messaging` | list of [MessagingCapability](#messagingcapability) |  | What the plugin may send: `sms` to the person's own number, `sms.anyRecipient` to any number, `ussd.push` for sessions the server starts (CHN-027, USSD-029). |
+
+### ChannelControls
+
+The app's own labels of the channel's controls (USSD-015).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `more` | JSON value |  | A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. |
+| `back` | JSON value |  | A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. |
+| `home` | JSON value |  | A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. |
+
+### ChannelMenuEntry
+
+An entry of the home menu: a plugin, or a page through its route.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `plugin` | string |  | Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). |
+| `route` | string |  | App-wide unique route name (SCH-025). |
+| `label` | JSON value |  | The entry's text; absent means the plugin's label or the page's title. |
+| `hidden` | boolean |  | Keeps the entry out of the menu. |
+
+### ChannelRiskLimit
+
+The limits of one signed operation on the channel.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `dataSource` | string | yes | Identifier used in PXL and generated code: lowerCamelCase. |
+| `operation` | string | yes | Identifier used in PXL and generated code: lowerCamelCase. |
+| `currency` | string | yes |  |
+| `maxAmount` | string | yes | The largest amount of one transaction. |
+| `maxAmountUnverifiedSim` | string |  | The largest amount when the operator gives no SIM-swap answer and `ussdSimSwapUnknown` is `limits`; absent means none. |
+| `perDay` | integer | yes | Transactions per person and day. |
+| `inAppApproval` | boolean |  | Also needs the person's approval in the registered app (USSD-028). |
 
 ### Collection
 
@@ -817,6 +880,12 @@ Media type of an asset.
 
 One of `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `font/ttf`, `font/otf`, `application/lottie+zip`, `application/riv`, `video/mp4`, `audio/mp4`, `audio/mpeg`.
 
+### MessagingCapability
+
+What a plugin may send: SMS to the person's own number, SMS to any number, or USSD sessions the server starts (CHN-027, USSD-029).
+
+One of `sms`, `sms.anyRecipient`, `ussd.push`.
+
 ### MetricDirection
 
 Which change of the metric is an improvement.
@@ -926,6 +995,7 @@ A node of a page or component tree: a widget, a component instance or, with the 
 | `direction` | [TextDirection](#textdirection) |  | Text direction of a subtree (I18N-005). |
 | `localeOverrides` | map of map of JSON value |  | Prop overrides per locale (I18N-012). |
 | `a11yWaivers` | map of string |  | Accessibility checks waived, each with its justification (A11Y-008). |
+| `channels` | [NodeChannels](#nodechannels) |  | The node's settings for text channels; the Flutter channel ignores them (CHN-006). |
 | `experiment` | string |  | On a `Variant` node: the key of the experiment whose assigned variant this node shows (ABT-001, ABT-002). |
 | `control` | [Node](#node) |  | On a `Variant` node: the subtree shown for the control, and for a variant that has no subtree of its own (ABT-001). |
 | `variants` | map of [Node](#node) |  | On a `Variant` node: the subtree of each non-control variant, by the variant's name (ABT-001). |
@@ -946,11 +1016,48 @@ The animations of a node (ANI-001, ANI-003, ANI-004): `durationMs` animates the 
 | `hero` | JSON value |  | The hero tag, a string. |
 | `reduceMotion` | [ReduceMotion](#reducemotion) |  | What an animation does when the platform asks to reduce motion (ANI-007): `skip` jumps to the final state, `shorten` plays at a quarter of the duration, `ignore` plays as declared (for motion that carries meaning). |
 
+### NodeChannel
+
+How a text channel shows a node. Without settings the class of its widget decides (CHN-002).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `hide` | boolean |  | Leaves the node and its children out of the channel. |
+| `label` | JSON value |  | The text of the node's choice or prompt on the channel; absent means the widget's own text. |
+| `text` | JSON value |  | What the channel shows in place of the node's content. |
+| `alternative` | [Node](#node) |  | A node that takes this node's place on the channel only. It is checked in the same scope (CHN-006). |
+
+### NodeChannels
+
+The node's settings for text channels; the Flutter channel ignores them (CHN-006).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `ussd` | [NodeChannel](#nodechannel) |  | How a text channel shows a node. Without settings the class of its widget decides (CHN-002). |
+
 ### NumberingSystem
 
 `latn` for Western digits, `native` for the locale's own (I18N-011).
 
 One of `latn`, `native`.
+
+### PageChannel
+
+How a text channel treats the page.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `exclude` | boolean |  | Leaves the page out of the channel; a route to it ends on the "available in the app" screen (CHN-008). |
+| `only` | boolean |  | Shows the page on the channel only: device runtimes never open it. |
+| `title` | JSON value |  | The first line of the page's screens; absent means the page's title. |
+
+### PageChannels
+
+The page's settings for text channels (CHN-007).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `ussd` | [PageChannel](#pagechannel) |  | How a text channel treats the page. |
 
 ### PageDocument
 
@@ -978,6 +1085,7 @@ A page: route, parameters, state, data, lifecycle and node tree (SCH-022). File:
 | `forms` | list of [Form](#form) |  | The forms of the page (STA-020). |
 | `animations` | list of [Timeline](#timeline) |  |  |
 | `a11yWaivers` | map of string |  | Accessibility checks waived, each with its justification (A11Y-008). |
+| `channels` | [PageChannels](#pagechannels) |  | The page's settings for text channels (CHN-007). |
 
 ### PageKind
 
@@ -1019,6 +1127,24 @@ One of `memory`, `session`, `persisted`, `secure`.
 
 One of `server`, `device`.
 
+### PluginChannel
+
+The plugin on a text channel.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `enabled` | boolean | yes | Whether the channel offers the plugin. All its pages take part, except those that exclude themselves. |
+| `label` | JSON value |  | The plugin's entry in the home menu; absent means its name. |
+| `entryPage` | string |  | The page the home menu opens; absent means the plugin's entry page. |
+
+### PluginChannels
+
+The text channels the plugin can be used through; none without an entry (CHN-007).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `ussd` | [PluginChannel](#pluginchannel) |  | The plugin on a text channel. |
+
 ### PluginDocument
 
 A plugin: its pages, state, collections and requested capabilities (SCH-021). File: `plugins/<key>/plugin.json`.
@@ -1046,6 +1172,8 @@ A plugin: its pages, state, collections and requested capabilities (SCH-021). Fi
 | `droppedCollections` | list of string |  | IDs of collections this document no longer declares. Their data is deleted from devices that still hold it; the publisher acknowledges the warning this raises (DB-005). |
 | `dataSources` | list of [DataSource](#datasource) |  |  |
 | `triggers` | [Triggers](#triggers) |  | Triggers besides widget events and page lifecycle (ACT-002), and the owner's error handler (ACT-020). A page's runs are cancelled with the page; a plugin's and the app's run while the release is active. |
+| `channels` | [PluginChannels](#pluginchannels) |  | The text channels the plugin can be used through; none without an entry (CHN-007). |
+| `smsTemplates` | list of [SmsTemplate](#smstemplate) |  | The SMS the plugin can send with `sendSms` (CHN-027). |
 
 ### PolicyDocument
 
@@ -1375,6 +1503,24 @@ The content of a slot: one node, or a list of nodes for list slots.
 
 A [Node](#node) or a non-empty list of them.
 
+### SlowCallPolicy
+
+What a text channel does with a call that outlasts its time budget (CHN-020).
+
+One of `sms`, `end`.
+
+### SmsTemplate
+
+A message with typed parameters, translated like any other text.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes | Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). |
+| `key` | string | yes | Human-readable lower-kebab slug, unique within its parent (SCH-002). Files in the Git layout are named after it. |
+| `description` | string |  | Human-readable description. |
+| `params` | list of [Param](#param) |  |  |
+| `text` | JSON value | yes | The message. A translation takes the parameters by name. |
+
 ### Spring
 
 A spring that moves the timeline instead of its duration (ANI-006).
@@ -1453,7 +1599,34 @@ One step of an action graph; edges name other steps (§14.1).
 | `branches` | map of string |  |  |
 | `retry` | [Retry](#retry) |  | Retry policy of a step (ACT-006). |
 | `timeoutMs` | integer |  |  |
+| `channels` | [StepChannels](#stepchannels) |  | The step's settings for text channels; the Flutter channel ignores them (CHN-006). |
 | `description` | string |  | Human-readable description. |
+
+### StepAlternative
+
+An action that runs on the channel in the step's place. It has the step's edges, so its branches must be among them, and its output must have the type the original's has when a later step reads it.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `action` | string | yes | Action name from the catalogue (Appendix D). |
+| `input` | map of JSON value |  | Prop values by prop name. |
+
+### StepChannel
+
+How a text channel runs a step: skipped, or with another action on the same edges.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `hide` | boolean |  | Skips the step on the channel: the run goes on with `onSuccess` or `next`. |
+| `alternative` | [StepAlternative](#stepalternative) |  | An action that runs on the channel in the step's place. It has the step's edges, so its branches must be among them, and its output must have the type the original's has when a later step reads it. |
+
+### StepChannels
+
+The step's settings for text channels; the Flutter channel ignores them (CHN-006).
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `ussd` | [StepChannel](#stepchannel) |  | How a text channel runs a step: skipped, or with another action on the same edges. |
 
 ### SyncPolicy
 
@@ -1679,3 +1852,9 @@ A named object type or enum (SCH-010).
 | `description` | string |  | Human-readable description. |
 | `fields` | list of [Field](#field) |  |  |
 | `enum` | list of string |  |  |
+
+### UserDataMode
+
+Who keeps the user data of text channels (CHN-016, CHN-017).
+
+One of `plux`, `institution`.

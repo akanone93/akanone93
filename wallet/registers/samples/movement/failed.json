@@ -1,0 +1,24 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000002",
+  "type": "movement.failed.v1",
+  "source": "cel_01m8qedc00e008000000000001/movement",
+  "subject": "mov_01m8qedc00e008000000000001",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000002",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "movementId": "mov_01m8qedc00e008000000000001",
+    "quoteId": "qte_01m8qedc00e008000000000001",
+    "movementType": "p2p_transfer",
+    "state": "MOVEMENT_STATE_FAILED",
+    "channel": "app",
+    "structuredReference": "INV-2026-77",
+    "amount": {
+      "currencyCode": "ETB",
+      "minorUnits": "50000"
+    },
+    "reason": "WLT-1112"
+  }
+}

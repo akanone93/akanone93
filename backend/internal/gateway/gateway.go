@@ -16,6 +16,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 )
 
 // rateWindow is the window gateway.requestsPerMinutePerDevice counts in.
@@ -44,6 +45,8 @@ type Options struct {
 	// Config resolves server-held configuration values (DAT-091–DAT-096);
 	// nil leaves operations that bind values refused (PLX-6069).
 	Config *ConfigResolver
+	// Text lets sessions of text channels call (CHN-019); nil refuses them.
+	Text *TextAccess
 	// Production says whether an environment is a production one.
 	Production func(ctx context.Context, environmentID string) (bool, error)
 	// Observe receives every finished call: the upstream, the status the
@@ -54,7 +57,8 @@ type Options struct {
 	Now func() time.Time
 }
 
-// Gateway authorises device calls to upstreams and forwards them.
+// Gateway authorises the calls of devices and of text sessions to upstreams
+// and forwards them.
 type Gateway struct{ o Options }
 
 // New returns a gateway.
@@ -64,6 +68,9 @@ func New(o Options) (*Gateway, error) {
 		return nil, errors.New("gateway: a gateway needs upstreams, an egress and an assertion issuer")
 	case o.Limits == nil || o.Production == nil:
 		return nil, errors.New("gateway: a gateway needs limits and the environment's class")
+	}
+	if err := o.Text.check(); err != nil {
+		return nil, err
 	}
 	return &Gateway{o: o}, nil
 }
@@ -85,6 +92,9 @@ type Request struct {
 	// ChallengeID and Signature answer a transaction challenge.
 	ChallengeID string
 	Signature   []byte
+	// Approval is the institution's approval of the transaction, which a text
+	// session has in place of a signature (USSD-027).
+	Approval *delegate.WireApproval
 	// ConfigVersion is the live-configuration version the device used,
 	// from Plux-Config-Version; nil when it holds none (DAT-096).
 	ConfigVersion *int64
@@ -109,14 +119,16 @@ var forwardResponseHeaders = []string{
 // Pending is a call that passed every check that needs no body.
 type Pending struct {
 	g    *Gateway
-	d    device.Identity
+	c    Caller
 	req  Request
 	up   Upstream
 	op   Operation
 	lim  limits.Set
 	url  *url.URL
 	user *User
-	prod bool
+	// factors are what a text session has verified.
+	factors []string
+	prod    bool
 	// bound are the bindings of the operation with their values; header
 	// is what the header bindings set.
 	bound  []resolvedBinding
@@ -154,12 +166,19 @@ func refused(format string, args ...any) error {
 // token, and the shape of a transaction. The cheapest and most general
 // checks come first, so a refused call costs little.
 func (g *Gateway) Begin(ctx context.Context, d device.Identity, r Request) (*Pending, error) {
+	return g.BeginFor(ctx, DeviceCaller(d), r)
+}
+
+// BeginFor is Begin for either kind of caller. After the user token it checks
+// the factors of the exception that let a text session in.
+func (g *Gateway) BeginFor(ctx context.Context, c Caller, r Request) (*Pending, error) {
+	d := c.id
 	lim, err := g.o.Limits(ctx, d)
 	if err != nil {
 		return nil, err
 	}
 	if g.o.Count != nil {
-		if n, err := g.o.Count(ctx, "rate:gateway:"+d.DeviceID, rateWindow); err == nil && n > lim.Get(limits.GatewayRequestsPerMinutePerDevice) {
+		if n, err := g.o.Count(ctx, "rate:gateway:"+c.Subject(), rateWindow); err == nil && n > lim.Get(limits.GatewayRequestsPerMinutePerDevice) {
 			return nil, plxerr.New(plxerr.GatewayRateLimited, "more than %d gateway requests in %s", lim.Get(limits.GatewayRequestsPerMinutePerDevice), rateWindow)
 		}
 	}
@@ -175,13 +194,14 @@ func (g *Gateway) Begin(ctx context.Context, d device.Identity, r Request) (*Pen
 	if err != nil {
 		return nil, err
 	}
-	if err := checkAssurance(d, up, op); err != nil {
+	got, err := g.admit(ctx, c, assuranceOf(up, op))
+	if err != nil {
 		return nil, err
 	}
 	if err := checkHeaders(r.Header); err != nil {
 		return nil, err
 	}
-	if err := checkTransactionShape(op, r); err != nil {
+	if err := checkTransactionShape(c, op, r); err != nil {
 		return nil, err
 	}
 	cfg, err := g.configure(ctx, d, up, op, r, target)
@@ -193,20 +213,15 @@ func (g *Gateway) Begin(ctx context.Context, d device.Identity, r Request) (*Pen
 		return nil, err
 	}
 	p := &Pending{
-		g: g, d: d, req: r, up: up, op: op, lim: lim, url: cfg.target, prod: prod,
+		g: g, c: c, req: r, up: up, op: op, lim: lim, url: cfg.target, prod: prod,
 		bound: cfg.bound, header: boundHeaders(cfg.bound), epoch: cfg.epoch, hasEpoch: cfg.hasEpoch,
 	}
-	if r.UserToken != "" {
-		if g.o.Users == nil {
-			return nil, userInvalid("unsupported")
-		}
-		u, err := g.o.Users.Verify(ctx, r.UserToken, BoundTo{
-			DeviceID: d.DeviceID, AppID: d.AppID, EnvironmentID: d.EnvironmentID, Upstream: up.Name, Production: prod,
-		})
-		if err != nil {
-			return nil, err
-		}
-		p.user = &u
+	if p.user, err = g.identify(ctx, c, r.UserToken, up.Name, prod, got.policy); err != nil {
+		return nil, err
+	}
+	p.factors = c.factors(p.user)
+	if err := got.satisfied(c, p.factors); err != nil {
+		return nil, err
 	}
 	return p, nil
 }
@@ -315,20 +330,13 @@ func underPrefix(path, prefix string) bool {
 	return path == prefix || strings.HasPrefix(path, prefix+"/")
 }
 
-// checkAssurance requires the highest level the upstream and the
-// operation ask for (SEC-007).
-func checkAssurance(d device.Identity, up Upstream, op Operation) error {
-	need := up.Assurance
-	if AssuranceRank(op.Assurance) > AssuranceRank(need) {
-		need = op.Assurance
+// assuranceOf is the highest level the upstream and the operation ask for
+// (SEC-007).
+func assuranceOf(up Upstream, op Operation) string {
+	if AssuranceRank(op.Assurance) > AssuranceRank(up.Assurance) {
+		return op.Assurance
 	}
-	if need == "" || AssuranceRank(need) <= 0 {
-		return nil
-	}
-	if AssuranceRank(d.Assurance) < AssuranceRank(need) {
-		return plxerr.New(plxerr.AssuranceInsufficient, "this call needs assurance level %s", need)
-	}
-	return nil
+	return up.Assurance
 }
 
 // checkHeaders refuses headers a device may not set. The names of Plux's
@@ -353,13 +361,21 @@ func checkHeaders(h http.Header) error {
 // signature, and anything else to carry none: a signature sent for an
 // operation the registry does not know as a transaction would leave the
 // user believing a confirmation protected it.
-func checkTransactionShape(op Operation, r Request) error {
+//
+// A text session brings an institution's approval where a device brings a
+// signature, and neither may bring the other's.
+func checkTransactionShape(c Caller, op Operation, r Request) error {
+	text := c.text != nil
 	switch {
 	case op.Transaction != nil && r.ChallengeID == "":
 		return plxerr.New(plxerr.SCAChallengeInvalid, "this operation is a transaction and needs a challenge")
-	case op.Transaction != nil && len(r.Signature) == 0:
+	case op.Transaction != nil && text && (r.Approval == nil || len(r.Signature) > 0):
+		return plxerr.New(plxerr.USSDApprovalInvalid, "this operation is a transaction and needs the institution's approval")
+	case !text && r.Approval != nil:
+		return plxerr.New(plxerr.SCASignatureInvalid, "a device confirms a transaction with a signature")
+	case op.Transaction != nil && !text && len(r.Signature) == 0:
 		return plxerr.New(plxerr.SCASignatureInvalid, "this operation is a transaction and needs a signature")
-	case op.Transaction == nil && (r.ChallengeID != "" || len(r.Signature) > 0):
+	case op.Transaction == nil && (r.ChallengeID != "" || len(r.Signature) > 0 || r.Approval != nil):
 		return plxerr.New(plxerr.PreconditionFailed, "this operation is not registered as a transaction")
 	}
 	return nil
@@ -386,9 +402,14 @@ func (p *Pending) Finish(ctx context.Context, body []byte) (*Plan, error) {
 	if int64(len(body)) > p.MaxRequest() {
 		return nil, plxerr.New(plxerr.LimitExceeded, "the request body exceeds gateway.requestBytes = %d", p.MaxRequest())
 	}
+	d := p.c.id
 	claims := AssertionClaims{
-		Audience: p.up.AudienceOrDefault(), DeviceID: p.d.DeviceID, AppID: p.d.AppID, EnvironmentID: p.d.EnvironmentID,
-		OrganizationID: p.d.OrganizationID, Assurance: p.d.Assurance, Production: p.prod, User: p.user,
+		Audience: p.up.AudienceOrDefault(), DeviceID: d.DeviceID, AppID: d.AppID, EnvironmentID: d.EnvironmentID,
+		OrganizationID: d.OrganizationID, Assurance: d.Assurance, Production: p.prod, User: p.user,
+		Channel: p.c.channel(), Factors: p.factors,
+	}
+	if p.c.text != nil {
+		claims.SessionID = p.c.text.SessionID
 	}
 	if p.op.jsonBindings() {
 		injected, err := injectBody(body, p.bound)
@@ -409,7 +430,7 @@ func (p *Pending) Finish(ctx context.Context, body []byte) (*Plan, error) {
 		if g.o.SCA == nil {
 			return nil, plxerr.New(plxerr.TransactionRequiresGateway, "this server cannot verify transactions")
 		}
-		proof, err := g.o.SCA.VerifyBound(ctx, p.d, p.up, p.op, p.req.ChallengeID, p.req.Signature, body, p.displayed(), p.challengeLifetime())
+		proof, err := g.o.SCA.verify(ctx, p.c, p.up, p.op, p.answer(), body, p.displayed(), p.challengeLifetime())
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
@@ -444,6 +465,11 @@ func (p *Pending) Finish(ctx context.Context, body []byte) (*Plan, error) {
 	}, nil
 }
 
+// answer is what the call brings to confirm its transaction.
+func (p *Pending) answer() answer {
+	return answer{challengeID: p.req.ChallengeID, signature: p.req.Signature, approval: p.req.Approval}
+}
+
 // challengeLifetime is sca.challengeLifetime for the device's app.
 func (p *Pending) challengeLifetime() time.Duration {
 	return time.Duration(p.lim.Get(limits.ScaChallengeLifetime)) * time.Millisecond
@@ -464,6 +490,15 @@ func allowedHeaders(in http.Header) http.Header {
 // device sends the summary the user is shown, and signs what the server
 // returns together with it.
 func (g *Gateway) CreateChallenge(ctx context.Context, d device.Identity, upstream, operation string, summary []byte) (Challenge, error) {
+	return g.CreateChallengeFor(ctx, DeviceCaller(d), upstream, operation, summary)
+}
+
+// CreateChallengeFor is CreateChallenge for either kind of caller. The factors
+// of a text session are not asked for yet: the PIN that confirms the
+// transaction may be the first one of the session, and the call that uses the
+// challenge checks them.
+func (g *Gateway) CreateChallengeFor(ctx context.Context, c Caller, upstream, operation string, summary []byte) (Challenge, error) {
+	d := c.id
 	if g.o.SCA == nil {
 		return Challenge{}, plxerr.New(plxerr.TransactionRequiresGateway, "this server cannot verify transactions")
 	}
@@ -479,7 +514,7 @@ func (g *Gateway) CreateChallenge(ctx context.Context, d device.Identity, upstre
 	if !ok || op.Transaction == nil {
 		return Challenge{}, refused("the upstream has no such transaction")
 	}
-	if err := checkAssurance(d, up, op); err != nil {
+	if _, err := g.admit(ctx, c, assuranceOf(up, op)); err != nil {
 		return Challenge{}, err
 	}
 	life := time.Duration(lim.Get(limits.ScaChallengeLifetime)) * time.Millisecond
@@ -488,7 +523,7 @@ func (g *Gateway) CreateChallenge(ctx context.Context, d device.Identity, upstre
 		return Challenge{}, err
 	}
 	if len(displayed) == 0 {
-		return g.o.SCA.Create(ctx, d, up, op, summary, life)
+		return g.o.SCA.create(ctx, c, up, op, summary, nil, life)
 	}
 	merged, err := mergeSummary(summary, *op.Transaction, displayed)
 	if err != nil {
@@ -500,9 +535,9 @@ func (g *Gateway) CreateChallenge(ctx context.Context, d device.Identity, upstre
 		bound[b.Key] = b.Value.Text
 		shown[i] = DisplayedValue{Label: b.DisplayLabel(), Value: b.Value.Text}
 	}
-	c, err := g.o.SCA.CreateBound(ctx, d, up, op, merged, bound, life)
-	c.Displayed = shown
-	return c, err
+	out, err := g.o.SCA.create(ctx, c, up, op, merged, bound, life)
+	out.Displayed = shown
+	return out, err
 }
 
 // displayBindings resolves the bindings of a transaction that the user

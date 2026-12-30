@@ -59,7 +59,8 @@ page and action needs the matching permission; Studio says so when you lack it.
 **Environment** at the top right. The address keeps the choice.
 
 - **Devices** (under *Security*) lists registered devices with platform, app build, assurance and
-  last attestation. Open one for its key storage, key thumbprint and attestation provider, and
+  last attestation. Open one for its installed release, key storage, key thumbprint, attestation provider and, once
+  revoked, the time, and
   choose **Revoke device**: it loses access at once and the reason is kept in the audit log
   ([Device revocation](../../runbooks/device-revocation.md)).
 - **Security profile** shows the profile (*Standard*, *Strict* or *Maximum*) and every setting in
@@ -103,7 +104,8 @@ reviews** and **Policies**. The **App** filter's **All apps** shows the organisa
 and those of every app you can read, newest first. Open a request for its summary, the policies that apply, its risk, the
 changes (for a promotion, each page, action or translation added, removed or changed; for a release
 request, each part with its version, bundle hash and acknowledged warnings), the reports, the golden-image differences and the audit records, then **Approve** or
-**Reject** with a comment. You need the permission to decide approvals, and nobody decides a change
+**Reject** with a comment. For an app on USSD the page also shows **Screens on USSD**: the screens reached
+from the home menu, page by page, as they are **Now** and in **This release**, with what changed marked. You need the permission to decide approvals, and nobody decides a change
 they asked for or made: Studio says so on your own requests, which **Requested by me** lists. A **Policy** names the resources, environments, actions and approvers and
 lets you try it against a sample change before saving. **Break-glass reviews** list emergency
 actions taken without prior approval, each with its justification and review due date; review them
@@ -122,15 +124,17 @@ action.
 | Roles, Restrictions | Define roles; add restrictions that remove permissions whatever the grants (the last owner always keeps the ability to manage members and policies) |
 | Explain access | Choose a person, a permission and, optionally, an app and one of its environments, and see why the person holds or lacks the permission: the grants it rests on (role, where, and the team it comes through) and the restrictions that remove it (patterns, where, reason) |
 | SSO and SCIM | Identity providers and SCIM tokens |
+| Environments and secrets | The environments of an app and their secrets, whose values are never shown again. The page opens on the app in use; the address keeps the app and environment you choose, and the sidebar follows |
+| AI | Whether the organisation uses AI and with which providers; add a provider and its models, which are tested at once; choose a model per task, and a second one for when the first cannot be reached; see what each person, model and task used ([AI setup](../ai-setup.md)). Needs `ai.manage` |
 | Tokens, Sessions | API and CI tokens, workload identities, and active sessions you can revoke |
-| Audit log | Search by date, actor, action and resource; **Export CSV**; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
+| Audit log | Search by date, actor, action and resource; **Export CSV** saves every entry the filters match, not only the rows shown. One search and one export read at most 200 pages of the log, newest first, and the page says when that was not enough; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
 | Compliance, Retention | Signed reports of changes in a period; how long each data class is kept |
 | Licence, Limits | The enterprise licence (verified offline) and the organisation's limits and usage |
 
 When the server refuses a page, the page says why and how to get past it, with the error code for
 support:
 
-- **Confirm it's you**: the page shows sensitive settings (SSO and SCIM, Sessions); choose
+- **Confirm it's you**: the page shows sensitive settings (SSO and SCIM, AI, Sessions); choose
   **Confirm with passkey**, and the page opens for the next five minutes.
 - **A second factor is required**: the session was signed in with a password only; sign out and
   sign in with a passkey or your second factor.
@@ -142,7 +146,12 @@ support:
 - **You don't have access**: ask an administrator for the permission.
 
 Installation administrators also have **Installation**: health, organisations, storage use, job
-queues, backups, trusted CI issuers and the audit chain.
+queues, backups, trusted CI issuers, the AI providers that organisations share, and the audit chain.
+**Storage use** shows the size of the
+database only; the object store is not measured, so check it with your storage provider's tools.
+**Job queues** counts per queue the jobs
+**Waiting**, **Retrying after a failure** and **Discarded** (failed on the last attempt; the server
+log says why).
 
 ## Notifications and your profile
 

@@ -1,0 +1,133 @@
+{
+  "module": "configuration",
+  "settings": [
+    {
+      "bounds": "a delivered pack",
+      "change": "Four-eyes",
+      "default": "chosen at creation",
+      "keys": [
+        "config.country"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "an IANA zone of the country",
+      "change": "Dated",
+      "default": "of the country pack",
+      "keys": [
+        "config.timeZone"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10, the first is the fallback; required ones of the pack",
+      "change": "Four-eyes",
+      "default": "of the country pack",
+      "keys": [
+        "config.languages"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "ISO 4217 codes of the pack",
+      "change": "Dated",
+      "default": "of the country pack",
+      "keys": [
+        "config.currencies"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "weekend and holidays of the pack at least",
+      "change": "Dated",
+      "default": "delivered per country",
+      "keys": [
+        "config.calendar"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off, audience and dates",
+      "change": "Four-eyes",
+      "default": "off",
+      "keys": [
+        "config.features.<name>"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "a published version",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "config.minAppVersion"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "function groups; viewing can never be listed",
+      "change": "Four-eyes",
+      "default": "adding money, sending, borrowing, registration",
+      "keys": [
+        "config.suspendedFunctions"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–180 d",
+      "change": "Live",
+      "default": "60 d",
+      "keys": [
+        "config.calendarWarning"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–8 s",
+      "change": "Restart",
+      "default": "5 s",
+      "keys": [
+        "config.pollInterval"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "fonts with a licence for apps",
+      "change": "Restart",
+      "default": "delivered list",
+      "keys": [
+        "config.allowedFonts"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    }
+  ]
+}

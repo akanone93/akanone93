@@ -74,3 +74,8 @@ Decided by the maintainer's lead during S7 (P6 plan §5.7); the decision above s
 3. **Confidentiality is per release, honoured per environment.** A release is created as confidential (`CreateReleaseRequest.confidential`) or not. A release is built once and promoted between environments, so the environment a manifest is signed for decides at signing time, by `confidentialBundles`: `required` seals every release, `optional` the releases created as confidential, `off` none (and refuses to create one). The worker seals a copy of each bundle the first time it signs a manifest for the release; the published versions are untouched.
 4. **Eligibility.** A new security setting, `confidentialMinAssurance` (AL0–AL3, default AL2 in every profile, tighter is higher, server-only), is the lowest assurance level a device must hold to receive the content key. A device below it, revoked, or with no registered key-agreement key gets no key.
 5. **Errors.** `PLX-6050` covers a device that may not have the key and a key that does not open the content (wrapped for another device or release, altered, or unusable on the device). Section hash failures stay `PLX-3041` and are raised before anything is decrypted.
+
+## Revision (2026-12-22, P17: server runtimes)
+
+An enrolled server runtime receives the content key wrapped to its own key-agreement key, with a key
+information that differs from a device's ([ADR-0125](0125-server-runtimes.md)). It decrypts in memory only.

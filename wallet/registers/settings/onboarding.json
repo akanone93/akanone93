@@ -1,0 +1,234 @@
+{
+  "module": "onboarding",
+  "settings": [
+    {
+      "bounds": "within country pack",
+      "change": "Dated",
+      "default": "delivered per country",
+      "keys": [
+        "onboarding.journeys"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "onboarding.applicationLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 d–1 y",
+      "change": "Four-eyes",
+      "default": "90 d",
+      "keys": [
+        "onboarding.unfinishedRetention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10 per day",
+      "change": "Four-eyes",
+      "default": "3",
+      "keys": [
+        "onboarding.maxAttempts"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "6–8",
+      "change": "Four-eyes",
+      "default": "6",
+      "keys": [
+        "onboarding.codeLength"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–15 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "onboarding.codeLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "onboarding.codeTries"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–20",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "onboarding.codesPerDay"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "onboarding.enquiryInterval"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "onboarding.checkWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–10 bd",
+      "change": "Four-eyes",
+      "default": "2 bd",
+      "keys": [
+        "onboarding.reviewDeadline"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–200",
+      "change": "Four-eyes",
+      "default": "30",
+      "keys": [
+        "onboarding.assistedPerDay"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–30 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "onboarding.handoverLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–60 d",
+      "change": "Four-eyes",
+      "default": "14 d",
+      "keys": [
+        "onboarding.closureWait"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "country minimum – 180 d",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "onboarding.closureNotice"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "country minimum – 10 y",
+      "change": "Four-eyes",
+      "default": "1 y",
+      "keys": [
+        "onboarding.formerAccess"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "6 months–10 y",
+      "change": "Four-eyes",
+      "default": "high 1 y, medium 3 y, low 5 y",
+      "keys": [
+        "onboarding.reviewInterval"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "onboarding.reviewReminder"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–180 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "onboarding.reviewGrace"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`level0`–`level2`",
+      "change": "Four-eyes",
+      "default": "`level1`",
+      "keys": [
+        "onboarding.reviewFallbackLevel"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}

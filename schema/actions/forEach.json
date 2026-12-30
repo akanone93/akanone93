@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "control",
   "description": "Runs the body branch once per item of a list, in order, bounded by the list length and the action.forEachItems limit (ACT-005).",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "T",

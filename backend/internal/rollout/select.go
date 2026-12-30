@@ -45,6 +45,12 @@ func (s *Service) SelectRollout(ctx context.Context, r release.ManifestRequest) 
 	return "", nil
 }
 
+// ServesRollout reports whether a channel offers a candidate to anybody.
+func (s *Service) ServesRollout(ctx context.Context, r release.ManifestRequest) (bool, error) {
+	rollouts, err := s.serving(ctx, r.OrganizationID, r.EnvironmentID, r.Channel)
+	return len(rollouts) > 0, err
+}
+
 // deviceOf reads what a manifest request tells about its device.
 func deviceOf(r release.ManifestRequest) Device {
 	t := r.Targeting

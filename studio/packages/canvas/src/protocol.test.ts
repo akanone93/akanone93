@@ -145,6 +145,22 @@ const workerMessages: WorkerMessage[] = [
         op: "add",
         item: { kind: "rect", id: "home/r", x: 1, y: 2, w: 3, h: 4, radius: 2, fill: 5, shadow: true, z: 1 },
       },
+      // A rotated widget's box, under a rotated ancestor's clip (STU-005).
+      {
+        op: "add",
+        item: {
+          kind: "rect",
+          id: "home/q",
+          x: 1,
+          y: 2,
+          w: 3,
+          h: 4,
+          radius: 0,
+          turn: [0, 1, -1, 0, 5, 1],
+          clips: [{ x: 0, y: 0, w: 9, h: 9, turn: [0, 1, -1, 0, 5, 1] }],
+          z: 1,
+        },
+      },
     ],
     heights: [
       { id: "home", contentHeight: 900 },

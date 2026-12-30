@@ -1,0 +1,317 @@
+{
+  "module": "cards",
+  "settings": [
+    {
+      "bounds": "1–20",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "card.maxPerPerson"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "card.requestLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–59 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "card.activationReminder"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–180 d",
+      "change": "Four-eyes",
+      "default": "60 d",
+      "keys": [
+        "card.activationLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5",
+      "change": "Four-eyes",
+      "default": "3",
+      "keys": [
+        "card.activationAttempts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "14–90 d",
+      "change": "Live",
+      "default": "45 d",
+      "keys": [
+        "card.renewalLead"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "30–120 s",
+      "change": "Restart",
+      "default": "60 s",
+      "keys": [
+        "card.secureSessionLifetime"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "card.singleUseLifetime"
+      ],
+      "setBy": [
+        "Product"
+      ]
+    },
+    {
+      "bounds": "not above the country pack",
+      "change": "Four-eyes",
+      "default": "per product",
+      "keys": [
+        "card.limitDefaults"
+      ],
+      "setBy": [
+        "Product",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "any list, not less than the country pack",
+      "change": "Four-eyes",
+      "default": "gambling",
+      "keys": [
+        "card.delayedCategories"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "country minimum – 72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "card.categoryUnlockDelay"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "card.temporaryMaxDuration"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "300–2,000 ms",
+      "change": "Restart",
+      "default": "800 ms",
+      "keys": [
+        "card.authorisationDeadline"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "card.holdLifetime"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "7–30 d, not above `ledger.holdMaxLifetime`",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "card.holdLifetimeLong"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any list",
+      "change": "Four-eyes",
+      "default": "hotels, car hire",
+      "keys": [
+        "card.longHoldCategories"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–100%",
+      "change": "Four-eyes",
+      "default": "20%",
+      "keys": [
+        "card.clearingTolerance"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "not above the card limits",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "card.standInPaymentMax",
+        "card.standInDayMax"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1–10 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "card.onlineApprovalLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`refuse`, `device_of_processor`, `sms_code`",
+      "change": "Four-eyes",
+      "default": "`refuse`",
+      "keys": [
+        "card.onlineFallback"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–540 d, not below the country value",
+      "change": "Four-eyes",
+      "default": "120 d",
+      "keys": [
+        "card.disputeWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10 d",
+      "change": "Live",
+      "default": "3 d",
+      "keys": [
+        "card.evidenceReminder"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "off, or 0–30 bd after raising",
+      "change": "Four-eyes",
+      "default": "off",
+      "keys": [
+        "card.provisionalCredit"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d, not below the country value",
+      "change": "Four-eyes",
+      "default": "10 d",
+      "keys": [
+        "card.provisionalDebitNotice"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "not above the country pack",
+      "change": "Four-eyes",
+      "default": "product value",
+      "keys": [
+        "card.topupDayMax",
+        "card.topupCardMax"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–7 d",
+      "change": "Four-eyes",
+      "default": "48 h",
+      "keys": [
+        "card.newCardWaiting"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 to `card.topupCardMax`",
+      "change": "Four-eyes",
+      "default": "product value",
+      "keys": [
+        "card.newCardMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "callers": [
+    {
+      "module": "movement",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "pricing-limits",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "pricing-limits"
+      ],
+      "operation": "pricing.Calculate",
+      "purpose": "Charges, tax, commission, rate for a planned movement",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "pricing-limits"
+      ],
+      "operation": "pricing.CheckLimits",
+      "purpose": "Limits along the life of a movement",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "pricing-limits"
+      ],
+      "operation": "pricing.ReserveLimits",
+      "purpose": "Limits along the life of a movement",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "pricing-limits"
+      ],
+      "operation": "pricing.ConfirmLimits",
+      "purpose": "Limits along the life of a movement",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "pricing-limits"
+      ],
+      "operation": "pricing.ReleaseLimits",
+      "purpose": "Limits along the life of a movement",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "pricing.BookCommission",
+      "purpose": "Commission lines of a completed movement, and their return, in the transaction of the movement",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "pricing.TakeBackCommission",
+      "purpose": "Commission lines of a completed movement, and their return, in the transaction of the movement",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "pricing.ReturnLimits",
+      "purpose": "Counters are freed for a movement that was reversed or returned as a whole",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "pricing.Calculate",
+    "pricing.CheckLimits",
+    "pricing.ReserveLimits",
+    "pricing.ConfirmLimits",
+    "pricing.ReleaseLimits",
+    "pricing.BookCommission",
+    "pricing.TakeBackCommission",
+    "pricing.ReturnLimits",
+    "pricing.GetRemainingLimits",
+    "pricing.GetFeeList",
+    "pricing.GetRates",
+    "pricing.SetOwnLimit",
+    "pricing.CancelLimitRaise",
+    "pricing.TrialRules",
+    "pricing.GrantTemporaryLimit",
+    "pricing.ListRates",
+    "pricing.ConfirmRate",
+    "pricing.EnterRate"
+  ]
+}

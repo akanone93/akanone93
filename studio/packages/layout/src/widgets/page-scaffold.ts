@@ -10,17 +10,19 @@
  * and its scroll content together, so the bottom bars stand below the content, never over it (STU-056, ADR-0111).
  */
 
+import { decorationInsets } from "../animated.ts";
 import { BoxConstraints } from "../flutter/constraints.ts";
 import { ContainerRenderBox } from "../flutter/container.ts";
-import { Axis, CrossAxisAlignment, MainAxisAlignment, MainAxisSize, RenderFlex } from "../flutter/flex.ts";
-import { EdgeInsets, Offset, Size, TextDirection } from "../flutter/geometry.ts";
+import { Axis, CrossAxisAlignment, MainAxisSize, RenderFlex } from "../flutter/flex.ts";
+import { AlignmentDirectional, EdgeInsets, Offset, Size, TextDirection } from "../flutter/geometry.ts";
 import { appBarPreferredHeight } from "../flutter/material/app-bar.ts";
 import { type FabLocation, RenderScaffold, type ScaffoldSlots } from "../flutter/material/scaffold.ts";
 import { kToolbarHeight } from "../flutter/material/theme.ts";
+import { RenderOverflowBar } from "../flutter/overflow-bar.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
-import { RenderPadding, RenderShiftedBox, setChildOffset } from "../flutter/shifted-box.ts";
-import type { ViewPadding } from "../scene/scene.ts";
+import { RenderPadding, RenderPositionedBox, RenderShiftedBox, setChildOffset } from "../flutter/shifted-box.ts";
+import { alignment, type ViewPadding } from "../scene/scene.ts";
 import type { WidgetContext, WidgetNode } from "./screen.ts";
 
 /** The editor-only object of a node, where the canvas's preview marks a scaffold's drawer as shown open. */
@@ -35,6 +37,9 @@ export const SCROLLING: ReadonlySet<string> = new Set([
   "NestedScrollView",
   "ReorderableListView",
 ]);
+
+/** What stands over the persistent footer without a decoration: `Border(top: Divider.createBorderSide(width: 1.0))`. */
+const DIVIDER_ON_TOP = { border: { top: { width: 1 } } };
 
 const NONE: ViewPadding = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -275,22 +280,41 @@ function within<T>(ctx: WidgetContext, padding: ViewPadding, build: () => T): T 
 }
 
 /**
- * `Scaffold._buildPersistentFooter`'s content: the buttons at the end of a row, 8 apart, inside 8 of padding, over the
- * home indicator.
+ * The persistent footer as `ScaffoldState.build` makes it: a `Container` in `persistentFooterDecoration`, or a divider
+ * of one pixel at its top without one (painted by the scaffold as its `#footer` part), padded by that border; inside
+ * the safe area and 8 of padding, the buttons in an `OverflowBar` 8 apart, at `persistentFooterAlignment`.
  */
-function footerOf(buttons: readonly RenderBox[], pad: ViewPadding, direction: TextDirection): RenderBox {
-  return new RenderPadding({
-    padding: EdgeInsets.only({ left: pad.left + 8, top: 8, right: pad.right + 8, bottom: pad.bottom + 8 }),
-    child: new RenderFlex({
-      direction: Axis.horizontal,
-      mainAxisAlignment: MainAxisAlignment.end,
-      mainAxisSize: MainAxisSize.max,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      spacing: 8,
+function footerOf(
+  node: WidgetNode,
+  buttons: readonly RenderBox[],
+  pad: ViewPadding,
+  direction: TextDirection,
+): RenderBox {
+  const props = node.props ?? {};
+  const decoration = props["persistentFooterDecoration"];
+  const [left, top, right, bottom] = decorationInsets(decoration ?? DIVIDER_ON_TOP) ?? [0, 0, 0, 0];
+  const at = props["persistentFooterAlignment"];
+  const footer = new RenderPadding({
+    padding: EdgeInsets.only({
+      left: left + pad.left + 8,
+      top: top + 8,
+      right: right + pad.right + 8,
+      bottom: bottom + pad.bottom + 8,
+    }),
+    child: new RenderPositionedBox({
+      alignment: at === undefined ? AlignmentDirectional.centerEnd : alignment(at),
       textDirection: direction,
-      children: [...buttons],
+      heightFactor: 1,
+      child: new RenderOverflowBar({
+        spacing: 8,
+        overflowAlignment: "end",
+        textDirection: direction,
+        children: [...buttons],
+      }),
     }),
   });
+  footer.debugId = `${node.id}#footer`;
+  return footer;
 }
 
 /** The bottom of the scaffold: the persistent footer above the navigation bar, as `_ScaffoldLayout` stacks them. */
@@ -399,6 +423,7 @@ function scaffoldParts(
     footerNodes.length === 0
       ? null
       : footerOf(
+          node,
           within(ctx, NONE, () => footerNodes.map((b) => ctx.build(b))),
           { ...pad, bottom: navNode === undefined ? pad.bottom : 0 },
           direction,

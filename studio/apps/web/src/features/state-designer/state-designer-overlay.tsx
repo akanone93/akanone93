@@ -278,7 +278,7 @@ function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-seeded only when the type changes
   useEffect(() => setText(entry.defaultText), [entry.type]);
   const nameIssue = nameProblem(name, others);
-  const parsedDefault = parseDefault(text);
+  const parsedDefault = parseDefault(text, entry.type);
   const parts = parseType(entry.type);
   const baseOptions = [...baseTypes, ...types.map((t) => t.name)].map((t) => ({ value: t, label: t }));
   const setType = (next: Partial<NonNullable<typeof parts>>) => {
@@ -378,7 +378,7 @@ function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove
             label={m.defaultForm}
             jsonLabel={m.defaultValue}
             invalid={m.notJson}
-            value={parseDefault(entry.defaultText)?.value}
+            value={parseDefault(entry.defaultText, entry.type)?.value}
             onChange={(value) => onEdit("default", value)}
           />
         ) : (
@@ -389,7 +389,7 @@ function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove
               readOnly={!canEdit}
               onChange={(e) => {
                 setText(e.target.value);
-                const next = parseDefault(e.target.value);
+                const next = parseDefault(e.target.value, entry.type);
                 if (next === null) {
                   onEdit("default", undefined);
                 } else if (next !== undefined) {

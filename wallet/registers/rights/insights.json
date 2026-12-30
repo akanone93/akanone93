@@ -1,0 +1,22 @@
+{
+  "module": "insights",
+  "permissions": [
+    {
+      "allows": "Read quality figures and forecast errors, without customer results",
+      "name": "wallet.insight.view",
+      "operations": [
+        "insight.GetQuality"
+      ],
+      "text": "`insight.GetQuality`"
+    },
+    {
+      "allows": "Rebuild the results of a party",
+      "name": "wallet.insight.recalculate",
+      "operations": [
+        "insight.Recalculate"
+      ],
+      "text": "`insight.Recalculate`"
+    }
+  ],
+  "rights": []
+}

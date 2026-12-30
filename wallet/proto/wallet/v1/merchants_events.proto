@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of merchants. The envelope is the same for every event and
+// stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+
+// merchant.registered: A merchant became active.
+message MerchantRegistered {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Category. Type: code.
+  string category = 3;
+  // Settlement terms. Type: code.
+  string settlement_terms = 4;
+}
+
+// merchant.statusChanged: State or settlement terms changed.
+message MerchantStatusChanged {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Old state. Type: code.
+  string old_state = 2;
+  // New state. Type: code.
+  string new_state = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+  // Terms. Type: code.
+  string terms = 5;
+}
+
+// merchant.paymentReceived: A payment completed.
+message MerchantPaymentReceived {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Till id. Type: til_.
+  optional string till_id = 3;
+  // Movement id. Type: mov_.
+  string movement_id = 4;
+  // Amount.
+  Money amount = 5;
+  // Method. Type: code.
+  string method = 6;
+}
+
+// merchant.refundMade: A refund completed.
+message MerchantRefundMade {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Movement id. Type: mov_.
+  string movement_id = 2;
+  // Original movement id. Type: mov_.
+  string original_movement_id = 3;
+  // Amount.
+  Money amount = 4;
+}

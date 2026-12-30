@@ -1,0 +1,93 @@
+{
+  "callers": [
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks; as itself only `risk.Decide` (risk.md §4.1)"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "merchants",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "payments",
+        "marketplace",
+        "merchants"
+      ],
+      "operation": "merchant.ResolveCode",
+      "purpose": "Name and amount behind a code",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "merchant.Apply",
+    "merchant.Upgrade",
+    "merchant.GetMerchant",
+    "merchant.ListMerchants",
+    "merchant.AcceptContract",
+    "merchant.DecideApplication",
+    "merchant.ApproveContract",
+    "merchant.ApproveName",
+    "merchant.AddShop",
+    "merchant.AddTill",
+    "merchant.UpdateShop",
+    "merchant.UpdateTill",
+    "merchant.AddCashier",
+    "merchant.UpdateAccess",
+    "merchant.RemoveAccess",
+    "merchant.ChangeName",
+    "merchant.ChangeCategory",
+    "merchant.OpenShift",
+    "merchant.CloseShift",
+    "merchant.CreateDynamicCode",
+    "merchant.CreateLink",
+    "merchant.CancelLink",
+    "merchant.ReplaceCode",
+    "merchant.ListLinks",
+    "merchant.GetPoster",
+    "merchant.RequestByCustomerCode",
+    "merchant.ResolveCode",
+    "merchant.StartCardPayment",
+    "merchant.ListPayments",
+    "merchant.GetPayment",
+    "merchant.CheckReceipt",
+    "merchant.PrepareRefund",
+    "merchant.GetSettlement",
+    "merchant.GetPriceList",
+    "merchant.PutPriceList",
+    "merchant.GetReport",
+    "merchant.ListDisputes",
+    "merchant.SubmitEvidence",
+    "merchant.AcceptDispute",
+    "merchant.CreateKey",
+    "merchant.PutWebhook",
+    "merchant.RevokeKey",
+    "merchant.RepeatNotices",
+    "merchant.ListKeys",
+    "merchant.ListWebhooks",
+    "merchant.OpenCheckout",
+    "merchant.CreateOnlinePayment",
+    "merchant.GetOnlinePayment",
+    "merchant.CancelOnlinePayment",
+    "merchant.RefundOnlinePayment",
+    "merchant.SetStatus",
+    "merchant.Close",
+    "merchant.EndPayoutAccount"
+  ]
+}

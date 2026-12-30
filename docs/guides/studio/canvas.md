@@ -126,7 +126,7 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    drag one to put it where it reads best — it keeps that place — or click it to go to that screen. The
    top bar has three parts: on the left the way back to the app canvas and the app over the plugin's
    name; in the centre **New screen**, the current screen (choose another to bring it into view),
-   **Screen menu**, **Undo** and **Redo**, **Preview**, **History**, **Pair a device**, **Send to
+   **Screen menu**, **Undo** and **Redo**, **Edit with AI**, **Preview**, **History**, **Pair a device**, **Send to
    device** and **Publish**; on the right what is selected, whether your changes are saved, the error
    and warning counts (choose them to open **Problems**) and the light and dark switch. The zoom is at
    the bottom start, as on the app canvas. On the left, the **Plugin editor** dock names the plugin
@@ -163,7 +163,8 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    section or **Recently used**. In every pane of both docks only the first folding section is open at first (in
    **Layers**, the first screen); the rest open when you choose them, and Studio remembers your choice; point at a tile to read what the widget does, then choose it or drag it
    onto a screen. Chosen with a widget selected, it goes into that widget: into its content slot first (a
-   Scaffold's **body**, a wrapper's **child**), then its next empty slot. **Layers** shows each screen over its widgets with their icons and what they show:
+   Scaffold's **body**, a wrapper's **child**), then its next empty slot. Chosen
+   with a slot's row selected in **Layers**, it goes into that slot, or a note says that the slot is full. **Layers** shows each screen over its widgets with their icons and what they show:
    choose a caret to fold a row, **Expand all** or **Collapse all**, **Filter layers** by name, type
    or text, and drag a layer to move it. A widget with named slots (a Scaffold's **appBar**, **body**,
    **floatingActionButton** and the rest) shows one row per slot between it and what the slot holds; an empty slot
@@ -191,7 +192,8 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    how the widget sits in its row, column or stack and how it lays out its children), **Appearance**, **Theme**,
    **Keyboard & input** (for text fields), **Behaviour**, **Form field**, **Conditions**, **Motion** and **Other**.
    Each section's head shows how many of its properties are set; the first section opens and the others stay closed
-   until you open them, and Studio remembers which you opened. Filter the properties by name or show **Set only**
+   until you open them, and Studio remembers which you opened. Filter the properties by name, those of
+   **Conditions** and **Motion** included, or show **Set only**
    (every section opens to show what matches), pick the **Size class** an edit applies to (**M** or **E** marks an
    override), and point at a name to reset it. A text switches between a literal, a translation key and a PXL
    expression from the button at its end; short choices are segmented, an alignment is a 3×3 grid of points, a padding
@@ -275,7 +277,10 @@ box that does not scroll is drawn in a translucent region below the frame, as it
 Select a page to add what its scaffold lacks from the chips on its frame — **App bar**, **Navigation bar**, **Action
 button** and **Drawer** — each as one undo step; **Show drawer** draws the drawer open over its scrim, and selecting anything inside a drawer opens it too.
 Showing a drawer changes only the canvas, never the page. **New screen** asks for its **Kind**: a **Page**, a
-**Dialog**, a **Bottom sheet** or a **Full-screen dialog**, each starting from a fitting layout. A dialog page is drawn
+**Dialog**, a **Bottom sheet** or a **Full-screen dialog**, each starting from a fitting layout; **From an AI prompt**
+has the screen made from a description instead ([working with AI](../ai.md)); the **New plugin** dialog of the app
+canvas has the same choice for a plugin's screens. While the canvas shows an AI proposal,
+editing and the screen actions wait until you accept or reject it. A dialog page is drawn
 as the device presents it — over the page that opens it, dimmed by a scrim, on Material 3's dialog card — and a bottom
 sheet page at the bottom of that page on its sheet; a full-screen dialog is drawn as a page. A link to a dialog or
 sheet page opens it as one (`openDialog`, `openBottomSheet`), and its arrow comes from the page that opens it. Choose
@@ -350,12 +355,13 @@ loading view** and **Add an error view** give the list a view for that state fro
 again** reloads the list's source — which you then design like any widget. Conditions are drawn the way the device
 would decide them now: an `If` draws its **then** or **else** branch, a `Match` the branch of its value (or
 **otherwise**), a `ForEach` one copy of its template per item, and a widget whose **Visible when** is false is left
-out. The canvas works out comparisons (`page.count > 0`, `params.tab == "paid"`), negations, `isEmpty` and
-`isNotEmpty`, joined by `&&` or `||`, from the same design-time values as bindings; anything else the PXL engine works
+out. The canvas works out comparisons (`page.count > 0`, `params.tab == "paid"`), negations and
+`isEmpty(page.items)`, joined by `&&` or `||`, from the same design-time values as bindings; anything else the PXL engine works
 out, and only what it cannot draws the first branch and keeps the widget. Select a widget to edit its **Visible when** under **Conditions**, see what it is now
 (**Now true**, **Now false**, or **Only the device can work this out**), and pick what the canvas draws — **From
 data**, a branch, **Shown** or **Hidden** — to design a branch the data does not show. A page's forms are edited under **Page › Forms**: **Add a form**, name it
-(bindings read it as `page.<form>`), and give it fields — a name, a type, an initial value and checks (**Required**,
+(bindings read it as `page.<form>`), and give it fields — a name, a type (built in, or one the
+plugin or the app declares), an initial value and checks (**Required**,
 **Length**, **Range**, **Pattern**, **Email**, **Phone**, **IBAN**, **Date range**, **Decimals**, **Custom rule**,
 **Server check**), each with its options and message. Select a text field, a checkbox, a switch or a slider and pick
 a field under **Form field** to bind it in one step: its value reads the field, a change writes it, leaving it marks it
@@ -498,7 +504,8 @@ the screens and their titles in its way; the arrows of the screen you are workin
 you rest the pointer on, light up while the others fade.
 Arrows follow a screen while you drag it. Open the **Action graph** for anything a link cannot express:
 add built-in, host, function and flow steps and connect their ports; a step says which required inputs it still
-lacks. The host's actions and the functions the plugin may call are in the list by their own names, once there are any.
+lacks. The host's actions and the functions the plugin may call are in the list by their own names, once there are any;
+while the plugin may call no function, the list and an `invokeFunction` step say how to get one.
 The **State designer** edits
 state entries (single value, list or map; in memory, for the session, saved on the device or in
 secure storage; sensitive or not), with the default of an entry of one of your own [types](#types) filled in field by
@@ -510,7 +517,8 @@ closing the editor, or choosing another document, with text you have not applied
 
 Under **Editors** › **Logic**, **Flows** lists the plugin's named action graphs. **New flow** asks for its name and
 whether it holds steps other actions run (`callFlow`, whose step then offers it) or is a **Page guard**, which starts
-by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
+by letting signed-in users in and showing the page's fallback to everyone else. The sparkle beside **New flow** asks AI
+for a new one, and the one beside a flow for a change of it ([working with AI](../ai.md)). A flow opens in the action graph
 editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
 where it is used instead.
 

@@ -1,0 +1,297 @@
+{
+  "description": "The variant a subject is drawn into (ABT-002, ABT-004), on the facts of rules.json; null is nobody's.",
+  "experiments": [
+    {
+      "name": "two halves",
+      "experiment": {
+        "key": "cta",
+        "scope": "subtree",
+        "salt": "s1",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 5000
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 5000
+          }
+        ]
+      },
+      "variants": {
+        "user:0": "control",
+        "user:1": "bold",
+        "user:2": "bold",
+        "user:3": "control",
+        "user:4": "control",
+        "user:5": "bold",
+        "user:6": "bold",
+        "user:7": "control",
+        "user:8": "bold",
+        "user:9": "bold",
+        "user:10": "control",
+        "user:11": "bold"
+      }
+    },
+    {
+      "name": "three arms that leave some out",
+      "experiment": {
+        "key": "cta",
+        "scope": "prop",
+        "salt": "s2",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 3000
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 3000
+          },
+          {
+            "name": "short",
+            "control": false,
+            "weightBp": 2000
+          }
+        ]
+      },
+      "variants": {
+        "user:0": null,
+        "user:1": null,
+        "user:2": "bold",
+        "user:3": "control",
+        "user:4": "bold",
+        "user:5": "bold",
+        "user:6": "control",
+        "user:7": null,
+        "user:8": "bold",
+        "user:9": null,
+        "user:10": "short",
+        "user:11": null
+      }
+    },
+    {
+      "name": "half of a layer",
+      "experiment": {
+        "key": "cta",
+        "scope": "page",
+        "salt": "s3",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 5000
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 5000
+          }
+        ],
+        "layer": "checkout",
+        "layerStart": 2500,
+        "layerEnd": 7500
+      },
+      "variants": {
+        "user:0": null,
+        "user:1": "bold",
+        "user:2": null,
+        "user:3": null,
+        "user:4": "bold",
+        "user:5": "control",
+        "user:6": null,
+        "user:7": "control",
+        "user:8": null,
+        "user:9": null,
+        "user:10": "control",
+        "user:11": null
+      }
+    },
+    {
+      "name": "a holdout",
+      "experiment": {
+        "key": "cta",
+        "scope": "flow",
+        "salt": "s4",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 0
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 10000
+          }
+        ],
+        "holdoutBp": 4000
+      },
+      "variants": {
+        "user:0": "control",
+        "user:1": "bold",
+        "user:2": "bold",
+        "user:3": "control",
+        "user:4": "bold",
+        "user:5": "bold",
+        "user:6": "bold",
+        "user:7": "control",
+        "user:8": "bold",
+        "user:9": "bold",
+        "user:10": "bold",
+        "user:11": "bold"
+      }
+    },
+    {
+      "name": "a segment that matches",
+      "experiment": {
+        "key": "cta",
+        "scope": "subtree",
+        "salt": "s5",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 5000
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 5000
+          }
+        ],
+        "segment": {
+          "attribute": "tier",
+          "operator": "eq",
+          "valueType": "string",
+          "values": [
+            "gold"
+          ]
+        }
+      },
+      "variants": {
+        "user:0": "control",
+        "user:1": "control",
+        "user:2": "control",
+        "user:3": "bold",
+        "user:4": "control",
+        "user:5": "control",
+        "user:6": "control",
+        "user:7": "control",
+        "user:8": "control",
+        "user:9": "control",
+        "user:10": "bold",
+        "user:11": "bold"
+      }
+    },
+    {
+      "name": "a segment that does not",
+      "experiment": {
+        "key": "cta",
+        "scope": "subtree",
+        "salt": "s5",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 5000
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 5000
+          }
+        ],
+        "segment": {
+          "attribute": "tier",
+          "operator": "eq",
+          "valueType": "string",
+          "values": [
+            "x"
+          ]
+        }
+      },
+      "variants": {
+        "user:0": null,
+        "user:1": null,
+        "user:2": null,
+        "user:3": null,
+        "user:4": null,
+        "user:5": null,
+        "user:6": null,
+        "user:7": null,
+        "user:8": null,
+        "user:9": null,
+        "user:10": null,
+        "user:11": null
+      }
+    },
+    {
+      "name": "everyone",
+      "experiment": {
+        "key": "cta",
+        "scope": "subtree",
+        "salt": "s6",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 0
+          },
+          {
+            "name": "bold",
+            "control": false,
+            "weightBp": 10000
+          }
+        ]
+      },
+      "variants": {
+        "user:0": "bold",
+        "user:1": "bold",
+        "user:2": "bold",
+        "user:3": "bold",
+        "user:4": "bold",
+        "user:5": "bold",
+        "user:6": "bold",
+        "user:7": "bold",
+        "user:8": "bold",
+        "user:9": "bold",
+        "user:10": "bold",
+        "user:11": "bold"
+      }
+    },
+    {
+      "name": "no weight",
+      "experiment": {
+        "key": "cta",
+        "scope": "subtree",
+        "salt": "s7",
+        "variants": [
+          {
+            "name": "control",
+            "control": true,
+            "weightBp": 0
+          }
+        ]
+      },
+      "variants": {
+        "user:0": null,
+        "user:1": null,
+        "user:2": null,
+        "user:3": null,
+        "user:4": null,
+        "user:5": null,
+        "user:6": null,
+        "user:7": null,
+        "user:8": null,
+        "user:9": null,
+        "user:10": null,
+        "user:11": null
+      }
+    }
+  ]
+}

@@ -115,6 +115,14 @@ async function openEditors(): Promise<void> {
 }
 
 describe("[STU-065] action graph editor", () => {
+  test("an invokeFunction step without a function says that there is none and how to make one (E-A-x1-04) [STU-065]", async () => {
+    await openEditor({ steps: [{ id: "call", action: "invokeFunction" }] });
+    const step = await screen.findByRole("region", { name: "call", hidden: true }, { timeout: 10_000 });
+    const choice = within(step).getByRole("combobox", { name: /^function/, hidden: true });
+    expect(choice.textContent).toContain("This plugin can call no function");
+    expect(within(step).getByText(/Deploy one with plux fn deploy/)).toBeTruthy();
+  }, 60_000);
+
   test("lists the catalogue, adds steps through the edit pipeline as a JSON Patch, and keeps them undoable", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     const s = await openEditor(undefined, { sent });
@@ -123,9 +131,10 @@ describe("[STU-065] action graph editor", () => {
     expect(within(catalogue).getByRole("region", { name: "Built-in" })).toBeTruthy();
     // Nothing in the step could name what it calls (E-A-x3-01).
     expect(within(catalogue).queryByRole("button", { name: "Add invokeFunction to the graph" })).toBeNull();
-    fireEvent.change(within(catalogue).getByRole("textbox", { name: "Search actions" }), {
-      target: { value: "kvget" },
-    });
+    const search = within(catalogue).getByRole("textbox", { name: "Search actions" });
+    fireEvent.change(search, { target: { value: "invokeFunction" } });
+    expect(within(catalogue).getByText(/This plugin can call no function yet/)).toBeTruthy();
+    fireEvent.change(search, { target: { value: "kvget" } });
     fireEvent.click(within(catalogue).getByRole("button", { name: "Add kvGet to the graph" }));
     await waitFor(() => expect(steps(s).map((x) => x.id)).toEqual(["kvGet1"]));
     s.flushAll();
@@ -173,6 +182,35 @@ describe("[STU-065] action graph editor", () => {
     fireEvent.click(within(node).getByRole("button", { name: "Remove step kvGet1", hidden: true }));
     await waitFor(() => expect(steps(s).map((x) => x.id)).toEqual(["pop1"]));
     expect(await screen.findByRole("region", { name: "pop1", hidden: true })).toBeTruthy();
+  }, 40_000);
+
+  test("[STU-148] a sendSms step shows its template and that template's parameters, and refuses a sensitive value", async () => {
+    const s = await openEditor(
+      {
+        steps: [{ id: "sms", action: "sendSms", input: { template: "receipt", params: { code: "a" } } }],
+      },
+      {
+        documents: [
+          {
+            ...plugin,
+            json: {
+              ...plugin.json,
+              state: [{ name: "token", type: "string", sensitive: true }],
+              smsTemplates: [{ key: "receipt", params: [{ name: "code", type: "string", required: true }] }],
+            },
+          },
+          page({ steps: [{ id: "sms", action: "sendSms", input: { template: "receipt", params: { code: "a" } } }] }),
+        ],
+      },
+    );
+    const node = await screen.findByLabelText("sms", {}, { timeout: 10_000 });
+    expect(within(node).getByRole("combobox", { name: /^Template/ }).textContent).toContain("receipt");
+    fireEvent.change(within(node).getByDisplayValue("a"), { target: { value: "b" } });
+    expect(steps(s)[0]?.input).toEqual({ template: "receipt", params: { code: "b" } });
+    fireEvent.change(within(node).getByDisplayValue("b"), { target: { value: "plugin.token" } });
+    fireEvent.click(within(node).getAllByRole("button", { name: "PXL expression" })[0] as HTMLElement);
+    expect(within(node).getByRole("alert").textContent).toContain("sensitive");
+    expect(steps(s)[0]?.input).toEqual({ template: "receipt", params: { code: "plugin.token" } });
   }, 40_000);
 
   test("an empty input can be turned to PXL: the field stays until an expression is typed or erased (SCH-011)", async () => {

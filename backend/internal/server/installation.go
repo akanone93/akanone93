@@ -6,7 +6,6 @@ package server
 import (
 	"context"
 	"fmt"
-	"sort"
 
 	"github.com/nightCode42/plux3/backend/internal/api"
 	"github.com/nightCode42/plux3/backend/internal/config"
@@ -47,20 +46,19 @@ func (r installationReader) DatabaseBytes(ctx context.Context) (int64, error) {
 	return size, nil
 }
 
-// Jobs counts the jobs waiting in each queue, by queue name.
+// Jobs counts the jobs of each queue by state, ordered by queue and state.
 func (r installationReader) Jobs(ctx context.Context) ([]api.JobDepth, error) {
 	if r.jobs == nil {
 		return nil, nil
 	}
-	depths, err := r.jobs.QueueDepths(ctx)
+	counts, err := r.jobs.StateCounts(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("server: job queues: %w", err)
 	}
-	out := make([]api.JobDepth, 0, len(depths))
-	for queue, n := range depths {
-		out = append(out, api.JobDepth{Queue: queue, Count: int64(n)})
+	out := make([]api.JobDepth, 0, len(counts))
+	for _, c := range counts {
+		out = append(out, api.JobDepth{Queue: c.Queue, State: c.State, Count: int64(c.Count)})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Queue < out[j].Queue })
 	return out, nil
 }
 

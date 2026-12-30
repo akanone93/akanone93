@@ -63,6 +63,8 @@ export interface LeftDockProps {
   /** Open the state designer (V5) and the data source designer (V6). */
   readonly onOpenState?: (() => void) | undefined;
   readonly onOpenData?: (() => void) | undefined;
+  /** Opens the assistant to fill the data sources' mocks (AI-010). */
+  readonly onAskForData?: (() => void) | undefined;
   /** The Assets tab's client, app and editor session; the tab shows only when given. */
   readonly assets?: ComponentProps<typeof AssetsTab> | undefined;
   /** Told the type of a widget dragged out of the Insert pane, and null when the drag ends (PC-20). */
@@ -126,6 +128,11 @@ export const LeftDock = memo(function LeftDock(props: LeftDockProps): ReactEleme
     const aim = aimed.current;
     const chosen =
       aim !== null && now.ids.length === 1 && now.anchor === aim.parent ? slotPlace(model, aim, d.type) : null;
+    if (typeof chosen === "string") {
+      // The slot chosen in Layers cannot take it: another slot of the widget would be a surprise.
+      setNote(dropRefusalMessage(i18n, chosen, d.type, `${nameOf(aim?.parent)} › ${aim?.slot ?? ""}`));
+      return;
+    }
     const place = chosen ?? insertionPoint(model, index, now, props.screens[0]?.root?.id, d.type);
     if (place === null) {
       setNote(m.cannotHold);
@@ -276,7 +283,14 @@ export const LeftDock = memo(function LeftDock(props: LeftDockProps): ReactEleme
       value: "data",
       label: tm.dataTab,
       icon: "database",
-      panel: <DataPane documents={props.documents} onOpenState={props.onOpenState} onOpenData={props.onOpenData} />,
+      panel: (
+        <DataPane
+          documents={props.documents}
+          onOpenState={props.onOpenState}
+          onOpenData={props.onOpenData}
+          onAskForData={props.onAskForData}
+        />
+      ),
     },
   ];
 

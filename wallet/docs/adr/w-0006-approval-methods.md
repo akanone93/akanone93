@@ -1,6 +1,6 @@
 # W-0006 Approval by payment signature or sealed PIN; the PIN stays outside plugins
 
-**Status:** Replaced, 2026-12-22, by [W-0016](w-0016-confirmation-evidence.md)
+**Status:** Replaced, 2026-12-22, by [W-0016](w-0016-confirmation-evidence.md). The host package of point 1 is dropped by [W-0019](w-0019-functions-of-the-platform.md)
 
 ## Context
 

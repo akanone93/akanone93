@@ -5,6 +5,11 @@
   "phase": "P8",
   "category": "app",
   "description": "Changes the app's locale to one it supports.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "locale",

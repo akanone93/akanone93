@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "data",
   "description": "Reloads a data source, bypassing its cache, or loads the next page of a paginated source.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "source",

@@ -4,7 +4,7 @@
 /**
  * Builders for the Layer 2 components of a screen document, batch A (STU-005,
  * S4.5, WGT-020). Each composes the render objects the runtime's builder in
- * `packages/plux_components`, `plux_charts`, `plux_player` or `plux_flutter` composes, with Material 3 text roles in the
+ * `packages/plux_components`, `plux_player` or `plux_flutter` composes, with Material 3 text roles in the
  * screen theme's fonts; the layout conformance suite checks them against
  * goldens the runtime writes. Components whose content is platform media lay
  * out as their box only.
@@ -25,7 +25,7 @@ import { RenderSingleChildScroll } from "../flutter/single-child-scroll.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { RenderWrap, WrapAlignment } from "../flutter/wrap.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
-import { chartDrawing, pickerBox } from "./scaled-parts.ts";
+import { pickerBox } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 import { withNextPage } from "./structural.ts";
 
@@ -416,31 +416,6 @@ const audioPlayer: WidgetBuilder = (node, ctx) => {
 };
 
 /**
- * `BarChart`: the title in `titleMedium` with 8 below it, then the drawing, 220 high. The key of a chart of several
- * series and the data table of `showTable` are not laid out.
- */
-const barChart: WidgetBuilder = (node, ctx) => {
-  const children: RenderBox[] = [];
-  const title = text(node, "title");
-  if (title !== undefined) {
-    children.push(
-      new RenderPadding({ padding: EdgeInsets.only({ bottom: 8 }), child: line(ctx, title, "titleMedium") }),
-    );
-  }
-  children.push(chartDrawing(node, ctx));
-  return named(
-    node,
-    new RenderFlex({
-      direction: Axis.vertical,
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      textDirection: direction(ctx),
-      children,
-    }),
-  );
-};
-
-/**
  * `Carousel`: a `PageView` as wide as the space and 16:9 of it high, its first page filling it, the next past its end;
  * indicators float over it.
  */
@@ -503,7 +478,6 @@ const infiniteList: WidgetBuilder = (node, ctx) => {
 export const layer2AWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]> = [
   ["AmountInput", amountInput],
   ["AudioPlayer", audioPlayer],
-  ["BarChart", barChart],
   ["BiometricButton", biometricButton],
   ["Carousel", carousel],
   ["CartSummary", cartSummary],

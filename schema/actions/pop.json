@@ -5,6 +5,11 @@
   "phase": "P4",
   "category": "navigation",
   "description": "Pops the current page, optionally returning a typed result to the page that opened it.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "R",

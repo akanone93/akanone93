@@ -233,6 +233,27 @@ func TestValidateDocumentByKind(t *testing.T) {
 	}
 }
 
+// Verifies: SCH-006, SCH-040.
+// A page file that is not named after its key is reported by the page's own
+// check as loading the project reports it (E-A-f1-05): Studio puts the check's
+// findings in place of the load's, so the problem left its list.
+func TestValidatePageKeepsTheNameFinding(t *testing.T) {
+	t.Parallel()
+	m := fixture(t)
+	edit(t, m, calculatorPage, func(doc map[string]any) { doc["key"] = "other" })
+	v, loaded := NewValidator(m, DefaultOptions())
+	got := v.ValidatePage(calculatorPage, m[calculatorPage].Data)
+	for name, diags := range map[string]plxerr.Diagnostics{"load": loaded, "page": got} {
+		found := false
+		for _, d := range diags {
+			found = found || d.Code == plxerr.InvalidProjectLayout && d.File == calculatorPage && d.Path == "/key"
+		}
+		if !found {
+			t.Errorf("%s: want PLX-1020 at %s#/key, got\n%s", name, calculatorPage, list(diags))
+		}
+	}
+}
+
 // hasLayoutFinding reports whether a layout finding (PLX-1020) is among diags.
 func hasLayoutFinding(diags plxerr.Diagnostics) bool {
 	for _, d := range diags {

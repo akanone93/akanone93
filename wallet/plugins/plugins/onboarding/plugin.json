@@ -1,0 +1,326 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-a1fa3411be6f",
+  "key": "onboarding",
+  "name": "Join",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "JO",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-ed415e804ab6",
+  "pages": [
+    "01d0c450-6c00-7000-9000-ed415e804ab6",
+    "01d0c450-6c00-7000-9000-d4e8394bb3bc",
+    "01d0c450-6c00-7000-9000-9aa40bad5a0d",
+    "01d0c450-6c00-7000-9000-7cb7f197c183",
+    "01d0c450-6c00-7000-9000-5e210d3d29d6",
+    "01d0c450-6c00-7000-9000-8c0e9e8fcfad",
+    "01d0c450-6c00-7000-9000-df0d5f2723b1"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-8bbc5617d933",
+      "name": "migration",
+      "kind": "rest",
+      "type": "OnboardingMigrationStartSwitchOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MigrationService/StartSwitch",
+        "operations": {
+          "startSwitch": {
+            "auth": true,
+            "input": "OnboardingMigrationStartSwitchIn",
+            "output": "OnboardingMigrationStartSwitchOut",
+            "method": "POST",
+            "path": "/wallet.v1.MigrationService/StartSwitch"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e8ae8ffdab0b",
+      "name": "onboarding",
+      "kind": "rest",
+      "type": "OnboardingOnboardingGetApplicationOut",
+      "mock": {
+        "application": {
+          "nextStep": "mock",
+          "state": "mock",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "steps": [
+            {
+              "code": "mock",
+              "status": "mock"
+            }
+          ]
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.OnboardingService/GetApplication",
+        "operations": {
+          "getApplication": {
+            "auth": true,
+            "input": "OnboardingOnboardingGetApplicationIn",
+            "output": "OnboardingOnboardingGetApplicationOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/GetApplication"
+          },
+          "getRequirements": {
+            "auth": true,
+            "input": "OnboardingOnboardingGetRequirementsIn",
+            "output": "OnboardingOnboardingGetRequirementsOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/GetRequirements"
+          },
+          "start": {
+            "auth": true,
+            "input": "OnboardingOnboardingStartIn",
+            "output": "OnboardingOnboardingStartOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/Start"
+          },
+          "startUpgrade": {
+            "auth": true,
+            "input": "OnboardingOnboardingStartUpgradeIn",
+            "output": "OnboardingOnboardingStartUpgradeOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/StartUpgrade"
+          },
+          "submitStep": {
+            "auth": true,
+            "input": "OnboardingOnboardingSubmitStepIn",
+            "output": "OnboardingOnboardingSubmitStepOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/SubmitStep"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "OnboardingMigrationStartSwitchIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingMigrationStartSwitchOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetApplicationIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetApplicationOutApplicationSteps",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetApplicationOutApplication",
+      "fields": [
+        {
+          "name": "nextStep",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "updatedAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "steps",
+          "type": "list<OnboardingOnboardingGetApplicationOutApplicationSteps>"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetApplicationOut",
+      "fields": [
+        {
+          "name": "application",
+          "type": "OnboardingOnboardingGetApplicationOutApplication"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetRequirementsIn",
+      "fields": [
+        {
+          "name": "targetLevel",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetRequirementsOutSteps",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingGetRequirementsOut",
+      "fields": [
+        {
+          "name": "reasonCode",
+          "type": "string"
+        },
+        {
+          "name": "steps",
+          "type": "list<OnboardingOnboardingGetRequirementsOutSteps>"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingStartIn",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingStartOut",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string"
+        },
+        {
+          "name": "nextStep",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingStartUpgradeIn",
+      "fields": [
+        {
+          "name": "targetLevel",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingStartUpgradeOutApplication",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingStartUpgradeOut",
+      "fields": [
+        {
+          "name": "application",
+          "type": "OnboardingOnboardingStartUpgradeOutApplication"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingSubmitStepInDataPhoneCode",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingSubmitStepInData",
+      "fields": [
+        {
+          "name": "phoneCode",
+          "type": "OnboardingOnboardingSubmitStepInDataPhoneCode?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingSubmitStepIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        },
+        {
+          "name": "data",
+          "type": "OnboardingOnboardingSubmitStepInData?"
+        },
+        {
+          "name": "stepCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "OnboardingOnboardingSubmitStepOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

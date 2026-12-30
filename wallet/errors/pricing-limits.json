@@ -1,0 +1,147 @@
+{
+  "module": "pricing-limits",
+  "range": [
+    1200,
+    1249
+  ],
+  "errors": [
+    {
+      "code": "WLT-1200",
+      "reason": "LIMIT_PER_PAYMENT",
+      "when": "Above the maximum for one payment",
+      "customer": "The largest amount per payment",
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "largest",
+          "kind": "amount"
+        }
+      ],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1201",
+      "reason": "LIMIT_PERIOD_AMOUNT",
+      "when": "The sum of the period is reached",
+      "customer": "What is still possible, and when the limit resets",
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "remaining",
+          "kind": "amount"
+        },
+        {
+          "name": "resets_at",
+          "kind": "instant"
+        }
+      ],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1202",
+      "reason": "LIMIT_PERIOD_COUNT",
+      "when": "The number of the period is reached",
+      "customer": "The number, and when it resets",
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "allowed",
+          "kind": "count"
+        },
+        {
+          "name": "resets_at",
+          "kind": "instant"
+        }
+      ],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1203",
+      "reason": "BALANCE_LIMIT",
+      "when": "The own balance would become too high",
+      "customer": "The largest balance, and how to raise the level",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1204",
+      "reason": "RECEIVER_LIMIT",
+      "when": "The receiver's balance or period limit",
+      "customer": "This receiver cannot receive this amount",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1205",
+      "reason": "RATE_NOT_AVAILABLE",
+      "when": "No usable rate",
+      "customer": "Exchange is not possible at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1207",
+      "reason": "NO_FEE_RULE",
+      "when": "No rule applies; found by a check, alerted",
+      "customer": "This payment is not possible at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1208",
+      "reason": "OWN_LIMIT",
+      "when": "The customer's own limit is reached",
+      "customer": "The own limit, with a link to change it",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1209",
+      "reason": "RAISE_WAITING",
+      "when": "A higher own limit has not started yet",
+      "customer": "The time from which it applies",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1210",
+      "reason": "RULE_SET_INVALID",
+      "when": "Gap, overlap, or less strict than the country pack",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1211",
+      "reason": "BELOW_MINIMUM",
+      "when": "Below the smallest amount of one payment",
+      "customer": "The smallest amount per payment",
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "smallest",
+          "kind": "amount"
+        }
+      ],
+      "alarm": false
+    }
+  ]
+}

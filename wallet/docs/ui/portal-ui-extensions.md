@@ -126,7 +126,7 @@ A customer opens only after a reason has been chosen (`OPS-013`): the box leads 
 | **Record** | One movement, journal, batch, card, call | Title with number, state and actions; hero with the main fact; proofs; two columns 1.35 : 1 with facts, checks, history; links onward | One column |
 | **Dossier** | Customer, agent, merchant, company, partner | `SubjectBar` that stays under the header; tabs; sections with their own right | Subject bar in two lines; tabs scroll |
 | **Change** | Everything that needs a signature | Title with `NeedNote` and state; `StateTrack`; what changes; what it would have done; checks; signatures; reason; dock | One column; signatures before the trial run |
-| **Editor** | Configuration documents, texts, templates | Standard §13.4: list of sections 200 px, sticky bar with the number of changes, rows with origin and default; result beside it from 1280 px | Sections as a rail; result as a tab |
+| **Editor** | Configuration documents, releases and their texts, message rules | Standard §13.4: list of sections 200 px, sticky bar with the number of changes, rows with origin and default; result beside it from 1280 px | Sections as a rail; result as a tab |
 | **Steps** | Long forms: application, new institution, import, restore | List of steps on the left with their state; one step per page; a step can be left and continued | Step as "2 of 6" above the title |
 | **Wall** | Large screen in the operations room | No navigation, no person, no action, no personal data; 1920 × 1080 without scrolling | Not offered |
 | **Safety** | Pages of the console | `SafetyFrame`; otherwise Overview, Record or Change | Works from 360 px; stopping and looking must be possible from a phone |
@@ -259,7 +259,7 @@ A new state in a module file needs its word in the same change; `checks/words.mj
 
 - Money: code, a space, grouped digits, all decimals of the currency. Shortened figures (`1.87 bn`) only in charts and tiles; the exact value opens with a press.
 - Times: time zone of the institution, 24 hours; `UTC` in the hint. Dates in the calendar of the person's language, with the Gregorian date in the hint where they differ.
-- References as `K7QM-4T2X-9PC`, IDs short as `mov_…t2m4`; both always run left to right.
+- References as `K7QM-4T2X-9PW`, IDs short as `mov_…t2m4`; both always run left to right.
 - Masked values keep their length and show a lock.
 
 ## 9. Signing on a page
@@ -376,80 +376,80 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-001` | A portal page **MUST** use only tokens, classes and parts of the kit. A colour, font, radius, shadow, easing or icon set from elsewhere **MUST** fail the build. | C, R | Medium | SPEC |
-| `UIX-002` | The files of the standard's appendices **MUST** be taken from `portal-ui-standard.md` by program, with only the additions of §3.2. A difference **MUST** fail the build. | C | Medium | SPEC |
-| `UIX-003` | Every part of §7 **MUST** have a sample in the reference and tests for its states, for right-to-left text, for a phone and for reduced motion. | E, A | Medium | SPEC |
-| `UIX-004` | The kit **MUST NOT** call an operation or contain a business rule. It receives values and hands back actions. | R, C | Medium | SPEC |
+| `UIX-001` | A portal page **MUST** use only tokens, classes and parts of the kit. A colour, font, radius, shadow, easing or icon set from elsewhere **MUST** fail the build. | C, R | Medium | WIP |
+| `UIX-002` | The files of the standard's appendices **MUST** be taken from `portal-ui-standard.md` by program, with only the additions of §3.2. A difference **MUST** fail the build. | C | Medium | WIP |
+| `UIX-003` | Every part of §7 **MUST** have a sample in the reference and tests for its states, for right-to-left text, for a phone and for reduced motion. | E, A | Medium | WIP |
+| `UIX-004` | The kit **MUST NOT** call an operation or contain a business rule. It receives values and hands back actions. | R, C | Medium | WIP |
 
 ### 17.2 Signs and words
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-010` | A still line of light **MUST** be shown only when the server has confirmed the proof it stands for, and **MUST** disappear when the proof is older than its interval or has failed. | E, U | High | SPEC |
-| `UIX-011` | Money that is held, expected or of unknown outcome **MUST** be hatched and named wherever it is shown beside available money. | E | High | SPEC |
-| `UIX-012` | A sign of §2 **MUST** have a word or an amount beside it that says the same, also for a screen reader. | A, R | Medium | SPEC |
-| `UIX-013` | Every state **MUST** be shown with the word and colour of `states.ts`. A state without an entry **MUST** fail the build and **MUST** be shown as "Not known" at run time. | U, C | Medium | SPEC |
-| `UIX-014` | An amount **MUST** be passed as whole minor units with its currency and be shown with all decimals of the currency. A shortened figure **MUST** open the exact one. | U, P | High | SPEC |
-| `UIX-015` | A value that is missing or could not be read **MUST** be shown as "Not known" with the time of the last value, and never as zero, as empty or as healthy. | U, F | High | SPEC |
-| `UIX-016` | Every figure **MUST** say what it counts and as of when, and **MUST** open the records behind it if the person has the right. | E | Medium | SPEC |
-| `UIX-017` | Money in and money out **MUST NOT** be told apart by green and red. | R | Low | SPEC |
+| `UIX-010` | A still line of light **MUST** be shown only when the server has confirmed the proof it stands for, and **MUST** disappear when the proof is older than its interval or has failed. | E, U | High | WIP |
+| `UIX-011` | Money that is held, expected or of unknown outcome **MUST** be hatched and named wherever it is shown beside available money. | E | High | WIP |
+| `UIX-012` | A sign of §2 **MUST** have a word or an amount beside it that says the same, also for a screen reader. | A, R | Medium | WIP |
+| `UIX-013` | Every state **MUST** be shown with the word and colour of `states.ts`. A state without an entry **MUST** fail the build and **MUST** be shown as "Not known" at run time. | U, C | Medium | WIP |
+| `UIX-014` | An amount **MUST** be passed as whole minor units with its currency and be shown with all decimals of the currency. A shortened figure **MUST** open the exact one. | U, P | High | WIP |
+| `UIX-015` | A value that is missing or could not be read **MUST** be shown as "Not known" with the time of the last value, and never as zero, as empty or as healthy. | U, F | High | WIP |
+| `UIX-016` | Every figure **MUST** say what it counts and as of when, and **MUST** open the records behind it if the person has the right. | E | Medium | WIP |
+| `UIX-017` | Money in and money out **MUST NOT** be told apart by green and red. | R | Low | WIP |
 
 ### 17.3 Decisions and signing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-030` | Before a signature is asked, the page **MUST** show the complete content, its fingerprint, the effect, and how many people are needed. | E, S | High | SPEC |
-| `UIX-031` | The page **MUST** compute the shown values from the content that carries the digest, and **MUST NOT** show a summary text of the server or of the person who asks in their place. | S, U | High | SPEC |
-| `UIX-032` | If the content changes while a sheet for signing is open, then the sheet **MUST** close, and the page **MUST** say what changed. | E, F | High | SPEC |
-| `UIX-033` | A signature **MUST** need a press on the button and a touch of the key with a check of the person. The button **MUST NOT** have the focus when the sheet opens, and no single key **MUST** start it. | E, S | High | SPEC |
-| `UIX-034` | The decision dock **MUST** be used for signing only for class `S1` and only while the whole signed content is on the same page. | R, E | High | SPEC |
-| `UIX-035` | An action **MUST** be sent once, however often the button is pressed, and repeated after a lost answer only with the same idempotency key. | E, F | High | SPEC |
-| `UIX-036` | The page **MUST NOT** show success before the server has confirmed it. A lost answer **MUST** be shown as "Not known yet". | E, F | High | SPEC |
-| `UIX-037` | A list or notice of changes **MUST NOT** contain a control that signs, a text of the person who asks, or a word that urges. | E, R | High | SPEC |
-| `UIX-038` | For an action that the person may not take, the page **MUST** leave it out if the right is missing, and **MUST** show it disabled with the reason if the state, the service level or a conflict forbids it. | E | Medium | SPEC |
-| `UIX-039` | A second entry of an amount **MUST** be compared by the server. The proposed amount **MUST NOT** be sent to the browser of the second person before the entry is equal or the tries are used up. | S, I | High | SPEC |
-| `UIX-047` | `PhoneSheet` **MUST** show the content as the module has written it, **MUST** say "Done" only with the answer of the module, and **MUST** say "Not known yet" while this answer is missing. | E, F | High | SPEC |
-| `UIX-048` | Closing `PhoneSheet` in any way while the question is open **MUST** cancel the question. While the request is being sent, the sheet **MUST NOT** close. | E, S | High | SPEC |
-| `UIX-049` | A change of state in `PhoneSheet` **MUST** be announced to a screen reader once. The seconds **MUST NOT** be announced, and the time left **MUST NOT** change its colour. | A, E | Medium | SPEC |
+| `UIX-030` | Before a signature is asked, the page **MUST** show the complete content, its fingerprint, the effect, and how many people are needed. | E, S | High | WIP |
+| `UIX-031` | The page **MUST** compute the shown values from the content that carries the digest, and **MUST NOT** show a summary text of the server or of the person who asks in their place. | S, U | High | WIP |
+| `UIX-032` | If the content changes while a sheet for signing is open, then the sheet **MUST** close, and the page **MUST** say what changed. | E, F | High | WIP |
+| `UIX-033` | A signature **MUST** need a press on the button and a touch of the key with a check of the person. The button **MUST NOT** have the focus when the sheet opens, and no single key **MUST** start it. | E, S | High | WIP |
+| `UIX-034` | The decision dock **MUST** be used for signing only for class `S1` and only while the whole signed content is on the same page. | R, E | High | WIP |
+| `UIX-035` | An action **MUST** be sent once, however often the button is pressed, and repeated after a lost answer only with the same idempotency key. | E, F | High | WIP |
+| `UIX-036` | The page **MUST NOT** show success before the server has confirmed it. A lost answer **MUST** be shown as "Not known yet". | E, F | High | WIP |
+| `UIX-037` | A list or notice of changes **MUST NOT** contain a control that signs, a text of the person who asks, or a word that urges. | E, R | High | WIP |
+| `UIX-038` | For an action that the person may not take, the page **MUST** leave it out if the right is missing, and **MUST** show it disabled with the reason if the state, the service level or a conflict forbids it. | E | Medium | WIP |
+| `UIX-039` | A second entry of an amount **MUST** be compared by the server. The proposed amount **MUST NOT** be sent to the browser of the second person before the entry is equal or the tries are used up. | S, I | High | WIP |
+| `UIX-047` | `PhoneSheet` **MUST** show the content as the module has written it, **MUST** say "Done" only with the answer of the module, and **MUST** say "Not known yet" while this answer is missing. | E, F | High | WIP |
+| `UIX-048` | Closing `PhoneSheet` in any way while the question is open **MUST** cancel the question. While the request is being sent, the sheet **MUST NOT** close. | E, S | High | WIP |
+| `UIX-049` | A change of state in `PhoneSheet` **MUST** be announced to a screen reader once. The seconds **MUST NOT** be announced, and the time left **MUST NOT** change its colour. | A, E | Medium | WIP |
 
 ### 17.4 Data on the screen
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-040` | A masked value **MUST NOT** be in the page, in a hidden element or in the answer of the server until it is revealed, and **MUST** be removed from the page after the time set. | S, E | High | SPEC |
-| `UIX-041` | When a session is locked or ends, or a customer view expires, the page **MUST** remove all data of the case from the screen and from memory within 1 s. | E, S | High | SPEC |
-| `UIX-042` | A portal **MUST NOT** write personal data, amounts, filters with values or tokens into storage, cache, address, title or history of the browser. | S | High | SPEC |
-| `UIX-043` | Text from customers, partners and files **MUST** be shown as plain text. An address in it **MUST NOT** become a link. | S | High | SPEC |
-| `UIX-044` | A picture of a document **MUST** carry the staff number and the time as a watermark over the whole picture. | E, S | Medium | SPEC |
-| `UIX-045` | While a page shows an earlier day, the hatched bar with this day **MUST** stay in sight and every action **MUST** be disabled. | E | Medium | SPEC |
-| `UIX-046` | Rows and answers **MUST NOT** move under the pointer or the focus because new data arrived. | E | Medium | SPEC |
+| `UIX-040` | A masked value **MUST NOT** be in the page, in a hidden element or in the answer of the server until it is revealed, and **MUST** be removed from the page after the time set. | S, E | High | WIP |
+| `UIX-041` | When a session is locked or ends, or a customer view expires, the page **MUST** remove all data of the case from the screen and from memory within 1 s. | E, S | High | WIP |
+| `UIX-042` | A portal **MUST NOT** write personal data, amounts, filters with values or tokens into storage, cache, address, title or history of the browser. | S | High | WIP |
+| `UIX-043` | Text from customers, partners and files **MUST** be shown as plain text. An address in it **MUST NOT** become a link. | S | High | WIP |
+| `UIX-044` | A picture of a document **MUST** carry the staff number and the time as a watermark over the whole picture. | E, S | Medium | WIP |
+| `UIX-045` | While a page shows an earlier day, the hatched bar with this day **MUST** stay in sight and every action **MUST** be disabled. | E | Medium | WIP |
+| `UIX-046` | Rows and answers **MUST NOT** move under the pointer or the focus because new data arrived. | E | Medium | WIP |
 
 ### 17.5 Frames
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-050` | While the service level is not `normal`, every page **MUST** show the level bar with the level, what does not work, since when and why. | E, F | High | SPEC |
-| `UIX-051` | Outside `live`, every page and every print **MUST** name the environment. | E | Medium | SPEC |
-| `UIX-052` | The find box **MUST NOT** send anything before `Enter`, **MUST** accept only complete values for records, and **MUST** show only pages and actions for which the person has the right. | S, E | High | SPEC |
-| `UIX-053` | Single keys **MUST NOT** act while a field has the focus, a modifier is held or a sheet is open, **MUST** be listed with `?`, and **MUST** be possible to switch off. | E, A | Medium | SPEC |
-| `UIX-054` | An error of a part of a page **MUST** be shown at this part with "Try again" where repeating is safe, and **MUST NOT** remove the rest of the page. | F, E | Medium | SPEC |
+| `UIX-050` | While the service level is not `normal`, every page **MUST** show the level bar with the level, what does not work, since when and why. | E, F | High | WIP |
+| `UIX-051` | Outside `live`, every page and every print **MUST** name the environment. | E | Medium | WIP |
+| `UIX-052` | The find box **MUST NOT** send anything before `Enter`, **MUST** accept only complete values for records, and **MUST** show only pages and actions for which the person has the right. | S, E | High | WIP |
+| `UIX-053` | Single keys **MUST NOT** act while a field has the focus, a modifier is held or a sheet is open, **MUST** be listed with `?`, and **MUST** be possible to switch off. | E, A | Medium | WIP |
+| `UIX-054` | An error of a part of a page **MUST** be shown at this part with "Try again" where repeating is safe, and **MUST NOT** remove the rest of the page. | F, E | Medium | WIP |
 
 ### 17.6 Safety console
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `UIX-060` | The console **MUST** be built from its own copy of the kit at a fixed version and **MUST NOT** load anything from an address of the cell. | C, S | High | SPEC |
-| `UIX-061` | The console **MUST** use its own frame. No portal **MUST** use the hatched band at the upper edge or the name "Safety". | R, E | Medium | SPEC |
-| `UIX-062` | Stopping **MUST** be possible from every page of the console with at most two presses and a reason, on a phone as well. | E | High | SPEC |
+| `UIX-061` | The console **MUST** use its own frame. No portal **MUST** use the hatched band at the upper edge or the name "Safety". | R, E | Medium | WIP |
+| `UIX-062` | Stopping **MUST** be possible from every page of the console with at most two presses and a reason, on a phone as well. | E | High | WIP |
 
 ### 17.7 Quality
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-063` | Every page **MUST** pass the checks of §16.1 at 320, 360, 390, 768, 1024, 1280, 1536 and 1800 px in both directions. | E, A | Medium | SPEC |
-| `UIX-064` | Every page **MUST** work under the content policy of `SCR-070` without a refusal. The test **MUST** plant a violation and find it. | S, E | High | SPEC |
-| `UIX-065` | The first page of a portal **MUST** need at most 300 KB of compressed script and 60 KB of compressed styles. | C | Medium | SPEC |
-| `UIX-066` | A chart **MUST** have one axis, a sentence for screen readers, a hidden table with the same values, and a shape besides the colour for each series. | A, E | Medium | SPEC |
+| `UIX-063` | Every page **MUST** pass the checks of §16.1 at 320, 360, 390, 768, 1024, 1280, 1536 and 1800 px in both directions. | E, A | Medium | WIP |
+| `UIX-064` | Every page **MUST** work under the content policy of `SCR-070` without a refusal. The test **MUST** plant a violation and find it. | S, E | High | WIP |
+| `UIX-065` | The first page of a portal **MUST** need at most 300 KB of compressed script and 60 KB of compressed styles. | C | Medium | WIP |
+| `UIX-066` | A chart **MUST** have one axis, a sentence for screen readers, a hidden table with the same values, and a shape besides the colour for each series. | A, E | Medium | WIP |
 
 ## 18. Acceptance examples
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
-import { action, actions, enums, valueTypes, widget, widgets } from "./index.ts";
+import { action, actions, enums, textChannels, valueTypes, widget, widgets } from "./index.ts";
 
 describe("widget and action registries", () => {
   test("describe every widget with its members [WGT-001] [WGT-002]", () => {
@@ -14,11 +14,22 @@ describe("widget and action registries", () => {
   });
 
   test("describe every action of Appendix D", () => {
-    expect(actions).toHaveLength(58);
+    expect(actions).toHaveLength(59);
     expect(action("emitEvent")?.category).toBe("component");
     expect(action("navigate")?.inputs.find((i) => i.name === "route")?.type).toBe("route");
     expect(action("switch")?.branchesFrom).toBe("cases");
     expect(action("noSuchAction")).toBeUndefined();
+  });
+
+  test("give every widget and action a class on every text channel [CHN-002]", () => {
+    expect(textChannels.map((c) => c.channel)).toEqual(["ussd"]);
+    for (const { channel } of textChannels) {
+      for (const element of [...widgets, ...actions]) {
+        const c = element.channels[channel];
+        expect(c).toBeDefined();
+        expect(c?.class === "blocked").toBe(c?.reason !== undefined);
+      }
+    }
   });
 
   test("keep IDs unique within each kind [BND-011]", () => {

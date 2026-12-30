@@ -1,0 +1,37 @@
+{
+  "module": "guard",
+  "permissions": [
+    {
+      "allows": "See state, counters, refusals and policy",
+      "name": "wallet.guard.view",
+      "operations": [
+        "guard.GetPermit",
+        "guard.ListDestinations",
+        "guard.GetPolicy",
+        "guard.GetState",
+        "guard.ListRefusals"
+      ],
+      "text": "`guard.GetPermit`, `ListDestinations`, `GetPolicy`, `GetState`, `ListRefusals`"
+    },
+    {
+      "allows": "Sign a policy, object to one. Only administrators of guard and PIN service",
+      "name": "wallet.guard.policy",
+      "operations": [
+        "guard.ProposePolicy",
+        "guard.SignPolicy",
+        "guard.ObjectPolicy"
+      ],
+      "text": "`guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy`"
+    },
+    {
+      "allows": "Prepare, approve or end a payout destination of the institution",
+      "name": "wallet.guard.destination",
+      "operations": [
+        "guard.RegisterDestination",
+        "guard.EndDestination"
+      ],
+      "text": "`guard.RegisterDestination`, `EndDestination`"
+    }
+  ],
+  "rights": []
+}

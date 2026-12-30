@@ -11,9 +11,9 @@ import "plux/v1/common.proto";
 option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
 
 // DataSubjectService serves data subject requests (SEC-162): the export and
-// the erasure of everything an organisation holds about a device or a
-// pseudonymous user, and the map of where personal data is stored. Every
-// call needs the dsr.manage permission.
+// the erasure of everything an organisation holds about a device, a
+// pseudonymous user or an end user of an app, and the map of where personal
+// data is stored. Every call needs the dsr.manage permission.
 service DataSubjectService {
   // ExportSubject returns a JSON archive of the subject's data, one section
   // per store. It is refused with PLX-1320 when the archive would exceed the
@@ -39,12 +39,20 @@ enum SubjectKind {
   SUBJECT_KIND_DEVICE = 1;
   // SUBJECT_KIND_USER is a pseudonymous user identifier.
   SUBJECT_KIND_USER = 2;
+  // SUBJECT_KIND_END_USER is a person who uses an app over a text channel,
+  // by the identity the institution's auth delegate gives them (CHN-018). It
+  // needs app_id.
+  SUBJECT_KIND_END_USER = 3;
 }
 
 message ExportSubjectRequest {
   SubjectKind kind = 1;
-  // subject_id is the device or user identifier (a UUID).
+  // subject_id is the device or user identifier (a UUID), or the end user's
+  // identity as the institution gives it.
   string subject_id = 2;
+  // app_id is the app an end user belongs to; empty for the other kinds. The
+  // request covers all environments of the app.
+  string app_id = 3;
 }
 message ExportSubjectResponse {
   string request_id = 1;
@@ -56,6 +64,8 @@ message ExportSubjectResponse {
 message EraseSubjectRequest {
   SubjectKind kind = 1;
   string subject_id = 2;
+  // app_id is the app an end user belongs to; empty for the other kinds.
+  string app_id = 3;
 }
 message EraseSubjectResponse {
   string request_id = 1;
@@ -124,4 +134,7 @@ message PersonalDataStore {
   // erase is "delete", "aggregate", "retained" or "account".
   string erase = 7;
   string note = 8;
+  // end_user_key names the column that selects an end user of an app; empty
+  // when the store is not keyed by one.
+  string end_user_key = 9;
 }

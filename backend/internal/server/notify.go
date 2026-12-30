@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
@@ -26,6 +27,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/studioevents"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
 )
 
 // HooksRoute is where inbound function hooks are served (FN-025).
@@ -94,6 +96,10 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 			_, err := svc.BreakGlass.Escalate(ctx, org)
 			return err //nolint:wrapcheck // a domain error
 		}},
+		scheduler.JobFunc{Label: "USSD exceptions", F: func(ctx context.Context, org string) error {
+			_, err := svc.Identities.Settle(ctx, org)
+			return err //nolint:wrapcheck // a domain error
+		}},
 		scheduler.JobFunc{Label: "compliance report signatures", F: func(ctx context.Context, org string) error {
 			_, err := svc.Reports.Sign(ctx, org)
 			return err //nolint:wrapcheck // a domain error
@@ -104,6 +110,10 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 		}},
 		scheduler.JobFunc{Label: "notification purge", F: func(ctx context.Context, org string) error {
 			_, err := svc.Notify.Purge(ctx, org)
+			return err //nolint:wrapcheck // a domain error
+		}},
+		scheduler.JobFunc{Label: "user data retention", F: func(ctx context.Context, org string) error {
+			_, err := userdata.Sweep(ctx, db, org, time.Now())
 			return err //nolint:wrapcheck // a domain error
 		}},
 	}

@@ -1,0 +1,50 @@
+message wallet.v1.MarketAccessRemoved
+message wallet.v1.MarketBenefitGranted
+message wallet.v1.MarketDeletionOverdue
+message wallet.v1.MarketMandateChanged
+message wallet.v1.MarketMiniAppListed
+message wallet.v1.MarketMiniAppRemoved
+message wallet.v1.MarketPartnerApproved
+message wallet.v1.MarketPartnerStatusChanged
+message wallet.v1.MarketPaymentFinished
+message wallet.v1.MarketPointsEarned
+message wallet.v1.MarketPointsExpiring
+message wallet.v1.MarketPointsRedeemed
+message wallet.v1.MarketReferralCompleted
+message wallet.v1.MarketReferralRefused
+wallet.v1.MarketAccessRemoved.partner_id 2 string
+wallet.v1.MarketAccessRemoved.party_id 1 string
+wallet.v1.MarketAccessRemoved.scopes 3 repeated MarketScope
+wallet.v1.MarketBenefitGranted.offer_id 2 string
+wallet.v1.MarketBenefitGranted.party_id 1 string
+wallet.v1.MarketBenefitGranted.value 3 Money
+wallet.v1.MarketDeletionOverdue.count 2 uint64
+wallet.v1.MarketDeletionOverdue.partner_id 1 string
+wallet.v1.MarketMandateChanged.partner_id 2 string
+wallet.v1.MarketMandateChanged.party_id 1 string
+wallet.v1.MarketMandateChanged.state 3 MarketMandateState
+wallet.v1.MarketMiniAppListed.mini_app_id 1 string
+wallet.v1.MarketMiniAppListed.reason_code 3 optional string
+wallet.v1.MarketMiniAppListed.version 2 uint32
+wallet.v1.MarketMiniAppRemoved.mini_app_id 1 string
+wallet.v1.MarketMiniAppRemoved.reason_code 3 string
+wallet.v1.MarketMiniAppRemoved.version 2 optional uint32
+wallet.v1.MarketPartnerApproved.partner_id 1 string
+wallet.v1.MarketPartnerStatusChanged.partner_id 1 string
+wallet.v1.MarketPartnerStatusChanged.reason_code 3 string
+wallet.v1.MarketPartnerStatusChanged.state 2 MarketPartnerState
+wallet.v1.MarketPaymentFinished.movement_id 3 optional string
+wallet.v1.MarketPaymentFinished.partner_id 2 string
+wallet.v1.MarketPaymentFinished.request_id 1 string
+wallet.v1.MarketPaymentFinished.state 4 MarketPaymentState
+wallet.v1.MarketPointsEarned.party_id 1 string
+wallet.v1.MarketPointsEarned.points 2 int64
+wallet.v1.MarketPointsExpiring.date 3 string
+wallet.v1.MarketPointsExpiring.party_id 1 string
+wallet.v1.MarketPointsExpiring.points 2 int64
+wallet.v1.MarketPointsRedeemed.party_id 1 string
+wallet.v1.MarketPointsRedeemed.points 2 int64
+wallet.v1.MarketReferralCompleted.referee_id 2 string
+wallet.v1.MarketReferralCompleted.referrer_id 1 string
+wallet.v1.MarketReferralRefused.reason_code 2 string
+wallet.v1.MarketReferralRefused.referral_id 1 string

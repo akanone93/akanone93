@@ -563,6 +563,9 @@ func (u *unit) lifecycleGraphs(pg *page, o owner) {
 // claimNodeIDs claims the IDs of a node tree without building it.
 func (u *unit) claimNodeIDs(doc *schema.Node, file, ptr string) {
 	u.claimID(doc.ID, file, ptr+"/id")
+	if alt := nodeAlternative(doc); alt != nil {
+		u.claimNodeIDs(alt, file, ptr+"/channels/ussd/alternative")
+	}
 	for i := range doc.Children {
 		u.claimNodeIDs(&doc.Children[i], file, ptr+"/children/"+strconv.Itoa(i))
 	}
@@ -630,6 +633,7 @@ func (u *unit) buildNode(o owner, doc *schema.Node, parent *node, slot, ptr stri
 		}
 		n.slots = append(n.slots, sf)
 	}
+	u.buildAlternative(n, o, all)
 	u.scanNodeRefs(doc, from, file, ptr)
 	u.buildEventGraphs(n, file, ptr)
 	return n
@@ -720,6 +724,10 @@ func (u *unit) scanNodeRefs(doc *schema.Node, from, file, ptr string) {
 		}
 	}
 	u.scanRefs(from, file, ptr+"/visible", doc.Visible)
+	if c := doc.Channels; c != nil && c.Ussd != nil {
+		u.scanRefs(from, file, ptr+"/channels/ussd/label", c.Ussd.Label)
+		u.scanRefs(from, file, ptr+"/channels/ussd/text", c.Ussd.Text)
+	}
 }
 
 // handlerGraph resolves an event or lifecycle handler to its graph: a

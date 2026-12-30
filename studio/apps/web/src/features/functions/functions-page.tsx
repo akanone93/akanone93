@@ -37,7 +37,7 @@ export function FunctionsPage(): ReactElement {
       ) : (
         <Table
           caption={m.listTitle}
-          heads={[m.colName, m.colVersion, m.colPlacement, m.colTests, m.colCreated]}
+          heads={[m.colName, m.colLatestVersion, m.colPlacement, m.colTests, m.colCreated]}
           rows={list.map((f) => ({
             key: f.name,
             cells: [

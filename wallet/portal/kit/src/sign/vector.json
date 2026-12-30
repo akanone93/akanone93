@@ -1,0 +1,9 @@
+{
+  "about": "Digest, short form and challenge of proofs section 4. Written with another program, so that a fault here is not repeated there.",
+  "content": "{\"currency\":\"ETB\",\"new.per_payment\":\"500000000\",\"now.per_payment\":\"5000000\",\"subject\":\"level_1\"}",
+  "digest": "aEb6S4S0piL_Z2OwP-VecFJDTSjrzP-9odBAkbkX-q0",
+  "fingerprint": ["D13F", "MJW4", "PJK2", "5ZV7"],
+  "statement": "{\"digest\":\"aEb6S4S0piL_Z2OwP-VecFJDTSjrzP-9odBAkbkX-q0\",\"effect\":\"loosens\",\"expires\":\"2027-01-08T09:20:00.000Z\",\"kind\":\"policy\",\"not_before\":\"2027-01-04T21:00:00.000Z\",\"op\":\"config.Activate\",\"ref\":\"cfg_01jv0000000000000000000000:4\"}",
+  "nonce": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "challenge": "aYev6PCgPldoU20YxbIDdTiOyE5sHxuL_5SuMXH3XpY"
+}

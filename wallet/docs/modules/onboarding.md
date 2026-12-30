@@ -186,11 +186,11 @@ sequenceDiagram
   O->>O: set level, open wallet, completed
 ```
 
-The steps `pin` and `biometrics` are host screens of `identity`; this module never receives a PIN or biometric value and learns the result from `identity.pinChanged` and `identity.deviceRegistered` (`PLT-024`). If a USSD session ends early, the finished steps stay and the next session of the same number resumes them (`ONB-004`).
+The steps `pin` and `biometrics` are pages of the plugin `access` with the secret input of the platform; this module never receives a PIN or biometric value and learns the result from `identity.pinChanged` and `identity.deviceRegistered` (`PLT-024`). If a USSD session ends early, the finished steps stay and the next session of the same number resumes them (`ONB-004`).
 
 A journey is an ordered list of steps per country, kind and target level. The country pack states which steps are mandatory, which may be left out under a simplified check, and which must precede others. The institution edits order and optional steps inside these rules.
 
-The services that hold obligations of a customer (`wallets`, `movement`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace`, `support`, `reach`) implement the interface `ClosureParticipant` declared by this module: `ListObligations(party)` and `Close(party, closure)`. This keeps the direction of dependency: the module calls only its own interface.
+The services that hold obligations of a customer (`wallets`, `movement`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace`, `support`, `reach`) implement the interface `ClosureParticipant`, which a shared crate declares like `StaffQueue`: `ListObligations(party)` and `Close(party, closure)`. This keeps the direction of dependency: the module calls only its own interface.
 
 ## 5. Requirements
 
@@ -198,116 +198,118 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-001` | When a journey is configured, the module **MUST** accept only an order and selection of steps that satisfies the mandatory steps and precedence rules of the country pack; otherwise it refuses with `WLT-1450` and names the rule. | U, P | High | SPEC |
-| `ONB-002` | An application **MUST** use the journey version fixed at its start until it ends, unless the country pack marks a new mandatory step, which is then added before completion. | I | High | SPEC |
-| `ONB-003` | When a step is submitted, the module **MUST** store it durably before it answers and **MUST** return the next open step. | I, F | Medium | SPEC |
-| `ONB-004` | The module **MUST NOT** ask again for a step that is `done` and within its `valid_until`, also after a restart, a new device or an upgrade. | E | Medium | SPEC |
-| `ONB-005` | When the applicant proves the phone number on another device, the module **MUST** resume the open application of that number and **MUST** end the access of the earlier device to it. | S, E | High | SPEC |
-| `ONB-006` | If an application already exists for the phone number and kind and is not final, then `onboarding.Start` **MUST** resume it after the phone proof and **MUST NOT** create a second one, also when two requests arrive at the same time. | P, I | High | SPEC |
-| `ONB-007` | When `expires_at` passes (`onboarding.applicationLifetime` after the last completed step), the module **MUST** set `expired` and refuse further steps with `WLT-1451`. | I, E | Medium | SPEC |
-| `ONB-008` | The module **MUST** delete the data and images of an application that ends `expired` or `abandoned` after `onboarding.unfinishedRetention`, keeping only counters without personal data. | I, S | High | SPEC |
+| `ONB-001` | When a journey is configured, the module **MUST** accept only an order and selection of steps that satisfies the mandatory steps and precedence rules of the country pack; otherwise it refuses with `WLT-1450` and names the rule. | U, P | High | WIP |
+| `ONB-002` | An application **MUST** use the journey version fixed at its start until it ends, unless the country pack marks a new mandatory step, which is then added before completion. | I | High | WIP |
+| `ONB-003` | When a step is submitted, the module **MUST** store it durably before it answers and **MUST** return the next open step. | I, F | Medium | WIP |
+| `ONB-004` | The module **MUST NOT** ask again for a step that is `done` and within its `valid_until`, also after a restart, a new device or an upgrade. | E | Medium | WIP |
+| `ONB-005` | When the applicant proves the phone number on another device, the module **MUST** resume the open application of that number and **MUST** end the access of the earlier device to it. | S, E | High | WIP |
+| `ONB-006` | If an application already exists for the phone number and kind and is not final, then `onboarding.Start` **MUST** resume it after the phone proof and **MUST NOT** create a second one, also when two requests arrive at the same time. | P, I | High | WIP |
+| `ONB-007` | When `expires_at` passes (`onboarding.applicationLifetime` after the last completed step), the module **MUST** set `expired` and refuse further steps with `WLT-1451`. | I, E | Medium | WIP |
+| `ONB-008` | The module **MUST** delete the data and images of an application that ends `expired` or `abandoned` after `onboarding.unfinishedRetention`, keeping only counters without personal data. | I, S | High | WIP |
 
 ### 5.2 Phone check and levels
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-010` | The first step **MUST** send a one-time code of `onboarding.codeLength` digits through `message.Send`, valid for `onboarding.codeLifetime`; on USSD the number confirmed by the operator replaces the code. | E | High | SPEC |
-| `ONB-011` | If a code is wrong, expired or tried more than `onboarding.codeTries` times, then the module **MUST** refuse with `WLT-1452` and invalidate the code after the last try; above `onboarding.codesPerDay` codes for one number or device it refuses with `WLT-1453` without sending. | S | High | SPEC |
-| `ONB-013` | The answer and duration of the phone step **MUST** be the same whether or not the number belongs to a customer (`ARC-062`). | S | High | SPEC |
-| `ONB-014` | The country pack **MUST** define `level1`, `level2` and `level3` each with its documents, checks and services; limits of a level are limits of `pricing-limits` with a condition on the level. | U | High | SPEC |
+| `ONB-010` | The first step **MUST** send a one-time code of `onboarding.codeLength` digits through `message.Send`, valid for `onboarding.codeLifetime`; on USSD the number confirmed by the operator replaces the code. | E | High | WIP |
+| `ONB-011` | If a code is wrong, expired or tried more than `onboarding.codeTries` times, then the module **MUST** refuse with `WLT-1452` and invalidate the code after the last try; above `onboarding.codesPerDay` codes for one number or device it refuses with `WLT-1453` without sending. | S | High | WIP |
+| `ONB-013` | The answer and duration of the phone step **MUST** be the same whether or not the number belongs to a customer (`ARC-062`). | S | High | WIP |
+| `ONB-014` | The country pack **MUST** define each level that `levels.used` names, at least `level1`, with its documents, checks and services; limits of a level are limits of `pricing-limits` with a condition on the level. | U | High | WIP |
 | `ONB-015` | Where the country pack allows a simplified check, the delivered journey to `level1` **MUST** need at most 7 screens on a small phone and be completable in 3 min by the reference test, excluding waiting for external answers. | E | Medium | SPEC |
-| `ONB-016` | When a limit or service needs a higher level, `onboarding.GetRequirements` **MUST** return the reason, the target level and only the steps still missing. | C, E | Medium | SPEC |
-| `ONB-017` | When a level is reached, the module **MUST** set it with `party.SetLevel` and publish `onboarding.levelReached`; if the call fails, it **MUST** repeat until the level is set. | I, F | High | SPEC |
-| `ONB-018` | While an upgrade is open, the module **MUST** keep the present level and services unchanged, also when the upgrade is refused. | I | High | SPEC |
+| `ONB-016` | When a limit or service needs a higher level, `onboarding.GetRequirements` **MUST** return the reason, the target level and only the steps still missing. | C, E | Medium | WIP |
+| `ONB-017` | When a level is reached, the module **MUST** set it with `party.SetLevel` and publish `onboarding.levelReached`; if the call fails, it **MUST** repeat until the level is set. | I, F | High | WIP |
+| `ONB-018` | While an upgrade is open, the module **MUST** keep the present level and services unchanged, also when the upgrade is refused. | I | High | WIP |
 
 ### 5.3 Identity check
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-020` | The module **MUST** check identity only through the connectors `registry` and `identity_verification` and store each call as a verification with result `passed`, `failed`, `unclear` or `not_available`. | C, I | High | SPEC |
-| `ONB-021` | Where register data exists, the module **MUST** use it for the party record in preference to typed and read values and **MUST** record each difference for staff. | U, I | High | SPEC |
-| `ONB-022` | The module **MUST NOT** show the applicant which field differed or why a check of face or document failed beyond the general text and a way to repeat. | S | High | SPEC |
-| `ONB-023` | If a person, phone number or identity number exceeds `onboarding.maxAttempts` identity checks in one business day, then the module **MUST** refuse further checks with `WLT-1455` until the next day. | S, I | High | SPEC |
-| `ONB-024` | The `identity_verification` connector contract **MUST** require a certified supplier that detects pictures, videos, masks and injected camera streams; a connector without this declaration **MUST NOT** be enabled in `live`. | C, R | High | SPEC |
-| `ONB-025` | If the device assurance is below `AL2` in the channel `app`, then the module **MUST** refuse remote identity steps with `WLT-1456` and offer assisted registration. | S, E | High | SPEC |
-| `ONB-026` | The module **MUST** store face images and liveness records encrypted and delete them at `delete_after`, also when the relationship continues. | I, S | High | SPEC |
-| `ONB-027` | Staff access to an image **MUST** need `wallet.onboarding.view_documents`, go through `onboarding.OpenImage` one image at a time, and be recorded with the reason. | S | High | SPEC |
-| `ONB-028` | If a connector is not available, then the module **MUST** set the step `waiting`, let the applicant leave, and repeat the request every `onboarding.enquiryInterval` until it succeeds or `onboarding.checkWait` ends; it **MUST** inform the applicant when the journey can continue. | F, E | High | SPEC |
-| `ONB-029` | When a callback of a finished check is repeated or arrives after the verification is final, the module **MUST** ignore it and have no second effect. | C, P | High | SPEC |
-| `ONB-030` | If an image upload is interrupted, too large, unreadable or of another type, then the module **MUST** refuse it with `WLT-1457`, keep the step open and keep earlier completed steps. | E, F | Medium | SPEC |
+| `ONB-020` | The module **MUST** check identity only through the connectors `registry` and `identity_verification` and store each call as a verification with result `passed`, `failed`, `unclear` or `not_available`. | C, I | High | WIP |
+| `ONB-021` | Where register data exists, the module **MUST** use it for the party record in preference to typed and read values and **MUST** record each difference for staff. | U, I | High | WIP |
+| `ONB-022` | The module **MUST NOT** show the applicant which field differed or why a check of face or document failed beyond the general text and a way to repeat. | S | High | WIP |
+| `ONB-023` | If a person, phone number or identity number exceeds `onboarding.maxAttempts` identity checks in one business day, then the module **MUST** refuse further checks with `WLT-1455` until the next day. | S, I | High | WIP |
+| `ONB-024` | The `identity_verification` connector contract **MUST** require a certified supplier that detects pictures, videos, masks and injected camera streams; a connector without this declaration **MUST NOT** be enabled in `live`. | C, R | High | WIP |
+| `ONB-025` | If the device assurance is below `AL2` in the channel `app`, then the module **MUST** refuse remote identity steps with `WLT-1456` and offer assisted registration. | S, E | High | WIP |
+| `ONB-026` | The module **MUST** store face images and liveness records encrypted and delete them at `delete_after`, also when the relationship continues. | I, S | High | WIP |
+| `ONB-027` | Staff access to an image **MUST** need `wallet.onboarding.view_documents`, go through `onboarding.OpenImage` one image at a time, and be recorded with the reason. | S | High | WIP |
+| `ONB-028` | If a connector is not available, then the module **MUST** set the step `waiting`, let the applicant leave, and repeat the request every `onboarding.enquiryInterval` until it succeeds or `onboarding.checkWait` ends; it **MUST** inform the applicant when the journey can continue. | F, E | High | WIP |
+| `ONB-029` | When a callback of a finished check is repeated or arrives after the verification is final, the module **MUST** ignore it and have no second effect. | C, P | High | WIP |
+| `ONB-030` | If an image upload is interrupted, too large, unreadable or of another type, then the module **MUST** refuse it with `WLT-1457`, keep the step open and keep earlier completed steps. | E, F | Medium | WIP |
 
 ### 5.4 Duplicates, screening and review
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-031` | If the proven identity number or document belongs to an existing party that is not `erased`, then the module **MUST** end the application as `refused` with `WLT-1458`, showing only the hint to sign in or to recover access, and no data of that party. | S, E | High | SPEC |
-| `ONB-032` | The duplicate check **MUST** run only after the identity proof of the applicant has passed, and two applications for one identity number **MUST NOT** both reach `approved`. | S, P | High | SPEC |
-| `ONB-033` | The module **MUST** call `risk.Screen` for every applicant and every related person before `approved`; if the screening cannot run, it **MUST NOT** approve. | I, F | High | SPEC |
-| `ONB-034` | When a result is `unclear`, the module **MUST** move the application to `review`, send it to the queue `identity_review` with deadline `onboarding.reviewDeadline`, publish `onboarding.reviewNeeded` and tell the applicant the expected time; when the deadline passes it alerts staff, states the new time and **MUST NOT** approve automatically. | I, E | High | SPEC |
-| `ONB-035` | A decision in the queue **MUST** carry a reason code; where `risk.GetPartyRating` is high or the screening matched a list, a second person **MUST** approve it. | S, I | High | SPEC |
-| `ONB-037` | A refusal after screening or review **MUST** show a neutral text that states no reason, list or rule and names the right to visit a branch. | S, E | High | SPEC |
-| `ONB-038` | If two staff decide the same application at the same time, then exactly one decision **MUST** win and the other **MUST** receive `WLT-0006`. | P, I | High | SPEC |
+| `ONB-031` | If the proven identity number or document belongs to an existing party that is not `erased`, then the module **MUST** end the application as `refused` with `WLT-1458`, showing only the hint to sign in or to recover access, and no data of that party. | S, E | High | WIP |
+| `ONB-032` | The duplicate check **MUST** run only after the identity proof of the applicant has passed, and two applications for one identity number **MUST NOT** both reach `approved`. | S, P | High | WIP |
+| `ONB-033` | The module **MUST** call `risk.Screen` for every applicant and every related person before `approved`; if the screening cannot run, it **MUST NOT** approve. | I, F | High | WIP |
+| `ONB-034` | When a result is `unclear`, the module **MUST** move the application to `review`, send it to the queue `identity_review` with deadline `onboarding.reviewDeadline`, publish `onboarding.reviewNeeded` and tell the applicant the expected time; when the deadline passes it alerts staff, states the new time and **MUST NOT** approve automatically. | I, E | High | WIP |
+| `ONB-035` | A decision in the queue **MUST** carry a reason code; where `risk.GetPartyRating` is high or the screening matched a list, a second person **MUST** approve it. | S, I | High | WIP |
+| `ONB-037` | A refusal after screening or review **MUST** show a neutral text that states no reason, list or rule and names the right to visit a branch. | S, E | High | WIP |
+| `ONB-038` | If two staff decide the same application at the same time, then exactly one decision **MUST** win and the other **MUST** receive `WLT-0006`. | P, I | High | WIP |
 
 ### 5.5 Activation
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-040` | When an application is `approved` and terms are accepted, PIN is set and, in the app, the device is registered, the module **MUST** set the party to `active`, set the level, open the first wallet with `wallet.Open` and set `completed`. | I, E | High | SPEC |
-| `ONB-041` | If the process stops at any point of activation, then the module **MUST** continue from the last recorded step and open exactly one wallet. | F | High | SPEC |
-| `ONB-042` | The module **MUST** record the version of terms and each consent with `consent.Give` and **MUST NOT** pre-tick or bundle optional consents. | S, E | High | SPEC |
+| `ONB-040` | When an application is `approved` and terms are accepted, PIN is set and, in the app, the device is registered, the module **MUST** set the party to `active`, set the level, open the first wallet with `wallet.Open` and set `completed`. | I, E | High | WIP |
+| `ONB-041` | If the process stops at any point of activation, then the module **MUST** continue from the last recorded step and open exactly one wallet. | F | High | WIP |
+| `ONB-042` | The module **MUST** record the version of terms and each consent with `consent.Give` and **MUST NOT** pre-tick or bundle optional consents. | S, E | High | WIP |
 
 ### 5.6 Linking, assisted and USSD registration
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-050` | Linking an existing bank customer **MUST** need a match of bank data through `core_banking.FindCustomer` and one strong factor: card with PIN at a machine, code to the number known to the bank, branch, or existing app sign-in in external mode. | E, S | High | SPEC |
-| `ONB-051` | If the number matches several bank customers, matches none, or the number at the bank differs, then the module **MUST** stop with `WLT-1459`, offer branch or staff processing and reveal nothing about the customers found. | S, E | High | SPEC |
-| `ONB-052` | When the link succeeds, the module **MUST** record the bank customer reference, publish `onboarding.completed` and grant the level that the data of the bank supports by the country pack. | I | High | SPEC |
-| `ONB-053` | An assisted application **MUST** record the agent or staff person, outlet and place, and count towards `onboarding.assistedPerDay`; above it the module **MUST** refuse with `WLT-1460`. | I, S | High | SPEC |
-| `ONB-054` | In an assisted application the applicant **MUST** prove the number and set the PIN on the applicant's own phone, by app or USSD, within `onboarding.handoverLifetime`; the module **MUST** refuse these steps from the device or outlet of the agent. | S, E | High | SPEC |
-| `ONB-055` | After the agent sends the data, the module **MUST NOT** return any of it to the agent; the agent sees only the state and the step still open. | S | High | SPEC |
-| `ONB-056` | When the applicant of an assisted application first completes a movement, the module **MUST** publish `onboarding.firstUsed` once with the outlet; `agents` pays commission only on this event. | I, P | High | SPEC |
+| `ONB-050` | Linking an existing bank customer **MUST** need a match of bank data through `core_banking.FindCustomer` and one strong factor: card with PIN at a machine, code to the number known to the bank, branch, or existing app sign-in in external mode. | E, S | High | WIP |
+| `ONB-051` | If the number matches several bank customers, matches none, or the number at the bank differs, then the module **MUST** stop with `WLT-1459`, offer branch or staff processing and reveal nothing about the customers found. | S, E | High | WIP |
+| `ONB-052` | When the link succeeds, the module **MUST** record the bank customer reference, publish `onboarding.completed` and grant the level that the data of the bank supports by the country pack. | I | High | WIP |
+| `ONB-053` | An assisted application **MUST** record the agent or staff person, outlet and place, and count towards `onboarding.assistedPerDay`; above it the module **MUST** refuse with `WLT-1460`. | I, S | High | WIP |
+| `ONB-054` | In an assisted application the applicant **MUST** prove the number and set the PIN on the applicant's own phone, by app or USSD, within `onboarding.handoverLifetime`; the module **MUST** refuse these steps from the device or outlet of the agent. | S, E | High | WIP |
+| `ONB-055` | After the agent sends the data, the module **MUST NOT** return any of it to the agent; the agent sees only the state and the step still open. | S | High | WIP |
+| `ONB-056` | When the applicant of an assisted application first completes a movement, the module **MUST** publish `onboarding.firstUsed` once with the outlet; `agents` pays commission only on this event. | I, P | High | WIP |
 | `ONB-057` | On USSD the module **MUST** take the number from the operator, ask identity number and date of birth, look both up in the register, show the masked name for confirmation only when both match, send the terms by SMS and inbox, and after the PIN grant `level1`. | E, S | High | SPEC |
 
 ### 5.7 Minors and organisations
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | SPEC |
-| `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | SPEC |
-| `ONB-062` | The access of a minor **MUST** follow the rights of the age group, and on reaching adulthood the module **MUST** ask for the missing adult steps before adult services are given. | U, I | High | SPEC |
-| `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | SPEC |
+| `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | WIP |
+| `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | WIP |
+| `ONB-062` | The access of a minor **MUST** follow the rights of the age group, and on reaching adulthood the module **MUST** ask for the missing adult steps before adult services are given. | U, I | High | WIP |
+| `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | WIP |
 
 ### 5.8 Closing and periodic review
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-070` | A customer **MUST** be able to ask for closing in the app, with reasons optional, after approval. | E | High | SPEC |
-| `ONB-071` | If any `ClosureParticipant` reports an obligation (balance, loan, card, group, pending payment, other), then the module **MUST** refuse with `WLT-1462` and return every obligation with a direct action. | I, E | High | SPEC |
-| `ONB-072` | When a customer's request is accepted, the module **MUST** set `waiting` for `onboarding.closureWait`, restrict the wallets with `wallet.SetRestriction` and publish `onboarding.closureRequested`. | I | High | SPEC |
-| `ONB-073` | While `waiting`, the customer **MUST** be able to cancel; the module then lifts the restrictions and keeps everything as before. | E | Medium | SPEC |
-| `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | SPEC |
-| `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | SPEC |
-| `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | SPEC |
-| `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | SPEC |
-| `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | SPEC |
-| `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | SPEC |
-| `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | SPEC |
+| `ONB-070` | A customer **MUST** be able to ask for closing in the app, with reasons optional, after approval. | E | High | WIP |
+| `ONB-071` | If any `ClosureParticipant` reports an obligation (balance, loan, card, group, pending payment, other), then the module **MUST** refuse with `WLT-1462` and return every obligation with a direct action. | I, E | High | WIP |
+| `ONB-072` | When a customer's request is accepted, the module **MUST** set `waiting` for `onboarding.closureWait`, restrict the wallets with `wallet.SetRestriction` and publish `onboarding.closureRequested`. | I | High | WIP |
+| `ONB-073` | While `waiting`, the customer **MUST** be able to cancel; the module then lifts the restrictions and keeps everything as before. | E | Medium | WIP |
+| `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | WIP |
+| `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | WIP |
+| `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | WIP |
+| `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | WIP |
+| `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | WIP |
+| `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | WIP |
+| `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | WIP |
+| `ONB-081` | If a `ClosureParticipant` does not answer, or has not finished its duties `flow.staffAfter` after the closing began, then the closing **MUST** stay open, name the module and alert staff. It **MUST NOT** count silence as "nothing is open". | F, I | High | SPEC |
 
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `onboarding.GetRequirements` | anyone | Steps, documents and reason for a level or kind | `none` |
+| `onboarding.GetRequirements` | `public`, `customer` | Steps, documents and reason for a level or kind; for a customer only what is still missing | `none`, `session` |
 | `onboarding.Start` | `customer` | Start or resume a new application | `none` |
-| `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none`, `session`, `permission` |
+| `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none` for `customer`, `session` for `agent`, `permission` |
 | `onboarding.GetApplication`, `Resume` | `customer`, `agent`, `staff` | State and next step | `session`, `permission` |
 | `onboarding.CancelApplication` | `customer` | Set `abandoned` | `session` |
 | `onboarding.LinkCustomer` | `customer`, `staff` | Link an existing bank customer | `none`, `four-eyes+reason` |
 | `onboarding.StartUpgrade` | `customer` | Raise the level | `session` |
 | `onboarding.StartAssisted` | `agent`, `staff` | Capture for another person | `session`, `permission` |
-| `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` |
+| `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` where the country pack asks for two people |
 | `onboarding.OpenImage` | `staff` | One image of an application, with watermark, for one viewing | `permission+reason` |
+| `onboarding.ApproveDataReview` | `staff` | Approve the review of the data of a customer, with a reason code; a record that does not change (W-0022, P2 16) | `four-eyes+reason` |
 | `onboarding.ListApplications`, `ListClosures` | `staff` | By state, kind, channel and deadline, masked | `permission` |
 | `onboarding.RequestClosure` | `customer`, `staff` | Ask to close | `approve`, `four-eyes+reason` |
 | `onboarding.GetClosure`, `CancelClosure` | `customer`, `staff` | State and undo | `session`, `permission+reason` |
@@ -385,7 +387,8 @@ Before sign-in, a token bound to the application and device, issued after the ph
 | `wallet.onboarding.view_documents` | See images, with a recorded reason | `onboarding.OpenImage` |
 | `wallet.onboarding.assist` | Capture applications in a branch | `onboarding.StartAssisted`, `SubmitStep`, `Resume`, `LinkCustomer` |
 | `wallet.onboarding.decide` | Decide review cases | `onboarding.DecideApplication` |
-| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication` |
+| `wallet.onboarding.approve_review` | Approve the review of the data of a customer | `onboarding.ApproveDataReview` |
+| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication`, `ApproveDataReview` |
 | `wallet.onboarding.close` | Prepare or sign the closing of a customer; stop a closing | `onboarding.RequestClosure`, `CancelClosure` |
 | `wallet.onboarding.journeys` | Edit journeys | `onboarding.PutJourney` |
 
@@ -403,7 +406,7 @@ Before sign-in, a token bound to the application and device, issued after the ph
 | `security` / `data_review` | Confirm or correct data | signed in | Overdue |
 | `agent_tools` / `register` | Capture for a customer | agent, outlet signed in | Daily limit, handover pending |
 
-**`steps`.** Top to bottom: progress line, step title, short reason why the data is asked, the fields (`WizardForm`, `DualCalendarDatePicker`, `TermsViewer`, `ConsentCheckbox`), primary button, "save and leave". A waiting step shows a `StatusTimeline` and the promise of a message. PIN and biometrics open host screens.
+**`steps`.** Top to bottom: progress line, step title, short reason why the data is asked, the fields (`WizardForm`, `DualCalendarDatePicker`, `TermsViewer`, `ConsentCheckbox`), primary button, "save and leave". A waiting step shows a `StatusTimeline` and the promise of a message. PIN and biometrics open pages of the plugin `access`.
 **`capture`.** Instructions with a picture, `KycCameraCapture` for front, back and face, preview, retake. Marked `secure`. Failure shows the general text and a retry counter.
 **`status`.** `StatusTimeline` of the application, expected time, branch finder link (`MapView`), and for refusal the neutral text only.
 **`register`.** Customer phone (`PhoneInput`), data fields, `KycCameraCapture`, `SignaturePad`, send. After sending the page shows only state and the handover instruction for the customer.
@@ -440,10 +443,43 @@ Review queue `identity_review`, application detail with images, assisted registr
 |---|---|---|
 | A duplicate ends as `refused` only after the identity proof | Earlier disclosure would let anyone test who is a customer (`ARC-062`) | — |
 | USSD shows a masked name only after identity number and date of birth both match | A number alone would reveal names to a guesser | Country pack may require a further datum |
-| Obligations are reported through `ClosureParticipant`, declared here | The module may not call services that depend on it | Change the module map |
+| Obligations are reported through `ClosureParticipant`, declared in a shared crate | The module may not call services that depend on it | Change the module map |
 | Waiting wallets are restricted in both directions | No new money or obligation appears during the period; late returns go to unclaimed money | `onboarding.closureWait` of 0 closes at once |
 | A missed data review lowers the level instead of blocking | The customer keeps access to the money | `onboarding.reviewFallbackLevel` |
 | Applications do not expire during checks and review | The delay is the institution's | — |
+| `onboarding.maxAttempts` counts the checks of the day that did not pass; a passed check is given back | A journey asks several checks, and a normal registration must not use up the day | Count every check |
+| `onboarding.register` counts as a remote identity step: below `AL2` it is refused like a picture | Stricter reading of `ONB-025` | — |
+| A code asked for again is answered alike for every application and tells no state | The number alone proves nobody (`ARC-062`) | — |
+| Without a sign-in a phone opens only a `new_customer` application | An upgrade belongs to a signed-in customer | — |
+| An identity number that another party holds sends an upgrade to review, and nothing is written to the customer's record while there is doubt | A number alone proves nobody | — |
+| The database ends a review only with a decision of a person and keeps the two-person mark | `ONB-034`, `ONB-035` | — |
+| A closing asked for by staff is the institution's; a customer asks only for himself, in the app, and no other person acts for him | The stricter reading of `ONB-070` and `ONB-076` | State it in §6 |
+| No answer about obligations counts as an obligation, also at the end of the wait: a customer's request is then cancelled | An absent answer is never a yes | Wait for the answer instead |
+| The wallets of an institution's closing are restricted only for the final check and the end; during the notice the customer can settle | Otherwise the balance could never leave | Restrict during the notice |
+| The end asks `wallets`, `cards`, every other participant, `identity`, the party and `consent` in this order, and stops at the first that does not answer | Money first; an unknown step is never skipped | — |
+| A second request while a closing is open is refused (`WLT-0005`) | One open closing for a party | Answer with the open one |
+| The review is due after the shortest interval until `risk` states the rating; a rating changes the date from the last review, and an overdue review stays overdue | An unknown rating is the shortest review | — |
+| While a review is overdue an upgrade is refused (`WLT-0005`) and an approved one waits | Otherwise the level comes back without the review | Approve the review |
+| `onboarding.GetRequirements` tells the app why more is asked: `adult_steps` for a customer who came of age as a minor, else `data_review` while a review is reminded or overdue | `ONB-062`, `ONB-078` name no field for it | A field of its own |
+| Approval gives back the level only if it is still the one that the review set | Another part may have lowered it for another reason | — |
+| The proof of a strong factor is checked by its owner for the very bank customer that was found; a customer gives card with PIN, bank code or app sign-in, a branch is two persons of the staff | One factor, bound to one customer | — |
+| A link of a party that is a customer already needs no new PIN, terms or wallet and never lowers the level | They exist | — |
+| Linking below `AL2` is refused with `WLT-1456` | Stricter reading of `ONB-025` | — |
+| An assisted applicant proves the number first; agent and staff then give data steps only, never phone, terms, consents or PIN | `ONB-054`; an act of the applicant is not given by another | Name further steps in §4 |
+| A device that captured for an agent or outlet does no part of the applicant of its captures; an open application of a number is not taken over by a capture | `ONB-054`, `ONB-055` | — |
+| Only new customers are captured; USSD registration stays refused because the number that the operator confirms does not come with a call | The module may not take a typed number for a confirmed one | The request layer hands the number |
+| Every application of a minor goes to the review: staff prove the guardianship with a document before anything is activated (W-0022, P2 no. 17) | The word of the applicant proves no guardian | Review only unclear ones |
+| A minor is registered only by a signed-in guardian; `parties` answers whether he may register one, and before activation whether he is this minor's guardian; terms and consents are his | Nobody is made a guardian by his own word | Let the minor start and a guardian join, which needs an operation |
+| The age is checked against the typed date and again against the register; an own application needs the age from which no guardian is needed | A typed date proves nothing | — |
+| An organisation is registered by a signed-in representative who has passed the checks of a person; every owner and representative of the register needs a completed own application; staff always decide | `ONB-063`; nothing reads the papers but a person | — |
+| An organisation gets no level, PIN or wallet here | `agents`, `merchants` or `business` decide the contract | — |
+| On coming of age a minor is told once; upgrades are refused before; the rights of the age group belong to other modules | `ONB-062` is built only in part | State the adult steps |
+| No image of an application that is over (`completed`, `refused`, `abandoned`, `expired`) is opened (`WLT-1451`) | The stricter reading of `ONB-027`; the document names no state in which staff may look | Name the states and reasons in §6 |
+| The application token stands in the first answer alone; a repeat of the same key gives the answer without it | No secret is stored | — |
+| `OpenImage` keeps no answer: the same key and content shows and records the image again, other content is `WLT-0007` | A stored image would outlive its day of deletion | — |
+| A bank customer is linked once: the same party gets that application, another party `WLT-1459` | `ONB-052`; nobody else learns of the link | — |
+| An agent who names an outlet where he does not work is answered `WLT-0004` | The outlet is somebody else's | — |
+| Document, face and signature capture only say that they wait; the journey page sends the telephone code step only | The capture functions of the platform are missing | Build one page part for each step code |
 
 ## 15. Reference
 

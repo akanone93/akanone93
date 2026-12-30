@@ -297,6 +297,20 @@ func readProject(dir string) (map[string][]byte, error) {
 	return out, nil
 }
 
+// projectDocuments is readProject for a command that sends the documents: a
+// folder with none is refused here by its name, since the server knows only
+// that nothing arrived.
+func projectDocuments(dir string) (map[string][]byte, error) {
+	files, err := readProject(dir)
+	if err != nil || len(files) > 0 {
+		return files, err
+	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	return nil, usageError("no documents in " + dir + ": run the command in the project's folder, or name it with -C dir")
+}
+
 // inFunctionCrate reports whether path is part of a function's crate or its
 // build output: below functions/<name>/ and not the document function.json.
 func inFunctionCrate(path string) bool {
@@ -511,7 +525,7 @@ func (e env) importCmd(args []string) int {
 	if err != nil {
 		return e.fail("import", err)
 	}
-	files, err := readProject(c.dir)
+	files, err := projectDocuments(c.dir)
 	if err != nil {
 		return e.fail("import", err)
 	}
@@ -615,7 +629,7 @@ func (e env) publish(args []string) int {
 	}
 	ctx := context.Background()
 	if !*noImport {
-		files, err := readProject(c.dir)
+		files, err := projectDocuments(c.dir)
 		if err != nil {
 			return e.fail("publish", err)
 		}
@@ -1185,16 +1199,26 @@ type releaseFlags struct {
 	bg                                     breakGlassFlags
 }
 
-// register declares the release flags on set.
-func (r *releaseFlags) register(set *flag.FlagSet) {
+// register declares on set the flags of a release subcommand, so its help
+// lists no other's. A promotion keeps the break-glass flags, which
+// checkBreakGlass refuses with the reason.
+func (r *releaseFlags) register(set *flag.FlagSet, sub string) {
+	if sub == "report" {
+		set.StringVar(&r.kind, "kind", "accessibility", "the report: accessibility or localisation")
+		set.StringVar(&r.format, "format", "json", "the report format: json or html")
+		set.StringVar(&r.out, "out", "", "write the report to this `file` instead of standard output")
+		return
+	}
 	set.StringVar(&r.env, "env", "", "the environment `key`")
+	if sub == "list" {
+		return
+	}
 	set.StringVar(&r.channel, "channel", "", "the channel `key` (default production)")
-	set.StringVar(&r.notes, "notes", "", "notes for a rollback")
 	set.DurationVar(&r.wait, "wait", defaultSignWait, "how long to wait for the signed manifest; 0 does not wait")
 	r.bg.register(set)
-	set.StringVar(&r.kind, "kind", "accessibility", "the report: accessibility or localisation")
-	set.StringVar(&r.format, "format", "json", "the report format: json or html")
-	set.StringVar(&r.out, "out", "", "write the report to this `file` instead of standard output")
+	if sub == "rollback" {
+		set.StringVar(&r.notes, "notes", "", "notes for a rollback")
+	}
 }
 
 // releaseUsage returns the usage line and the positional count of a release
@@ -1229,7 +1253,7 @@ func (e env) release(args []string) int {
 	var rf releaseFlags
 	set := flag.NewFlagSet("release "+args[0], flag.ContinueOnError)
 	c.register(set, true)
-	rf.register(set)
+	rf.register(set, args[0])
 	rest, code, ok := parse(set, args[1:], e.stderr, usage, positional)
 	if !ok {
 		return code

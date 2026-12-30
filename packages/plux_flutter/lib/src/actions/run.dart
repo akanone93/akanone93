@@ -337,9 +337,16 @@ final class ActionRun {
       Map<String, Object?> inputs = const {};
       var attempts = 1;
       OptimisticLog? optimistic;
-      final execution = descriptor?.name == 'invokeFunction'
-          ? StepExecution(context.clock.uuid)
-          : null;
+      final execution = switch (descriptor?.name) {
+        'invokeFunction' || 'sendSms' => StepExecution(context.clock.uuid),
+        _ => null,
+      };
+      final sensitive = descriptor == null || step.redact.isEmpty
+          ? null
+          : {
+              for (final MapEntry(:key, :value) in descriptor.inputs.entries)
+                if (step.redact.contains(value)) key,
+            };
       for (;;) {
         try {
           inputs = _inputs(f, step, descriptor);
@@ -356,9 +363,11 @@ final class ActionRun {
           final work = handler is StructuralHandler
               ? _structural(handler.action, f, step, inputs, token)
               : handler.run(
-                  step.branches.isEmpty && execution == null
+                  step.branches.isEmpty &&
+                          execution == null &&
+                          sensitive == null
                       ? _ctx
-                      : _ctx.forStep(step.branches.keys, execution),
+                      : _ctx.forStep(step.branches.keys, execution, sensitive),
                   inputs,
                 );
           if (work is StepResult) {

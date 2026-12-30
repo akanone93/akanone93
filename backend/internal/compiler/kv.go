@@ -5,6 +5,7 @@ package compiler
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 
@@ -110,6 +111,23 @@ func (t *typer) kvOutput(g *graph, st schema.Step) string {
 	}
 	te.nullable = true
 	return te.String()
+}
+
+// kvUntyped says why the output of a kvGet step without a type has none, so
+// that an expression that reads it is told what fixes the type; "" for any
+// other step.
+func kvUntyped(g *graph, st schema.Step) string {
+	if st.Action != "kvGet" || g.plugin == nil {
+		return ""
+	}
+	key := literalString(st.Input["key"])
+	if key == "" {
+		return "the key is not a literal text, so no kvSet fixes the type of its value"
+	}
+	if typ, ok := g.plugin.kv[key]; ok && typ == "" {
+		return fmt.Sprintf("the plugin's kvSet steps write key %q with different types; write one type", key)
+	}
+	return fmt.Sprintf("no kvSet of the plugin writes key %q with a known type; add the kvSet that writes it", key)
 }
 
 // nonNull is a type without its nullability: a kvSet of null removes

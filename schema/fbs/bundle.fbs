@@ -286,6 +286,9 @@ table Node {
   // widget, component or native slot, and no children: its subtrees are
   // the arms.
   variant: Variant;
+  // The node's settings per text channel, by channel ID (CHN-006); absent
+  // when it has none.
+  channels: [NodeChannel];
 }
 
 // One subtree of a Variant node: the name of an experiment variant and the
@@ -302,6 +305,50 @@ table VariantArm {
 table Variant {
   experiment: uint;
   arms: [VariantArm];
+}
+
+// ── Text channels ─────────────────────────────────────────────────────────
+
+// A text channel (CHN-002, ADR-0123); the values are the permanent IDs of
+// schema/channels. Device runtimes ignore every field about text channels.
+enum TextChannel : ubyte {
+  None = 0,
+  Ussd
+}
+
+// How a text channel shows a node (CHN-006). Written only in a plugin that
+// is enabled on the channel.
+table NodeChannel {
+  channel: TextChannel;
+  hide: bool;
+  label: Value;
+  text: Value;
+  // The index in the section's nodes of the root of the subtree that takes
+  // the node's place; 0 when there is none, since nodes[0] is the root.
+  // No child list or slot names that subtree.
+  alternative: uint;
+}
+
+// How a text channel runs a step (CHN-006): skipped, or with another
+// action on the same edges.
+table StepChannel {
+  channel: TextChannel;
+  hide: bool;
+  // The permanent ID of the action that runs instead; 0 for none.
+  action: uint;
+  input: [Prop];
+  // The inputs that read sensitive values, as Step.redact.
+  redact: [uint];
+}
+
+// How a text channel treats a page (CHN-007). A page of the channel only
+// is listed in ChannelSettings.pages and not in Meta.pages, so a device
+// has no such page.
+table PageChannel {
+  channel: TextChannel;
+  exclude: bool;
+  only: bool;
+  title: Value;
 }
 
 // ── Section meta ──────────────────────────────────────────────────────────
@@ -359,6 +406,9 @@ table Capabilities {
   // The app bundle's pins for customer API domains (SEC-042); appended
   // as the last field, so older readers ignore it.
   network_pins: [DomainPins];
+  // What the plugin may send, or the app approves for its plugins: sms,
+  // sms.anyRecipient, ussd.push (CHN-027, USSD-029).
+  messaging: [string];
 }
 
 // Pins for one domain: the base64 SHA-256 hashes of certificate
@@ -503,6 +553,75 @@ table DynamicAsset {
   asset: Uuid;
 }
 
+// Who keeps the user data of text channels (CHN-016, CHN-017).
+enum UserDataMode : ubyte {
+  Unset = 0,
+  Plux,
+  Institution
+}
+
+// What happens to a call that outlasts the time budget (CHN-020).
+enum SlowCallPolicy : ubyte {
+  End = 0,
+  Sms
+}
+
+// An entry of a channel's home menu (USSD-014): a plugin, or a page.
+table ChannelMenuEntry {
+  plugin: Uuid;
+  page: Uuid;
+  label: Value;
+}
+
+// The limits of one signed operation on a channel (USSD-025). Amounts are
+// decimal strings in the currency.
+table ChannelRiskLimit {
+  data_source: string;
+  operation: string;
+  currency: string;
+  max_amount: string;
+  max_amount_unverified_sim: string;
+  per_day: uint;
+  in_app_approval: bool;
+}
+
+// The app or the plugin on a text channel (CHN-006, CHN-007). Strings of
+// values stand in the bundle's strings section, as a shell's labels do.
+table ChannelSettings {
+  channel: TextChannel;
+  // The features only the channel's executor needs, sorted (CHN-032). The
+  // executor refuses a bundle naming one it lacks; a device never reads
+  // them.
+  features: [string];
+  // Plugin bundles: the label in the home menu, the page it opens, and
+  // the pages of the channel only.
+  label: Value;
+  entry_page: Uuid;
+  pages: [PageEntry];
+  // App bundles.
+  text_only: bool;
+  title: Value;
+  // The home menu in order; absent means every enabled plugin.
+  home_menu: [ChannelMenuEntry];
+  user_data: UserDataMode;
+  slow_call: SlowCallPolicy;
+  consent: bool;
+  app_link: string;
+  handoff: bool;
+  more_label: Value;
+  back_label: Value;
+  home_label: Value;
+  risk_limits: [ChannelRiskLimit];
+}
+
+// An SMS the plugin can send (CHN-027).
+table SmsTemplate {
+  id: Uuid;
+  key: string;
+  params: [Param];
+  text: Value;
+}
+
 table Meta {
   kind: BundleKind;
   id: Uuid;
@@ -560,6 +679,12 @@ table Meta {
   // (`asset:<key>`, AST-004), sorted by key; absent when the plugin
   // declares none. Any other key is refused, never fetched.
   dynamic_assets: [DynamicAsset];
+  // The text channels the app or the plugin can be used through, by
+  // channel ID (CHN-007); absent when there is none.
+  channels: [ChannelSettings];
+  // Plugin bundles: the SMS templates, sorted by key; absent when the
+  // plugin declares none.
+  sms_templates: [SmsTemplate];
 }
 
 // ── Section page ──────────────────────────────────────────────────────────
@@ -613,6 +738,9 @@ table Page {
   // A string-table index of the name of the route timeline of a custom
   // transition (NAV-010); 0 when the transition is not custom.
   transition_timeline: uint;
+  // The page's settings per text channel, by channel ID (CHN-007); absent
+  // when it has none.
+  channels: [PageChannel];
 }
 
 // ── Forms ─────────────────────────────────────────────────────────────────
@@ -761,6 +889,9 @@ table Step {
   // The permanent IDs of the inputs that read sensitive values: a trace
   // never records them, nor the step's output (ACT-031, SCH-012).
   redact: [uint];
+  // The step's settings per text channel, by channel ID (CHN-006); absent
+  // when it has none.
+  channels: [StepChannel];
 }
 
 table Graph {

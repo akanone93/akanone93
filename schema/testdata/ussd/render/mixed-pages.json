@@ -1,0 +1,77 @@
+{
+  "description": "A page can mix encodings: only parts with a character outside GSM-7 are UCS-2.",
+  "screen": {
+    "title": "Help",
+    "body": [
+      {
+        "kind": "text",
+        "text": "Call the branch during opening hours.\nBring your identity card and the account book with you.\nThe queue for payments is at the second counter."
+      },
+      {
+        "kind": "text",
+        "text": "ቅርንጫፉ ከጠዋቱ ሁለት ሰዓት ጀምሮ ክፍት ነው።"
+      }
+    ],
+    "locale": "en",
+    "canBack": true
+  },
+  "budget": {
+    "gsm7": 120,
+    "ucs2": 70,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "Help\nCall the branch during opening hours.\nBring your identity card and the account book with you.\n98 More\n0 Back",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Help\nThe queue for payments is at the second counter.\n98 More\n0 Back",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Help\nቅርንጫፉ ከጠዋቱ ሁለት ሰዓት ጀምሮ ክፍት ነው።\n0 Back",
+      "encoding": "ucs2"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "0",
+      "expect": {
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "anything",
+      "expect": {
+        "reply": "continue",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "",
+      "expect": {
+        "reply": "continue",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "0",
+      "expect": {
+        "reply": "back",
+        "part": 0
+      }
+    }
+  ]
+}

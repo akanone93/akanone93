@@ -303,6 +303,28 @@ func (s *Service) spend(ctx context.Context, tx pgx.Tx, a Artifact, req Request)
 	return nil
 }
 
+// Withdraw closes the request of a change that will not be made, so that it
+// leaves the approvers' list. A request that is already closed stays as it
+// is. The caller has checked who asks and audits why.
+func Withdraw(ctx context.Context, tx pgx.Tx, requestID string) error {
+	id, err := storage.UUID(requestID)
+	if err != nil {
+		return plxerr.New(plxerr.InvalidFormat, "the approval identifier is not valid")
+	}
+	q := dbgen.New(tx)
+	row, err := q.GetApprovalRequestForUpdate(ctx, id)
+	if err != nil {
+		return failure(err, "approval request")
+	}
+	if row.Status != StatusOpen && row.Status != StatusApproved {
+		return nil
+	}
+	if err := q.SetApprovalRequestStatus(ctx, dbgen.SetApprovalRequestStatusParams{ID: id, Status: StatusSuperseded}); err != nil {
+		return fmt.Errorf("approval: withdraw a request: %w", err)
+	}
+	return nil
+}
+
 // refusal builds a refusal that names the request.
 func refusal(code plxerr.Code, requestID, format string, args ...any) error {
 	return (&plxerr.Error{Code: code, Message: fmt.Sprintf(format, args...)}).WithDetail("request", requestID)

@@ -13,7 +13,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { z } from "zod";
-import { accessSearchSchema, auditSearchSchema } from "./features/admin/admin.schema.ts";
+import { accessSearchSchema, auditSearchSchema, environmentsSearchSchema } from "./features/admin/admin.schema.ts";
 import { analyticsSearchSchema, usageSearchSchema } from "./features/analytics/analytics.schema.ts";
 import { approvalsInboxSearchSchema, appSearchSchema } from "./features/approvals/approvals.schema.ts";
 import { appsSearchSchema } from "./features/apps/apps.schema.ts";
@@ -459,16 +459,14 @@ const approvalsPoliciesRoute = approvalsRoute("/policies", "PoliciesPage", "app.
 const approvalsPolicyRoute = approvalsRoute("/policies/$policyId", "PolicyPage", "app.read");
 const approvalsRequestRoute = approvalsRoute("/$requestId", "RequestPage", "app.read");
 /** O15-O31: the organisation's administration area (STU-116); each page needs the permission its first RPC checks (F14). */
-function adminRoute<const P extends string>(
-  path: P,
-  component: keyof typeof import("./features/admin/index.ts"),
-  permission: string,
-  search?: typeof accessSearchSchema | typeof auditSearchSchema,
-) {
+function adminRoute<
+  const P extends string,
+  S extends typeof accessSearchSchema | typeof auditSearchSchema | typeof environmentsSearchSchema,
+>(path: P, component: keyof typeof import("./features/admin/index.ts"), permission: string, search?: S) {
   return createRoute({
     getParentRoute: () => orgRoute,
     path: `/admin${path}` as const,
-    ...(search !== undefined && { validateSearch: (raw: Record<string, unknown>) => search.parse(raw) }),
+    ...(search !== undefined && { validateSearch: (raw: Record<string, unknown>) => search.parse(raw) as z.infer<S> }),
     beforeLoad: ({ context }) => requirePermission(context.user, permission),
     component: lazyRouteComponent(() => import("./features/admin/index.ts"), component as "SettingsPage"),
   });
@@ -485,7 +483,8 @@ const adminRoutes = [
   adminRoute("/restrictions", "RestrictionsPage", "restrictions.manage"),
   adminRoute("/access", "AccessPage", "roles.manage", accessSearchSchema),
   adminRoute("/sso", "SsoPage", "sso.manage"),
-  adminRoute("/environments", "EnvironmentsPage", "secrets.manage"),
+  adminRoute("/ai", "AiPage", "ai.manage"),
+  adminRoute("/environments", "EnvironmentsPage", "secrets.manage", environmentsSearchSchema),
   adminRoute("/tokens", "TokensPage", "tokens.manage"),
   adminRoute("/sessions", "SessionsPage", "sessions.manage"),
   adminRoute("/audit", "AuditPage", "audit.read", auditSearchSchema),
@@ -494,6 +493,56 @@ const adminRoutes = [
   adminRoute("/license", "LicensePage", "organization.manage"),
   adminRoute("/limits", "LimitsPage", "limits.manage"),
 ];
+
+/** The text channel pages of an organisation (STU-139 to STU-145). */
+function ussdRoute<const P extends string>(
+  path: P,
+  component:
+    | "ShortCodesPage"
+    | "RoutesPage"
+    | "ConnectionsPage"
+    | "ChannelSettingsPage"
+    | "RuntimesPage"
+    | "ExceptionsPage"
+    | "DelegatesPage"
+    | "UserDataPage"
+    | "SessionsPage"
+    | "PushPage",
+  permission: string,
+  installationOnly = false,
+) {
+  return createRoute({
+    getParentRoute: () => orgRoute,
+    path: `/ussd${path}` as const,
+    beforeLoad: ({ context }) => {
+      if (installationOnly) {
+        requireInstallationAdmin(context.user);
+      }
+      requirePermission(context.user, permission);
+    },
+    component: lazyRouteComponent(() => import("./features/ussd/index.ts"), component),
+  });
+}
+
+const ussdRoutes = [
+  ussdRoute("", "ShortCodesPage", "ussd.view"),
+  ussdRoute("/codes/$code", "RoutesPage", "ussd.view"),
+  ussdRoute("/connections", "ConnectionsPage", "ussd.view"),
+  ussdRoute("/settings", "ChannelSettingsPage", "ussd.view"),
+  ussdRoute("/exceptions", "ExceptionsPage", "ussd.view"),
+  ussdRoute("/delegates", "DelegatesPage", "ussd.view"),
+  ussdRoute("/user-data", "UserDataPage", "ussd.view"),
+  ussdRoute("/sessions", "SessionsPage", "ussd.view"),
+  ussdRoute("/push", "PushPage", "ussd.view"),
+  ussdRoute("/runtimes", "RuntimesPage", "ussd.runtimes.manage", true),
+];
+
+const shortCodeDecisionsRoute = createRoute({
+  getParentRoute: () => shellLayout,
+  path: "/installation/ussd",
+  beforeLoad: ({ context }) => requireInstallationAdmin(context.user),
+  component: lazyRouteComponent(() => import("./features/ussd/index.ts"), "ShortCodeDecisionsPage"),
+});
 
 /** I1-I7: the installation's pages for installation administrators only (STU-116); they live outside any organisation. */
 function installationRoute(path: string, component: keyof typeof import("./features/installation/index.ts")) {
@@ -512,6 +561,7 @@ const installationRoutes = [
   installationRoute("/jobs", "JobsPage"),
   installationRoute("/backups", "BackupsPage"),
   installationRoute("/issuers", "IssuersPage"),
+  installationRoute("/ai", "InstallationAiPage"),
   installationRoute("/audit", "InstallationAuditPage"),
 ];
 
@@ -646,6 +696,7 @@ const routeTree = rootRoute.addChildren([
     ...profileSubRoutes,
     deviceLoginRoute,
     ...installationRoutes,
+    shortCodeDecisionsRoute,
     orgRoute.addChildren([
       orgHomeRoute,
       appsListRoute,
@@ -698,6 +749,7 @@ const routeTree = rootRoute.addChildren([
       gatewayConfigRoute,
       gatewayIdentityRoute,
       ...adminRoutes,
+      ...ussdRoutes,
       libraryRoute,
       libraryComponentRoute,
       libraryTemplateRoute,

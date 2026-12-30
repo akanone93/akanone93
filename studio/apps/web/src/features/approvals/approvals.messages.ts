@@ -467,6 +467,53 @@ export function approvalsMessages(i18n: I18n) {
     changeAdded: i18n._({ id: "approvals.changeAdded", message: "Added", comment: "A change in a release." }),
     changeRemoved: i18n._({ id: "approvals.changeRemoved", message: "Removed", comment: "A change in a release." }),
     changeChanged: i18n._({ id: "approvals.changeChanged", message: "Changed", comment: "A change in a release." }),
+    changeNone: i18n._({ id: "approvals.changeNone", message: "Unchanged", comment: "No change in a release." }),
+    channelHeading: (channel: string) =>
+      i18n._({
+        id: "approvals.channelHeading",
+        message: "Screens on {channel}",
+        values: { channel },
+        comment: "Heading of the comparison of what people see on a text channel, such as USSD.",
+      }),
+    channelMenu: i18n._({
+      id: "approvals.channelMenu",
+      message: "Home menu",
+      comment: "The screens of a text channel that belong to no page of the app.",
+    }),
+    channelTruncated: i18n._({
+      id: "approvals.channelTruncated",
+      message: "There are more screens than these.",
+      comment: "The comparison of a text channel's screens stopped at a limit.",
+    }),
+    channelProblem: (code: string) =>
+      i18n._({
+        id: "approvals.channelProblem",
+        message: "The screens could not be made: {code}.",
+        values: { code },
+        comment: "The comparison of a text channel's screens failed with a Plux error code.",
+      }),
+    versionNow: i18n._({
+      id: "approvals.versionNow",
+      message: "Now",
+      comment: "Column: the screens of the release people have.",
+    }),
+    versionNew: i18n._({
+      id: "approvals.versionNew",
+      message: "This release",
+      comment: "Column: the screens of the release under review.",
+    }),
+    noScreens: i18n._({
+      id: "approvals.noScreens",
+      message: "This page is not on the channel.",
+      comment: "A version of the app has no such page on the text channel.",
+    }),
+    screenRoom: (used: number, allowed: number) =>
+      i18n._({
+        id: "approvals.screenRoom",
+        message: "{used} of {allowed} characters",
+        values: { used, allowed },
+        comment: "What a USSD screen takes of its room.",
+      }),
     kindPage: i18n._({ id: "approvals.kindPage", message: "Page", comment: "The kind of a changed document." }),
     kindAction: i18n._({ id: "approvals.kindAction", message: "Action", comment: "The kind of a changed document." }),
     kindDataSource: i18n._({

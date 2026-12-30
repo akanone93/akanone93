@@ -7,7 +7,16 @@ import type { Document } from "@plux/api";
 import { limitDefault, type PermissionName } from "@plux/schema";
 import { notify } from "@plux/ui";
 import type { QueryClient } from "@tanstack/react-query";
-import { createContext, type ReactElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { lockWorkerScriptURL } from "../../lib/trusted-worker.ts";
@@ -118,6 +127,12 @@ export function flushed(edit: EditSession): Promise<void> {
 }
 
 export const CanEditContext = createContext(false);
+
+/**
+ * What some documents would say, by path, shown in place of what they say while changes are previewed that are not in
+ * the draft (the assistant's, AI-005). Nothing can be edited meanwhile: whoever gives this turns editing off too.
+ */
+export const PreviewedContents = createContext<Readonly<Record<string, JsonValue>> | undefined>(undefined);
 
 /** A document as the cached lists hold it. */
 type Listed = Document & { readonly parsed?: unknown };
@@ -319,12 +334,14 @@ export function useEditor<T>(selector: (state: EditState) => T): T {
 }
 
 /**
- * What each document says now by its path, unsaved edits included. A save's progress changes a document's state several
+ * What each document says now by its path, unsaved edits and previewed changes included. A save's progress changes a document's state several
  * times and never what it says: the record stays the same meanwhile, so what shows the documents is not rendered for it
  * (STU-121).
  */
 export function useContents(): Readonly<Record<string, JsonValue>> {
-  return useSessionContents(useEditSession());
+  const contents = useSessionContents(useEditSession());
+  const previewed = useContext(PreviewedContents);
+  return useMemo(() => (previewed === undefined ? contents : { ...contents, ...previewed }), [contents, previewed]);
 }
 
 /** `useContents` of a session that is given, such as the app's: it needs no EditorProvider around it. */

@@ -1,0 +1,352 @@
+{
+  "step": "W0-03.3",
+  "commit": "e178471caf65dd39224ddc0f9a702dba651c42dc",
+  "reviewed_state": "edcfc74fdb26c001cc8ae805f85f70e3fc691eae",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "A"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "ARC-060",
+    "ARC-061",
+    "ARC-062",
+    "ARC-063",
+    "ARC-064"
+  ],
+  "verdict": "Changes needed. ARC-060 and ARC-064 stay WIP; ARC-061, ARC-062 and ARC-063 stay SPEC.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes, or later steps would build on a wrong base; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "finding",
+      "reason": "ARC-060 is built except its gate and the clients; ARC-061, ARC-062 and ARC-063 are not built; ARC-064 is prepared, not enforced. See R2-1 to R2-5"
+    },
+    "RV-02": {
+      "result": "finding",
+      "reason": "Refusals of the generator are tested, but no gate runs these tests, see R2-1"
+    },
+    "RV-03": {
+      "result": "not applicable",
+      "reason": "The five rows have no acceptance examples"
+    },
+    "RV-04": {
+      "result": "finding",
+      "reason": "ARC-064: broken twice, the named test failed both times; a third way breaks it with all tests green, see R2-3. ARC-062 and ARC-063 have no code and no named test, so nothing could be broken"
+    },
+    "RV-05": {
+      "result": "ok",
+      "reason": "Amounts are whole minor units in i64 with a currency; no arithmetic"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-07": {
+      "result": "finding",
+      "reason": "An unknown outcome is a type of its own and keeps the advice \"no\", but loses this when it leaves the program, see R2-2"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "not applicable",
+      "reason": "No locks"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "not applicable",
+      "reason": "No confirmation"
+    },
+    "RV-12": {
+      "result": "ok",
+      "reason": "Values are counts, amounts, times and fixed words; the cause is in no output except log_cause. The class of the cause is for the request layer to respect"
+    },
+    "RV-13": {
+      "result": "not applicable",
+      "reason": "No keys, secrets or random values"
+    },
+    "RV-14": {
+      "result": "finding",
+      "reason": "The reader refuses what it cannot read, with file and line, except a row without its first bar, see R2-7"
+    },
+    "RV-15": {
+      "result": "finding",
+      "reason": "All codes come from the catalogue; the next step is missing for every code, see R2-4 and R2-5"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named in the code"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "The crate depends on no other crate of the system"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "583 codes and reasons compared by an own script with the tables of 33 module files and of errors.md: no difference; texts compared for guard, movement and identity: no difference"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "ok",
+      "reason": "New interface; codes are constants, so adding one breaks no caller"
+    },
+    "RV-21": {
+      "result": "not applicable",
+      "reason": "No lists, calls or pools"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "No running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page of an app or portal"
+    },
+    "RV-24": {
+      "result": "finding",
+      "reason": "serde and serde_json are on the list, but their safety check is not recorded, see R2-6"
+    },
+    "RV-25": {
+      "result": "finding",
+      "reason": "Nothing was weakened, but the check of the register is outside every gate, see R2-1"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface over a network and no store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "Small files with one subject each; the two compile_fail tests were proven: each fails when its reason is taken away"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "The note is honest about most gaps, but does not name ARC-062 and does not list the three unbuilt rows, see R2-4"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "The crate holds no data and has no abilities; the generator is behind a feature"
+    },
+    "RV-30": {
+      "result": "not applicable",
+      "reason": "No statement of one part to another"
+    },
+    "RV-31": {
+      "result": "not applicable",
+      "reason": "No future; the generator can be run again after a stop"
+    },
+    "RV-32": {
+      "result": "finding",
+      "reason": "A hand-written code leaves no finding in make wallet-check, see R2-1"
+    },
+    "RV-33": {
+      "result": "ok",
+      "reason": "Author and reviewer are both of side A for this step and are different sub-agents of one leading session with the same model family"
+    }
+  },
+  "commands": [
+    {
+      "command": "make wallet-check",
+      "result": "exit 0; 6 tests and 2 documentation tests of kit-errors; the 6 tests of the generator did not run"
+    },
+    {
+      "command": "make -f mk/wallet-errors.mk wallet-errors-check",
+      "result": "exit 0; 583 errors of 34 modules"
+    },
+    {
+      "command": "make wallet-errors-check",
+      "result": "exit 2; no rule to make this target"
+    },
+    {
+      "command": "cargo clippy --locked -p kit-errors --all-targets --features generator -- -D warnings; cargo test --locked -p kit-errors --features generator",
+      "result": "exit 0; the 6 tests of the generator pass"
+    },
+    {
+      "command": "tsc --strict on errors.ts; dart analyze and dart format on errors.dart",
+      "result": "no findings"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "ARC-064",
+      "broken": "wallet/backend/kit/errors/src/failure.rs: Display of Failure writes the cause",
+      "failed": "the_cause_reaches_the_log_and_nothing_else"
+    },
+    {
+      "row": "ARC-064",
+      "broken": "wallet/backend/kit/errors/src/failure.rs: Error::source of Failure returns the cause",
+      "failed": "the_cause_reaches_the_log_and_nothing_else"
+    },
+    {
+      "row": "ARC-063",
+      "broken": "wallet/backend/kit/errors/src/outcome.rs:16: the advice of an unknown outcome is kept",
+      "failed": "an_unknown_outcome_never_advises_a_repeat (named for ARC-060; no test names ARC-063)"
+    },
+    {
+      "row": "ARC-062",
+      "broken": "not possible, nothing is built",
+      "failed": "none"
+    },
+    {
+      "row": "ARC-060",
+      "broken": "wallet/backend/kit/errors/src/lib.rs: the match of the first example made complete; src/code.rs: Code::registered made public",
+      "failed": "the compile_fail test at lib.rs line 12, and the one at line 31"
+    },
+    {
+      "row": "ARC-060",
+      "broken": "wallet/backend/kit/errors/src/bin/errors-gen/source.rs: the refusal of a code outside its range removed",
+      "failed": "source::tests::double_codes_reasons_and_foreign_ranges_are_refused, only with --features generator; make wallet-check passes"
+    }
+  ],
+  "ways_around": [
+    {
+      "rows": [
+        "ARC-060"
+      ],
+      "change": "constant MADE_UP with number 9999 added by hand to src/codes/general.rs",
+      "result": "make wallet-check exit 0; wallet-errors-check refuses it, but no gate runs it"
+    },
+    {
+      "rows": [
+        "ARC-060"
+      ],
+      "change": "TypeScript that compares error.code with 'WLT-9999'",
+      "result": "tsc --strict exit 0"
+    },
+    {
+      "rows": [
+        "ARC-064"
+      ],
+      "change": "a permit error with the code CONTENT_DIFFERS and the value failed_check = Term(\"signature of the permit\")",
+      "result": "both reach Outward; make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "ARC-063"
+      ],
+      "change": "Outcome::unknown with DEPENDENCY_UNAVAILABLE",
+      "result": "its Outward equals that of the same failure as not done; the text of the code says that nothing was charged"
+    },
+    {
+      "rows": [
+        "ARC-060"
+      ],
+      "change": "the first bar of the last row in docs/contracts/errors.md removed",
+      "result": "the generator writes 582 errors and reports no fault"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R2-1",
+      "class": "blocking",
+      "rows": [
+        "ARC-060"
+      ],
+      "place": "mk/wallet-errors.mk:5; Makefile:73; mk/wallet.mk:48; wallet/backend/kit/errors/Cargo.toml:17",
+      "reason": "An unregistered code does not fail the build. The comparison with the documents is in no gate and its make file is not included, so the target named in the message of the generator does not exist at the root. The 6 tests that prove the refusals need the feature generator, which wallet-check does not switch on; clippy does not read the generator either. wallet-check should run the comparison, and the lint and tests with the feature.",
+      "state": "open"
+    },
+    {
+      "id": "R2-2",
+      "class": "blocking",
+      "rows": [
+        "ARC-063"
+      ],
+      "place": "wallet/backend/kit/errors/src/outcome.rs:10 to :24; src/outward.rs:10 and :30",
+      "reason": "ARC-063 is not built, and the types hide it. Unresolved says \"the state must be read\", but takes no movement ID, and its outward form is the same as that of a call that was not done, without a word on reading the state. It accepts any code, also WLT-0010, whose text says that nothing was charged. Every later step uses these types. Unresolved should demand the movement ID and have its own way out with a fixed list of codes. The form of errors §1 needs a field for the ID: a decision on the document comes first.",
+      "state": "open"
+    },
+    {
+      "id": "R2-3",
+      "class": "important",
+      "rows": [
+        "ARC-064"
+      ],
+      "place": "wallet/backend/kit/errors/src/failure.rs:61 and :79; tests/register.rs:65; wallet/errors/guard.json",
+      "reason": "ARC-064 is not enforced. The test proves only that the cause stays inside, with QUOTE_EXPIRED, which is no refusal of a proof. A module can still name the failed check as a value, and the code itself names it: WLT-2650, WLT-2652 to WLT-2656, WLT-2659 and WLT-2662 stand for different failed checks, while IDN-072 demands WLT-0012 for an approval without saying which. Outward also sends codes marked \"(alarm)\" unchanged, because the generated constants do not carry this mark. Decision needed: is the caller of the guard a caller in the sense of ARC-064?",
+      "state": "open"
+    },
+    {
+      "id": "R2-4",
+      "class": "important",
+      "rows": [
+        "ARC-061",
+        "ARC-062"
+      ],
+      "place": "wallet/docs/contracts/errors.md:61 to :63; wallet/notes/w0-03-3.md",
+      "reason": "ARC-061 and ARC-062 have no code and no test. Nothing checks that a code with a customer text has a next step or a text in each language. ARC-062 is not mentioned in the note. The plan should name the steps that bring them; for ARC-062 this is the request layer and each module.",
+      "state": "open"
+    },
+    {
+      "id": "R2-5",
+      "class": "important",
+      "rows": [
+        "ARC-060",
+        "ARC-061"
+      ],
+      "place": "wallet/backend/kit/errors/src/failure.rs:74 and :84, :102",
+      "reason": "The missing advice in the documents is hidden by defaults. The methods for advice and next step have the answers \"no\" and \"none\", so a module that forgets them compiles. STILL_RUNNING and TOO_MANY_REQUESTS, whose text says \"at the time shown\", would tell the caller not to repeat. The reference page states the default, but gives no advice for a code, which the work order asks for. Without the defaults the compiler would ask each module; better are columns in the tables, as the author asks.",
+      "state": "open"
+    },
+    {
+      "id": "R2-6",
+      "class": "important",
+      "rows": [
+        "ARC-060"
+      ],
+      "place": "wallet/backend/kit/errors/Cargo.toml:20 and :21",
+      "reason": "serde and serde_json are used before the safety check of W-0013 §7 is recorded; wallet/supply-chain/ does not exist. Only the generator uses them, no program of a cell. The note says so.",
+      "state": "open"
+    },
+    {
+      "id": "R2-7",
+      "class": "minor",
+      "rows": [
+        "ARC-060"
+      ],
+      "place": "wallet/backend/kit/errors/src/bin/errors-gen/source.rs:119 to :124",
+      "reason": "A last row without its first bar ends the table without a fault and its code is lost, against the promise at the top of the file. A line with a code in its first cell should be refused with or without the bar.",
+      "state": "open"
+    },
+    {
+      "id": "R2-8",
+      "class": "important",
+      "rows": [
+        "ARC-060"
+      ],
+      "place": "wallet/errors/gen/errors.ts:10; wallet/errors/gen/errors.dart",
+      "reason": "The clients have the code as plain text and no type or constants of the known codes. A misspelled code in a portal or the app compiles, against the second sentence of ARC-060.",
+      "state": "open"
+    },
+    {
+      "id": "R2-9",
+      "class": "minor",
+      "rows": [
+        "ARC-060"
+      ],
+      "place": "wallet/errors/gen/errors.ts; wallet/errors/gen/errors.dart; wallet/backend/kit/errors/src/outward.rs:10",
+      "reason": "The form on the wire is open: retry_after is a number without unit in TypeScript and a Duration in Dart and Rust; how an amount stands in message_args is not said, and a number of TypeScript cannot hold every i64; Dart has no reader for new_intention; the class of errors §2 is in no output.",
+      "state": "open"
+    },
+    {
+      "id": "R2-10",
+      "class": "minor",
+      "rows": [
+        "ARC-061"
+      ],
+      "place": "wallet/backend/kit/errors/src/bin/errors-gen/render.rs:100",
+      "reason": "Cells that describe a text instead of giving it reach staff as text: \"Approval screen\", \"The field is marked with its rule\", \"The text of the level: …\", \"Text for the network's reason\", \"The allowed range\". The tables should mark such cells.",
+      "state": "open"
+    }
+  ]
+}

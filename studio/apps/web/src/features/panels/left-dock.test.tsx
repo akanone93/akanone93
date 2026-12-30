@@ -313,6 +313,20 @@ describe("[STU-061] left panels", () => {
     expect(slots).toEqual([["actions"], ["leading"]]);
   });
 
+  test("a palette click with a full slot chosen says so and fills no other slot (E-A-w2-14) [STU-061]", async () => {
+    const bar: Node = { id: "bar", type: "AppBar", slots: { title: { id: "t", type: "Text" } } } as unknown as Node;
+    const edit = mock<EditFn>();
+    dock(true, emptySelection, mock(), edit, bar);
+    fireEvent.click(await screen.findByRole("tab", { name: "Layers" }));
+    const rows = await screen.findAllByRole("treeitem");
+    fireEvent.click(rows.find((r) => r.getAttribute("data-item-id")?.endsWith(":title") === true) as HTMLElement);
+    fireEvent.click(await screen.findByRole("tab", { name: "Insert" }));
+    fireEvent.change(await screen.findByPlaceholderText("Search widgets"), { target: { value: "Text" } });
+    fireEvent.click((await screen.findAllByLabelText("Insert Text"))[0] as HTMLElement);
+    expect(await screen.findByText(/› title is full/)).toBeDefined();
+    expect(edit).not.toHaveBeenCalled();
+  });
+
   test("read-only: Insert is disabled and no write reaches edit", async () => {
     const edit = mock<EditFn>();
     dock(false, emptySelection, mock(), edit);

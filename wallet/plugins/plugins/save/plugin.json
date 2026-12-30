@@ -1,0 +1,1062 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-1ab7ebe17ee9",
+  "key": "save",
+  "name": "Savings",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "SA",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-70c05fc86dbf",
+  "pages": [
+    "01d0c450-6c00-7000-9000-70c05fc86dbf",
+    "01d0c450-6c00-7000-9000-e41067613172",
+    "01d0c450-6c00-7000-9000-db56e528e0c0",
+    "01d0c450-6c00-7000-9000-dd245f3aabc5",
+    "01d0c450-6c00-7000-9000-82454f69b0d7",
+    "01d0c450-6c00-7000-9000-9d4deefac1a8",
+    "01d0c450-6c00-7000-9000-c24df3a52099"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-880a5327ebc5",
+      "name": "savingsListGoals",
+      "kind": "rest",
+      "type": "list<SaveSavingsListGoals>",
+      "mock": [
+        {
+          "nameRef": "mock",
+          "state": "mock",
+          "balance": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListGoals",
+        "select": "goals",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85436d83b939",
+      "name": "savingsListDeposits",
+      "kind": "rest",
+      "type": "list<SaveSavingsListDeposits>",
+      "mock": [
+        {
+          "productCode": "mock",
+          "maturesOn": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListDeposits",
+        "select": "deposits",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b1673bae029a",
+      "name": "savingsListGroups",
+      "kind": "rest",
+      "type": "list<SaveSavingsListGroups>",
+      "mock": [
+        {
+          "nameRef": "mock",
+          "state": "mock",
+          "balance": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListGroups",
+        "select": "groups",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1b84423378f2",
+      "name": "savingsListGroupEntries",
+      "kind": "rest",
+      "type": "list<SaveSavingsListGroupEntries>",
+      "mock": [
+        {
+          "partyId": "mock",
+          "bookedAt": "2026-01-01T00:00:00Z",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListGroupEntries",
+        "select": "entries",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2241996f2ad6",
+      "name": "savingsListInsuranceProducts",
+      "kind": "rest",
+      "type": "list<SaveSavingsListInsuranceProducts>",
+      "mock": [
+        {
+          "productCode": "mock",
+          "insurerCode": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListInsuranceProducts",
+        "select": "products",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f9df59b82a91",
+      "name": "savingsListPolicies",
+      "kind": "rest",
+      "type": "list<SaveSavingsListPolicies>",
+      "mock": [
+        {
+          "productCode": "mock",
+          "state": "mock",
+          "premium": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListPolicies",
+        "select": "policies",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-efe2f744ce10",
+      "name": "savingsListHoldings",
+      "kind": "rest",
+      "type": "list<SaveSavingsListHoldings>",
+      "mock": [
+        {
+          "instrumentCode": "mock",
+          "valueDate": "mock",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/ListHoldings",
+        "select": "holdings",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a17e52e6f76",
+      "name": "savings",
+      "kind": "rest",
+      "type": "SaveSavingsBuyPolicyOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SavingsService/BuyPolicy",
+        "operations": {
+          "buyPolicy": {
+            "auth": true,
+            "input": "SaveSavingsBuyPolicyIn",
+            "output": "SaveSavingsBuyPolicyOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/BuyPolicy"
+          },
+          "castVote": {
+            "auth": true,
+            "input": "SaveSavingsCastVoteIn",
+            "output": "SaveSavingsCastVoteOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/CastVote"
+          },
+          "closeDeposit": {
+            "auth": true,
+            "input": "SaveSavingsCloseDepositIn",
+            "output": "SaveSavingsCloseDepositOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/CloseDeposit"
+          },
+          "createGroup": {
+            "auth": true,
+            "input": "SaveSavingsCreateGroupIn",
+            "output": "SaveSavingsCreateGroupOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/CreateGroup"
+          },
+          "decideGroupRequest": {
+            "auth": true,
+            "input": "SaveSavingsDecideGroupRequestIn",
+            "output": "SaveSavingsDecideGroupRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/DecideGroupRequest"
+          },
+          "fileClaim": {
+            "auth": true,
+            "input": "SaveSavingsFileClaimIn",
+            "output": "SaveSavingsFileClaimOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/FileClaim"
+          },
+          "getDeposit": {
+            "auth": true,
+            "input": "SaveSavingsGetDepositIn",
+            "output": "SaveSavingsGetDepositOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/GetDeposit"
+          },
+          "getGoal": {
+            "auth": true,
+            "input": "SaveSavingsGetGoalIn",
+            "output": "SaveSavingsGetGoalOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/GetGoal"
+          },
+          "getGroup": {
+            "auth": true,
+            "input": "SaveSavingsGetGroupIn",
+            "output": "SaveSavingsGetGroupOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/GetGroup"
+          },
+          "inviteMember": {
+            "auth": true,
+            "input": "SaveSavingsInviteMemberIn",
+            "output": "SaveSavingsInviteMemberOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/InviteMember"
+          },
+          "openDeposit": {
+            "auth": true,
+            "input": "SaveSavingsOpenDepositIn",
+            "output": "SaveSavingsOpenDepositOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/OpenDeposit"
+          },
+          "prepareContribution": {
+            "auth": true,
+            "input": "SaveSavingsPrepareContributionIn",
+            "output": "SaveSavingsPrepareContributionOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/PrepareContribution"
+          },
+          "prepareGroupContribution": {
+            "auth": true,
+            "input": "SaveSavingsPrepareGroupContributionIn",
+            "output": "SaveSavingsPrepareGroupContributionOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/PrepareGroupContribution"
+          },
+          "prepareWithdrawal": {
+            "auth": true,
+            "input": "SaveSavingsPrepareWithdrawalIn",
+            "output": "SaveSavingsPrepareWithdrawalOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/PrepareWithdrawal"
+          },
+          "proposeRules": {
+            "auth": true,
+            "input": "SaveSavingsProposeRulesIn",
+            "output": "SaveSavingsProposeRulesOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/ProposeRules"
+          },
+          "requestEmergencyExit": {
+            "auth": true,
+            "input": "SaveSavingsRequestEmergencyExitIn",
+            "output": "SaveSavingsRequestEmergencyExitOut",
+            "method": "POST",
+            "path": "/wallet.v1.SavingsService/RequestEmergencyExit"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "SaveSavingsListGoals",
+      "fields": [
+        {
+          "name": "nameRef",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "balance",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsListDeposits",
+      "fields": [
+        {
+          "name": "productCode",
+          "type": "string"
+        },
+        {
+          "name": "maturesOn",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsListGroups",
+      "fields": [
+        {
+          "name": "nameRef",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "balance",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsListGroupEntries",
+      "fields": [
+        {
+          "name": "partyId",
+          "type": "string"
+        },
+        {
+          "name": "bookedAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsListInsuranceProducts",
+      "fields": [
+        {
+          "name": "productCode",
+          "type": "string"
+        },
+        {
+          "name": "insurerCode",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsListPolicies",
+      "fields": [
+        {
+          "name": "productCode",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "premium",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsListHoldings",
+      "fields": [
+        {
+          "name": "instrumentCode",
+          "type": "string"
+        },
+        {
+          "name": "valueDate",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsBuyPolicyIn",
+      "fields": [
+        {
+          "name": "disclosureVersion",
+          "type": "int?"
+        },
+        {
+          "name": "quoteRef",
+          "type": "string?"
+        },
+        {
+          "name": "sourceWalletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsBuyPolicyOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsCastVoteIn",
+      "fields": [
+        {
+          "name": "voteId",
+          "type": "string?"
+        },
+        {
+          "name": "yes",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsCastVoteOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsCloseDepositIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "depositId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsCloseDepositOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsCreateGroupIn",
+      "fields": [
+        {
+          "name": "currency",
+          "type": "string?"
+        },
+        {
+          "name": "nameRef",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsCreateGroupOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsDecideGroupRequestIn",
+      "fields": [
+        {
+          "name": "approve",
+          "type": "bool?"
+        },
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsDecideGroupRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsFileClaimIn",
+      "fields": [
+        {
+          "name": "answersRef",
+          "type": "string?"
+        },
+        {
+          "name": "eventDate",
+          "type": "string?"
+        },
+        {
+          "name": "policyId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsFileClaimOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetDepositIn",
+      "fields": [
+        {
+          "name": "depositId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetDepositOutDeposit",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "maturesOn",
+          "type": "string"
+        },
+        {
+          "name": "verificationCode",
+          "type": "string"
+        },
+        {
+          "name": "certificateRef",
+          "type": "string"
+        },
+        {
+          "name": "maturityChoice",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetDepositOut",
+      "fields": [
+        {
+          "name": "deposit",
+          "type": "SaveSavingsGetDepositOutDeposit"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGoalIn",
+      "fields": [
+        {
+          "name": "goalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGoalOutGoal",
+      "fields": [
+        {
+          "name": "balance",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "target",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "lockUntil",
+          "type": "string"
+        },
+        {
+          "name": "exitAvailableAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGoalOut",
+      "fields": [
+        {
+          "name": "goal",
+          "type": "SaveSavingsGetGoalOutGoal"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGroupIn",
+      "fields": [
+        {
+          "name": "groupId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGroupOutGroupRules",
+      "fields": [
+        {
+          "name": "startDate",
+          "type": "string"
+        },
+        {
+          "name": "period",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGroupOutGroupMembers",
+      "fields": [
+        {
+          "name": "partyId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGroupOutGroup",
+      "fields": [
+        {
+          "name": "balance",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "rules",
+          "type": "SaveSavingsGetGroupOutGroupRules"
+        },
+        {
+          "name": "members",
+          "type": "list<SaveSavingsGetGroupOutGroupMembers>"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsGetGroupOut",
+      "fields": [
+        {
+          "name": "group",
+          "type": "SaveSavingsGetGroupOutGroup"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsInviteMemberIn",
+      "fields": [
+        {
+          "name": "groupId",
+          "type": "string?"
+        },
+        {
+          "name": "partyId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsInviteMemberOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsOpenDepositIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "maturityChoice",
+          "type": "string?"
+        },
+        {
+          "name": "productCode",
+          "type": "string?"
+        },
+        {
+          "name": "sourceWalletId",
+          "type": "string?"
+        },
+        {
+          "name": "termDays",
+          "type": "int?"
+        },
+        {
+          "name": "termsVersion",
+          "type": "int?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsOpenDepositOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsPrepareContributionIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "goalId",
+          "type": "string?"
+        },
+        {
+          "name": "sourceWalletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsPrepareContributionOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsPrepareGroupContributionIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "groupId",
+          "type": "string?"
+        },
+        {
+          "name": "sourceWalletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsPrepareGroupContributionOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsPrepareWithdrawalIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "destinationWalletId",
+          "type": "string?"
+        },
+        {
+          "name": "goalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsPrepareWithdrawalOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsProposeRulesInRules",
+      "fields": [
+        {
+          "name": "contribution",
+          "type": "money?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsProposeRulesIn",
+      "fields": [
+        {
+          "name": "groupId",
+          "type": "string?"
+        },
+        {
+          "name": "rules",
+          "type": "SaveSavingsProposeRulesInRules?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsProposeRulesOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsRequestEmergencyExitIn",
+      "fields": [
+        {
+          "name": "goalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SaveSavingsRequestEmergencyExitOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

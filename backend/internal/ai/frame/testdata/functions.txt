@@ -1,0 +1,80 @@
+abs(x int) int
+add(a decimal, b decimal) decimal
+addDays(d date, n int) date
+addMonths(d date, n int) date
+amount(m money) decimal
+at(l list<T>, i int) T?
+ceil(x double) int
+clamp(x int, lo int, hi int) int
+coalesce(values T?…) T?
+compare(a int, b int) int
+contains(s string, sub string) bool
+currency(m money) string
+date(s string) date
+dateTime(s string) dateTime
+decimal(x int) decimal
+diffDays(a date, b date) int
+distinct(l list<T>) list<T>
+div(a decimal, b decimal, scale int) decimal
+double(x int) double
+duration(ms int) duration
+endsWith(s string, suffix string) bool
+first(l list<T>) T?
+floor(x double) int
+format.compact(x int) string
+format.date(d date) string
+format.iban(s string) string
+format.money(m money) string
+format.number(x int) string
+format.percent(x double) string
+format.phone(s string, region string) string
+fromCalendar(parts map<string,int>, system string) date
+has(m map<string,T>, key string) bool
+ifNull(a T?, b T) T
+int(x double) int
+isAfter(a date, b date) bool
+isBefore(a date, b date) bool
+isEmail(s string) bool
+isEmpty(l list<T>) bool
+isIban(s string) bool
+isNull(a T?) bool
+isNumeric(s string) bool
+isPhone(s string, region string) bool
+isZero(x int) bool
+join(items list<string>, sep string) string
+keys(m map<string,T>) list<string>
+last(l list<T>) T?
+len(s string) int
+lower(s string) string
+luhn(s string) bool
+matches(s string, pattern string) bool
+max(a int, b int) int
+min(a int, b int) int
+money(amount decimal, currency string) money
+mul(a decimal, b decimal) decimal
+padLeft(s string, width int, pad string) string
+padRight(s string, width int, pad string) string
+plural(n int, forms map<string,string>) string
+replace(s string, old string, new string) string
+round(x double) int
+size(l list<T>) int
+slice(l list<T>, start int, end int) list<T>
+split(s string, sep string) list<string>
+startOfDay(t dateTime) dateTime
+startsWith(s string, prefix string) bool
+string(x int) string
+sub(a decimal, b decimal) decimal
+substring(s string, start int) string
+sum(l list<int>) int
+t(key string) string
+toCalendar(d date, system string) map<string,int>
+trim(s string) string
+typeOf(x T) string
+upper(s string) string
+values(m map<string,T>) list<T>
+weekday(d date) int
+list<T>.map(x, expr) list<U>
+list<T>.filter(x, predicate) list<T>
+list<T>.any(x, predicate) bool
+list<T>.all(x, predicate) bool
+list<T>.sortBy(x, key) list<T>

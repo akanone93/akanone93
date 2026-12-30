@@ -26,10 +26,11 @@ import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import { TextScaler, type TextSpan, type TextStyle } from "../flutter/text-style.ts";
 import { RenderView } from "../flutter/view.ts";
 import { measuredTexts, type TextMeasure } from "../measured-text.ts";
-import { globalRects } from "../node-rects.ts";
+import { type PlacedRect, placedRects } from "../node-rects.ts";
 import type { NodePaint, PaintTheme, Rect } from "../paint/paint.ts";
 import { type PaintNode, paintTree } from "../paint/painters.ts";
 import { type ResolvedText, resolveTextStyle } from "../paint/text-style.ts";
+import type { Turn } from "../paint-space.ts";
 import type { ViewPadding } from "../scene/scene.ts";
 import type { ParagraphEngine } from "../text/paragraph-engine.ts";
 import { FontStyle, TextAlign, TextLeadingDistribution } from "../text/paragraph-engine.ts";
@@ -186,7 +187,7 @@ export type WidgetBuilder = (node: WidgetNode, ctx: WidgetContext) => RenderBox;
 /** How a laid-out box is drawn: a box, a paragraph, or a placeholder for an unknown type. */
 export type PlacedKind = "box" | "text" | "placeholder";
 
-/** One laid-out box of a screen, relative to the screen's top-left. */
+/** One laid-out box of a screen, relative to the screen's top-left; one that is turned, before its turn. */
 export interface Placed {
   readonly id: string;
   readonly kind: PlacedKind;
@@ -195,6 +196,8 @@ export interface Placed {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  /** How a rotation or a mirroring above the box turns it on the screen (`Transform`); absent for an upright box. */
+  readonly turn?: Turn;
   /** How the box is painted, when the screen was laid out with a paint theme (`LayoutScreenOptions.paint`). */
   readonly paint?: NodePaint;
   /** The style a text was measured in, when the screen was laid out with a paint theme. */
@@ -928,21 +931,26 @@ function backdropFeet(
 }
 
 /**
- * What a box's text takes from its measure: the text scale, the lines its component limits it to (an app bar's title,
+ * What a box's text takes from its measure: the scale it is drawn at, the lines its component limits it to (an app bar's title,
  * a chip's label stay on one) where the text sets no `maxLines` of its own, and that its lines run on past its box.
  */
 function drawnAsMeasured(style: PlacedText | undefined, measure: TextMeasure | undefined): Partial<Placed> {
   if (measure === undefined) {
     return {};
   }
-  const { scale, lines, overflow, unwrapped } = measure;
+  const { scale, zoom = 1, lines, overflow, unwrapped } = measure;
   const scaled = scale === 1 ? {} : { textScale: scale };
   if (style === undefined) {
     return scaled;
   }
   const limit = style.maxLines === undefined && lines !== undefined ? { maxLines: lines, overflow } : {};
   const cut = unwrapped === true ? { softWrap: false as const } : {};
-  return { ...scaled, textStyle: { ...style, ...limit, ...cut } };
+  const spaced = <T extends { readonly letterSpacing: number }>(t: T): T => ({
+    ...t,
+    letterSpacing: t.letterSpacing * zoom,
+  });
+  const spans = style.spans === undefined || zoom === 1 ? {} : { spans: style.spans.map(spaced) };
+  return { ...scaled, textStyle: { ...(zoom === 1 ? style : spaced(style)), ...spans, ...limit, ...cut } };
 }
 
 /** `rects` for the painters, each scaled text's with the text scale it was laid out with. */
@@ -968,7 +976,7 @@ function paintRects(
  * route's foot are left out, as the device does not show them.
  */
 function placedBoxes(
-  rects: ReadonlyMap<string, { x: number; y: number; w: number; h: number }>,
+  rects: ReadonlyMap<string, PlacedRect>,
   marks: ReadonlyMap<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>,
   measures: ReadonlyMap<string, TextMeasure>,
   paints: ReadonlyMap<string, NodePaint> | undefined,
@@ -983,9 +991,20 @@ function placedBoxes(
     const mark = marks.get(id) ?? { kind: "box" as const };
     const paint = paints?.get(id);
     const drawn = drawnAsMeasured(mark.textStyle, measures.get(id));
-    boxes.push({ id, ...mark, ...drawn, x: r.x, y: r.y, w: r.w, h: r.h, ...(paint === undefined ? {} : { paint }) });
+    const { x, y, w, h, turn } = r;
+    const turned = turn === undefined ? {} : { turn };
+    boxes.push({ id, ...mark, ...drawn, x, y, w, h, ...turned, ...(paint === undefined ? {} : { paint }) });
   }
   return boxes;
+}
+
+/** The lowest a box reaches on the screen: its foot, or the lowest corner of one that is turned. */
+function footOf({ x, y, w, h, turn }: PlacedRect): number {
+  if (turn === undefined) {
+    return y + h;
+  }
+  const [, b, , d, , ty] = turn;
+  return Math.max(b * x, b * (x + w)) + Math.max(d * y, d * (y + h)) + ty;
 }
 
 /**
@@ -994,7 +1013,7 @@ function placedBoxes(
  * opener is a backdrop at the device's size: its boxes do not count (build log row 400).
  */
 function contentHeightOf(
-  rects: ReadonlyMap<string, { y: number; h: number }>,
+  rects: ReadonlyMap<string, PlacedRect>,
   rootId: string,
   paints: ReadonlyMap<string, NodePaint> | undefined,
   backdrop: ReadonlyMap<string, number>,
@@ -1003,7 +1022,7 @@ function contentHeightOf(
   if (paints !== undefined) {
     for (const [id, r] of rects) {
       if (!backdrop.has(id)) {
-        height = Math.max(height, r.y + r.h);
+        height = Math.max(height, footOf(r));
       }
     }
   }
@@ -1248,12 +1267,16 @@ function placedResult(
   ctx: WidgetContext,
   options: LayoutScreenOptions,
 ): ScreenLayout {
-  const rects = globalRects(view);
+  const rects = placedRects(view);
   const measures = measuredTexts(view);
   const paints =
     options.paint === undefined
       ? undefined
-      : paintTree(root as PaintNode | null | undefined, paintRects(rects, measures), options.paint);
+      : paintTree(
+          root as PaintNode | null | undefined,
+          paintRects(rects, measures),
+          options.locale === undefined ? options.paint : { ...options.paint, locale: options.locale },
+        );
   const backdrop = backdropFeet(view, rects);
   return screenResult(
     placedBoxes(rects, marks, measures, paints, rootId, backdrop),

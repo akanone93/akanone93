@@ -44,6 +44,9 @@ enum ErrorCode {
   // ERROR_CODE_DECRYPT_FAILED is a wrapped key that does not decrypt: the
   // wrong key, or a ciphertext or tag that was altered.
   ERROR_CODE_DECRYPT_FAILED = 5;
+  // ERROR_CODE_KEY_USE_REFUSED is a key asked to do what it is not for: an
+  // agreement key asked to sign, or any other key asked to derive.
+  ERROR_CODE_KEY_USE_REFUSED = 6;
 }
 
 // Request is the one message a client sends.
@@ -53,6 +56,7 @@ message Request {
     PublicKeyRequest public_key = 2;
     WrapRequest wrap = 3;
     UnwrapRequest unwrap = 4;
+    DeriveRequest derive = 5;
   }
 }
 
@@ -64,6 +68,7 @@ message Response {
     Error error = 3;
     WrapResponse wrap = 4;
     UnwrapResponse unwrap = 5;
+    DeriveResponse derive = 6;
   }
 }
 
@@ -126,6 +131,25 @@ message UnwrapRequest {
 // UnwrapResponse carries the data key.
 message UnwrapResponse {
   bytes plaintext = 1;
+}
+
+// DeriveRequest asks the token for an ECDH exchange (USSD-032) with a named
+// P-256 key, using CKM_ECDH1_DERIVE with CKD_NULL. The helper answers it
+// only for the agreement keys it was configured with, and never signs with
+// one of those.
+message DeriveRequest {
+  // key_ref names the agreement key, as for signing keys.
+  string key_ref = 1;
+  // peer_public_key is the other side's key, an uncompressed SEC1 point of
+  // 65 bytes.
+  bytes peer_public_key = 2;
+}
+
+// DeriveResponse carries the shared secret.
+message DeriveResponse {
+  // secret is the x-coordinate of the shared point, 32 bytes. The caller
+  // derives a key from it and clears it.
+  bytes secret = 1;
 }
 
 // Error is a failed request.

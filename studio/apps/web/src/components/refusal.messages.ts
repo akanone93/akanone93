@@ -94,6 +94,11 @@ export function refusalMessages(i18n: I18n) {
       message: "Try again",
       comment: "Button that loads a page's data again.",
     }),
+    approvalsLink: i18n._({
+      id: "refusal.approvals-link",
+      message: "Open Approvals",
+      comment: "Link after a text that says a change waits for approval; opens the app's approval requests.",
+    }),
     code: (code: string) =>
       i18n._({
         id: "refusal.code",

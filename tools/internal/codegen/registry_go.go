@@ -23,6 +23,11 @@ func registryGo(r *registry.Registry) []byte {
 	for _, w := range r.Widgets {
 		writeGoWidget(&b, w)
 	}
+	b.WriteString("}\n\n// channels holds every text channel, sorted by key. It is read-only.\n")
+	b.WriteString("var channels = [...]Channel{\n")
+	for _, c := range r.Channels {
+		writeGoChannel(&b, c)
+	}
 	b.WriteString("}\n\n// valueTypes holds every value type, sorted by name. It is read-only.\n")
 	b.WriteString("var valueTypes = [...]ValueType{\n")
 	for _, t := range r.Types {
@@ -73,6 +78,7 @@ func writeGoWidget(b *bytes.Buffer, w *registry.Widget) {
 	}
 	fmt.Fprintf(b, "Platforms: %s, Cost: %d, Role: Role%s, Interactive: %t,\n",
 		strings.Join(plats, " | "), w.Cost, strings.ToUpper(w.Accessibility.Role[:1])+w.Accessibility.Role[1:], w.Accessibility.Interactive)
+	fmt.Fprintf(b, "Channels: %s,\n", goClasses(w.Channels))
 	if len(w.TypeParameters) > 0 {
 		fmt.Fprintf(b, "TypeParameters: %s,\n", goStrings(w.TypeParameters))
 	}
@@ -141,6 +147,7 @@ func writeGoAction(b *bytes.Buffer, a *registry.Action) {
 		params[i] = tp.Name
 	}
 	fmt.Fprintf(b, "{\nName: %q, ID: %d, Phase: %q, Category: %q, Description: %q,\n", a.Name, a.ID, a.Phase, a.Category, a.Description)
+	fmt.Fprintf(b, "Channels: %s,\n", goClasses(a.Channels))
 	if len(params) > 0 {
 		fmt.Fprintf(b, "TypeParameters: %s,\n", goStrings(params))
 	}

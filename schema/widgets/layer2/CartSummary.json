@@ -23,6 +23,12 @@
     "role": "group",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "text"
+    }
+  },
   "package": "plux_components",
   "props": [
     {

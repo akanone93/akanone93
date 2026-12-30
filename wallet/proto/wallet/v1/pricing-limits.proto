@@ -1,0 +1,621 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Fees, exchange rates and limits. Every text field ends its comment with "Type:".
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Prices and limits. Moves no money.
+service PricingService {
+  // Charges, tax, commission and rate for a planned movement.
+  rpc Calculate(PricingServiceCalculateRequest) returns (PricingServiceCalculateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether the limits allow a movement.
+  rpc CheckLimits(PricingServiceCheckLimitsRequest) returns (PricingServiceCheckLimitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Reserves a movement in every counter.
+  rpc ReserveLimits(PricingServiceReserveLimitsRequest) returns (PricingServiceReserveLimitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["reserve_limits"]
+    };
+  }
+  // Confirms the reservation of a movement.
+  rpc ConfirmLimits(PricingServiceConfirmLimitsRequest) returns (PricingServiceConfirmLimitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_limits"]
+    };
+  }
+  // Gives the reservation of a movement back.
+  rpc ReleaseLimits(PricingServiceReleaseLimitsRequest) returns (PricingServiceReleaseLimitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["release_limits"]
+    };
+  }
+  // Commission lines of a completed movement.
+  rpc BookCommission(PricingServiceBookCommissionRequest) returns (PricingServiceBookCommissionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["book_commission"]
+    };
+  }
+  // Takes commission back when a movement is returned.
+  rpc TakeBackCommission(PricingServiceTakeBackCommissionRequest) returns (PricingServiceTakeBackCommissionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["take_back_commission"]
+    };
+  }
+  // Frees the counters of a movement that was returned as a whole.
+  rpc ReturnLimits(PricingServiceReturnLimitsRequest) returns (PricingServiceReturnLimitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["return_limits"]
+    };
+  }
+  // What is still possible under every limit.
+  rpc GetRemainingLimits(PricingServiceGetRemainingLimitsRequest) returns (PricingServiceGetRemainingLimitsResponse) {
+    option (declaration) = {
+      permission: ["wallet.pricing.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The public list of fees of the active schedule.
+  rpc GetFeeList(PricingServiceGetFeeListRequest) returns (PricingServiceGetFeeListResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The public rates.
+  rpc GetRates(PricingServiceGetRatesRequest) returns (PricingServiceGetRatesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sets an own limit of the customer.
+  rpc SetOwnLimit(PricingServiceSetOwnLimitRequest) returns (PricingServiceSetOwnLimitResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:own_limit:amount"]
+      steps: ["set_own_limit"]
+    };
+  }
+  // Cancels the waiting raises of the customer.
+  rpc CancelLimitRaise(PricingServiceCancelLimitRaiseRequest) returns (PricingServiceCancelLimitRaiseResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:own_limit_raise:code"]
+      steps: ["cancel_limit_raise"]
+    };
+  }
+  // Runs a draft over past movements.
+  rpc TrialRules(PricingServiceTrialRulesRequest) returns (PricingServiceTrialRulesResponse) {
+    option (declaration) = {
+      permission: ["wallet.pricing.edit"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // A higher limit for one customer for a set time.
+  rpc GrantTemporaryLimit(PricingServiceGrantTemporaryLimitRequest) returns (PricingServiceGrantTemporaryLimitResponse) {
+    option (declaration) = {
+      permission: ["wallet.pricing.exception"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["grant_temporary_limit"]
+    };
+  }
+  // Rates with source, age and history, and the open positions.
+  rpc ListRates(PricingServiceListRatesRequest) returns (PricingServiceListRatesResponse) {
+    option (declaration) = {
+      permission: ["wallet.pricing.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms a rate that waits.
+  rpc ConfirmRate(PricingServiceConfirmRateRequest) returns (PricingServiceConfirmRateResponse) {
+    option (declaration) = {
+      permission: ["wallet.pricing.approve", "wallet.pricing.rates"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["confirm_rate"]
+    };
+  }
+  // Enters a rate by hand.
+  rpc EnterRate(PricingServiceEnterRateRequest) returns (PricingServiceEnterRateResponse) {
+    option (declaration) = {
+      permission: ["wallet.pricing.approve", "wallet.pricing.rates"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["enter_rate"]
+    };
+  }
+}
+
+// One line of a price.
+message PricingLine {
+  // The charge or tax. Type: code.
+  string code = 1;
+  // The amount.
+  Money amount = 2;
+}
+
+// What is left of one limit.
+message PricingRemaining {
+  // The limit. Type: code.
+  string limit = 1;
+  // Whose counter. Type: code.
+  string scope = 2;
+  // What is counted. Type: code.
+  string measure = 3;
+  // Over which period. Type: code.
+  string period = 4;
+  // The currency of an amount. Type: currency.
+  optional string currency = 5;
+  // The largest value.
+  int64 maximum = 6;
+  // What is still possible.
+  int64 left = 7;
+  // When something is free again. Type: instant.
+  optional string free_at = 8;
+}
+
+// A condition under which a charge applies.
+message PricingCondition {
+  // all, any, not, is or between. Type: code.
+  string op = 1;
+  // The parts of all, any and not.
+  repeated PricingCondition parts = 2;
+  // The fact of is and between. Type: code.
+  optional string field = 3;
+  // One of these. Type: code.
+  repeated string values = 4;
+  // The first number that fits.
+  optional int64 from = 5;
+  // The last number that fits.
+  optional int64 to = 6;
+}
+
+// One charge of a rule.
+message PricingCharge {
+  // The charge. Type: code.
+  string code = 1;
+  // Who pays. Type: code.
+  string payer = 2;
+  // The value by amount.
+  repeated PricingBand bands = 3;
+  // The smallest charge.
+  optional Money minimum = 4;
+  // The largest charge.
+  optional Money maximum = 5;
+}
+
+// The value of one amount band.
+message PricingBand {
+  // The last amount of the band in minor units; absent for the last band.
+  optional int64 up_to = 1;
+  // A fixed amount in minor units.
+  int64 fixed = 2;
+  // A share of the amount in parts per million.
+  uint32 share_ppm = 3;
+}
+
+// One rule as customers see it.
+message PricingFeeRule {
+  // The key of its text. Type: code.
+  string text_key = 1;
+  // The currency. Type: currency.
+  string currency = 2;
+  // When it applies.
+  PricingCondition condition = 3;
+  // Its charges.
+  repeated PricingCharge charges = 4;
+}
+
+// A tax that can be added.
+message PricingTax {
+  // The key of its text. Type: code.
+  string text_key = 1;
+  // The place. Type: code.
+  string place = 2;
+  // When it is due.
+  PricingCondition condition = 3;
+  // The share in parts per million; 0 where the tax is a fixed amount.
+  uint32 share_ppm = 4;
+  // The fixed amounts.
+  repeated Money fixed = 5;
+  // The amounts above which it is due.
+  repeated Money threshold = 6;
+  // fee or amount. Type: code.
+  string base = 7;
+  // Who pays. Type: code.
+  string payer = 8;
+}
+
+// The list of one active schedule.
+message PricingFeeList {
+  // The schedule. Type: code.
+  string code = 1;
+  // Its version.
+  uint32 version = 2;
+  // The start of the version. Type: instant.
+  string effective_from = 3;
+  // Every rule.
+  repeated PricingFeeRule rules = 4;
+  // Every tax.
+  repeated PricingTax taxes = 5;
+}
+
+// A rate that the public may read.
+message PricingPublicRate {
+  // The base. Type: currency.
+  string base = 1;
+  // The quote. Type: currency.
+  string quote = 2;
+  // The mid rate. Type: decimal.
+  string mid = 3;
+  // No quote lasts longer. Type: instant.
+  string valid_until = 4;
+}
+
+// A rate as staff see it.
+message PricingStoredRate {
+  // The rate id. Type: uuid.
+  string rate_id = 1;
+  // The mid. Type: decimal.
+  string mid = 2;
+  // The source. Type: code.
+  string source = 3;
+  // Whether it waits.
+  bool waiting = 4;
+  // The read at. Type: instant.
+  string read_at = 5;
+  // The ends at. Type: instant.
+  string ends_at = 6;
+}
+
+// Request of Calculate.
+message PricingServiceCalculateRequest {
+  // The type of the movement. Type: code.
+  string movement_type = 1;
+  // The amount.
+  Money amount = 2;
+  // The customer. Type: pty_.
+  string party_id = 3;
+  // The currency of the receiver. Type: currency.
+  optional string received_currency = 4;
+}
+
+// Answer of Calculate.
+message PricingServiceCalculateResponse {
+  // Every charge and tax.
+  repeated PricingLine lines = 1;
+  // What the source pays.
+  Money total = 2;
+}
+
+// Request of CheckLimits.
+message PricingServiceCheckLimitsRequest {
+  // The type of the movement. Type: code.
+  string movement_type = 1;
+  // The customer. Type: pty_.
+  string party_id = 2;
+  // The amount.
+  Money amount = 3;
+}
+
+// Answer of CheckLimits.
+message PricingServiceCheckLimitsResponse {
+  // The stronger approvals that limits ask for. Type: code.
+  repeated string demands = 1;
+}
+
+// Request of ReserveLimits.
+message PricingServiceReserveLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // The type of the movement. Type: code.
+  string movement_type = 2;
+  // The customer. Type: pty_.
+  string party_id = 3;
+  // The amount.
+  Money amount = 4;
+}
+
+// Answer of ReserveLimits.
+message PricingServiceReserveLimitsResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of ConfirmLimits.
+message PricingServiceConfirmLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of ConfirmLimits.
+message PricingServiceConfirmLimitsResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of ReleaseLimits.
+message PricingServiceReleaseLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of ReleaseLimits.
+message PricingServiceReleaseLimitsResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of BookCommission.
+message PricingServiceBookCommissionRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // The type of the movement. Type: code.
+  string movement_type = 2;
+  // The amount.
+  Money amount = 3;
+}
+
+// Answer of BookCommission.
+message PricingServiceBookCommissionResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of TakeBackCommission.
+message PricingServiceTakeBackCommissionRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // The amount.
+  Money amount = 2;
+}
+
+// Answer of TakeBackCommission.
+message PricingServiceTakeBackCommissionResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of ReturnLimits.
+message PricingServiceReturnLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of ReturnLimits.
+message PricingServiceReturnLimitsResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of GetRemainingLimits.
+message PricingServiceGetRemainingLimitsRequest {
+  // The customer; a customer can only name himself. Type: pty_.
+  optional string party_id = 1;
+  // The type of the movement. Type: code.
+  string movement_type = 2;
+}
+
+// Answer of GetRemainingLimits.
+message PricingServiceGetRemainingLimitsResponse {
+  // One for each limit that counts such a movement.
+  repeated PricingRemaining limits = 1;
+  // The instant of the figures. Type: instant.
+  string as_of = 2;
+}
+
+// Request of GetFeeList.
+message PricingServiceGetFeeListRequest {
+}
+
+// Answer of GetFeeList.
+message PricingServiceGetFeeListResponse {
+  // The active schedules.
+  repeated PricingFeeList schedules = 1;
+  // The instant of the list. Type: instant.
+  string as_of = 2;
+}
+
+// Request of GetRates.
+message PricingServiceGetRatesRequest {
+}
+
+// Answer of GetRates.
+message PricingServiceGetRatesResponse {
+  // One for each pair that has a usable rate.
+  repeated PricingPublicRate rates = 1;
+  // The instant of the rates. Type: instant.
+  string as_of = 2;
+}
+
+// Request of SetOwnLimit.
+message PricingServiceSetOwnLimitRequest {
+  // The group of movements. Type: code.
+  string group = 1;
+  // movement or day. Type: code.
+  string period = 2;
+  // The largest amount; absent for no own limit.
+  optional Money maximum = 3;
+}
+
+// Answer of SetOwnLimit.
+message PricingServiceSetOwnLimitResponse {
+  // When a higher value starts; absent where it holds at once. Type: instant.
+  optional string starts_at = 1;
+}
+
+// Request of CancelLimitRaise.
+message PricingServiceCancelLimitRaiseRequest {
+  // Only the raise of this group of movements; absent for all. Type: code.
+  optional string group = 1;
+}
+
+// Answer of CancelLimitRaise.
+message PricingServiceCancelLimitRaiseResponse {
+  // How many raises were cancelled.
+  uint32 cancelled = 1;
+}
+
+// Request of TrialRules.
+message PricingServiceTrialRulesRequest {
+  // fees, commission, limits or rates. Type: code.
+  string kind = 1;
+  // The name of the document. Type: code.
+  string name = 2;
+}
+
+// Answer of TrialRules.
+message PricingServiceTrialRulesResponse {
+  // The draft that was tried. Type: hash.
+  string content_hash = 1;
+  // Why the draft is refused; empty if it passes. Type: code.
+  repeated string faults = 2;
+  // Movements that were tried.
+  uint64 movements = 3;
+  // Movements that change.
+  uint64 affected = 4;
+  // Movements that would now be refused.
+  uint64 new_refusals = 5;
+  // Change of income.
+  repeated Money income_change = 6;
+  // Change of commission.
+  repeated Money commission_change = 7;
+  // Whether the reference data was used.
+  bool from_reference = 8;
+}
+
+// Request of GrantTemporaryLimit.
+message PricingServiceGrantTemporaryLimitRequest {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // The limit. Type: code.
+  string limit = 2;
+  // The new maximum in the unit of the limit.
+  int64 maximum = 3;
+  // The end; required. Type: instant.
+  string until = 4;
+  // Why. Type: code.
+  string reason = 5;
+}
+
+// Answer of GrantTemporaryLimit.
+message PricingServiceGrantTemporaryLimitResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of ListRates.
+message PricingServiceListRatesRequest {
+  // The base currency. Type: currency.
+  string base = 1;
+  // The quoted currency. Type: currency.
+  string quote = 2;
+}
+
+// Answer of ListRates.
+message PricingServiceListRatesResponse {
+  // Newest first.
+  repeated PricingStoredRate rates = 1;
+  // The open position of each currency.
+  repeated Money positions = 2;
+  // The instant of the figures. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ConfirmRate.
+message PricingServiceConfirmRateRequest {
+  // The rate. Type: uuid.
+  string rate_id = 1;
+}
+
+// Answer of ConfirmRate.
+message PricingServiceConfirmRateResponse {
+  // Always true.
+  bool done = 1;
+}
+
+// Request of EnterRate.
+message PricingServiceEnterRateRequest {
+  // The base currency. Type: currency.
+  string base = 1;
+  // The quoted currency. Type: currency.
+  string quote = 2;
+  // The mid rate. Type: decimal.
+  string mid = 3;
+  // Its end. Type: instant.
+  string ends_at = 4;
+}
+
+// Answer of EnterRate.
+message PricingServiceEnterRateResponse {
+  // Whether it waits.
+  bool waiting = 1;
+}

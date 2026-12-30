@@ -1,0 +1,59 @@
+message wallet.v1.WalletBalanceChanged
+message wallet.v1.WalletBecameDormant
+message wallet.v1.WalletClaimAccepted
+message wallet.v1.WalletClosed
+message wallet.v1.WalletDormancyNear
+message wallet.v1.WalletEstateReleased
+message wallet.v1.WalletHandOverReleased
+message wallet.v1.WalletOpened
+message wallet.v1.WalletSafeguardingChecked
+message wallet.v1.WalletSafeguardingDiffers
+message wallet.v1.WalletStatusChanged
+message wallet.v1.WalletUnclaimedDue
+wallet.v1.WalletBalanceChanged.as_of 4 string
+wallet.v1.WalletBalanceChanged.available 3 Money
+wallet.v1.WalletBalanceChanged.booked 2 Money
+wallet.v1.WalletBalanceChanged.origin 5 string
+wallet.v1.WalletBalanceChanged.wallet_id 1 string
+wallet.v1.WalletBecameDormant.dormant_on 3 string
+wallet.v1.WalletBecameDormant.next_step 4 string
+wallet.v1.WalletBecameDormant.party_id 2 optional string
+wallet.v1.WalletBecameDormant.wallet_id 1 string
+wallet.v1.WalletClaimAccepted.amount 2 Money
+wallet.v1.WalletClaimAccepted.item_id 1 string
+wallet.v1.WalletClosed.party_id 2 optional string
+wallet.v1.WalletClosed.reason_code 3 string
+wallet.v1.WalletClosed.wallet_id 1 string
+wallet.v1.WalletDormancyNear.dormant_on 3 string
+wallet.v1.WalletDormancyNear.next_step 4 string
+wallet.v1.WalletDormancyNear.party_id 2 optional string
+wallet.v1.WalletDormancyNear.wallet_id 1 string
+wallet.v1.WalletEstateReleased.amounts 2 repeated Money
+wallet.v1.WalletEstateReleased.estate_id 1 string
+wallet.v1.WalletHandOverReleased.amounts 2 repeated Money
+wallet.v1.WalletHandOverReleased.list_id 1 string
+wallet.v1.WalletOpened.currency 6 string
+wallet.v1.WalletOpened.kind 2 WalletKind
+wallet.v1.WalletOpened.owner_ref 4 optional string
+wallet.v1.WalletOpened.party_id 5 optional string
+wallet.v1.WalletOpened.purpose 3 WalletPurpose
+wallet.v1.WalletOpened.wallet_id 1 string
+wallet.v1.WalletSafeguardingChecked.business_date 2 string
+wallet.v1.WalletSafeguardingChecked.currency 1 string
+wallet.v1.WalletSafeguardingChecked.own_money 5 Money
+wallet.v1.WalletSafeguardingChecked.result 4 WalletProofResult
+wallet.v1.WalletSafeguardingChecked.version 3 uint32
+wallet.v1.WalletSafeguardingDiffers.account_ids 4 repeated string
+wallet.v1.WalletSafeguardingDiffers.amount 3 Money
+wallet.v1.WalletSafeguardingDiffers.business_date 2 string
+wallet.v1.WalletSafeguardingDiffers.currency 1 string
+wallet.v1.WalletStatusChanged.blocked_sides 5 WalletSides
+wallet.v1.WalletStatusChanged.new_state 4 WalletState
+wallet.v1.WalletStatusChanged.next_step 7 optional string
+wallet.v1.WalletStatusChanged.old_state 3 WalletState
+wallet.v1.WalletStatusChanged.party_id 2 optional string
+wallet.v1.WalletStatusChanged.reason_class 6 optional string
+wallet.v1.WalletStatusChanged.wallet_id 1 string
+wallet.v1.WalletUnclaimedDue.amount 3 Money
+wallet.v1.WalletUnclaimedDue.item_id 1 string
+wallet.v1.WalletUnclaimedDue.wallet_id 2 string

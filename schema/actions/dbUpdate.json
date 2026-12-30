@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "localDb",
   "description": "Updates fields of the record with a key; fails if it does not exist.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "T",

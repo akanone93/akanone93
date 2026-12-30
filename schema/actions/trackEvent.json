@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "analytics",
   "description": "Records a custom telemetry event with typed properties.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "P",

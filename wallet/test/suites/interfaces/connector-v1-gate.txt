@@ -1,0 +1,88 @@
+connector.v1.GateAnswer.body 3 bytes
+connector.v1.GateAnswer.headers 2 repeated RawHeader
+connector.v1.GateAnswer.status 1 uint32
+connector.v1.GateService rpc ChangeCredential ( GateServiceChangeCredentialRequest ) returns ( GateServiceChangeCredentialResponse )
+connector.v1.GateService rpc Exchange ( GateServiceExchangeRequest ) returns ( GateServiceExchangeResponse )
+connector.v1.GateService rpc GetState ( GateServiceGetStateRequest ) returns ( GateServiceGetStateResponse )
+connector.v1.GateService rpc Listen ( GateServiceListenRequest ) returns ( stream GateServiceListenResponse )
+connector.v1.GateService rpc PutTarget ( GateServicePutTargetRequest ) returns ( GateServicePutTargetResponse )
+connector.v1.GateService rpc RemoveTarget ( GateServiceRemoveTargetRequest ) returns ( GateServiceRemoveTargetResponse )
+connector.v1.GateService rpc Reply ( GateServiceReplyRequest ) returns ( GateServiceReplyResponse )
+connector.v1.GateService rpc Transfer ( stream GateServiceTransferRequest ) returns ( stream GateServiceTransferResponse )
+connector.v1.GateServiceChangeCredentialRequest.action 2 CredentialAction
+connector.v1.GateServiceChangeCredentialRequest.change 3 string
+connector.v1.GateServiceChangeCredentialRequest.name 1 string
+connector.v1.GateServiceChangeCredentialResponse.credential 1 GateCredential
+connector.v1.GateServiceExchangeRequest.attempt 5 uint32
+connector.v1.GateServiceExchangeRequest.body 12 bytes
+connector.v1.GateServiceExchangeRequest.deadline 6 string
+connector.v1.GateServiceExchangeRequest.headers 11 repeated RawHeader
+connector.v1.GateServiceExchangeRequest.instruction 7 optional string
+connector.v1.GateServiceExchangeRequest.message 2 uint32
+connector.v1.GateServiceExchangeRequest.operation 1 string
+connector.v1.GateServiceExchangeRequest.path 10 string
+connector.v1.GateServiceExchangeRequest.permit 8 optional string
+connector.v1.GateServiceExchangeRequest.purpose 9 optional string
+connector.v1.GateServiceExchangeRequest.request_key 3 string
+connector.v1.GateServiceExchangeRequest.request_number 4 int64
+connector.v1.GateServiceExchangeResponse.answer 3 optional GateAnswer
+connector.v1.GateServiceExchangeResponse.detail 2 optional Detail
+connector.v1.GateServiceExchangeResponse.written 1 bool
+connector.v1.GateServiceGetStateResponse.state 1 GateState
+connector.v1.GateServiceListenResponse.body 2 bytes
+connector.v1.GateServiceListenResponse.message_ref 1 string
+connector.v1.GateServiceListenResponse.received_at 3 string
+connector.v1.GateServicePutTargetRequest.evidence 2 string
+connector.v1.GateServicePutTargetRequest.target 1 GateTarget
+connector.v1.GateServicePutTargetResponse.public_key 1 bytes
+connector.v1.GateServiceRemoveTargetRequest.evidence 2 string
+connector.v1.GateServiceRemoveTargetRequest.target_ref 1 string
+connector.v1.GateServiceReplyRequest.body 2 bytes
+connector.v1.GateServiceReplyRequest.instruction 3 optional string
+connector.v1.GateServiceReplyRequest.message_ref 1 string
+connector.v1.GateServiceReplyRequest.permit 4 optional string
+connector.v1.GateServiceReplyResponse.written 1 bool
+connector.v1.GateServiceTransferRequest.action 1 TransferAction
+connector.v1.GateServiceTransferRequest.chunk 6 bytes
+connector.v1.GateServiceTransferRequest.folder 3 string
+connector.v1.GateServiceTransferRequest.name 4 optional string
+connector.v1.GateServiceTransferRequest.operation 2 string
+connector.v1.GateServiceTransferRequest.permits 5 repeated LinePermit
+connector.v1.GateServiceTransferResponse.chunk 2 bytes
+connector.v1.GateServiceTransferResponse.files 1 repeated ExternalFile
+connector.v1.GateServiceTransferResponse.written 3 optional bool
+connector.v1.GateTarget.host 3 string
+connector.v1.GateTarget.host_key_sha256 7 optional bytes
+connector.v1.GateTarget.path 5 optional string
+connector.v1.GateTarget.port 4 uint32
+connector.v1.GateTarget.sign_in_name 6 optional string
+connector.v1.GateTarget.target_ref 1 string
+connector.v1.GateTarget.way 2 GateTargetWay
+connector.v1.GateTargetWay.GATE_TARGET_WAY_SFTP 1
+connector.v1.GateTargetWay.GATE_TARGET_WAY_UNSPECIFIED 0
+connector.v1.GateTargetWay.GATE_TARGET_WAY_WEBHOOK 2
+connector.v1.TransferAction.TRANSFER_ACTION_GET 2
+connector.v1.TransferAction.TRANSFER_ACTION_LIST 1
+connector.v1.TransferAction.TRANSFER_ACTION_PUT 3
+connector.v1.TransferAction.TRANSFER_ACTION_UNSPECIFIED 0
+enum connector.v1.GateTargetWay
+enum connector.v1.TransferAction
+message connector.v1.GateAnswer
+message connector.v1.GateServiceChangeCredentialRequest
+message connector.v1.GateServiceChangeCredentialResponse
+message connector.v1.GateServiceExchangeRequest
+message connector.v1.GateServiceExchangeResponse
+message connector.v1.GateServiceGetStateRequest
+message connector.v1.GateServiceGetStateResponse
+message connector.v1.GateServiceListenRequest
+message connector.v1.GateServiceListenResponse
+message connector.v1.GateServicePutTargetRequest
+message connector.v1.GateServicePutTargetResponse
+message connector.v1.GateServiceRemoveTargetRequest
+message connector.v1.GateServiceRemoveTargetResponse
+message connector.v1.GateServiceReplyRequest
+message connector.v1.GateServiceReplyResponse
+message connector.v1.GateServiceTransferRequest
+message connector.v1.GateServiceTransferResponse
+message connector.v1.GateTarget
+service connector.v1.GateService

@@ -132,8 +132,25 @@ func (rcv *Capabilities) NetworkPinsLength() int {
 	return 0
 }
 
+func (rcv *Capabilities) Messaging(j int) []byte {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(14))
+	if o != 0 {
+		a := rcv._tab.Vector(o)
+		return rcv._tab.ByteVector(a + flatbuffers.UOffsetT(j*4))
+	}
+	return nil
+}
+
+func (rcv *Capabilities) MessagingLength() int {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(14))
+	if o != 0 {
+		return rcv._tab.VectorLen(o)
+	}
+	return 0
+}
+
 func CapabilitiesStart(builder *flatbuffers.Builder) {
-	builder.StartObject(5)
+	builder.StartObject(6)
 }
 func CapabilitiesAddNetworkDomains(builder *flatbuffers.Builder, networkDomains flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(networkDomains), 0)
@@ -163,6 +180,12 @@ func CapabilitiesAddNetworkPins(builder *flatbuffers.Builder, networkPins flatbu
 	builder.PrependUOffsetTSlot(4, flatbuffers.UOffsetT(networkPins), 0)
 }
 func CapabilitiesStartNetworkPinsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+	return builder.StartVector(4, numElems, 4)
+}
+func CapabilitiesAddMessaging(builder *flatbuffers.Builder, messaging flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(5, flatbuffers.UOffsetT(messaging), 0)
+}
+func CapabilitiesStartMessagingVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
 }
 func CapabilitiesEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {

@@ -14,27 +14,54 @@ const role = (r: keyof typeof scheme) => argbToRgba(scheme[r] as number);
 const r = { x: 0, y: 0, w: 216, h: 120 };
 
 describe("[WGT-021] [WGT-031] charts from their data, previews of what the device shows", () => {
-  test("a bar chart: a bar per value in its series' colour, scaled to the largest, over a baseline", () => {
+  test("a bar chart: a bar per value in its series' colour, on the zero line of its axis", () => {
     const paint = mediaPaint(
       { type: "BarChart", props: { series: [{ values: [1, 2] }, { values: [2, 4] }], labels: ["a", "b"] } },
       r,
       theme,
     );
-    const bars = paint?.boxes.slice(1) ?? [];
+    // The axis: 0 to 4 by 1, a grid line and a number each; then the bars.
+    const bars = paint?.boxes.slice(5) ?? [];
     expect(bars.map((b) => b.fill)).toEqual([role("primary"), role("primary"), role("tertiary"), role("tertiary")]);
-    // The plot: 120 high, 8 above, 20 for the labels below.
-    expect(bars[3]?.h).toBeCloseTo(92, 5);
-    expect(bars[0]?.h).toBeCloseTo(23, 5);
-    expect(paint?.texts.map((t) => t.text)).toEqual(["a", "b"]);
+    // The plot: 120 high, half a number (11 at 1.45) and 2 above, a label and 8 below, as the runtime's painter has it.
+    const plot = 120 - (15.95 / 2 + 2) - (15.95 + 8);
+    expect(bars[3]?.h).toBeCloseTo(plot, 5);
+    expect(bars[0]?.h).toBeCloseTo(plot / 4, 5);
+    expect(paint?.texts.map((t) => t.text)).toEqual(["0", "1", "2", "3", "4", "a", "b"]);
   });
 
-  test("a line chart joins its values; a sparkline too, without dots", () => {
+  test("a chart without the room for its axes draws nothing, as the runtime's", () => {
+    const props = { series: [{ values: [1, 2] }], labels: ["a", "b"] };
+    for (const type of ["BarChart", "LineChart"]) {
+      const paint = mediaPaint({ type, props }, { x: 0, y: 0, w: 216, h: 30 }, theme);
+      expect(paint).toEqual({ boxes: [], texts: [], glyphs: [], lines: [] });
+    }
+  });
+
+  test("a line chart joins its values, a dot at each", () => {
     const line = mediaPaint({ type: "LineChart", props: { series: [{ values: [1, 3, 2] }] } }, r, theme);
     expect(line?.lines).toHaveLength(2);
     expect(line?.boxes.filter((b) => b.oval === true)).toHaveLength(3);
-    const spark = mediaPaint({ type: "Sparkline", props: { values: [1, 2, 3, 4] } }, r, theme);
-    expect(spark?.lines).toHaveLength(3);
-    expect(spark?.boxes).toEqual([]);
+  });
+
+  test("a sparkline goes from its lowest to its highest value, 3 inside its box, with a dot at its last", () => {
+    // SparklinePainter (packages/plux_charts/lib/src/painters.dart), in a box that is not at the origin.
+    const at = { x: 10, y: 20, w: 206, h: 32 };
+    const spark = (values: unknown) => mediaPaint({ type: "Sparkline", props: { values } }, at, theme);
+    const rising = spark([20, 25, 30]);
+    const color = role("primary");
+    expect(rising?.lines).toEqual([
+      { x1: 13, y1: 49, x2: 113, y2: 36, color, width: 2 },
+      { x1: 113, y1: 36, x2: 213, y2: 23, color, width: 2 },
+    ]);
+    expect(rising?.boxes).toEqual([{ x: 210, y: 20, w: 6, h: 6, oval: true, fill: color }]);
+    // Values below zero are scaled no other way.
+    expect(spark([-2, -4])?.lines).toEqual([{ x1: 13, y1: 23, x2: 213, y2: 49, color, width: 2 }]);
+    // Equal values are a flat line in the middle, one value its dot alone in the middle, none nothing.
+    expect(spark([5, 5])?.lines).toEqual([{ x1: 13, y1: 36, x2: 213, y2: 36, color, width: 2 }]);
+    expect(spark([5])).toMatchObject({ lines: [], boxes: [{ x: 110, y: 33, w: 6, h: 6, oval: true }] });
+    expect(spark([])).toEqual({ boxes: [], texts: [], glyphs: [], lines: [] });
+    expect(spark(undefined)).toEqual({ boxes: [], texts: [], glyphs: [], lines: [] });
   });
 
   test("a pie chart's wedges sweep the whole circle from 12 o'clock", () => {

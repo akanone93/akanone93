@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:plux_flutter/src/security/content_key.dart';
+import 'package:plux_flutter/src/verify/ussd.dart';
 
 /// How a release reached the device.
 enum ReleaseSource {
@@ -201,6 +202,7 @@ final class ControlState {
     this.appKillSwitch = false,
     this.mandatory = false,
     this.message = '',
+    this.ussd,
   });
 
   /// The release sequence of the manifest they came with.
@@ -218,6 +220,10 @@ final class ControlState {
   /// The message shown while a switch is on.
   final String message;
 
+  /// What to dial without a data connection (USSD-036); kept here because
+  /// it changes without a new release and is needed offline.
+  final UssdDialling? ussd;
+
   /// Encodes the state.
   List<int> encode() => utf8.encode(
     jsonEncode({
@@ -226,6 +232,7 @@ final class ControlState {
       'appKillSwitch': appKillSwitch,
       'mandatory': mandatory,
       'message': message,
+      'ussd': ?ussd?.toJson(),
     }),
   );
 
@@ -241,6 +248,7 @@ final class ControlState {
         appKillSwitch: j['appKillSwitch']! as bool,
         mandatory: j['mandatory']! as bool,
         message: j['message']! as String,
+        ussd: UssdDialling.tryParse(j['ussd']),
       );
     } on Object {
       return null;

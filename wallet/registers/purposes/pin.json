@@ -1,0 +1,133 @@
+{
+  "callers": [
+    {
+      "module": "identity",
+      "only": null
+    }
+  ],
+  "module": "pin",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.GetNumber",
+      "purpose": "One-time number for a person, a purpose and a hash; public key for envelopes, signed by the cell root key that is built into the app",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.CheckPin",
+      "purpose": "Opens one envelope. Right: PIN proof. Wrong: attempts left or waiting time. A content with the act `phone_add` comes with the proofs of `IDN-029`, and the phone is noted as known",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.SetPin",
+      "purpose": "First PIN; change of the PIN; or new PIN with the proofs of a recovery (`IDN-014`). The new PIN comes in two envelopes that belong together, a present one in a third (`IDN-115`)",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.OpenRecovery",
+      "purpose": "Starts or ends the waiting time on its own clock",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.StopRecovery",
+      "purpose": "Starts or ends the waiting time on its own clock",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.ExpectPerson",
+      "purpose": "Entry in `expected`; entries of its copies, each with its signatures",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.ApplyEntries",
+      "purpose": "Entry in `expected`; entries of its copies, each with its signatures",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.GetState",
+      "purpose": "State without a secret; end of a PIN or a known phone",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.EndPin",
+      "purpose": "State without a secret; end of a PIN or a known phone",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "identity"
+      ],
+      "operation": "pin.EndPhone",
+      "purpose": "State without a secret; end of a PIN or a known phone",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "pin.GetNumber",
+    "pin.CheckPin",
+    "pin.SetPin",
+    "pin.OpenRecovery",
+    "pin.StopRecovery",
+    "pin.ExpectPerson",
+    "pin.ApplyEntries",
+    "pin.GetState",
+    "pin.EndPin",
+    "pin.EndPhone"
+  ]
+}

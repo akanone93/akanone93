@@ -30,6 +30,11 @@
     "role": "progress",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "props": [
     {
       "name": "value",

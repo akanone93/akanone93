@@ -46,21 +46,15 @@ describe("[STU-014] the sidebar on every page", () => {
     expect(pages).toContain("/installation/organisations");
   });
 
-  test("a page outside an organisation, opened directly, keeps the home organisation's navigation", async () => {
-    for (const page of pages) {
-      renderApp(page, everything);
-      await expectFullSidebar(page);
-      cleanup();
-    }
+  test.each(pages)("%s, opened directly, keeps the home organisation's navigation", async (page) => {
+    renderApp(page, everything);
+    await expectFullSidebar(page);
   });
 
-  test("going from an organisation to a page outside it keeps that organisation's navigation", async () => {
-    for (const page of pages) {
-      const r = renderApp(`/o/${orgA}`, everything);
-      await screen.findByRole("heading", { name: /Welcome to/ }, { timeout: 10_000 });
-      await act(() => r.router.navigate({ to: page as never }));
-      await expectFullSidebar(page);
-      cleanup();
-    }
+  test.each(pages)("going from an organisation to %s keeps that organisation's navigation", async (page) => {
+    const r = renderApp(`/o/${orgA}`, everything);
+    await screen.findByRole("heading", { name: /Welcome to/ }, { timeout: 10_000 });
+    await act(() => r.router.navigate({ to: page as never }));
+    await expectFullSidebar(page);
   });
 });

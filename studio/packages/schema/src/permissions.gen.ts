@@ -6,6 +6,8 @@
 /** Every permission name in the server's catalogue (GOV-002). */
 export type PermissionName =
   | "a11y.waive"
+  | "ai.manage"
+  | "ai.use"
   | "alerts.manage"
   | "analytics.manage"
   | "analytics.read"
@@ -54,12 +56,22 @@ export type PermissionName =
   | "search.read"
   | "secrets.manage"
   | "sessions.manage"
+  | "sms.templates.manage"
   | "sso.manage"
   | "teams.manage"
   | "tokens.manage"
   | "translations.approve"
   | "translations.edit"
   | "trash.manage"
+  | "ussd.adapters.manage"
+  | "ussd.debug"
+  | "ussd.exceptions.request"
+  | "ussd.manage"
+  | "ussd.push.manage"
+  | "ussd.runtimes.manage"
+  | "ussd.shortcodes.manage"
+  | "ussd.simulate"
+  | "ussd.view"
   | "webhooks.manage";
 
 /** How much damage a misused permission can do. */
@@ -91,6 +103,28 @@ export const permissions = [
     action: "waive",
     risk: "high",
     stepUp: true,
+    scope: "app",
+    readOnly: false,
+  },
+  {
+    name: "ai.manage",
+    description: "Manage the AI providers and models of the organisation and what it allows.",
+    area: "ai",
+    feature: "ai",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "organization",
+    readOnly: false,
+  },
+  {
+    name: "ai.use",
+    description: "Ask a model to change an app; accepting a change still needs the permission of the edit.",
+    area: "ai",
+    feature: "ai",
+    action: "use",
+    risk: "medium",
+    stepUp: false,
     scope: "app",
     readOnly: false,
   },
@@ -623,6 +657,17 @@ export const permissions = [
     readOnly: false,
   },
   {
+    name: "sms.templates.manage",
+    description: "Set the SMS sender of an app and switch its SMS templates off or on.",
+    area: "sms",
+    feature: "templates",
+    action: "manage",
+    risk: "medium",
+    stepUp: false,
+    scope: "environment",
+    readOnly: false,
+  },
+  {
     name: "sso.manage",
     description: "Configure identity providers, SAML, SCIM and group mappings.",
     area: "sso",
@@ -689,6 +734,105 @@ export const permissions = [
     readOnly: false,
   },
   {
+    name: "ussd.adapters.manage",
+    description: "Configure USSD gateway adapters and switch the provider of a short code.",
+    area: "ussd",
+    feature: "adapters",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "organization",
+    readOnly: false,
+  },
+  {
+    name: "ussd.debug",
+    description: "Follow the live USSD sessions of allowlisted test numbers.",
+    area: "ussd",
+    feature: "ussd",
+    action: "debug",
+    risk: "medium",
+    stepUp: false,
+    scope: "environment",
+    readOnly: true,
+  },
+  {
+    name: "ussd.exceptions.request",
+    description: "Request or revoke a USSD exception to the security profile.",
+    area: "ussd",
+    feature: "exceptions",
+    action: "request",
+    risk: "high",
+    stepUp: true,
+    scope: "environment",
+    readOnly: false,
+  },
+  {
+    name: "ussd.manage",
+    description: "Change the USSD settings, delegates, menus and user-data store of an app.",
+    area: "ussd",
+    feature: "ussd",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "environment",
+    readOnly: false,
+  },
+  {
+    name: "ussd.push.manage",
+    description: "Switch the uses of USSD push on or off.",
+    area: "ussd",
+    feature: "push",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "environment",
+    readOnly: false,
+  },
+  {
+    name: "ussd.runtimes.manage",
+    description: "Enrol, rotate and revoke server runtimes; the call also needs an installation administrator.",
+    area: "ussd",
+    feature: "runtimes",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "organization",
+    readOnly: false,
+  },
+  {
+    name: "ussd.shortcodes.manage",
+    description: "Register short codes, prove their ownership and change their routes.",
+    area: "ussd",
+    feature: "shortcodes",
+    action: "manage",
+    risk: "high",
+    stepUp: true,
+    scope: "organization",
+    readOnly: false,
+  },
+  {
+    name: "ussd.simulate",
+    description: "Run an app in the USSD simulator.",
+    area: "ussd",
+    feature: "ussd",
+    action: "simulate",
+    risk: "low",
+    stepUp: false,
+    scope: "app",
+    readOnly: false,
+  },
+  {
+    name: "ussd.view",
+    description: "View USSD settings, short codes, adapters without secrets, exceptions and usage.",
+    area: "ussd",
+    feature: "ussd",
+    action: "view",
+    risk: "low",
+    stepUp: false,
+    scope: "organization",
+    readOnly: true,
+  },
+  {
     name: "webhooks.manage",
     description: "Manage outbound and inbound webhooks.",
     area: "webhooks",
@@ -731,6 +875,8 @@ export const roles = [
     description: "May do everything, including managing members, roles, identity providers, keys and the licence.",
     permissions: [
       "a11y.waive",
+      "ai.manage",
+      "ai.use",
       "alerts.manage",
       "analytics.manage",
       "analytics.read",
@@ -779,12 +925,22 @@ export const roles = [
       "search.read",
       "secrets.manage",
       "sessions.manage",
+      "sms.templates.manage",
       "sso.manage",
       "teams.manage",
       "tokens.manage",
       "translations.approve",
       "translations.edit",
       "trash.manage",
+      "ussd.adapters.manage",
+      "ussd.debug",
+      "ussd.exceptions.request",
+      "ussd.manage",
+      "ussd.push.manage",
+      "ussd.runtimes.manage",
+      "ussd.shortcodes.manage",
+      "ussd.simulate",
+      "ussd.view",
       "webhooks.manage",
     ],
   },
@@ -794,6 +950,8 @@ export const roles = [
     description: "May do everything except manage members and keys.",
     permissions: [
       "a11y.waive",
+      "ai.manage",
+      "ai.use",
       "analytics.manage",
       "app.manage",
       "app.read",
@@ -818,10 +976,19 @@ export const roles = [
       "release.publish",
       "restrictions.manage",
       "secrets.manage",
+      "sms.templates.manage",
       "tokens.manage",
       "translations.approve",
       "translations.edit",
       "trash.manage",
+      "ussd.adapters.manage",
+      "ussd.debug",
+      "ussd.exceptions.request",
+      "ussd.manage",
+      "ussd.push.manage",
+      "ussd.shortcodes.manage",
+      "ussd.simulate",
+      "ussd.view",
     ],
   },
   {
@@ -846,6 +1013,8 @@ export const roles = [
       "release.publish",
       "rollout.manage",
       "search.read",
+      "ussd.simulate",
+      "ussd.view",
     ],
   },
   {
@@ -853,6 +1022,7 @@ export const roles = [
     title: "Developer",
     description: "May edit plugins, deploy functions outside production and publish.",
     permissions: [
+      "ai.use",
       "app.read",
       "devsession.create",
       "devsession.observe",
@@ -863,6 +1033,9 @@ export const roles = [
       "plugin.read",
       "release.publish",
       "translations.edit",
+      "ussd.debug",
+      "ussd.simulate",
+      "ussd.view",
     ],
   },
   {
@@ -870,6 +1043,7 @@ export const roles = [
     title: "Designer",
     description: "May edit plugins, pages and translations; may not publish.",
     permissions: [
+      "ai.use",
       "app.read",
       "function.read",
       "organization.read",
@@ -877,19 +1051,30 @@ export const roles = [
       "plugin.read",
       "search.read",
       "translations.edit",
+      "ussd.simulate",
+      "ussd.view",
     ],
   },
   {
     name: "translator",
     title: "Translator",
     description: "May read and edit translations, and nothing else.",
-    permissions: ["app.read", "organization.read", "plugin.read", "translations.edit"],
+    permissions: ["ai.use", "app.read", "organization.read", "plugin.read", "translations.edit"],
   },
   {
     name: "reviewer",
     title: "Reviewer",
     description: "May read everything an approver needs and approve or reject changes.",
-    permissions: ["app.read", "approvals.decide", "function.read", "organization.read", "plugin.read", "search.read"],
+    permissions: [
+      "app.read",
+      "approvals.decide",
+      "function.read",
+      "organization.read",
+      "plugin.read",
+      "search.read",
+      "ussd.simulate",
+      "ussd.view",
+    ],
   },
   {
     name: "compliance-officer",
@@ -909,6 +1094,7 @@ export const roles = [
       "policies.manage",
       "reconstruction.view",
       "search.read",
+      "ussd.view",
     ],
   },
   {
@@ -927,12 +1113,13 @@ export const roles = [
       "plugin.read",
       "reconstruction.view",
       "search.read",
+      "ussd.view",
     ],
   },
   {
     name: "viewer",
     title: "Viewer",
     description: "May read.",
-    permissions: ["app.read", "devsession.observe", "function.read", "organization.read", "plugin.read"],
+    permissions: ["app.read", "devsession.observe", "function.read", "organization.read", "plugin.read", "ussd.view"],
   },
 ] as const satisfies readonly RoleDefinition[];

@@ -80,7 +80,7 @@ func TestLoadSettingsValidatesEveryField_SEC_182(t *testing.T) {
 		"unknown type":            settingEntryJSON("a", `type="float"`),
 		"unknown tighter":         settingEntryJSON("a", `tighter="sideways"`),
 		"bool tighter lower":      settingEntryJSON("a", `tighter="lower"`),
-		"bad phase":               settingEntryJSON("a", `phase="P16"`),
+		"bad phase":               settingEntryJSON("a", `phase="P18"`),
 		"no sentence":             settingEntryJSON("a", `description="things"`),
 		"no requirements":         settingEntryJSON("a", `requirements=[]`),
 		"bad requirement":         settingEntryJSON("a", `requirements=["x"]`),

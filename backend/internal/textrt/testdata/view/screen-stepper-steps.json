@@ -1,0 +1,42 @@
+{
+  "events": [
+    "1",
+    "0"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "# 1/2 Address",
+        "Where to?"
+      ],
+      "choices": [
+        "Payment"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "# 2/2 Payment",
+        "How to pay?"
+      ],
+      "choices": [
+        "Address"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "# 1/2 Address",
+        "Where to?"
+      ],
+      "choices": [
+        "Payment"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

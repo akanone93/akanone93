@@ -15,6 +15,7 @@ import 'package:cryptography/cryptography.dart'
 import 'package:cryptography/dart.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
+import 'package:plux_flutter/src/verify/ussd.dart';
 
 /// The only signature algorithm accepted (ADR-0004, SEC-122).
 const String ed25519Algorithm = 'ed25519';
@@ -180,6 +181,8 @@ final class VerifiedManifest {
     required this.control,
     this.config,
     this.developmentSession,
+    this.ussd,
+    this.ussdRefused = false,
   });
 
   /// The canonical bytes the signatures cover.
@@ -219,6 +222,14 @@ final class VerifiedManifest {
   /// The dev session of a development manifest; null in every release
   /// manifest (SEC-056).
   final DevelopmentSessionRef? developmentSession;
+
+  /// What to dial without a data connection; null when the manifest names
+  /// nothing or [ussdRefused] (USSD-036).
+  final UssdDialling? ussd;
+
+  /// Whether the manifest has a `ussd` member that was ignored because it
+  /// is not well formed; the release stays usable.
+  final bool ussdRefused;
 
   /// The app bundle followed by every plugin bundle.
   Iterable<BundleRef> get bundles sync* {
@@ -432,6 +443,9 @@ VerifiedManifest parseManifest(Uint8List signed) {
       ),
       config: _configRef(m['config']),
       developmentSession: _developmentSession(m['developmentSession']),
+      ussd: UssdDialling.tryParse(m['ussd']),
+      ussdRefused:
+          m['ussd'] != null && UssdDialling.tryParse(m['ussd']) == null,
     );
   } on TypeError {
     throw _invalid('a field of the manifest is missing or of the wrong type');

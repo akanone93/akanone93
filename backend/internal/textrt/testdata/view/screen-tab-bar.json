@@ -1,0 +1,42 @@
+{
+  "events": [
+    "1",
+    "0"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "First tab"
+      ],
+      "choices": [
+        "Chats *",
+        "Calls"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "Second tab"
+      ],
+      "choices": [
+        "Chats",
+        "Calls *"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "First tab"
+      ],
+      "choices": [
+        "Chats *",
+        "Calls"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

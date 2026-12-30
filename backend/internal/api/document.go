@@ -146,15 +146,20 @@ func (s Document) ApplyChangeSet(ctx context.Context, req *connect.Request[pluxv
 		}
 		out := &pluxv1.ApplyChangeSetResponse{}
 		for _, w := range written {
-			r := &pluxv1.ChangeSetDraftResult{PluginId: w.PluginID, SnapshotId: w.SnapshotID, Revision: w.Revision}
-			for _, d := range w.Documents {
-				r.Documents = append(r.Documents, documentProto(d))
-			}
-			out.Drafts = append(out.Drafts, r)
+			out.Drafts = append(out.Drafts, draftResultProto(w))
 			out.Diagnostics = append(out.Diagnostics, diagnosticProtos(w.Diagnostics)...)
 		}
 		return out, nil
 	})
+}
+
+// draftResultProto converts what a change set wrote to one draft.
+func draftResultProto(w document.DraftWritten) *pluxv1.ChangeSetDraftResult {
+	out := &pluxv1.ChangeSetDraftResult{PluginId: w.PluginID, SnapshotId: w.SnapshotID, Revision: w.Revision}
+	for _, d := range w.Documents {
+		out.Documents = append(out.Documents, documentProto(d))
+	}
+	return out
 }
 
 // changeSetDrafts reads the drafts of a change set request.
@@ -891,7 +896,7 @@ func firstDocument(w document.Written) *pluxv1.Document {
 func snapshotProto(s document.Snapshot) *pluxv1.Snapshot {
 	return &pluxv1.Snapshot{
 		Id: s.ID, AppId: s.AppID, PluginId: s.PluginID, Revision: s.Revision, Reason: s.Reason,
-		Paths: s.Paths, Actor: actorProto(s.Actor), CreatedAt: ts(s.CreatedAt), EditorSessionId: s.EditorSession,
+		Paths: s.Paths, Actor: actorProto(s.Actor), CreatedAt: ts(s.CreatedAt), EditorSessionId: s.EditorSession, ProposalId: s.Proposal,
 	}
 }
 

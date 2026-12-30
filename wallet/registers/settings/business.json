@@ -1,0 +1,203 @@
+{
+  "module": "business",
+  "settings": [
+    {
+      "bounds": "1 h–30 d",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "business.approvalLifetime"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "24 h–7 d",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "business.ownerChangeDelay"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–7 d",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "business.supplierWait"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "1 d–30 d",
+      "change": "Live",
+      "default": "7 d",
+      "keys": [
+        "business.inviteLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30 min–72 h",
+      "change": "Live",
+      "default": "4 h",
+      "keys": [
+        "business.reminderAfter"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "15 min–24 h",
+      "change": "Live",
+      "default": "1 h",
+      "keys": [
+        "business.urgentReminderAfter"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "100–100,000",
+      "change": "Four-eyes",
+      "default": "10,000",
+      "keys": [
+        "business.maxFileLines"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 MB–100 MB",
+      "change": "Four-eyes",
+      "default": "10 MB",
+      "keys": [
+        "business.maxFileSize"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Live",
+      "default": "7 d",
+      "keys": [
+        "business.similarPaymentDays"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–30 min",
+      "change": "Four-eyes",
+      "default": "15 min",
+      "keys": [
+        "business.sessionIdle"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "90–365 d",
+      "change": "Four-eyes",
+      "default": "365 d",
+      "keys": [
+        "business.userReviewPeriod"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "business.userReviewGrace"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Live",
+      "default": "48 h",
+      "keys": [
+        "business.deliveryRetry"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Live",
+      "default": "14 d",
+      "keys": [
+        "business.lateShift"
+      ],
+      "setBy": [
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "zero to the country limit",
+      "change": "Four-eyes",
+      "default": "zero",
+      "keys": [
+        "business.technicalDailyLimit"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "0–5 reminders",
+      "change": "Live",
+      "default": "3, 10 and 20 days after due date",
+      "keys": [
+        "business.reminderPlan"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "0–100%",
+      "change": "Four-eyes",
+      "default": "10% of the debits that can still come back",
+      "keys": [
+        "business.debitReserve"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,379 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The services that every connector program shares with the part `connector`
+// (contracts/connectors.md §8.1, §8.3). GateService stands with the gate.
+package connector.v1;
+
+import "connector/v1/envelope.proto";
+import "connector/v1/files.proto";
+import "connector/v1/manifest.proto";
+import "connector/v1/shared.proto";
+import "google/protobuf/any.proto";
+
+// Served by every connector program, called by the part `connector`.
+service ConnectorService {
+  // Gives the manifest.
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  // Takes a configuration with its signatures; it holds no credential.
+  rpc Configure(ConfigureRequest) returns (ConfigureResponse);
+  // Says how the program and its gate are; never creates a payment.
+  rpc CheckHealth(CheckHealthRequest) returns (CheckHealthResponse);
+  // Enquires about an earlier request; never executes it.
+  rpc GetOutcome(GetOutcomeRequest) returns (GetOutcomeResponse);
+  // Proves the sender of a callback and reads it. Pure.
+  rpc ReadCallback(ReadCallbackRequest) returns (ReadCallbackResponse);
+  // Writes the answer for an external system that waits.
+  rpc WriteAnswer(WriteAnswerRequest) returns (WriteAnswerResponse);
+  // Hands a signed change of a credential to the gate unchanged.
+  rpc ChangeCredential(ChangeCredentialRequest) returns (ChangeCredentialResponse);
+  // Lists files at the external system.
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+  // Fetches a file, sealed for the program.
+  rpc FetchFile(FetchFileRequest) returns (stream FetchFileResponse);
+  // Reads a sealed file into header and lines. Pure.
+  rpc ReadFile(stream ReadFileRequest) returns (stream ReadFileResponse);
+  // Writes a file from header and lines. Pure.
+  rpc WriteFile(stream WriteFileRequest) returns (stream WriteFileResponse);
+  // Delivers a file; a repeat acts once.
+  rpc PutFile(stream PutFileRequest) returns (PutFileResponse);
+  // Fetches an object held by the external system.
+  rpc FetchObject(FetchObjectRequest) returns (stream FetchObjectResponse);
+}
+
+// Served by the part `connector`, called by connector programs.
+service InboundService {
+  // Takes messages that arrived on a connection held by the gate. A message is
+  // acknowledged only after stored is true.
+  rpc Deliver(DeliverRequest) returns (DeliverResponse);
+}
+
+// Request of Describe.
+message DescribeRequest {
+  // Envelope.
+  RequestContext context = 1;
+}
+
+// Answer of Describe.
+message DescribeResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // Manifest.
+  Manifest manifest = 2;
+}
+
+// Request of Configure.
+message ConfigureRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Version, at most 40 characters.
+  string config_version = 2;
+  // JSON document with its signatures.
+  string document = 3;
+}
+
+// Whether a configuration can be used.
+enum ConfigureState {
+  // Not given; counts as invalid.
+  CONFIGURE_STATE_UNSPECIFIED = 0;
+  // Usable.
+  CONFIGURE_STATE_READY = 1;
+  // Not usable.
+  CONFIGURE_STATE_INVALID = 2;
+}
+
+// A finding about a configuration.
+message ConfigureFinding {
+  // Where.
+  string path = 1;
+  // What.
+  string code = 2;
+}
+
+// Answer of Configure.
+message ConfigureResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // State.
+  ConfigureState state = 2;
+  // Findings.
+  repeated ConfigureFinding findings = 3;
+}
+
+// The state of a credential in a gate.
+enum GateCredentialState {
+  // Not given.
+  GATE_CREDENTIAL_STATE_UNSPECIFIED = 0;
+  // Made, not tested.
+  GATE_CREDENTIAL_STATE_PREPARED = 1;
+  // In use.
+  GATE_CREDENTIAL_STATE_CURRENT = 2;
+  // Kept for the overlap.
+  GATE_CREDENTIAL_STATE_PREVIOUS = 3;
+}
+
+// A credential as the gate reports it, never its value.
+message GateCredential {
+  // Name.
+  string name = 1;
+  // Format.
+  string format = 2;
+  // Fingerprint.
+  string fingerprint = 3;
+  // State.
+  GateCredentialState state = 4;
+  // End of its validity.
+  optional string expires_at = 5;
+  // Instant of the last test.
+  optional string tested_at = 6;
+}
+
+// What GetState of the gate answers (§8.5).
+message GateState {
+  // Digest of the registration.
+  bytes registration_digest = 1;
+  // Version of the gate.
+  string version = 2;
+  // Connections open.
+  uint32 connections_open = 3;
+  // Connections expected.
+  uint32 connections_expected = 4;
+  // Credentials.
+  repeated GateCredential credentials = 5;
+  // Stop orders in force.
+  repeated string stop_orders = 6;
+  // Messages counted in the minute.
+  repeated NamedValue minute_counts = 7;
+}
+
+// Request of CheckHealth.
+message CheckHealthRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Whether the external system is asked too.
+  bool deep = 2;
+}
+
+// How a connector is.
+enum HealthAnswer {
+  // Not given; counts as down.
+  HEALTH_ANSWER_UNSPECIFIED = 0;
+  // Well.
+  HEALTH_ANSWER_OK = 1;
+  // Limited.
+  HEALTH_ANSWER_LIMITED = 2;
+  // Down.
+  HEALTH_ANSWER_DOWN = 3;
+}
+
+// Answer of CheckHealth.
+message CheckHealthResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // State.
+  HealthAnswer state = 2;
+  // Version of the program.
+  string version = 3;
+  // SHA-256 of its image.
+  bytes build_id = 4;
+  // Version of the configuration.
+  string config_version = 5;
+  // Time of the program.
+  string program_time = 6;
+  // When the external system was last asked.
+  optional string external_checked_at = 7;
+  // State of the gate.
+  GateState gate = 8;
+}
+
+// Request of GetOutcome.
+message GetOutcomeRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Operation that is enquired, at most 40 characters.
+  string enquired_operation = 2;
+  // The request that is enquired.
+  Enquiry enquiry = 3;
+}
+
+// Answer of GetOutcome.
+message GetOutcomeResponse {
+  // Envelope; its class is that of the enquired request.
+  Outcome outcome = 1;
+  // Answer of the enquired operation.
+  google.protobuf.Any answer = 2;
+}
+
+// A header of a callback; only registered names.
+message RawHeader {
+  // Name.
+  string name = 1;
+  // Value.
+  string value = 2;
+}
+
+// A callback as it arrived.
+message Raw {
+  // Body, unchanged.
+  bytes body = 1;
+  // Media type, at most 100 characters.
+  string media_type = 2;
+  // Registered headers.
+  repeated RawHeader headers = 3;
+  // Name of the client certificate, at most 200 characters.
+  optional string certificate = 4;
+  // Instant of arrival.
+  string received_at = 5;
+}
+
+// One callback read from a message.
+message Callback {
+  // Unique within the message, at most 64 characters.
+  string callback_ref = 1;
+  // Name in the contract.
+  string name = 2;
+  // Connector type.
+  string type = 3;
+  // Message ID of the sender, at most 128 characters.
+  optional string external_message_id = 4;
+  // Key of the request.
+  optional string request_key = 5;
+  // Reference of the external system.
+  optional string external_ref = 6;
+  // When it happened.
+  optional string occurred_at = 7;
+  // By when the external system wants an answer.
+  optional string answer_by = 8;
+  // The fields listed for the callback in the type.
+  google.protobuf.Any content = 9;
+  // Signed statement (§4.2).
+  optional string statement = 10;
+}
+
+// The answer of an owner to a callback.
+message CallbackAnswer {
+  // The callback.
+  string callback_ref = 1;
+  // The answer listed for the callback in the type.
+  google.protobuf.Any answer = 2;
+  // Signed instruction, with money.
+  optional string instruction = 3;
+  // Signed permit, with money.
+  optional string permit = 4;
+}
+
+// Request of ReadCallback.
+message ReadCallbackRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // The message.
+  Raw raw = 2;
+}
+
+// Answer of ReadCallback.
+message ReadCallbackResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // Whether the sender is proven.
+  bool sender_proven = 2;
+  // Why it is not, a code.
+  optional string reason = 3;
+  // Callbacks in the message.
+  repeated Callback callbacks = 4;
+  // Body with names, numbers and addresses replaced by dots.
+  bytes masked_body = 5;
+}
+
+// Request of WriteAnswer.
+message WriteAnswerRequest {
+  // Envelope; with money it holds instruction and permit.
+  RequestContext context = 1;
+  // The answer.
+  CallbackAnswer answer = 2;
+}
+
+// Answer of WriteAnswer.
+message WriteAnswerResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // HTTP status.
+  uint32 status = 2;
+  // Headers.
+  repeated RawHeader headers = 3;
+  // Body.
+  bytes body = 4;
+}
+
+// What is asked of a credential.
+enum CredentialAction {
+  // Not given; refused.
+  CREDENTIAL_ACTION_UNSPECIFIED = 0;
+  // Make a new one.
+  CREDENTIAL_ACTION_PREPARE = 1;
+  // Switch to it.
+  CREDENTIAL_ACTION_SWITCH = 2;
+  // Take the change back.
+  CREDENTIAL_ACTION_TAKE_BACK = 3;
+  // End the old one.
+  CREDENTIAL_ACTION_END = 4;
+}
+
+// Request of ChangeCredential.
+message ChangeCredentialRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Name of the credential, at most 40 characters.
+  string name = 2;
+  // Action.
+  CredentialAction action = 3;
+  // The signed change of class S3; the program cannot alter it.
+  string change = 4;
+}
+
+// Answer of ChangeCredential.
+message ChangeCredentialResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // The credential.
+  GateCredential credential = 2;
+}
+
+// Request of FetchObject.
+message FetchObjectRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Reference, at most 128 characters.
+  string object_ref = 2;
+}
+
+// One part of the answer of FetchObject.
+message FetchObjectResponse {
+  // Envelope, in the first part.
+  Outcome outcome = 1;
+  // Bytes, at most 1 MiB.
+  bytes chunk = 2;
+}
+
+// Request of Deliver.
+message DeliverRequest {
+  // Connector.
+  string connector_id = 1;
+  // SHA-256 of the original.
+  bytes raw_hash = 2;
+  // Body with names, numbers and addresses replaced by dots.
+  bytes masked_body = 3;
+  // Callbacks in the message.
+  repeated Callback callbacks = 4;
+}
+
+// Answer of Deliver.
+message DeliverResponse {
+  // Whether the message is stored.
+  bool stored = 1;
+  // Whether it had arrived before.
+  bool repeated = 2;
+  // Answers for an external system that waits.
+  repeated CallbackAnswer answers = 3;
+}

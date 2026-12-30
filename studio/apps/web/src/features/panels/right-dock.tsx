@@ -4,12 +4,13 @@
 import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import { enums, type PropDescriptor, valueTypes, widget } from "@plux/schema";
-import { Button, Icon, type IconName, Input, Menu, Select, Tooltip, TypeTag, tooltipDelayMs } from "@plux/ui";
+import { Button, Icon, type IconName, Input, Menu, Select, Textarea, Tooltip, TypeTag, tooltipDelayMs } from "@plux/ui";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
 import { Switch } from "@plux/ui/components/switch";
 import { TooltipProvider } from "@plux/ui/components/tooltip";
 import type { Problem } from "@plux/validator";
 import {
+  type ChangeEvent,
   Fragment,
   lazy,
   memo,
@@ -22,6 +23,9 @@ import {
   useState,
 } from "react";
 import { actionGraphMessages } from "../action-graph/action-graph.messages.ts";
+import { aiMessages } from "../ai/ai.messages.ts";
+import { NodeChannelPanel } from "../channels/channel-panel.tsx";
+import { PluginChannels } from "../channels/plugin-channels.tsx";
 import { designerMessages } from "../designers/designers.messages.ts";
 import { findDocument } from "../designers/use-document.ts";
 import { useCanEdit, useContents, useEditor, useEditSession } from "../editor/editor-provider.tsx";
@@ -48,6 +52,7 @@ import type { TestsClient } from "../rust-editor/test-runner.ts";
 import { stateMessages } from "../state-designer/index.ts";
 import { ActionsTab } from "./actions-tab.tsx";
 import { typeIcon } from "./catalogue.ts";
+import { conditionMessages } from "./condition-panel.messages.ts";
 import { ConditionPanel } from "./condition-panel.tsx";
 import { DockTabs, type Pane, useStoredFlag } from "./dock-tabs.tsx";
 import { FoldCard, FoldInline, FoldList } from "./fold.tsx";
@@ -74,6 +79,7 @@ import {
   bindingOf,
   breakpoints,
   editorKind,
+  hasLines,
   type InsetSide,
   insetOf,
   insetSides,
@@ -295,6 +301,20 @@ function wordsOf(limits: PropDescriptor["constraints"]): readonly string[] | und
   return /^\^\(([\w|]+)\)\$$/.exec(limits?.pattern ?? "")?.[1]?.split("|");
 }
 
+/** A written text: one line, or a field that grows with its lines, where Enter breaks the line, for a text of several. */
+function LiteralText(p: EditorProps) {
+  const field = {
+    value: typeof p.value === "string" ? p.value : "",
+    placeholder: p.mixed ? p.m.mixed : undefined,
+    "aria-label": p.name,
+    readOnly: p.readOnly,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      p.onChange(e.target.value === "" ? undefined : e.target.value),
+    onBlur: p.onEnd,
+  };
+  return hasLines(p.type, p.name) ? <Textarea rows={1} {...field} /> : <Input {...field} />;
+}
+
 /**
  * A binding-aware text editor in one row: the literal (or the translation key) with a button at its end that switches
  * between a literal, a translation key and a PXL expression; an expression opens its editor under the row.
@@ -314,16 +334,7 @@ function TextEditor(p: EditorProps) {
     <div className="prop-text" data-mode={shown}>
       <div className="prop-inline">
         {shown === "literal" && words !== undefined && <ChoiceEditor {...p} label={p.name} names={words} />}
-        {shown === "literal" && words === undefined && (
-          <Input
-            value={typeof p.value === "string" ? p.value : ""}
-            placeholder={p.mixed ? p.m.mixed : undefined}
-            aria-label={p.name}
-            readOnly={p.readOnly}
-            onChange={(e) => p.onChange(e.target.value === "" ? undefined : e.target.value)}
-            onBlur={p.onEnd}
-          />
-        )}
+        {shown === "literal" && words === undefined && <LiteralText {...p} />}
         {shown === "t" && (
           <Select
             label={`${p.name}: ${p.m.useKey}`}
@@ -915,6 +926,8 @@ interface DockProps {
   readonly flows?: React.ReactNode;
   /** The plugin's declared types, listed under Data in the Editors pane. */
   readonly types?: React.ReactNode;
+  /** The AI assistant's pane (AI-005); without it the rail has none. */
+  readonly assistant?: React.ReactNode;
   readonly onOpenFlow?: ((path: string) => void) | undefined;
   readonly onOpenRust?: (() => void) | undefined;
   /** Opens the Rust editor on the named function (Code tab, FN-033). */
@@ -1235,7 +1248,7 @@ function SelectionLayout(props: {
 }
 
 /** The panels of one selected widget beside its properties (PC-22–PC-26), by the section each is (MR-3). */
-type PanelId = "list" | "theme" | "form-field" | "conditions" | "motion";
+type PanelId = "list" | "theme" | "form-field" | "conditions" | "motion" | "channel";
 
 /** The order of the inspector's sections (MR-3): what the widget shows first, how it sits and looks, then the rest. */
 const SECTION_ORDER: readonly (PropGroup | PanelId)[] = [
@@ -1249,6 +1262,7 @@ const SECTION_ORDER: readonly (PropGroup | PanelId)[] = [
   "form-field",
   "conditions",
   "motion",
+  "channel",
   "other",
 ];
 
@@ -1298,6 +1312,20 @@ function selectionPanels(p: DockProps, props: Single | undefined): Partial<Recor
         canEdit={canEdit}
         heroCount={p.heroCount?.(first) ?? 0}
         set={(key, value) => edit(setAnimationRecipe(first, key, value), `motion:${first}:${key}:${Date.now()}`)}
+      />
+    ),
+    channel: (
+      <NodeChannelPanel
+        node={node}
+        canEdit={canEdit}
+        edit={(change, field) =>
+          edit((root) => {
+            const found = findNode(root, first)?.node as Record<string, unknown> | undefined;
+            if (found !== undefined) {
+              change(found);
+            }
+          }, `channel:${first}:${field}:${Date.now()}`)
+        }
       />
     ),
     theme: (
@@ -1400,6 +1428,33 @@ function fieldMatches(type: string, q: string, seen: ReadonlySet<string> = new S
   return fieldsOf(item).some((f) => names(f.name, q) || fieldMatches(f.type, q, within));
 }
 
+/**
+ * The conditions and motion panels the filter leaves of a widget's own (STU-062): the ones with a field it names, as
+ * shown or as the document writes it; with "set only", when the widget has a condition or an animation at all.
+ */
+function foundPanels(
+  i18n: I18n,
+  panels: Partial<Record<PanelId, ReactNode>>,
+  node: Obj | undefined,
+  q: string,
+  setOnly: boolean,
+): Partial<Record<PanelId, ReactNode>> {
+  const m = motionMessages(i18n);
+  const c = conditionMessages(i18n);
+  const words = {
+    conditions: ["visible", c.visibleWhen, c.title],
+    motion: ["reduceMotion", m.title, m.enter, m.exit, m.animate, m.duration, m.delay, m.curveLabel, m.hero, m.reduce],
+  };
+  const set = { conditions: node?.["visible"] !== undefined, motion: node?.["animation"] !== undefined };
+  return Object.fromEntries(
+    (["conditions", "motion"] as const).flatMap((id) =>
+      panels[id] !== undefined && (!setOnly || set[id]) && words[id].some((w) => names(w, q))
+        ? [[id, panels[id]] as const]
+        : [],
+    ),
+  );
+}
+
 /** The inspector's sections for a selection: each property in one, narrowed by the filter and "set only". */
 export function inspectorSections(
   props: readonly PropDescriptor[],
@@ -1477,6 +1532,7 @@ function layoutEditors(
 
 function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   const { m, ids } = p;
+  const { i18n } = useLingui();
   const { canEdit, lockedNote } = useSelectionEditable(p, ids);
   const [bp, setBp] = useState<Breakpoint>(p.sizeClass ?? "compact");
   // A frame of another size class shows that class's layer: the inspector follows it, and can still pick another.
@@ -1553,11 +1609,14 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   };
   const q = filter.trim().toLowerCase();
   const sections = inspectorSections(props, selected, bp, q, setOnly);
-  // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
-  const single =
-    ids.length === 1 && q === "" && !setOnly
+  const one =
+    ids.length === 1
       ? singleOf(first, selected[0], types[0], canEdit, file === undefined ? undefined : contents[file])
       : undefined;
+  // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
+  const single = q === "" && !setOnly ? one : undefined;
+  const panels =
+    q === "" ? selectionPanels(p, single) : foundPanels(i18n, selectionPanels(p, one), one?.node, q, setOnly);
   return (
     <div className="prop-pane">
       <div className="prop-toolbar">
@@ -1589,10 +1648,10 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
           <InstanceOverrides node={single.node} doc={screen} edit={p.edit} canEdit={canEdit} />
         </>
       )}
-      {sections.length === 0 && <p className="prop-note">{m.noPropMatch}</p>}
+      {sections.length === 0 && Object.keys(panels).length === 0 && <p className="prop-note">{m.noPropMatch}</p>}
       <PropertySections
         sections={sections}
-        panels={selectionPanels(p, single)}
+        panels={panels}
         layout={layoutEditors(
           p,
           single,
@@ -1974,6 +2033,7 @@ function PluginOverview(props: DockProps & { readonly m: ReturnType<typeof panel
           </ul>
         </div>
       )}
+      <PluginChannels documents={props.documents ?? []} appDocuments={props.appDocuments ?? []} />
     </section>
   );
 }
@@ -2120,7 +2180,7 @@ function firstRoot(screens: DockProps["screens"]): readonly string[] {
 
 /**
  * The inspector (STU-062): a dock along the canvas's end whose rail lists its panes — Properties first and open, then
- * Editors (the full-screen editors, STU-063), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
+ * Editors (the full-screen editors, STU-063), AI (the assistant), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
  * beside a header naming the selection, as the left dock does on its side. The open pane takes the dock's whole height.
  */
 export const RightDock = memo(function RightDock(props: DockProps) {
@@ -2165,6 +2225,9 @@ export const RightDock = memo(function RightDock(props: DockProps) {
       meta: String(tools.filter((t) => t.open !== undefined).length),
       panel: <EditorsPane tools={tools} flows={props.flows} types={props.types} m={m} />,
     },
+    ...(props.assistant === undefined
+      ? []
+      : [{ value: "assistant", label: aiMessages(i18n).tab, icon: "sparkle" as const, panel: props.assistant }]),
     {
       value: "actions",
       label: linkMessages(i18n).tab,

@@ -1,0 +1,203 @@
+{
+  "module": "settlement",
+  "settings": [
+    {
+      "bounds": "at least once in 35 days",
+      "change": "Dated",
+      "default": "merchants each business day at 02:00; agents at the end of the month; billers and partners each business day at 16:00; networks as in the country pack",
+      "keys": [
+        "settlement.schedules"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1–30",
+      "change": "Dated",
+      "default": "3 business days",
+      "keys": [
+        "settlement.delayDays"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "0–1 daily limit",
+      "change": "Dated",
+      "default": "1 major unit",
+      "keys": [
+        "settlement.minimumPayout"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "0–100%",
+      "change": "Dated",
+      "default": "0; new merchants 5%",
+      "keys": [
+        "settlement.reserveShare"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "0–365 d",
+      "change": "Dated",
+      "default": "90 d",
+      "keys": [
+        "settlement.reserveDays"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "0–24",
+      "change": "Dated",
+      "default": "1",
+      "keys": [
+        "settlement.instantPerDay"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "the first payout always counts",
+      "change": "Four-eyes",
+      "default": "first payout; account active for less than 30 d; more than 3 times the average of the last 10 batches; refunds and chargebacks above 5%",
+      "keys": [
+        "settlement.warnings"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "off, or an amount for each class of agents",
+      "change": "Dated",
+      "default": "off",
+      "keys": [
+        "settlement.agentCeiling"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "an amount for each counterparty",
+      "change": "Four-eyes",
+      "default": "highest day of the last 28 days",
+      "keys": [
+        "settlement.exposureDaily"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–10",
+      "change": "Four-eyes",
+      "default": "2 business days",
+      "keys": [
+        "settlement.refillDays"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–99%",
+      "change": "Live",
+      "default": "70% and 90% of the cap",
+      "keys": [
+        "settlement.exposureWarn"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–3 d",
+      "change": "Four-eyes",
+      "default": "need of 4 h",
+      "keys": [
+        "settlement.supplyReserve"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "settlement.partialRun"
+      ],
+      "setBy": [
+        "Institution",
+        "by source"
+      ]
+    },
+    {
+      "bounds": "0–100 minor units for a line",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "settlement.tolerance"
+      ],
+      "setBy": [
+        "Institution",
+        "by source"
+      ]
+    },
+    {
+      "bounds": "0–5",
+      "change": "Four-eyes",
+      "default": "2 business days",
+      "keys": [
+        "settlement.dateShift"
+      ],
+      "setBy": [
+        "Institution",
+        "by source"
+      ]
+    },
+    {
+      "bounds": "0–1 daily limit",
+      "change": "Four-eyes",
+      "default": "10% of a daily limit",
+      "keys": [
+        "settlement.autoMatchMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Four-eyes",
+      "default": "3 business days; 1 where a customer was charged",
+      "keys": [
+        "settlement.exceptionDeadline"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}

@@ -62,6 +62,9 @@ type NamedType struct {
 	// Optional names the fields an object literal may leave out besides
 	// the nullable ones.
 	Optional map[string]bool
+	// Absent says why the type does not have a field an expression may look
+	// for.
+	Absent map[string]string
 }
 
 // IsEnum reports whether n is an enum.

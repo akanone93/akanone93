@@ -1,0 +1,798 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-f0751a703d62",
+  "key": "agent-tools",
+  "name": "Agent tools",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "AG",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-8b35c04b5862",
+  "pages": [
+    "01d0c450-6c00-7000-9000-8b35c04b5862",
+    "01d0c450-6c00-7000-9000-3af1af6f1f7d",
+    "01d0c450-6c00-7000-9000-c7c2afee4aa6",
+    "01d0c450-6c00-7000-9000-05c776bee56e",
+    "01d0c450-6c00-7000-9000-f7d0fb9286b7",
+    "01d0c450-6c00-7000-9000-ca1b02d92b8c",
+    "01d0c450-6c00-7000-9000-24692921abfd",
+    "01d0c450-6c00-7000-9000-df1e70902109",
+    "01d0c450-6c00-7000-9000-78a459d5b26a",
+    "01d0c450-6c00-7000-9000-a4c00793553f"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-6bbacbc7a1e0",
+      "name": "agent",
+      "kind": "rest",
+      "type": "AgentToolsAgentAcceptRequestOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AgentService/AcceptRequest",
+        "operations": {
+          "acceptRequest": {
+            "auth": true,
+            "input": "AgentToolsAgentAcceptRequestIn",
+            "output": "AgentToolsAgentAcceptRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/AcceptRequest"
+          },
+          "addAssistant": {
+            "auth": true,
+            "input": "AgentToolsAgentAddAssistantIn",
+            "output": "AgentToolsAgentAddAssistantOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/AddAssistant"
+          },
+          "apply": {
+            "auth": true,
+            "input": "AgentToolsAgentApplyIn",
+            "output": "AgentToolsAgentApplyOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/Apply"
+          },
+          "cancelRequest": {
+            "auth": true,
+            "input": "AgentToolsAgentCancelRequestIn",
+            "output": "AgentToolsAgentCancelRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/CancelRequest"
+          },
+          "closeDay": {
+            "auth": true,
+            "input": "AgentToolsAgentCloseDayIn",
+            "output": "AgentToolsAgentCloseDayOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/CloseDay"
+          },
+          "closeShift": {
+            "auth": true,
+            "input": "AgentToolsAgentCloseShiftIn",
+            "output": "AgentToolsAgentCloseShiftOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/CloseShift"
+          },
+          "confirmCash": {
+            "auth": true,
+            "input": "AgentToolsAgentConfirmCashIn",
+            "output": "AgentToolsAgentConfirmCashOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/ConfirmCash"
+          },
+          "confirmHandover": {
+            "auth": true,
+            "input": "AgentToolsAgentConfirmHandoverIn",
+            "output": "AgentToolsAgentConfirmHandoverOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/ConfirmHandover"
+          },
+          "getCommission": {
+            "auth": true,
+            "input": "AgentToolsAgentGetCommissionIn",
+            "output": "AgentToolsAgentGetCommissionOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/GetCommission"
+          },
+          "getFloat": {
+            "auth": true,
+            "input": "AgentToolsAgentGetFloatIn",
+            "output": "AgentToolsAgentGetFloatOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/GetFloat"
+          },
+          "getStatement": {
+            "auth": true,
+            "input": "AgentToolsAgentGetStatementIn",
+            "output": "AgentToolsAgentGetStatementOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/GetStatement"
+          },
+          "getTraining": {
+            "auth": true,
+            "input": "AgentToolsAgentGetTrainingIn",
+            "output": "AgentToolsAgentGetTrainingOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/GetTraining"
+          },
+          "openShift": {
+            "auth": true,
+            "input": "AgentToolsAgentOpenShiftIn",
+            "output": "AgentToolsAgentOpenShiftOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/OpenShift"
+          },
+          "prepareCashIn": {
+            "auth": true,
+            "input": "AgentToolsAgentPrepareCashInIn",
+            "output": "AgentToolsAgentPrepareCashInOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/PrepareCashIn"
+          },
+          "prepareCashOut": {
+            "auth": true,
+            "input": "AgentToolsAgentPrepareCashOutIn",
+            "output": "AgentToolsAgentPrepareCashOutOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/PrepareCashOut"
+          },
+          "prepareFloatTransfer": {
+            "auth": true,
+            "input": "AgentToolsAgentPrepareFloatTransferIn",
+            "output": "AgentToolsAgentPrepareFloatTransferOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/PrepareFloatTransfer"
+          },
+          "prepareFloatWithdrawal": {
+            "auth": true,
+            "input": "AgentToolsAgentPrepareFloatWithdrawalIn",
+            "output": "AgentToolsAgentPrepareFloatWithdrawalOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/PrepareFloatWithdrawal"
+          },
+          "printBalance": {
+            "auth": true,
+            "input": "AgentToolsAgentPrintBalanceIn",
+            "output": "AgentToolsAgentPrintBalanceOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/PrintBalance"
+          },
+          "recordCardHandout": {
+            "auth": true,
+            "input": "AgentToolsAgentRecordCardHandoutIn",
+            "output": "AgentToolsAgentRecordCardHandoutOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/RecordCardHandout"
+          },
+          "removeAssistant": {
+            "auth": true,
+            "input": "AgentToolsAgentRemoveAssistantIn",
+            "output": "AgentToolsAgentRemoveAssistantOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/RemoveAssistant"
+          },
+          "requestFloat": {
+            "auth": true,
+            "input": "AgentToolsAgentRequestFloatIn",
+            "output": "AgentToolsAgentRequestFloatOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/RequestFloat"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d6b15bb50989",
+      "name": "onboarding",
+      "kind": "rest",
+      "type": "AgentToolsOnboardingStartOut",
+      "mock": {
+        "applicationId": "mock",
+        "nextStep": "mock"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.OnboardingService/Start",
+        "operations": {
+          "start": {
+            "auth": true,
+            "input": "AgentToolsOnboardingStartIn",
+            "output": "AgentToolsOnboardingStartOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/Start"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "AgentToolsAgentAcceptRequestIn",
+      "fields": [
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentAcceptRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentAddAssistantIn",
+      "fields": [
+        {
+          "name": "limitPerDay",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "limitPerService",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "partyId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentAddAssistantOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentApplyIn",
+      "fields": [
+        {
+          "name": "classCode",
+          "type": "string?"
+        },
+        {
+          "name": "servesAnotherInstitution",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentApplyOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentCancelRequestIn",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentCancelRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentCloseDayIn",
+      "fields": [
+        {
+          "name": "businessDate",
+          "type": "string?"
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentCloseDayOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentCloseShiftIn",
+      "fields": [
+        {
+          "name": "closingCount",
+          "type": "list<money>?",
+          "sensitive": true
+        },
+        {
+          "name": "shiftId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentCloseShiftOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentConfirmCashIn",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentConfirmCashOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentConfirmHandoverIn",
+      "fields": [
+        {
+          "name": "identityCompared",
+          "type": "bool?"
+        },
+        {
+          "name": "movementId",
+          "type": "string?"
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentConfirmHandoverOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetCommissionIn",
+      "fields": [
+        {
+          "name": "agentId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetCommissionOutItems",
+      "fields": [
+        {
+          "name": "outletId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "net",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetCommissionOut",
+      "fields": [
+        {
+          "name": "items",
+          "type": "list<AgentToolsAgentGetCommissionOutItems>"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetFloatIn",
+      "fields": [
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetFloatOut",
+      "fields": [
+        {
+          "name": "balance",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "threshold",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetStatementIn",
+      "fields": [
+        {
+          "name": "agentId",
+          "type": "string?"
+        },
+        {
+          "name": "period",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetStatementOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetTrainingIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentGetTrainingOut",
+      "fields": [
+        {
+          "name": "courseVersion",
+          "type": "string"
+        },
+        {
+          "name": "passedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentOpenShiftIn",
+      "fields": [
+        {
+          "name": "openingCount",
+          "type": "list<money>?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentOpenShiftOutShift",
+      "fields": [
+        {
+          "name": "shiftId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentOpenShiftOut",
+      "fields": [
+        {
+          "name": "shift",
+          "type": "AgentToolsAgentOpenShiftOutShift"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareCashInIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "customerPhone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareCashInOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareCashOutIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "customerPhone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "payerCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareCashOutOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareFloatTransferIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "toOutletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareFloatTransferOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareFloatWithdrawalIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrepareFloatWithdrawalOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrintBalanceIn",
+      "fields": [
+        {
+          "name": "customerPhone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "payerCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentPrintBalanceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentRecordCardHandoutIn",
+      "fields": [
+        {
+          "name": "customerPhone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "envelopeNumber",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "payerCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentRecordCardHandoutOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentRemoveAssistantIn",
+      "fields": [
+        {
+          "name": "outletId",
+          "type": "string?"
+        },
+        {
+          "name": "partyId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentRemoveAssistantOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentRequestFloatIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "kind",
+          "type": "string?"
+        },
+        {
+          "name": "outletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsAgentRequestFloatOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsOnboardingStartIn",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AgentToolsOnboardingStartOut",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string"
+        },
+        {
+          "name": "nextStep",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

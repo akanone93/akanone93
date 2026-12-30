@@ -1,0 +1,176 @@
+{
+  "module": "messages",
+  "settings": [
+    {
+      "bounds": "channels of active connectors; not below `MSG-040`",
+      "change": "Four-eyes",
+      "default": "§15",
+      "keys": [
+        "message.channels"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10 s–15 min",
+      "change": "Live",
+      "default": "60 s",
+      "keys": [
+        "message.pushWait"
+      ],
+      "setBy": [
+        "Institution",
+        "by topic"
+      ]
+    },
+    {
+      "bounds": "5 min–7 d",
+      "change": "Live",
+      "default": "security 1 h, money 15 min, service 24 h, offers 72 h",
+      "keys": [
+        "message.expiry"
+      ],
+      "setBy": [
+        "Institution",
+        "by topic"
+      ]
+    },
+    {
+      "bounds": "any span up to 14 h",
+      "change": "Live",
+      "default": "21:00–08:00",
+      "keys": [
+        "message.quietHours"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "0–10",
+      "change": "Four-eyes",
+      "default": "2",
+      "keys": [
+        "message.offersPerDay"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off",
+      "change": "Live",
+      "default": "off",
+      "keys": [
+        "message.lockScreenDetail"
+      ],
+      "setBy": [
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "1–10 per 10 min, 3–30 per 24 h",
+      "change": "Four-eyes",
+      "default": "3 per 10 min and 8 per 24 h",
+      "keys": [
+        "message.codeLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any amount per month",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "message.smsBudget"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–6",
+      "change": "Four-eyes",
+      "default": "3",
+      "keys": [
+        "message.maxSmsParts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–500 per second",
+      "change": "Live",
+      "default": "20 per second",
+      "keys": [
+        "message.bulkRate"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–80%",
+      "change": "Live",
+      "default": "20%",
+      "keys": [
+        "message.bulkFailShare"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Live",
+      "default": "3 per message and day",
+      "keys": [
+        "message.resendLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "message.emailCodeTries"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–24 h",
+      "change": "Live",
+      "default": "30 min",
+      "keys": [
+        "message.emailCodeLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "message.pushFailures"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    }
+  ]
+}

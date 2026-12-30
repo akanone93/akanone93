@@ -30,7 +30,8 @@ import (
 // environment's key appears when the environment first signs. Data keys
 // are wrapped with one AES-256-GCM Transit key. Device access tokens
 // are signed by two ecdsa-p256 Transit keys, one per environment class,
-// created the same way.
+// created the same way. The keys of a server runtime are described at
+// VaultOptions.
 type Vault struct {
 	address   string
 	mount     string
@@ -38,6 +39,8 @@ type Vault struct {
 	token     string
 	wrapKey   string
 	tokenKey  string
+	runtime   runtimeNames
+	store     Store
 	client    *http.Client
 
 	mu sync.Mutex
@@ -74,6 +77,17 @@ type VaultOptions struct {
 	// device access tokens, one per environment class, such as
 	// "plux-tokens-production"; "" uses "plux-tokens".
 	TokenKey string
+	// RuntimeProofKey names the ecdsa-p256 Transit key that signs a server
+	// runtime's proofs; "" uses "plux-runtime-proof".
+	RuntimeProofKey string
+	// RuntimeAgreementKey names the runtime's key-agreement key; "" uses
+	// "plux-runtime-agreement". Transit cannot agree on keys, so the name
+	// is not a Transit key: it is bound into the wrapped key in
+	// RuntimeStore.
+	RuntimeAgreementKey string
+	// RuntimeStore keeps the wrapped key-agreement key. nil is right for a
+	// process that is not a server runtime; Agree and PublicKeys then fail.
+	RuntimeStore Store
 	// Client is the HTTP client; nil uses one with a 15-second timeout.
 	// Vault is operator configuration on a private network, so the
 	// SSRF-safe client, which refuses private addresses, is not used.
@@ -107,6 +121,11 @@ func NewVault(opts VaultOptions) (*Vault, error) {
 	if !keyRef.MatchString(tokenKey + "-development") {
 		return nil, fmt.Errorf("signing: %q is not a valid key reference", tokenKey)
 	}
+	runtime, err := newRuntimeNames(opts.RuntimeProofKey, opts.RuntimeAgreementKey,
+		wrap, tokenKey+"-"+string(TokenProduction), tokenKey+"-"+string(TokenDevelopment))
+	if err != nil {
+		return nil, err
+	}
 	client := opts.Client
 	if client == nil {
 		// Its own transport, not http.DefaultTransport: closing idle
@@ -117,7 +136,7 @@ func NewVault(opts VaultOptions) (*Vault, error) {
 	return &Vault{
 		address: strings.TrimSuffix(opts.Address, "/"), mount: mount,
 		namespace: opts.Namespace, token: opts.Token, wrapKey: wrap,
-		tokenKey: tokenKey, client: client, public: map[string]vaultPublic{},
+		tokenKey: tokenKey, runtime: runtime, store: opts.RuntimeStore, client: client, public: map[string]vaultPublic{},
 		tokenPub: map[string]vaultTokenKeys{},
 	}, nil
 }

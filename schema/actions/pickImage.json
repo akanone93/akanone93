@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Lets the user pick images from the photo library.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD cannot send an image."
+    }
+  },
   "inputs": [
     {
       "name": "multiple",

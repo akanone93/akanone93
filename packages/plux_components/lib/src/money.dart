@@ -274,9 +274,9 @@ final class _AmountInputState extends State<_AmountInput> {
   }
 
   void _show(Money? m) {
-    _controller.text = m == null
-        ? ''
-        : _typed(_data, m.amount, _digits(_data, widget.currency));
+    _controller.value = _atEnd(
+      m == null ? '' : _typed(_data, m.amount, _digits(_data, widget.currency)),
+    );
   }
 
   Money? _parse(String text) {
@@ -703,6 +703,12 @@ String? _regionOf(String? tag) {
   return null;
 }
 
+/// [text] with the caret at its end.
+TextEditingValue _atEnd(String text) => TextEditingValue(
+  text: text,
+  selection: TextSelection.collapsed(offset: text.length),
+);
+
 /// The E.164 number [text] denotes in [region], or null when it is not a
 /// valid number.
 String? _e164(String text, String? region) {
@@ -747,7 +753,15 @@ final class _PhoneInputState extends State<_PhoneInput> {
     text: widget.value ?? '',
   );
   String? _region;
+
+  /// The value fired or taken last.
   String _last = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _last = widget.value ?? '';
+  }
 
   String? _defaultRegion(BuildContext context) {
     final r =
@@ -760,10 +774,12 @@ final class _PhoneInputState extends State<_PhoneInput> {
   @override
   void didUpdateWidget(_PhoneInput old) {
     super.didUpdateWidget(old);
-    if (old.value != widget.value &&
-        (widget.value ?? '') != _e164(_controller.text, _region)) {
-      _controller.text = widget.value ?? '';
-    }
+    final v = widget.value ?? '';
+    // The value this field fired last comes back through the state it is
+    // bound to; the text it was read from stays as it was typed.
+    if (old.value == widget.value || v == _last) return;
+    _last = v;
+    _controller.value = _atEnd(v);
   }
 
   @override
@@ -915,7 +931,15 @@ final class _IbanInputState extends State<_IbanInput> {
   late final TextEditingController _controller = TextEditingController(
     text: _group4((widget.value ?? '').replaceAll(' ', '').toUpperCase()),
   );
+
+  /// The value fired or taken last.
   String _last = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _last = _compact;
+  }
 
   String get _compact => _controller.text.replaceAll(' ', '');
 
@@ -923,9 +947,10 @@ final class _IbanInputState extends State<_IbanInput> {
   void didUpdateWidget(_IbanInput old) {
     super.didUpdateWidget(old);
     final v = (widget.value ?? '').replaceAll(' ', '').toUpperCase();
-    if (old.value != widget.value && v != _compact) {
-      _controller.text = _group4(v);
-    }
+    // As PhoneInput: the value fired last changes nothing that is typed.
+    if (old.value == widget.value || v == _last) return;
+    _last = v;
+    _controller.value = _atEnd(_group4(v));
   }
 
   @override

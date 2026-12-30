@@ -1,0 +1,412 @@
+{
+  "description": "Targeting rules (REL-051) on one set of facts.",
+  "facts": {
+    "version": "1.10",
+    "age": 30,
+    "tier": "gold",
+    "beta": true,
+    "code": "7",
+    "city": "Adama",
+    "mark": "～"
+  },
+  "rules": [
+    {
+      "name": "a later version",
+      "rule": {
+        "attribute": "version",
+        "operator": "gt",
+        "valueType": "string",
+        "values": [
+          "1.9"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a version with more parts",
+      "rule": {
+        "attribute": "version",
+        "operator": "lt",
+        "valueType": "string",
+        "values": [
+          "1.10.1"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "the same version with a zero",
+      "rule": {
+        "attribute": "version",
+        "operator": "eq",
+        "valueType": "string",
+        "values": [
+          "1.10.0"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a huge version",
+      "rule": {
+        "attribute": "version",
+        "operator": "lt",
+        "valueType": "string",
+        "values": [
+          "99999999999999999999"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a number",
+      "rule": {
+        "attribute": "age",
+        "operator": "gte",
+        "valueType": "number",
+        "values": [
+          "30"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a number that is less",
+      "rule": {
+        "attribute": "age",
+        "operator": "lt",
+        "valueType": "number",
+        "values": [
+          "29.5"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "a number written as a text",
+      "rule": {
+        "attribute": "code",
+        "operator": "lte",
+        "valueType": "number",
+        "values": [
+          "7.5"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a text that is no number",
+      "rule": {
+        "attribute": "tier",
+        "operator": "gt",
+        "valueType": "number",
+        "values": [
+          "1"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "a bool",
+      "rule": {
+        "attribute": "beta",
+        "operator": "eq",
+        "valueType": "bool",
+        "values": [
+          "true"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a bool that differs has no order",
+      "rule": {
+        "attribute": "beta",
+        "operator": "neq",
+        "valueType": "bool",
+        "values": [
+          "false"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "texts in order",
+      "rule": {
+        "attribute": "city",
+        "operator": "lt",
+        "valueType": "string",
+        "values": [
+          "Bahir Dar"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "texts in the order of UTF-16",
+      "rule": {
+        "attribute": "mark",
+        "operator": "gt",
+        "valueType": "string",
+        "values": [
+          "😀"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "in",
+      "rule": {
+        "attribute": "tier",
+        "operator": "in",
+        "valueType": "string",
+        "values": [
+          "silver",
+          "gold"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "not in",
+      "rule": {
+        "attribute": "tier",
+        "operator": "notIn",
+        "valueType": "string",
+        "values": [
+          "silver"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "not in what it is",
+      "rule": {
+        "attribute": "tier",
+        "operator": "notIn",
+        "valueType": "string",
+        "values": [
+          "silver",
+          "gold"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "not equal",
+      "rule": {
+        "attribute": "tier",
+        "operator": "neq",
+        "valueType": "string",
+        "values": [
+          "silver"
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a missing fact",
+      "rule": {
+        "attribute": "gone",
+        "operator": "neq",
+        "valueType": "string",
+        "values": [
+          "x"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "a missing fact not in",
+      "rule": {
+        "attribute": "gone",
+        "operator": "notIn",
+        "valueType": "string",
+        "values": [
+          "x"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "an operand that is no number",
+      "rule": {
+        "attribute": "tier",
+        "operator": "neq",
+        "valueType": "number",
+        "values": [
+          "x"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "an operand that is no bool",
+      "rule": {
+        "attribute": "beta",
+        "operator": "neq",
+        "valueType": "bool",
+        "values": [
+          "no"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "all",
+      "rule": {
+        "all": [
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "gold"
+            ]
+          },
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "x"
+            ]
+          }
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "all of them",
+      "rule": {
+        "all": [
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "gold"
+            ]
+          },
+          {
+            "attribute": "age",
+            "operator": "gt",
+            "valueType": "number",
+            "values": [
+              "18"
+            ]
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "any",
+      "rule": {
+        "any": [
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "x"
+            ]
+          },
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "gold"
+            ]
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "any of none",
+      "rule": {
+        "any": [
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "x"
+            ]
+          },
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "x"
+            ]
+          }
+        ]
+      },
+      "matches": false
+    },
+    {
+      "name": "nested",
+      "rule": {
+        "all": [
+          {
+            "any": [
+              {
+                "attribute": "tier",
+                "operator": "eq",
+                "valueType": "string",
+                "values": [
+                  "x"
+                ]
+              },
+              {
+                "attribute": "tier",
+                "operator": "eq",
+                "valueType": "string",
+                "values": [
+                  "gold"
+                ]
+              }
+            ]
+          },
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "gold"
+            ]
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "a group with a part that cannot be read",
+      "rule": {
+        "any": [
+          {
+            "attribute": "tier",
+            "operator": "eq",
+            "valueType": "string",
+            "values": [
+              "gold"
+            ]
+          },
+          {
+            "attribute": "age",
+            "operator": "eq",
+            "valueType": "number",
+            "values": [
+              "old"
+            ]
+          }
+        ]
+      },
+      "matches": false
+    }
+  ]
+}

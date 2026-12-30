@@ -1,0 +1,121 @@
+{
+  "module": "insights",
+  "settings": [
+    {
+      "bounds": "within §15",
+      "change": "Dated",
+      "default": "delivered per country",
+      "keys": [
+        "insight.categoryRules",
+        "insight.tipRules"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–24 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "insight.eraseWithin"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "insight.syncInterval"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–50",
+      "change": "Live",
+      "default": "20",
+      "keys": [
+        "insight.maxBudgets"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–7 d",
+      "change": "Four-eyes",
+      "default": "3 d",
+      "keys": [
+        "insight.intervalTolerance"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–50%",
+      "change": "Four-eyes",
+      "default": "15%",
+      "keys": [
+        "insight.amountTolerance"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–20%",
+      "change": "Live",
+      "default": "2%",
+      "keys": [
+        "insight.priceRise"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "zero or more, per currency",
+      "change": "Live",
+      "default": "0",
+      "keys": [
+        "insight.lowBalance"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "5–100%",
+      "change": "Live",
+      "default": "20% of the balance",
+      "keys": [
+        "insight.forecastAlert"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–12",
+      "change": "Four-eyes",
+      "default": "1",
+      "keys": [
+        "insight.scorePerMonth"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}

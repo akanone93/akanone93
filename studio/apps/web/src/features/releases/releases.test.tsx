@@ -212,6 +212,9 @@ describe("[STU-101] a release says what it is and where it acts", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Roll back to this release" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     await screen.findByText(/The roll back needs approval/);
+    expect(screen.getByRole("link", { name: "Open Approvals" }).getAttribute("href")).toBe(
+      `/o/${orgA}/approvals?app=app1`,
+    );
     expect(screen.getByText(reason)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -247,6 +250,9 @@ describe("[REL-004] promote a release to another environment", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Promote release" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     await within(panel).findByText(/The promotion needs approval/);
+    expect(within(panel).getByRole("link", { name: "Open Approvals" }).getAttribute("href")).toBe(
+      `/o/${orgA}/approvals?app=app1`,
+    );
     expect(within(panel).getByText(reason)).toBeTruthy();
     expect(within(panel).queryByRole("alert")).toBeNull();
   });

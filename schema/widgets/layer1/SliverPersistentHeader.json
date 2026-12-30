@@ -30,6 +30,11 @@
     "role": "header",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "props": [
     {
       "name": "pinned",

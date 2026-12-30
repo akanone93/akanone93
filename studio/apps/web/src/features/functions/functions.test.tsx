@@ -84,6 +84,9 @@ describe("[STU-110] the environment of the list (E-B3-02)", () => {
   });
 });
 
+/** The column headings of the tables on the page; only the list of functions shows a "Latest version". */
+const headings = async () => (await screen.findAllByRole("columnheader")).map((h) => h.textContent);
+
 describe("[STU-110] function detail (A11)", () => {
   test("shows versions and aliases, and points an alias only after the step-up", async () => {
     stubAssertion();
@@ -93,6 +96,7 @@ describe("[STU-110] function detail (A11)", () => {
       security: { stepUps: [] },
     });
     await screen.findByText("production points at version 1");
+    expect(await headings()).toContain("Version");
     fireEvent.click(await screen.findByRole("button", { name: "Point alias at this version 2" }));
     expect(calls).toEqual([]);
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
@@ -120,6 +124,7 @@ describe("[STU-110] function detail (A11)", () => {
       },
     });
     await screen.findByText("module-convert");
+    expect(await headings()).toContain("Version");
     expect(screen.getByText("serde")).toBeTruthy();
     expect(screen.getByText("hardware")).toBeTruthy();
     expect(screen.getByText("src-9")).toBeTruthy();
@@ -150,6 +155,7 @@ describe("[STU-110] function detail (A11)", () => {
   test("the logs tab shows the retained lines [FN-035]", async () => {
     open("/convert?tab=logs", { functions: { functions, logs: [{ level: "info", message: "converted" }] } });
     await screen.findByText("converted");
+    expect(await headings()).toContain("Version");
   });
 
   test("the logs tab reads the environment chosen from the app's own", async () => {

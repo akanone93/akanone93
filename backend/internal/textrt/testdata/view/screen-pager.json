@@ -1,0 +1,41 @@
+{
+  "events": [
+    "1",
+    "null"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "Welcome"
+      ],
+      "choices": [
+        "Next"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "page 1",
+        "Ready"
+      ],
+      "choices": [
+        "Done"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "done",
+        "Ready"
+      ],
+      "choices": [
+        "Done"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

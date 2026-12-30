@@ -1,0 +1,246 @@
+{
+  "module": "trust",
+  "settings": [
+    {
+      "bounds": "0–15 min",
+      "change": "Four-eyes",
+      "default": "5 min",
+      "keys": [
+        "trust.undoTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–72 h",
+      "change": "Four-eyes",
+      "default": "4 h",
+      "keys": [
+        "trust.liftWait"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "trust.stopCancelAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "trust.stopCodeTries"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–50",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "trust.stopsPerNetwork"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "4–168 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "trust.loosenWait"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–72 h",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "trust.firstPaymentWait"
+      ],
+      "setBy": [
+        "Country",
+        "Institution by age or level",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "1–3",
+      "change": "Four-eyes",
+      "default": "2",
+      "keys": [
+        "trust.trustedMinLevel"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "trust.trustedFor"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–72 h",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "trust.trustedAnswerTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–60 s",
+      "change": "Live",
+      "default": "10 s",
+      "keys": [
+        "trust.warningPause"
+      ],
+      "setBy": [
+        "Institution",
+        "by warning"
+      ]
+    },
+    {
+      "bounds": "0.5–10%",
+      "change": "Live",
+      "default": "2%",
+      "keys": [
+        "trust.warningShare"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–800 d",
+      "change": "Four-eyes",
+      "default": "400 d",
+      "keys": [
+        "trust.reportWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "15 min–24 h",
+      "change": "Four-eyes",
+      "default": "2 h",
+      "keys": [
+        "trust.reportDeadline"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off",
+      "change": "Four-eyes",
+      "default": "off",
+      "keys": [
+        "trust.keepAtReceiver"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "1–72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "trust.keepWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "trust.keepTime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5",
+      "change": "Four-eyes",
+      "default": "2",
+      "keys": [
+        "trust.keepPerReporter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5, 1–90 d",
+      "change": "Live",
+      "default": "2, 30 d",
+      "keys": [
+        "trust.noticeMax",
+        "trust.noticeLife"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–300 s",
+      "change": "Live",
+      "default": "60 s",
+      "keys": [
+        "trust.hintMaxAge"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "90–1,095 d",
+      "change": "Live",
+      "default": "365 d",
+      "keys": [
+        "trust.outdatedAfter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

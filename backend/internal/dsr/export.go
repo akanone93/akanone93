@@ -16,7 +16,6 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
-	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 )
 
@@ -40,6 +39,8 @@ type archive struct {
 type archiveSubject struct {
 	Kind Kind   `json:"kind"`
 	ID   string `json:"id"`
+	// AppID is the app of an end user.
+	AppID string `json:"appId,omitempty"`
 }
 
 // Export returns a JSON archive of everything held about the subject, one
@@ -50,13 +51,17 @@ func (s *Service) Export(ctx context.Context, p auth.Principal, subject Subject)
 	if err := p.Authorize(auth.DSRManage); err != nil {
 		return Archive{}, fmt.Errorf("dsr: %w", err)
 	}
-	sub, err := resolve(p.OrganizationID, subject)
+	sub, err := s.resolve(ctx, p, subject)
 	if err != nil {
 		return Archive{}, err
 	}
 	requestID, err := s.o.IDs.New()
 	if err != nil {
 		return Archive{}, fmt.Errorf("dsr: %w", err)
+	}
+	kept, err := s.askInstitutions(ctx, p, sub)
+	if err != nil {
+		return Archive{}, err
 	}
 	var out Archive
 	err = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
@@ -65,10 +70,10 @@ func (s *Service) Export(ctx context.Context, p auth.Principal, subject Subject)
 			return fmt.Errorf("dsr: %w", err)
 		}
 		a := archive{
-			OrganizationID: p.OrganizationID, Subject: archiveSubject{Kind: sub.kind, ID: storage.ID(sub.id)},
+			OrganizationID: p.OrganizationID, Subject: archiveSubject{Kind: sub.kind, ID: sub.name(), AppID: sub.app},
 			GeneratedAt: s.now().UTC(), Sections: map[string][]json.RawMessage{},
 		}
-		rows, err := collect(ctx, dbgen.New(tx), sub, &a, set.Get(limits.DsrExportBytes))
+		rows, err := s.collect(ctx, dbgen.New(tx), sub, &a, kept, set.Get(limits.DsrExportBytes))
 		if err != nil {
 			return err
 		}
@@ -85,31 +90,70 @@ func (s *Service) Export(ctx context.Context, p auth.Principal, subject Subject)
 	return out, err
 }
 
-// collect reads every store of the subject into the archive and returns the
-// number of rows. It refuses once the documents alone exceed the budget and
+// askInstitutions returns what the institution keeps for an end user itself,
+// and nil when nobody was asked. It holds no transaction while it waits.
+func (s *Service) askInstitutions(ctx context.Context, p auth.Principal, sub resolved) ([][]byte, error) {
+	if s.o.Institutions == nil || sub.kind != KindEndUser {
+		return nil, nil
+	}
+	var budget int64
+	if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		set, err := s.o.Limits(ctx, tx, p.OrganizationID)
+		if err != nil {
+			return fmt.Errorf("dsr: %w", err)
+		}
+		budget = set.Get(limits.DsrExportBytes)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	kept, err := s.o.Institutions.Export(ctx, p.OrganizationID, sub.app, sub.user, budget)
+	if err != nil {
+		return nil, fmt.Errorf("dsr: export %s: %w", StorageDelegates, err)
+	}
+	return append([][]byte{}, kept...), nil
+}
+
+// collect reads every store of the subject into the archive, beside what its
+// institution keeps, and returns the number of rows. It refuses once the documents alone exceed the budget and
 // reports PLX-8501 when there are none.
-func collect(ctx context.Context, q *dbgen.Queries, sub resolved, a *archive, budget int64) (int64, error) {
+func (s *Service) collect(ctx context.Context, q *dbgen.Queries, sub resolved, a *archive, kept [][]byte, budget int64) (int64, error) {
 	var rows, used int64
-	for _, x := range executors(sub.kind) {
+	if kept != nil {
+		a.Sections[StorageDelegates], used = section(kept)
+		rows = int64(len(kept))
+		if err := checkSize(used, budget); err != nil {
+			return 0, err
+		}
+	}
+	for _, x := range executors(sub.kind, s.o) {
 		docs, err := x.export(ctx, q, sub, rowLimit(budget-used))
 		if err != nil {
 			return 0, fmt.Errorf("dsr: export %s: %w", x.store, err)
 		}
-		section := make([]json.RawMessage, len(docs))
-		for i, d := range docs {
-			section[i] = d
-			used += int64(len(d))
-		}
+		part, size := section(docs)
+		used += size
 		if err := checkSize(used, budget); err != nil {
 			return 0, err
 		}
-		a.Sections[x.store] = section
+		a.Sections[x.store] = part
 		rows += int64(len(docs))
 	}
 	if rows == 0 {
-		return 0, plxerr.New(plxerr.SubjectNotFound, "no data is held about this %s", sub.kind)
+		return 0, notFound(sub.kind)
 	}
 	return rows, nil
+}
+
+// section makes a section of the archive of a store's documents, and counts
+// their bytes.
+func section(docs [][]byte) (out []json.RawMessage, size int64) {
+	out = make([]json.RawMessage, len(docs))
+	for i, d := range docs {
+		out[i] = d
+		size += int64(len(d))
+	}
+	return out, size
 }
 
 // rowLimit is the most documents worth fetching with remaining bytes of

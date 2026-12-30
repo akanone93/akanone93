@@ -1,0 +1,1442 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "page",
+  "id": "01d0c450-6c00-7000-9000-8e49095c810a",
+  "key": "offer",
+  "route": "loans-offer",
+  "pageKind": "screen",
+  "title": {
+    "$t": "01d0c450-6c00-7000-9000-8da089b21386"
+  },
+  "state": [
+    {
+      "id": "01d0c450-6c00-7000-9000-d0c5ed01023c",
+      "name": "busy",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ffa655d951dd",
+      "name": "failureCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ecd1e64e68a",
+      "name": "failureKind",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5451af7fe220",
+      "name": "amount",
+      "type": "money",
+      "default": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b271cf12d887",
+      "name": "amountKnown",
+      "type": "bool",
+      "default": false,
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00a0e6dcb377",
+      "name": "paidOut",
+      "type": "money",
+      "default": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-799c42a584bf",
+      "name": "paidOutKnown",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-faf925f92856",
+      "name": "totalCost",
+      "type": "money",
+      "default": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c93941010d47",
+      "name": "totalCostKnown",
+      "type": "bool",
+      "default": false,
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7575cf505cd8",
+      "name": "value",
+      "type": "int",
+      "default": 0,
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b8517e0c4511",
+      "name": "penaltyTextCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4e062f7f2a3c",
+      "name": "cancellationDays",
+      "type": "int",
+      "default": 0
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d84ef378968",
+      "name": "contractRef",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-597a30f1c673",
+      "name": "contractHash",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-597593e55b06",
+      "name": "instalments",
+      "type": "list<LoansLendingOpenOfferOutOfferInstalments>",
+      "default": [],
+      "sensitive": true
+    }
+  ],
+  "root": {
+    "id": "01d0c450-6c00-7000-9000-4f323ce5ac96",
+    "type": "Scaffold",
+    "slots": {
+      "appBar": {
+        "id": "01d0c450-6c00-7000-9000-a31003fd8f08",
+        "type": "AppBar",
+        "slots": {
+          "title": {
+            "id": "01d0c450-6c00-7000-9000-61df2f960cd5",
+            "type": "Text",
+            "props": {
+              "data": {
+                "$t": "01d0c450-6c00-7000-9000-8da089b21386"
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "id": "01d0c450-6c00-7000-9000-2c8876844fb3",
+        "type": "SingleChildScrollView",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-f78accf828da",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-895e3294f4ee",
+                "type": "Column",
+                "props": {
+                  "crossAxisAlignment": "stretch"
+                },
+                "children": [
+                  {
+                    "id": "01d0c450-6c00-7000-9000-d6f46d453bd2",
+                    "type": "OfflineBanner",
+                    "props": {
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-093ec4144a34"
+                      },
+                      "visible": {
+                        "$expr": "page.failureKind == \"unknown\""
+                      }
+                    },
+                    "testId": "state-offline"
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-76d786a1d304",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-bbf734465fc0"
+                      }
+                    },
+                    "testId": "state-unknown",
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-3b5e49217964",
+                    "type": "SkeletonLoader",
+                    "props": {
+                      "lines": 3
+                    },
+                    "testId": "state-loading",
+                    "visible": {
+                      "$expr": "page.busy"
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-dc1d601c16a0"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-40c28a24a877",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-99f44e010c4b"
+                      }
+                    },
+                    "testId": "state-empty",
+                    "visible": {
+                      "$expr": "false"
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-e172a3cbec44",
+                    "type": "ErrorState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-26ba07750015"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-07c9fa1151b3",
+                        "args": {
+                          "code": {
+                            "$expr": "page.failureCode"
+                          }
+                        }
+                      },
+                      "retryLabel": {
+                        "$t": "01d0c450-6c00-7000-9000-37aa5719dab3"
+                      }
+                    },
+                    "testId": "state-error",
+                    "visible": {
+                      "$expr": "page.failureKind == \"refused\""
+                    },
+                    "events": {
+                      "onRetry": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "busy",
+                            "input": {
+                              "path": "page.busy",
+                              "value": true
+                            },
+                            "next": "clear"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "clear",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": ""
+                            },
+                            "next": "reset"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "reset",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            },
+                            "next": "call"
+                          },
+                          {
+                            "action": "apiCall",
+                            "id": "call",
+                            "input": {
+                              "operation": "lending.openOffer",
+                              "input": {
+                                "applicationId": {
+                                  "$expr": "params.applicationId"
+                                }
+                              }
+                            },
+                            "onSuccess": "done",
+                            "onError": "failed"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "done",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "s0"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s0",
+                            "input": {
+                              "path": "page.amount",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.amount ?? page.amount"
+                              }
+                            },
+                            "next": "s1"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s1",
+                            "input": {
+                              "path": "page.amountKnown",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.amount != null"
+                              }
+                            },
+                            "next": "s2"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s2",
+                            "input": {
+                              "path": "page.paidOut",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.paidOut ?? page.paidOut"
+                              }
+                            },
+                            "next": "s3"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s3",
+                            "input": {
+                              "path": "page.paidOutKnown",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.paidOut != null"
+                              }
+                            },
+                            "next": "s4"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s4",
+                            "input": {
+                              "path": "page.totalCost",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.totalCost ?? page.totalCost"
+                              }
+                            },
+                            "next": "s5"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s5",
+                            "input": {
+                              "path": "page.totalCostKnown",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.totalCost != null"
+                              }
+                            },
+                            "next": "s6"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s6",
+                            "input": {
+                              "path": "page.value",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.yearlyCost?.value ?? page.value"
+                              }
+                            },
+                            "next": "s7"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s7",
+                            "input": {
+                              "path": "page.penaltyTextCode",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.penaltyTextCode ?? page.penaltyTextCode"
+                              }
+                            },
+                            "next": "s8"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s8",
+                            "input": {
+                              "path": "page.cancellationDays",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.cancellationDays ?? page.cancellationDays"
+                              }
+                            },
+                            "next": "s9"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s9",
+                            "input": {
+                              "path": "page.contractRef",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.contractRef ?? page.contractRef"
+                              }
+                            },
+                            "next": "s10"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s10",
+                            "input": {
+                              "path": "page.contractHash",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.contractHash ?? page.contractHash"
+                              }
+                            },
+                            "next": "s11"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s11",
+                            "input": {
+                              "path": "page.instalments",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.instalments ?? []"
+                              }
+                            },
+                            "next": "finish"
+                          },
+                          {
+                            "action": "stop",
+                            "id": "finish"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "failed",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "code"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "code",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": {
+                                "$expr": "steps.call.error?.code ?? \"\""
+                              }
+                            },
+                            "next": "kind"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "kind",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": {
+                                "$expr": "steps.call.error?.status == 403 ? \"denied\" : \"refused\""
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-d5d04098012a",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-f9620d3a429b"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-d6560f00f28c"
+                      }
+                    },
+                    "testId": "state-denied",
+                    "visible": {
+                      "$expr": "page.failureKind == \"denied\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-26984244b099",
+                    "type": "SizedBox",
+                    "props": {
+                      "height": 12.0
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-7ab1e9e540ed",
+                    "type": "OutlinedButton",
+                    "testId": "check",
+                    "events": {
+                      "onPressed": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "busy",
+                            "input": {
+                              "path": "page.busy",
+                              "value": true
+                            },
+                            "next": "clear"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "clear",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": ""
+                            },
+                            "next": "reset"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "reset",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            },
+                            "next": "call"
+                          },
+                          {
+                            "action": "apiCall",
+                            "id": "call",
+                            "input": {
+                              "operation": "lending.openOffer",
+                              "input": {
+                                "applicationId": {
+                                  "$expr": "params.applicationId"
+                                }
+                              }
+                            },
+                            "onSuccess": "done",
+                            "onError": "failed"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "done",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "s0"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s0",
+                            "input": {
+                              "path": "page.amount",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.amount ?? page.amount"
+                              }
+                            },
+                            "next": "s1"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s1",
+                            "input": {
+                              "path": "page.amountKnown",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.amount != null"
+                              }
+                            },
+                            "next": "s2"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s2",
+                            "input": {
+                              "path": "page.paidOut",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.paidOut ?? page.paidOut"
+                              }
+                            },
+                            "next": "s3"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s3",
+                            "input": {
+                              "path": "page.paidOutKnown",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.paidOut != null"
+                              }
+                            },
+                            "next": "s4"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s4",
+                            "input": {
+                              "path": "page.totalCost",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.totalCost ?? page.totalCost"
+                              }
+                            },
+                            "next": "s5"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s5",
+                            "input": {
+                              "path": "page.totalCostKnown",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.totalCost != null"
+                              }
+                            },
+                            "next": "s6"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s6",
+                            "input": {
+                              "path": "page.value",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.yearlyCost?.value ?? page.value"
+                              }
+                            },
+                            "next": "s7"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s7",
+                            "input": {
+                              "path": "page.penaltyTextCode",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.penaltyTextCode ?? page.penaltyTextCode"
+                              }
+                            },
+                            "next": "s8"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s8",
+                            "input": {
+                              "path": "page.cancellationDays",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.cancellationDays ?? page.cancellationDays"
+                              }
+                            },
+                            "next": "s9"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s9",
+                            "input": {
+                              "path": "page.contractRef",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.contractRef ?? page.contractRef"
+                              }
+                            },
+                            "next": "s10"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s10",
+                            "input": {
+                              "path": "page.contractHash",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.contractHash ?? page.contractHash"
+                              }
+                            },
+                            "next": "s11"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "s11",
+                            "input": {
+                              "path": "page.instalments",
+                              "value": {
+                                "$expr": "steps.call.output?.offer?.instalments ?? []"
+                              }
+                            },
+                            "next": "finish"
+                          },
+                          {
+                            "action": "stop",
+                            "id": "finish"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "failed",
+                            "input": {
+                              "path": "page.busy",
+                              "value": false
+                            },
+                            "next": "code"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "code",
+                            "input": {
+                              "path": "page.failureCode",
+                              "value": {
+                                "$expr": "steps.call.error?.code ?? \"\""
+                              }
+                            },
+                            "next": "kind"
+                          },
+                          {
+                            "action": "setState",
+                            "id": "kind",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": {
+                                "$expr": "steps.call.error?.status == 403 ? \"denied\" : (steps.call.error?.kind == \"network\" || steps.call.error?.kind == \"timeout\" ? \"unknown\" : \"refused\")"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "child": {
+                        "id": "01d0c450-6c00-7000-9000-9e24243e87ae",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-a8ddf3109172"
+                          }
+                        }
+                      }
+                    },
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-ebb79e892597",
+                    "type": "Column",
+                    "props": {
+                      "crossAxisAlignment": "stretch"
+                    },
+                    "children": [
+                      {
+                        "id": "01d0c450-6c00-7000-9000-0c6b6f245b39",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "visible": {
+                          "$expr": "page.amountKnown"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-2bbb68278844",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-7c1b94d562da"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-0715213a1269",
+                            "type": "MoneyText",
+                            "props": {
+                              "value": {
+                                "$expr": "page.amount"
+                              }
+                            },
+                            "visible": {
+                              "$expr": "page.amountKnown"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-3b201cd8d9c9",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "visible": {
+                          "$expr": "page.paidOutKnown"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-626a29392351",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-cc1308be8274"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-06d0d48d6ea3",
+                            "type": "MoneyText",
+                            "props": {
+                              "value": {
+                                "$expr": "page.paidOut"
+                              }
+                            },
+                            "visible": {
+                              "$expr": "page.paidOutKnown"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-c5c451b3eb89",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "visible": {
+                          "$expr": "page.totalCostKnown"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-dd92af5e9262",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-5998bf301480"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-38e07a3fb6ad",
+                            "type": "MoneyText",
+                            "props": {
+                              "value": {
+                                "$expr": "page.totalCost"
+                              }
+                            },
+                            "visible": {
+                              "$expr": "page.totalCostKnown"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-fa1a526866a0",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-829ee3d785d1",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-dcaa3c238297"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-458ab67ae6ab",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "string(page.value)"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-5b3510678cad",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-cdd4f3a79653",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-3acf8053d0ea"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-652e4d97bbf8",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "page.penaltyTextCode"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-6ce615279a61",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-a00b3d764791",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-b0b595a9b859"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-8ad7664a7325",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "string(page.cancellationDays)"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-7e709a03b4a7",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-4003333a5fc6",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-3584db55bd0e"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-8a71d2ea0170",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "page.contractRef"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-4eef448ee77d",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-b04d5d4d12ab",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-01af9b94a47c"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-8390afd14805",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "page.contractHash"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-50276905193c",
+                        "type": "ForEach",
+                        "props": {
+                          "items": {
+                            "$expr": "page.instalments"
+                          }
+                        },
+                        "slots": {
+                          "item": {
+                            "id": "01d0c450-6c00-7000-9000-fb62beed9de0",
+                            "type": "ListTile",
+                            "slots": {
+                              "title": {
+                                "id": "01d0c450-6c00-7000-9000-529efe5bd816",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.dueDate"
+                                  }
+                                }
+                              },
+                              "subtitle": {
+                                "id": "01d0c450-6c00-7000-9000-a1989b3a1231",
+                                "type": "Text",
+                                "props": {
+                                  "data": {
+                                    "$expr": "item.payDate"
+                                  }
+                                }
+                              },
+                              "trailing": {
+                                "id": "01d0c450-6c00-7000-9000-500f7d861a18",
+                                "type": "MoneyText",
+                                "props": {
+                                  "value": {
+                                    "$expr": "item.principal"
+                                  }
+                                }
+                              }
+                            },
+                            "semantics": {
+                              "label": {
+                                "$t": "01d0c450-6c00-7000-9000-2ab64b45d826"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "bottomNavigationBar": {
+        "id": "01d0c450-6c00-7000-9000-5fd0949e24c3",
+        "type": "SafeArea",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-131f8d727202",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-4ab86825d957",
+                "type": "FilledButton",
+                "props": {
+                  "enabled": {
+                    "$expr": "page.failureKind != \"unknown\""
+                  }
+                },
+                "testId": "acceptoffer",
+                "events": {
+                  "onPressed": {
+                    "steps": [
+                      {
+                        "action": "setState",
+                        "id": "busy",
+                        "input": {
+                          "path": "page.busy",
+                          "value": true
+                        },
+                        "next": "clear"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "clear",
+                        "input": {
+                          "path": "page.failureCode",
+                          "value": ""
+                        },
+                        "next": "reset"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "reset",
+                        "input": {
+                          "path": "page.failureKind",
+                          "value": ""
+                        },
+                        "next": "call"
+                      },
+                      {
+                        "action": "apiCall",
+                        "id": "call",
+                        "input": {
+                          "operation": "lending.acceptOffer",
+                          "input": {
+                            "applicationId": {
+                              "$expr": "params.applicationId"
+                            },
+                            "contractHash": {
+                              "$expr": "page.contractHash"
+                            },
+                            "amount": {
+                              "$expr": "page.amount"
+                            }
+                          }
+                        },
+                        "onSuccess": "done",
+                        "onError": "failed"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "done",
+                        "input": {
+                          "path": "page.busy",
+                          "value": false
+                        },
+                        "next": "ok"
+                      },
+                      {
+                        "action": "showSnackbar",
+                        "id": "ok",
+                        "input": {
+                          "message": {
+                            "$t": "01d0c450-6c00-7000-9000-c76c3b7b11bb"
+                          }
+                        },
+                        "next": "finish"
+                      },
+                      {
+                        "action": "stop",
+                        "id": "finish"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "failed",
+                        "input": {
+                          "path": "page.busy",
+                          "value": false
+                        },
+                        "next": "code"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "code",
+                        "input": {
+                          "path": "page.failureCode",
+                          "value": {
+                            "$expr": "steps.call.error?.code ?? \"\""
+                          }
+                        },
+                        "next": "kind"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "kind",
+                        "input": {
+                          "path": "page.failureKind",
+                          "value": {
+                            "$expr": "steps.call.error?.status == 403 ? \"denied\" : (steps.call.error?.kind == \"network\" || steps.call.error?.kind == \"timeout\" ? \"unknown\" : \"refused\")"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "slots": {
+                  "child": {
+                    "id": "01d0c450-6c00-7000-9000-a1e63b9ddc75",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-0ab64b1adf4a"
+                      }
+                    }
+                  }
+                },
+                "x-confirm": {
+                  "function": "confirmation",
+                  "acts": [
+                    "change:loan_contract:amount"
+                  ],
+                  "method": "either",
+                  "challenge": "application",
+                  "verify": "application",
+                  "rows": [
+                    {
+                      "key": "amount",
+                      "value": {
+                        "$expr": "page.amount"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "params": [
+    {
+      "name": "applicationId",
+      "type": "string",
+      "required": false,
+      "mock": "mock",
+      "default": ""
+    }
+  ],
+  "security": {
+    "secure": true
+  },
+  "lifecycle": {
+    "onInit": {
+      "steps": [
+        {
+          "action": "setState",
+          "id": "busy",
+          "input": {
+            "path": "page.busy",
+            "value": true
+          },
+          "next": "clear"
+        },
+        {
+          "action": "setState",
+          "id": "clear",
+          "input": {
+            "path": "page.failureCode",
+            "value": ""
+          },
+          "next": "reset"
+        },
+        {
+          "action": "setState",
+          "id": "reset",
+          "input": {
+            "path": "page.failureKind",
+            "value": ""
+          },
+          "next": "call"
+        },
+        {
+          "action": "apiCall",
+          "id": "call",
+          "input": {
+            "operation": "lending.openOffer",
+            "input": {
+              "applicationId": {
+                "$expr": "params.applicationId"
+              }
+            }
+          },
+          "onSuccess": "done",
+          "onError": "failed"
+        },
+        {
+          "action": "setState",
+          "id": "done",
+          "input": {
+            "path": "page.busy",
+            "value": false
+          },
+          "next": "s0"
+        },
+        {
+          "action": "setState",
+          "id": "s0",
+          "input": {
+            "path": "page.amount",
+            "value": {
+              "$expr": "steps.call.output?.offer?.amount ?? page.amount"
+            }
+          },
+          "next": "s1"
+        },
+        {
+          "action": "setState",
+          "id": "s1",
+          "input": {
+            "path": "page.amountKnown",
+            "value": {
+              "$expr": "steps.call.output?.offer?.amount != null"
+            }
+          },
+          "next": "s2"
+        },
+        {
+          "action": "setState",
+          "id": "s2",
+          "input": {
+            "path": "page.paidOut",
+            "value": {
+              "$expr": "steps.call.output?.offer?.paidOut ?? page.paidOut"
+            }
+          },
+          "next": "s3"
+        },
+        {
+          "action": "setState",
+          "id": "s3",
+          "input": {
+            "path": "page.paidOutKnown",
+            "value": {
+              "$expr": "steps.call.output?.offer?.paidOut != null"
+            }
+          },
+          "next": "s4"
+        },
+        {
+          "action": "setState",
+          "id": "s4",
+          "input": {
+            "path": "page.totalCost",
+            "value": {
+              "$expr": "steps.call.output?.offer?.totalCost ?? page.totalCost"
+            }
+          },
+          "next": "s5"
+        },
+        {
+          "action": "setState",
+          "id": "s5",
+          "input": {
+            "path": "page.totalCostKnown",
+            "value": {
+              "$expr": "steps.call.output?.offer?.totalCost != null"
+            }
+          },
+          "next": "s6"
+        },
+        {
+          "action": "setState",
+          "id": "s6",
+          "input": {
+            "path": "page.value",
+            "value": {
+              "$expr": "steps.call.output?.offer?.yearlyCost?.value ?? page.value"
+            }
+          },
+          "next": "s7"
+        },
+        {
+          "action": "setState",
+          "id": "s7",
+          "input": {
+            "path": "page.penaltyTextCode",
+            "value": {
+              "$expr": "steps.call.output?.offer?.penaltyTextCode ?? page.penaltyTextCode"
+            }
+          },
+          "next": "s8"
+        },
+        {
+          "action": "setState",
+          "id": "s8",
+          "input": {
+            "path": "page.cancellationDays",
+            "value": {
+              "$expr": "steps.call.output?.offer?.cancellationDays ?? page.cancellationDays"
+            }
+          },
+          "next": "s9"
+        },
+        {
+          "action": "setState",
+          "id": "s9",
+          "input": {
+            "path": "page.contractRef",
+            "value": {
+              "$expr": "steps.call.output?.offer?.contractRef ?? page.contractRef"
+            }
+          },
+          "next": "s10"
+        },
+        {
+          "action": "setState",
+          "id": "s10",
+          "input": {
+            "path": "page.contractHash",
+            "value": {
+              "$expr": "steps.call.output?.offer?.contractHash ?? page.contractHash"
+            }
+          },
+          "next": "s11"
+        },
+        {
+          "action": "setState",
+          "id": "s11",
+          "input": {
+            "path": "page.instalments",
+            "value": {
+              "$expr": "steps.call.output?.offer?.instalments ?? []"
+            }
+          },
+          "next": "finish"
+        },
+        {
+          "action": "stop",
+          "id": "finish"
+        },
+        {
+          "action": "setState",
+          "id": "failed",
+          "input": {
+            "path": "page.busy",
+            "value": false
+          },
+          "next": "code"
+        },
+        {
+          "action": "setState",
+          "id": "code",
+          "input": {
+            "path": "page.failureCode",
+            "value": {
+              "$expr": "steps.call.error?.code ?? \"\""
+            }
+          },
+          "next": "kind"
+        },
+        {
+          "action": "setState",
+          "id": "kind",
+          "input": {
+            "path": "page.failureKind",
+            "value": {
+              "$expr": "steps.call.error?.status == 403 ? \"denied\" : \"refused\""
+            }
+          }
+        }
+      ]
+    }
+  }
+}

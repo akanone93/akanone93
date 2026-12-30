@@ -109,6 +109,7 @@ export function RolloutForm({
         type="number"
         inputMode="decimal"
         min={0}
+        step="any"
         value={plan[field]}
         readOnly={!editable}
         onChange={(e) => set({ [field]: e.target.value })}
@@ -231,6 +232,7 @@ export function RolloutForm({
                 type="number"
                 inputMode="decimal"
                 min={0}
+                step="any"
                 value={gate.maxIncrease}
                 readOnly={!editable}
                 onChange={(e) => set({ custom: replaceAt(plan.custom, i, { maxIncrease: e.target.value }) })}

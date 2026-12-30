@@ -213,20 +213,26 @@ export function buildCatalogue(extras: Extras = noExtras): readonly CatalogueEnt
 export const offeredEntries = (catalogue: readonly CatalogueEntry[]): readonly CatalogueEntry[] =>
   catalogue.filter((e) => e.group !== "builtin" || (e.action !== "invokeFunction" && e.action !== "callNative"));
 
-/** The flows a `callFlow` step can run, and the input that names the one it runs; undefined for any other step. */
-export function flowChoice(
-  step: Step,
-  catalogue: readonly CatalogueEntry[],
-): { readonly field: string; readonly flow: string; readonly flows: readonly string[] } | undefined {
-  if (step.action !== "callFlow") {
+/** What a step calls by name: the input that names it, the one it names now ("" for none) and the ones it can name. */
+export interface CalleeChoice {
+  readonly group: "flow" | "function";
+  readonly field: string;
+  readonly now: string;
+  readonly names: readonly string[];
+}
+
+/** The flows a `callFlow` step can run, or the functions an `invokeFunction` step can call; undefined for any other. */
+export function calleeChoice(step: Step, catalogue: readonly CatalogueEntry[]): CalleeChoice | undefined {
+  if (step.action !== "callFlow" && step.action !== "invokeFunction") {
     return undefined;
   }
-  const field = wrapper.callFlow;
-  const now = step.input?.[field];
-  const flow = typeof now === "string" ? now : "";
-  const own = catalogue.filter((e) => e.group === "flow").map((e) => e.label);
-  // A flow of another plugin, or one that is gone, stays shown as it is.
-  return { field, flow, flows: flow === "" || own.includes(flow) ? own : [...own, flow] };
+  const group = step.action === "callFlow" ? "flow" : "function";
+  const field = wrapper[step.action];
+  const value = step.input?.[field];
+  const now = typeof value === "string" ? value : "";
+  const own = catalogue.filter((e) => e.group === group).map((e) => e.label);
+  // A flow of another plugin, or a flow or function that is gone, stays shown as it is.
+  return { group, field, now, names: now === "" || own.includes(now) ? own : [...own, now] };
 }
 
 /** The catalogue entry a step is, so a custom, function or flow step shows its own name and inputs. */
@@ -638,6 +644,36 @@ export function makeEntryRecipe(loc: GraphLocation, id: string): Recipe {
 }
 
 /** Sets (or, with `undefined`, clears) the value at `path` below a step's `input`. */
+export function changeStepRecipe(
+  loc: GraphLocation,
+  id: string,
+  change: (step: Record<string, unknown>) => void,
+): Recipe {
+  return (draft) => {
+    const step = stepsAt(draft, loc).find((s) => s.id === id);
+    if (step !== undefined) {
+      change(step as unknown as Record<string, unknown>);
+    }
+  };
+}
+
+/** Appends a step for `entry` and continues to it from `port` of `from`, as one change. */
+export function addAfterPortRecipe(
+  loc: GraphLocation,
+  entry: CatalogueEntry,
+  id: string,
+  catalogue: readonly CatalogueEntry[],
+  from: string,
+  port: Port,
+): Recipe {
+  const add = addStepRecipe(loc, entry, id, catalogue);
+  const link = connectRecipe(loc, from, port, id);
+  return (draft) => {
+    add(draft);
+    link(draft);
+  };
+}
+
 export function setInputRecipe(loc: GraphLocation, id: string, path: readonly string[], value: unknown): Recipe {
   return withSteps(loc, (steps) => {
     const step = steps.find((s) => s["id"] === id);

@@ -198,8 +198,8 @@ UPDATE documents SET deleted_at = NULL, revision = revision + 1, updated_at = no
 
 -- name: CreateSnapshot :one
 INSERT INTO snapshots (id, organization_id, draft_id, sequence, revision, reason, applied,
-                       actor_kind, actor_id, actor_display, keep, editor_session_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                       actor_kind, actor_id, actor_display, keep, editor_session_id, proposal_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING *;
 
 -- name: AddSnapshotDocument :exec

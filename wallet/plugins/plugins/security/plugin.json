@@ -1,0 +1,1616 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-79fd93d351e2",
+  "key": "security",
+  "name": "Security",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "SE",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-4930a0f43ad3",
+  "pages": [
+    "01d0c450-6c00-7000-9000-4930a0f43ad3",
+    "01d0c450-6c00-7000-9000-963a540f94ff",
+    "01d0c450-6c00-7000-9000-ff273c54b586",
+    "01d0c450-6c00-7000-9000-e140c344ddb6",
+    "01d0c450-6c00-7000-9000-43c571ae3d36",
+    "01d0c450-6c00-7000-9000-e58dd4935e32",
+    "01d0c450-6c00-7000-9000-ef16424409b5",
+    "01d0c450-6c00-7000-9000-b8f1ff292dfb",
+    "01d0c450-6c00-7000-9000-30927f97a36f",
+    "01d0c450-6c00-7000-9000-444765fd40ae",
+    "01d0c450-6c00-7000-9000-82c5945d5069",
+    "01d0c450-6c00-7000-9000-a0b4a44d9568",
+    "01d0c450-6c00-7000-9000-e062d9761eb2",
+    "01d0c450-6c00-7000-9000-7ca3776bf22e",
+    "01d0c450-6c00-7000-9000-c21590fc1442",
+    "01d0c450-6c00-7000-9000-15b556352415",
+    "01d0c450-6c00-7000-9000-437ddf86f592"
+  ],
+  "x-interfaceVersion": "1.0",
+  "x-noContract": {
+    "function": "pricing-contract"
+  },
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-fe8624d3d65a",
+      "name": "devices",
+      "kind": "rest",
+      "type": "SecurityDevices",
+      "mock": {
+        "devices": [
+          {
+            "id": "mock",
+            "name": "mock",
+            "model": "mock",
+            "lastUsedAt": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "access": {
+          "pinState": "mock"
+        },
+        "passkeys": [
+          {
+            "credentialId": "mock",
+            "name": "mock"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/ListDevices",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e1fe9a37e060",
+      "name": "events",
+      "kind": "rest",
+      "type": "SecurityEvents",
+      "mock": {
+        "events": [
+          {
+            "kind": "mock",
+            "at": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/ListSecurityEvents",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fdfbc3f4bdb2",
+      "name": "points",
+      "kind": "rest",
+      "type": "SecurityPoints",
+      "mock": {
+        "points": [
+          {
+            "code": "mock",
+            "since": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "nothingNeedsAttention": false,
+        "incomplete": false
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TrustService/GetSecurityOverview",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1b45a89b6ad2",
+      "name": "consentList",
+      "kind": "rest",
+      "type": "list<SecurityConsentList>",
+      "mock": [
+        {
+          "purpose": "mock",
+          "state": "mock",
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ConsentService/List",
+        "select": "records",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aa54965d340c",
+      "name": "consentListPartnerAccess",
+      "kind": "rest",
+      "type": "list<SecurityConsentListPartnerAccess>",
+      "mock": [
+        {
+          "receiver": "mock",
+          "lastUsedAt": "2026-01-01T00:00:00Z",
+          "recordId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ConsentService/ListPartnerAccess",
+        "select": "partners",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b9c0ee6747c9",
+      "name": "consentListPrivacyRequests",
+      "kind": "rest",
+      "type": "list<SecurityConsentListPrivacyRequests>",
+      "mock": [
+        {
+          "type": "mock",
+          "state": "mock",
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ConsentService/ListPrivacyRequests",
+        "select": "requests",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f018ed3524ae",
+      "name": "consent",
+      "kind": "rest",
+      "type": "SecurityConsentCancelPrivacyRequestOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ConsentService/CancelPrivacyRequest",
+        "operations": {
+          "cancelPrivacyRequest": {
+            "auth": true,
+            "input": "SecurityConsentCancelPrivacyRequestIn",
+            "output": "SecurityConsentCancelPrivacyRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.ConsentService/CancelPrivacyRequest"
+          },
+          "give": {
+            "auth": true,
+            "input": "SecurityConsentGiveIn",
+            "output": "SecurityConsentGiveOut",
+            "method": "POST",
+            "path": "/wallet.v1.ConsentService/Give"
+          },
+          "previewDeletion": {
+            "auth": true,
+            "input": "SecurityConsentPreviewDeletionIn",
+            "output": "SecurityConsentPreviewDeletionOut",
+            "method": "POST",
+            "path": "/wallet.v1.ConsentService/PreviewDeletion"
+          },
+          "startPrivacyRequest": {
+            "auth": true,
+            "input": "SecurityConsentStartPrivacyRequestIn",
+            "output": "SecurityConsentStartPrivacyRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.ConsentService/StartPrivacyRequest"
+          },
+          "withdraw": {
+            "auth": true,
+            "input": "SecurityConsentWithdrawIn",
+            "output": "SecurityConsentWithdrawOut",
+            "method": "POST",
+            "path": "/wallet.v1.ConsentService/Withdraw"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88e7a5434a48",
+      "name": "identity",
+      "kind": "rest",
+      "type": "SecurityIdentityEndSessionOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/EndSession",
+        "operations": {
+          "endSession": {
+            "auth": true,
+            "input": "SecurityIdentityEndSessionIn",
+            "output": "SecurityIdentityEndSessionOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/EndSession"
+          },
+          "removeDevice": {
+            "auth": true,
+            "input": "SecurityIdentityRemoveDeviceIn",
+            "output": "SecurityIdentityRemoveDeviceOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/RemoveDevice"
+          },
+          "removePasskey": {
+            "auth": true,
+            "input": "SecurityIdentityRemovePasskeyIn",
+            "output": "SecurityIdentityRemovePasskeyOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/RemovePasskey"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-59ee24f4dd86",
+      "name": "onboarding",
+      "kind": "rest",
+      "type": "SecurityOnboardingCancelClosureOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.OnboardingService/CancelClosure",
+        "operations": {
+          "cancelClosure": {
+            "auth": true,
+            "input": "SecurityOnboardingCancelClosureIn",
+            "output": "SecurityOnboardingCancelClosureOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/CancelClosure"
+          },
+          "getClosure": {
+            "auth": true,
+            "input": "SecurityOnboardingGetClosureIn",
+            "output": "SecurityOnboardingGetClosureOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/GetClosure"
+          },
+          "requestClosure": {
+            "auth": true,
+            "input": "SecurityOnboardingRequestClosureIn",
+            "output": "SecurityOnboardingRequestClosureOut",
+            "method": "POST",
+            "path": "/wallet.v1.OnboardingService/RequestClosure"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d5258a3e5ac",
+      "name": "party",
+      "kind": "rest",
+      "type": "SecurityPartyGetMaskedOut",
+      "mock": {
+        "party": {
+          "phone": "mock",
+          "displayName": "mock",
+          "email": "mock"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PartyService/GetMasked",
+        "operations": {
+          "getMasked": {
+            "auth": true,
+            "input": "SecurityPartyGetMaskedIn",
+            "output": "SecurityPartyGetMaskedOut",
+            "method": "POST",
+            "path": "/wallet.v1.PartyService/GetMasked"
+          },
+          "update": {
+            "auth": true,
+            "input": "SecurityPartyUpdateIn",
+            "output": "SecurityPartyUpdateOut",
+            "method": "POST",
+            "path": "/wallet.v1.PartyService/Update"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-03b3846f9a74",
+      "name": "reach",
+      "kind": "rest",
+      "type": "SecurityReachGetPreferencesOut",
+      "mock": {
+        "preference": {
+          "etag": "mock",
+          "mode": "mock",
+          "calendar": "mock"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ReachService/GetPreferences",
+        "operations": {
+          "getPreferences": {
+            "auth": true,
+            "input": "SecurityReachGetPreferencesIn",
+            "output": "SecurityReachGetPreferencesOut",
+            "method": "POST",
+            "path": "/wallet.v1.ReachService/GetPreferences"
+          },
+          "setPreferences": {
+            "auth": true,
+            "input": "SecurityReachSetPreferencesIn",
+            "output": "SecurityReachSetPreferencesOut",
+            "method": "POST",
+            "path": "/wallet.v1.ReachService/SetPreferences"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ac192e3d45d4",
+      "name": "trust",
+      "kind": "rest",
+      "type": "SecurityTrustAddToReportOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TrustService/AddToReport",
+        "operations": {
+          "addToReport": {
+            "auth": true,
+            "input": "SecurityTrustAddToReportIn",
+            "output": "SecurityTrustAddToReportOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/AddToReport"
+          },
+          "answerInvitation": {
+            "auth": true,
+            "input": "SecurityTrustAnswerInvitationIn",
+            "output": "SecurityTrustAnswerInvitationOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/AnswerInvitation"
+          },
+          "answerWarning": {
+            "auth": true,
+            "input": "SecurityTrustAnswerWarningIn",
+            "output": "SecurityTrustAnswerWarningOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/AnswerWarning"
+          },
+          "getEmergencyStop": {
+            "auth": true,
+            "input": "SecurityTrustGetEmergencyStopIn",
+            "output": "SecurityTrustGetEmergencyStopOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/GetEmergencyStop"
+          },
+          "getProtection": {
+            "auth": true,
+            "input": "SecurityTrustGetProtectionIn",
+            "output": "SecurityTrustGetProtectionOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/GetProtection"
+          },
+          "getReport": {
+            "auth": true,
+            "input": "SecurityTrustGetReportIn",
+            "output": "SecurityTrustGetReportOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/GetReport"
+          },
+          "getSecurityOverview": {
+            "auth": true,
+            "input": "SecurityTrustGetSecurityOverviewIn",
+            "output": "SecurityTrustGetSecurityOverviewOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/GetSecurityOverview"
+          },
+          "inviteTrustedPerson": {
+            "auth": true,
+            "input": "SecurityTrustInviteTrustedPersonIn",
+            "output": "SecurityTrustInviteTrustedPersonOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/InviteTrustedPerson"
+          },
+          "keepStop": {
+            "auth": true,
+            "input": "SecurityTrustKeepStopIn",
+            "output": "SecurityTrustKeepStopOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/KeepStop"
+          },
+          "liftEmergencyStop": {
+            "auth": true,
+            "input": "SecurityTrustLiftEmergencyStopIn",
+            "output": "SecurityTrustLiftEmergencyStopOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/LiftEmergencyStop"
+          },
+          "removeTrustedPerson": {
+            "auth": true,
+            "input": "SecurityTrustRemoveTrustedPersonIn",
+            "output": "SecurityTrustRemoveTrustedPersonOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/RemoveTrustedPerson"
+          },
+          "reportFraud": {
+            "auth": true,
+            "input": "SecurityTrustReportFraudIn",
+            "output": "SecurityTrustReportFraudOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/ReportFraud"
+          },
+          "resign": {
+            "auth": true,
+            "input": "SecurityTrustResignIn",
+            "output": "SecurityTrustResignOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/Resign"
+          },
+          "setEmergencyStop": {
+            "auth": true,
+            "input": "SecurityTrustSetEmergencyStopIn",
+            "output": "SecurityTrustSetEmergencyStopOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/SetEmergencyStop"
+          },
+          "setProtection": {
+            "auth": true,
+            "input": "SecurityTrustSetProtectionIn",
+            "output": "SecurityTrustSetProtectionOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/SetProtection"
+          },
+          "withdrawReport": {
+            "auth": true,
+            "input": "SecurityTrustWithdrawReportIn",
+            "output": "SecurityTrustWithdrawReportOut",
+            "method": "POST",
+            "path": "/wallet.v1.TrustService/WithdrawReport"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "SecurityDevicesDevices",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "lastUsedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityDevicesAccess",
+      "fields": [
+        {
+          "name": "pinState",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityDevicesPasskeys",
+      "fields": [
+        {
+          "name": "credentialId",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityDevices",
+      "fields": [
+        {
+          "name": "devices",
+          "type": "list<SecurityDevicesDevices>"
+        },
+        {
+          "name": "access",
+          "type": "SecurityDevicesAccess"
+        },
+        {
+          "name": "passkeys",
+          "type": "list<SecurityDevicesPasskeys>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityEventsEvents",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityEvents",
+      "fields": [
+        {
+          "name": "events",
+          "type": "list<SecurityEventsEvents>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPointsPoints",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "since",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPoints",
+      "fields": [
+        {
+          "name": "points",
+          "type": "list<SecurityPointsPoints>"
+        },
+        {
+          "name": "nothingNeedsAttention",
+          "type": "bool"
+        },
+        {
+          "name": "incomplete",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentList",
+      "fields": [
+        {
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentListPartnerAccess",
+      "fields": [
+        {
+          "name": "receiver",
+          "type": "string"
+        },
+        {
+          "name": "lastUsedAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "recordId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentListPrivacyRequests",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentCancelPrivacyRequestIn",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentCancelPrivacyRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentGiveIn",
+      "fields": [
+        {
+          "name": "purpose",
+          "type": "string?"
+        },
+        {
+          "name": "textId",
+          "type": "string?"
+        },
+        {
+          "name": "textVersion",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentGiveOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentPreviewDeletionIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentPreviewDeletionOutKept",
+      "fields": [
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "law",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentPreviewDeletionOut",
+      "fields": [
+        {
+          "name": "kept",
+          "type": "list<SecurityConsentPreviewDeletionOutKept>"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentStartPrivacyRequestIn",
+      "fields": [
+        {
+          "name": "details",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "type",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentStartPrivacyRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentWithdrawIn",
+      "fields": [
+        {
+          "name": "recordId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityConsentWithdrawOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionInChoiceOthers",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionInChoice",
+      "fields": [
+        {
+          "name": "others",
+          "type": "SecurityIdentityEndSessionInChoiceOthers?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionIn",
+      "fields": [
+        {
+          "name": "choice",
+          "type": "SecurityIdentityEndSessionInChoice?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemoveDeviceIn",
+      "fields": [
+        {
+          "name": "deviceId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemoveDeviceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemovePasskeyIn",
+      "fields": [
+        {
+          "name": "credentialId",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemovePasskeyOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingCancelClosureIn",
+      "fields": [
+        {
+          "name": "closureId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingCancelClosureOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingGetClosureIn",
+      "fields": [
+        {
+          "name": "closureId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingGetClosureOutClosure",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "effectiveAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "etag",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingGetClosureOut",
+      "fields": [
+        {
+          "name": "closure",
+          "type": "SecurityOnboardingGetClosureOutClosure"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingRequestClosureIn",
+      "fields": [
+        {
+          "name": "reasonClass",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOnboardingRequestClosureOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPartyGetMaskedIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPartyGetMaskedOutParty",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "displayName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityPartyGetMaskedOut",
+      "fields": [
+        {
+          "name": "party",
+          "type": "SecurityPartyGetMaskedOutParty"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPartyUpdateIn",
+      "fields": [
+        {
+          "name": "preferredName",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityPartyUpdateOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityReachGetPreferencesIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityReachGetPreferencesOutPreference",
+      "fields": [
+        {
+          "name": "etag",
+          "type": "string"
+        },
+        {
+          "name": "mode",
+          "type": "string"
+        },
+        {
+          "name": "calendar",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityReachGetPreferencesOut",
+      "fields": [
+        {
+          "name": "preference",
+          "type": "SecurityReachGetPreferencesOutPreference"
+        }
+      ]
+    },
+    {
+      "name": "SecurityReachSetPreferencesIn",
+      "fields": [
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "light",
+          "type": "string?"
+        },
+        {
+          "name": "readAloud",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityReachSetPreferencesOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustAddToReportIn",
+      "fields": [
+        {
+          "name": "movementIds",
+          "type": "list<string>?"
+        },
+        {
+          "name": "note",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "reportId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustAddToReportOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustAnswerInvitationIn",
+      "fields": [
+        {
+          "name": "accept",
+          "type": "bool?"
+        },
+        {
+          "name": "relationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustAnswerInvitationOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustAnswerWarningIn",
+      "fields": [
+        {
+          "name": "answer",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "quoteId",
+          "type": "string?"
+        },
+        {
+          "name": "warning",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustAnswerWarningOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetEmergencyStopIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetEmergencyStopOutStopSteps",
+      "fields": [
+        {
+          "name": "step",
+          "type": "string"
+        },
+        {
+          "name": "doneAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetEmergencyStopOutStop",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "stoppedAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "orderId",
+          "type": "string"
+        },
+        {
+          "name": "liftAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "steps",
+          "type": "list<SecurityTrustGetEmergencyStopOutStopSteps>"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetEmergencyStopOut",
+      "fields": [
+        {
+          "name": "stop",
+          "type": "SecurityTrustGetEmergencyStopOutStop"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetProtectionIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetProtectionOutTrustedPersons",
+      "fields": [
+        {
+          "name": "trustedPartyId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "above",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetProtectionOut",
+      "fields": [
+        {
+          "name": "firstPayment",
+          "type": "string"
+        },
+        {
+          "name": "trustedPersons",
+          "type": "list<SecurityTrustGetProtectionOutTrustedPersons>"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetReportIn",
+      "fields": [
+        {
+          "name": "reportId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetReportOutReportSteps",
+      "fields": [
+        {
+          "name": "step",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetReportOutReport",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "decideBy",
+          "type": "string"
+        },
+        {
+          "name": "result",
+          "type": "string"
+        },
+        {
+          "name": "steps",
+          "type": "list<SecurityTrustGetReportOutReportSteps>"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetReportOut",
+      "fields": [
+        {
+          "name": "report",
+          "type": "SecurityTrustGetReportOutReport"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetSecurityOverviewIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetSecurityOverviewOutPoints",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "since",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustGetSecurityOverviewOut",
+      "fields": [
+        {
+          "name": "points",
+          "type": "list<SecurityTrustGetSecurityOverviewOutPoints>"
+        },
+        {
+          "name": "nothingNeedsAttention",
+          "type": "bool"
+        },
+        {
+          "name": "incomplete",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustInviteTrustedPersonIn",
+      "fields": [
+        {
+          "name": "above",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "trustedPartyId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustInviteTrustedPersonOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustKeepStopIn",
+      "fields": [
+        {
+          "name": "undo",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustKeepStopOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustLiftEmergencyStopIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustLiftEmergencyStopOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustRemoveTrustedPersonIn",
+      "fields": [
+        {
+          "name": "relationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustRemoveTrustedPersonOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustReportFraudIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustReportFraudOutReport",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustReportFraudOut",
+      "fields": [
+        {
+          "name": "report",
+          "type": "SecurityTrustReportFraudOutReport"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustResignIn",
+      "fields": [
+        {
+          "name": "relationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustResignOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustSetEmergencyStopIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustSetEmergencyStopOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustSetProtectionIn",
+      "fields": [
+        {
+          "name": "firstPaymentWait",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustSetProtectionOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustWithdrawReportIn",
+      "fields": [
+        {
+          "name": "reportId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityTrustWithdrawReportOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

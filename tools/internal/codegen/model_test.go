@@ -87,6 +87,13 @@ func TestLoadModelBuildsTypesFromTheProfile_SCH_001(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	answer, err := AnswerSchema("../../../schema/ai")
+	if err != nil || !strings.Contains(string(answer.Content), "AI answer") {
+		t.Errorf("the schema of a model's answer: %v", err)
+	}
+	if _, err := AnswerSchema(t.TempDir()); err == nil {
+		t.Error("a missing schema must be an error")
+	}
 	want := map[string][]string{
 		"backend/internal/schema/model_gen.go": {
 			"KindThing DocumentKind = \"thing\"", "Mode  Kind", "Count *float64", "ByName map[string]Item",

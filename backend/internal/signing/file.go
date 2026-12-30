@@ -26,8 +26,9 @@ import (
 //
 // Each signing key is a file <ref>.ed25519 holding the 64-byte private
 // key; the wrapping key is master.key, 32 bytes; the development token
-// key is token-development.p256, a 32-byte P-256 scalar. Missing keys are
-// created on first use, so a developer needs no ceremony.
+// key is token-development.p256, a 32-byte P-256 scalar; the keys of a
+// server runtime are <name>.proof.pem and <name>.agreement.pem, PKCS#8.
+// Missing keys are created on first use, so a developer needs no ceremony.
 type File struct {
 	dir string
 
@@ -35,6 +36,10 @@ type File struct {
 	cache map[string]ed25519.PrivateKey
 	// tokens holds the device access token keys, by class.
 	tokens map[TokenClass]*ecdsa.PrivateKey
+	// runtime names the keys of a server runtime, and runtimeKeys holds
+	// the ones already read, by use.
+	runtime     runtimeNames
+	runtimeKeys map[runtimeUse]*ecdsa.PrivateKey
 	// master wraps data keys; it is read once.
 	master []byte
 }
@@ -43,19 +48,41 @@ type File struct {
 // directory.
 var keyRef = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`)
 
+// FileOptions configures NewFileWithOptions.
+type FileOptions struct {
+	// Dir is the directory of the keys; it is created if needed.
+	Dir string
+	// RuntimeProofKey names the key that signs a server runtime's proofs;
+	// "" uses "plux-runtime-proof".
+	RuntimeProofKey string
+	// RuntimeAgreementKey names the runtime's key-agreement key; "" uses
+	// "plux-runtime-agreement".
+	RuntimeAgreementKey string
+}
+
 // NewFile returns a file backend rooted at dir, creating it if needed.
-func NewFile(dir string) (*File, error) {
-	if dir == "" {
+func NewFile(dir string) (*File, error) { return NewFileWithOptions(FileOptions{Dir: dir}) }
+
+// NewFileWithOptions returns a file backend.
+func NewFileWithOptions(opts FileOptions) (*File, error) {
+	if opts.Dir == "" {
 		return nil, errors.New("signing: the file backend needs a directory")
 	}
-	abs, err := filepath.Abs(dir)
+	runtime, err := newRuntimeNames(opts.RuntimeProofKey, opts.RuntimeAgreementKey)
+	if err != nil {
+		return nil, err
+	}
+	abs, err := filepath.Abs(opts.Dir)
 	if err != nil {
 		return nil, fmt.Errorf("signing: %w", err)
 	}
 	if err := os.MkdirAll(abs, 0o700); err != nil {
 		return nil, fmt.Errorf("signing: create %s: %w", abs, err)
 	}
-	return &File{dir: abs, cache: map[string]ed25519.PrivateKey{}, tokens: map[TokenClass]*ecdsa.PrivateKey{}}, nil
+	return &File{
+		dir: abs, cache: map[string]ed25519.PrivateKey{}, tokens: map[TokenClass]*ecdsa.PrivateKey{},
+		runtime: runtime, runtimeKeys: map[runtimeUse]*ecdsa.PrivateKey{},
+	}, nil
 }
 
 // Name identifies the backend.

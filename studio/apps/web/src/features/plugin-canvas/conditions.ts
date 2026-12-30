@@ -75,18 +75,20 @@ const truthy = (v: unknown): boolean | undefined =>
     ? undefined
     : !(v === false || v === null || v === 0 || v === "" || (Array.isArray(v) && v.length === 0));
 
-/** `path.isEmpty` or `path.isNotEmpty`: whether the list or text is empty; undefined when `t` is not one. */
+/** `isEmpty(path)`: whether the list, map or text is empty; undefined when unknown, null when `t` is no such call. */
 function emptiness(t: string, env: Env): boolean | undefined | null {
-  const m = /^(.+)\.(isEmpty|isNotEmpty)$/.exec(t);
+  const m = /^isEmpty\(([^()]*)\)$/.exec(t);
   if (m === null) {
     return null;
   }
   const v = operand(m[1] ?? "", env);
-  const n = Array.isArray(v) || typeof v === "string" ? v.length : undefined;
-  return n === undefined ? undefined : (n === 0) === (m[2] === "isEmpty");
+  if (isObj(v)) {
+    return Object.keys(v).length === 0;
+  }
+  return Array.isArray(v) || typeof v === "string" ? v.length === 0 : undefined;
 }
 
-/** One term: `!term`, a comparison, `path.isEmpty`/`isNotEmpty`, or a path or literal read as true or false. */
+/** One term: `!term`, a comparison, `isEmpty(path)`, or a path or literal read as true or false. */
 function term(text: string, env: Env): boolean | undefined {
   const t = text.trim();
   if (t.startsWith("!")) {
@@ -120,9 +122,9 @@ export function evaluateCondition(
   return typeof value === "boolean" ? value : undefined;
 }
 
-/** A condition decided by its terms, without parentheses; undefined when a term is unknown. */
+/** A condition decided by its terms, without parentheses but those of `isEmpty(path)`; undefined when one is unknown. */
 function readCondition(expr: string, env: Env): boolean | undefined {
-  if (/[()]/.test(expr)) {
+  if (/[()]/.test(expr.replace(/\bisEmpty\([^()|&]*\)/g, ""))) {
     return undefined;
   }
   const any = expr.split("||").map((part) => part.split("&&").map((t) => term(t, env)));

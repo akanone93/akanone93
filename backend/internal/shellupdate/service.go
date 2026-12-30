@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/codegen"
 	"github.com/nightCode42/plux3/backend/internal/generator"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -69,6 +72,12 @@ type KeyReader func(ctx context.Context, organizationID, environmentID string) (
 // sequence, versions, confidentiality and root.
 type ReleaseReader func(ctx context.Context, organizationID, environmentID, channel string) (baseline.Release, error)
 
+// Drafts reads the current draft of an app and its plugins in the Git
+// layout; document.Service is one.
+type Drafts interface {
+	DraftFiles(ctx context.Context, tx pgx.Tx, appID string) (fstest.MapFS, error)
+}
+
 // Options are what the service needs.
 type Options struct {
 	DB    *storage.DB
@@ -84,6 +93,9 @@ type Options struct {
 	// and the bundles and asset files a project embeds; nil refuses an
 	// icon and embeds no release.
 	Objects objects.Store
+	// Drafts shows whether the app has a Flutter channel at all; nil takes
+	// every app to have one.
+	Drafts Drafts
 	// Endpoint is the server's public base URL, compiled into the project.
 	Endpoint string
 	// Limits are the installation's limits (LIM-001); zero means the defaults.
@@ -292,6 +304,9 @@ func (s *Service) Generate(ctx context.Context, p auth.Principal, appID, environ
 		if _, err := target(ctx, q, app, environment, channel); err != nil {
 			return err
 		}
+		if err := s.hasFlutter(ctx, tx, appID); err != nil {
+			return err
+		}
 		if err := patchPrecondition(ctx, q, app, format); err != nil {
 			return err
 		}
@@ -316,6 +331,33 @@ func (s *Service) Generate(ctx context.Context, p auth.Principal, appID, environ
 		return s.record(ctx, tx, p.OrganizationID, p.Actor(), audit.ProjectGenerated, appID, id)
 	})
 	return out, err
+}
+
+// hasFlutter refuses an app that is only on a text channel: it has no
+// Flutter project until the Flutter channel is added (USSD-035). A draft
+// whose app document cannot be read is left to publishing to refuse.
+func (s *Service) hasFlutter(ctx context.Context, tx pgx.Tx, appID string) error {
+	if s.o.Drafts == nil {
+		return nil
+	}
+	files, err := s.o.Drafts.DraftFiles(ctx, tx, appID)
+	if err != nil {
+		return fmt.Errorf("shellupdate: read the draft: %w", err)
+	}
+	data, err := fs.ReadFile(files, "app.json")
+	if err != nil {
+		return nil //nolint:nilerr // no app document, no channel settings
+	}
+	var doc struct {
+		Channels *schema.AppChannels `json:"channels"`
+	}
+	if json.Unmarshal(data, &doc) != nil || doc.Channels == nil || doc.Channels.Ussd == nil {
+		return nil
+	}
+	if flutter := doc.Channels.Ussd.Flutter; flutter != nil && !*flutter {
+		return plxerr.New(plxerr.ChannelNotPublishable, "the app is for USSD only; remove channels.ussd.flutter to generate a Flutter project")
+	}
+	return nil
 }
 
 // Job returns a job's status. It needs app.read on the app, which is checked

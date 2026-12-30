@@ -1,0 +1,486 @@
+enum wallet.v1.StaffChangeClass
+enum wallet.v1.StaffChangeEffect
+enum wallet.v1.StaffChangeKind
+enum wallet.v1.StaffChangeState
+enum wallet.v1.StaffCheckResult
+enum wallet.v1.StaffGroup
+enum wallet.v1.StaffKeyKind
+enum wallet.v1.StaffKeyState
+enum wallet.v1.StaffPersonState
+enum wallet.v1.StaffReviewDecision
+enum wallet.v1.StaffSignatureOrigin
+message wallet.v1.StaffAssignment
+message wallet.v1.StaffAssignmentEntry
+message wallet.v1.StaffChange
+message wallet.v1.StaffChangeSignature
+message wallet.v1.StaffClient
+message wallet.v1.StaffEmergency
+message wallet.v1.StaffEmergencyStep
+message wallet.v1.StaffKey
+message wallet.v1.StaffKeyEntry
+message wallet.v1.StaffKeyRegistration
+message wallet.v1.StaffPerson
+message wallet.v1.StaffReview
+message wallet.v1.StaffRole
+message wallet.v1.StaffScope
+message wallet.v1.StaffServiceActivatePersonRequest
+message wallet.v1.StaffServiceActivatePersonResponse
+message wallet.v1.StaffServiceAddKeyRequest
+message wallet.v1.StaffServiceAddKeyResponse
+message wallet.v1.StaffServiceApproveEmergencyRequest
+message wallet.v1.StaffServiceApproveEmergencyResponse
+message wallet.v1.StaffServiceAssignRoleRequest
+message wallet.v1.StaffServiceAssignRoleResponse
+message wallet.v1.StaffServiceBeginSignInRequest
+message wallet.v1.StaffServiceBeginSignInResponse
+message wallet.v1.StaffServiceCheckEmergencyRequest
+message wallet.v1.StaffServiceCheckEmergencyResponse
+message wallet.v1.StaffServiceConfirmRelativeRequest
+message wallet.v1.StaffServiceConfirmRelativeResponse
+message wallet.v1.StaffServiceDecideReviewRequest
+message wallet.v1.StaffServiceDecideReviewResponse
+message wallet.v1.StaffServiceDeclareRelativeRequest
+message wallet.v1.StaffServiceDeclareRelativeResponse
+message wallet.v1.StaffServiceEndAssignmentRequest
+message wallet.v1.StaffServiceEndAssignmentResponse
+message wallet.v1.StaffServiceEndKeyRequest
+message wallet.v1.StaffServiceEndKeyResponse
+message wallet.v1.StaffServiceEndPersonRequest
+message wallet.v1.StaffServiceEndPersonResponse
+message wallet.v1.StaffServiceEndSessionRequest
+message wallet.v1.StaffServiceEndSessionResponse
+message wallet.v1.StaffServiceFinishSignInRequest
+message wallet.v1.StaffServiceFinishSignInResponse
+message wallet.v1.StaffServiceGetChangeRequest
+message wallet.v1.StaffServiceGetChangeResponse
+message wallet.v1.StaffServiceGetListsRequest
+message wallet.v1.StaffServiceGetListsResponse
+message wallet.v1.StaffServiceGetPersonRequest
+message wallet.v1.StaffServiceGetPersonResponse
+message wallet.v1.StaffServiceInvitePersonRequest
+message wallet.v1.StaffServiceInvitePersonResponse
+message wallet.v1.StaffServiceListChangesRequest
+message wallet.v1.StaffServiceListChangesResponse
+message wallet.v1.StaffServiceListClientsRequest
+message wallet.v1.StaffServiceListClientsResponse
+message wallet.v1.StaffServiceListEmergenciesRequest
+message wallet.v1.StaffServiceListEmergenciesResponse
+message wallet.v1.StaffServiceListPeopleRequest
+message wallet.v1.StaffServiceListPeopleResponse
+message wallet.v1.StaffServiceListReviewsRequest
+message wallet.v1.StaffServiceListReviewsResponse
+message wallet.v1.StaffServiceListRolesRequest
+message wallet.v1.StaffServiceListRolesResponse
+message wallet.v1.StaffServiceListSessionsRequest
+message wallet.v1.StaffServiceListSessionsResponse
+message wallet.v1.StaffServiceObjectChangeRequest
+message wallet.v1.StaffServiceObjectChangeResponse
+message wallet.v1.StaffServicePrepareChangeRequest
+message wallet.v1.StaffServicePrepareChangeResponse
+message wallet.v1.StaffServicePutClientRequest
+message wallet.v1.StaffServicePutClientResponse
+message wallet.v1.StaffServicePutRoleRequest
+message wallet.v1.StaffServicePutRoleResponse
+message wallet.v1.StaffServiceRenewTokenRequest
+message wallet.v1.StaffServiceRenewTokenResponse
+message wallet.v1.StaffServiceRequestEmergencyRequest
+message wallet.v1.StaffServiceRequestEmergencyResponse
+message wallet.v1.StaffServiceResumePersonRequest
+message wallet.v1.StaffServiceResumePersonResponse
+message wallet.v1.StaffServiceSignChangeRequest
+message wallet.v1.StaffServiceSignChangeResponse
+message wallet.v1.StaffServiceStartDisplayRequest
+message wallet.v1.StaffServiceStartDisplayResponse
+message wallet.v1.StaffServiceSuspendPersonRequest
+message wallet.v1.StaffServiceSuspendPersonResponse
+message wallet.v1.StaffServiceWatchListsRequest
+message wallet.v1.StaffServiceWatchListsResponse
+message wallet.v1.StaffServiceWithdrawChangeRequest
+message wallet.v1.StaffServiceWithdrawChangeResponse
+message wallet.v1.StaffSession
+message wallet.v1.StaffSignature
+message wallet.v1.StaffUnusedRight
+service wallet.v1.StaffService
+wallet.v1.StaffAssignment.ended 7 bool
+wallet.v1.StaffAssignment.from 5 string
+wallet.v1.StaffAssignment.id 1 string
+wallet.v1.StaffAssignment.person_id 2 string
+wallet.v1.StaffAssignment.role_code 3 string
+wallet.v1.StaffAssignment.scope 4 StaffScope
+wallet.v1.StaffAssignment.until 6 string
+wallet.v1.StaffAssignmentEntry.assignment 1 StaffAssignment
+wallet.v1.StaffAssignmentEntry.content 3 string
+wallet.v1.StaffAssignmentEntry.rights 2 repeated string
+wallet.v1.StaffAssignmentEntry.signatures 4 repeated StaffSignature
+wallet.v1.StaffChange.acts_at 15 optional string
+wallet.v1.StaffChange.amount 9 optional Money
+wallet.v1.StaffChange.change_class 8 StaffChangeClass
+wallet.v1.StaffChange.content 6 string
+wallet.v1.StaffChange.digest 5 string
+wallet.v1.StaffChange.effect 7 StaffChangeEffect
+wallet.v1.StaffChange.expires_at 16 string
+wallet.v1.StaffChange.id 1 string
+wallet.v1.StaffChange.kind 2 StaffChangeKind
+wallet.v1.StaffChange.objected_by 18 optional string
+wallet.v1.StaffChange.op 3 string
+wallet.v1.StaffChange.prepared_at 12 string
+wallet.v1.StaffChange.prepared_by 11 string
+wallet.v1.StaffChange.reason 13 string
+wallet.v1.StaffChange.ref 4 string
+wallet.v1.StaffChange.signatures 14 repeated StaffChangeSignature
+wallet.v1.StaffChange.signer_role_codes 19 repeated string
+wallet.v1.StaffChange.signer_signed_in 20 bool
+wallet.v1.StaffChange.state 17 StaffChangeState
+wallet.v1.StaffChange.to 10 optional string
+wallet.v1.StaffChangeClass.STAFF_CHANGE_CLASS_S1 1
+wallet.v1.StaffChangeClass.STAFF_CHANGE_CLASS_S2 2
+wallet.v1.StaffChangeClass.STAFF_CHANGE_CLASS_S3 3
+wallet.v1.StaffChangeClass.STAFF_CHANGE_CLASS_S4 4
+wallet.v1.StaffChangeClass.STAFF_CHANGE_CLASS_UNSPECIFIED 0
+wallet.v1.StaffChangeEffect.STAFF_CHANGE_EFFECT_LOOSENS 3
+wallet.v1.StaffChangeEffect.STAFF_CHANGE_EFFECT_NEUTRAL 2
+wallet.v1.StaffChangeEffect.STAFF_CHANGE_EFFECT_TIGHTENS 1
+wallet.v1.StaffChangeEffect.STAFF_CHANGE_EFFECT_UNSPECIFIED 0
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_ACCESS 7
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_ADJUSTMENT 1
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_BATCH 2
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_CONFIG 5
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_POLICY 6
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_REBUILD 9
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_RESOLUTION 3
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_REVERSAL 4
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_STOP_LIFT 8
+wallet.v1.StaffChangeKind.STAFF_CHANGE_KIND_UNSPECIFIED 0
+wallet.v1.StaffChangeSignature.evidence 3 StaffSignature
+wallet.v1.StaffChangeSignature.origin 2 StaffSignatureOrigin
+wallet.v1.StaffChangeSignature.person_id 1 string
+wallet.v1.StaffChangeSignature.signed_at 4 string
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_APPLIED 3
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_APPROVED 2
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_EXPIRED 6
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_OBJECTED 4
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_UNSPECIFIED 0
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_WAITING 1
+wallet.v1.StaffChangeState.STAFF_CHANGE_STATE_WITHDRAWN 5
+wallet.v1.StaffCheckResult.STAFF_CHECK_RESULT_FINDING 2
+wallet.v1.StaffCheckResult.STAFF_CHECK_RESULT_IN_ORDER 1
+wallet.v1.StaffCheckResult.STAFF_CHECK_RESULT_UNSPECIFIED 0
+wallet.v1.StaffClient.etag 6 string
+wallet.v1.StaffClient.groups 4 repeated StaffGroup
+wallet.v1.StaffClient.id 1 string
+wallet.v1.StaffClient.name 2 string
+wallet.v1.StaffClient.public_key 5 string
+wallet.v1.StaffClient.redirect_addresses 3 repeated string
+wallet.v1.StaffEmergency.approver_ids 6 repeated string
+wallet.v1.StaffEmergency.cell_id 3 string
+wallet.v1.StaffEmergency.check_result 10 optional StaffCheckResult
+wallet.v1.StaffEmergency.checked_by 11 optional string
+wallet.v1.StaffEmergency.etag 12 string
+wallet.v1.StaffEmergency.from 7 optional string
+wallet.v1.StaffEmergency.id 1 string
+wallet.v1.StaffEmergency.person_id 2 string
+wallet.v1.StaffEmergency.procedure 4 string
+wallet.v1.StaffEmergency.reason_code 5 string
+wallet.v1.StaffEmergency.steps 9 repeated StaffEmergencyStep
+wallet.v1.StaffEmergency.until 8 optional string
+wallet.v1.StaffEmergencyStep.at 1 string
+wallet.v1.StaffEmergencyStep.outcome 3 string
+wallet.v1.StaffEmergencyStep.step 2 string
+wallet.v1.StaffGroup.STAFF_GROUP_CELL 1
+wallet.v1.StaffGroup.STAFF_GROUP_GUARD 2
+wallet.v1.StaffGroup.STAFF_GROUP_RELEASE 4
+wallet.v1.StaffGroup.STAFF_GROUP_SAFETY 3
+wallet.v1.StaffGroup.STAFF_GROUP_UNSPECIFIED 0
+wallet.v1.StaffKey.credential_id 3 string
+wallet.v1.StaffKey.id 1 string
+wallet.v1.StaffKey.kind 5 StaffKeyKind
+wallet.v1.StaffKey.last_used_at 7 optional string
+wallet.v1.StaffKey.model 4 string
+wallet.v1.StaffKey.person_id 2 string
+wallet.v1.StaffKey.state 6 StaffKeyState
+wallet.v1.StaffKeyEntry.content 8 string
+wallet.v1.StaffKeyEntry.credential_id 2 string
+wallet.v1.StaffKeyEntry.ended 7 bool
+wallet.v1.StaffKeyEntry.from 5 string
+wallet.v1.StaffKeyEntry.person_id 1 string
+wallet.v1.StaffKeyEntry.public_key 3 string
+wallet.v1.StaffKeyEntry.rights 4 repeated string
+wallet.v1.StaffKeyEntry.signatures 9 repeated StaffSignature
+wallet.v1.StaffKeyEntry.until 6 optional string
+wallet.v1.StaffKeyKind.STAFF_KEY_KIND_DEVICE 2
+wallet.v1.StaffKeyKind.STAFF_KEY_KIND_SECURITY_KEY 1
+wallet.v1.StaffKeyKind.STAFF_KEY_KIND_UNSPECIFIED 0
+wallet.v1.StaffKeyRegistration.attestation_object 3 string
+wallet.v1.StaffKeyRegistration.client_data_json 4 string
+wallet.v1.StaffKeyRegistration.credential_id 1 string
+wallet.v1.StaffKeyRegistration.kind 5 StaffKeyKind
+wallet.v1.StaffKeyRegistration.public_key 2 string
+wallet.v1.StaffKeyState.STAFF_KEY_STATE_ACTIVE 1
+wallet.v1.StaffKeyState.STAFF_KEY_STATE_ENDED 2
+wallet.v1.StaffKeyState.STAFF_KEY_STATE_UNSPECIFIED 0
+wallet.v1.StaffPerson.directory_ref 8 optional string
+wallet.v1.StaffPerson.etag 13 string
+wallet.v1.StaffPerson.group 7 StaffGroup
+wallet.v1.StaffPerson.id 1 string
+wallet.v1.StaffPerson.last_used_at 12 optional string
+wallet.v1.StaffPerson.name 2 string
+wallet.v1.StaffPerson.party_id 10 optional string
+wallet.v1.StaffPerson.place 6 string
+wallet.v1.StaffPerson.role_codes 11 repeated string
+wallet.v1.StaffPerson.state 9 StaffPersonState
+wallet.v1.StaffPerson.unit 5 string
+wallet.v1.StaffPerson.work_email 3 string
+wallet.v1.StaffPerson.work_phone 4 string
+wallet.v1.StaffPersonState.STAFF_PERSON_STATE_ACTIVE 2
+wallet.v1.StaffPersonState.STAFF_PERSON_STATE_INVITED 1
+wallet.v1.StaffPersonState.STAFF_PERSON_STATE_LEFT 4
+wallet.v1.StaffPersonState.STAFF_PERSON_STATE_SUSPENDED 3
+wallet.v1.StaffPersonState.STAFF_PERSON_STATE_UNSPECIFIED 0
+wallet.v1.StaffReview.assignment_id 2 string
+wallet.v1.StaffReview.decided_at 9 optional string
+wallet.v1.StaffReview.decision 8 optional StaffReviewDecision
+wallet.v1.StaffReview.due_at 6 string
+wallet.v1.StaffReview.id 1 string
+wallet.v1.StaffReview.person_id 3 string
+wallet.v1.StaffReview.reviewer_id 7 optional string
+wallet.v1.StaffReview.right 5 string
+wallet.v1.StaffReview.unit 4 string
+wallet.v1.StaffReviewDecision.STAFF_REVIEW_DECISION_CONFIRM 1
+wallet.v1.StaffReviewDecision.STAFF_REVIEW_DECISION_END 2
+wallet.v1.StaffReviewDecision.STAFF_REVIEW_DECISION_UNSPECIFIED 0
+wallet.v1.StaffRole.code 1 string
+wallet.v1.StaffRole.conflicting_role_codes 4 repeated string
+wallet.v1.StaffRole.etag 6 string
+wallet.v1.StaffRole.holder_ids 3 repeated string
+wallet.v1.StaffRole.rights 2 repeated string
+wallet.v1.StaffRole.unused_rights 5 repeated StaffUnusedRight
+wallet.v1.StaffScope.amount_step 3 optional Money
+wallet.v1.StaffScope.places 2 repeated string
+wallet.v1.StaffScope.units 1 repeated string
+wallet.v1.StaffService rpc ActivatePerson ( StaffServiceActivatePersonRequest ) returns ( StaffServiceActivatePersonResponse )
+wallet.v1.StaffService rpc AddKey ( StaffServiceAddKeyRequest ) returns ( StaffServiceAddKeyResponse )
+wallet.v1.StaffService rpc ApproveEmergency ( StaffServiceApproveEmergencyRequest ) returns ( StaffServiceApproveEmergencyResponse )
+wallet.v1.StaffService rpc AssignRole ( StaffServiceAssignRoleRequest ) returns ( StaffServiceAssignRoleResponse )
+wallet.v1.StaffService rpc BeginSignIn ( StaffServiceBeginSignInRequest ) returns ( StaffServiceBeginSignInResponse )
+wallet.v1.StaffService rpc CheckEmergency ( StaffServiceCheckEmergencyRequest ) returns ( StaffServiceCheckEmergencyResponse )
+wallet.v1.StaffService rpc ConfirmRelative ( StaffServiceConfirmRelativeRequest ) returns ( StaffServiceConfirmRelativeResponse )
+wallet.v1.StaffService rpc DecideReview ( StaffServiceDecideReviewRequest ) returns ( StaffServiceDecideReviewResponse )
+wallet.v1.StaffService rpc DeclareRelative ( StaffServiceDeclareRelativeRequest ) returns ( StaffServiceDeclareRelativeResponse )
+wallet.v1.StaffService rpc EndAssignment ( StaffServiceEndAssignmentRequest ) returns ( StaffServiceEndAssignmentResponse )
+wallet.v1.StaffService rpc EndKey ( StaffServiceEndKeyRequest ) returns ( StaffServiceEndKeyResponse )
+wallet.v1.StaffService rpc EndPerson ( StaffServiceEndPersonRequest ) returns ( StaffServiceEndPersonResponse )
+wallet.v1.StaffService rpc EndSession ( StaffServiceEndSessionRequest ) returns ( StaffServiceEndSessionResponse )
+wallet.v1.StaffService rpc FinishSignIn ( StaffServiceFinishSignInRequest ) returns ( StaffServiceFinishSignInResponse )
+wallet.v1.StaffService rpc GetChange ( StaffServiceGetChangeRequest ) returns ( StaffServiceGetChangeResponse )
+wallet.v1.StaffService rpc GetLists ( StaffServiceGetListsRequest ) returns ( StaffServiceGetListsResponse )
+wallet.v1.StaffService rpc GetPerson ( StaffServiceGetPersonRequest ) returns ( StaffServiceGetPersonResponse )
+wallet.v1.StaffService rpc InvitePerson ( StaffServiceInvitePersonRequest ) returns ( StaffServiceInvitePersonResponse )
+wallet.v1.StaffService rpc ListChanges ( StaffServiceListChangesRequest ) returns ( StaffServiceListChangesResponse )
+wallet.v1.StaffService rpc ListClients ( StaffServiceListClientsRequest ) returns ( StaffServiceListClientsResponse )
+wallet.v1.StaffService rpc ListEmergencies ( StaffServiceListEmergenciesRequest ) returns ( StaffServiceListEmergenciesResponse )
+wallet.v1.StaffService rpc ListPeople ( StaffServiceListPeopleRequest ) returns ( StaffServiceListPeopleResponse )
+wallet.v1.StaffService rpc ListReviews ( StaffServiceListReviewsRequest ) returns ( StaffServiceListReviewsResponse )
+wallet.v1.StaffService rpc ListRoles ( StaffServiceListRolesRequest ) returns ( StaffServiceListRolesResponse )
+wallet.v1.StaffService rpc ListSessions ( StaffServiceListSessionsRequest ) returns ( StaffServiceListSessionsResponse )
+wallet.v1.StaffService rpc ObjectChange ( StaffServiceObjectChangeRequest ) returns ( StaffServiceObjectChangeResponse )
+wallet.v1.StaffService rpc PrepareChange ( StaffServicePrepareChangeRequest ) returns ( StaffServicePrepareChangeResponse )
+wallet.v1.StaffService rpc PutClient ( StaffServicePutClientRequest ) returns ( StaffServicePutClientResponse )
+wallet.v1.StaffService rpc PutRole ( StaffServicePutRoleRequest ) returns ( StaffServicePutRoleResponse )
+wallet.v1.StaffService rpc RenewToken ( StaffServiceRenewTokenRequest ) returns ( StaffServiceRenewTokenResponse )
+wallet.v1.StaffService rpc RequestEmergency ( StaffServiceRequestEmergencyRequest ) returns ( StaffServiceRequestEmergencyResponse )
+wallet.v1.StaffService rpc ResumePerson ( StaffServiceResumePersonRequest ) returns ( StaffServiceResumePersonResponse )
+wallet.v1.StaffService rpc SignChange ( StaffServiceSignChangeRequest ) returns ( StaffServiceSignChangeResponse )
+wallet.v1.StaffService rpc StartDisplay ( StaffServiceStartDisplayRequest ) returns ( StaffServiceStartDisplayResponse )
+wallet.v1.StaffService rpc SuspendPerson ( StaffServiceSuspendPersonRequest ) returns ( StaffServiceSuspendPersonResponse )
+wallet.v1.StaffService rpc WatchLists ( StaffServiceWatchListsRequest ) returns ( StaffServiceWatchListsResponse )
+wallet.v1.StaffService rpc WithdrawChange ( StaffServiceWithdrawChangeRequest ) returns ( StaffServiceWithdrawChangeResponse )
+wallet.v1.StaffServiceActivatePersonRequest.etag 2 string
+wallet.v1.StaffServiceActivatePersonRequest.keys 3 repeated StaffKeyRegistration
+wallet.v1.StaffServiceActivatePersonRequest.person_id 1 string
+wallet.v1.StaffServiceActivatePersonRequest.present_with_document 4 bool
+wallet.v1.StaffServiceActivatePersonResponse.keys 2 repeated StaffKey
+wallet.v1.StaffServiceActivatePersonResponse.person 1 StaffPerson
+wallet.v1.StaffServiceAddKeyRequest.key 2 StaffKeyRegistration
+wallet.v1.StaffServiceAddKeyRequest.person_id 1 string
+wallet.v1.StaffServiceAddKeyRequest.person_signature 3 StaffSignature
+wallet.v1.StaffServiceAddKeyResponse.key 1 StaffKey
+wallet.v1.StaffServiceApproveEmergencyRequest.emergency_id 1 string
+wallet.v1.StaffServiceApproveEmergencyRequest.reason_code 2 string
+wallet.v1.StaffServiceApproveEmergencyResponse.emergency 1 StaffEmergency
+wallet.v1.StaffServiceAssignRoleRequest.from 4 string
+wallet.v1.StaffServiceAssignRoleRequest.person_id 1 string
+wallet.v1.StaffServiceAssignRoleRequest.role_code 2 string
+wallet.v1.StaffServiceAssignRoleRequest.scope 3 StaffScope
+wallet.v1.StaffServiceAssignRoleRequest.until 5 string
+wallet.v1.StaffServiceAssignRoleResponse.assignment 1 StaffAssignment
+wallet.v1.StaffServiceBeginSignInRequest.browser_key 1 string
+wallet.v1.StaffServiceBeginSignInResponse.ceremony_id 1 string
+wallet.v1.StaffServiceBeginSignInResponse.challenge 2 string
+wallet.v1.StaffServiceBeginSignInResponse.expires_at 3 string
+wallet.v1.StaffServiceCheckEmergencyRequest.emergency_id 1 string
+wallet.v1.StaffServiceCheckEmergencyRequest.reason_code 3 string
+wallet.v1.StaffServiceCheckEmergencyRequest.result 2 StaffCheckResult
+wallet.v1.StaffServiceCheckEmergencyResponse.emergency 1 StaffEmergency
+wallet.v1.StaffServiceConfirmRelativeRequest.party_id 2 string
+wallet.v1.StaffServiceConfirmRelativeRequest.person_id 1 string
+wallet.v1.StaffServiceConfirmRelativeResponse.confirmed 1 bool
+wallet.v1.StaffServiceDecideReviewRequest.decision 2 StaffReviewDecision
+wallet.v1.StaffServiceDecideReviewRequest.review_id 1 string
+wallet.v1.StaffServiceDecideReviewResponse.review 1 StaffReview
+wallet.v1.StaffServiceDeclareRelativeRequest.party_id 1 string
+wallet.v1.StaffServiceDeclareRelativeResponse.confirmed 1 bool
+wallet.v1.StaffServiceEndAssignmentRequest.assignment_id 1 string
+wallet.v1.StaffServiceEndAssignmentRequest.reason_code 2 string
+wallet.v1.StaffServiceEndAssignmentResponse.assignment 1 StaffAssignment
+wallet.v1.StaffServiceEndKeyRequest.key_id 1 string
+wallet.v1.StaffServiceEndKeyRequest.reason_code 2 string
+wallet.v1.StaffServiceEndKeyResponse.key 1 StaffKey
+wallet.v1.StaffServiceEndPersonRequest.person_id 1 string
+wallet.v1.StaffServiceEndPersonRequest.reason_code 2 string
+wallet.v1.StaffServiceEndPersonResponse.person 1 StaffPerson
+wallet.v1.StaffServiceEndSessionRequest.session_id 1 string
+wallet.v1.StaffServiceEndSessionResponse.session 1 StaffSession
+wallet.v1.StaffServiceFinishSignInRequest.ceremony_id 1 string
+wallet.v1.StaffServiceFinishSignInRequest.signature 2 StaffSignature
+wallet.v1.StaffServiceFinishSignInResponse.rights 4 repeated string
+wallet.v1.StaffServiceFinishSignInResponse.session 1 StaffSession
+wallet.v1.StaffServiceFinishSignInResponse.token 2 string
+wallet.v1.StaffServiceFinishSignInResponse.token_expires_at 3 string
+wallet.v1.StaffServiceGetChangeRequest.change_id 1 string
+wallet.v1.StaffServiceGetChangeResponse.change 1 StaffChange
+wallet.v1.StaffServiceGetListsResponse.as_of 4 string
+wallet.v1.StaffServiceGetListsResponse.assignments 3 repeated StaffAssignmentEntry
+wallet.v1.StaffServiceGetListsResponse.keys 2 repeated StaffKeyEntry
+wallet.v1.StaffServiceGetListsResponse.version 1 uint64
+wallet.v1.StaffServiceGetPersonRequest.person_id 1 string
+wallet.v1.StaffServiceGetPersonResponse.assignments 3 repeated StaffAssignment
+wallet.v1.StaffServiceGetPersonResponse.keys 2 repeated StaffKey
+wallet.v1.StaffServiceGetPersonResponse.person 1 StaffPerson
+wallet.v1.StaffServiceInvitePersonRequest.directory_ref 7 optional string
+wallet.v1.StaffServiceInvitePersonRequest.group 6 StaffGroup
+wallet.v1.StaffServiceInvitePersonRequest.name 1 string
+wallet.v1.StaffServiceInvitePersonRequest.party_id 8 optional string
+wallet.v1.StaffServiceInvitePersonRequest.place 5 string
+wallet.v1.StaffServiceInvitePersonRequest.unit 4 string
+wallet.v1.StaffServiceInvitePersonRequest.work_email 2 string
+wallet.v1.StaffServiceInvitePersonRequest.work_phone 3 string
+wallet.v1.StaffServiceInvitePersonResponse.person 1 StaffPerson
+wallet.v1.StaffServiceListChangesRequest.kind 2 optional StaffChangeKind
+wallet.v1.StaffServiceListChangesRequest.page_size 3 optional uint32
+wallet.v1.StaffServiceListChangesRequest.page_token 4 optional string
+wallet.v1.StaffServiceListChangesRequest.state 1 optional StaffChangeState
+wallet.v1.StaffServiceListChangesResponse.as_of 3 string
+wallet.v1.StaffServiceListChangesResponse.changes 1 repeated StaffChange
+wallet.v1.StaffServiceListChangesResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListClientsRequest.page_size 1 optional uint32
+wallet.v1.StaffServiceListClientsRequest.page_token 2 optional string
+wallet.v1.StaffServiceListClientsResponse.as_of 3 string
+wallet.v1.StaffServiceListClientsResponse.clients 1 repeated StaffClient
+wallet.v1.StaffServiceListClientsResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListEmergenciesRequest.page_size 1 optional uint32
+wallet.v1.StaffServiceListEmergenciesRequest.page_token 2 optional string
+wallet.v1.StaffServiceListEmergenciesResponse.as_of 3 string
+wallet.v1.StaffServiceListEmergenciesResponse.emergencies 1 repeated StaffEmergency
+wallet.v1.StaffServiceListEmergenciesResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListPeopleRequest.page_size 3 optional uint32
+wallet.v1.StaffServiceListPeopleRequest.page_token 4 optional string
+wallet.v1.StaffServiceListPeopleRequest.state 2 optional StaffPersonState
+wallet.v1.StaffServiceListPeopleRequest.unit 1 optional string
+wallet.v1.StaffServiceListPeopleResponse.as_of 3 string
+wallet.v1.StaffServiceListPeopleResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListPeopleResponse.people 1 repeated StaffPerson
+wallet.v1.StaffServiceListReviewsRequest.page_size 2 optional uint32
+wallet.v1.StaffServiceListReviewsRequest.page_token 3 optional string
+wallet.v1.StaffServiceListReviewsRequest.unit 1 optional string
+wallet.v1.StaffServiceListReviewsResponse.as_of 3 string
+wallet.v1.StaffServiceListReviewsResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListReviewsResponse.reviews 1 repeated StaffReview
+wallet.v1.StaffServiceListRolesRequest.page_size 1 optional uint32
+wallet.v1.StaffServiceListRolesRequest.page_token 2 optional string
+wallet.v1.StaffServiceListRolesResponse.as_of 3 string
+wallet.v1.StaffServiceListRolesResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListRolesResponse.roles 1 repeated StaffRole
+wallet.v1.StaffServiceListSessionsRequest.page_size 1 optional uint32
+wallet.v1.StaffServiceListSessionsRequest.page_token 2 optional string
+wallet.v1.StaffServiceListSessionsResponse.as_of 3 string
+wallet.v1.StaffServiceListSessionsResponse.next_page_token 2 optional string
+wallet.v1.StaffServiceListSessionsResponse.sessions 1 repeated StaffSession
+wallet.v1.StaffServiceObjectChangeRequest.change_id 1 string
+wallet.v1.StaffServiceObjectChangeResponse.change 1 StaffChange
+wallet.v1.StaffServicePrepareChangeRequest.amount 8 optional Money
+wallet.v1.StaffServicePrepareChangeRequest.change_class 7 StaffChangeClass
+wallet.v1.StaffServicePrepareChangeRequest.content 5 string
+wallet.v1.StaffServicePrepareChangeRequest.digest 4 string
+wallet.v1.StaffServicePrepareChangeRequest.effect 6 StaffChangeEffect
+wallet.v1.StaffServicePrepareChangeRequest.kind 1 StaffChangeKind
+wallet.v1.StaffServicePrepareChangeRequest.op 2 string
+wallet.v1.StaffServicePrepareChangeRequest.prepared_by 10 string
+wallet.v1.StaffServicePrepareChangeRequest.reason 11 string
+wallet.v1.StaffServicePrepareChangeRequest.ref 3 string
+wallet.v1.StaffServicePrepareChangeRequest.to 9 optional string
+wallet.v1.StaffServicePrepareChangeResponse.change 1 StaffChange
+wallet.v1.StaffServicePutClientRequest.client_id 1 optional string
+wallet.v1.StaffServicePutClientRequest.etag 6 optional string
+wallet.v1.StaffServicePutClientRequest.groups 4 repeated StaffGroup
+wallet.v1.StaffServicePutClientRequest.name 2 string
+wallet.v1.StaffServicePutClientRequest.public_key 5 string
+wallet.v1.StaffServicePutClientRequest.redirect_addresses 3 repeated string
+wallet.v1.StaffServicePutClientResponse.client 1 StaffClient
+wallet.v1.StaffServicePutRoleRequest.code 1 string
+wallet.v1.StaffServicePutRoleRequest.etag 3 optional string
+wallet.v1.StaffServicePutRoleRequest.rights 2 repeated string
+wallet.v1.StaffServicePutRoleResponse.role 1 StaffRole
+wallet.v1.StaffServiceRenewTokenRequest.session_id 1 string
+wallet.v1.StaffServiceRenewTokenResponse.rights 3 repeated string
+wallet.v1.StaffServiceRenewTokenResponse.token 1 string
+wallet.v1.StaffServiceRenewTokenResponse.token_expires_at 2 string
+wallet.v1.StaffServiceRequestEmergencyRequest.cell_id 2 string
+wallet.v1.StaffServiceRequestEmergencyRequest.life 5 optional string
+wallet.v1.StaffServiceRequestEmergencyRequest.person_id 1 string
+wallet.v1.StaffServiceRequestEmergencyRequest.procedure 3 string
+wallet.v1.StaffServiceRequestEmergencyRequest.reason_code 4 string
+wallet.v1.StaffServiceRequestEmergencyResponse.emergency 1 StaffEmergency
+wallet.v1.StaffServiceResumePersonRequest.etag 2 string
+wallet.v1.StaffServiceResumePersonRequest.person_id 1 string
+wallet.v1.StaffServiceResumePersonResponse.person 1 StaffPerson
+wallet.v1.StaffServiceSignChangeRequest.change_id 1 string
+wallet.v1.StaffServiceSignChangeRequest.signature 2 StaffSignature
+wallet.v1.StaffServiceSignChangeResponse.change 1 StaffChange
+wallet.v1.StaffServiceStartDisplayRequest.browser_key 1 string
+wallet.v1.StaffServiceStartDisplayRequest.signature 2 StaffSignature
+wallet.v1.StaffServiceStartDisplayResponse.session 1 StaffSession
+wallet.v1.StaffServiceStartDisplayResponse.token 2 string
+wallet.v1.StaffServiceStartDisplayResponse.token_expires_at 3 string
+wallet.v1.StaffServiceSuspendPersonRequest.person_id 1 string
+wallet.v1.StaffServiceSuspendPersonRequest.reason_code 2 string
+wallet.v1.StaffServiceSuspendPersonResponse.person 1 StaffPerson
+wallet.v1.StaffServiceWatchListsRequest.after_version 1 uint64
+wallet.v1.StaffServiceWatchListsRequest.lists_from 2 optional uint64
+wallet.v1.StaffServiceWatchListsResponse.as_of 4 string
+wallet.v1.StaffServiceWatchListsResponse.assignments 3 repeated StaffAssignmentEntry
+wallet.v1.StaffServiceWatchListsResponse.keys 2 repeated StaffKeyEntry
+wallet.v1.StaffServiceWatchListsResponse.lists 5 repeated string
+wallet.v1.StaffServiceWatchListsResponse.version 1 uint64
+wallet.v1.StaffServiceWithdrawChangeRequest.change_id 1 string
+wallet.v1.StaffServiceWithdrawChangeResponse.change 1 StaffChange
+wallet.v1.StaffSession.current 10 bool
+wallet.v1.StaffSession.display 9 bool
+wallet.v1.StaffSession.ends_at 8 string
+wallet.v1.StaffSession.id 1 string
+wallet.v1.StaffSession.key_id 3 string
+wallet.v1.StaffSession.last_seen_at 7 string
+wallet.v1.StaffSession.network 5 string
+wallet.v1.StaffSession.person_id 2 string
+wallet.v1.StaffSession.place 4 string
+wallet.v1.StaffSession.started_at 6 string
+wallet.v1.StaffSignature.authenticator_data 3 string
+wallet.v1.StaffSignature.client_data_json 4 string
+wallet.v1.StaffSignature.credential_id 1 string
+wallet.v1.StaffSignature.nonce 2 string
+wallet.v1.StaffSignature.signature 5 string
+wallet.v1.StaffSignatureOrigin.STAFF_SIGNATURE_ORIGIN_CONSOLE 2
+wallet.v1.StaffSignatureOrigin.STAFF_SIGNATURE_ORIGIN_PORTAL 1
+wallet.v1.StaffSignatureOrigin.STAFF_SIGNATURE_ORIGIN_UNSPECIFIED 0
+wallet.v1.StaffUnusedRight.last_used_at 3 optional string
+wallet.v1.StaffUnusedRight.person_id 1 string
+wallet.v1.StaffUnusedRight.right 2 string

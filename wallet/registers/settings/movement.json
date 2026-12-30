@@ -1,0 +1,109 @@
+{
+  "module": "movement",
+  "settings": [
+    {
+      "bounds": "30 s–15 min",
+      "change": "Live",
+      "default": "2 min",
+      "keys": [
+        "movement.quoteLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–24 h",
+      "change": "Live",
+      "default": "10 min",
+      "keys": [
+        "movement.duplicateWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20 s",
+      "change": "Live",
+      "default": "5 s",
+      "keys": [
+        "movement.submitWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "not below the definition",
+      "change": "Four-eyes",
+      "default": "§5.7 with `approve` for every payment to others, `approve+` above the country's threshold",
+      "keys": [
+        "movement.approvalRules"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–30 d",
+      "change": "Live",
+      "default": "24 h; `claim_transfer`: `transfer.claimLifetime`; company payments: `business.approvalLifetime`",
+      "keys": [
+        "movement.approvalLifetime"
+      ],
+      "setBy": [
+        "Institution",
+        "by type"
+      ]
+    },
+    {
+      "bounds": "30 s–24 h",
+      "change": "Four-eyes",
+      "default": "15 min; instant networks 2 min; files with a cut-off time: the cut-off",
+      "keys": [
+        "movement.sendWindow"
+      ],
+      "setBy": [
+        "Institution",
+        "by exit"
+      ]
+    },
+    {
+      "bounds": "first ≤ 60 s",
+      "change": "Live",
+      "default": "5 s, 15 s, 1 min, 5 min, 15 min, then every 30 min",
+      "keys": [
+        "movement.enquirySchedule"
+      ],
+      "setBy": [
+        "Institution",
+        "by network"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "movement.unknownAlertAge"
+      ],
+      "setBy": [
+        "Institution",
+        "by network"
+      ]
+    },
+    {
+      "bounds": "Movement ID, quote ID, movement type, state, channel, structured reference, 10 s–1 h",
+      "change": "Live",
+      "default": "60 s",
+      "keys": [
+        "movement.pendingNoticeAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

@@ -33,9 +33,10 @@ describe("PC-25 the conditions panel [SCH-023]", () => {
     fireEvent.click(chips[2] as HTMLElement);
     expect(pick).toHaveBeenLastCalledWith("if", "else");
     const field = screen.getByRole("textbox", { name: "Visible when" });
-    fireEvent.change(field, { target: { value: "page.items.isNotEmpty" } });
+    expect(field.getAttribute("placeholder")).toBe("Always (e.g. !isEmpty(page.items))");
+    fireEvent.change(field, { target: { value: "!isEmpty(page.items)" } });
     fireEvent.blur(field);
-    expect(setVisible).toHaveBeenLastCalledWith({ $expr: "page.items.isNotEmpty" });
+    expect(setVisible).toHaveBeenLastCalledWith({ $expr: "!isEmpty(page.items)" });
   });
 
   test("a Variant names its experiment and picks the arm the canvas draws, the control first (build log row 304)", async () => {

@@ -148,3 +148,26 @@ and path. The typed fields are the headers `Plux-Operation`, `Plux-Plugin`,
 `Plux-User-Token`, `Plux-Challenge-Id` and `Plux-Transaction-Signature` (unpadded
 base64url). Private and loopback addresses are reached only by an upstream that allows
 them; link-local and metadata addresses never.
+
+## Revision (2026-12-22, P17: calls from text channels)
+
+The gateway knows a second kind of caller, the server runtime, and a second method of strong customer
+authentication, `ussd-pin` ([ADR-0126](0126-identity-on-ussd.md)). All checks of this record apply to both. The assertion
+states the channel and the verified factors.
+
+Runtimes call `RuntimeGatewayService` on the internal listener (mutual TLS), never the public listener. The proof of a call
+(`Plux-Runtime-Proof`) names the session (`sid`) and the SHA-256 of the message (`bdh`).
+
+The assertion of a call from a text channel differs from that of a device in these claims only:
+
+| Claim | Value |
+|---|---|
+| `sub` | The session's identifier; there is no device. |
+| `al` | `AL0`. An exception lets a call pass; it does not raise the level. |
+| `channel` | `ussd`. A device's assertion has no such claim. |
+| `factors` | What was verified: `sim`, and `pin` only with a valid token of the institution. A device's assertion has no such claim. |
+| `usr` | The person of the institution's token, checked against the environment's identity provider. |
+| `sca.method` | `ussd-pin`, for a transaction the institution approved. |
+
+An exception limited to guards does not cover a call: only the runtime could say which guard led to it. An approval in the
+registered app (`inapp`) is not counted, because nothing that reaches the gateway proves it.

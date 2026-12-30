@@ -1,0 +1,425 @@
+enum wallet.v1.PaymentAmountRuleKind
+enum wallet.v1.PaymentAutoPayState
+enum wallet.v1.PaymentBillerSource
+enum wallet.v1.PaymentBillerState
+enum wallet.v1.PaymentCheckRule
+enum wallet.v1.PaymentDebitMode
+enum wallet.v1.PaymentDebitPayeeState
+enum wallet.v1.PaymentDebitState
+enum wallet.v1.PaymentFieldType
+enum wallet.v1.PaymentKind
+enum wallet.v1.PaymentMismatch
+enum wallet.v1.PaymentProductState
+enum wallet.v1.PaymentPurchaseState
+enum wallet.v1.PaymentRunState
+enum wallet.v1.PaymentShopWarning
+enum wallet.v1.PaymentTokenState
+message wallet.v1.PaymentAmountRule
+message wallet.v1.PaymentAutoPay
+message wallet.v1.PaymentBill
+message wallet.v1.PaymentBiller
+message wallet.v1.PaymentBillerField
+message wallet.v1.PaymentCharge
+message wallet.v1.PaymentContent
+message wallet.v1.PaymentContentRow
+message wallet.v1.PaymentDebit
+message wallet.v1.PaymentDebitPayee
+message wallet.v1.PaymentDeduction
+message wallet.v1.PaymentFavourite
+message wallet.v1.PaymentFieldValue
+message wallet.v1.PaymentProduct
+message wallet.v1.PaymentPurchase
+message wallet.v1.PaymentQuote
+message wallet.v1.PaymentSavedBiller
+message wallet.v1.PaymentServiceAllowDebitsRequest
+message wallet.v1.PaymentServiceAllowDebitsResponse
+message wallet.v1.PaymentServiceAnswerDebitMandateRequest
+message wallet.v1.PaymentServiceAnswerDebitMandateResponse
+message wallet.v1.PaymentServiceBlockDebitsRequest
+message wallet.v1.PaymentServiceBlockDebitsResponse
+message wallet.v1.PaymentServiceCancelAutoPayRequest
+message wallet.v1.PaymentServiceCancelAutoPayResponse
+message wallet.v1.PaymentServiceGetBillRequest
+message wallet.v1.PaymentServiceGetBillResponse
+message wallet.v1.PaymentServiceGetBillerStatisticsRequest
+message wallet.v1.PaymentServiceGetBillerStatisticsResponse
+message wallet.v1.PaymentServiceGetTokenRequest
+message wallet.v1.PaymentServiceGetTokenResponse
+message wallet.v1.PaymentServiceListBillersRequest
+message wallet.v1.PaymentServiceListBillersResponse
+message wallet.v1.PaymentServiceListDebitsRequest
+message wallet.v1.PaymentServiceListDebitsResponse
+message wallet.v1.PaymentServiceListProductsRequest
+message wallet.v1.PaymentServiceListProductsResponse
+message wallet.v1.PaymentServiceListPurchasesRequest
+message wallet.v1.PaymentServiceListPurchasesResponse
+message wallet.v1.PaymentServiceListSavedBillersRequest
+message wallet.v1.PaymentServiceListSavedBillersResponse
+message wallet.v1.PaymentServicePauseAutoPayRequest
+message wallet.v1.PaymentServicePauseAutoPayResponse
+message wallet.v1.PaymentServicePrepareAirtimeRequest
+message wallet.v1.PaymentServicePrepareAirtimeResponse
+message wallet.v1.PaymentServicePrepareBillRequest
+message wallet.v1.PaymentServicePrepareBillResponse
+message wallet.v1.PaymentServicePrepareMerchantRequest
+message wallet.v1.PaymentServicePrepareMerchantResponse
+message wallet.v1.PaymentServiceReclaimDebitRequest
+message wallet.v1.PaymentServiceReclaimDebitResponse
+message wallet.v1.PaymentServiceRemoveBillerRequest
+message wallet.v1.PaymentServiceRemoveBillerResponse
+message wallet.v1.PaymentServiceRemoveFavouriteRequest
+message wallet.v1.PaymentServiceRemoveFavouriteResponse
+message wallet.v1.PaymentServiceReportBillMismatchRequest
+message wallet.v1.PaymentServiceReportBillMismatchResponse
+message wallet.v1.PaymentServiceResumeAutoPayRequest
+message wallet.v1.PaymentServiceResumeAutoPayResponse
+message wallet.v1.PaymentServiceSaveBillerRequest
+message wallet.v1.PaymentServiceSaveBillerResponse
+message wallet.v1.PaymentServiceSaveFavouriteRequest
+message wallet.v1.PaymentServiceSaveFavouriteResponse
+message wallet.v1.PaymentServiceSendTokenRequest
+message wallet.v1.PaymentServiceSendTokenResponse
+message wallet.v1.PaymentServiceSetAutoPayRequest
+message wallet.v1.PaymentServiceSetAutoPayResponse
+message wallet.v1.PaymentServiceSetBillerStateRequest
+message wallet.v1.PaymentServiceSetBillerStateResponse
+message wallet.v1.PaymentServiceSkipAutoPayRequest
+message wallet.v1.PaymentServiceSkipAutoPayResponse
+message wallet.v1.PaymentSource
+message wallet.v1.PaymentText
+service wallet.v1.PaymentService
+wallet.v1.PaymentAmountRule.kind 1 PaymentAmountRuleKind
+wallet.v1.PaymentAmountRule.maximum 3 optional Money
+wallet.v1.PaymentAmountRule.minimum 2 optional Money
+wallet.v1.PaymentAmountRule.overpay_allowed 5 bool
+wallet.v1.PaymentAmountRule.partial_allowed 4 bool
+wallet.v1.PaymentAmountRuleKind.PAYMENT_AMOUNT_RULE_KIND_FIXED 1
+wallet.v1.PaymentAmountRuleKind.PAYMENT_AMOUNT_RULE_KIND_RANGE 2
+wallet.v1.PaymentAmountRuleKind.PAYMENT_AMOUNT_RULE_KIND_UNSPECIFIED 0
+wallet.v1.PaymentAutoPay.amount_limit 2 Money
+wallet.v1.PaymentAutoPay.last_result 5 optional PaymentRunState
+wallet.v1.PaymentAutoPay.next_run_date 3 optional string
+wallet.v1.PaymentAutoPay.next_run_id 4 optional string
+wallet.v1.PaymentAutoPay.state 1 PaymentAutoPayState
+wallet.v1.PaymentAutoPayState.PAYMENT_AUTO_PAY_STATE_ACTIVE 1
+wallet.v1.PaymentAutoPayState.PAYMENT_AUTO_PAY_STATE_CANCELLED 3
+wallet.v1.PaymentAutoPayState.PAYMENT_AUTO_PAY_STATE_PAUSED 2
+wallet.v1.PaymentAutoPayState.PAYMENT_AUTO_PAY_STATE_UNSPECIFIED 0
+wallet.v1.PaymentBill.amount_due 6 optional Money
+wallet.v1.PaymentBill.bill_no 5 optional string
+wallet.v1.PaymentBill.biller_id 2 string
+wallet.v1.PaymentBill.checked_at 8 string
+wallet.v1.PaymentBill.customer_name_masked 4 optional string
+wallet.v1.PaymentBill.disturbed 11 bool
+wallet.v1.PaymentBill.due_date 7 optional string
+wallet.v1.PaymentBill.expires_at 9 string
+wallet.v1.PaymentBill.lookup_id 1 string
+wallet.v1.PaymentBill.name_confirmation_needed 10 bool
+wallet.v1.PaymentBill.reference_masked 3 string
+wallet.v1.PaymentBiller.amount_rule 11 PaymentAmountRule
+wallet.v1.PaymentBiller.biller_id 1 string
+wallet.v1.PaymentBiller.category 5 string
+wallet.v1.PaymentBiller.fields 12 repeated PaymentBillerField
+wallet.v1.PaymentBiller.kind 3 PaymentKind
+wallet.v1.PaymentBiller.logo 9 optional string
+wallet.v1.PaymentBiller.name_check 16 bool
+wallet.v1.PaymentBiller.names 4 repeated PaymentText
+wallet.v1.PaymentBiller.opening_hours 8 optional string
+wallet.v1.PaymentBiller.reads_bill 13 bool
+wallet.v1.PaymentBiller.region 6 string
+wallet.v1.PaymentBiller.returns_official_receipt 15 bool
+wallet.v1.PaymentBiller.returns_token 14 bool
+wallet.v1.PaymentBiller.source 2 PaymentBillerSource
+wallet.v1.PaymentBiller.state 10 PaymentBillerState
+wallet.v1.PaymentBiller.ussd_code 7 optional string
+wallet.v1.PaymentBillerField.check_rule 6 PaymentCheckRule
+wallet.v1.PaymentBillerField.choices 8 repeated string
+wallet.v1.PaymentBillerField.example_picture 9 optional string
+wallet.v1.PaymentBillerField.identifies 10 bool
+wallet.v1.PaymentBillerField.key 1 string
+wallet.v1.PaymentBillerField.labels 2 repeated PaymentText
+wallet.v1.PaymentBillerField.max_length 5 uint32
+wallet.v1.PaymentBillerField.min_length 4 uint32
+wallet.v1.PaymentBillerField.prefix 7 optional string
+wallet.v1.PaymentBillerField.type 3 PaymentFieldType
+wallet.v1.PaymentBillerSource.PAYMENT_BILLER_SOURCE_CONNECTOR 1
+wallet.v1.PaymentBillerSource.PAYMENT_BILLER_SOURCE_INSTITUTION 2
+wallet.v1.PaymentBillerSource.PAYMENT_BILLER_SOURCE_UNSPECIFIED 0
+wallet.v1.PaymentBillerState.PAYMENT_BILLER_STATE_ACTIVE 1
+wallet.v1.PaymentBillerState.PAYMENT_BILLER_STATE_DISTURBED 2
+wallet.v1.PaymentBillerState.PAYMENT_BILLER_STATE_STOPPED 3
+wallet.v1.PaymentBillerState.PAYMENT_BILLER_STATE_UNSPECIFIED 0
+wallet.v1.PaymentCharge.amount 2 Money
+wallet.v1.PaymentCharge.code 1 string
+wallet.v1.PaymentCharge.payer 3 string
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_CHOICES 6
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_LUHN 2
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_MOD11 4
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_MOD97 3
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_NONE 1
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_PREFIX 5
+wallet.v1.PaymentCheckRule.PAYMENT_CHECK_RULE_UNSPECIFIED 0
+wallet.v1.PaymentContent.act 2 string
+wallet.v1.PaymentContent.hash 5 optional string
+wallet.v1.PaymentContent.ref 4 string
+wallet.v1.PaymentContent.rows 3 repeated PaymentContentRow
+wallet.v1.PaymentContent.until 6 string
+wallet.v1.PaymentContent.v 1 string
+wallet.v1.PaymentContentRow.key 1 string
+wallet.v1.PaymentContentRow.type 3 string
+wallet.v1.PaymentContentRow.value 2 string
+wallet.v1.PaymentDebit.amount 3 Money
+wallet.v1.PaymentDebit.day 4 string
+wallet.v1.PaymentDebit.debit_id 1 string
+wallet.v1.PaymentDebit.payee_name 2 string
+wallet.v1.PaymentDebit.reclaim_until 6 optional string
+wallet.v1.PaymentDebit.state 5 PaymentDebitState
+wallet.v1.PaymentDebitMode.PAYMENT_DEBIT_MODE_ALL 1
+wallet.v1.PaymentDebitMode.PAYMENT_DEBIT_MODE_NAMED_ONLY 2
+wallet.v1.PaymentDebitMode.PAYMENT_DEBIT_MODE_OFF 3
+wallet.v1.PaymentDebitMode.PAYMENT_DEBIT_MODE_UNSPECIFIED 0
+wallet.v1.PaymentDebitPayee.mandate_id 3 optional string
+wallet.v1.PaymentDebitPayee.name 2 string
+wallet.v1.PaymentDebitPayee.payee_id 1 string
+wallet.v1.PaymentDebitPayee.state 4 PaymentDebitPayeeState
+wallet.v1.PaymentDebitPayeeState.PAYMENT_DEBIT_PAYEE_STATE_ALLOWED 2
+wallet.v1.PaymentDebitPayeeState.PAYMENT_DEBIT_PAYEE_STATE_ASKED 1
+wallet.v1.PaymentDebitPayeeState.PAYMENT_DEBIT_PAYEE_STATE_BLOCKED 3
+wallet.v1.PaymentDebitPayeeState.PAYMENT_DEBIT_PAYEE_STATE_UNSPECIFIED 0
+wallet.v1.PaymentDebitState.PAYMENT_DEBIT_STATE_ANNOUNCED 1
+wallet.v1.PaymentDebitState.PAYMENT_DEBIT_STATE_EXECUTED 2
+wallet.v1.PaymentDebitState.PAYMENT_DEBIT_STATE_GIVEN_BACK 4
+wallet.v1.PaymentDebitState.PAYMENT_DEBIT_STATE_REFUSED 3
+wallet.v1.PaymentDebitState.PAYMENT_DEBIT_STATE_UNSPECIFIED 0
+wallet.v1.PaymentDeduction.amount 2 Money
+wallet.v1.PaymentDeduction.code 1 string
+wallet.v1.PaymentFavourite.favourite_id 1 string
+wallet.v1.PaymentFavourite.nickname 3 optional string
+wallet.v1.PaymentFavourite.number_masked 2 string
+wallet.v1.PaymentFavourite.operator_code 4 string
+wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_CHOICE 4
+wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_DIGITS 1
+wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_PERIOD 3
+wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_TEXT 2
+wallet.v1.PaymentFieldType.PAYMENT_FIELD_TYPE_UNSPECIFIED 0
+wallet.v1.PaymentFieldValue.key 1 string
+wallet.v1.PaymentFieldValue.value 2 string
+wallet.v1.PaymentKind.PAYMENT_KIND_AIRTIME 3
+wallet.v1.PaymentKind.PAYMENT_KIND_BILL 1
+wallet.v1.PaymentKind.PAYMENT_KIND_DATA 4
+wallet.v1.PaymentKind.PAYMENT_KIND_MERCHANT 5
+wallet.v1.PaymentKind.PAYMENT_KIND_PREPAID 2
+wallet.v1.PaymentKind.PAYMENT_KIND_UNSPECIFIED 0
+wallet.v1.PaymentMismatch.PAYMENT_MISMATCH_AMOUNT 2
+wallet.v1.PaymentMismatch.PAYMENT_MISMATCH_NAME 1
+wallet.v1.PaymentMismatch.PAYMENT_MISMATCH_OTHER 3
+wallet.v1.PaymentMismatch.PAYMENT_MISMATCH_UNSPECIFIED 0
+wallet.v1.PaymentProduct.biller_id 2 string
+wallet.v1.PaymentProduct.names 3 repeated PaymentText
+wallet.v1.PaymentProduct.price 4 Money
+wallet.v1.PaymentProduct.product_id 1 string
+wallet.v1.PaymentProduct.state 6 PaymentProductState
+wallet.v1.PaymentProduct.validity 5 optional string
+wallet.v1.PaymentProductState.PAYMENT_PRODUCT_STATE_OFFERED 1
+wallet.v1.PaymentProductState.PAYMENT_PRODUCT_STATE_UNSPECIFIED 0
+wallet.v1.PaymentProductState.PAYMENT_PRODUCT_STATE_WITHDRAWN 2
+wallet.v1.PaymentPurchase.amount 5 Money
+wallet.v1.PaymentPurchase.biller_id 3 optional string
+wallet.v1.PaymentPurchase.biller_ref 9 optional string
+wallet.v1.PaymentPurchase.created_at 10 string
+wallet.v1.PaymentPurchase.kind 2 PaymentKind
+wallet.v1.PaymentPurchase.merchant_id 11 optional string
+wallet.v1.PaymentPurchase.movement_id 7 optional string
+wallet.v1.PaymentPurchase.official_receipt_no 8 optional string
+wallet.v1.PaymentPurchase.purchase_id 1 string
+wallet.v1.PaymentPurchase.state 6 PaymentPurchaseState
+wallet.v1.PaymentPurchase.target_masked 4 optional string
+wallet.v1.PaymentPurchaseState.PAYMENT_PURCHASE_STATE_ABANDONED 5
+wallet.v1.PaymentPurchaseState.PAYMENT_PURCHASE_STATE_FAILED 4
+wallet.v1.PaymentPurchaseState.PAYMENT_PURCHASE_STATE_PREPARED 1
+wallet.v1.PaymentPurchaseState.PAYMENT_PURCHASE_STATE_SUBMITTED 2
+wallet.v1.PaymentPurchaseState.PAYMENT_PURCHASE_STATE_SUCCEEDED 3
+wallet.v1.PaymentPurchaseState.PAYMENT_PURCHASE_STATE_UNSPECIFIED 0
+wallet.v1.PaymentQuote.amount 3 Money
+wallet.v1.PaymentQuote.approval_level 12 string
+wallet.v1.PaymentQuote.arrives_from 9 string
+wallet.v1.PaymentQuote.arrives_to 10 string
+wallet.v1.PaymentQuote.charges 5 repeated PaymentCharge
+wallet.v1.PaymentQuote.content 13 optional PaymentContent
+wallet.v1.PaymentQuote.executes_on 11 optional string
+wallet.v1.PaymentQuote.expires_at 15 string
+wallet.v1.PaymentQuote.movement_type 2 string
+wallet.v1.PaymentQuote.quote_id 1 string
+wallet.v1.PaymentQuote.rate 7 optional Rate
+wallet.v1.PaymentQuote.received 4 Money
+wallet.v1.PaymentQuote.route 8 optional string
+wallet.v1.PaymentQuote.total 6 Money
+wallet.v1.PaymentQuote.warnings 14 repeated string
+wallet.v1.PaymentRunState.PAYMENT_RUN_STATE_FAILED 5
+wallet.v1.PaymentRunState.PAYMENT_RUN_STATE_NOTICED 1
+wallet.v1.PaymentRunState.PAYMENT_RUN_STATE_PAID 4
+wallet.v1.PaymentRunState.PAYMENT_RUN_STATE_SKIPPED 2
+wallet.v1.PaymentRunState.PAYMENT_RUN_STATE_SUBMITTED 3
+wallet.v1.PaymentRunState.PAYMENT_RUN_STATE_UNSPECIFIED 0
+wallet.v1.PaymentSavedBiller.auto_pay 6 optional PaymentAutoPay
+wallet.v1.PaymentSavedBiller.biller_id 2 string
+wallet.v1.PaymentSavedBiller.nickname 4 optional string
+wallet.v1.PaymentSavedBiller.reference_masked 3 string
+wallet.v1.PaymentSavedBiller.reminders 5 bool
+wallet.v1.PaymentSavedBiller.saved_id 1 string
+wallet.v1.PaymentService rpc AllowDebits ( PaymentServiceAllowDebitsRequest ) returns ( PaymentServiceAllowDebitsResponse )
+wallet.v1.PaymentService rpc AnswerDebitMandate ( PaymentServiceAnswerDebitMandateRequest ) returns ( PaymentServiceAnswerDebitMandateResponse )
+wallet.v1.PaymentService rpc BlockDebits ( PaymentServiceBlockDebitsRequest ) returns ( PaymentServiceBlockDebitsResponse )
+wallet.v1.PaymentService rpc CancelAutoPay ( PaymentServiceCancelAutoPayRequest ) returns ( PaymentServiceCancelAutoPayResponse )
+wallet.v1.PaymentService rpc GetBill ( PaymentServiceGetBillRequest ) returns ( PaymentServiceGetBillResponse )
+wallet.v1.PaymentService rpc GetBillerStatistics ( PaymentServiceGetBillerStatisticsRequest ) returns ( PaymentServiceGetBillerStatisticsResponse )
+wallet.v1.PaymentService rpc GetToken ( PaymentServiceGetTokenRequest ) returns ( PaymentServiceGetTokenResponse )
+wallet.v1.PaymentService rpc ListBillers ( PaymentServiceListBillersRequest ) returns ( PaymentServiceListBillersResponse )
+wallet.v1.PaymentService rpc ListDebits ( PaymentServiceListDebitsRequest ) returns ( PaymentServiceListDebitsResponse )
+wallet.v1.PaymentService rpc ListProducts ( PaymentServiceListProductsRequest ) returns ( PaymentServiceListProductsResponse )
+wallet.v1.PaymentService rpc ListPurchases ( PaymentServiceListPurchasesRequest ) returns ( PaymentServiceListPurchasesResponse )
+wallet.v1.PaymentService rpc ListSavedBillers ( PaymentServiceListSavedBillersRequest ) returns ( PaymentServiceListSavedBillersResponse )
+wallet.v1.PaymentService rpc PauseAutoPay ( PaymentServicePauseAutoPayRequest ) returns ( PaymentServicePauseAutoPayResponse )
+wallet.v1.PaymentService rpc PrepareAirtime ( PaymentServicePrepareAirtimeRequest ) returns ( PaymentServicePrepareAirtimeResponse )
+wallet.v1.PaymentService rpc PrepareBill ( PaymentServicePrepareBillRequest ) returns ( PaymentServicePrepareBillResponse )
+wallet.v1.PaymentService rpc PrepareMerchant ( PaymentServicePrepareMerchantRequest ) returns ( PaymentServicePrepareMerchantResponse )
+wallet.v1.PaymentService rpc ReclaimDebit ( PaymentServiceReclaimDebitRequest ) returns ( PaymentServiceReclaimDebitResponse )
+wallet.v1.PaymentService rpc RemoveBiller ( PaymentServiceRemoveBillerRequest ) returns ( PaymentServiceRemoveBillerResponse )
+wallet.v1.PaymentService rpc RemoveFavourite ( PaymentServiceRemoveFavouriteRequest ) returns ( PaymentServiceRemoveFavouriteResponse )
+wallet.v1.PaymentService rpc ReportBillMismatch ( PaymentServiceReportBillMismatchRequest ) returns ( PaymentServiceReportBillMismatchResponse )
+wallet.v1.PaymentService rpc ResumeAutoPay ( PaymentServiceResumeAutoPayRequest ) returns ( PaymentServiceResumeAutoPayResponse )
+wallet.v1.PaymentService rpc SaveBiller ( PaymentServiceSaveBillerRequest ) returns ( PaymentServiceSaveBillerResponse )
+wallet.v1.PaymentService rpc SaveFavourite ( PaymentServiceSaveFavouriteRequest ) returns ( PaymentServiceSaveFavouriteResponse )
+wallet.v1.PaymentService rpc SendToken ( PaymentServiceSendTokenRequest ) returns ( PaymentServiceSendTokenResponse )
+wallet.v1.PaymentService rpc SetAutoPay ( PaymentServiceSetAutoPayRequest ) returns ( PaymentServiceSetAutoPayResponse )
+wallet.v1.PaymentService rpc SetBillerState ( PaymentServiceSetBillerStateRequest ) returns ( PaymentServiceSetBillerStateResponse )
+wallet.v1.PaymentService rpc SkipAutoPay ( PaymentServiceSkipAutoPayRequest ) returns ( PaymentServiceSkipAutoPayResponse )
+wallet.v1.PaymentServiceAllowDebitsRequest.mode 2 optional PaymentDebitMode
+wallet.v1.PaymentServiceAllowDebitsRequest.payee_id 1 optional string
+wallet.v1.PaymentServiceAllowDebitsResponse.mode 1 PaymentDebitMode
+wallet.v1.PaymentServiceAnswerDebitMandateRequest.accept 2 bool
+wallet.v1.PaymentServiceAnswerDebitMandateRequest.mandate_id 1 string
+wallet.v1.PaymentServiceAnswerDebitMandateResponse.payee 1 PaymentDebitPayee
+wallet.v1.PaymentServiceBlockDebitsRequest.mode 2 optional PaymentDebitMode
+wallet.v1.PaymentServiceBlockDebitsRequest.payee_id 1 optional string
+wallet.v1.PaymentServiceBlockDebitsResponse.mode 1 PaymentDebitMode
+wallet.v1.PaymentServiceCancelAutoPayRequest.saved_id 1 string
+wallet.v1.PaymentServiceCancelAutoPayResponse.auto_pay 1 PaymentAutoPay
+wallet.v1.PaymentServiceGetBillRequest.biller_id 1 string
+wallet.v1.PaymentServiceGetBillRequest.values 2 repeated PaymentFieldValue
+wallet.v1.PaymentServiceGetBillResponse.bill 1 PaymentBill
+wallet.v1.PaymentServiceGetBillerStatisticsRequest.biller_id 1 string
+wallet.v1.PaymentServiceGetBillerStatisticsResponse.confirmed 2 uint32
+wallet.v1.PaymentServiceGetBillerStatisticsResponse.failed 3 uint32
+wallet.v1.PaymentServiceGetBillerStatisticsResponse.median_seconds 5 uint32
+wallet.v1.PaymentServiceGetBillerStatisticsResponse.missing_tokens 4 uint32
+wallet.v1.PaymentServiceGetBillerStatisticsResponse.payments 1 uint32
+wallet.v1.PaymentServiceGetTokenRequest.purchase_id 1 string
+wallet.v1.PaymentServiceGetTokenResponse.deductions 5 repeated PaymentDeduction
+wallet.v1.PaymentServiceGetTokenResponse.state 1 PaymentTokenState
+wallet.v1.PaymentServiceGetTokenResponse.token 2 optional string
+wallet.v1.PaymentServiceGetTokenResponse.unit 4 optional string
+wallet.v1.PaymentServiceGetTokenResponse.units 3 optional string
+wallet.v1.PaymentServiceListBillersRequest.category 2 optional string
+wallet.v1.PaymentServiceListBillersRequest.kind 4 optional PaymentKind
+wallet.v1.PaymentServiceListBillersRequest.page_size 5 optional uint32
+wallet.v1.PaymentServiceListBillersRequest.page_token 6 optional string
+wallet.v1.PaymentServiceListBillersRequest.query 1 optional string
+wallet.v1.PaymentServiceListBillersRequest.region 3 optional string
+wallet.v1.PaymentServiceListBillersResponse.billers 1 repeated PaymentBiller
+wallet.v1.PaymentServiceListBillersResponse.next_page_token 2 optional string
+wallet.v1.PaymentServiceListDebitsRequest.page_size 2 optional uint32
+wallet.v1.PaymentServiceListDebitsRequest.page_token 3 optional string
+wallet.v1.PaymentServiceListDebitsRequest.party_id 1 optional string
+wallet.v1.PaymentServiceListDebitsResponse.debits 2 repeated PaymentDebit
+wallet.v1.PaymentServiceListDebitsResponse.mode 3 PaymentDebitMode
+wallet.v1.PaymentServiceListDebitsResponse.next_page_token 4 optional string
+wallet.v1.PaymentServiceListDebitsResponse.payees 1 repeated PaymentDebitPayee
+wallet.v1.PaymentServiceListProductsRequest.biller_id 1 string
+wallet.v1.PaymentServiceListProductsResponse.products 1 repeated PaymentProduct
+wallet.v1.PaymentServiceListPurchasesRequest.page_size 2 optional uint32
+wallet.v1.PaymentServiceListPurchasesRequest.page_token 3 optional string
+wallet.v1.PaymentServiceListPurchasesRequest.party_id 1 optional string
+wallet.v1.PaymentServiceListPurchasesResponse.next_page_token 2 optional string
+wallet.v1.PaymentServiceListPurchasesResponse.purchases 1 repeated PaymentPurchase
+wallet.v1.PaymentServiceListSavedBillersResponse.billers 1 repeated PaymentSavedBiller
+wallet.v1.PaymentServiceListSavedBillersResponse.favourites 2 repeated PaymentFavourite
+wallet.v1.PaymentServicePauseAutoPayRequest.saved_id 1 string
+wallet.v1.PaymentServicePauseAutoPayResponse.auto_pay 1 PaymentAutoPay
+wallet.v1.PaymentServicePrepareAirtimeRequest.amount 3 optional Money
+wallet.v1.PaymentServicePrepareAirtimeRequest.irreversible_confirmed 6 bool
+wallet.v1.PaymentServicePrepareAirtimeRequest.number 2 string
+wallet.v1.PaymentServicePrepareAirtimeRequest.price 5 optional Money
+wallet.v1.PaymentServicePrepareAirtimeRequest.product_id 4 optional string
+wallet.v1.PaymentServicePrepareAirtimeRequest.source 1 PaymentSource
+wallet.v1.PaymentServicePrepareAirtimeResponse.operator_code 3 string
+wallet.v1.PaymentServicePrepareAirtimeResponse.own_number 4 bool
+wallet.v1.PaymentServicePrepareAirtimeResponse.purchase_id 1 string
+wallet.v1.PaymentServicePrepareAirtimeResponse.quote 2 PaymentQuote
+wallet.v1.PaymentServicePrepareBillRequest.amount 3 optional Money
+wallet.v1.PaymentServicePrepareBillRequest.lookup_id 1 string
+wallet.v1.PaymentServicePrepareBillRequest.name_confirmed 4 bool
+wallet.v1.PaymentServicePrepareBillRequest.source 2 PaymentSource
+wallet.v1.PaymentServicePrepareBillResponse.purchase_id 1 string
+wallet.v1.PaymentServicePrepareBillResponse.quote 2 PaymentQuote
+wallet.v1.PaymentServicePrepareMerchantRequest.amount 3 optional Money
+wallet.v1.PaymentServicePrepareMerchantRequest.code 2 string
+wallet.v1.PaymentServicePrepareMerchantRequest.entered_name 6 optional string
+wallet.v1.PaymentServicePrepareMerchantRequest.name_confirmed 5 bool
+wallet.v1.PaymentServicePrepareMerchantRequest.note 7 optional string
+wallet.v1.PaymentServicePrepareMerchantRequest.source 1 PaymentSource
+wallet.v1.PaymentServicePrepareMerchantRequest.tip 4 optional Money
+wallet.v1.PaymentServicePrepareMerchantResponse.category 5 string
+wallet.v1.PaymentServicePrepareMerchantResponse.merchant_name 3 string
+wallet.v1.PaymentServicePrepareMerchantResponse.purchase_id 1 string
+wallet.v1.PaymentServicePrepareMerchantResponse.quote 2 PaymentQuote
+wallet.v1.PaymentServicePrepareMerchantResponse.shop_name 6 optional string
+wallet.v1.PaymentServicePrepareMerchantResponse.tip 8 optional Money
+wallet.v1.PaymentServicePrepareMerchantResponse.verified 7 bool
+wallet.v1.PaymentServicePrepareMerchantResponse.warnings 4 repeated PaymentShopWarning
+wallet.v1.PaymentServiceReclaimDebitRequest.debit_id 1 string
+wallet.v1.PaymentServiceReclaimDebitResponse.debit 1 PaymentDebit
+wallet.v1.PaymentServiceRemoveBillerRequest.saved_id 1 string
+wallet.v1.PaymentServiceRemoveBillerResponse.saved_id 1 string
+wallet.v1.PaymentServiceRemoveFavouriteRequest.favourite_id 1 string
+wallet.v1.PaymentServiceRemoveFavouriteResponse.favourite_id 1 string
+wallet.v1.PaymentServiceReportBillMismatchRequest.lookup_id 1 string
+wallet.v1.PaymentServiceReportBillMismatchRequest.wrong 2 PaymentMismatch
+wallet.v1.PaymentServiceReportBillMismatchResponse.lookup_id 1 string
+wallet.v1.PaymentServiceResumeAutoPayRequest.saved_id 1 string
+wallet.v1.PaymentServiceResumeAutoPayResponse.auto_pay 1 PaymentAutoPay
+wallet.v1.PaymentServiceSaveBillerRequest.biller_id 1 string
+wallet.v1.PaymentServiceSaveBillerRequest.nickname 3 optional string
+wallet.v1.PaymentServiceSaveBillerRequest.reminders 4 bool
+wallet.v1.PaymentServiceSaveBillerRequest.values 2 repeated PaymentFieldValue
+wallet.v1.PaymentServiceSaveBillerResponse.saved 1 PaymentSavedBiller
+wallet.v1.PaymentServiceSaveFavouriteRequest.nickname 2 optional string
+wallet.v1.PaymentServiceSaveFavouriteRequest.number 1 string
+wallet.v1.PaymentServiceSaveFavouriteResponse.favourite 1 PaymentFavourite
+wallet.v1.PaymentServiceSendTokenRequest.purchase_id 1 string
+wallet.v1.PaymentServiceSendTokenResponse.purchase_id 1 string
+wallet.v1.PaymentServiceSendTokenResponse.resends_left 2 uint32
+wallet.v1.PaymentServiceSetAutoPayRequest.amount_limit 3 Money
+wallet.v1.PaymentServiceSetAutoPayRequest.saved_id 1 string
+wallet.v1.PaymentServiceSetAutoPayRequest.source 2 PaymentSource
+wallet.v1.PaymentServiceSetAutoPayResponse.auto_pay 1 PaymentAutoPay
+wallet.v1.PaymentServiceSetBillerStateRequest.biller_id 1 string
+wallet.v1.PaymentServiceSetBillerStateRequest.reason 3 string
+wallet.v1.PaymentServiceSetBillerStateRequest.state 2 PaymentBillerState
+wallet.v1.PaymentServiceSetBillerStateResponse.biller 1 PaymentBiller
+wallet.v1.PaymentServiceSkipAutoPayRequest.run_id 1 string
+wallet.v1.PaymentServiceSkipAutoPayResponse.run_id 1 string
+wallet.v1.PaymentServiceSkipAutoPayResponse.state 2 PaymentRunState
+wallet.v1.PaymentShopWarning.PAYMENT_SHOP_WARNING_CODE_NAME_DIFFERS 3
+wallet.v1.PaymentShopWarning.PAYMENT_SHOP_WARNING_ENTERED_NAME_DIFFERS 4
+wallet.v1.PaymentShopWarning.PAYMENT_SHOP_WARNING_NEW_MERCHANT 1
+wallet.v1.PaymentShopWarning.PAYMENT_SHOP_WARNING_UNSPECIFIED 0
+wallet.v1.PaymentShopWarning.PAYMENT_SHOP_WARNING_UNVERIFIED 2
+wallet.v1.PaymentSource.account_id 2 string oneof
+wallet.v1.PaymentSource.wallet_id 1 string oneof
+wallet.v1.PaymentText.language 1 string
+wallet.v1.PaymentText.text 2 string
+wallet.v1.PaymentTokenState.PAYMENT_TOKEN_STATE_AWAITED 1
+wallet.v1.PaymentTokenState.PAYMENT_TOKEN_STATE_MISSING 3
+wallet.v1.PaymentTokenState.PAYMENT_TOKEN_STATE_READY 2
+wallet.v1.PaymentTokenState.PAYMENT_TOKEN_STATE_UNSPECIFIED 0

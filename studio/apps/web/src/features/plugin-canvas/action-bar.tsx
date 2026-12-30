@@ -16,10 +16,12 @@ import { ToggleGroup, ToggleGroupItem } from "@plux/ui/components/toggle-group";
 import { type KeyboardEvent, memo, type ReactNode, useMemo } from "react";
 import { commandMessages } from "../../lib/commands/commands.messages.ts";
 import { useOptionalCommands } from "../../lib/commands/index.ts";
+import { aiMessages } from "../ai/ai.messages.ts";
 import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { FollowedZoomControls } from "../app-canvas/canvas-chrome.tsx";
 import { devicesMessages } from "../devices/devices.messages.ts";
 import { historyMessages } from "../history/history.messages.ts";
+import { simulatorMessages } from "../simulator/simulator.messages.ts";
 import { navigationMessages } from "./navigation.messages.ts";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 
@@ -195,7 +197,7 @@ function ToolsAndViews(props: BarToolsProps) {
         />
       )}
       {props.onArrange !== undefined && (
-        <BarButton icon="sparkle" label={navigationMessages(i18n).arrange} onClick={props.onArrange} />
+        <BarButton icon="flow-arrow" label={navigationMessages(i18n).arrange} onClick={props.onArrange} />
       )}
       <Divider />
     </>
@@ -316,6 +318,7 @@ const BarTools = memo(function BarTools(props: BarToolsProps) {
       <BarCommand icon="arrow-counter-clockwise" label={m.undo} command="edit.undo" />
       <BarCommand icon="arrow-clockwise" label={m.redo} command="edit.redo" />
       <Divider />
+      <BarCommand icon="sparkle" label={aiMessages(i18n).open} command="ai.open" />
       {props.preview !== undefined && (
         <Popover
           title={m.preview}
@@ -331,6 +334,7 @@ const BarTools = memo(function BarTools(props: BarToolsProps) {
         </Popover>
       )}
       {props.onHistory !== undefined && <BarButton icon="history" label={history} onClick={props.onHistory} />}
+      <BarCommand icon="grid-four" label={simulatorMessages(i18n).title} command="ussd.simulate" />
       <BarCommand icon="plug" label={devices.pairAction} command="device.pair" available={props.canSend === true} />
       <Divider />
       <span className="flex items-center gap-1.5">

@@ -1,0 +1,39 @@
+{
+  "module": "payments",
+  "permissions": [
+    {
+      "allows": "Read purchases, automatic payments and billers, masked",
+      "name": "wallet.payment.view",
+      "operations": [
+        "payment.ListBillers",
+        "payment.ListProducts",
+        "payment.ListPurchases",
+        "payment.ListDebits"
+      ],
+      "text": "`payment.ListBillers`, `ListProducts`, `ListPurchases`, `ListDebits`"
+    },
+    {
+      "allows": "Read and resend a token, manage a customer's automatic payment, with a reason",
+      "name": "wallet.payment.support",
+      "operations": [
+        "payment.GetToken",
+        "payment.SendToken",
+        "payment.SkipAutoPay",
+        "payment.PauseAutoPay",
+        "payment.ResumeAutoPay",
+        "payment.CancelAutoPay"
+      ],
+      "text": "`payment.GetToken`, `SendToken`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`"
+    },
+    {
+      "allows": "Set the state of a biller and read service levels",
+      "name": "wallet.payment.biller",
+      "operations": [
+        "payment.SetBillerState",
+        "payment.GetBillerStatistics"
+      ],
+      "text": "`payment.SetBillerState`, `GetBillerStatistics`"
+    }
+  ],
+  "rights": []
+}

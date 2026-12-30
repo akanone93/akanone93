@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "reporting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The checks that every implementation passes. For tests only.
+suite = ["kit-contract/suite"]
+
+[dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-class = { path = "../../kit/class" }
+kit-events = { path = "../../kit/events" }
+serde = { version = "1.0.230", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
+kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids" }
+kit-money = { path = "../../kit/money" }
+
+[dev-dependencies]
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+reporting = { path = ".", features = ["suite"] }
+kit-testdb = { path = "../../kit/testdb" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

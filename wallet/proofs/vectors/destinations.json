@@ -1,0 +1,15 @@
+[
+{"to":"phone:+251911223344","type":"phone","value":"+251911223344"},
+{"to":"number:471930582684","type":"account","value":"471930582684"},
+{"to":"held:lon_01jv00000000000000004t2x9p","type":"account","value":"4T2X9P"},
+{"to":"held:sav_01jv00000000000000004t2x9p","type":"account","value":"4T2X9P"},
+{"to":"held:grp_01jv00000000000000004t2x9p","type":"account","value":"4T2X9P"},
+{"to":"origin:K7QM4T2X9PW","type":"account","value":"K7QM4T2X9PW"},
+{"to":"bank:CBETETAA:1000123456789","type":"account","value":"CBETETAA 1000123456789"},
+{"to":"wallet:PROVIDER1:+2348012345678","type":"account","value":"PROVIDER1 +2348012345678"},
+{"label":"WATER","to":"biller:bil_01jv0000000000000000000000:7700123","type":"account","value":"WATER 7700123"},
+{"label":"204417","to":"merchant:mer_01jv0000000000000000000000:til_01jv0000000000000000000000","type":"account","value":"204417"},
+{"label":"104233","to":"agent:agt_01jv0000000000000000000000","type":"account","value":"104233"},
+{"label":"4821","to":"card:TOKEN9","type":"account","value":"•••• 4821"},
+{"label":"INSURE","to":"partner:ptn_01jv0000000000000000000000:POLICY77","type":"account","value":"INSURE POLICY77"}
+]

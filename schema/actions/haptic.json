@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "feedback",
   "description": "Plays a haptic feedback pattern.",
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "inputs": [
     {
       "name": "pattern",

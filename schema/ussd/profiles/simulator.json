@@ -1,0 +1,15 @@
+{
+  "id": "simulator",
+  "title": "Simulator",
+  "description": "An operator inside the server, for tests, the simulator and the CLI.",
+  "kind": "simulator",
+  "capabilities": [
+    "push",
+    "sms",
+    "deliveryReports",
+    "simSwap",
+    "ucs2"
+  ],
+  "limits": {},
+  "fields": []
+}

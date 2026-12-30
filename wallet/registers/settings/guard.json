@@ -1,0 +1,126 @@
+{
+  "module": "guard",
+  "settings": [
+    {
+      "bounds": "24–168 h",
+      "change": "Four-eyes",
+      "default": "72 h",
+      "keys": [
+        "guard.quietPeriod"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "4–168 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "guard.destinationWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–10 limits",
+      "change": "Four-eyes",
+      "default": "1 daily product limit",
+      "keys": [
+        "guard.staffStep"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "24–168 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "guard.loosenWait"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–10 s",
+      "change": "Four-eyes",
+      "default": "3 s",
+      "keys": [
+        "guard.coverWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–10%",
+      "change": "Four-eyes",
+      "default": "5% of the daily product limit",
+      "keys": [
+        "guard.coverAllowance"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–15 min",
+      "change": "Four-eyes",
+      "default": "10 min",
+      "keys": [
+        "guard.watchSilence"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "15–120 min",
+      "change": "Four-eyes",
+      "default": "60 min",
+      "keys": [
+        "guard.watchSilenceStop"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "100–800 ms",
+      "change": "Four-eyes",
+      "default": "300 ms",
+      "keys": [
+        "guard.cardDeadline"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5 times",
+      "change": "Four-eyes",
+      "default": "2 times `exit_minute` in number",
+      "keys": [
+        "guard.signRate"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "Reduced value to 5 times the value of the first policy",
+      "change": "Four-eyes",
+      "default": "§4.5",
+      "keys": [
+        "guard.caps"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}
