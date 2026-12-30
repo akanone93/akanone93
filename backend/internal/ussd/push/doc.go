@@ -14,8 +14,9 @@
 //     approved it. Switching a use off waits for nobody.
 //   - Consent, quiet hours, the daily limit and the switches hold for every
 //     push, whoever asks for it.
-//   - A PIN is asked only shortly after the person did something in the app,
-//     as this server saw it. No caller of the API can claim that.
+//   - A confirmation is taken, and a PIN asked, only shortly after the person
+//     did something in the app, as this server saw it. No caller of the API
+//     can claim that.
 //   - Every pushed screen begins with the app's registered name.
 //   - A push names a page of the release and its parameters, never a text.
 //   - The number and the parameters are stored sealed and only while the push

@@ -469,7 +469,8 @@ service UssdPushService {
   // SendUssdPrompt shows a page of the live release on a person's phone. It
   // names a page and its parameters, never a text. PLX-6308 when the use is
   // off or consent, quiet hours, the daily limit or the PIN window do not
-  // allow it; the detail `reason` says which. PLX-3203 when the operator's
+  // allow it, or when a confirmation has no recent action of the person to
+  // confirm; the detail `reason` says which. PLX-3203 when the operator's
   // connection cannot push.
   rpc SendUssdPrompt(SendUssdPromptRequest) returns (SendUssdPromptResponse) {}
   // ListUssdPushes lists what became of recent pushes, without number or
@@ -547,6 +548,10 @@ message SendUssdPromptRequest {
   bool asks_pin = 8;
   // idempotency_key makes a repeated call one push to the person (SRV-005).
   string idempotency_key = 9;
+  // use is what the push is for; unspecified is a prompt of the server. A
+  // confirmation is taken only within five minutes after the person did
+  // something in a session of the app that they dialled, as Plux saw it.
+  UssdPushUse use = 10;
 }
 message SendUssdPromptResponse {
   // push_id names the push in ListUssdPushes.

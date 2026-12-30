@@ -38,6 +38,14 @@ DELETE FROM text_channel_profiles p
         LIMIT sqlc.arg(batch)
           FOR UPDATE SKIP LOCKED);
 
+-- name: ListTextChannelProfileNumbers :many
+-- The hashes of the numbers a person was seen with, by the hashes of the
+-- institution's identity for them.
+SELECT DISTINCT person_hash
+  FROM text_channel_profiles
+ WHERE organization_id = sqlc.arg(organization_id) AND app_id = sqlc.arg(app_id) AND user_hash = ANY (sqlc.arg(user_hashes)::bytea[])
+ ORDER BY person_hash;
+
 -- name: ExportTextChannelProfiles :many
 -- What is held about a person, by the hashes of their identity or by the
 -- hash of their number.

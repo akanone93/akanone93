@@ -3931,8 +3931,12 @@ type SendUssdPromptRequest struct {
 	AsksPin bool `protobuf:"varint,8,opt,name=asks_pin,json=asksPin,proto3" json:"asks_pin,omitempty"`
 	// idempotency_key makes a repeated call one push to the person (SRV-005).
 	IdempotencyKey string `protobuf:"bytes,9,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// use is what the push is for; unspecified is a prompt of the server. A
+	// confirmation is taken only within five minutes after the person did
+	// something in a session of the app that they dialled, as Plux saw it.
+	Use           UssdPushUse `protobuf:"varint,10,opt,name=use,proto3,enum=plux.v1.UssdPushUse" json:"use,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendUssdPromptRequest) Reset() {
@@ -4037,6 +4041,13 @@ func (x *SendUssdPromptRequest) GetIdempotencyKey() string {
 		return x.IdempotencyKey
 	}
 	return ""
+}
+
+func (x *SendUssdPromptRequest) GetUse() UssdPushUse {
+	if x != nil {
+		return x.Use
+	}
+	return UssdPushUse_USSD_PUSH_USE_UNSPECIFIED
 }
 
 type isSendUssdPromptRequest_Recipient interface {
@@ -5378,7 +5389,7 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"\x7f\n" +
 	"\x1bSetUssdPushSettingsResponse\x125\n" +
 	"\bsettings\x18\x01 \x01(\v2\x19.plux.v1.UssdPushSettingsR\bsettings\x12)\n" +
-	"\x10pending_approval\x18\x02 \x01(\tR\x0fpendingApproval\"\x88\x03\n" +
+	"\x10pending_approval\x18\x02 \x01(\tR\x0fpendingApproval\"\xb0\x03\n" +
 	"\x15SendUssdPromptRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x18\n" +
@@ -5388,7 +5399,9 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\x04page\x18\x06 \x01(\tR\x04page\x12B\n" +
 	"\x06params\x18\a \x03(\v2*.plux.v1.SendUssdPromptRequest.ParamsEntryR\x06params\x12\x19\n" +
 	"\basks_pin\x18\b \x01(\bR\aasksPin\x12'\n" +
-	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKey\x1a9\n" +
+	"\x0fidempotency_key\x18\t \x01(\tR\x0eidempotencyKey\x12&\n" +
+	"\x03use\x18\n" +
+	" \x01(\x0e2\x14.plux.v1.UssdPushUseR\x03use\x1a9\n" +
 	"\vParamsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\v\n" +
@@ -5711,84 +5724,85 @@ var file_plux_v1_ussd_proto_depIdxs = []int32{
 	59, // 50: plux.v1.SetUssdPushSettingsRequest.settings:type_name -> plux.v1.UssdPushSettings
 	59, // 51: plux.v1.SetUssdPushSettingsResponse.settings:type_name -> plux.v1.UssdPushSettings
 	87, // 52: plux.v1.SendUssdPromptRequest.params:type_name -> plux.v1.SendUssdPromptRequest.ParamsEntry
-	2,  // 53: plux.v1.UssdPush.use:type_name -> plux.v1.UssdPushUse
-	3,  // 54: plux.v1.UssdPush.state:type_name -> plux.v1.UssdPushState
-	89, // 55: plux.v1.UssdPush.created_at:type_name -> google.protobuf.Timestamp
-	89, // 56: plux.v1.UssdPush.updated_at:type_name -> google.protobuf.Timestamp
-	90, // 57: plux.v1.ListUssdPushesRequest.page:type_name -> plux.v1.Page
-	66, // 58: plux.v1.ListUssdPushesResponse.pushes:type_name -> plux.v1.UssdPush
-	91, // 59: plux.v1.ListUssdPushesResponse.page:type_name -> plux.v1.PageResult
-	75, // 60: plux.v1.SimulateStartResponse.screen:type_name -> plux.v1.SimulatedScreen
-	93, // 61: plux.v1.SimulateStartResponse.diagnostics:type_name -> plux.v1.Diagnostic
-	89, // 62: plux.v1.SimulateStartResponse.expires_at:type_name -> google.protobuf.Timestamp
-	75, // 63: plux.v1.SimulateStepResponse.screen:type_name -> plux.v1.SimulatedScreen
-	89, // 64: plux.v1.SimulateStepResponse.expires_at:type_name -> google.protobuf.Timestamp
-	4,  // 65: plux.v1.SimulatedScreen.kind:type_name -> plux.v1.SimulatedScreenKind
-	76, // 66: plux.v1.SimulatedScreen.left_out:type_name -> plux.v1.SimulatedLeftOut
-	77, // 67: plux.v1.SimulatedScreen.traces:type_name -> plux.v1.SimulatedTrace
-	78, // 68: plux.v1.SimulatedTrace.steps:type_name -> plux.v1.SimulatedTraceStep
-	88, // 69: plux.v1.SimulatedTraceStep.inputs:type_name -> plux.v1.SimulatedTraceStep.InputsEntry
-	6,  // 70: plux.v1.UssdService.RegisterShortCode:input_type -> plux.v1.RegisterShortCodeRequest
-	8,  // 71: plux.v1.UssdService.ListShortCodes:input_type -> plux.v1.ListShortCodesRequest
-	10, // 72: plux.v1.UssdService.StartShortCodeProof:input_type -> plux.v1.StartShortCodeProofRequest
-	12, // 73: plux.v1.UssdService.ConfirmShortCode:input_type -> plux.v1.ConfirmShortCodeRequest
-	14, // 74: plux.v1.UssdService.DecideShortCode:input_type -> plux.v1.DecideShortCodeRequest
-	16, // 75: plux.v1.UssdService.ReleaseShortCode:input_type -> plux.v1.ReleaseShortCodeRequest
-	22, // 76: plux.v1.UssdService.GetShortCodeRoutes:input_type -> plux.v1.GetShortCodeRoutesRequest
-	24, // 77: plux.v1.UssdService.SetShortCodeRoutes:input_type -> plux.v1.SetShortCodeRoutesRequest
-	27, // 78: plux.v1.UssdService.GetUssdSettings:input_type -> plux.v1.GetUssdSettingsRequest
-	29, // 79: plux.v1.UssdService.SetUssdSettings:input_type -> plux.v1.SetUssdSettingsRequest
-	46, // 80: plux.v1.UssdService.GetUssdUsage:input_type -> plux.v1.GetUssdUsageRequest
-	50, // 81: plux.v1.UssdService.AllowUssdTestNumber:input_type -> plux.v1.AllowUssdTestNumberRequest
-	52, // 82: plux.v1.UssdService.ListUssdTestNumbers:input_type -> plux.v1.ListUssdTestNumbersRequest
-	54, // 83: plux.v1.UssdService.RemoveUssdTestNumber:input_type -> plux.v1.RemoveUssdTestNumberRequest
-	56, // 84: plux.v1.UssdService.ReadUssdDebugEvents:input_type -> plux.v1.ReadUssdDebugEventsRequest
-	33, // 85: plux.v1.UssdAdapterService.ListGatewayProfiles:input_type -> plux.v1.ListGatewayProfilesRequest
-	36, // 86: plux.v1.UssdAdapterService.CreateUssdAdapter:input_type -> plux.v1.CreateUssdAdapterRequest
-	38, // 87: plux.v1.UssdAdapterService.UpdateUssdAdapter:input_type -> plux.v1.UpdateUssdAdapterRequest
-	40, // 88: plux.v1.UssdAdapterService.ListUssdAdapters:input_type -> plux.v1.ListUssdAdaptersRequest
-	42, // 89: plux.v1.UssdAdapterService.DeleteUssdAdapter:input_type -> plux.v1.DeleteUssdAdapterRequest
-	44, // 90: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:input_type -> plux.v1.SwitchShortCodeAdapterRequest
-	60, // 91: plux.v1.UssdPushService.GetUssdPushSettings:input_type -> plux.v1.GetUssdPushSettingsRequest
-	62, // 92: plux.v1.UssdPushService.SetUssdPushSettings:input_type -> plux.v1.SetUssdPushSettingsRequest
-	64, // 93: plux.v1.UssdPushService.SendUssdPrompt:input_type -> plux.v1.SendUssdPromptRequest
-	67, // 94: plux.v1.UssdPushService.ListUssdPushes:input_type -> plux.v1.ListUssdPushesRequest
-	69, // 95: plux.v1.UssdSimulatorService.SimulateStart:input_type -> plux.v1.SimulateStartRequest
-	71, // 96: plux.v1.UssdSimulatorService.SimulateStep:input_type -> plux.v1.SimulateStepRequest
-	73, // 97: plux.v1.UssdSimulatorService.SimulateEnd:input_type -> plux.v1.SimulateEndRequest
-	7,  // 98: plux.v1.UssdService.RegisterShortCode:output_type -> plux.v1.RegisterShortCodeResponse
-	9,  // 99: plux.v1.UssdService.ListShortCodes:output_type -> plux.v1.ListShortCodesResponse
-	11, // 100: plux.v1.UssdService.StartShortCodeProof:output_type -> plux.v1.StartShortCodeProofResponse
-	13, // 101: plux.v1.UssdService.ConfirmShortCode:output_type -> plux.v1.ConfirmShortCodeResponse
-	15, // 102: plux.v1.UssdService.DecideShortCode:output_type -> plux.v1.DecideShortCodeResponse
-	17, // 103: plux.v1.UssdService.ReleaseShortCode:output_type -> plux.v1.ReleaseShortCodeResponse
-	23, // 104: plux.v1.UssdService.GetShortCodeRoutes:output_type -> plux.v1.GetShortCodeRoutesResponse
-	25, // 105: plux.v1.UssdService.SetShortCodeRoutes:output_type -> plux.v1.SetShortCodeRoutesResponse
-	28, // 106: plux.v1.UssdService.GetUssdSettings:output_type -> plux.v1.GetUssdSettingsResponse
-	30, // 107: plux.v1.UssdService.SetUssdSettings:output_type -> plux.v1.SetUssdSettingsResponse
-	48, // 108: plux.v1.UssdService.GetUssdUsage:output_type -> plux.v1.GetUssdUsageResponse
-	51, // 109: plux.v1.UssdService.AllowUssdTestNumber:output_type -> plux.v1.AllowUssdTestNumberResponse
-	53, // 110: plux.v1.UssdService.ListUssdTestNumbers:output_type -> plux.v1.ListUssdTestNumbersResponse
-	55, // 111: plux.v1.UssdService.RemoveUssdTestNumber:output_type -> plux.v1.RemoveUssdTestNumberResponse
-	57, // 112: plux.v1.UssdService.ReadUssdDebugEvents:output_type -> plux.v1.ReadUssdDebugEventsResponse
-	34, // 113: plux.v1.UssdAdapterService.ListGatewayProfiles:output_type -> plux.v1.ListGatewayProfilesResponse
-	37, // 114: plux.v1.UssdAdapterService.CreateUssdAdapter:output_type -> plux.v1.CreateUssdAdapterResponse
-	39, // 115: plux.v1.UssdAdapterService.UpdateUssdAdapter:output_type -> plux.v1.UpdateUssdAdapterResponse
-	41, // 116: plux.v1.UssdAdapterService.ListUssdAdapters:output_type -> plux.v1.ListUssdAdaptersResponse
-	43, // 117: plux.v1.UssdAdapterService.DeleteUssdAdapter:output_type -> plux.v1.DeleteUssdAdapterResponse
-	45, // 118: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:output_type -> plux.v1.SwitchShortCodeAdapterResponse
-	61, // 119: plux.v1.UssdPushService.GetUssdPushSettings:output_type -> plux.v1.GetUssdPushSettingsResponse
-	63, // 120: plux.v1.UssdPushService.SetUssdPushSettings:output_type -> plux.v1.SetUssdPushSettingsResponse
-	65, // 121: plux.v1.UssdPushService.SendUssdPrompt:output_type -> plux.v1.SendUssdPromptResponse
-	68, // 122: plux.v1.UssdPushService.ListUssdPushes:output_type -> plux.v1.ListUssdPushesResponse
-	70, // 123: plux.v1.UssdSimulatorService.SimulateStart:output_type -> plux.v1.SimulateStartResponse
-	72, // 124: plux.v1.UssdSimulatorService.SimulateStep:output_type -> plux.v1.SimulateStepResponse
-	74, // 125: plux.v1.UssdSimulatorService.SimulateEnd:output_type -> plux.v1.SimulateEndResponse
-	98, // [98:126] is the sub-list for method output_type
-	70, // [70:98] is the sub-list for method input_type
-	70, // [70:70] is the sub-list for extension type_name
-	70, // [70:70] is the sub-list for extension extendee
-	0,  // [0:70] is the sub-list for field type_name
+	2,  // 53: plux.v1.SendUssdPromptRequest.use:type_name -> plux.v1.UssdPushUse
+	2,  // 54: plux.v1.UssdPush.use:type_name -> plux.v1.UssdPushUse
+	3,  // 55: plux.v1.UssdPush.state:type_name -> plux.v1.UssdPushState
+	89, // 56: plux.v1.UssdPush.created_at:type_name -> google.protobuf.Timestamp
+	89, // 57: plux.v1.UssdPush.updated_at:type_name -> google.protobuf.Timestamp
+	90, // 58: plux.v1.ListUssdPushesRequest.page:type_name -> plux.v1.Page
+	66, // 59: plux.v1.ListUssdPushesResponse.pushes:type_name -> plux.v1.UssdPush
+	91, // 60: plux.v1.ListUssdPushesResponse.page:type_name -> plux.v1.PageResult
+	75, // 61: plux.v1.SimulateStartResponse.screen:type_name -> plux.v1.SimulatedScreen
+	93, // 62: plux.v1.SimulateStartResponse.diagnostics:type_name -> plux.v1.Diagnostic
+	89, // 63: plux.v1.SimulateStartResponse.expires_at:type_name -> google.protobuf.Timestamp
+	75, // 64: plux.v1.SimulateStepResponse.screen:type_name -> plux.v1.SimulatedScreen
+	89, // 65: plux.v1.SimulateStepResponse.expires_at:type_name -> google.protobuf.Timestamp
+	4,  // 66: plux.v1.SimulatedScreen.kind:type_name -> plux.v1.SimulatedScreenKind
+	76, // 67: plux.v1.SimulatedScreen.left_out:type_name -> plux.v1.SimulatedLeftOut
+	77, // 68: plux.v1.SimulatedScreen.traces:type_name -> plux.v1.SimulatedTrace
+	78, // 69: plux.v1.SimulatedTrace.steps:type_name -> plux.v1.SimulatedTraceStep
+	88, // 70: plux.v1.SimulatedTraceStep.inputs:type_name -> plux.v1.SimulatedTraceStep.InputsEntry
+	6,  // 71: plux.v1.UssdService.RegisterShortCode:input_type -> plux.v1.RegisterShortCodeRequest
+	8,  // 72: plux.v1.UssdService.ListShortCodes:input_type -> plux.v1.ListShortCodesRequest
+	10, // 73: plux.v1.UssdService.StartShortCodeProof:input_type -> plux.v1.StartShortCodeProofRequest
+	12, // 74: plux.v1.UssdService.ConfirmShortCode:input_type -> plux.v1.ConfirmShortCodeRequest
+	14, // 75: plux.v1.UssdService.DecideShortCode:input_type -> plux.v1.DecideShortCodeRequest
+	16, // 76: plux.v1.UssdService.ReleaseShortCode:input_type -> plux.v1.ReleaseShortCodeRequest
+	22, // 77: plux.v1.UssdService.GetShortCodeRoutes:input_type -> plux.v1.GetShortCodeRoutesRequest
+	24, // 78: plux.v1.UssdService.SetShortCodeRoutes:input_type -> plux.v1.SetShortCodeRoutesRequest
+	27, // 79: plux.v1.UssdService.GetUssdSettings:input_type -> plux.v1.GetUssdSettingsRequest
+	29, // 80: plux.v1.UssdService.SetUssdSettings:input_type -> plux.v1.SetUssdSettingsRequest
+	46, // 81: plux.v1.UssdService.GetUssdUsage:input_type -> plux.v1.GetUssdUsageRequest
+	50, // 82: plux.v1.UssdService.AllowUssdTestNumber:input_type -> plux.v1.AllowUssdTestNumberRequest
+	52, // 83: plux.v1.UssdService.ListUssdTestNumbers:input_type -> plux.v1.ListUssdTestNumbersRequest
+	54, // 84: plux.v1.UssdService.RemoveUssdTestNumber:input_type -> plux.v1.RemoveUssdTestNumberRequest
+	56, // 85: plux.v1.UssdService.ReadUssdDebugEvents:input_type -> plux.v1.ReadUssdDebugEventsRequest
+	33, // 86: plux.v1.UssdAdapterService.ListGatewayProfiles:input_type -> plux.v1.ListGatewayProfilesRequest
+	36, // 87: plux.v1.UssdAdapterService.CreateUssdAdapter:input_type -> plux.v1.CreateUssdAdapterRequest
+	38, // 88: plux.v1.UssdAdapterService.UpdateUssdAdapter:input_type -> plux.v1.UpdateUssdAdapterRequest
+	40, // 89: plux.v1.UssdAdapterService.ListUssdAdapters:input_type -> plux.v1.ListUssdAdaptersRequest
+	42, // 90: plux.v1.UssdAdapterService.DeleteUssdAdapter:input_type -> plux.v1.DeleteUssdAdapterRequest
+	44, // 91: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:input_type -> plux.v1.SwitchShortCodeAdapterRequest
+	60, // 92: plux.v1.UssdPushService.GetUssdPushSettings:input_type -> plux.v1.GetUssdPushSettingsRequest
+	62, // 93: plux.v1.UssdPushService.SetUssdPushSettings:input_type -> plux.v1.SetUssdPushSettingsRequest
+	64, // 94: plux.v1.UssdPushService.SendUssdPrompt:input_type -> plux.v1.SendUssdPromptRequest
+	67, // 95: plux.v1.UssdPushService.ListUssdPushes:input_type -> plux.v1.ListUssdPushesRequest
+	69, // 96: plux.v1.UssdSimulatorService.SimulateStart:input_type -> plux.v1.SimulateStartRequest
+	71, // 97: plux.v1.UssdSimulatorService.SimulateStep:input_type -> plux.v1.SimulateStepRequest
+	73, // 98: plux.v1.UssdSimulatorService.SimulateEnd:input_type -> plux.v1.SimulateEndRequest
+	7,  // 99: plux.v1.UssdService.RegisterShortCode:output_type -> plux.v1.RegisterShortCodeResponse
+	9,  // 100: plux.v1.UssdService.ListShortCodes:output_type -> plux.v1.ListShortCodesResponse
+	11, // 101: plux.v1.UssdService.StartShortCodeProof:output_type -> plux.v1.StartShortCodeProofResponse
+	13, // 102: plux.v1.UssdService.ConfirmShortCode:output_type -> plux.v1.ConfirmShortCodeResponse
+	15, // 103: plux.v1.UssdService.DecideShortCode:output_type -> plux.v1.DecideShortCodeResponse
+	17, // 104: plux.v1.UssdService.ReleaseShortCode:output_type -> plux.v1.ReleaseShortCodeResponse
+	23, // 105: plux.v1.UssdService.GetShortCodeRoutes:output_type -> plux.v1.GetShortCodeRoutesResponse
+	25, // 106: plux.v1.UssdService.SetShortCodeRoutes:output_type -> plux.v1.SetShortCodeRoutesResponse
+	28, // 107: plux.v1.UssdService.GetUssdSettings:output_type -> plux.v1.GetUssdSettingsResponse
+	30, // 108: plux.v1.UssdService.SetUssdSettings:output_type -> plux.v1.SetUssdSettingsResponse
+	48, // 109: plux.v1.UssdService.GetUssdUsage:output_type -> plux.v1.GetUssdUsageResponse
+	51, // 110: plux.v1.UssdService.AllowUssdTestNumber:output_type -> plux.v1.AllowUssdTestNumberResponse
+	53, // 111: plux.v1.UssdService.ListUssdTestNumbers:output_type -> plux.v1.ListUssdTestNumbersResponse
+	55, // 112: plux.v1.UssdService.RemoveUssdTestNumber:output_type -> plux.v1.RemoveUssdTestNumberResponse
+	57, // 113: plux.v1.UssdService.ReadUssdDebugEvents:output_type -> plux.v1.ReadUssdDebugEventsResponse
+	34, // 114: plux.v1.UssdAdapterService.ListGatewayProfiles:output_type -> plux.v1.ListGatewayProfilesResponse
+	37, // 115: plux.v1.UssdAdapterService.CreateUssdAdapter:output_type -> plux.v1.CreateUssdAdapterResponse
+	39, // 116: plux.v1.UssdAdapterService.UpdateUssdAdapter:output_type -> plux.v1.UpdateUssdAdapterResponse
+	41, // 117: plux.v1.UssdAdapterService.ListUssdAdapters:output_type -> plux.v1.ListUssdAdaptersResponse
+	43, // 118: plux.v1.UssdAdapterService.DeleteUssdAdapter:output_type -> plux.v1.DeleteUssdAdapterResponse
+	45, // 119: plux.v1.UssdAdapterService.SwitchShortCodeAdapter:output_type -> plux.v1.SwitchShortCodeAdapterResponse
+	61, // 120: plux.v1.UssdPushService.GetUssdPushSettings:output_type -> plux.v1.GetUssdPushSettingsResponse
+	63, // 121: plux.v1.UssdPushService.SetUssdPushSettings:output_type -> plux.v1.SetUssdPushSettingsResponse
+	65, // 122: plux.v1.UssdPushService.SendUssdPrompt:output_type -> plux.v1.SendUssdPromptResponse
+	68, // 123: plux.v1.UssdPushService.ListUssdPushes:output_type -> plux.v1.ListUssdPushesResponse
+	70, // 124: plux.v1.UssdSimulatorService.SimulateStart:output_type -> plux.v1.SimulateStartResponse
+	72, // 125: plux.v1.UssdSimulatorService.SimulateStep:output_type -> plux.v1.SimulateStepResponse
+	74, // 126: plux.v1.UssdSimulatorService.SimulateEnd:output_type -> plux.v1.SimulateEndResponse
+	99, // [99:127] is the sub-list for method output_type
+	71, // [71:99] is the sub-list for method input_type
+	71, // [71:71] is the sub-list for extension type_name
+	71, // [71:71] is the sub-list for extension extendee
+	0,  // [0:71] is the sub-list for field type_name
 }
 
 func init() { file_plux_v1_ussd_proto_init() }

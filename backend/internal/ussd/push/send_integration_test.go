@@ -33,7 +33,7 @@ func TestRefusals_USSD_029(t *testing.T) {
 	}
 	same := func(*push.Request) {}
 	confirmation := func(r *push.Request) { r.Use = push.UseConfirmation }
-	pin := func(r *push.Request) { r.PIN, r.ActedAt = true, w.Now }
+	pin := func(r *push.Request) { r.PIN = true }
 
 	wantRefusal(t, "a push without settings", attempt(same), plxerr.PushNotAllowed, "off")
 	have := w.put(w.wanted(0, true, false, false))
@@ -133,9 +133,9 @@ func TestPINWindow_USSD_029(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	w.allOn()
-	pin := func(acted time.Time) error {
+	pin := func() error {
 		r := w.request(w.NewID(t))
-		r.PIN, r.ActedAt = true, acted
+		r.PIN = true
 		_, err := w.svc.Send(w.ctx, nil, r)
 		return err //nolint:wrapcheck // a test
 	}
@@ -143,30 +143,23 @@ func TestPINWindow_USSD_029(t *testing.T) {
 		t.Helper()
 		wantRefusal(t, what, err, plxerr.PushNotAllowed, "pinWindow")
 	}
-	outside("a PIN without an action", pin(time.Time{}))
-	if err := pin(w.Now.Add(-w.window + time.Second)); err != nil {
+	outside("a PIN without an action", pin())
+	w.acted(otherNumber)
+	outside("the action of somebody else", pin())
+	w.acted(ownNumber)
+	w.later(w.window - time.Second)
+	if err := pin(); err != nil {
 		t.Errorf("the last second of the window: %v", err)
 	}
-	outside("the end of the window", pin(w.Now.Add(-w.window)))
-
-	// An action another process saw counts as well, for the same person only.
-	if err := w.svc.Acted(w.ctx, w.scope(), otherNumber); err != nil {
-		t.Fatal(err)
-	}
-	outside("the action of somebody else", pin(time.Time{}))
-	if err := w.svc.Acted(w.ctx, w.scope(), ownNumber); err != nil {
-		t.Fatal(err)
-	}
-	w.later(w.window - time.Second)
-	if err := pin(time.Time{}); err != nil {
-		t.Errorf("the last second after a remembered action: %v", err)
-	}
 	w.later(time.Second)
-	outside("the end of the window of a remembered action", pin(time.Time{}))
+	outside("the end of the window", pin())
 
 	// A clock that runs ahead does not lengthen the window.
+	w.later(time.Hour)
+	w.acted(ownNumber)
+	w.later(-time.Hour)
 	ahead := w.request("ahead")
-	ahead.PIN, ahead.ActedAt = true, w.Now.Add(time.Hour)
+	ahead.PIN = true
 	id := w.send(ahead)
 	want := w.Now.Add(w.window).UTC().Format(time.RFC3339)
 	if got := w.text(storage.Tenant{OrganizationID: w.Org}, `SELECT to_char(pin_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM ussd_pushes WHERE id = $1`, id); got != want {
@@ -179,10 +172,10 @@ func TestPINWindow_USSD_029(t *testing.T) {
 		t.Fatal("the registry has no such setting")
 	}
 	w.window = time.Duration(maximum.Int()) * time.Second
-	outside("a PIN under the profile maximum", pin(w.Now))
+	outside("a PIN under the profile maximum", pin())
 	without := w.service(func(o *push.Options) { o.PINWindow = nil })
 	r := w.request("unknown")
-	r.PIN, r.ActedAt = true, w.Now
+	r.PIN = true
 	_, err := without.Send(w.ctx, nil, r)
 	outside("a server that does not know the setting", err)
 }
@@ -222,7 +215,7 @@ func TestReplay_USSD_029(t *testing.T) {
 	for what, change := range map[string]func(*push.Request){
 		"page": func(r *push.Request) { r.Page = "other" },
 		"use":  func(r *push.Request) { r.Use = push.UseConfirmation },
-		"PIN":  func(r *push.Request) { r.PIN, r.ActedAt = true, w.Now },
+		"PIN":  func(r *push.Request) { r.PIN = true },
 	} {
 		r := w.request("transfer-1")
 		change(&r)
@@ -243,9 +236,7 @@ func TestTenantIsolation_USSD_029(t *testing.T) {
 	w := newWorld(t)
 	w.allOn()
 	w.send(w.request("k"))
-	if err := w.svc.Acted(w.ctx, w.scope(), ownNumber); err != nil {
-		t.Fatal(err)
-	}
+	w.acted(ownNumber)
 	other := w.other()
 
 	_, err := w.svc.GetSettings(w.ctx, other, w.App, "production")
@@ -276,40 +267,70 @@ func TestTenantIsolation_USSD_029(t *testing.T) {
 	}
 }
 
+// A confirmation needs an action of the same person in the same environment that
+// the role has seen in the last five minutes, also where no push may ask for a
+// PIN. Once it is queued, it may use the whole of its own time.
+//
 // Verifies: USSD-029.
-func TestSessionConfirms_USSD_029(t *testing.T) {
+func TestConfirmation_USSD_029(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	have := w.put(w.wanted(0, false, true, true))
-	c := push.ForSession(w.svc, push.Session{
-		Scope: w.scope(), Number: ownNumber, ActedAt: w.Now,
-		Capabilities: func(plugin string) []schema.MessagingCapability {
-			if plugin != "notes" {
-				return nil
-			}
-			return []schema.MessagingCapability{schema.MessagingCapabilityUssdPush}
-		},
-	})
-	ask := push.Confirmation{Plugin: "notes", Page: "home", Params: map[string]string{"amount": amount}, PIN: true, IdempotencyKey: "k"}
-	_, err := c.Confirm(w.ctx, ask)
-	wantRefusal(t, "a confirmation that is switched off", err, plxerr.PushNotAllowed, "off")
-	w.put(w.wanted(have.Version, true, false, true))
-	id, err := c.Confirm(w.ctx, ask)
-	if err != nil {
+	w.window = 0
+	w.put(w.wanted(0, true, false, true))
+	confirm := func(change func(*push.Prompt)) (string, error) {
+		in := w.prompt(w.NewID(t))
+		in.Use = push.UseConfirmation
+		change(&in)
+		return w.svc.Prompt(w.ctx, w.Owner, in) //nolint:wrapcheck // a test
+	}
+	same := func(*push.Prompt) {}
+	refusal := func(what string) {
+		t.Helper()
+		_, err := confirm(same)
+		wantRefusal(t, what, err, plxerr.PushNotAllowed, "noRecentAction")
+	}
+	refusal("a confirmation of nothing")
+	w.acted(otherNumber)
+	refusal("the action of somebody else")
+	elsewhere := w.scope()
+	elsewhere.Environment = w.Envs["development"]
+	if err := w.svc.Acted(w.ctx, elsewhere, ownNumber); err != nil {
 		t.Fatal(err)
 	}
-	stranger := ask
-	stranger.Plugin, stranger.IdempotencyKey = "other", "k2"
-	_, err = c.Confirm(w.ctx, stranger)
-	wantRefusal(t, "a plugin without the capability", err, plxerr.PushNotAllowed, "capability")
+	refusal("an action in another environment")
 
-	w.sessions.first.AsksPIN = true
+	w.acted(ownNumber)
+	_, err := confirm(func(p *push.Prompt) { p.Use = "" })
+	wantRefusal(t, "a prompt, which is what a push without a use is", err, plxerr.PushNotAllowed, "off")
+	_, err = confirm(func(p *push.Prompt) { p.PIN = true })
+	wantRefusal(t, "a PIN in a confirmation where the window is zero", err, plxerr.PushNotAllowed, "pinWindow")
+
+	// The sweep keeps the action although the PIN window is zero.
+	w.later(5*time.Minute - time.Second)
+	if _, err := w.svc.Sweep(w.ctx, w.Org); err != nil {
+		t.Fatal(err)
+	}
+	id, err := confirm(same)
+	if err != nil {
+		t.Fatalf("a confirmation in the last second: %v", err)
+	}
+	w.later(time.Second)
+	refusal("a confirmation five minutes after the action")
+
+	w.later(4 * time.Minute)
 	w.pass()
 	w.wantRow(id, row{State: push.StateSent})
+	if len(w.sessions.opened) != 1 {
+		t.Fatalf("%d sessions opened, want 1", len(w.sessions.opened))
+	}
 	for _, o := range w.sessions.opened {
-		if o.Number != ownNumber || o.Plugin != "notes" || o.Page != "home" || o.Params["amount"] != amount || !o.PINUntil.Equal(w.Now.Add(w.window)) {
+		if o.Number != ownNumber || o.Plugin != "notes" || o.Page != "home" || o.Params["amount"] != amount || !o.PINUntil.IsZero() {
 			t.Error("the session that opened is not the one that was asked for")
 		}
+	}
+	list, err := w.svc.List(w.ctx, w.Viewer, w.App, "production", storage.Cursor{}, 10)
+	if err != nil || len(list) != 1 || list[0].Use != push.UseConfirmation {
+		t.Errorf("the record does not say that it was a confirmation, %v", err)
 	}
 }
 

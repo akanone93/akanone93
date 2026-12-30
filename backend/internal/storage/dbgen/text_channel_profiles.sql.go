@@ -158,6 +158,41 @@ func (q *Queries) ListTextChannelProfileApps(ctx context.Context, organizationID
 	return items, nil
 }
 
+const listTextChannelProfileNumbers = `-- name: ListTextChannelProfileNumbers :many
+SELECT DISTINCT person_hash
+  FROM text_channel_profiles
+ WHERE organization_id = $1 AND app_id = $2 AND user_hash = ANY ($3::bytea[])
+ ORDER BY person_hash
+`
+
+type ListTextChannelProfileNumbersParams struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	UserHashes     [][]byte
+}
+
+// The hashes of the numbers a person was seen with, by the hashes of the
+// institution's identity for them.
+func (q *Queries) ListTextChannelProfileNumbers(ctx context.Context, arg ListTextChannelProfileNumbersParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTextChannelProfileNumbers, arg.OrganizationID, arg.AppID, arg.UserHashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var person_hash string
+		if err := rows.Scan(&person_hash); err != nil {
+			return nil, err
+		}
+		items = append(items, person_hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const purgeTextChannelProfiles = `-- name: PurgeTextChannelProfiles :execrows
 DELETE FROM text_channel_profiles p
  WHERE p.organization_id = $1 AND p.app_id = $2

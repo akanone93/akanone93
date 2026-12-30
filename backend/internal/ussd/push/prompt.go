@@ -21,10 +21,13 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 )
 
-// Prompt asks a person to do something, from a server of the app.
+// Prompt asks a person to do or to confirm something, from a server of the
+// app.
 type Prompt struct {
 	// App is an identifier and Environment the key of an environment.
 	App, Environment string
+	// Use is what the push is for; empty is UseServerPrompt.
+	Use Use
 	// To is the person's number in E.164, or EndUser their end-user ID: one
 	// of the two.
 	To, EndUser string
@@ -50,8 +53,11 @@ func (s *Service) Prompt(ctx context.Context, p auth.Principal, in Prompt) (stri
 	if (in.To == "") == (in.EndUser == "") {
 		return "", invalid("a prompt names either a number or an end user")
 	}
+	if in.Use == "" {
+		in.Use = UseServerPrompt
+	}
 	out := Request{
-		Scope: Scope{Organization: p.OrganizationID, App: in.App}, Use: UseServerPrompt, To: in.To,
+		Scope: Scope{Organization: p.OrganizationID, App: in.App}, Use: in.Use, To: in.To,
 		Plugin: in.Plugin, Page: in.Page, Params: in.Params, PIN: in.PIN, IdempotencyKey: in.IdempotencyKey, Actor: p.Actor(),
 	}
 	err := s.inOrg(ctx, storage.Tenant{OrganizationID: p.OrganizationID, UserID: p.UserID}, func(ctx context.Context, tx pgx.Tx) error {
