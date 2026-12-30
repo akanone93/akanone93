@@ -1,0 +1,224 @@
+{
+  "module": "wallets",
+  "settings": [
+    {
+      "bounds": "`native`, `connected`; only through a migration run (`MIG-080`)",
+      "change": "Four-eyes",
+      "default": "`native`",
+      "keys": [
+        "wallet.mode"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`own` with 10–16 digits, `national`",
+      "change": "Four-eyes",
+      "default": "`own`, 12 digits",
+      "keys": [
+        "wallet.numberFormat"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–50",
+      "change": "Four-eyes",
+      "default": "5",
+      "keys": [
+        "wallet.maxPerParty"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1 h–30 d",
+      "change": "Live",
+      "default": "72 h",
+      "keys": [
+        "wallet.pendingMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–1 daily limit",
+      "change": "Dated",
+      "default": "0",
+      "keys": [
+        "wallet.minimumBalance"
+      ],
+      "setBy": [
+        "Product"
+      ]
+    },
+    {
+      "bounds": "10 s–15 min",
+      "change": "Live",
+      "default": "60 s",
+      "keys": [
+        "wallet.providerSync"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–365 d",
+      "change": "Four-eyes",
+      "default": "90 d",
+      "keys": [
+        "wallet.restrictionReview"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "as the law sets it",
+      "change": "Dated",
+      "default": "0",
+      "keys": [
+        "wallet.protectedAmount"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "`block`, `survivor`",
+      "change": "Dated",
+      "default": "`block`",
+      "keys": [
+        "wallet.jointOnDeath"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "3–36 months",
+      "change": "Dated",
+      "default": "12 months",
+      "keys": [
+        "wallet.dormantAfter"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5 times, 1–180 d",
+      "change": "Dated",
+      "default": "60, 30 and 7 d before",
+      "keys": [
+        "wallet.dormancyNotice"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 years",
+      "change": "Dated",
+      "default": "5 years",
+      "keys": [
+        "wallet.unclaimedAfter"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "off, or authority, smallest amount and waiting time",
+      "change": "Dated",
+      "default": "off",
+      "keys": [
+        "wallet.handOver"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "at least one for each currency",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "wallet.safeguardAccounts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–5 business days",
+      "change": "Four-eyes",
+      "default": "`1100`, `1120` 2 d; `1110` 3 d; `1200` 1 d",
+      "keys": [
+        "wallet.safeguardCounting"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–0.001% of the required money",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "wallet.safeguardTolerance"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–12 h",
+      "change": "Live",
+      "default": "4 h",
+      "keys": [
+        "wallet.proofDeadline"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any time of the business day",
+      "change": "Four-eyes",
+      "default": "08:00, 12:00",
+      "keys": [
+        "wallet.coverCheckTime",
+        "wallet.coverDeadline"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`institution`, `customers`, `authority`, or shares of them",
+      "change": "Dated",
+      "default": "`institution`",
+      "keys": [
+        "wallet.safeguardInterest"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}

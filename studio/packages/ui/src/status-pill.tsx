@@ -19,6 +19,14 @@ const kindIconClass: Readonly<Record<StatusKind, string>> = {
   neutral: "text-muted-foreground",
 };
 
+/** On a card in the dark theme the destructive badge's own tint leaves its text just under a contrast of 4.5 to 1. */
+const kindClass: Readonly<Record<StatusKind, string>> = {
+  success: "",
+  warning: "",
+  danger: "dark:bg-destructive/15",
+  neutral: "",
+};
+
 const kindIcon: Readonly<Record<StatusKind, IconName>> = {
   success: "check-circle",
   warning: "warning",
@@ -37,7 +45,7 @@ export interface StatusPillProps {
 /** A status as shadcn's Badge: an icon, the word and an optional value (ADR-0103). */
 export function StatusPill({ status, label, value }: StatusPillProps): ReactElement {
   return (
-    <Badge variant={kindVariant[status]} data-status={status}>
+    <Badge variant={kindVariant[status]} data-status={status} className={cx(kindClass[status])}>
       <Icon name={kindIcon[status]} size="pill" className={cx(kindIconClass[status])} />
       <span>{label}</span>
       {value === undefined ? null : <span className="tabular-nums text-muted-foreground">{value}</span>}

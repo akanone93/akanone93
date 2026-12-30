@@ -84,6 +84,32 @@ grep -q 'egress: \[\]' <<<"$np" || fail "the render worker's NetworkPolicy lets 
 if grep -Eq 'name: plux-render-worker|component: render-worker$' "$out/default.yaml"; then
 	fail "the render worker is rendered although renderWorker.enabled is false"
 fi
+# The ai role (ADR-0134): off by default; it signs nothing and gets no
+# object-store key; its NetworkPolicy leads to the egress role and the data
+# stores and never to the internet; the egress role knows it by its name.
+if grep -Eq 'component: ai$|^ +roles: \[ai\]|- ai$|privateHosts' "$out/default.yaml"; then
+	fail "the ai role is rendered although ai.enabled is false"
+fi
+ai=$(render -f "$chart/ci/ha-values.yaml" --show-only templates/ai.yaml)
+grep -q 'kind: Deployment' <<<"$ai" || fail "the ai role is not rendered where ai.enabled is true"
+if grep -En 'PLUX_OBJECT_STORAGE|containerPort' <<<"$ai"; then
+	fail "the ai role holds an object-store key or opens a listener"
+fi
+grep -q 'name: plux-vault-ai$' <<<"$ai" || fail "the ai role does not use its own Vault token (ai.vaultTokenSecret)"
+np=$(awk '/^  name: plux-ai-egress$/ {on = 1} on && /^---/ {exit} on' "$ha")
+grep -q 'component: egress' <<<"$np" || fail "the ai role's NetworkPolicy does not lead to the egress role"
+if grep -q 'cidr: 0.0.0.0/0' <<<"$np"; then
+	fail "the ai role's NetworkPolicy leads to the internet"
+fi
+aiOnly=$(render -f "$chart/ci/default-values.yaml" --set ai.enabled=true)
+grep -Pzq 'roles:\n +- egress\n' <<<"$aiOnly" || fail "the ai role is rendered without the egress role"
+[ "$(grep -c 'clientName: plux-ai$' <<<"$aiOnly")" -eq 3 ] || fail "the api, ai and egress roles do not agree on the ai role's name"
+if grep -q 'component: fnrunner' <<<"$aiOnly"; then
+	fail "the ai role renders the function runner"
+fi
+if "$HELM" lint "$chart" -f "$chart/ci/default-values.yaml" --set 'ai.privateHosts={http://ollama:11434}' >/dev/null 2>&1; then
+	fail "values.schema.json accepted an ai.privateHosts that is not a host and port"
+fi
 # The seccomp profile is the builder's alone.
 [ "$(grep -c 'type: Localhost' "$ha")" -eq 1 ] || fail "only the builder uses a Localhost seccomp profile"
 # No credential is set inline: a variable that carries one is a reference.

@@ -1,0 +1,209 @@
+{
+  "module": "agents",
+  "range": [
+    2050,
+    2099
+  ],
+  "errors": [
+    {
+      "code": "WLT-2050",
+      "reason": "AGENT_ALREADY_BOUND",
+      "when": "Second record, or bound to another institution",
+      "customer": "An agent registration cannot be made",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2051",
+      "reason": "APPROVAL_INCOMPLETE",
+      "when": "A check, visit or contract is missing",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2052",
+      "reason": "TRAINING_REQUIRED",
+      "when": "Test not passed or out of date",
+      "customer": "Complete the training to continue",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2053",
+      "reason": "DEVICE_NOT_BOUND",
+      "when": "Device not bound to the outlet",
+      "customer": "This phone is not registered for this outlet",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2054",
+      "reason": "OUTSIDE_PREMISES",
+      "when": "Too far from the outlet or outside the area",
+      "customer": "This service works only at the registered place",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2055",
+      "reason": "LOCATION_NOT_USABLE",
+      "when": "Old, inaccurate, absent or simulated",
+      "customer": "Turn on precise location, wait a moment and try again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2056",
+      "reason": "FLOAT_TOO_LOW",
+      "when": "Float does not cover the service",
+      "customer": "Not enough float. Add float first",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2057",
+      "reason": "REQUEST_TAKEN",
+      "when": "Another helper accepted",
+      "customer": "Someone else has taken this request",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2058",
+      "reason": "CUSTOMER_CANNOT_RECEIVE",
+      "when": "No usable wallet",
+      "customer": "A deposit to this number is not possible",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2059",
+      "reason": "DEPOSIT_BY_OTHERS_OFF",
+      "when": "Customer refuses deposits by others",
+      "customer": "Only the account holder can deposit here",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2060",
+      "reason": "SELF_DEALING",
+      "when": "Deposit to the actor's own wallet",
+      "customer": "This deposit is not allowed at this outlet",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2061",
+      "reason": "CASH_NOT_DUE",
+      "when": "Movement not completed",
+      "customer": "Do not give cash. The payment is not complete",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2062",
+      "reason": "ASSISTANT_LIMIT",
+      "when": "Right, limit or hour of an assistant",
+      "customer": "This action is not allowed now. Ask the agent",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2063",
+      "reason": "SHIFT_REQUIRED",
+      "when": "No open shift, or one already open elsewhere",
+      "customer": "Open a shift at this outlet",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2064",
+      "reason": "OUTLET_UNKNOWN",
+      "when": "No active outlet with this number",
+      "customer": "This is not a registered outlet. Do not hand over cash",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2065",
+      "reason": "OUTLET_CODE_VOID",
+      "when": "Replaced sticker",
+      "customer": "This code is no longer valid. Ask for the outlet number",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2066",
+      "reason": "OUTLET_NOT_AVAILABLE",
+      "when": "Suspended, paused, closed",
+      "customer": "This outlet cannot serve now",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2067",
+      "reason": "SERVICE_NOT_IN_CLASS",
+      "when": "Service not allowed for the class or outlet",
+      "customer": "This outlet does not offer this service",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2068",
+      "reason": "REBALANCE_LIMIT",
+      "when": "Too many open requests",
+      "customer": "Finish or cancel the open request first",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2069",
+      "reason": "NOT_PAYABLE_IN_CASH",
+      "when": "The amount is no multiple of the smallest amount in cash",
+      "customer": "This amount cannot be paid in cash. The next possible amounts are shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

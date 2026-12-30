@@ -1,0 +1,28 @@
+{
+  "module": "reach",
+  "permissions": [
+    {
+      "allows": "Read languages, text packs and measures",
+      "name": "wallet.reach.view",
+      "operations": [
+        "reach.GetAccessMeasures"
+      ],
+      "text": "`reach.GetAccessMeasures`"
+    },
+    {
+      "allows": "Edit languages; prepare the entry of a release with its text pack",
+      "name": "wallet.reach.edit",
+      "operations": [],
+      "text": "Drafts of `languages`, `releases`"
+    },
+    {
+      "allows": "Edit Islamic products and read board reports",
+      "name": "wallet.reach.islamic",
+      "operations": [
+        "reach.GetBoardReport"
+      ],
+      "text": "`reach.GetBoardReport`; drafts of `islamic`"
+    }
+  ],
+  "rights": []
+}

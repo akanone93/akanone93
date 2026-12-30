@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+caps = { version = "0.5", default-features = false }
+landlock = { version = "0.4", default-features = false }
+rustix = { version = "1.1", default-features = false, features = ["std", "process", "thread"] }
+seccompiler = { version = "0.5", default-features = false }
+thiserror = { version = "~2.0", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+seccompiler = { version = "0.5", default-features = false }

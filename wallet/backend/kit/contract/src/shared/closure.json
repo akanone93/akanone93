@@ -1,0 +1,15 @@
+{
+  "objects": {
+    "customer": {"partyId": "pty_01m8qedc00e008000000000001"},
+    "debtor": {"partyId": "pty_01m8qedc00e008000000000002"}
+  },
+  "cases": [
+    {"name": "nothing is owed", "operation": "ListObligations", "request": {"$": "customer"}, "answer": {}},
+    {"name": "money is left", "operation": "ListObligations", "request": {"$": "debtor"},
+      "answer": {"obligations": [{"kind": "OBLIGATION_KIND_BALANCE", "reference": "wal_01m8qedc00e008000000000001", "action": "wallet.Close"}]}},
+    {"name": "everything is ended", "operation": "Close",
+      "request": {"$": "customer", "closureId": "cas_01m8qedc00e008000000000001"}, "answer": {}},
+    {"name": "it cannot be ended now", "operation": "Close",
+      "request": {"$": "debtor", "closureId": "cas_01m8qedc00e008000000000002"}, "refusal": {"code": "WLT-0010"}}
+  ]
+}

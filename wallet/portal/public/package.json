@@ -1,0 +1,13 @@
+{
+  "name": "@wallet/portal-public",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "bun ../kit/tools/policy.ts && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@wallet/portal-kit": "workspace:*"
+  }
+}

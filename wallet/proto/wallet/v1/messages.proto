@@ -1,0 +1,992 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Messages to people: channels, delivery, the inbox with documents and secure
+// letters, preferences and bulk notices. Every text field ends its comment with
+// "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Turns events into messages for people and keeps what was said.
+service MessageService {
+  // Sends a message by its template key to a party, or a code to a number.
+  rpc Send(MessageServiceSendRequest) returns (MessageServiceSendResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: [
+        "store_message",
+        "hand_over_code"
+      ]
+      effect: EFFECT_ACTS
+    };
+  }
+  // The own inbox, newest first, in pages.
+  rpc ListInbox(MessageServiceListInboxRequest) returns (MessageServiceListInboxResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One message of the own inbox.
+  rpc GetMessage(MessageServiceGetMessageRequest) returns (MessageServiceGetMessageResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Marks messages of the own inbox as read.
+  rpc MarkRead(MessageServiceMarkReadRequest) returns (MessageServiceMarkReadResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["mark_read"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Confirms that a secure letter was read.
+  rpc ConfirmRead(MessageServiceConfirmReadRequest) returns (MessageServiceConfirmReadResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["confirm_read"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // A signed document of a message.
+  rpc GetDocument(MessageServiceGetDocumentRequest) returns (MessageServiceGetDocumentResponse) {
+    option (declaration) = {
+      permission: "wallet.message.document"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The own channels per topic.
+  rpc GetPreferences(MessageServiceGetPreferencesRequest) returns (MessageServiceGetPreferencesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Changes the own channels and the lock screen detail.
+  rpc SetPreferences(MessageServiceSetPreferencesRequest) returns (MessageServiceSetPreferencesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["set_preferences"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Registers the push token of the device.
+  rpc RegisterPushAddress(MessageServiceRegisterPushAddressRequest) returns (MessageServiceRegisterPushAddressResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["register_push_address"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Takes the report of the app that a push was shown.
+  rpc ReportShown(MessageServiceReportShownRequest) returns (MessageServiceReportShownResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["report_shown"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Confirms an email address with its code.
+  rpc ConfirmEmail(MessageServiceConfirmEmailRequest) returns (MessageServiceConfirmEmailResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["confirm_email"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Takes receipts and replies of providers.
+  rpc ReportDelivery(MessageServiceReportDeliveryRequest) returns (MessageServiceReportDeliveryResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["report_delivery"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Deliveries of a person or of a message, in pages.
+  rpc GetStatus(MessageServiceGetStatusRequest) returns (MessageServiceGetStatusResponse) {
+    option (declaration) = {
+      permission: "wallet.message.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sends a stored message again to the verified address of its owner.
+  rpc SendAgain(MessageServiceSendAgainRequest) returns (MessageServiceSendAgainResponse) {
+    option (declaration) = {
+      permission: "wallet.message.resend"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["send_again"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Deliveries, failures and cost, in pages.
+  rpc GetReport(MessageServiceGetReportRequest) returns (MessageServiceGetReportResponse) {
+    option (declaration) = {
+      permission: "wallet.message.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Shows a text of a text pack with sample values.
+  rpc PreviewTemplate(MessageServicePreviewTemplateRequest) returns (MessageServicePreviewTemplateResponse) {
+    option (declaration) = {
+      permission: "wallet.message.template"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sends a test to a phone of a staff member.
+  rpc TestTemplate(MessageServiceTestTemplateRequest) returns (MessageServiceTestTemplateResponse) {
+    option (declaration) = {
+      permission: "wallet.message.template"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["send_test"]
+      effect: EFFECT_ACTS
+    };
+  }
+  // Prepares a campaign with its audience and estimate.
+  rpc PrepareCampaign(MessageServicePrepareCampaignRequest) returns (MessageServicePrepareCampaignResponse) {
+    option (declaration) = {
+      permission: "wallet.message.campaign"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["prepare_campaign"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Starts the trial of a campaign.
+  rpc StartTrial(MessageServiceStartTrialRequest) returns (MessageServiceStartTrialResponse) {
+    option (declaration) = {
+      permission: "wallet.message.campaign"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["start_trial"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Releases the rest of a campaign of another person.
+  rpc ApproveCampaign(MessageServiceApproveCampaignRequest) returns (MessageServiceApproveCampaignResponse) {
+    option (declaration) = {
+      permission: "wallet.message.approve"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["approve_campaign"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Pauses a campaign.
+  rpc PauseCampaign(MessageServicePauseCampaignRequest) returns (MessageServicePauseCampaignResponse) {
+    option (declaration) = {
+      permission: "wallet.message.campaign"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["pause_campaign"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Resumes a paused campaign.
+  rpc ResumeCampaign(MessageServiceResumeCampaignRequest) returns (MessageServiceResumeCampaignResponse) {
+    option (declaration) = {
+      permission: "wallet.message.campaign"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["resume_campaign"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Stops a campaign for good.
+  rpc StopCampaign(MessageServiceStopCampaignRequest) returns (MessageServiceStopCampaignResponse) {
+    option (declaration) = {
+      permission: "wallet.message.campaign"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["stop_campaign"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Campaigns, in pages.
+  rpc ListCampaigns(MessageServiceListCampaignsRequest) returns (MessageServiceListCampaignsResponse) {
+    option (declaration) = {
+      permission: "wallet.message.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One campaign with its trial result, cost and complaints.
+  rpc GetCampaign(MessageServiceGetCampaignRequest) returns (MessageServiceGetCampaignResponse) {
+    option (declaration) = {
+      permission: "wallet.message.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The topics of messages.
+enum MessageTopic {
+  // Not given; refused.
+  MESSAGE_TOPIC_UNSPECIFIED = 0;
+  // Security.
+  MESSAGE_TOPIC_SECURITY = 1;
+  // Money.
+  MESSAGE_TOPIC_MONEY = 2;
+  // Service.
+  MESSAGE_TOPIC_SERVICE = 3;
+  // Offers.
+  MESSAGE_TOPIC_OFFERS = 4;
+}
+
+// The categories of the inbox.
+enum MessageCategory {
+  // Not given; refused.
+  MESSAGE_CATEGORY_UNSPECIFIED = 0;
+  // Account.
+  MESSAGE_CATEGORY_ACCOUNT = 1;
+  // Payment.
+  MESSAGE_CATEGORY_PAYMENT = 2;
+  // Card.
+  MESSAGE_CATEGORY_CARD = 3;
+  // Loan.
+  MESSAGE_CATEGORY_LOAN = 4;
+  // Savings.
+  MESSAGE_CATEGORY_SAVINGS = 5;
+  // Support.
+  MESSAGE_CATEGORY_SUPPORT = 6;
+  // System.
+  MESSAGE_CATEGORY_SYSTEM = 7;
+  // Offer.
+  MESSAGE_CATEGORY_OFFER = 8;
+}
+
+// The ways a message travels.
+enum MessageChannel {
+  // Not given; refused.
+  MESSAGE_CHANNEL_UNSPECIFIED = 0;
+  // Inbox.
+  MESSAGE_CHANNEL_INBOX = 1;
+  // Push.
+  MESSAGE_CHANNEL_PUSH = 2;
+  // Sms.
+  MESSAGE_CHANNEL_SMS = 3;
+  // Email.
+  MESSAGE_CHANNEL_EMAIL = 4;
+  // Voice.
+  MESSAGE_CHANNEL_VOICE = 5;
+}
+
+// The state of a message.
+enum MessageState {
+  // Not given; refused.
+  MESSAGE_STATE_UNSPECIFIED = 0;
+  // Created.
+  MESSAGE_STATE_CREATED = 1;
+  // Queued.
+  MESSAGE_STATE_QUEUED = 2;
+  // Sent.
+  MESSAGE_STATE_SENT = 3;
+  // Delivered.
+  MESSAGE_STATE_DELIVERED = 4;
+  // Failed.
+  MESSAGE_STATE_FAILED = 5;
+  // Expired.
+  MESSAGE_STATE_EXPIRED = 6;
+  // Read.
+  MESSAGE_STATE_READ = 7;
+}
+
+// The state of one delivery.
+enum MessageDeliveryState {
+  // Not given; refused.
+  MESSAGE_DELIVERY_STATE_UNSPECIFIED = 0;
+  // Queued.
+  MESSAGE_DELIVERY_STATE_QUEUED = 1;
+  // Handed over.
+  MESSAGE_DELIVERY_STATE_HANDED_OVER = 2;
+  // Delivered.
+  MESSAGE_DELIVERY_STATE_DELIVERED = 3;
+  // Failed.
+  MESSAGE_DELIVERY_STATE_FAILED = 4;
+  // Expired.
+  MESSAGE_DELIVERY_STATE_EXPIRED = 5;
+  // Skipped.
+  MESSAGE_DELIVERY_STATE_SKIPPED = 6;
+}
+
+// The state of an email address.
+enum MessageEmailState {
+  // Not given; refused.
+  MESSAGE_EMAIL_STATE_UNSPECIFIED = 0;
+  // Unconfirmed.
+  MESSAGE_EMAIL_STATE_UNCONFIRMED = 1;
+  // Confirmed.
+  MESSAGE_EMAIL_STATE_CONFIRMED = 2;
+  // Removed.
+  MESSAGE_EMAIL_STATE_REMOVED = 3;
+}
+
+// The state of a campaign.
+enum MessageCampaignState {
+  // Not given; refused.
+  MESSAGE_CAMPAIGN_STATE_UNSPECIFIED = 0;
+  // Draft.
+  MESSAGE_CAMPAIGN_STATE_DRAFT = 1;
+  // Estimated.
+  MESSAGE_CAMPAIGN_STATE_ESTIMATED = 2;
+  // Trial.
+  MESSAGE_CAMPAIGN_STATE_TRIAL = 3;
+  // Approved.
+  MESSAGE_CAMPAIGN_STATE_APPROVED = 4;
+  // Running.
+  MESSAGE_CAMPAIGN_STATE_RUNNING = 5;
+  // Paused.
+  MESSAGE_CAMPAIGN_STATE_PAUSED = 6;
+  // Stopped.
+  MESSAGE_CAMPAIGN_STATE_STOPPED = 7;
+  // Finished.
+  MESSAGE_CAMPAIGN_STATE_FINISHED = 8;
+}
+
+// One value of a placeholder. Exactly the member of its type is filled.
+message MessageValue {
+  // Name of the placeholder. Type: code.
+  string name = 1;
+  // A value of the type money.
+  optional Money money = 2;
+  // A value of the type date. Type: calendar date.
+  optional string date = 3;
+  // A value of the type masked account. Type: personal.
+  optional string masked_account = 4;
+  // A party whose name is shown. Type: pty_.
+  optional string party_id = 5;
+  // A value of the type text. Type: personal.
+  optional string text = 6;
+}
+
+// A message of an inbox.
+message MessageEntry {
+  // The message. Type: msg_.
+  string id = 1;
+  // What it is about. Type: entity.
+  optional string subject_ref = 2;
+  // Key of the text. Type: code.
+  string template_key = 3;
+  // Release whose text pack was used. Type: hash.
+  string release = 4;
+  // Topic.
+  MessageTopic topic = 5;
+  // Category.
+  MessageCategory category = 6;
+  // Language used. Type: language.
+  string language = 7;
+  // Values of the placeholders.
+  repeated MessageValue values = 8;
+  // Documents. Type: token.
+  repeated string document_refs = 9;
+  // State.
+  MessageState state = 10;
+  // When it was made. Type: instant.
+  string created_at = 11;
+  // When outside channels end. Type: instant.
+  string expires_at = 12;
+  // When it was read. Type: instant.
+  optional string read_at = 13;
+}
+
+// The proof of reading of a secure letter.
+message MessageLetter {
+  // The document. Type: token.
+  string document_ref = 1;
+  // Its SHA-256. Type: hash.
+  string document_hash = 2;
+  // Start of validity. Type: instant.
+  string valid_from = 3;
+  // End of validity. Type: instant.
+  optional string valid_until = 4;
+  // First opening. Type: instant.
+  optional string opened_at = 5;
+  // Confirmation of reading. Type: instant.
+  optional string confirmed_at = 6;
+}
+
+// One attempt on one channel.
+message MessageDelivery {
+  // Channel.
+  MessageChannel channel = 1;
+  // Number of the attempt.
+  uint32 attempt = 2;
+  // Provider. Type: code.
+  optional string provider = 3;
+  // Reference of the provider. Type: code.
+  optional string provider_ref = 4;
+  // State.
+  MessageDeliveryState state = 5;
+  // Why it failed or was skipped. Type: code.
+  optional string reason = 6;
+  // Parts of an SMS.
+  optional uint32 parts = 7;
+  // Estimated cost.
+  optional Money cost = 8;
+  // When a provider took it. Type: instant.
+  optional string handed_over_at = 9;
+  // When delivery was confirmed. Type: instant.
+  optional string delivered_at = 10;
+}
+
+// A message with its deliveries, without its values.
+message MessageStatus {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // Owner. Type: pty_.
+  string party_id = 2;
+  // Key of the text. Type: code.
+  string template_key = 3;
+  // Topic.
+  MessageTopic topic = 4;
+  // State.
+  MessageState state = 5;
+  // Deliveries.
+  repeated MessageDelivery deliveries = 6;
+}
+
+// The choice for one topic.
+message MessagePreference {
+  // Topic.
+  MessageTopic topic = 1;
+  // Outside channels wanted; the inbox is never off.
+  repeated MessageChannel channels = 2;
+  // Whether offers are wanted.
+  bool marketing_on = 3;
+  // Whether a locked screen may show detail.
+  bool lock_screen_detail = 4;
+}
+
+// One criterion of the audience of a campaign.
+message MessageCriterion {
+  // Name of the criterion. Type: code.
+  string name = 1;
+  // Value asked. Type: code.
+  string value = 2;
+}
+
+// Counts of a sending.
+message MessageTally {
+  // Handed over.
+  uint64 sent = 1;
+  // Delivered.
+  uint64 delivered = 2;
+  // Failed.
+  uint64 failed = 3;
+  // Skipped.
+  uint64 skipped = 4;
+}
+
+// A campaign.
+message MessageCampaign {
+  // The campaign. Type: uuid.
+  string id = 1;
+  // Key of the text. Type: code.
+  string template_key = 2;
+  // Audience.
+  repeated MessageCriterion criteria = 3;
+  // Number of recipients.
+  uint64 estimate = 4;
+  // Estimated cost.
+  Money cost_estimate = 5;
+  // Messages per second.
+  uint32 rate = 6;
+  // When the rest may start. Type: instant.
+  optional string start_at = 7;
+  // State.
+  MessageCampaignState state = 8;
+  // Results so far.
+  MessageTally total = 9;
+  // Result of the trial.
+  optional MessageTally trial = 10;
+  // Complaints.
+  uint64 complaints = 11;
+  // Staff person who made it. Type: stf_.
+  string created_by = 12;
+  // Staff person who approved it. Type: stf_.
+  optional string approved_by = 13;
+  // Version, to be sent with a change. Type: token.
+  string etag = 14;
+}
+
+// Figures of one provider, channel and template.
+message MessageReportRow {
+  // Provider. Type: code.
+  optional string provider = 1;
+  // Channel.
+  MessageChannel channel = 2;
+  // Key of the text. Type: code.
+  string template_key = 3;
+  // Results.
+  MessageTally tally = 4;
+  // Cost.
+  Money cost = 5;
+}
+
+// Request of Send.
+message MessageServiceSendRequest {
+  // Key of the text. Type: code.
+  string template_key = 1;
+  // Receiver. Type: pty_.
+  optional string party_id = 2;
+  // Number for a code to a person without a party. Type: personal.
+  optional string number = 3;
+  // The one-time code; never stored. Type: personal.
+  optional string code = 4;
+  // What it is about. Type: entity.
+  optional string subject_ref = 5;
+  // Language, where there is no party. Type: language.
+  optional string language = 6;
+  // Values of the placeholders.
+  repeated MessageValue values = 7;
+  // Documents. Type: token.
+  repeated string document_refs = 8;
+}
+
+// Answer of Send.
+message MessageServiceSendResponse {
+  // The stored message; absent for a number without party. Type: msg_.
+  optional string message_id = 1;
+}
+
+// Request of ListInbox.
+message MessageServiceListInboxRequest {
+  // Only this category.
+  optional MessageCategory category = 1;
+  // Words to look for. Type: personal.
+  optional string search = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListInbox.
+message MessageServiceListInboxResponse {
+  // The messages of this page.
+  repeated MessageEntry messages = 1;
+  // Number of unread messages.
+  uint64 unread_count = 2;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 3;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 4;
+}
+
+// Request of GetMessage.
+message MessageServiceGetMessageRequest {
+  // The message. Type: msg_.
+  string message_id = 1;
+}
+
+// Answer of GetMessage.
+message MessageServiceGetMessageResponse {
+  // The message.
+  MessageEntry message = 1;
+  // Proof of reading, for a secure letter.
+  optional MessageLetter letter = 2;
+}
+
+// Request of MarkRead.
+message MessageServiceMarkReadRequest {
+  // The messages. Type: msg_.
+  repeated string message_ids = 1;
+}
+
+// Answer of MarkRead.
+message MessageServiceMarkReadResponse {
+  // Number of unread messages now.
+  uint64 unread_count = 1;
+}
+
+// Request of ConfirmRead.
+message MessageServiceConfirmReadRequest {
+  // The letter. Type: msg_.
+  string message_id = 1;
+}
+
+// Answer of ConfirmRead.
+message MessageServiceConfirmReadResponse {
+  // The proof of reading.
+  MessageLetter letter = 1;
+}
+
+// Request of GetDocument.
+message MessageServiceGetDocumentRequest {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // The document. Type: token.
+  string document_ref = 2;
+  // Reason; needed from staff. Type: code.
+  optional string reason_code = 3;
+}
+
+// Answer of GetDocument.
+message MessageServiceGetDocumentResponse {
+  // Where the signed PDF is collected. Type: web address.
+  string address = 1;
+  // Its SHA-256. Type: hash.
+  string document_hash = 2;
+  // Start of validity. Type: instant.
+  string valid_from = 3;
+  // End of validity. Type: instant.
+  optional string valid_until = 4;
+}
+
+// Request of GetPreferences.
+message MessageServiceGetPreferencesRequest {}
+
+// Answer of GetPreferences.
+message MessageServiceGetPreferencesResponse {
+  // One for each topic.
+  repeated MessagePreference preferences = 1;
+  // State of the email address, if there is one.
+  optional MessageEmailState email_state = 2;
+  // Version, to be sent with a change. Type: token.
+  string etag = 3;
+}
+
+// Request of SetPreferences.
+message MessageServiceSetPreferencesRequest {
+  // The topics to change.
+  repeated MessagePreference preferences = 1;
+  // Version that was seen. Type: token.
+  string etag = 2;
+}
+
+// Answer of SetPreferences.
+message MessageServiceSetPreferencesResponse {
+  // One for each topic.
+  repeated MessagePreference preferences = 1;
+  // Version now. Type: token.
+  string etag = 2;
+}
+
+// Request of RegisterPushAddress.
+message MessageServiceRegisterPushAddressRequest {
+  // Token of the push service; secret. Type: personal.
+  string push_token = 1;
+  // Platform of the phone. Type: code.
+  string platform = 2;
+}
+
+// Answer of RegisterPushAddress.
+message MessageServiceRegisterPushAddressResponse {}
+
+// Request of ReportShown.
+message MessageServiceReportShownRequest {
+  // The message that was shown. Type: msg_.
+  string message_id = 1;
+}
+
+// Answer of ReportShown.
+message MessageServiceReportShownResponse {}
+
+// Request of ConfirmEmail.
+message MessageServiceConfirmEmailRequest {
+  // The code from the email. Type: personal.
+  string code = 1;
+}
+
+// Answer of ConfirmEmail.
+message MessageServiceConfirmEmailResponse {
+  // State of the address now.
+  MessageEmailState email_state = 1;
+}
+
+// Request of ReportDelivery.
+message MessageServiceReportDeliveryRequest {
+  // Provider. Type: code.
+  string provider = 1;
+  // Its reference. Type: code.
+  string provider_ref = 2;
+  // What it reports.
+  MessageDeliveryState state = 3;
+  // Reason of the provider. Type: code.
+  optional string reason = 4;
+  // Text of a reply. Type: personal.
+  optional string reply = 5;
+  // Time of the report. Type: instant.
+  string reported_at = 6;
+}
+
+// Answer of ReportDelivery.
+message MessageServiceReportDeliveryResponse {}
+
+// Request of GetStatus.
+message MessageServiceGetStatusRequest {
+  // Only this person. Type: pty_.
+  optional string party_id = 1;
+  // Only this message. Type: msg_.
+  optional string message_id = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of GetStatus.
+message MessageServiceGetStatusResponse {
+  // The messages of this page.
+  repeated MessageStatus statuses = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of SendAgain.
+message MessageServiceSendAgainRequest {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of SendAgain.
+message MessageServiceSendAgainResponse {
+  // The new delivery.
+  MessageDelivery delivery = 1;
+}
+
+// Request of GetReport.
+message MessageServiceGetReportRequest {
+  // First day. Type: business date.
+  string from_date = 1;
+  // Last day. Type: business date.
+  string to_date = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of GetReport.
+message MessageServiceGetReportResponse {
+  // The rows of this page.
+  repeated MessageReportRow rows = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of PreviewTemplate.
+message MessageServicePreviewTemplateRequest {
+  // Key of the text. Type: code.
+  string template_key = 1;
+  // Channel.
+  MessageChannel channel = 2;
+  // Language. Type: language.
+  string language = 3;
+  // Release whose text pack is meant. Type: hash.
+  string release = 4;
+  // Sample values.
+  repeated MessageValue values = 5;
+}
+
+// Answer of PreviewTemplate.
+message MessageServicePreviewTemplateResponse {
+  // The filled text, for staff only. Type: personal.
+  string text = 1;
+  // Parts of an SMS.
+  optional uint32 parts = 2;
+  // Estimated cost.
+  optional Money cost = 3;
+}
+
+// Request of TestTemplate.
+message MessageServiceTestTemplateRequest {
+  // Key of the text. Type: code.
+  string template_key = 1;
+  // Channel.
+  MessageChannel channel = 2;
+  // Language. Type: language.
+  string language = 3;
+  // Release whose text pack is meant. Type: hash.
+  string release = 4;
+  // Sample values.
+  repeated MessageValue values = 5;
+  // Phone of a staff member. Type: personal.
+  string number = 6;
+}
+
+// Answer of TestTemplate.
+message MessageServiceTestTemplateResponse {
+  // State of the test.
+  MessageDeliveryState state = 1;
+}
+
+// Request of PrepareCampaign.
+message MessageServicePrepareCampaignRequest {
+  // Key of the text. Type: code.
+  string template_key = 1;
+  // Audience.
+  repeated MessageCriterion criteria = 2;
+  // Messages per second.
+  optional uint32 rate = 3;
+  // When the rest may start. Type: instant.
+  optional string start_at = 4;
+}
+
+// Answer of PrepareCampaign.
+message MessageServicePrepareCampaignResponse {
+  // The campaign with its estimate.
+  MessageCampaign campaign = 1;
+}
+
+// Request of StartTrial.
+message MessageServiceStartTrialRequest {
+  // The campaign. Type: uuid.
+  string campaign_id = 1;
+}
+
+// Answer of StartTrial.
+message MessageServiceStartTrialResponse {
+  // The campaign.
+  MessageCampaign campaign = 1;
+}
+
+// Request of ApproveCampaign.
+message MessageServiceApproveCampaignRequest {
+  // The campaign. Type: uuid.
+  string campaign_id = 1;
+  // Version that was seen. Type: token.
+  string etag = 2;
+}
+
+// Answer of ApproveCampaign.
+message MessageServiceApproveCampaignResponse {
+  // The campaign.
+  MessageCampaign campaign = 1;
+}
+
+// Request of PauseCampaign.
+message MessageServicePauseCampaignRequest {
+  // The campaign. Type: uuid.
+  string campaign_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of PauseCampaign.
+message MessageServicePauseCampaignResponse {
+  // The campaign.
+  MessageCampaign campaign = 1;
+}
+
+// Request of ResumeCampaign.
+message MessageServiceResumeCampaignRequest {
+  // The campaign. Type: uuid.
+  string campaign_id = 1;
+  // Version that was seen. Type: token.
+  string etag = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ResumeCampaign.
+message MessageServiceResumeCampaignResponse {
+  // The campaign.
+  MessageCampaign campaign = 1;
+}
+
+// Request of StopCampaign.
+message MessageServiceStopCampaignRequest {
+  // The campaign. Type: uuid.
+  string campaign_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of StopCampaign.
+message MessageServiceStopCampaignResponse {
+  // The campaign.
+  MessageCampaign campaign = 1;
+}
+
+// Request of ListCampaigns.
+message MessageServiceListCampaignsRequest {
+  // Only this state.
+  optional MessageCampaignState state = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListCampaigns.
+message MessageServiceListCampaignsResponse {
+  // The campaigns of this page.
+  repeated MessageCampaign campaigns = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetCampaign.
+message MessageServiceGetCampaignRequest {
+  // The campaign. Type: uuid.
+  string campaign_id = 1;
+}
+
+// Answer of GetCampaign.
+message MessageServiceGetCampaignResponse {
+  // The campaign.
+  MessageCampaign campaign = 1;
+}

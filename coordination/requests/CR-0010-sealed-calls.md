@@ -1,55 +1,53 @@
-# CR-0010 Sealed calls of data sources and actions
+# CR-0010 Calls passed on directly or sealed
 
 | | |
 |---|---|
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
-| Date | 2026-12-22 |
+| Date | 2026-12-23 |
 | State | open |
-| Needed before | Simpler service plugins (package W3-01). Not blocking: a way without it exists |
+| Needed before | Service plugins of the wallet system (package W3-01) |
 
-**Being rewritten since 2026-12-23** after two decisions of the maintainer (see the announcements in the [README](../README.md)). Nothing should be built from the present text.
+**Additional, optional functions.** Everything that exists today stays and remains the default. Each function is switched on and set by the configuration of the application. The platform does not know what it is used for. The whole picture is in [ADR W-0019](../../wallet/docs/adr/w-0019-functions-of-the-platform.md) of the wallet system.
 
 ## Need
 
-The gateway ends the encryption of the phone's connection and sends a new request to the application. For a moment the content of each call is readable in the platform's server. An application with the highest security level wants its content to be readable only in the app and in its own backend. The platform then carries it without being able to read or change it. This also makes the platform a smaller target: who takes it over finds nothing.
-
-The wallet system can do this today with the custom native action (`ACT-060`), but then data sources with cache, refresh, pages of lists and streams (`DAT-010` to `DAT-012`) cannot be used.
+Today the gateway reads each request, maps it and sends a new one to the application. An application should be able to choose that its request is passed on as it is, without the platform knowing anything about it, and at the highest security level that nobody on the way can read, change, repeat or invent it.
 
 ## Proposal
 
-1. A data source or operation can be marked `sealed: true` in the document. The security profile can demand it for all (`requireSealedCalls`).
-2. The host registers a **sealing delegate** in the startup registration, beside the auth delegate:
+1. **`transport: mapped | direct | sealed`** for each data source and operation; the security profile can demand a lowest one for all. `mapped` is today's way and the default.
+2. **`direct`:** the gateway checks device, level, rate and size, adds its signed statement about the device, and passes method, path and body on unchanged. The application's answer comes back unchanged and carries a signature (RFC 9421) that the runtime checks if the application has set a key for it.
+3. **`sealed`:** as `direct`, and the runtime encrypts operation, content, plugin release, language and pass (CR-0012) with HPKE (RFC 9180: DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM; a version byte for a later hybrid with ML-KEM-768). The answer is encrypted with a key exported from the same context; messages of a stream are numbered. Sizes are padded in steps. The gateway sees only which data source of which application is called.
+4. **Keys of the application.** The public key for sealing comes in a key document of the application, signed by a root key built into the app by configuration (two roots, for an exchange). The document names versions, methods and ends. A weaker method than the document names is refused.
+5. Cache, refresh, lists with pages and streams (`DAT-010` to `DAT-012`) work with all three. Content is cached after opening, encrypted as today. Mapping rules that need the content cannot be used with `direct` or `sealed`; the compiler says so.
+6. **Second address**, optional: after a set time without an answer of the gateway the runtime sends the same sealed call straight to the application.
+7. **Between gateway and application:** TLS 1.3 with certificates on both sides and keys that can lie in secure hardware, certificates of at most 24 h, only expected names. This holds for all three ways if the application asks for it.
+8. **Permitted releases**, optional: the runtime loads only plugin releases that stand on a list signed by the application.
 
-```dart
-abstract interface class PluxSealDelegate {
-  Future<SealedRequest> seal(PlainRequest request);        // method, path, headers, body
-  Future<PlainResponse> open(SealedRequest request, RawResponse response);
-  Stream<PlainMessage> openStream(SealedRequest request, Stream<RawMessage> messages);
-}
-```
-
-3. For a sealed call the runtime gives the request to the delegate, sends only the returned bytes with a fixed content type (`application/vnd.plux.sealed`), and gives the answer back to the delegate before mapping, cache and state. Names of operations and paths are part of the sealed content; the gateway sees only the data source.
-4. The gateway passes sealed bodies through unchanged and applies rate, size, device level and assertion as always. Mapping rules that need the content cannot be used with a sealed operation; the compiler says so.
-5. Cached answers are stored after opening, encrypted as today.
-6. The delegate runs outside the UI isolate or returns a future (layering rule L-7).
+Encryption runs outside the UI isolate (L-7).
 
 ## Not asked
 
-No cryptography in the platform beyond the hook. No key management. No change for data sources without the mark.
+No knowledge about the content. No keys of the application on the platform's server. No change for data sources without the setting.
 
 ## Until then
 
-Service plugins call the host package through a custom native action and write the result into the page state.
+The wallet system builds against a simulator of runtime and gateway.
 
 ## Acceptance
 
-A test application seals with a simple test delegate. Its data source works with cache, refresh, paging and a stream. A record of all traffic, logs and traces of the platform's server contains neither path, operation nor content.
+A test application uses all three ways side by side with cache, refresh, pages and a stream. For `sealed` a record of all traffic, logs, traces and memory of the platform's server holds neither path, operation nor content. Exchanged, repeated and changed answers are refused by the runtime. The second address works with the gateway switched off.
 
 ## Decisions
 
+Points that need the maintainer. The receiver asks in its own conversation and may add more.
+
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
+| D1 | Does the runtime encrypt itself, instead of a hook for the application's own code? | Yes: one well tested form for every application | | |
+| D2 | Are `direct` and `sealed` allowed in all security profiles, and may `maximum` demand `sealed`? | Yes | | |
+| D3 | Is a second address allowed that does not pass the gateway? | Yes, only for `sealed` and only if the application sets it | | |
 
 ## Delivered
 
@@ -60,3 +58,4 @@ A test application seals with a simple test delegate. Its data source works with
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-23 | wallet | Written again after decisions of the maintainer: today's way stays, `direct` and `sealed` are additions, the encryption is a function of the runtime and no longer a hook |

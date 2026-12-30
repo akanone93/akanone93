@@ -1,0 +1,28 @@
+message wallet.v1.OpsAccessRefused
+message wallet.v1.OpsAdjustmentPosted
+message wallet.v1.OpsCustomerOpened
+message wallet.v1.OpsExportProduced
+message wallet.v1.OpsItemDecided
+message wallet.v1.OpsItemOverdue
+wallet.v1.OpsAccessRefused.error_code 3 string
+wallet.v1.OpsAccessRefused.party_id 2 string
+wallet.v1.OpsAccessRefused.staff_id 1 string
+wallet.v1.OpsAdjustmentPosted.adjustment_id 1 string
+wallet.v1.OpsAdjustmentPosted.amount 3 Money
+wallet.v1.OpsAdjustmentPosted.movement_id 2 string
+wallet.v1.OpsAdjustmentPosted.reason_code 4 string
+wallet.v1.OpsCustomerOpened.customer_visible 5 bool
+wallet.v1.OpsCustomerOpened.party_id 2 string
+wallet.v1.OpsCustomerOpened.reason_code 4 string
+wallet.v1.OpsCustomerOpened.role_code 3 string
+wallet.v1.OpsCustomerOpened.view_id 1 string
+wallet.v1.OpsExportProduced.export_id 1 string
+wallet.v1.OpsExportProduced.row_count 3 uint64
+wallet.v1.OpsExportProduced.staff_id 2 string
+wallet.v1.OpsItemDecided.decision_code 4 string
+wallet.v1.OpsItemDecided.item_id 1 string
+wallet.v1.OpsItemDecided.kind 2 string
+wallet.v1.OpsItemDecided.subject_id 3 string
+wallet.v1.OpsItemOverdue.item_id 1 string
+wallet.v1.OpsItemOverdue.kind 2 string
+wallet.v1.OpsItemOverdue.subject_id 3 string

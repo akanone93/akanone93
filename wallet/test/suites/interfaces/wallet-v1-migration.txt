@@ -1,0 +1,251 @@
+message wallet.v1.MigrationControlSum
+message wallet.v1.MigrationCount
+message wallet.v1.MigrationDifference
+message wallet.v1.MigrationExplanation
+message wallet.v1.MigrationFile
+message wallet.v1.MigrationLaunchPoint
+message wallet.v1.MigrationMatch
+message wallet.v1.MigrationQuality
+message wallet.v1.MigrationRejection
+message wallet.v1.MigrationRun
+message wallet.v1.MigrationServiceAcceptRunRequest
+message wallet.v1.MigrationServiceAcceptRunResponse
+message wallet.v1.MigrationServiceAdvanceWaveRequest
+message wallet.v1.MigrationServiceAdvanceWaveResponse
+message wallet.v1.MigrationServiceApproveRunRequest
+message wallet.v1.MigrationServiceApproveRunResponse
+message wallet.v1.MigrationServiceCheckRunRequest
+message wallet.v1.MigrationServiceCheckRunResponse
+message wallet.v1.MigrationServiceConfirmDeletionRequest
+message wallet.v1.MigrationServiceConfirmDeletionResponse
+message wallet.v1.MigrationServiceDecideMatchRequest
+message wallet.v1.MigrationServiceDecideMatchResponse
+message wallet.v1.MigrationServiceGetErrorFileRequest
+message wallet.v1.MigrationServiceGetErrorFileResponse
+message wallet.v1.MigrationServiceGetLaunchListRequest
+message wallet.v1.MigrationServiceGetLaunchListResponse
+message wallet.v1.MigrationServiceGetQualityReportRequest
+message wallet.v1.MigrationServiceGetQualityReportResponse
+message wallet.v1.MigrationServiceGetRunRequest
+message wallet.v1.MigrationServiceGetRunResponse
+message wallet.v1.MigrationServiceGetWaveRequest
+message wallet.v1.MigrationServiceGetWaveResponse
+message wallet.v1.MigrationServiceGoBackRequest
+message wallet.v1.MigrationServiceGoBackResponse
+message wallet.v1.MigrationServiceLinkPartyRequest
+message wallet.v1.MigrationServiceLinkPartyResponse
+message wallet.v1.MigrationServiceListMatchesRequest
+message wallet.v1.MigrationServiceListMatchesResponse
+message wallet.v1.MigrationServiceListRunsRequest
+message wallet.v1.MigrationServiceListRunsResponse
+message wallet.v1.MigrationServiceListWavesRequest
+message wallet.v1.MigrationServiceListWavesResponse
+message wallet.v1.MigrationServicePauseRunRequest
+message wallet.v1.MigrationServicePauseRunResponse
+message wallet.v1.MigrationServicePlanWaveRequest
+message wallet.v1.MigrationServicePlanWaveResponse
+message wallet.v1.MigrationServiceResolveOldCodeRequest
+message wallet.v1.MigrationServiceResolveOldCodeResponse
+message wallet.v1.MigrationServiceResumeRolloutRequest
+message wallet.v1.MigrationServiceResumeRolloutResponse
+message wallet.v1.MigrationServiceResumeRunRequest
+message wallet.v1.MigrationServiceResumeRunResponse
+message wallet.v1.MigrationServiceRollbackRunRequest
+message wallet.v1.MigrationServiceRollbackRunResponse
+message wallet.v1.MigrationServiceSignLaunchPointRequest
+message wallet.v1.MigrationServiceSignLaunchPointResponse
+message wallet.v1.MigrationServiceSignOpeningBalancesRequest
+message wallet.v1.MigrationServiceSignOpeningBalancesResponse
+message wallet.v1.MigrationServiceStartFullExportRequest
+message wallet.v1.MigrationServiceStartFullExportResponse
+message wallet.v1.MigrationServiceStartRunRequest
+message wallet.v1.MigrationServiceStartRunResponse
+message wallet.v1.MigrationServiceStartSwitchRequest
+message wallet.v1.MigrationServiceStartSwitchResponse
+message wallet.v1.MigrationServiceStartTrialRequest
+message wallet.v1.MigrationServiceStartTrialResponse
+message wallet.v1.MigrationServiceStopRolloutRequest
+message wallet.v1.MigrationServiceStopRolloutResponse
+message wallet.v1.MigrationServiceUploadFileRequest
+message wallet.v1.MigrationServiceUploadFileResponse
+message wallet.v1.MigrationWave
+service wallet.v1.MigrationService
+wallet.v1.MigrationControlSum.balances_in_file 2 Money
+wallet.v1.MigrationControlSum.currency 1 string
+wallet.v1.MigrationControlSum.posted 3 Money
+wallet.v1.MigrationControlSum.safeguarded 4 Money
+wallet.v1.MigrationCount.created 4 uint32
+wallet.v1.MigrationCount.object_type 1 string
+wallet.v1.MigrationCount.read 2 uint32
+wallet.v1.MigrationCount.rejected 6 uint32
+wallet.v1.MigrationCount.skipped 5 uint32
+wallet.v1.MigrationCount.valid 3 uint32
+wallet.v1.MigrationDifference.cause 4 optional string
+wallet.v1.MigrationDifference.difference 1 string
+wallet.v1.MigrationDifference.real 3 int64
+wallet.v1.MigrationDifference.trial 2 int64
+wallet.v1.MigrationExplanation.cause 2 string
+wallet.v1.MigrationExplanation.difference 1 string
+wallet.v1.MigrationFile.object_type 1 string
+wallet.v1.MigrationFile.sha256 3 string
+wallet.v1.MigrationFile.template_version 2 uint32
+wallet.v1.MigrationLaunchPoint.point 1 string
+wallet.v1.MigrationLaunchPoint.signed 2 bool
+wallet.v1.MigrationMatch.attributes 5 repeated string
+wallet.v1.MigrationMatch.candidates 4 repeated string
+wallet.v1.MigrationMatch.line 3 uint32
+wallet.v1.MigrationMatch.match_id 1 string
+wallet.v1.MigrationMatch.party_id 7 optional string
+wallet.v1.MigrationMatch.run_id 2 string
+wallet.v1.MigrationMatch.state 6 string
+wallet.v1.MigrationQuality.contradicting 4 uint32
+wallet.v1.MigrationQuality.field 2 string
+wallet.v1.MigrationQuality.missing 3 uint32
+wallet.v1.MigrationQuality.object_type 1 string
+wallet.v1.MigrationQuality.outdated 5 uint32
+wallet.v1.MigrationQuality.owner 6 string
+wallet.v1.MigrationRejection.field 3 string
+wallet.v1.MigrationRejection.line 2 uint32
+wallet.v1.MigrationRejection.object_type 1 string
+wallet.v1.MigrationRejection.reason 4 string
+wallet.v1.MigrationRun.control_sums 7 repeated MigrationControlSum
+wallet.v1.MigrationRun.counts 6 repeated MigrationCount
+wallet.v1.MigrationRun.differences 10 repeated MigrationDifference
+wallet.v1.MigrationRun.environment 3 string
+wallet.v1.MigrationRun.files 5 repeated MigrationFile
+wallet.v1.MigrationRun.paused 8 bool
+wallet.v1.MigrationRun.run_id 1 string
+wallet.v1.MigrationRun.signatures 12 uint32
+wallet.v1.MigrationRun.state 4 string
+wallet.v1.MigrationRun.totals_hash 11 optional string
+wallet.v1.MigrationRun.trial_of 9 optional string
+wallet.v1.MigrationRun.use 2 string
+wallet.v1.MigrationService rpc AcceptRun ( MigrationServiceAcceptRunRequest ) returns ( MigrationServiceAcceptRunResponse )
+wallet.v1.MigrationService rpc AdvanceWave ( MigrationServiceAdvanceWaveRequest ) returns ( MigrationServiceAdvanceWaveResponse )
+wallet.v1.MigrationService rpc ApproveRun ( MigrationServiceApproveRunRequest ) returns ( MigrationServiceApproveRunResponse )
+wallet.v1.MigrationService rpc CheckRun ( MigrationServiceCheckRunRequest ) returns ( MigrationServiceCheckRunResponse )
+wallet.v1.MigrationService rpc ConfirmDeletion ( MigrationServiceConfirmDeletionRequest ) returns ( MigrationServiceConfirmDeletionResponse )
+wallet.v1.MigrationService rpc DecideMatch ( MigrationServiceDecideMatchRequest ) returns ( MigrationServiceDecideMatchResponse )
+wallet.v1.MigrationService rpc GetErrorFile ( MigrationServiceGetErrorFileRequest ) returns ( MigrationServiceGetErrorFileResponse )
+wallet.v1.MigrationService rpc GetLaunchList ( MigrationServiceGetLaunchListRequest ) returns ( MigrationServiceGetLaunchListResponse )
+wallet.v1.MigrationService rpc GetQualityReport ( MigrationServiceGetQualityReportRequest ) returns ( MigrationServiceGetQualityReportResponse )
+wallet.v1.MigrationService rpc GetRun ( MigrationServiceGetRunRequest ) returns ( MigrationServiceGetRunResponse )
+wallet.v1.MigrationService rpc GetWave ( MigrationServiceGetWaveRequest ) returns ( MigrationServiceGetWaveResponse )
+wallet.v1.MigrationService rpc GoBack ( MigrationServiceGoBackRequest ) returns ( MigrationServiceGoBackResponse )
+wallet.v1.MigrationService rpc LinkParty ( MigrationServiceLinkPartyRequest ) returns ( MigrationServiceLinkPartyResponse )
+wallet.v1.MigrationService rpc ListMatches ( MigrationServiceListMatchesRequest ) returns ( MigrationServiceListMatchesResponse )
+wallet.v1.MigrationService rpc ListRuns ( MigrationServiceListRunsRequest ) returns ( MigrationServiceListRunsResponse )
+wallet.v1.MigrationService rpc ListWaves ( MigrationServiceListWavesRequest ) returns ( MigrationServiceListWavesResponse )
+wallet.v1.MigrationService rpc PauseRun ( MigrationServicePauseRunRequest ) returns ( MigrationServicePauseRunResponse )
+wallet.v1.MigrationService rpc PlanWave ( MigrationServicePlanWaveRequest ) returns ( MigrationServicePlanWaveResponse )
+wallet.v1.MigrationService rpc ResolveOldCode ( MigrationServiceResolveOldCodeRequest ) returns ( MigrationServiceResolveOldCodeResponse )
+wallet.v1.MigrationService rpc ResumeRollout ( MigrationServiceResumeRolloutRequest ) returns ( MigrationServiceResumeRolloutResponse )
+wallet.v1.MigrationService rpc ResumeRun ( MigrationServiceResumeRunRequest ) returns ( MigrationServiceResumeRunResponse )
+wallet.v1.MigrationService rpc RollbackRun ( MigrationServiceRollbackRunRequest ) returns ( MigrationServiceRollbackRunResponse )
+wallet.v1.MigrationService rpc SignLaunchPoint ( MigrationServiceSignLaunchPointRequest ) returns ( MigrationServiceSignLaunchPointResponse )
+wallet.v1.MigrationService rpc SignOpeningBalances ( MigrationServiceSignOpeningBalancesRequest ) returns ( MigrationServiceSignOpeningBalancesResponse )
+wallet.v1.MigrationService rpc StartFullExport ( MigrationServiceStartFullExportRequest ) returns ( MigrationServiceStartFullExportResponse )
+wallet.v1.MigrationService rpc StartRun ( MigrationServiceStartRunRequest ) returns ( MigrationServiceStartRunResponse )
+wallet.v1.MigrationService rpc StartSwitch ( MigrationServiceStartSwitchRequest ) returns ( MigrationServiceStartSwitchResponse )
+wallet.v1.MigrationService rpc StartTrial ( MigrationServiceStartTrialRequest ) returns ( MigrationServiceStartTrialResponse )
+wallet.v1.MigrationService rpc StopRollout ( MigrationServiceStopRolloutRequest ) returns ( MigrationServiceStopRolloutResponse )
+wallet.v1.MigrationService rpc UploadFile ( MigrationServiceUploadFileRequest ) returns ( MigrationServiceUploadFileResponse )
+wallet.v1.MigrationServiceAcceptRunRequest.explanations 2 repeated MigrationExplanation
+wallet.v1.MigrationServiceAcceptRunRequest.run_id 1 string
+wallet.v1.MigrationServiceAcceptRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceAdvanceWaveRequest.number 1 uint32
+wallet.v1.MigrationServiceAdvanceWaveResponse.wave 1 MigrationWave
+wallet.v1.MigrationServiceApproveRunRequest.report_hash 2 string
+wallet.v1.MigrationServiceApproveRunRequest.run_id 1 string
+wallet.v1.MigrationServiceApproveRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceCheckRunRequest.run_id 1 string
+wallet.v1.MigrationServiceCheckRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceConfirmDeletionRequest.export_id 1 string
+wallet.v1.MigrationServiceConfirmDeletionResponse.state 1 string
+wallet.v1.MigrationServiceDecideMatchRequest.decision 2 string
+wallet.v1.MigrationServiceDecideMatchRequest.match_id 1 string
+wallet.v1.MigrationServiceDecideMatchResponse.match 1 MigrationMatch
+wallet.v1.MigrationServiceGetErrorFileRequest.cursor 2 optional string
+wallet.v1.MigrationServiceGetErrorFileRequest.page_size 3 optional uint32
+wallet.v1.MigrationServiceGetErrorFileRequest.run_id 1 string
+wallet.v1.MigrationServiceGetErrorFileResponse.lines 1 repeated MigrationRejection
+wallet.v1.MigrationServiceGetErrorFileResponse.next_cursor 2 optional string
+wallet.v1.MigrationServiceGetLaunchListRequest.cursor 1 optional string
+wallet.v1.MigrationServiceGetLaunchListRequest.page_size 2 optional uint32
+wallet.v1.MigrationServiceGetLaunchListResponse.next_cursor 2 optional string
+wallet.v1.MigrationServiceGetLaunchListResponse.points 1 repeated MigrationLaunchPoint
+wallet.v1.MigrationServiceGetQualityReportRequest.run_id 1 string
+wallet.v1.MigrationServiceGetQualityReportResponse.fields 1 repeated MigrationQuality
+wallet.v1.MigrationServiceGetQualityReportResponse.report_hash 2 string
+wallet.v1.MigrationServiceGetRunRequest.run_id 1 string
+wallet.v1.MigrationServiceGetRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceGetWaveRequest.number 1 uint32
+wallet.v1.MigrationServiceGetWaveResponse.wave 1 MigrationWave
+wallet.v1.MigrationServiceGoBackRequest.party_id 1 string
+wallet.v1.MigrationServiceGoBackResponse.state 1 string
+wallet.v1.MigrationServiceLinkPartyRequest.match_id 1 string
+wallet.v1.MigrationServiceLinkPartyRequest.party_id 2 string
+wallet.v1.MigrationServiceLinkPartyResponse.match 1 MigrationMatch
+wallet.v1.MigrationServiceListMatchesRequest.cursor 2 optional string
+wallet.v1.MigrationServiceListMatchesRequest.page_size 3 optional uint32
+wallet.v1.MigrationServiceListMatchesRequest.run_id 1 string
+wallet.v1.MigrationServiceListMatchesResponse.matches 1 repeated MigrationMatch
+wallet.v1.MigrationServiceListMatchesResponse.next_cursor 2 optional string
+wallet.v1.MigrationServiceListRunsRequest.cursor 1 optional string
+wallet.v1.MigrationServiceListRunsRequest.page_size 2 optional uint32
+wallet.v1.MigrationServiceListRunsResponse.next_cursor 2 optional string
+wallet.v1.MigrationServiceListRunsResponse.runs 1 repeated MigrationRun
+wallet.v1.MigrationServiceListWavesRequest.cursor 1 optional string
+wallet.v1.MigrationServiceListWavesRequest.page_size 2 optional uint32
+wallet.v1.MigrationServiceListWavesResponse.next_cursor 2 optional string
+wallet.v1.MigrationServiceListWavesResponse.waves 1 repeated MigrationWave
+wallet.v1.MigrationServicePauseRunRequest.run_id 1 string
+wallet.v1.MigrationServicePauseRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServicePlanWaveRequest.number 1 uint32
+wallet.v1.MigrationServicePlanWaveRequest.share_ppm 2 uint32
+wallet.v1.MigrationServicePlanWaveResponse.wave 1 MigrationWave
+wallet.v1.MigrationServiceResolveOldCodeRequest.old_code 1 string
+wallet.v1.MigrationServiceResolveOldCodeResponse.merchant_id 1 string
+wallet.v1.MigrationServiceResolveOldCodeResponse.till 2 string
+wallet.v1.MigrationServiceResolveOldCodeResponse.valid_until 3 string
+wallet.v1.MigrationServiceResumeRolloutRequest.number 1 uint32
+wallet.v1.MigrationServiceResumeRolloutResponse.wave 1 MigrationWave
+wallet.v1.MigrationServiceResumeRunRequest.run_id 1 string
+wallet.v1.MigrationServiceResumeRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceRollbackRunRequest.run_id 1 string
+wallet.v1.MigrationServiceRollbackRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceSignLaunchPointRequest.point 1 string
+wallet.v1.MigrationServiceSignLaunchPointRequest.proof_hash 2 string
+wallet.v1.MigrationServiceSignLaunchPointResponse.point 1 MigrationLaunchPoint
+wallet.v1.MigrationServiceSignOpeningBalancesRequest.run_id 1 string
+wallet.v1.MigrationServiceSignOpeningBalancesRequest.totals_hash 2 string
+wallet.v1.MigrationServiceSignOpeningBalancesResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceStartFullExportRequest.scope 1 string
+wallet.v1.MigrationServiceStartFullExportResponse.export_id 1 string
+wallet.v1.MigrationServiceStartRunRequest.control_totals 7 repeated Money
+wallet.v1.MigrationServiceStartRunRequest.environment 2 string
+wallet.v1.MigrationServiceStartRunRequest.object_types 3 repeated string
+wallet.v1.MigrationServiceStartRunRequest.points_total 10 optional uint64
+wallet.v1.MigrationServiceStartRunRequest.regions 5 repeated string
+wallet.v1.MigrationServiceStartRunRequest.savings_totals 9 repeated Money
+wallet.v1.MigrationServiceStartRunRequest.segments 4 repeated string
+wallet.v1.MigrationServiceStartRunRequest.trial_of 8 optional string
+wallet.v1.MigrationServiceStartRunRequest.update 6 bool
+wallet.v1.MigrationServiceStartRunRequest.use 1 string
+wallet.v1.MigrationServiceStartRunResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceStartSwitchRequest.party_id 1 string
+wallet.v1.MigrationServiceStartSwitchResponse.state 1 string
+wallet.v1.MigrationServiceStartTrialRequest.run_id 1 string
+wallet.v1.MigrationServiceStartTrialResponse.run 1 MigrationRun
+wallet.v1.MigrationServiceStopRolloutRequest.number 1 uint32
+wallet.v1.MigrationServiceStopRolloutResponse.wave 1 MigrationWave
+wallet.v1.MigrationServiceUploadFileRequest.object_type 2 string
+wallet.v1.MigrationServiceUploadFileRequest.part 4 FilePart
+wallet.v1.MigrationServiceUploadFileRequest.run_id 1 string
+wallet.v1.MigrationServiceUploadFileRequest.template_version 3 uint32
+wallet.v1.MigrationServiceUploadFileResponse.complete 2 bool
+wallet.v1.MigrationServiceUploadFileResponse.received_bytes 1 int64
+wallet.v1.MigrationServiceUploadFileResponse.run 3 MigrationRun
+wallet.v1.MigrationWave.number 1 uint32
+wallet.v1.MigrationWave.share_ppm 3 uint32
+wallet.v1.MigrationWave.state 2 string

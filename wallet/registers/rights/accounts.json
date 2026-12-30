@@ -1,0 +1,37 @@
+{
+  "module": "accounts",
+  "permissions": [
+    {
+      "allows": "Read the view, history and receipts of a customer opened in operations",
+      "name": "wallet.account.view",
+      "operations": [
+        "account.List",
+        "account.Get",
+        "account.ListEntries",
+        "account.GetEntry",
+        "account.Search",
+        "account.GetReceipt",
+        "account.ListDocuments"
+      ],
+      "text": "`account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `ListDocuments`"
+    },
+    {
+      "allows": "Produce a statement or letter for a customer, with a reason",
+      "name": "wallet.account.documents",
+      "operations": [
+        "account.RequestStatement",
+        "account.GetStatement"
+      ],
+      "text": "`account.RequestStatement`, `GetStatement`"
+    },
+    {
+      "allows": "Rebuild a history index",
+      "name": "wallet.account.reindex",
+      "operations": [
+        "account.RebuildIndex"
+      ],
+      "text": "`account.RebuildIndex`"
+    }
+  ],
+  "rights": []
+}

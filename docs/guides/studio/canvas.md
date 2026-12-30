@@ -126,7 +126,7 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    drag one to put it where it reads best — it keeps that place — or click it to go to that screen. The
    top bar has three parts: on the left the way back to the app canvas and the app over the plugin's
    name; in the centre **New screen**, the current screen (choose another to bring it into view),
-   **Screen menu**, **Undo** and **Redo**, **Preview**, **History**, **Pair a device**, **Send to
+   **Screen menu**, **Undo** and **Redo**, **Edit with AI**, **Preview**, **History**, **Pair a device**, **Send to
    device** and **Publish**; on the right what is selected, whether your changes are saved, the error
    and warning counts (choose them to open **Problems**) and the light and dark switch. The zoom is at
    the bottom start, as on the app canvas. On the left, the **Plugin editor** dock names the plugin
@@ -277,7 +277,10 @@ box that does not scroll is drawn in a translucent region below the frame, as it
 Select a page to add what its scaffold lacks from the chips on its frame — **App bar**, **Navigation bar**, **Action
 button** and **Drawer** — each as one undo step; **Show drawer** draws the drawer open over its scrim, and selecting anything inside a drawer opens it too.
 Showing a drawer changes only the canvas, never the page. **New screen** asks for its **Kind**: a **Page**, a
-**Dialog**, a **Bottom sheet** or a **Full-screen dialog**, each starting from a fitting layout. A dialog page is drawn
+**Dialog**, a **Bottom sheet** or a **Full-screen dialog**, each starting from a fitting layout; **From an AI prompt**
+has the screen made from a description instead ([working with AI](../ai.md)); the **New plugin** dialog of the app
+canvas has the same choice for a plugin's screens. While the canvas shows an AI proposal,
+editing and the screen actions wait until you accept or reject it. A dialog page is drawn
 as the device presents it — over the page that opens it, dimmed by a scrim, on Material 3's dialog card — and a bottom
 sheet page at the bottom of that page on its sheet; a full-screen dialog is drawn as a page. A link to a dialog or
 sheet page opens it as one (`openDialog`, `openBottomSheet`), and its arrow comes from the page that opens it. Choose
@@ -514,7 +517,8 @@ closing the editor, or choosing another document, with text you have not applied
 
 Under **Editors** › **Logic**, **Flows** lists the plugin's named action graphs. **New flow** asks for its name and
 whether it holds steps other actions run (`callFlow`, whose step then offers it) or is a **Page guard**, which starts
-by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
+by letting signed-in users in and showing the page's fallback to everyone else. The sparkle beside **New flow** asks AI
+for a new one, and the one beside a flow for a change of it ([working with AI](../ai.md)). A flow opens in the action graph
 editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
 where it is used instead.
 

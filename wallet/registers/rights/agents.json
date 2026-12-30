@@ -1,0 +1,86 @@
+{
+  "module": "agents",
+  "permissions": [
+    {
+      "allows": "Read agents, outlets, float figures, cash books, visits",
+      "name": "wallet.agent.view",
+      "operations": [
+        "agent.ListAgents",
+        "agent.GetAgent",
+        "agent.ListOutlets",
+        "agent.ListVisits",
+        "agent.GetCashBook",
+        "agent.GetFloat",
+        "agent.GetCommission",
+        "agent.GetStatement",
+        "agent.GetHandOver"
+      ],
+      "text": "`agent.ListAgents`, `GetAgent`, `ListOutlets`, `ListVisits`, `GetCashBook`, `GetFloat`, `GetCommission`, `GetStatement`, `GetHandOver`"
+    },
+    {
+      "allows": "Prepare decisions on applications and moves",
+      "name": "wallet.agent.review",
+      "operations": [
+        "agent.Apply",
+        "agent.DecideApplication",
+        "agent.ApproveContract",
+        "agent.AddOutlet",
+        "agent.UpdateOutlet",
+        "agent.RequestOutletMove",
+        "agent.DecideOutletMove",
+        "agent.BindDevice",
+        "agent.ReplaceOutletCode"
+      ],
+      "text": "`agent.Apply`, `DecideApplication`, `ApproveContract`, `AddOutlet`, `UpdateOutlet`, `RequestOutletMove`, `DecideOutletMove`, `BindDevice`, `ReplaceOutletCode`"
+    },
+    {
+      "allows": "Approve contracts and applications as the second person",
+      "name": "wallet.agent.approve",
+      "operations": [
+        "agent.DecideApplication",
+        "agent.ApproveContract"
+      ],
+      "text": "Signs `agent.DecideApplication`, `ApproveContract`"
+    },
+    {
+      "allows": "Suspend and lift agents and outlets",
+      "name": "wallet.agent.suspend",
+      "operations": [
+        "agent.SetOutletStatus",
+        "agent.SetAgentStatus"
+      ],
+      "text": "`agent.SetOutletStatus`, `SetAgentStatus`"
+    },
+    {
+      "allows": "Prepare or approve a termination and its payout",
+      "name": "wallet.agent.terminate",
+      "operations": [
+        "agent.Terminate"
+      ],
+      "text": "`agent.Terminate`"
+    },
+    {
+      "allows": "Plan and record visits",
+      "name": "wallet.agent.visit",
+      "operations": [
+        "agent.RecordVisit"
+      ],
+      "text": "`agent.RecordVisit`"
+    },
+    {
+      "allows": "Decide disputes of cash hand-over",
+      "name": "wallet.agent.disputes",
+      "operations": [
+        "agent.DecideHandOver"
+      ],
+      "text": "`agent.DecideHandOver`"
+    },
+    {
+      "allows": "Edit classes and supervision thresholds",
+      "name": "wallet.agent.configure",
+      "operations": [],
+      "text": "Drafts of `agent_classes`"
+    }
+  ],
+  "rights": []
+}

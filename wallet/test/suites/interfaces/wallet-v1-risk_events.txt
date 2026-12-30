@@ -1,0 +1,41 @@
+message wallet.v1.RiskAlertRaised
+message wallet.v1.RiskCaseClosed
+message wallet.v1.RiskCaseOpened
+message wallet.v1.RiskDecisionTaken
+message wallet.v1.RiskInformationRequested
+message wallet.v1.RiskMovementRejected
+message wallet.v1.RiskMovementReleased
+message wallet.v1.RiskPartyRatingChanged
+wallet.v1.RiskAlertRaised.alert_id 1 string
+wallet.v1.RiskAlertRaised.outlet_id 3 optional string
+wallet.v1.RiskAlertRaised.pack 2 string
+wallet.v1.RiskAlertRaised.shop_id 4 optional string
+wallet.v1.RiskCaseClosed.case_id 1 string
+wallet.v1.RiskCaseClosed.kind 3 optional RiskCaseKind
+wallet.v1.RiskCaseClosed.queue 2 RiskQueue
+wallet.v1.RiskCaseClosed.result 5 optional RiskCaseResult
+wallet.v1.RiskCaseClosed.subject_id 4 optional string
+wallet.v1.RiskCaseOpened.case_id 1 string
+wallet.v1.RiskCaseOpened.due_at 5 optional string
+wallet.v1.RiskCaseOpened.kind 2 optional RiskCaseKind
+wallet.v1.RiskCaseOpened.queue 3 RiskQueue
+wallet.v1.RiskCaseOpened.subject_id 4 optional string
+wallet.v1.RiskDecisionTaken.customer_class 5 RiskCustomerClass
+wallet.v1.RiskDecisionTaken.decision 4 RiskOutcome
+wallet.v1.RiskDecisionTaken.decision_id 1 string
+wallet.v1.RiskDecisionTaken.kind 2 RiskDecisionKind
+wallet.v1.RiskDecisionTaken.subject_id 3 string
+wallet.v1.RiskInformationRequested.answer_by 4 string
+wallet.v1.RiskInformationRequested.asked 3 repeated RiskAskedItem
+wallet.v1.RiskInformationRequested.party_id 2 string
+wallet.v1.RiskInformationRequested.request_id 1 string
+wallet.v1.RiskMovementRejected.case_id 2 string
+wallet.v1.RiskMovementRejected.cause 3 RiskMovementCause
+wallet.v1.RiskMovementRejected.movement_id 1 string
+wallet.v1.RiskMovementReleased.case_id 2 string
+wallet.v1.RiskMovementReleased.cause 3 RiskMovementCause
+wallet.v1.RiskMovementReleased.movement_id 1 string
+wallet.v1.RiskPartyRatingChanged.party_id 1 string
+wallet.v1.RiskPartyRatingChanged.rating 2 RiskRating
+wallet.v1.RiskPartyRatingChanged.review_date 4 string
+wallet.v1.RiskPartyRatingChanged.state 3 RiskRatingState

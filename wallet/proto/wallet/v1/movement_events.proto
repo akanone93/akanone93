@@ -1,0 +1,254 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of movements. The envelope is the same for every event and
+// stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/movement.proto";
+import "wallet/v1/types.proto";
+
+// movement.completed: final success.
+message MovementCompleted {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // What arrived.
+  Money received = 8;
+  // What left the source.
+  Money total = 9;
+  // Party that paid. Type: pty_.
+  optional string source_party_id = 10;
+  // Party that received. Type: pty_.
+  optional string destination_party_id = 11;
+  // Charges.
+  repeated MovementCharge charges = 12;
+  // Network. Type: code.
+  optional string route = 13;
+  // Movement that it belongs to. Type: mov_.
+  optional string parent_id = 14;
+  // How it belongs to it.
+  optional MovementRelation relation = 15;
+  // Part that the source did not have and now owes.
+  optional Money shortfall = 16;
+}
+
+// movement.failed: final without money moved, because it could not be carried out.
+message MovementFailed {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Code of the error catalogue. Type: code.
+  string reason = 8;
+}
+
+// movement.refused: final without money moved, because a rule, limit or decision said no.
+message MovementRefused {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Code of the error catalogue. Type: code.
+  string reason = 8;
+}
+
+// movement.cancelled: ended by a person.
+message MovementCancelled {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Who ended it. Type: entity.
+  string ended_by = 8;
+}
+
+// movement.expired: ended by time.
+message MovementExpired {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Who did not act, where it is known. Type: entity.
+  optional string waited_for = 8;
+}
+
+// movement.awaitingApproval: another person must act.
+message MovementAwaitingApproval {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Who may act: a second person, the claimant or a company. Type: code.
+  string approver = 8;
+  // That person or company, where it is known. Type: entity.
+  optional string approver_id = 9;
+  // When the time ends. Type: instant.
+  string deadline_at = 10;
+}
+
+// movement.mandateChanged: a mandate became active or ended, or was declined by a second
+// person.
+message MovementMandateChanged {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // Who confirmed it. Type: pty_.
+  string party_id = 2;
+  // Module that uses it. Type: code.
+  string owner = 3;
+  // Receiver as a masked text; a full stop stands for a hidden character. Type: code.
+  string receiver = 4;
+  // Largest amount of one execution.
+  Money most = 5;
+  // How often.
+  MovementRhythm rhythm = 6;
+  // State.
+  MovementMandateState state = 7;
+}
+
+// movement.held: it waits for staff.
+message MovementHeld {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Class of the reason. Type: code.
+  string reason_class = 8;
+}
+
+// movement.pending: the outcome is not final yet.
+message MovementPending {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Network. Type: code.
+  optional string route = 7;
+  // When the final state is expected. Type: instant.
+  optional string expected_at = 8;
+  // Whether the outcome is unknown.
+  bool unknown = 9;
+}
+
+// movement.received: an incoming payment was credited.
+message MovementReceived {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Network. Type: code.
+  string network = 8;
+}
+
+// movement.linked: a return, refund or reversal of a movement was completed.
+message MovementLinked {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // State.
+  MovementState state = 4;
+  // Channel. Type: code.
+  string channel = 5;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 6;
+  // Amount.
+  Money amount = 7;
+  // Movement that it belongs to. Type: mov_.
+  string parent_id = 8;
+  // How it belongs to it.
+  MovementRelation relation = 9;
+}

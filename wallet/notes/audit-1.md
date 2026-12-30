@@ -1,0 +1,36 @@
+<!--
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+-->
+# audit-1: rows of security, testing, quality, architecture and the smaller documents
+State: complete; 44 rows `WIP`, 212 stay `SPEC`, none `DONE`. Next: the `SPEC` rows below, by what they wait for.
+Traps: `reqcheck` test `every_exception_from_a_lint_has_its_reason` is red before and after this work (backend/parts/identity/src/absent.rs:233, not owned).
+## Proven (paths: `m/` backend/modules, `b/` backend)
+SCR-002 m/cards/tests/server/request.rs:60 (missing: only cards refuses numbers; PIN and security code, logs, files and connectors not scanned); SCR-020 b/tools/reqcheck/src/workspace/tests/refused_features.rs:33 (missing: only foreign random sources are tested; own algorithms and other methods do not fail a build); SCR-021 proofs/tests/keys.rs:240 (missing: signatures of proofs only; ciphertexts and keyed hashes);
+SCR-030 proofs/tests/keys.rs:116 (missing: verification keys only; private key references at process start); SCR-034 b/parts/staffing/tests/real.rs:210 (missing: time limits of 15 min and 24 h, protecting stored data anew); SCR-040 b/kit/program/tests/all/connections.rs:194 (missing: inwards only; network rules outwards and the daily scan);
+SCR-042 guard/gate/tests/gate.rs:192 (missing: network rule that only a gate connects out; resolving receiver addresses); SCR-072 m/identity/tests/flows/web.rs:305 (missing: idle end only; new session at role change, no ID in addresses); SCR-093 m/staff/tests/server/access.rs:180 (missing: rights of staff only; rights of programs); SCR-114 b/tools/reqcheck/tests/samples.rs:33 (missing: notes are compared (RC-20); merge rules of the host);
+SCR-045 b/kit/class/src/secret.rs:24 (missing: only output of typed secrets; files, environment, command line, images, memory dumps); VER-090 b/parts/api/tests/all/protections.rs:110 (missing: refusals at api only; no written matrix with expected results for every caller); VER-091 proofs/tests/changed.rs:152 (missing: statements of proofs only; repeat, equal duration, leakage and the other message kinds);
+VER-100 portal/e2e/shell.spec.ts:106 (missing: shell pages only, not each page in each state; no merge run); VER-111 m/wallets/tests/server/interface.rs:433 (missing: connected mode is a fake; nothing runs it at every change); VER-130 b/tools/reqcheck/tests/reruns.rs:22 (missing: only the listed settings files; a manual repeat cannot be seen);
+QLT-018 m/ledger/tests/ledger/tables.rs:212 (missing: ledger tables only; movements, events, audit; moving closed parts to cheap storage); QLT-025 m/configuration/tests/server/institution.rs:186 (missing: announcing only; app and USSD display); QLT-044 m/operations/tests/server/daily.rs:8 (missing: probe is started each minute with a double; the full path and technical wallets);
+QLT-052 b/tools/reqcheck/src/workspace/tests/refused_settings.rs:86 (missing: only that no workspace is left out; time limits); QLT-055 m/configuration/tests/capabilities.rs:14 (missing: configuration documents only; switches in code or plugins); ARC-011 b/parts/api/tests/all/sealed.rs:105 (missing: sealed calls only; every statement and token);
+ARC-012 b/kit/program/tests/all/connections.rs:195 (missing: connections between programs only; databases, keys, files, every part); ARC-026 b/kit/db/tests/server/migrations.rs:41 (missing: forward only; previous version keeps working, no blocking over 1 s); ARC-029 m/ledger/tests/ledger/tables.rs:34 (missing: refusal of an uncaused journal is not tried here); ARC-101 m/cards/tests/server/request.rs:209 (missing: card fee only, with a double for the money);
+PLT-012 m/identity/tests/flows/approvals.rs:151 (missing: single use only here; binding to quote, person and phone); PLT-021 m/identity/tests/flows/lists.rs:234 (missing: sign-out at identity only; the 5 s bound and every part); PLT-024 scripts/plugins/test_check.py:90 (missing: plugin pages hold no PIN field; search of state, logs, traffic and memory on a phone);
+PLT-040 m/reach/tests/server/line.rs:41 (missing: only number and session of the operator; language answer of Start); PLT-041 m/reach/tests/server/breaks.rs:18 (missing: ussd limits and caps; a real operator); PLT-086 m/reach/tests/server/state.rs:17 (missing: the platform side with a double only); PLT-087 m/reach/tests/server/line.rs:101 (missing: platform and release approval are doubles);
+PLT-088 m/reach/tests/server/privacy.rs:198 (missing: platform is a double); PLT-090 b/parts/api/tests/all/sealed.rs:106 (missing: sealed calls only; evidence, envelopes, USSD gateway and the ban on offering in live); RCH-030 portal/kit/sample/checks.ts:92 (missing: portals sample and shell pages only; app, EN 301 549, screen-reader review); RCH-033 portal/kit/sample/checks.ts:54 (missing: reduced motion on sample pages only; colour and sound; app);
+DLV-001 b/tools/reqcheck/tests/samples.rs:34 (missing: one faulty sample (RC-11); parts other than rows are not sampled); DLV-002 b/tools/reqcheck/tests/plan.rs:33 (missing: later-wave rule is not sampled by that test); DLV-003 b/tools/reqcheck/tests/plan.rs:62 (missing: failure when a stated number is wrong is not tried there); DLV-011 b/tools/reqcheck/tests/plan.rs:76 (missing: two sides are refused; other conditions and running it as a merge gate);
+DLV-014 b/tools/reqcheck/tests/plan.rs:100 (missing: the note naming missing code and step is not checked there); RCV-010 guard/pin/tests/service/lists.rs:174 (missing: PIN service and one party stop only; every part, data table, 5 s); BRC-002 b/tools/reqcheck/tests/samples.rs:34 (missing: compares documents, not the code);
+## Built
+proofs/tests/keys.rs unknown key name or method (SCR-021); kit/class secret.rs compile_fail for output (SCR-045); b/tools/reqcheck/tests/reruns.rs (VER-130); m/ledger tables.rs one month per part (QLT-018).
+## Missing (rows that stay `SPEC`, grouped by the one thing that is missing)
+real machines, hosting, images, network: SCR 43,44,46,47,48,92; QLT 19,20,21,22; ARC 10,13,14,15,17,82,83,85,86,94;
+load or measuring run on reference hardware: QLT 1,2,3,4,5,6,7,8,9,11,12,13,14,10,15,16,17; RCH 46;
+drill, failover or second place with real stores: SCR 170,171; QLT 30,31,32,33,34; RCV 1,2,12,14,15,17,18;
+key service, custodians, key register or key ceremony: SCR 22,31,32,33,35,37,38;
+the app, a phone or screen readers: SCR 62,73,74,80,81,82,83,84,85; QLT 60,61,62; ARC 104; PLT 73,10,76,77,78; RCH 6,10,13,31,32,34,35,36,37,40,41,43,44,45;
+persons, reviews or outside testers: SCR 132,150; VER 95,101; RCH 38; DLV 22; BRC 6,7;
+release line and signed lists: SCR 91,102,106,115,152; VER 151,153; QLT 56; ARC 95;
+merge rules, CI jobs or agent environment (maintainer): SCR 104,110,111,112; VER 93,94,150; DLV 10,12,13,20,21;
+institution, operator, platform or provider: SCR 4,151,163; PLT 71,75,35,36,38,89,64,65; RCV 19; BRC 9;
+a program or check in another module or part (other session): SCR 61,70,71,90,94,116,122,123,130,131,133,162,172; QLT 43,45,50,53; ARC 16,80,96,97,102; PLT 22,23; RCV 11,13; BRC 10,11;
+model, simulator, generator, fuzz, journey or gate suites: VER 3,4,5,20,21,22,23,32,40,41,42,43,44,45,46,54,55,60,61,62,70,71,80,81,82,92,96,97,98,99,102,103,113,124,131,132,133,140,152,160,161,162;
+ARC 44,92; DLV 5,15; BRC 1,3,4,5,8;

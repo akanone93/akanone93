@@ -1,0 +1,498 @@
+enum wallet.v1.MovementAmountMode
+enum wallet.v1.MovementApprovalLevel
+enum wallet.v1.MovementDecision
+enum wallet.v1.MovementEndpointKind
+enum wallet.v1.MovementEvidenceMethod
+enum wallet.v1.MovementInitiatorKind
+enum wallet.v1.MovementMandateState
+enum wallet.v1.MovementOutcome
+enum wallet.v1.MovementPayer
+enum wallet.v1.MovementProofClass
+enum wallet.v1.MovementRecordKind
+enum wallet.v1.MovementRelation
+enum wallet.v1.MovementResult
+enum wallet.v1.MovementReversalRest
+enum wallet.v1.MovementRhythm
+enum wallet.v1.MovementState
+message wallet.v1.Movement
+message wallet.v1.MovementCharge
+message wallet.v1.MovementContainer
+message wallet.v1.MovementContent
+message wallet.v1.MovementContentRow
+message wallet.v1.MovementDetails
+message wallet.v1.MovementEndpoint
+message wallet.v1.MovementEvidence
+message wallet.v1.MovementInitiator
+message wallet.v1.MovementItem
+message wallet.v1.MovementItemPath
+message wallet.v1.MovementItemSum
+message wallet.v1.MovementLink
+message wallet.v1.MovementLookup
+message wallet.v1.MovementMandate
+message wallet.v1.MovementMandateTerms
+message wallet.v1.MovementMandateUse
+message wallet.v1.MovementPart
+message wallet.v1.MovementProof
+message wallet.v1.MovementQuote
+message wallet.v1.MovementRecord
+message wallet.v1.MovementRule
+message wallet.v1.MovementRuleInput
+message wallet.v1.MovementSecondPerson
+message wallet.v1.MovementServiceApproveOnlineCardRequest
+message wallet.v1.MovementServiceApproveOnlineCardResponse
+message wallet.v1.MovementServiceApproveWithPinRequest
+message wallet.v1.MovementServiceApproveWithPinResponse
+message wallet.v1.MovementServiceCancelRequest
+message wallet.v1.MovementServiceCancelResponse
+message wallet.v1.MovementServiceDecideApprovalRequest
+message wallet.v1.MovementServiceDecideApprovalResponse
+message wallet.v1.MovementServiceEndMandateRequest
+message wallet.v1.MovementServiceEndMandateResponse
+message wallet.v1.MovementServiceGetByReferenceRequest
+message wallet.v1.MovementServiceGetByReferenceResponse
+message wallet.v1.MovementServiceGetContainerRequest
+message wallet.v1.MovementServiceGetContainerResponse
+message wallet.v1.MovementServiceGetRequest
+message wallet.v1.MovementServiceGetResponse
+message wallet.v1.MovementServiceGetStateRequest
+message wallet.v1.MovementServiceGetStateResponse
+message wallet.v1.MovementServiceListRequest
+message wallet.v1.MovementServiceListResponse
+message wallet.v1.MovementServicePutMandateRequest
+message wallet.v1.MovementServicePutMandateResponse
+message wallet.v1.MovementServiceQuoteRequest
+message wallet.v1.MovementServiceQuoteResponse
+message wallet.v1.MovementServiceReceivePaymentRequest
+message wallet.v1.MovementServiceReceivePaymentResponse
+message wallet.v1.MovementServiceReplayRequest
+message wallet.v1.MovementServiceReplayResponse
+message wallet.v1.MovementServiceReportResultRequest
+message wallet.v1.MovementServiceReportResultResponse
+message wallet.v1.MovementServiceResolveRequest
+message wallet.v1.MovementServiceResolveResponse
+message wallet.v1.MovementServiceReverseRequest
+message wallet.v1.MovementServiceReverseResponse
+message wallet.v1.MovementServiceSubmitContainerRequest
+message wallet.v1.MovementServiceSubmitContainerResponse
+message wallet.v1.MovementServiceSubmitRequest
+message wallet.v1.MovementServiceSubmitResponse
+message wallet.v1.MovementShown
+message wallet.v1.MovementStaffSignature
+message wallet.v1.MovementStanding
+message wallet.v1.MovementTransition
+message wallet.v1.MovementVersion
+message wallet.v1.MovementWaiting
+service wallet.v1.MovementService
+wallet.v1.Movement.amount 11 Money
+wallet.v1.Movement.approval_id 17 optional string
+wallet.v1.Movement.charges 14 repeated MovementCharge
+wallet.v1.Movement.created_at 29 string
+wallet.v1.Movement.deadline_at 32 optional string
+wallet.v1.Movement.definition_version 4 uint32
+wallet.v1.Movement.destination 10 MovementEndpoint
+wallet.v1.Movement.execution 22 optional uint32
+wallet.v1.Movement.final_at 31 optional string
+wallet.v1.Movement.hold_id 18 optional string
+wallet.v1.Movement.initiator 8 MovementInitiator
+wallet.v1.Movement.mandate_id 21 optional string
+wallet.v1.Movement.movement_id 1 string
+wallet.v1.Movement.movement_type 3 string
+wallet.v1.Movement.network_ref 24 optional string
+wallet.v1.Movement.note_ref 28 optional string
+wallet.v1.Movement.outcome 7 MovementOutcome
+wallet.v1.Movement.parent_id 25 optional string
+wallet.v1.Movement.proof_class 19 MovementProofClass
+wallet.v1.Movement.proof_hash 20 optional string
+wallet.v1.Movement.quote_id 16 optional string
+wallet.v1.Movement.rate 15 optional Rate
+wallet.v1.Movement.reason 6 optional string
+wallet.v1.Movement.received 12 Money
+wallet.v1.Movement.reference 2 string
+wallet.v1.Movement.relation 26 optional MovementRelation
+wallet.v1.Movement.route 23 optional string
+wallet.v1.Movement.source 9 MovementEndpoint
+wallet.v1.Movement.state 5 MovementState
+wallet.v1.Movement.structured_reference 27 optional string
+wallet.v1.Movement.submitted_at 30 optional string
+wallet.v1.Movement.total 13 optional Money
+wallet.v1.MovementAmountMode.MOVEMENT_AMOUNT_MODE_RECEIVE 2
+wallet.v1.MovementAmountMode.MOVEMENT_AMOUNT_MODE_SEND 1
+wallet.v1.MovementAmountMode.MOVEMENT_AMOUNT_MODE_UNSPECIFIED 0
+wallet.v1.MovementApprovalLevel.MOVEMENT_APPROVAL_LEVEL_APPROVE 2
+wallet.v1.MovementApprovalLevel.MOVEMENT_APPROVAL_LEVEL_APPROVE_PLUS 3
+wallet.v1.MovementApprovalLevel.MOVEMENT_APPROVAL_LEVEL_SESSION 1
+wallet.v1.MovementApprovalLevel.MOVEMENT_APPROVAL_LEVEL_UNSPECIFIED 0
+wallet.v1.MovementCharge.amount 2 Money
+wallet.v1.MovementCharge.code 1 string
+wallet.v1.MovementCharge.payer 3 MovementPayer
+wallet.v1.MovementContainer.container_id 1 string
+wallet.v1.MovementContainer.count 4 uint32
+wallet.v1.MovementContainer.items 6 repeated MovementItemSum
+wallet.v1.MovementContainer.movement_id 2 string
+wallet.v1.MovementContainer.state 3 MovementState
+wallet.v1.MovementContainer.total 5 Money
+wallet.v1.MovementContent.act 2 string
+wallet.v1.MovementContent.hash 5 optional string
+wallet.v1.MovementContent.ref 4 string
+wallet.v1.MovementContent.rows 3 repeated MovementContentRow
+wallet.v1.MovementContent.until 6 string
+wallet.v1.MovementContent.v 1 string
+wallet.v1.MovementContentRow.key 1 string
+wallet.v1.MovementContentRow.type 2 string
+wallet.v1.MovementContentRow.value 3 string
+wallet.v1.MovementDecision.MOVEMENT_DECISION_APPROVE 1
+wallet.v1.MovementDecision.MOVEMENT_DECISION_CLAIM 3
+wallet.v1.MovementDecision.MOVEMENT_DECISION_DECLINE 2
+wallet.v1.MovementDecision.MOVEMENT_DECISION_UNSPECIFIED 0
+wallet.v1.MovementDetails.expected_at 4 optional string
+wallet.v1.MovementDetails.history 2 repeated MovementTransition
+wallet.v1.MovementDetails.links 3 repeated MovementLink
+wallet.v1.MovementDetails.movement 1 Movement
+wallet.v1.MovementDetails.records 5 repeated MovementRecord
+wallet.v1.MovementEndpoint.account_code 4 optional string
+wallet.v1.MovementEndpoint.account_id 3 optional string
+wallet.v1.MovementEndpoint.kind 1 MovementEndpointKind
+wallet.v1.MovementEndpoint.reference 2 optional string
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_ALIAS 4
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_BILLER 6
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_CARD 9
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_EXTERNAL_ACCOUNT 3
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_GROUP 12
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_LINKED_ACCOUNT 2
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_LOAN 10
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_MERCHANT 7
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_OUTLET 5
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_PARTNER 8
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_POINTS 13
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_SAVINGS 11
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_SYSTEM 14
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_UNSPECIFIED 0
+wallet.v1.MovementEndpointKind.MOVEMENT_ENDPOINT_KIND_WALLET 1
+wallet.v1.MovementEvidence.challenge 4 string
+wallet.v1.MovementEvidence.content 2 MovementContent
+wallet.v1.MovementEvidence.device 7 optional string
+wallet.v1.MovementEvidence.key 6 optional string
+wallet.v1.MovementEvidence.method 1 MovementEvidenceMethod
+wallet.v1.MovementEvidence.pin_proof 8 optional string
+wallet.v1.MovementEvidence.shown 3 MovementShown
+wallet.v1.MovementEvidence.signature 5 optional string
+wallet.v1.MovementEvidence.to_name 9 optional string
+wallet.v1.MovementEvidenceMethod.MOVEMENT_EVIDENCE_METHOD_PIN 2
+wallet.v1.MovementEvidenceMethod.MOVEMENT_EVIDENCE_METHOD_SIGNATURE 1
+wallet.v1.MovementEvidenceMethod.MOVEMENT_EVIDENCE_METHOD_UNSPECIFIED 0
+wallet.v1.MovementInitiator.acting_for 4 optional string
+wallet.v1.MovementInitiator.channel 8 string
+wallet.v1.MovementInitiator.device_id 7 optional string
+wallet.v1.MovementInitiator.kind 1 MovementInitiatorKind
+wallet.v1.MovementInitiator.module 6 optional string
+wallet.v1.MovementInitiator.party_id 2 optional string
+wallet.v1.MovementInitiator.role 3 optional string
+wallet.v1.MovementInitiator.staff_id 5 optional string
+wallet.v1.MovementInitiatorKind.MOVEMENT_INITIATOR_KIND_PERSON 1
+wallet.v1.MovementInitiatorKind.MOVEMENT_INITIATOR_KIND_STAFF 2
+wallet.v1.MovementInitiatorKind.MOVEMENT_INITIATOR_KIND_SYSTEM 3
+wallet.v1.MovementInitiatorKind.MOVEMENT_INITIATOR_KIND_UNSPECIFIED 0
+wallet.v1.MovementItem.amount 4 Money
+wallet.v1.MovementItem.destination 3 MovementEndpoint
+wallet.v1.MovementItem.movement_type 2 string
+wallet.v1.MovementItem.number 1 uint32
+wallet.v1.MovementItem.salt 6 string
+wallet.v1.MovementItem.structured_reference 7 optional string
+wallet.v1.MovementItem.to_name 5 string
+wallet.v1.MovementItemPath.number 1 uint32
+wallet.v1.MovementItemPath.path 3 repeated string
+wallet.v1.MovementItemPath.root 4 string
+wallet.v1.MovementItemPath.salt 2 string
+wallet.v1.MovementItemSum.count 2 uint32
+wallet.v1.MovementItemSum.state 1 MovementState
+wallet.v1.MovementItemSum.sum 3 Money
+wallet.v1.MovementLink.amount 5 Money
+wallet.v1.MovementLink.is_parent 3 bool
+wallet.v1.MovementLink.movement_id 1 string
+wallet.v1.MovementLink.relation 2 MovementRelation
+wallet.v1.MovementLink.state 4 MovementState
+wallet.v1.MovementLookup.key 3 string oneof
+wallet.v1.MovementLookup.movement_id 1 string oneof
+wallet.v1.MovementLookup.quote_id 2 string oneof
+wallet.v1.MovementMandate.acting_for 3 optional string
+wallet.v1.MovementMandate.last_execution 6 uint32
+wallet.v1.MovementMandate.mandate_id 1 string
+wallet.v1.MovementMandate.owner 4 string
+wallet.v1.MovementMandate.party_id 2 string
+wallet.v1.MovementMandate.state 5 MovementMandateState
+wallet.v1.MovementMandateState.MOVEMENT_MANDATE_STATE_ACTIVE 2
+wallet.v1.MovementMandateState.MOVEMENT_MANDATE_STATE_ENDED 3
+wallet.v1.MovementMandateState.MOVEMENT_MANDATE_STATE_UNSPECIFIED 0
+wallet.v1.MovementMandateState.MOVEMENT_MANDATE_STATE_WAITING 1
+wallet.v1.MovementMandateTerms.destination 1 MovementEndpoint
+wallet.v1.MovementMandateTerms.executions 4 optional uint32
+wallet.v1.MovementMandateTerms.last_day 5 optional string
+wallet.v1.MovementMandateTerms.most 2 Money
+wallet.v1.MovementMandateTerms.rhythm 3 MovementRhythm
+wallet.v1.MovementMandateUse.execution 2 uint32
+wallet.v1.MovementMandateUse.mandate_id 1 string
+wallet.v1.MovementOutcome.MOVEMENT_OUTCOME_KNOWN 1
+wallet.v1.MovementOutcome.MOVEMENT_OUTCOME_UNKNOWN 2
+wallet.v1.MovementOutcome.MOVEMENT_OUTCOME_UNSPECIFIED 0
+wallet.v1.MovementPart.amount 2 Money
+wallet.v1.MovementPart.name 1 string
+wallet.v1.MovementPayer.MOVEMENT_PAYER_INSTITUTION 3
+wallet.v1.MovementPayer.MOVEMENT_PAYER_RECEIVER 2
+wallet.v1.MovementPayer.MOVEMENT_PAYER_SOURCE 1
+wallet.v1.MovementPayer.MOVEMENT_PAYER_UNSPECIFIED 0
+wallet.v1.MovementProof.evidence 1 MovementEvidence oneof
+wallet.v1.MovementProof.item 7 MovementItemPath oneof
+wallet.v1.MovementProof.mandate 3 MovementMandateUse oneof
+wallet.v1.MovementProof.rule 5 MovementRule oneof
+wallet.v1.MovementProof.software 2 string oneof
+wallet.v1.MovementProof.staff 6 MovementStaffSignature oneof
+wallet.v1.MovementProof.statement 4 string oneof
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_CARD 6
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_CODE 4
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_COMPANY 2
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_INBOUND 5
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_MANDATE 3
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_ORIGIN 7
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_PERSON 1
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_RULE 8
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_STAFF 9
+wallet.v1.MovementProofClass.MOVEMENT_PROOF_CLASS_UNSPECIFIED 0
+wallet.v1.MovementQuote.amount 6 Money
+wallet.v1.MovementQuote.amount_mode 5 MovementAmountMode
+wallet.v1.MovementQuote.approval_level 15 MovementApprovalLevel
+wallet.v1.MovementQuote.arrives_from 12 string
+wallet.v1.MovementQuote.arrives_to 13 string
+wallet.v1.MovementQuote.charges 8 repeated MovementCharge
+wallet.v1.MovementQuote.commission 17 optional Money
+wallet.v1.MovementQuote.content 16 optional MovementContent
+wallet.v1.MovementQuote.destination 4 MovementEndpoint
+wallet.v1.MovementQuote.executes_on 14 optional string
+wallet.v1.MovementQuote.expires_at 23 string
+wallet.v1.MovementQuote.movement_type 2 string
+wallet.v1.MovementQuote.quote_id 1 string
+wallet.v1.MovementQuote.rate 10 optional Rate
+wallet.v1.MovementQuote.received 7 Money
+wallet.v1.MovementQuote.route 11 optional string
+wallet.v1.MovementQuote.second_person 18 optional MovementSecondPerson
+wallet.v1.MovementQuote.service_step 19 bool
+wallet.v1.MovementQuote.source 3 MovementEndpoint
+wallet.v1.MovementQuote.structured_reference 20 optional string
+wallet.v1.MovementQuote.total 9 Money
+wallet.v1.MovementQuote.versions 22 repeated MovementVersion
+wallet.v1.MovementQuote.warnings 21 repeated string
+wallet.v1.MovementRecord.at 3 optional string
+wallet.v1.MovementRecord.key 4 optional string
+wallet.v1.MovementRecord.kind 1 MovementRecordKind
+wallet.v1.MovementRecord.missing 2 bool
+wallet.v1.MovementRecord.result 5 optional string
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_CONFIRMATION 1
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_GATE_STATEMENT 5
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_INSTRUCTION 2
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_NETWORK_STATEMENT 6
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_PERMIT 3
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_PERMIT_REFUSAL 4
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_UNSPECIFIED 0
+wallet.v1.MovementRecordKind.MOVEMENT_RECORD_KIND_VERDICT 7
+wallet.v1.MovementRelation.MOVEMENT_RELATION_CHARGES 5
+wallet.v1.MovementRelation.MOVEMENT_RELATION_CHARGES_BACK 4
+wallet.v1.MovementRelation.MOVEMENT_RELATION_CORRECTS 7
+wallet.v1.MovementRelation.MOVEMENT_RELATION_ITEM_OF 6
+wallet.v1.MovementRelation.MOVEMENT_RELATION_REFUNDS 3
+wallet.v1.MovementRelation.MOVEMENT_RELATION_RETURNS 1
+wallet.v1.MovementRelation.MOVEMENT_RELATION_REVERSES 2
+wallet.v1.MovementRelation.MOVEMENT_RELATION_UNSPECIFIED 0
+wallet.v1.MovementResult.MOVEMENT_RESULT_CAPTURED 4
+wallet.v1.MovementResult.MOVEMENT_RESULT_CONFIRMED 1
+wallet.v1.MovementResult.MOVEMENT_RESULT_REFUSED 2
+wallet.v1.MovementResult.MOVEMENT_RESULT_RELEASED 5
+wallet.v1.MovementResult.MOVEMENT_RESULT_UNKNOWN 3
+wallet.v1.MovementResult.MOVEMENT_RESULT_UNSPECIFIED 0
+wallet.v1.MovementReversalRest.MOVEMENT_REVERSAL_REST_BLOCK 1
+wallet.v1.MovementReversalRest.MOVEMENT_REVERSAL_REST_CLAIM 2
+wallet.v1.MovementReversalRest.MOVEMENT_REVERSAL_REST_UNSPECIFIED 0
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_ANY 7
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_BIWEEKLY 4
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_DAILY 2
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_MONTHLY 5
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_ONCE 1
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_UNSPECIFIED 0
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_WEEKLY 3
+wallet.v1.MovementRhythm.MOVEMENT_RHYTHM_YEARLY 6
+wallet.v1.MovementRule.code 1 string
+wallet.v1.MovementRule.inputs 3 repeated MovementRuleInput
+wallet.v1.MovementRule.version 2 uint32
+wallet.v1.MovementRuleInput.key 1 string
+wallet.v1.MovementRuleInput.value 2 string
+wallet.v1.MovementSecondPerson.approvers 2 uint32
+wallet.v1.MovementSecondPerson.rule 1 string
+wallet.v1.MovementSecondPerson.set_by 3 string
+wallet.v1.MovementService rpc ApproveOnlineCard ( MovementServiceApproveOnlineCardRequest ) returns ( MovementServiceApproveOnlineCardResponse )
+wallet.v1.MovementService rpc ApproveWithPin ( MovementServiceApproveWithPinRequest ) returns ( MovementServiceApproveWithPinResponse )
+wallet.v1.MovementService rpc Cancel ( MovementServiceCancelRequest ) returns ( MovementServiceCancelResponse )
+wallet.v1.MovementService rpc DecideApproval ( MovementServiceDecideApprovalRequest ) returns ( MovementServiceDecideApprovalResponse )
+wallet.v1.MovementService rpc EndMandate ( MovementServiceEndMandateRequest ) returns ( MovementServiceEndMandateResponse )
+wallet.v1.MovementService rpc Get ( MovementServiceGetRequest ) returns ( MovementServiceGetResponse )
+wallet.v1.MovementService rpc GetByReference ( MovementServiceGetByReferenceRequest ) returns ( MovementServiceGetByReferenceResponse )
+wallet.v1.MovementService rpc GetContainer ( MovementServiceGetContainerRequest ) returns ( MovementServiceGetContainerResponse )
+wallet.v1.MovementService rpc GetState ( MovementServiceGetStateRequest ) returns ( MovementServiceGetStateResponse )
+wallet.v1.MovementService rpc List ( MovementServiceListRequest ) returns ( MovementServiceListResponse )
+wallet.v1.MovementService rpc PutMandate ( MovementServicePutMandateRequest ) returns ( MovementServicePutMandateResponse )
+wallet.v1.MovementService rpc Quote ( MovementServiceQuoteRequest ) returns ( MovementServiceQuoteResponse )
+wallet.v1.MovementService rpc ReceivePayment ( MovementServiceReceivePaymentRequest ) returns ( MovementServiceReceivePaymentResponse )
+wallet.v1.MovementService rpc Replay ( MovementServiceReplayRequest ) returns ( MovementServiceReplayResponse )
+wallet.v1.MovementService rpc ReportResult ( MovementServiceReportResultRequest ) returns ( MovementServiceReportResultResponse )
+wallet.v1.MovementService rpc Resolve ( MovementServiceResolveRequest ) returns ( MovementServiceResolveResponse )
+wallet.v1.MovementService rpc Reverse ( MovementServiceReverseRequest ) returns ( MovementServiceReverseResponse )
+wallet.v1.MovementService rpc Submit ( MovementServiceSubmitRequest ) returns ( MovementServiceSubmitResponse )
+wallet.v1.MovementService rpc SubmitContainer ( MovementServiceSubmitContainerRequest ) returns ( MovementServiceSubmitContainerResponse )
+wallet.v1.MovementServiceApproveOnlineCardRequest.card_id 1 string
+wallet.v1.MovementServiceApproveOnlineCardRequest.confirmation 3 Confirmation
+wallet.v1.MovementServiceApproveOnlineCardRequest.statement 2 string
+wallet.v1.MovementServiceApproveOnlineCardResponse.instruction_id 1 string
+wallet.v1.MovementServiceApproveOnlineCardResponse.outcome 3 MovementOutcome
+wallet.v1.MovementServiceApproveOnlineCardResponse.permit_id 2 string
+wallet.v1.MovementServiceApproveWithPinRequest.confirm_duplicate 5 bool
+wallet.v1.MovementServiceApproveWithPinRequest.envelope 3 string
+wallet.v1.MovementServiceApproveWithPinRequest.evidence 2 MovementEvidence
+wallet.v1.MovementServiceApproveWithPinRequest.input_statement 4 optional string
+wallet.v1.MovementServiceApproveWithPinRequest.quote_id 1 string
+wallet.v1.MovementServiceApproveWithPinResponse.movement 1 Movement
+wallet.v1.MovementServiceApproveWithPinResponse.permit 2 optional string
+wallet.v1.MovementServiceCancelRequest.movement_id 1 string
+wallet.v1.MovementServiceCancelRequest.reason_code 2 optional string
+wallet.v1.MovementServiceCancelRequest.stop_id 3 optional string
+wallet.v1.MovementServiceCancelResponse.movement 1 Movement
+wallet.v1.MovementServiceDecideApprovalRequest.decision 2 MovementDecision
+wallet.v1.MovementServiceDecideApprovalRequest.evidence 3 repeated MovementEvidence
+wallet.v1.MovementServiceDecideApprovalRequest.waiting 1 MovementWaiting
+wallet.v1.MovementServiceDecideApprovalRequest.wallet_id 4 optional string
+wallet.v1.MovementServiceDecideApprovalResponse.mandate 2 optional MovementMandate
+wallet.v1.MovementServiceDecideApprovalResponse.movement 1 optional Movement
+wallet.v1.MovementServiceEndMandateRequest.mandate_id 1 string
+wallet.v1.MovementServiceEndMandateResponse.mandate 1 MovementMandate
+wallet.v1.MovementServiceGetByReferenceRequest.reference 1 string
+wallet.v1.MovementServiceGetByReferenceResponse.details 1 MovementDetails
+wallet.v1.MovementServiceGetContainerRequest.container_id 1 string
+wallet.v1.MovementServiceGetContainerResponse.container 1 MovementContainer
+wallet.v1.MovementServiceGetRequest.movement_id 1 string
+wallet.v1.MovementServiceGetResponse.details 1 MovementDetails
+wallet.v1.MovementServiceGetStateRequest.lookup 1 MovementLookup
+wallet.v1.MovementServiceGetStateResponse.may_follow 2 bool
+wallet.v1.MovementServiceGetStateResponse.standing 1 optional MovementStanding
+wallet.v1.MovementServiceListRequest.endpoint 5 optional string
+wallet.v1.MovementServiceListRequest.from 10 optional string
+wallet.v1.MovementServiceListRequest.from_amount 8 optional Money
+wallet.v1.MovementServiceListRequest.movement_type 6 optional string
+wallet.v1.MovementServiceListRequest.network_ref 3 optional string
+wallet.v1.MovementServiceListRequest.page_size 12 optional uint32
+wallet.v1.MovementServiceListRequest.page_token 13 optional string
+wallet.v1.MovementServiceListRequest.party_id 4 optional string
+wallet.v1.MovementServiceListRequest.quote_id 1 optional string
+wallet.v1.MovementServiceListRequest.state 7 optional MovementState
+wallet.v1.MovementServiceListRequest.structured_reference 2 optional string
+wallet.v1.MovementServiceListRequest.to 11 optional string
+wallet.v1.MovementServiceListRequest.to_amount 9 optional Money
+wallet.v1.MovementServiceListResponse.as_of 3 string
+wallet.v1.MovementServiceListResponse.movements 1 repeated Movement
+wallet.v1.MovementServiceListResponse.next_page_token 2 optional string
+wallet.v1.MovementServicePutMandateRequest.acting_for 3 optional string
+wallet.v1.MovementServicePutMandateRequest.confirmation 5 Confirmation
+wallet.v1.MovementServicePutMandateRequest.further_evidence 8 repeated MovementEvidence
+wallet.v1.MovementServicePutMandateRequest.mandate_id 1 string
+wallet.v1.MovementServicePutMandateRequest.party_id 2 string
+wallet.v1.MovementServicePutMandateRequest.replaces 7 optional string
+wallet.v1.MovementServicePutMandateRequest.second_person 6 optional MovementSecondPerson
+wallet.v1.MovementServicePutMandateRequest.terms 4 MovementMandateTerms
+wallet.v1.MovementServicePutMandateResponse.mandate 1 MovementMandate
+wallet.v1.MovementServiceQuoteRequest.amount 5 Money
+wallet.v1.MovementServiceQuoteRequest.amount_mode 4 MovementAmountMode
+wallet.v1.MovementServiceQuoteRequest.destination 3 MovementEndpoint
+wallet.v1.MovementServiceQuoteRequest.mandate 12 optional MovementMandateUse
+wallet.v1.MovementServiceQuoteRequest.movement_type 1 string
+wallet.v1.MovementServiceQuoteRequest.parent_id 10 optional string
+wallet.v1.MovementServiceQuoteRequest.parts 6 repeated MovementPart
+wallet.v1.MovementServiceQuoteRequest.relation 11 optional MovementRelation
+wallet.v1.MovementServiceQuoteRequest.second_person 8 optional MovementSecondPerson
+wallet.v1.MovementServiceQuoteRequest.service_step 9 bool
+wallet.v1.MovementServiceQuoteRequest.source 2 MovementEndpoint
+wallet.v1.MovementServiceQuoteRequest.structured_reference 7 optional string
+wallet.v1.MovementServiceQuoteResponse.quote 1 MovementQuote
+wallet.v1.MovementServiceReceivePaymentRequest.statement 1 string
+wallet.v1.MovementServiceReceivePaymentResponse.standing 1 MovementStanding
+wallet.v1.MovementServiceReplayRequest.history 2 repeated MovementTransition
+wallet.v1.MovementServiceReplayRequest.movement 1 Movement
+wallet.v1.MovementServiceReplayRequest.parts 3 repeated MovementPart
+wallet.v1.MovementServiceReplayRequest.proofs 5 repeated MovementProof
+wallet.v1.MovementServiceReplayRequest.reason_code 6 string
+wallet.v1.MovementServiceReplayRequest.versions 4 repeated MovementVersion
+wallet.v1.MovementServiceReplayResponse.existed 2 bool
+wallet.v1.MovementServiceReplayResponse.standing 1 MovementStanding
+wallet.v1.MovementServiceReportResultRequest.amount 3 optional Money
+wallet.v1.MovementServiceReportResultRequest.last 4 bool
+wallet.v1.MovementServiceReportResultRequest.movement_id 1 string
+wallet.v1.MovementServiceReportResultRequest.network_ref 6 optional string
+wallet.v1.MovementServiceReportResultRequest.reason_code 5 optional string
+wallet.v1.MovementServiceReportResultRequest.result 2 MovementResult
+wallet.v1.MovementServiceReportResultRequest.statement 7 optional string
+wallet.v1.MovementServiceReportResultResponse.standing 1 MovementStanding
+wallet.v1.MovementServiceResolveRequest.evidence 3 repeated string
+wallet.v1.MovementServiceResolveRequest.movement_id 1 string
+wallet.v1.MovementServiceResolveRequest.network_ref 4 optional string
+wallet.v1.MovementServiceResolveRequest.reason_code 5 string
+wallet.v1.MovementServiceResolveRequest.result 2 MovementResult
+wallet.v1.MovementServiceResolveResponse.movement 1 Movement
+wallet.v1.MovementServiceReverseRequest.amount 2 optional Money
+wallet.v1.MovementServiceReverseRequest.movement_id 1 string
+wallet.v1.MovementServiceReverseRequest.reason_code 4 string
+wallet.v1.MovementServiceReverseRequest.rest 3 optional MovementReversalRest
+wallet.v1.MovementServiceReverseResponse.movement 1 Movement
+wallet.v1.MovementServiceReverseResponse.rest 2 optional Money
+wallet.v1.MovementServiceSubmitContainerRequest.container_id 1 string
+wallet.v1.MovementServiceSubmitContainerRequest.evidence 6 repeated MovementEvidence
+wallet.v1.MovementServiceSubmitContainerRequest.items 5 repeated MovementItem
+wallet.v1.MovementServiceSubmitContainerRequest.root 4 string
+wallet.v1.MovementServiceSubmitContainerRequest.source 2 MovementEndpoint
+wallet.v1.MovementServiceSubmitContainerRequest.total 3 Money
+wallet.v1.MovementServiceSubmitContainerResponse.container 1 MovementContainer
+wallet.v1.MovementServiceSubmitRequest.confirm_duplicate 3 bool
+wallet.v1.MovementServiceSubmitRequest.note_ref 4 optional string
+wallet.v1.MovementServiceSubmitRequest.proofs 2 repeated MovementProof
+wallet.v1.MovementServiceSubmitRequest.quote_id 1 string
+wallet.v1.MovementServiceSubmitResponse.movement 1 Movement
+wallet.v1.MovementServiceSubmitResponse.permit 2 optional string
+wallet.v1.MovementShown.language 2 string
+wallet.v1.MovementShown.lines 3 string
+wallet.v1.MovementShown.release 1 string
+wallet.v1.MovementStaffSignature.authenticator_data 4 string
+wallet.v1.MovementStaffSignature.client_data_json 5 string
+wallet.v1.MovementStaffSignature.content 1 string
+wallet.v1.MovementStaffSignature.credential 3 string
+wallet.v1.MovementStaffSignature.nonce 2 string
+wallet.v1.MovementStaffSignature.signature 6 string
+wallet.v1.MovementStanding.movement_id 1 string
+wallet.v1.MovementStanding.outcome 3 MovementOutcome
+wallet.v1.MovementStanding.reason 4 optional string
+wallet.v1.MovementStanding.state 2 MovementState
+wallet.v1.MovementState.MOVEMENT_STATE_AUTHORISED 5
+wallet.v1.MovementState.MOVEMENT_STATE_AWAITING_APPROVAL 3
+wallet.v1.MovementState.MOVEMENT_STATE_CANCELLED 11
+wallet.v1.MovementState.MOVEMENT_STATE_CHECKING 2
+wallet.v1.MovementState.MOVEMENT_STATE_COMPLETED 8
+wallet.v1.MovementState.MOVEMENT_STATE_DISPATCHED 6
+wallet.v1.MovementState.MOVEMENT_STATE_EXPIRED 12
+wallet.v1.MovementState.MOVEMENT_STATE_FAILED 10
+wallet.v1.MovementState.MOVEMENT_STATE_HELD 4
+wallet.v1.MovementState.MOVEMENT_STATE_PENDING 7
+wallet.v1.MovementState.MOVEMENT_STATE_RECEIVED 1
+wallet.v1.MovementState.MOVEMENT_STATE_REFUSED 9
+wallet.v1.MovementState.MOVEMENT_STATE_UNSPECIFIED 0
+wallet.v1.MovementTransition.actor 5 optional string
+wallet.v1.MovementTransition.at 3 string
+wallet.v1.MovementTransition.cause_id 4 optional string
+wallet.v1.MovementTransition.from 1 optional MovementState
+wallet.v1.MovementTransition.to 2 MovementState
+wallet.v1.MovementVersion.code 2 string
+wallet.v1.MovementVersion.kind 1 string
+wallet.v1.MovementVersion.version 3 uint32
+wallet.v1.MovementWaiting.mandate_id 2 string oneof
+wallet.v1.MovementWaiting.movement_id 1 string oneof

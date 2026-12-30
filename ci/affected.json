@@ -46,6 +46,7 @@
     "docs/**",
     "mk/l10n.mk",
     "mk/repo.mk",
+    "mk/wallet*.mk",
     "scripts/adb-reverse-watch.sh",
     "scripts/check-commit-msg.sh",
     "scripts/install.sh",
@@ -53,7 +54,7 @@
     "scripts/test-db.sh",
     "site/**",
     "test/load/**",
-    "wallet/docs/**"
+    "wallet/**"
   ],
   "jobs": {
     "helm": {

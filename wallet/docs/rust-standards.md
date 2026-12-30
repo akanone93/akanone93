@@ -80,21 +80,43 @@ print_stdout = "deny"
 ## 5. Transactions
 
 ```rust
-let quote = self.quotes.read(&ctx, quote_id).await?;
+let quote = self.quotes.read(&mut ctx, quote_id).await?;
 let outcome = ctx
-    .transaction(Cause::operation("movement.Submit"), async |tx| {
-        let hold = ledger::place_hold(tx, &quote, &approved).await?;
-        movements::insert(tx, &quote, hold).await?;
-        events::write(tx, MovementAuthorised::from(&quote)).await
+    .transaction_boxed(Cause::operation("movement.Submit"), |tx| {
+        Box::pin(async move {
+            let hold = ledger::place_hold(tx, &quote, &approved).await?;
+            movements::insert(tx, &quote, hold).await?;
+            events::write(tx, MovementAuthorised::from(&quote)).await
+        })
     })
     .await?;
 ```
 
 - `ctx.transaction` takes the context for its duration. Calls to other parts need the context, so a call to outside within an open transaction does not compile (`ARC-024`).
+- `transaction_boxed` and `read_boxed` are the usual forms, because their future can move between the threads of a server. `transaction` and `read` with `async |tx|` serve work that borrows nothing from outside.
 - A transaction that writes needs a `Cause`; the database refuses rows without one.
 - Isolation is `READ COMMITTED` with explicit row locks in the fixed order of `ARC-023`. A repeat after a serialisation error or deadlock is done by `kit`, at most three times.
 - Queries live in `queries/*.sql` beside the module and become typed functions through the generator. SQL is never put together from text.
 - Each query names its columns, has a limit, and has a test that its plan uses an index on RD-1.
+
+### 5.1 Effect of an operation
+
+Every operation declares one of three effects in its `.proto` file. The effect fixes what its function takes and what it can answer.
+
+| Effect | Meaning | Takes | Answers |
+|---|---|---|---|
+| `reads` | Changes nothing | The context | Answer or refusal |
+| `writes` | All changes stand in one transaction of the own database | The open transaction | Answer or refusal |
+| `acts` | Has steps outside the own database, or several transactions | The context | Answer, refusal, or *unknown* with the ID to read again |
+
+- A module of the same part calls a function that `writes` inside its own transaction, and both changes become final together. For a caller from another part the request layer opens the transaction, looks up the key, stores the answer and commits.
+- A function that `acts` cannot be called while a transaction is open, because the transaction holds the context (`ARC-024`).
+- An operation that keeps something although it refuses, for example the number of wrong codes, `acts`: the count is final in a transaction of its own before the refusal is returned.
+- An operation that `writes` or `acts` needs a key and names its steps (`ARC-097`). An operation that `reads` has neither.
+- The declaration names in `permission` every right that opens the operation, as a list; the request layer asks for at least one. Where the right depends on the content, for example on the kind of a case, or on the kind of caller, the function checks it itself, and a test shows for each right of the list what it does not open.
+- `reads` is an operation whose only change is a record of the reading itself, for example the last use or that a receipt was given out. Such a record goes through the outbox and never decides anything.
+- The declaration names in `act` what a customer may confirm with the call, as a list of codes of [proofs](contracts/proofs.md) §2.1. Where only staff sign, it stays empty: staff sign the operation with its content ([staff](modules/staff.md) §4.4).
+- A function of an interface takes the *admitted* call. Only the check of the declaration can build it: kind of caller, module, evidence, key, right, feature and level of the device. So no way into a module leads around the check.
 
 ## 6. Layout of a module
 

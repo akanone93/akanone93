@@ -1,0 +1,27 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000005",
+  "type": "ledger.dayClosed.v1",
+  "source": "cel_01m8qedc00e008000000000001/ledger",
+  "subject": "2026-12-01",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000005",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "businessDate": "2026-12-01",
+    "totals": [
+      {
+        "code": "2000",
+        "debit": {
+          "currencyCode": "XAF",
+          "minorUnits": "300"
+        },
+        "credit": {
+          "currencyCode": "XAF",
+          "minorUnits": "10300"
+        }
+      }
+    ]
+  }
+}

@@ -141,7 +141,7 @@ func New(d Deps) (*Server, error) {
 			return nil, err
 		}
 	}
-	if s.cfg.Has(config.RoleWorker) && s.jobs != nil {
+	if (s.cfg.Has(config.RoleWorker) || s.cfg.Has(config.RoleAI)) && s.jobs != nil {
 		s.components = append(s.components, jobComponent{client: s.jobs})
 	}
 	if err := s.buildRoles(d); err != nil {
@@ -431,7 +431,7 @@ func (s *Server) shutdown(ctx context.Context) error {
 	return err
 }
 
-// jobComponent runs the worker role's queues.
+// jobComponent runs the queues of the worker and ai roles.
 type jobComponent struct{ client *jobs.Client }
 
 // Name identifies the component.

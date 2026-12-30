@@ -1,0 +1,36 @@
+{
+  "module": "transfers",
+  "permissions": [
+    {
+      "allows": "Read schedules, requests, transfers abroad and recalls of a customer, masked",
+      "name": "wallet.transfer.view",
+      "operations": [
+        "transfer.ListPayees",
+        "transfer.GetRemittance",
+        "transfer.ListSchedules",
+        "transfer.ListRecalls"
+      ],
+      "text": "`transfer.ListPayees`, `GetRemittance`, `ListSchedules`, `ListRecalls`"
+    },
+    {
+      "allows": "Read name checks and the choices of the sender",
+      "name": "wallet.transfer.evidence",
+      "operations": [
+        "transfer.ListEvidence"
+      ],
+      "text": "`transfer.ListEvidence`"
+    },
+    {
+      "allows": "Pause or cancel a schedule, ask a partner to cancel, with a reason",
+      "name": "wallet.transfer.manage",
+      "operations": [
+        "transfer.PauseSchedule",
+        "transfer.ResumeSchedule",
+        "transfer.CancelSchedule",
+        "transfer.CancelRemittance"
+      ],
+      "text": "`transfer.PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CancelRemittance`"
+    }
+  ],
+  "rights": []
+}

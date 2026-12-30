@@ -1,0 +1,731 @@
+enum wallet.v1.RiskActResult
+enum wallet.v1.RiskAskedItem
+enum wallet.v1.RiskCaseKind
+enum wallet.v1.RiskCaseRelation
+enum wallet.v1.RiskCaseResult
+enum wallet.v1.RiskCaseState
+enum wallet.v1.RiskCustomerClass
+enum wallet.v1.RiskDecideStep
+enum wallet.v1.RiskDecisionKind
+enum wallet.v1.RiskEvidenceKind
+enum wallet.v1.RiskFirstPaymentChoice
+enum wallet.v1.RiskHint
+enum wallet.v1.RiskKeepChange
+enum wallet.v1.RiskList
+enum wallet.v1.RiskListState
+enum wallet.v1.RiskMatchAttribute
+enum wallet.v1.RiskMeasure
+enum wallet.v1.RiskMovementCause
+enum wallet.v1.RiskNetworkClass
+enum wallet.v1.RiskOutcome
+enum wallet.v1.RiskPayeeCheck
+enum wallet.v1.RiskQueue
+enum wallet.v1.RiskRating
+enum wallet.v1.RiskRatingAction
+enum wallet.v1.RiskRatingSetBy
+enum wallet.v1.RiskRatingState
+enum wallet.v1.RiskRequestState
+enum wallet.v1.RiskRuleMode
+enum wallet.v1.RiskScoreState
+enum wallet.v1.RiskScreeningCause
+enum wallet.v1.RiskScreeningResult
+enum wallet.v1.RiskSilentState
+enum wallet.v1.RiskStartedBy
+enum wallet.v1.RiskSubjectKind
+enum wallet.v1.RiskSuspicionState
+enum wallet.v1.RiskSuspicionWay
+enum wallet.v1.RiskTrustedKind
+enum wallet.v1.RiskWarningAnswer
+message wallet.v1.RiskCase
+message wallet.v1.RiskCaseLink
+message wallet.v1.RiskCaseSummary
+message wallet.v1.RiskChallenge
+message wallet.v1.RiskConfirmation
+message wallet.v1.RiskDecisionRecord
+message wallet.v1.RiskEvidence
+message wallet.v1.RiskFact
+message wallet.v1.RiskFactor
+message wallet.v1.RiskFilePart
+message wallet.v1.RiskHit
+message wallet.v1.RiskHitAttribute
+message wallet.v1.RiskInformationView
+message wallet.v1.RiskListEntry
+message wallet.v1.RiskMatch
+message wallet.v1.RiskRatingView
+message wallet.v1.RiskRuleQuality
+message wallet.v1.RiskServiceAddEvidenceRequest
+message wallet.v1.RiskServiceAddEvidenceResponse
+message wallet.v1.RiskServiceAnswerInformationRequestRequest
+message wallet.v1.RiskServiceAnswerInformationRequestResponse
+message wallet.v1.RiskServiceApproveSuspicionReportRequest
+message wallet.v1.RiskServiceApproveSuspicionReportResponse
+message wallet.v1.RiskServiceAssignCaseRequest
+message wallet.v1.RiskServiceAssignCaseResponse
+message wallet.v1.RiskServiceCloseInformationRequestRequest
+message wallet.v1.RiskServiceCloseInformationRequestResponse
+message wallet.v1.RiskServiceConfirmListEntryRequest
+message wallet.v1.RiskServiceConfirmListEntryResponse
+message wallet.v1.RiskServiceDecideCaseRequest
+message wallet.v1.RiskServiceDecideCaseResponse
+message wallet.v1.RiskServiceDecideRequest
+message wallet.v1.RiskServiceDecideResponse
+message wallet.v1.RiskServiceEndListEntryRequest
+message wallet.v1.RiskServiceEndListEntryResponse
+message wallet.v1.RiskServiceFindListEntriesRequest
+message wallet.v1.RiskServiceFindListEntriesResponse
+message wallet.v1.RiskServiceGetCaseRequest
+message wallet.v1.RiskServiceGetCaseResponse
+message wallet.v1.RiskServiceGetDecisionRequest
+message wallet.v1.RiskServiceGetDecisionResponse
+message wallet.v1.RiskServiceGetInformationRequestRequest
+message wallet.v1.RiskServiceGetInformationRequestResponse
+message wallet.v1.RiskServiceGetPartyRatingRequest
+message wallet.v1.RiskServiceGetPartyRatingResponse
+message wallet.v1.RiskServiceGetRuleQualityRequest
+message wallet.v1.RiskServiceGetRuleQualityResponse
+message wallet.v1.RiskServiceGetSuspicionReportRequest
+message wallet.v1.RiskServiceGetSuspicionReportResponse
+message wallet.v1.RiskServiceKeepAmountRequest
+message wallet.v1.RiskServiceKeepAmountResponse
+message wallet.v1.RiskServiceLinkCasesRequest
+message wallet.v1.RiskServiceLinkCasesResponse
+message wallet.v1.RiskServiceListCasesRequest
+message wallet.v1.RiskServiceListCasesResponse
+message wallet.v1.RiskServiceListStaffLinksRequest
+message wallet.v1.RiskServiceListStaffLinksResponse
+message wallet.v1.RiskServiceListSuspicionReportsRequest
+message wallet.v1.RiskServiceListSuspicionReportsResponse
+message wallet.v1.RiskServiceOpenCaseRequest
+message wallet.v1.RiskServiceOpenCaseResponse
+message wallet.v1.RiskServicePutListEntryRequest
+message wallet.v1.RiskServicePutListEntryResponse
+message wallet.v1.RiskServicePutStaffLinkRequest
+message wallet.v1.RiskServicePutStaffLinkResponse
+message wallet.v1.RiskServiceReceiveListUpdateRequest
+message wallet.v1.RiskServiceReceiveListUpdateResponse
+message wallet.v1.RiskServiceReceiveScreeningResultRequest
+message wallet.v1.RiskServiceReceiveScreeningResultResponse
+message wallet.v1.RiskServiceRecordWarningAnswerRequest
+message wallet.v1.RiskServiceRecordWarningAnswerResponse
+message wallet.v1.RiskServiceReleaseAmountRequest
+message wallet.v1.RiskServiceReleaseAmountResponse
+message wallet.v1.RiskServiceRequestInformationRequest
+message wallet.v1.RiskServiceRequestInformationResponse
+message wallet.v1.RiskServiceReturnCaseRequest
+message wallet.v1.RiskServiceReturnCaseResponse
+message wallet.v1.RiskServiceScreenRequest
+message wallet.v1.RiskServiceScreenResponse
+message wallet.v1.RiskServiceSetProtectionRequest
+message wallet.v1.RiskServiceSetProtectionResponse
+message wallet.v1.RiskServiceSetRatingRequest
+message wallet.v1.RiskServiceSetRatingResponse
+message wallet.v1.RiskServiceStartSilentRunRequest
+message wallet.v1.RiskServiceStartSilentRunResponse
+message wallet.v1.RiskServiceStopSilentRunRequest
+message wallet.v1.RiskServiceStopSilentRunResponse
+message wallet.v1.RiskServiceTrialRulesRequest
+message wallet.v1.RiskServiceTrialRulesResponse
+message wallet.v1.RiskStaffLink
+message wallet.v1.RiskSuspicionReport
+message wallet.v1.RiskTrialRow
+message wallet.v1.RiskVersion
+service wallet.v1.RiskService
+wallet.v1.RiskActResult.RISK_ACT_RESULT_CONFIRMED 2
+wallet.v1.RiskActResult.RISK_ACT_RESULT_FALSE 3
+wallet.v1.RiskActResult.RISK_ACT_RESULT_MISSED 5
+wallet.v1.RiskActResult.RISK_ACT_RESULT_OPEN 1
+wallet.v1.RiskActResult.RISK_ACT_RESULT_UNCLEAR 4
+wallet.v1.RiskActResult.RISK_ACT_RESULT_UNSPECIFIED 0
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_CONTRACT_OR_INVOICE 4
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_IDENTITY_DOCUMENT 1
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_OTHER_DOCUMENT 6
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_PURPOSE_OF_PAYMENT 3
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_RELATION_TO_RECEIVER 5
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_SOURCE_OF_MONEY 2
+wallet.v1.RiskAskedItem.RISK_ASKED_ITEM_UNSPECIFIED 0
+wallet.v1.RiskCase.authority_by 12 optional string
+wallet.v1.RiskCase.decided_by 4 optional string
+wallet.v1.RiskCase.evidence 7 repeated RiskEvidence
+wallet.v1.RiskCase.links 8 repeated RiskCaseLink
+wallet.v1.RiskCase.measures 10 repeated RiskMeasure
+wallet.v1.RiskCase.note_ref 11 optional string
+wallet.v1.RiskCase.party_ids 2 repeated string
+wallet.v1.RiskCase.paused_since 5 optional string
+wallet.v1.RiskCase.proposed_by 3 optional string
+wallet.v1.RiskCase.raised_at 6 optional string
+wallet.v1.RiskCase.result 9 optional RiskCaseResult
+wallet.v1.RiskCase.summary 1 RiskCaseSummary
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_AML 4
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_CUSTOMER_REPORT 6
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_FRAUD 3
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_HELD_MOVEMENT 1
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_INSIDER 5
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_RATING 7
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_SCREENING 2
+wallet.v1.RiskCaseKind.RISK_CASE_KIND_UNSPECIFIED 0
+wallet.v1.RiskCaseLink.case_id 1 string
+wallet.v1.RiskCaseLink.relation 2 RiskCaseRelation
+wallet.v1.RiskCaseRelation.RISK_CASE_RELATION_FOLLOWS 4
+wallet.v1.RiskCaseRelation.RISK_CASE_RELATION_SAME_DEVICE 3
+wallet.v1.RiskCaseRelation.RISK_CASE_RELATION_SAME_PAYEE 2
+wallet.v1.RiskCaseRelation.RISK_CASE_RELATION_SAME_PERSON 1
+wallet.v1.RiskCaseRelation.RISK_CASE_RELATION_UNSPECIFIED 0
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_ACCEPTED 14
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_CONFIRMED 5
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_FALSE_ALARM 6
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_FALSE_REPORT 12
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_MATCH 4
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_NOT_ACCEPTED 15
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_NOT_CONFIRMED 11
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_NO_MATCH 3
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_NO_SUSPICION 8
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_REJECT 2
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_RELEASE 1
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_SUSPICION 10
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_UNCLEAR 7
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_UNSPECIFIED 0
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_WATCH 9
+wallet.v1.RiskCaseResult.RISK_CASE_RESULT_WITHDRAWN 13
+wallet.v1.RiskCaseState.RISK_CASE_STATE_ASSIGNED 2
+wallet.v1.RiskCaseState.RISK_CASE_STATE_DECIDED 5
+wallet.v1.RiskCaseState.RISK_CASE_STATE_OPEN 1
+wallet.v1.RiskCaseState.RISK_CASE_STATE_PROPOSED 4
+wallet.v1.RiskCaseState.RISK_CASE_STATE_UNSPECIFIED 0
+wallet.v1.RiskCaseState.RISK_CASE_STATE_WAITING 3
+wallet.v1.RiskCaseSummary.assigned_to 6 optional string
+wallet.v1.RiskCaseSummary.case_id 1 string
+wallet.v1.RiskCaseSummary.due_at 7 string
+wallet.v1.RiskCaseSummary.etag 8 string
+wallet.v1.RiskCaseSummary.kind 2 RiskCaseKind
+wallet.v1.RiskCaseSummary.queue 3 RiskQueue
+wallet.v1.RiskCaseSummary.state 4 RiskCaseState
+wallet.v1.RiskCaseSummary.subject_id 5 string
+wallet.v1.RiskChallenge.approval_level 1 optional string
+wallet.v1.RiskChallenge.second_person 3 bool
+wallet.v1.RiskChallenge.warning 2 optional string
+wallet.v1.RiskConfirmation.content 1 string
+wallet.v1.RiskConfirmation.evidence 2 string
+wallet.v1.RiskCustomerClass.RISK_CUSTOMER_CLASS_CONFIRM 2
+wallet.v1.RiskCustomerClass.RISK_CUSTOMER_CLASS_NONE 1
+wallet.v1.RiskCustomerClass.RISK_CUSTOMER_CLASS_OWN_STOP 5
+wallet.v1.RiskCustomerClass.RISK_CUSTOMER_CLASS_REVIEW 3
+wallet.v1.RiskCustomerClass.RISK_CUSTOMER_CLASS_STOPPED 4
+wallet.v1.RiskCustomerClass.RISK_CUSTOMER_CLASS_UNSPECIFIED 0
+wallet.v1.RiskDecideStep.RISK_DECIDE_STEP_APPROVE 2
+wallet.v1.RiskDecideStep.RISK_DECIDE_STEP_DECIDE 4
+wallet.v1.RiskDecideStep.RISK_DECIDE_STEP_PROPOSE 1
+wallet.v1.RiskDecideStep.RISK_DECIDE_STEP_SEND_BACK 3
+wallet.v1.RiskDecideStep.RISK_DECIDE_STEP_UNSPECIFIED 0
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_AGENT_SERVICE 2
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_CARD_ONLINE 10
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_LIMIT_CHANGE 9
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_MERCHANT_REFUND 3
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_NEW_DEVICE 5
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_NEW_PAYEE 7
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_ONBOARDING 11
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_PAYMENT 1
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_PHONE_CHANGE 8
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_RECOVERY 6
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_SIGN_IN 4
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_STAFF_ACTION 12
+wallet.v1.RiskDecisionKind.RISK_DECISION_KIND_UNSPECIFIED 0
+wallet.v1.RiskDecisionRecord.case_id 16 optional string
+wallet.v1.RiskDecisionRecord.challenge 11 optional RiskChallenge
+wallet.v1.RiskDecisionRecord.customer_class 14 RiskCustomerClass
+wallet.v1.RiskDecisionRecord.decision 10 RiskOutcome
+wallet.v1.RiskDecisionRecord.decision_id 1 string
+wallet.v1.RiskDecisionRecord.duration_ms 15 uint32
+wallet.v1.RiskDecisionRecord.facts 5 repeated RiskFact
+wallet.v1.RiskDecisionRecord.kind 2 RiskDecisionKind
+wallet.v1.RiskDecisionRecord.matches 7 repeated RiskMatch
+wallet.v1.RiskDecisionRecord.not_before 12 optional string
+wallet.v1.RiskDecisionRecord.party_id 4 optional string
+wallet.v1.RiskDecisionRecord.reason_code 13 string
+wallet.v1.RiskDecisionRecord.result 17 RiskActResult
+wallet.v1.RiskDecisionRecord.score 8 optional uint32
+wallet.v1.RiskDecisionRecord.score_state 9 RiskScoreState
+wallet.v1.RiskDecisionRecord.subject_id 3 string
+wallet.v1.RiskDecisionRecord.versions 6 repeated RiskVersion
+wallet.v1.RiskEvidence.added_at 4 string
+wallet.v1.RiskEvidence.added_by 3 string
+wallet.v1.RiskEvidence.kind 1 RiskEvidenceKind
+wallet.v1.RiskEvidence.reference 2 string
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_DECISION 1
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_DOCUMENT 5
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_MOVEMENT 2
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_NOTE 4
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_OTHER 6
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_SCREENING 3
+wallet.v1.RiskEvidenceKind.RISK_EVIDENCE_KIND_UNSPECIFIED 0
+wallet.v1.RiskFact.field 1 string
+wallet.v1.RiskFact.value 2 optional string
+wallet.v1.RiskFactor.class 2 string
+wallet.v1.RiskFactor.factor 1 string
+wallet.v1.RiskFactor.points 3 uint32
+wallet.v1.RiskFactor.weight 4 Ppm
+wallet.v1.RiskFilePart.data 3 string
+wallet.v1.RiskFilePart.file_id 1 string
+wallet.v1.RiskFilePart.kind 4 optional string
+wallet.v1.RiskFilePart.media_type 5 optional string
+wallet.v1.RiskFilePart.position 2 uint32
+wallet.v1.RiskFilePart.sha256 7 optional string
+wallet.v1.RiskFilePart.size 6 optional uint64
+wallet.v1.RiskFirstPaymentChoice.RISK_FIRST_PAYMENT_CHOICE_AT_ONCE 1
+wallet.v1.RiskFirstPaymentChoice.RISK_FIRST_PAYMENT_CHOICE_OFF 3
+wallet.v1.RiskFirstPaymentChoice.RISK_FIRST_PAYMENT_CHOICE_UNSPECIFIED 0
+wallet.v1.RiskFirstPaymentChoice.RISK_FIRST_PAYMENT_CHOICE_WAIT 2
+wallet.v1.RiskHint.RISK_HINT_NO 2
+wallet.v1.RiskHint.RISK_HINT_UNKNOWN 3
+wallet.v1.RiskHint.RISK_HINT_UNSPECIFIED 0
+wallet.v1.RiskHint.RISK_HINT_YES 1
+wallet.v1.RiskHit.attributes 5 repeated RiskHitAttribute
+wallet.v1.RiskHit.entry 2 string
+wallet.v1.RiskHit.entry_fingerprint 4 string
+wallet.v1.RiskHit.list 1 string
+wallet.v1.RiskHit.similarity 3 Ppm
+wallet.v1.RiskHitAttribute.attribute 1 string
+wallet.v1.RiskHitAttribute.outcome 2 RiskMatchAttribute
+wallet.v1.RiskInformationView.answer_by 4 string
+wallet.v1.RiskInformationView.asked 3 repeated RiskAskedItem
+wallet.v1.RiskInformationView.movement_id 2 optional string
+wallet.v1.RiskInformationView.request_id 1 string
+wallet.v1.RiskInformationView.state 5 RiskRequestState
+wallet.v1.RiskKeepChange.RISK_KEEP_CHANGE_FREE 1
+wallet.v1.RiskKeepChange.RISK_KEEP_CHANGE_PROLONG 2
+wallet.v1.RiskKeepChange.RISK_KEEP_CHANGE_UNSPECIFIED 0
+wallet.v1.RiskList.RISK_LIST_ALLOW 2
+wallet.v1.RiskList.RISK_LIST_BLOCK 1
+wallet.v1.RiskList.RISK_LIST_UNSPECIFIED 0
+wallet.v1.RiskList.RISK_LIST_WATCH 3
+wallet.v1.RiskListEntry.amount_max 6 optional Money
+wallet.v1.RiskListEntry.confirmed_by 11 optional string
+wallet.v1.RiskListEntry.entry_id 1 string
+wallet.v1.RiskListEntry.exempts 5 repeated string
+wallet.v1.RiskListEntry.expires_at 13 string
+wallet.v1.RiskListEntry.list 2 RiskList
+wallet.v1.RiskListEntry.note_ref 9 optional string
+wallet.v1.RiskListEntry.owner 10 string
+wallet.v1.RiskListEntry.reason_code 8 string
+wallet.v1.RiskListEntry.starts_at 12 string
+wallet.v1.RiskListEntry.state 7 RiskListState
+wallet.v1.RiskListEntry.subject 4 string
+wallet.v1.RiskListEntry.subject_kind 3 RiskSubjectKind
+wallet.v1.RiskListState.RISK_LIST_STATE_ACTIVE 3
+wallet.v1.RiskListState.RISK_LIST_STATE_ENDED 4
+wallet.v1.RiskListState.RISK_LIST_STATE_PROPOSED 1
+wallet.v1.RiskListState.RISK_LIST_STATE_PROVISIONAL 2
+wallet.v1.RiskListState.RISK_LIST_STATE_UNSPECIFIED 0
+wallet.v1.RiskMatch.exempted_by 5 optional string
+wallet.v1.RiskMatch.mode 2 RiskRuleMode
+wallet.v1.RiskMatch.outcome 3 RiskOutcome
+wallet.v1.RiskMatch.priority 4 uint32
+wallet.v1.RiskMatch.rule_id 1 string
+wallet.v1.RiskMatchAttribute.RISK_MATCH_ATTRIBUTE_AGREES 1
+wallet.v1.RiskMatchAttribute.RISK_MATCH_ATTRIBUTE_CONTRADICTS 2
+wallet.v1.RiskMatchAttribute.RISK_MATCH_ATTRIBUTE_MISSING 3
+wallet.v1.RiskMatchAttribute.RISK_MATCH_ATTRIBUTE_UNSPECIFIED 0
+wallet.v1.RiskMeasure.RISK_MEASURE_BLOCK_ENTRY 1
+wallet.v1.RiskMeasure.RISK_MEASURE_NEW_RATING 3
+wallet.v1.RiskMeasure.RISK_MEASURE_RESTRICT_PARTY 4
+wallet.v1.RiskMeasure.RISK_MEASURE_SUSPICION_REPORT 5
+wallet.v1.RiskMeasure.RISK_MEASURE_UNSPECIFIED 0
+wallet.v1.RiskMeasure.RISK_MEASURE_WATCH_ENTRY 2
+wallet.v1.RiskMovementCause.RISK_MOVEMENT_CAUSE_DEADLINE 3
+wallet.v1.RiskMovementCause.RISK_MOVEMENT_CAUSE_LATE_SCREENING 2
+wallet.v1.RiskMovementCause.RISK_MOVEMENT_CAUSE_STAFF 1
+wallet.v1.RiskMovementCause.RISK_MOVEMENT_CAUSE_UNSPECIFIED 0
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_ANONYMISER 5
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_FIXED_LINE 3
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_HOME_OPERATOR 1
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_HOSTING 4
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_OTHER_OPERATOR 2
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_UNKNOWN 6
+wallet.v1.RiskNetworkClass.RISK_NETWORK_CLASS_UNSPECIFIED 0
+wallet.v1.RiskOutcome.RISK_OUTCOME_ALLOW 1
+wallet.v1.RiskOutcome.RISK_OUTCOME_CHALLENGE 2
+wallet.v1.RiskOutcome.RISK_OUTCOME_HOLD 3
+wallet.v1.RiskOutcome.RISK_OUTCOME_REFUSE 4
+wallet.v1.RiskOutcome.RISK_OUTCOME_UNSPECIFIED 0
+wallet.v1.RiskPayeeCheck.RISK_PAYEE_CHECK_CLOSE 2
+wallet.v1.RiskPayeeCheck.RISK_PAYEE_CHECK_MATCH 1
+wallet.v1.RiskPayeeCheck.RISK_PAYEE_CHECK_NOT_DONE 4
+wallet.v1.RiskPayeeCheck.RISK_PAYEE_CHECK_NO_MATCH 3
+wallet.v1.RiskPayeeCheck.RISK_PAYEE_CHECK_UNSPECIFIED 0
+wallet.v1.RiskQueue.RISK_QUEUE_AML_ALERTS 3
+wallet.v1.RiskQueue.RISK_QUEUE_FRAUD_REPORTS 4
+wallet.v1.RiskQueue.RISK_QUEUE_HELD_MOVEMENTS 1
+wallet.v1.RiskQueue.RISK_QUEUE_SCREENING_HITS 2
+wallet.v1.RiskQueue.RISK_QUEUE_UNSPECIFIED 0
+wallet.v1.RiskRating.RISK_RATING_HIGH 3
+wallet.v1.RiskRating.RISK_RATING_LOW 1
+wallet.v1.RiskRating.RISK_RATING_MEDIUM 2
+wallet.v1.RiskRating.RISK_RATING_PROHIBITED 4
+wallet.v1.RiskRating.RISK_RATING_UNSPECIFIED 0
+wallet.v1.RiskRatingAction.RISK_RATING_ACTION_ACCEPT 2
+wallet.v1.RiskRatingAction.RISK_RATING_ACTION_LOWER 4
+wallet.v1.RiskRatingAction.RISK_RATING_ACTION_RAISE 1
+wallet.v1.RiskRatingAction.RISK_RATING_ACTION_REFUSE 3
+wallet.v1.RiskRatingAction.RISK_RATING_ACTION_UNSPECIFIED 0
+wallet.v1.RiskRatingSetBy.RISK_RATING_SET_BY_CALCULATION 1
+wallet.v1.RiskRatingSetBy.RISK_RATING_SET_BY_SCREENING 3
+wallet.v1.RiskRatingSetBy.RISK_RATING_SET_BY_STAFF 2
+wallet.v1.RiskRatingSetBy.RISK_RATING_SET_BY_UNSPECIFIED 0
+wallet.v1.RiskRatingState.RISK_RATING_STATE_AWAITING_ACCEPTANCE 2
+wallet.v1.RiskRatingState.RISK_RATING_STATE_CURRENT 1
+wallet.v1.RiskRatingState.RISK_RATING_STATE_UNSPECIFIED 0
+wallet.v1.RiskRatingView.factors 7 repeated RiskFactor
+wallet.v1.RiskRatingView.party_id 1 string
+wallet.v1.RiskRatingView.points 6 uint32
+wallet.v1.RiskRatingView.rating 2 RiskRating
+wallet.v1.RiskRatingView.review_date 4 string
+wallet.v1.RiskRatingView.set_by 5 RiskRatingSetBy
+wallet.v1.RiskRatingView.state 3 RiskRatingState
+wallet.v1.RiskRequestState.RISK_REQUEST_STATE_ANSWERED 2
+wallet.v1.RiskRequestState.RISK_REQUEST_STATE_ASKED 1
+wallet.v1.RiskRequestState.RISK_REQUEST_STATE_CLOSED 3
+wallet.v1.RiskRequestState.RISK_REQUEST_STATE_UNSPECIFIED 0
+wallet.v1.RiskRuleMode.RISK_RULE_MODE_ACTIVE 2
+wallet.v1.RiskRuleMode.RISK_RULE_MODE_SILENT 1
+wallet.v1.RiskRuleMode.RISK_RULE_MODE_UNSPECIFIED 0
+wallet.v1.RiskRuleQuality.confirmed 3 uint64
+wallet.v1.RiskRuleQuality.false_hits 4 uint64
+wallet.v1.RiskRuleQuality.hits 2 uint64
+wallet.v1.RiskRuleQuality.missed 6 uint64
+wallet.v1.RiskRuleQuality.open 5 uint64
+wallet.v1.RiskRuleQuality.review_due 8 bool
+wallet.v1.RiskRuleQuality.rule_id 1 string
+wallet.v1.RiskRuleQuality.value_saved 7 Money
+wallet.v1.RiskScoreState.RISK_SCORE_STATE_FAILED 3
+wallet.v1.RiskScoreState.RISK_SCORE_STATE_LATE 2
+wallet.v1.RiskScoreState.RISK_SCORE_STATE_OFF 4
+wallet.v1.RiskScoreState.RISK_SCORE_STATE_UNSPECIFIED 0
+wallet.v1.RiskScoreState.RISK_SCORE_STATE_USED 1
+wallet.v1.RiskScreeningCause.RISK_SCREENING_CAUSE_LIST_UPDATE 3
+wallet.v1.RiskScreeningCause.RISK_SCREENING_CAUSE_NAME_CHANGE 2
+wallet.v1.RiskScreeningCause.RISK_SCREENING_CAUSE_PAYMENT 4
+wallet.v1.RiskScreeningCause.RISK_SCREENING_CAUSE_REGISTRATION 1
+wallet.v1.RiskScreeningCause.RISK_SCREENING_CAUSE_STAFF 5
+wallet.v1.RiskScreeningCause.RISK_SCREENING_CAUSE_UNSPECIFIED 0
+wallet.v1.RiskScreeningResult.RISK_SCREENING_RESULT_CLEAR 1
+wallet.v1.RiskScreeningResult.RISK_SCREENING_RESULT_UNCLEAR 2
+wallet.v1.RiskScreeningResult.RISK_SCREENING_RESULT_UNSPECIFIED 0
+wallet.v1.RiskService rpc AddEvidence ( RiskServiceAddEvidenceRequest ) returns ( RiskServiceAddEvidenceResponse )
+wallet.v1.RiskService rpc AnswerInformationRequest ( RiskServiceAnswerInformationRequestRequest ) returns ( RiskServiceAnswerInformationRequestResponse )
+wallet.v1.RiskService rpc ApproveSuspicionReport ( RiskServiceApproveSuspicionReportRequest ) returns ( RiskServiceApproveSuspicionReportResponse )
+wallet.v1.RiskService rpc AssignCase ( RiskServiceAssignCaseRequest ) returns ( RiskServiceAssignCaseResponse )
+wallet.v1.RiskService rpc CloseInformationRequest ( RiskServiceCloseInformationRequestRequest ) returns ( RiskServiceCloseInformationRequestResponse )
+wallet.v1.RiskService rpc ConfirmListEntry ( RiskServiceConfirmListEntryRequest ) returns ( RiskServiceConfirmListEntryResponse )
+wallet.v1.RiskService rpc Decide ( RiskServiceDecideRequest ) returns ( RiskServiceDecideResponse )
+wallet.v1.RiskService rpc DecideCase ( RiskServiceDecideCaseRequest ) returns ( RiskServiceDecideCaseResponse )
+wallet.v1.RiskService rpc EndListEntry ( RiskServiceEndListEntryRequest ) returns ( RiskServiceEndListEntryResponse )
+wallet.v1.RiskService rpc FindListEntries ( RiskServiceFindListEntriesRequest ) returns ( RiskServiceFindListEntriesResponse )
+wallet.v1.RiskService rpc GetCase ( RiskServiceGetCaseRequest ) returns ( RiskServiceGetCaseResponse )
+wallet.v1.RiskService rpc GetDecision ( RiskServiceGetDecisionRequest ) returns ( RiskServiceGetDecisionResponse )
+wallet.v1.RiskService rpc GetInformationRequest ( RiskServiceGetInformationRequestRequest ) returns ( RiskServiceGetInformationRequestResponse )
+wallet.v1.RiskService rpc GetPartyRating ( RiskServiceGetPartyRatingRequest ) returns ( RiskServiceGetPartyRatingResponse )
+wallet.v1.RiskService rpc GetRuleQuality ( RiskServiceGetRuleQualityRequest ) returns ( RiskServiceGetRuleQualityResponse )
+wallet.v1.RiskService rpc GetSuspicionReport ( RiskServiceGetSuspicionReportRequest ) returns ( RiskServiceGetSuspicionReportResponse )
+wallet.v1.RiskService rpc KeepAmount ( RiskServiceKeepAmountRequest ) returns ( RiskServiceKeepAmountResponse )
+wallet.v1.RiskService rpc LinkCases ( RiskServiceLinkCasesRequest ) returns ( RiskServiceLinkCasesResponse )
+wallet.v1.RiskService rpc ListCases ( RiskServiceListCasesRequest ) returns ( RiskServiceListCasesResponse )
+wallet.v1.RiskService rpc ListStaffLinks ( RiskServiceListStaffLinksRequest ) returns ( RiskServiceListStaffLinksResponse )
+wallet.v1.RiskService rpc ListSuspicionReports ( RiskServiceListSuspicionReportsRequest ) returns ( RiskServiceListSuspicionReportsResponse )
+wallet.v1.RiskService rpc OpenCase ( RiskServiceOpenCaseRequest ) returns ( RiskServiceOpenCaseResponse )
+wallet.v1.RiskService rpc PutListEntry ( RiskServicePutListEntryRequest ) returns ( RiskServicePutListEntryResponse )
+wallet.v1.RiskService rpc PutStaffLink ( RiskServicePutStaffLinkRequest ) returns ( RiskServicePutStaffLinkResponse )
+wallet.v1.RiskService rpc ReceiveListUpdate ( RiskServiceReceiveListUpdateRequest ) returns ( RiskServiceReceiveListUpdateResponse )
+wallet.v1.RiskService rpc ReceiveScreeningResult ( RiskServiceReceiveScreeningResultRequest ) returns ( RiskServiceReceiveScreeningResultResponse )
+wallet.v1.RiskService rpc RecordWarningAnswer ( RiskServiceRecordWarningAnswerRequest ) returns ( RiskServiceRecordWarningAnswerResponse )
+wallet.v1.RiskService rpc ReleaseAmount ( RiskServiceReleaseAmountRequest ) returns ( RiskServiceReleaseAmountResponse )
+wallet.v1.RiskService rpc RequestInformation ( RiskServiceRequestInformationRequest ) returns ( RiskServiceRequestInformationResponse )
+wallet.v1.RiskService rpc ReturnCase ( RiskServiceReturnCaseRequest ) returns ( RiskServiceReturnCaseResponse )
+wallet.v1.RiskService rpc Screen ( RiskServiceScreenRequest ) returns ( RiskServiceScreenResponse )
+wallet.v1.RiskService rpc SetProtection ( RiskServiceSetProtectionRequest ) returns ( RiskServiceSetProtectionResponse )
+wallet.v1.RiskService rpc SetRating ( RiskServiceSetRatingRequest ) returns ( RiskServiceSetRatingResponse )
+wallet.v1.RiskService rpc StartSilentRun ( RiskServiceStartSilentRunRequest ) returns ( RiskServiceStartSilentRunResponse )
+wallet.v1.RiskService rpc StopSilentRun ( RiskServiceStopSilentRunRequest ) returns ( RiskServiceStopSilentRunResponse )
+wallet.v1.RiskService rpc TrialRules ( RiskServiceTrialRulesRequest ) returns ( RiskServiceTrialRulesResponse )
+wallet.v1.RiskServiceAddEvidenceRequest.case_id 1 string
+wallet.v1.RiskServiceAddEvidenceRequest.file 4 optional RiskFilePart
+wallet.v1.RiskServiceAddEvidenceRequest.kind 2 RiskEvidenceKind
+wallet.v1.RiskServiceAddEvidenceRequest.reference 3 optional string
+wallet.v1.RiskServiceAnswerInformationRequestRequest.file 3 optional RiskFilePart
+wallet.v1.RiskServiceAnswerInformationRequestRequest.request_id 1 string
+wallet.v1.RiskServiceAnswerInformationRequestRequest.send 4 bool
+wallet.v1.RiskServiceAnswerInformationRequestRequest.text 2 optional string
+wallet.v1.RiskServiceAnswerInformationRequestResponse.state 1 RiskRequestState
+wallet.v1.RiskServiceApproveSuspicionReportRequest.agree 2 bool
+wallet.v1.RiskServiceApproveSuspicionReportRequest.reason_code 3 string
+wallet.v1.RiskServiceApproveSuspicionReportRequest.report_id 1 string
+wallet.v1.RiskServiceApproveSuspicionReportResponse.state 1 RiskSuspicionState
+wallet.v1.RiskServiceAssignCaseRequest.assignee 3 string
+wallet.v1.RiskServiceAssignCaseRequest.case_id 1 string
+wallet.v1.RiskServiceAssignCaseRequest.etag 2 string
+wallet.v1.RiskServiceAssignCaseResponse.case 1 RiskCaseSummary
+wallet.v1.RiskServiceCloseInformationRequestRequest.reason_code 2 string
+wallet.v1.RiskServiceCloseInformationRequestRequest.request_id 1 string
+wallet.v1.RiskServiceConfirmListEntryRequest.confirm 2 bool
+wallet.v1.RiskServiceConfirmListEntryRequest.entry_id 1 string
+wallet.v1.RiskServiceConfirmListEntryRequest.reason_code 3 string
+wallet.v1.RiskServiceConfirmListEntryResponse.entry 1 RiskListEntry
+wallet.v1.RiskServiceDecideCaseRequest.case_id 1 string
+wallet.v1.RiskServiceDecideCaseRequest.etag 2 string
+wallet.v1.RiskServiceDecideCaseRequest.evidence 8 repeated string
+wallet.v1.RiskServiceDecideCaseRequest.measures 5 repeated RiskMeasure
+wallet.v1.RiskServiceDecideCaseRequest.note_ref 7 optional string
+wallet.v1.RiskServiceDecideCaseRequest.reason_code 6 string
+wallet.v1.RiskServiceDecideCaseRequest.remember_false_match 10 bool
+wallet.v1.RiskServiceDecideCaseRequest.result 4 optional RiskCaseResult
+wallet.v1.RiskServiceDecideCaseRequest.step 3 RiskDecideStep
+wallet.v1.RiskServiceDecideCaseRequest.suspicion_way 9 optional RiskSuspicionWay
+wallet.v1.RiskServiceDecideCaseResponse.case 1 RiskCaseSummary
+wallet.v1.RiskServiceDecideRequest.acting_for 8 optional string
+wallet.v1.RiskServiceDecideRequest.action 25 optional string
+wallet.v1.RiskServiceDecideRequest.address_hash 40 optional string
+wallet.v1.RiskServiceDecideRequest.amount 15 optional Money
+wallet.v1.RiskServiceDecideRequest.approval_level 24 optional string
+wallet.v1.RiskServiceDecideRequest.approver_ids 7 repeated string
+wallet.v1.RiskServiceDecideRequest.assurance 12 optional string
+wallet.v1.RiskServiceDecideRequest.channel 10 optional string
+wallet.v1.RiskServiceDecideRequest.country 30 optional string
+wallet.v1.RiskServiceDecideRequest.covered 37 optional RiskHint
+wallet.v1.RiskServiceDecideRequest.destination_country 20 optional string
+wallet.v1.RiskServiceDecideRequest.destination_kind 19 optional string
+wallet.v1.RiskServiceDecideRequest.device_id 11 optional string
+wallet.v1.RiskServiceDecideRequest.hints_measured_at 39 optional string
+wallet.v1.RiskServiceDecideRequest.image_hash 41 optional string
+wallet.v1.RiskServiceDecideRequest.kind 1 RiskDecisionKind
+wallet.v1.RiskServiceDecideRequest.limit_share 26 optional Ppm
+wallet.v1.RiskServiceDecideRequest.network_class 29 optional RiskNetworkClass
+wallet.v1.RiskServiceDecideRequest.outlet_distance 23 optional uint32
+wallet.v1.RiskServiceDecideRequest.outlet_id 21 optional string
+wallet.v1.RiskServiceDecideRequest.party_id 5 optional string
+wallet.v1.RiskServiceDecideRequest.payee_check 27 optional RiskPayeeCheck
+wallet.v1.RiskServiceDecideRequest.payee_ref 17 optional string
+wallet.v1.RiskServiceDecideRequest.phone_call 34 optional RiskHint
+wallet.v1.RiskServiceDecideRequest.preview 2 bool
+wallet.v1.RiskServiceDecideRequest.quote_id 4 optional string
+wallet.v1.RiskServiceDecideRequest.region 31 optional string
+wallet.v1.RiskServiceDecideRequest.remote_control 35 optional RiskHint
+wallet.v1.RiskServiceDecideRequest.role 9 optional string
+wallet.v1.RiskServiceDecideRequest.screen_shared 36 optional RiskHint
+wallet.v1.RiskServiceDecideRequest.session_age 28 optional string
+wallet.v1.RiskServiceDecideRequest.sim_changed_at 32 optional string
+wallet.v1.RiskServiceDecideRequest.sim_checked_at 33 optional string
+wallet.v1.RiskServiceDecideRequest.source_kind 18 optional string
+wallet.v1.RiskServiceDecideRequest.source_owner_ref 16 optional string
+wallet.v1.RiskServiceDecideRequest.staff_id 6 optional string
+wallet.v1.RiskServiceDecideRequest.started_by 14 optional RiskStartedBy
+wallet.v1.RiskServiceDecideRequest.subject_id 3 string
+wallet.v1.RiskServiceDecideRequest.system_outdated 38 optional RiskHint
+wallet.v1.RiskServiceDecideRequest.till_id 22 optional string
+wallet.v1.RiskServiceDecideRequest.type 13 optional string
+wallet.v1.RiskServiceDecideResponse.challenge 3 optional RiskChallenge
+wallet.v1.RiskServiceDecideResponse.customer_class 5 RiskCustomerClass
+wallet.v1.RiskServiceDecideResponse.decision 2 RiskOutcome
+wallet.v1.RiskServiceDecideResponse.decision_id 1 optional string
+wallet.v1.RiskServiceDecideResponse.not_before 4 optional string
+wallet.v1.RiskServiceEndListEntryRequest.entry_id 1 string
+wallet.v1.RiskServiceEndListEntryRequest.reason_code 2 string
+wallet.v1.RiskServiceEndListEntryResponse.entry 1 RiskListEntry
+wallet.v1.RiskServiceFindListEntriesRequest.account 3 optional string
+wallet.v1.RiskServiceFindListEntriesRequest.list 1 optional RiskList
+wallet.v1.RiskServiceFindListEntriesRequest.owner 4 optional string
+wallet.v1.RiskServiceFindListEntriesRequest.page_size 5 optional uint32
+wallet.v1.RiskServiceFindListEntriesRequest.page_token 6 optional string
+wallet.v1.RiskServiceFindListEntriesRequest.subject 2 optional string
+wallet.v1.RiskServiceFindListEntriesResponse.as_of 3 string
+wallet.v1.RiskServiceFindListEntriesResponse.entries 1 repeated RiskListEntry
+wallet.v1.RiskServiceFindListEntriesResponse.next_page_token 2 optional string
+wallet.v1.RiskServiceGetCaseRequest.case_id 1 string
+wallet.v1.RiskServiceGetCaseRequest.file_id 2 optional string
+wallet.v1.RiskServiceGetCaseRequest.position 3 optional uint32
+wallet.v1.RiskServiceGetCaseResponse.case 1 RiskCase
+wallet.v1.RiskServiceGetCaseResponse.file 2 optional RiskFilePart
+wallet.v1.RiskServiceGetDecisionRequest.decision_id 1 string
+wallet.v1.RiskServiceGetDecisionResponse.record 1 RiskDecisionRecord
+wallet.v1.RiskServiceGetInformationRequestRequest.request_id 1 string
+wallet.v1.RiskServiceGetInformationRequestResponse.request 1 RiskInformationView
+wallet.v1.RiskServiceGetPartyRatingRequest.party_id 1 string
+wallet.v1.RiskServiceGetPartyRatingResponse.rating 1 RiskRatingView
+wallet.v1.RiskServiceGetRuleQualityRequest.pack 1 optional string
+wallet.v1.RiskServiceGetRuleQualityRequest.page_size 2 optional uint32
+wallet.v1.RiskServiceGetRuleQualityRequest.page_token 3 optional string
+wallet.v1.RiskServiceGetRuleQualityResponse.as_of 3 string
+wallet.v1.RiskServiceGetRuleQualityResponse.next_page_token 2 optional string
+wallet.v1.RiskServiceGetRuleQualityResponse.rules 1 repeated RiskRuleQuality
+wallet.v1.RiskServiceGetSuspicionReportRequest.report_id 1 string
+wallet.v1.RiskServiceGetSuspicionReportRequest.reporting_id 2 optional string
+wallet.v1.RiskServiceGetSuspicionReportResponse.report 1 RiskSuspicionReport
+wallet.v1.RiskServiceKeepAmountRequest.amount 4 Money
+wallet.v1.RiskServiceKeepAmountRequest.confirmation 5 optional RiskConfirmation
+wallet.v1.RiskServiceKeepAmountRequest.movement_id 2 string
+wallet.v1.RiskServiceKeepAmountRequest.reason_code 6 optional string
+wallet.v1.RiskServiceKeepAmountRequest.report_id 1 string
+wallet.v1.RiskServiceKeepAmountRequest.wallet_id 3 string
+wallet.v1.RiskServiceKeepAmountResponse.amount 2 Money
+wallet.v1.RiskServiceKeepAmountResponse.ends_at 3 string
+wallet.v1.RiskServiceKeepAmountResponse.restriction_id 1 string
+wallet.v1.RiskServiceLinkCasesRequest.case_id 1 string
+wallet.v1.RiskServiceLinkCasesRequest.other_case_id 2 string
+wallet.v1.RiskServiceLinkCasesRequest.relation 3 RiskCaseRelation
+wallet.v1.RiskServiceListCasesRequest.assigned_to 4 optional string
+wallet.v1.RiskServiceListCasesRequest.kind 2 optional RiskCaseKind
+wallet.v1.RiskServiceListCasesRequest.page_size 5 optional uint32
+wallet.v1.RiskServiceListCasesRequest.page_token 6 optional string
+wallet.v1.RiskServiceListCasesRequest.queue 1 optional RiskQueue
+wallet.v1.RiskServiceListCasesRequest.state 3 optional RiskCaseState
+wallet.v1.RiskServiceListCasesResponse.as_of 3 string
+wallet.v1.RiskServiceListCasesResponse.cases 1 repeated RiskCaseSummary
+wallet.v1.RiskServiceListCasesResponse.next_page_token 2 optional string
+wallet.v1.RiskServiceListStaffLinksRequest.page_size 2 optional uint32
+wallet.v1.RiskServiceListStaffLinksRequest.page_token 3 optional string
+wallet.v1.RiskServiceListStaffLinksRequest.staff_id 1 optional string
+wallet.v1.RiskServiceListStaffLinksResponse.as_of 3 string
+wallet.v1.RiskServiceListStaffLinksResponse.links 1 repeated RiskStaffLink
+wallet.v1.RiskServiceListStaffLinksResponse.next_page_token 2 optional string
+wallet.v1.RiskServiceListSuspicionReportsRequest.page_size 2 optional uint32
+wallet.v1.RiskServiceListSuspicionReportsRequest.page_token 3 optional string
+wallet.v1.RiskServiceListSuspicionReportsRequest.state 1 optional RiskSuspicionState
+wallet.v1.RiskServiceListSuspicionReportsResponse.as_of 3 string
+wallet.v1.RiskServiceListSuspicionReportsResponse.next_page_token 2 optional string
+wallet.v1.RiskServiceListSuspicionReportsResponse.reports 1 repeated RiskSuspicionReport
+wallet.v1.RiskServiceOpenCaseRequest.due_at 5 optional string
+wallet.v1.RiskServiceOpenCaseRequest.file 7 optional RiskFilePart
+wallet.v1.RiskServiceOpenCaseRequest.kind 1 RiskCaseKind
+wallet.v1.RiskServiceOpenCaseRequest.movement_ids 4 repeated string
+wallet.v1.RiskServiceOpenCaseRequest.party_ids 3 repeated string
+wallet.v1.RiskServiceOpenCaseRequest.reason_code 8 optional string
+wallet.v1.RiskServiceOpenCaseRequest.subject_id 2 string
+wallet.v1.RiskServiceOpenCaseRequest.text 6 optional string
+wallet.v1.RiskServiceOpenCaseResponse.case_id 1 string
+wallet.v1.RiskServicePutListEntryRequest.account 4 optional string
+wallet.v1.RiskServicePutListEntryRequest.amount_max 6 optional Money
+wallet.v1.RiskServicePutListEntryRequest.exempts 5 repeated string
+wallet.v1.RiskServicePutListEntryRequest.expires_at 10 optional string
+wallet.v1.RiskServicePutListEntryRequest.list 1 RiskList
+wallet.v1.RiskServicePutListEntryRequest.note_ref 8 optional string
+wallet.v1.RiskServicePutListEntryRequest.reason_code 7 optional string
+wallet.v1.RiskServicePutListEntryRequest.starts_at 9 optional string
+wallet.v1.RiskServicePutListEntryRequest.subject 3 optional string
+wallet.v1.RiskServicePutListEntryRequest.subject_kind 2 optional RiskSubjectKind
+wallet.v1.RiskServicePutListEntryResponse.entry 1 RiskListEntry
+wallet.v1.RiskServicePutStaffLinkRequest.link 1 RiskStaffLink
+wallet.v1.RiskServicePutStaffLinkRequest.reason_code 2 string
+wallet.v1.RiskServicePutStaffLinkResponse.link 1 RiskStaffLink
+wallet.v1.RiskServiceReceiveListUpdateRequest.list 1 string
+wallet.v1.RiskServiceReceiveListUpdateRequest.list_version 2 string
+wallet.v1.RiskServiceReceiveListUpdateRequest.published_at 3 string
+wallet.v1.RiskServiceReceiveScreeningResultRequest.hits 3 repeated RiskHit
+wallet.v1.RiskServiceReceiveScreeningResultRequest.list_versions 2 repeated string
+wallet.v1.RiskServiceReceiveScreeningResultRequest.screening_id 1 string
+wallet.v1.RiskServiceRecordWarningAnswerRequest.answer 4 RiskWarningAnswer
+wallet.v1.RiskServiceRecordWarningAnswerRequest.party_id 1 string
+wallet.v1.RiskServiceRecordWarningAnswerRequest.pass 5 optional string
+wallet.v1.RiskServiceRecordWarningAnswerRequest.quote_id 2 string
+wallet.v1.RiskServiceRecordWarningAnswerRequest.session_id 6 optional string
+wallet.v1.RiskServiceRecordWarningAnswerRequest.warning 3 string
+wallet.v1.RiskServiceReleaseAmountRequest.case_id 3 optional string
+wallet.v1.RiskServiceReleaseAmountRequest.change 2 RiskKeepChange
+wallet.v1.RiskServiceReleaseAmountRequest.ends_at 5 optional string
+wallet.v1.RiskServiceReleaseAmountRequest.reason_code 4 string
+wallet.v1.RiskServiceReleaseAmountRequest.restriction_id 1 string
+wallet.v1.RiskServiceReleaseAmountResponse.ends_at 3 optional string
+wallet.v1.RiskServiceReleaseAmountResponse.free 2 bool
+wallet.v1.RiskServiceReleaseAmountResponse.restriction_id 1 string
+wallet.v1.RiskServiceRequestInformationRequest.answer_by 4 optional string
+wallet.v1.RiskServiceRequestInformationRequest.asked 3 repeated RiskAskedItem
+wallet.v1.RiskServiceRequestInformationRequest.case_id 1 string
+wallet.v1.RiskServiceRequestInformationRequest.party_id 2 string
+wallet.v1.RiskServiceRequestInformationRequest.reason_code 5 string
+wallet.v1.RiskServiceRequestInformationResponse.request_id 1 string
+wallet.v1.RiskServiceReturnCaseRequest.case_id 1 string
+wallet.v1.RiskServiceReturnCaseRequest.etag 2 string
+wallet.v1.RiskServiceReturnCaseRequest.reason_code 3 string
+wallet.v1.RiskServiceReturnCaseResponse.case 1 RiskCaseSummary
+wallet.v1.RiskServiceScreenRequest.cause 1 RiskScreeningCause
+wallet.v1.RiskServiceScreenRequest.movement_id 3 optional string
+wallet.v1.RiskServiceScreenRequest.party_id 2 optional string
+wallet.v1.RiskServiceScreenRequest.payee_ref 5 optional string
+wallet.v1.RiskServiceScreenRequest.payer_ref 4 optional string
+wallet.v1.RiskServiceScreenRequest.reason_code 6 optional string
+wallet.v1.RiskServiceScreenResponse.result 2 RiskScreeningResult
+wallet.v1.RiskServiceScreenResponse.screening_id 1 string
+wallet.v1.RiskServiceSetProtectionRequest.evidence 9 repeated RiskConfirmation
+wallet.v1.RiskServiceSetProtectionRequest.first_payment 7 optional RiskFirstPaymentChoice
+wallet.v1.RiskServiceSetProtectionRequest.first_payment_wait 8 optional string
+wallet.v1.RiskServiceSetProtectionRequest.party_id 1 string
+wallet.v1.RiskServiceSetProtectionRequest.remove_trusted_person 6 bool
+wallet.v1.RiskServiceSetProtectionRequest.stop 2 optional bool
+wallet.v1.RiskServiceSetProtectionRequest.trusted_above 4 optional Money
+wallet.v1.RiskServiceSetProtectionRequest.trusted_also 5 repeated RiskTrustedKind
+wallet.v1.RiskServiceSetProtectionRequest.trusted_party_id 3 optional string
+wallet.v1.RiskServiceSetProtectionResponse.effective_from 1 string
+wallet.v1.RiskServiceSetRatingRequest.action 2 RiskRatingAction
+wallet.v1.RiskServiceSetRatingRequest.note_ref 5 optional string
+wallet.v1.RiskServiceSetRatingRequest.party_id 1 string
+wallet.v1.RiskServiceSetRatingRequest.rating 3 optional RiskRating
+wallet.v1.RiskServiceSetRatingRequest.reason_code 4 string
+wallet.v1.RiskServiceSetRatingResponse.rating 1 RiskRatingView
+wallet.v1.RiskServiceStartSilentRunRequest.version_id 1 string
+wallet.v1.RiskServiceStartSilentRunResponse.ready_at 2 string
+wallet.v1.RiskServiceStartSilentRunResponse.state 1 RiskSilentState
+wallet.v1.RiskServiceStopSilentRunRequest.version_id 1 string
+wallet.v1.RiskServiceStopSilentRunResponse.state 1 RiskSilentState
+wallet.v1.RiskServiceTrialRulesRequest.version_id 1 string
+wallet.v1.RiskServiceTrialRulesResponse.reference_data 2 bool
+wallet.v1.RiskServiceTrialRulesResponse.rules 1 repeated RiskTrialRow
+wallet.v1.RiskSilentState.RISK_SILENT_STATE_ENDED 3
+wallet.v1.RiskSilentState.RISK_SILENT_STATE_READY 2
+wallet.v1.RiskSilentState.RISK_SILENT_STATE_RUNNING 1
+wallet.v1.RiskSilentState.RISK_SILENT_STATE_UNSPECIFIED 0
+wallet.v1.RiskStaffLink.own_party_id 2 string
+wallet.v1.RiskStaffLink.related_party_ids 3 repeated string
+wallet.v1.RiskStaffLink.staff_id 1 string
+wallet.v1.RiskStartedBy.RISK_STARTED_BY_INSTITUTION 4
+wallet.v1.RiskStartedBy.RISK_STARTED_BY_MANDATE 3
+wallet.v1.RiskStartedBy.RISK_STARTED_BY_PERSON 1
+wallet.v1.RiskStartedBy.RISK_STARTED_BY_SCHEDULE 2
+wallet.v1.RiskStartedBy.RISK_STARTED_BY_UNSPECIFIED 0
+wallet.v1.RiskSubjectKind.RISK_SUBJECT_KIND_ACCOUNT 2
+wallet.v1.RiskSubjectKind.RISK_SUBJECT_KIND_DEVICE 3
+wallet.v1.RiskSubjectKind.RISK_SUBJECT_KIND_OUTLET 4
+wallet.v1.RiskSubjectKind.RISK_SUBJECT_KIND_PARTY 1
+wallet.v1.RiskSubjectKind.RISK_SUBJECT_KIND_REGION 5
+wallet.v1.RiskSubjectKind.RISK_SUBJECT_KIND_UNSPECIFIED 0
+wallet.v1.RiskSuspicionReport.case_id 2 string
+wallet.v1.RiskSuspicionReport.due_at 7 string
+wallet.v1.RiskSuspicionReport.grounds 5 repeated string
+wallet.v1.RiskSuspicionReport.movement_ids 4 repeated string
+wallet.v1.RiskSuspicionReport.note_ref 6 string
+wallet.v1.RiskSuspicionReport.party_ids 3 repeated string
+wallet.v1.RiskSuspicionReport.report_id 1 string
+wallet.v1.RiskSuspicionReport.reporting_id 9 optional string
+wallet.v1.RiskSuspicionReport.state 8 RiskSuspicionState
+wallet.v1.RiskSuspicionState.RISK_SUSPICION_STATE_APPROVED 2
+wallet.v1.RiskSuspicionState.RISK_SUSPICION_STATE_DROPPED 3
+wallet.v1.RiskSuspicionState.RISK_SUSPICION_STATE_HANDED_OVER 4
+wallet.v1.RiskSuspicionState.RISK_SUSPICION_STATE_PREPARED 1
+wallet.v1.RiskSuspicionState.RISK_SUSPICION_STATE_UNSPECIFIED 0
+wallet.v1.RiskSuspicionWay.RISK_SUSPICION_WAY_GO_ON 1
+wallet.v1.RiskSuspicionWay.RISK_SUSPICION_WAY_HOLD_EACH_PAYMENT 2
+wallet.v1.RiskSuspicionWay.RISK_SUSPICION_WAY_RESTRICT_PARTY 3
+wallet.v1.RiskSuspicionWay.RISK_SUSPICION_WAY_UNSPECIFIED 0
+wallet.v1.RiskTrialRow.affected 2 uint64
+wallet.v1.RiskTrialRow.challenged 3 uint64
+wallet.v1.RiskTrialRow.fraud_met 8 uint64
+wallet.v1.RiskTrialRow.held 4 uint64
+wallet.v1.RiskTrialRow.overlaps 7 repeated string
+wallet.v1.RiskTrialRow.refused 5 uint64
+wallet.v1.RiskTrialRow.rule_id 1 string
+wallet.v1.RiskTrialRow.value 6 Money
+wallet.v1.RiskTrustedKind.RISK_TRUSTED_KIND_ABROAD 3
+wallet.v1.RiskTrustedKind.RISK_TRUSTED_KIND_CASH_OUT 2
+wallet.v1.RiskTrustedKind.RISK_TRUSTED_KIND_FIRST_PAYMENT 1
+wallet.v1.RiskTrustedKind.RISK_TRUSTED_KIND_UNSPECIFIED 0
+wallet.v1.RiskVersion.part 1 string
+wallet.v1.RiskVersion.version 2 string
+wallet.v1.RiskWarningAnswer.RISK_WARNING_ANSWER_GOES_ON 3
+wallet.v1.RiskWarningAnswer.RISK_WARNING_ANSWER_STOPPED 1
+wallet.v1.RiskWarningAnswer.RISK_WARNING_ANSWER_TOLD_BY_SOMEONE 2
+wallet.v1.RiskWarningAnswer.RISK_WARNING_ANSWER_UNSPECIFIED 0

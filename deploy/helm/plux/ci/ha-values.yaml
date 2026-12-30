@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # A highly available installation with every role: functions, the builder, the
-# render worker, TLS at the api role, an ingress and autoscaling.
+# render worker, AI with a model of its own, TLS at the api role, an ingress and autoscaling.
 server:
   publicBaseURL: https://plux.example.com
   tls:
@@ -22,6 +22,10 @@ builder:
   enabled: true
 renderWorker:
   enabled: true
+ai:
+  enabled: true
+  privateHosts: ["ollama.models.svc:11434"]
+  vaultTokenSecret: {name: plux-vault-ai}
 postgresql:
   cnpg:
     instances: 3
@@ -52,6 +56,14 @@ networkPolicy:
     - namespaceSelector:
         matchLabels:
           kubernetes.io/metadata.name: ingress-nginx
+  extraEgress:
+    egress:
+      - to:
+          - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: models}}
+        ports: [{protocol: TCP, port: 11434}]
+    ai:
+      - to: [{ipBlock: {cidr: 10.20.0.10/32}}]
+        ports: [{protocol: TCP, port: 8200}]
 observability:
   prometheusRule: {enabled: true, labels: {release: prometheus}}
   dashboards:

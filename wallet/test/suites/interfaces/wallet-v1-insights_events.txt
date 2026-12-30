@@ -1,0 +1,22 @@
+message wallet.v1.InsightBalanceWarning
+message wallet.v1.InsightBudgetReached
+message wallet.v1.InsightCategoryAssigned
+message wallet.v1.InsightPriceIncreased
+message wallet.v1.InsightResultsDeleted
+wallet.v1.InsightBalanceWarning.account_id 2 string
+wallet.v1.InsightBalanceWarning.date 3 string
+wallet.v1.InsightBalanceWarning.expected_amount 4 Money
+wallet.v1.InsightBalanceWarning.party_id 1 string
+wallet.v1.InsightBudgetReached.budget_id 2 string
+wallet.v1.InsightBudgetReached.limit 5 Money
+wallet.v1.InsightBudgetReached.party_id 1 string
+wallet.v1.InsightBudgetReached.spent 4 Money
+wallet.v1.InsightBudgetReached.threshold 3 uint32
+wallet.v1.InsightCategoryAssigned.category 3 string
+wallet.v1.InsightCategoryAssigned.entry_id 2 string
+wallet.v1.InsightCategoryAssigned.party_id 1 string
+wallet.v1.InsightPriceIncreased.new_amount 4 Money
+wallet.v1.InsightPriceIncreased.old_amount 3 Money
+wallet.v1.InsightPriceIncreased.party_id 1 string
+wallet.v1.InsightPriceIncreased.recurring_id 2 string
+wallet.v1.InsightResultsDeleted.party_id 1 string

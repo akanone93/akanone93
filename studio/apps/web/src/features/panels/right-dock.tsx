@@ -23,6 +23,7 @@ import {
   useState,
 } from "react";
 import { actionGraphMessages } from "../action-graph/action-graph.messages.ts";
+import { aiMessages } from "../ai/ai.messages.ts";
 import { NodeChannelPanel } from "../channels/channel-panel.tsx";
 import { PluginChannels } from "../channels/plugin-channels.tsx";
 import { designerMessages } from "../designers/designers.messages.ts";
@@ -925,6 +926,8 @@ interface DockProps {
   readonly flows?: React.ReactNode;
   /** The plugin's declared types, listed under Data in the Editors pane. */
   readonly types?: React.ReactNode;
+  /** The AI assistant's pane (AI-005); without it the rail has none. */
+  readonly assistant?: React.ReactNode;
   readonly onOpenFlow?: ((path: string) => void) | undefined;
   readonly onOpenRust?: (() => void) | undefined;
   /** Opens the Rust editor on the named function (Code tab, FN-033). */
@@ -2177,7 +2180,7 @@ function firstRoot(screens: DockProps["screens"]): readonly string[] {
 
 /**
  * The inspector (STU-062): a dock along the canvas's end whose rail lists its panes — Properties first and open, then
- * Editors (the full-screen editors, STU-063), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
+ * Editors (the full-screen editors, STU-063), AI (the assistant), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
  * beside a header naming the selection, as the left dock does on its side. The open pane takes the dock's whole height.
  */
 export const RightDock = memo(function RightDock(props: DockProps) {
@@ -2222,6 +2225,9 @@ export const RightDock = memo(function RightDock(props: DockProps) {
       meta: String(tools.filter((t) => t.open !== undefined).length),
       panel: <EditorsPane tools={tools} flows={props.flows} types={props.types} m={m} />,
     },
+    ...(props.assistant === undefined
+      ? []
+      : [{ value: "assistant", label: aiMessages(i18n).tab, icon: "sparkle" as const, panel: props.assistant }]),
     {
       value: "actions",
       label: linkMessages(i18n).tab,

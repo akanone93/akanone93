@@ -1,0 +1,169 @@
+{
+  "module": "onboarding",
+  "range": [
+    1450,
+    1499
+  ],
+  "errors": [
+    {
+      "code": "WLT-1450",
+      "reason": "JOURNEY_INVALID",
+      "when": "A journey breaks a country rule",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1451",
+      "reason": "APPLICATION_ENDED",
+      "when": "A step for a final application",
+      "customer": "The application has ended. Start again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1452",
+      "reason": "CODE_INVALID",
+      "when": "Wrong or expired code",
+      "customer": "The code is not correct or has expired. Ask for a new one",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1453",
+      "reason": "CODE_LIMIT",
+      "when": "Too many codes",
+      "customer": "No more codes today. Try again at the time shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1454",
+      "reason": "STEP_ORDER",
+      "when": "A step before its predecessor",
+      "customer": "Please finish the earlier step first",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1455",
+      "reason": "CHECK_LIMIT",
+      "when": "Too many identity checks today",
+      "customer": "Try again tomorrow or visit a branch",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1456",
+      "reason": "REMOTE_CHECK_NOT_POSSIBLE",
+      "when": "Device below `AL2`",
+      "customer": "This phone cannot be used for the check. An agent or branch can help",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1457",
+      "reason": "IMAGE_NOT_USABLE",
+      "when": "Upload failed or image unreadable",
+      "customer": "The picture could not be used. Take it again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1458",
+      "reason": "SIGN_IN_INSTEAD",
+      "when": "A relationship already exists",
+      "customer": "A registration cannot be completed. Sign in or recover access",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1459",
+      "reason": "LINK_NOT_POSSIBLE",
+      "when": "Bank data ambiguous or wrong",
+      "customer": "The account could not be linked automatically. Visit a branch",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1460",
+      "reason": "ASSISTED_LIMIT",
+      "when": "Daily limit of the agent",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1461",
+      "reason": "AGE_NOT_ALLOWED",
+      "when": "Too young or guardian missing",
+      "customer": "Registration needs a parent or guardian, or is not yet possible",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1462",
+      "reason": "CLOSURE_BLOCKED",
+      "when": "Obligations are open",
+      "customer": "The list of what to settle, each with its action",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1463",
+      "reason": "APPLICATION_REFUSED",
+      "when": "Final refusal after checks",
+      "customer": "The application cannot be accepted. A branch can help",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1464",
+      "reason": "CHECK_NOT_AVAILABLE",
+      "when": "A service is down; the step waits",
+      "customer": "The check is waiting. A message follows when it can continue",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1465",
+      "reason": "DECISION_NOT_ALLOWED",
+      "when": "The application is not in `review`, or preparer and approver are the same",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{"cases": [
+  {"name": "nothing is in the way", "operation": "ListObligations", "request": {"partyId": "pty_01jv000000e00800000000000a"}, "answer": {}},
+  {"name": "an order is in the way", "operation": "ListObligations", "request": {"partyId": "pty_01jv000000e00800000000000g"}, "answer": {"obligations": [{"kind": "OBLIGATION_KIND_OTHER", "reference": "biz_01jv000000e00800000000000a", "action": "business.WithdrawOrder"}]}},
+  {"name": "users and software end", "operation": "Close", "request": {"partyId": "pty_01jv000000e00800000000000a", "closureId": "cas_01jv000000e00800000000000a"}, "answer": {}}
+]}

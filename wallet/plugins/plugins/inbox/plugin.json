@@ -1,0 +1,1071 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-424af570babe",
+  "key": "inbox",
+  "name": "Inbox",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "IN",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-ef9ff68f3ebe",
+  "pages": [
+    "01d0c450-6c00-7000-9000-ef9ff68f3ebe",
+    "01d0c450-6c00-7000-9000-78ce64ebace8",
+    "01d0c450-6c00-7000-9000-d9ee2d822d2f",
+    "01d0c450-6c00-7000-9000-86fccba26dc0",
+    "01d0c450-6c00-7000-9000-3bebb8331b23",
+    "01d0c450-6c00-7000-9000-4ae80975ea51",
+    "01d0c450-6c00-7000-9000-2be12f93fadf",
+    "01d0c450-6c00-7000-9000-f0e104695624",
+    "01d0c450-6c00-7000-9000-c3b7b746779e",
+    "01d0c450-6c00-7000-9000-90a58fae5ab5",
+    "01d0c450-6c00-7000-9000-a03279b2f985"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-d9c90d43e7f9",
+      "name": "messageListInbox",
+      "kind": "rest",
+      "type": "list<InboxMessageListInbox>",
+      "mock": [
+        {
+          "subjectRef": "mock",
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MessageService/ListInbox",
+        "select": "messages",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c168e6c0901a",
+      "name": "supportListOwnCases",
+      "kind": "rest",
+      "type": "list<InboxSupportListOwnCases>",
+      "mock": [
+        {
+          "number": "mock",
+          "state": "mock",
+          "caseId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SupportService/ListOwnCases",
+        "select": "cases",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-319a710f670f",
+      "name": "message",
+      "kind": "rest",
+      "type": "InboxMessageConfirmEmailOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MessageService/ConfirmEmail",
+        "operations": {
+          "confirmEmail": {
+            "auth": true,
+            "input": "InboxMessageConfirmEmailIn",
+            "output": "InboxMessageConfirmEmailOut",
+            "method": "POST",
+            "path": "/wallet.v1.MessageService/ConfirmEmail"
+          },
+          "confirmRead": {
+            "auth": true,
+            "input": "InboxMessageConfirmReadIn",
+            "output": "InboxMessageConfirmReadOut",
+            "method": "POST",
+            "path": "/wallet.v1.MessageService/ConfirmRead"
+          },
+          "getDocument": {
+            "auth": true,
+            "input": "InboxMessageGetDocumentIn",
+            "output": "InboxMessageGetDocumentOut",
+            "method": "POST",
+            "path": "/wallet.v1.MessageService/GetDocument"
+          },
+          "getMessage": {
+            "auth": true,
+            "input": "InboxMessageGetMessageIn",
+            "output": "InboxMessageGetMessageOut",
+            "method": "POST",
+            "path": "/wallet.v1.MessageService/GetMessage"
+          },
+          "getPreferences": {
+            "auth": true,
+            "input": "InboxMessageGetPreferencesIn",
+            "output": "InboxMessageGetPreferencesOut",
+            "method": "POST",
+            "path": "/wallet.v1.MessageService/GetPreferences"
+          },
+          "markRead": {
+            "auth": true,
+            "input": "InboxMessageMarkReadIn",
+            "output": "InboxMessageMarkReadOut",
+            "method": "POST",
+            "path": "/wallet.v1.MessageService/MarkRead"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a04a6624ffc5",
+      "name": "risk",
+      "kind": "rest",
+      "type": "InboxRiskAnswerInformationRequestOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.RiskService/AnswerInformationRequest",
+        "operations": {
+          "answerInformationRequest": {
+            "auth": true,
+            "input": "InboxRiskAnswerInformationRequestIn",
+            "output": "InboxRiskAnswerInformationRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.RiskService/AnswerInformationRequest"
+          },
+          "getInformationRequest": {
+            "auth": true,
+            "input": "InboxRiskGetInformationRequestIn",
+            "output": "InboxRiskGetInformationRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.RiskService/GetInformationRequest"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9aeee22c3738",
+      "name": "support",
+      "kind": "rest",
+      "type": "InboxSupportAnswerCallConfirmationOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.SupportService/AnswerCallConfirmation",
+        "operations": {
+          "answerCallConfirmation": {
+            "auth": true,
+            "input": "InboxSupportAnswerCallConfirmationIn",
+            "output": "InboxSupportAnswerCallConfirmationOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/AnswerCallConfirmation"
+          },
+          "answerDispute": {
+            "auth": true,
+            "input": "InboxSupportAnswerDisputeIn",
+            "output": "InboxSupportAnswerDisputeOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/AnswerDispute"
+          },
+          "appealDispute": {
+            "auth": true,
+            "input": "InboxSupportAppealDisputeIn",
+            "output": "InboxSupportAppealDisputeOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/AppealDispute"
+          },
+          "getCallState": {
+            "auth": true,
+            "input": "InboxSupportGetCallStateIn",
+            "output": "InboxSupportGetCallStateOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/GetCallState"
+          },
+          "getComplaint": {
+            "auth": true,
+            "input": "InboxSupportGetComplaintIn",
+            "output": "InboxSupportGetComplaintOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/GetComplaint"
+          },
+          "getDispute": {
+            "auth": true,
+            "input": "InboxSupportGetDisputeIn",
+            "output": "InboxSupportGetDisputeOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/GetDispute"
+          },
+          "openComplaint": {
+            "auth": true,
+            "input": "InboxSupportOpenComplaintIn",
+            "output": "InboxSupportOpenComplaintOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/OpenComplaint"
+          },
+          "openDispute": {
+            "auth": true,
+            "input": "InboxSupportOpenDisputeIn",
+            "output": "InboxSupportOpenDisputeOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/OpenDispute"
+          },
+          "rateArticle": {
+            "auth": true,
+            "input": "InboxSupportRateArticleIn",
+            "output": "InboxSupportRateArticleOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/RateArticle"
+          },
+          "reopenComplaint": {
+            "auth": true,
+            "input": "InboxSupportReopenComplaintIn",
+            "output": "InboxSupportReopenComplaintOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/ReopenComplaint"
+          },
+          "requestCallback": {
+            "auth": true,
+            "input": "InboxSupportRequestCallbackIn",
+            "output": "InboxSupportRequestCallbackOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/RequestCallback"
+          },
+          "searchHelp": {
+            "auth": true,
+            "input": "InboxSupportSearchHelpIn",
+            "output": "InboxSupportSearchHelpOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/SearchHelp"
+          },
+          "sendMessage": {
+            "auth": true,
+            "input": "InboxSupportSendMessageIn",
+            "output": "InboxSupportSendMessageOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/SendMessage"
+          },
+          "startCall": {
+            "auth": true,
+            "input": "InboxSupportStartCallIn",
+            "output": "InboxSupportStartCallOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/StartCall"
+          },
+          "startConversation": {
+            "auth": true,
+            "input": "InboxSupportStartConversationIn",
+            "output": "InboxSupportStartConversationOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/StartConversation"
+          },
+          "withdrawComplaint": {
+            "auth": true,
+            "input": "InboxSupportWithdrawComplaintIn",
+            "output": "InboxSupportWithdrawComplaintOut",
+            "method": "POST",
+            "path": "/wallet.v1.SupportService/WithdrawComplaint"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "InboxMessageListInbox",
+      "fields": [
+        {
+          "name": "subjectRef",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportListOwnCases",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "caseId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageConfirmEmailIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageConfirmEmailOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageConfirmReadIn",
+      "fields": [
+        {
+          "name": "messageId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageConfirmReadOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetDocumentIn",
+      "fields": [
+        {
+          "name": "documentRef",
+          "type": "string?"
+        },
+        {
+          "name": "messageId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetDocumentOut",
+      "fields": [
+        {
+          "name": "validFrom",
+          "type": "string"
+        },
+        {
+          "name": "validUntil",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetMessageIn",
+      "fields": [
+        {
+          "name": "messageId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetMessageOutMessage",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetMessageOutLetter",
+      "fields": [
+        {
+          "name": "documentRef",
+          "type": "string"
+        },
+        {
+          "name": "confirmedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetMessageOut",
+      "fields": [
+        {
+          "name": "message",
+          "type": "InboxMessageGetMessageOutMessage"
+        },
+        {
+          "name": "letter",
+          "type": "InboxMessageGetMessageOutLetter"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetPreferencesIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetPreferencesOutPreferences",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageGetPreferencesOut",
+      "fields": [
+        {
+          "name": "emailState",
+          "type": "string"
+        },
+        {
+          "name": "etag",
+          "type": "string"
+        },
+        {
+          "name": "preferences",
+          "type": "list<InboxMessageGetPreferencesOutPreferences>"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageMarkReadIn",
+      "fields": [
+        {
+          "name": "messageIds",
+          "type": "list<string>?"
+        }
+      ]
+    },
+    {
+      "name": "InboxMessageMarkReadOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxRiskAnswerInformationRequestIn",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string?"
+        },
+        {
+          "name": "send",
+          "type": "bool?"
+        },
+        {
+          "name": "text",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxRiskAnswerInformationRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxRiskGetInformationRequestIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxRiskGetInformationRequestOutRequest",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string"
+        },
+        {
+          "name": "answerBy",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxRiskGetInformationRequestOut",
+      "fields": [
+        {
+          "name": "request",
+          "type": "InboxRiskGetInformationRequestOutRequest"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportAnswerCallConfirmationIn",
+      "fields": [
+        {
+          "name": "confirmationId",
+          "type": "string?"
+        },
+        {
+          "name": "confirmed",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportAnswerCallConfirmationOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportAnswerDisputeIn",
+      "fields": [
+        {
+          "name": "accept",
+          "type": "bool?"
+        },
+        {
+          "name": "disputeId",
+          "type": "string?"
+        },
+        {
+          "name": "statement",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportAnswerDisputeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportAppealDisputeIn",
+      "fields": [
+        {
+          "name": "disputeId",
+          "type": "string?"
+        },
+        {
+          "name": "reason",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportAppealDisputeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetCallStateIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetCallStateOut",
+      "fields": [
+        {
+          "name": "institutionCalling",
+          "type": "bool"
+        },
+        {
+          "name": "confirmationId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetComplaintIn",
+      "fields": [
+        {
+          "name": "complaintId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetComplaintOutComplaint",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "dueAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "outcome",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetComplaintOut",
+      "fields": [
+        {
+          "name": "complaint",
+          "type": "InboxSupportGetComplaintOutComplaint"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetDisputeIn",
+      "fields": [
+        {
+          "name": "disputeId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetDisputeOutDispute",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "dueAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "resultAmount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "result",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportGetDisputeOut",
+      "fields": [
+        {
+          "name": "dispute",
+          "type": "InboxSupportGetDisputeOutDispute"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportOpenComplaintIn",
+      "fields": [
+        {
+          "name": "category",
+          "type": "string?"
+        },
+        {
+          "name": "description",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportOpenComplaintOutComplaint",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportOpenComplaintOut",
+      "fields": [
+        {
+          "name": "complaint",
+          "type": "InboxSupportOpenComplaintOutComplaint"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportOpenDisputeIn",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string?"
+        },
+        {
+          "name": "movementId",
+          "type": "string?"
+        },
+        {
+          "name": "note",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportOpenDisputeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportRateArticleIn",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "helped",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportRateArticleOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportReopenComplaintIn",
+      "fields": [
+        {
+          "name": "complaintId",
+          "type": "string?"
+        },
+        {
+          "name": "reason",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportReopenComplaintOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportRequestCallbackIn",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportRequestCallbackOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportSearchHelpIn",
+      "fields": [
+        {
+          "name": "query",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportSearchHelpOutArticles",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportSearchHelpOutNotices",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportSearchHelpOut",
+      "fields": [
+        {
+          "name": "articles",
+          "type": "list<InboxSupportSearchHelpOutArticles>"
+        },
+        {
+          "name": "notices",
+          "type": "list<InboxSupportSearchHelpOutNotices>"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportSendMessageIn",
+      "fields": [
+        {
+          "name": "askPerson",
+          "type": "bool?"
+        },
+        {
+          "name": "conversationId",
+          "type": "string?"
+        },
+        {
+          "name": "text",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportSendMessageOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportStartCallIn",
+      "fields": [
+        {
+          "name": "topic",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportStartCallOut",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "callCode",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportStartConversationIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportStartConversationOutConversation",
+      "fields": [
+        {
+          "name": "conversationId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportStartConversationOutHours",
+      "fields": [
+        {
+          "name": "openNow",
+          "type": "bool"
+        },
+        {
+          "name": "expectedWait",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportStartConversationOut",
+      "fields": [
+        {
+          "name": "conversation",
+          "type": "InboxSupportStartConversationOutConversation"
+        },
+        {
+          "name": "hours",
+          "type": "InboxSupportStartConversationOutHours"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportWithdrawComplaintIn",
+      "fields": [
+        {
+          "name": "complaintId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "InboxSupportWithdrawComplaintOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

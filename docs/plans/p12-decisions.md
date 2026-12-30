@@ -332,7 +332,8 @@ the code works today.
   an asset.
 - **D-28. USSD.** When a plugin is enabled on the USSD channel, the index shows each element's class
   and the repair loop receives the channel's findings, so the model avoids blocked elements or
-  offers an alternative. If P17 is not merged when this is built, the step waits; the rest does not.
+  offers an alternative. The step starts when P17 is finished (maintainer, 2026-12-24);
+  the rest does not wait.
 - **D-29. Function scaffolds** (`AI-020`, D-9). The build runs as an ordinary function job of the
   `worker` with the purpose **check**: compiled and tested in `builder`, never signed, so that it
   cannot be deployed. A scaffold uses the `plux-fn` SDK and crates the organisation has already

@@ -1,0 +1,42 @@
+message wallet.v1.ConsentDataErased
+message wallet.v1.ConsentErasureStarted
+message wallet.v1.ConsentExpired
+message wallet.v1.ConsentGiven
+message wallet.v1.ConsentPartRequested
+message wallet.v1.ConsentPrivacyRequestFinished
+message wallet.v1.ConsentPrivacyRequestReceived
+message wallet.v1.ConsentTermsPublished
+message wallet.v1.ConsentWithdrawn
+wallet.v1.ConsentDataErased.certificate_id 2 string
+wallet.v1.ConsentDataErased.party_id 1 string
+wallet.v1.ConsentErasureStarted.party_id 2 string
+wallet.v1.ConsentErasureStarted.request_id 1 string
+wallet.v1.ConsentExpired.party_id 2 string
+wallet.v1.ConsentExpired.purpose 3 ConsentPurpose
+wallet.v1.ConsentExpired.record_id 1 string
+wallet.v1.ConsentGiven.party_id 2 string
+wallet.v1.ConsentGiven.purpose 3 ConsentPurpose
+wallet.v1.ConsentGiven.receiver 4 optional string
+wallet.v1.ConsentGiven.record_id 1 string
+wallet.v1.ConsentGiven.scope 5 repeated string
+wallet.v1.ConsentGiven.text_version 6 string
+wallet.v1.ConsentPartRequested.party_id 2 string
+wallet.v1.ConsentPartRequested.request_id 1 string
+wallet.v1.ConsentPartRequested.type 3 ConsentRequestType
+wallet.v1.ConsentPrivacyRequestFinished.party_id 2 string
+wallet.v1.ConsentPrivacyRequestFinished.request_id 1 string
+wallet.v1.ConsentPrivacyRequestFinished.state 4 ConsentRequestState
+wallet.v1.ConsentPrivacyRequestFinished.type 3 ConsentRequestType
+wallet.v1.ConsentPrivacyRequestReceived.deadline 4 string
+wallet.v1.ConsentPrivacyRequestReceived.party_id 2 string
+wallet.v1.ConsentPrivacyRequestReceived.request_id 1 string
+wallet.v1.ConsentPrivacyRequestReceived.type 3 ConsentRequestType
+wallet.v1.ConsentTermsPublished.accept_by 4 optional string
+wallet.v1.ConsentTermsPublished.mode 3 ConsentTermsMode
+wallet.v1.ConsentTermsPublished.text_id 1 string
+wallet.v1.ConsentTermsPublished.version 2 string
+wallet.v1.ConsentWithdrawn.party_id 2 string
+wallet.v1.ConsentWithdrawn.purpose 3 ConsentPurpose
+wallet.v1.ConsentWithdrawn.reason_code 5 string
+wallet.v1.ConsentWithdrawn.receiver 4 optional string
+wallet.v1.ConsentWithdrawn.record_id 1 string

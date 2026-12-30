@@ -1,0 +1,19 @@
+{
+  "objects": {
+    "item": {"id": "loan_review:lon_01m8qedc00e008000000000001", "kind": "QUEUE_KIND_LOAN_REVIEW",
+      "subjectId": "lon_01m8qedc00e008000000000001",
+      "priority": "QUEUE_PRIORITY_NORMAL", "reasonCode": "amount_above_limit"}
+  },
+  "cases": [
+    {"name": "an item is put into its queue", "operation": "Put", "caller": "system",
+      "request": {"item": {"$": "item", "partyId": "pty_01m8qedc00e008000000000001"}}, "answer": {}},
+    {"name": "an urgent item without a customer", "operation": "Put", "caller": "system",
+      "request": {"item": {"$": "item", "id": "reconciliation:exc_01m8qedc00e008000000000001", "kind": "QUEUE_KIND_RECONCILIATION",
+        "subjectId": "exc_01m8qedc00e008000000000001", "priority": "QUEUE_PRIORITY_CRITICAL",
+        "deadlineAt": "2026-12-01T09:15:04.120Z", "reasonCode": "amount_differs"}}, "answer": {}},
+    {"name": "an item is taken back", "operation": "Withdraw", "caller": "system",
+      "request": {"id": "loan_review:lon_01m8qedc00e008000000000002"}, "answer": {}},
+    {"name": "another item is taken back", "operation": "Withdraw", "caller": "system",
+      "request": {"id": "loan_review:lon_01m8qedc00e008000000000003"}, "answer": {}}
+  ]
+}

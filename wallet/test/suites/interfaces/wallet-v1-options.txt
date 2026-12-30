@@ -1,0 +1,28 @@
+enum wallet.v1.ApprovalRequirement
+enum wallet.v1.AssuranceLevel
+enum wallet.v1.Effect
+extend wallet.v1.google.protobuf.MethodOptions
+message wallet.v1.Declaration
+wallet.v1.ApprovalRequirement.APPROVAL_REQUIREMENT_BY_CONTENT 3
+wallet.v1.ApprovalRequirement.APPROVAL_REQUIREMENT_NONE 1
+wallet.v1.ApprovalRequirement.APPROVAL_REQUIREMENT_REQUIRED 2
+wallet.v1.ApprovalRequirement.APPROVAL_REQUIREMENT_UNSPECIFIED 0
+wallet.v1.AssuranceLevel.ASSURANCE_LEVEL_AL0 1
+wallet.v1.AssuranceLevel.ASSURANCE_LEVEL_AL1 2
+wallet.v1.AssuranceLevel.ASSURANCE_LEVEL_AL2 3
+wallet.v1.AssuranceLevel.ASSURANCE_LEVEL_AL3 4
+wallet.v1.AssuranceLevel.ASSURANCE_LEVEL_UNSPECIFIED 0
+wallet.v1.Declaration.act 8 repeated string
+wallet.v1.Declaration.approval 5 ApprovalRequirement
+wallet.v1.Declaration.assurance 4 AssuranceLevel
+wallet.v1.Declaration.confirmation 9 string
+wallet.v1.Declaration.effect 7 Effect
+wallet.v1.Declaration.feature 3 optional string
+wallet.v1.Declaration.permission 1 repeated string
+wallet.v1.Declaration.steps 6 repeated string
+wallet.v1.Declaration.widens 10 repeated string
+wallet.v1.Effect.EFFECT_ACTS 3
+wallet.v1.Effect.EFFECT_READS 1
+wallet.v1.Effect.EFFECT_UNSPECIFIED 0
+wallet.v1.Effect.EFFECT_WRITES 2
+wallet.v1.google.protobuf.MethodOptions.declaration 50001 Declaration

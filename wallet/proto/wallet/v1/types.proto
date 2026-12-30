@@ -1,0 +1,128 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The shared types of every interface, as fixed in contracts/types.md.
+//
+// Types that are one text have no message; a field of that kind is a string:
+//   - entity ID: a prefix, "_" and 26 characters of lower-case Crockford Base32;
+//   - movement reference: ten characters and one check character;
+//   - instant: RFC 3339 in UTC with milliseconds, "2026-12-22T09:15:04.120Z";
+//   - business date and calendar date: "YYYY-MM-DD";
+//   - duration in settings: a number with a unit, such as "90 s" or "2 bd";
+//   - phone number: E.164 with "+"; country: ISO 3166-1 alpha-2;
+//   - language: BCP 47 tag; masked value: computed by the server.
+// Loyalty points are Money whose currency code is "XP" plus one letter.
+// A list request has the fields page_size (1 to 100, default 20), page_token,
+// order_by and its filters; the answer has its entries, next_page_token
+// (empty at the end) and as_of.
+package wallet.v1;
+
+// An amount of one currency. An amount in a request is positive; the operation
+// gives the direction. The number of decimals is never taken from the caller.
+message Money {
+  // ISO 4217 code of three letters.
+  string currency_code = 1;
+  // Count of the smallest unit of the currency. JSON carries it as a string.
+  int64 minor_units = 2;
+}
+
+// The price of one unit of a currency in another.
+message Rate {
+  // Currency code of which one unit is priced.
+  string base = 1;
+  // Currency code in which the price is given.
+  string quote = 2;
+  // Decimal text with at most 12 decimals.
+  string value = 3;
+  // Instant until which the rate holds.
+  string valid_until = 4;
+}
+
+// A percentage in parts per million: 1.5% is 15000.
+message Ppm {
+  // Parts per million.
+  int32 value = 1;
+}
+
+// The name of a person. No rule assumes that a family name exists.
+message Name {
+  // The name as it is shown.
+  string display_name = 1;
+  // Given name, where the country uses it.
+  string given_name = 2;
+  // Father's name, where the country uses it.
+  string father_name = 3;
+  // Grandfather's name, where the country uses it.
+  string grandfather_name = 4;
+  // Family name, where the country uses it.
+  string family_name = 5;
+}
+
+// A measured place on the earth.
+message Location {
+  // Decimal degrees with 5 places, as text.
+  string latitude = 1;
+  // Decimal degrees with 5 places, as text.
+  string longitude = 2;
+  // Accuracy in metres.
+  uint32 accuracy_metres = 3;
+  // Instant of the measurement.
+  string measured_at = 4;
+}
+
+// One part of a file, as contracts/types.md §5.1 hands it over: one call for
+// each part, all with the same idempotency key.
+message FilePart {
+  // Place of the part, beginning with 0.
+  uint32 position = 1;
+  // At most 1 MiB in Base64.
+  string content = 2;
+  // What the file is; stands in the first part and in no other.
+  FileHead head = 3;
+}
+
+// What the first part of a file says about the whole file.
+message FileHead {
+  // Kind of file, as the operation that takes it lists them.
+  string kind = 1;
+  // Media type, such as "image/jpeg".
+  string media_type = 2;
+  // Size of the whole file in bytes.
+  uint64 size_bytes = 3;
+  // SHA-256 of the whole file in lower-case hexadecimal.
+  string sha256 = 4;
+}
+
+// How a person has confirmed.
+enum ConfirmationMethod {
+  // Not given; the confirmation is refused.
+  CONFIRMATION_METHOD_UNSPECIFIED = 0;
+  // Signature of the approval key.
+  CONFIRMATION_METHOD_SIGNATURE = 1;
+  // PIN, with a statement of the PIN service.
+  CONFIRMATION_METHOD_PIN = 2;
+}
+
+// The confirmation of one content by a person (contracts/proofs.md §2.2). Bytes
+// are Base64. Whoever acts on it computes the content again and checks all of
+// it; no part relies on the check of another.
+message Confirmation {
+  // How the person has confirmed.
+  ConfirmationMethod method = 1;
+  // The exact bytes of the content that were confirmed.
+  string content = 2;
+  // The exact bytes of release, language and digest of the lines shown.
+  string shown = 3;
+  // 32 bytes that tie the signature to one cell and to this purpose.
+  string challenge = 4;
+  // 64 bytes, ES256 over the signed bytes. Empty on USSD.
+  string signature = 5;
+  // Thumbprint (RFC 7638) of the key that signed.
+  string key = 6;
+  // Device ID of the platform.
+  string device = 7;
+  // With the method PIN: the statement of the PIN service.
+  string pin_proof = 8;
+}
