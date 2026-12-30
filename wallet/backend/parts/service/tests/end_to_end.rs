@@ -20,6 +20,7 @@
 )]
 
 mod harness;
+mod leaks;
 
 use std::process::{Command, Stdio};
 use std::time::Duration;

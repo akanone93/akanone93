@@ -251,3 +251,17 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   that answers this is not found yet (F10).
 - F7: `portal/e2e/pictures.json` holds the first pictures as the program drew them. No person has
   looked at them yet; `VER-102` asks for that before they count as approved.
+- F9, built: `parts/service/tests/leaks` starts each of the 17 modules of the program and sends
+  every sample request of its interface twice with marker values in it (names in six scripts,
+  numbers, a token, a card number), over TLS. No marker stands afterwards in an error, in the
+  output of the program, in its files or in its tables. `VER-023` stays `SPEC`: metrics, events on
+  their way, the watch and the platform have no run in which to search.
+- F9, not built: the code E of the rows of `m2`, `m3` and `m4`. A payment over the running
+  programs needs what `ARC-105` lists as missing (F4 above), most of it access rights.
+  `VER-022`: faces and documents of the generator are missing. `VER-003`: no run in another order,
+  because the pinned test program has no such option. `VER-113`: the suites of the connector and of
+  the gateway run against their simulators; the simulators of the core, the card system and the
+  USSD gateway have no suite of their own.
+- `CNX-075` belongs to the gate, which alone opens connections to external systems and is not
+  built. `ACC-015`: the module translates and tells staff; the table comes with the release of a
+  connector, whose program refuses `translations` until they have an owner (`parts/connector`).

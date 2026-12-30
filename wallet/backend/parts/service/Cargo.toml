@@ -63,4 +63,5 @@ proofs = { path = "../../../proofs" }
 kit-flow = { path = "../../kit/flow" }
 kit-record = { path = "../../kit/record" }
 kit-testdb = { path = "../../kit/testdb" }
+testdata = { path = "../../tools/testdata" }
 tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
