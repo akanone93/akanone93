@@ -34,6 +34,8 @@ export type PxlOp = "check" | "complete" | "hover" | "signature";
 export type ValidatorRequest =
   | { readonly type: "load"; readonly id: number; readonly files: readonly ProjectFile[] }
   | { readonly type: "validate"; readonly id: number; readonly file: string; readonly data: string }
+  /** The check of the text channels' flows (see {@link ValidatorEngine.validateChannels}). */
+  | { readonly type: "channels"; readonly id: number; readonly pages: string }
   /** A language-service request; `offset` counts code points, `scope` is the serialised use site. */
   | {
       readonly type: "pxl";
@@ -64,6 +66,11 @@ export interface ValidatorEngine {
   load(files: readonly ProjectFile[]): string;
   /** Validates one page of the loaded project; returns diagnostics as JSON. */
   validatePage(file: string, data: string): string;
+  /**
+   * Checks the text channels' flows over the whole project (CHN-005) with `pages`, a JSON object of page texts by file,
+   * in place of the loaded ones; returns that check's diagnostics as JSON. Optional in stubs.
+   */
+  validateChannels?(pages: string): string;
   /** Answers one PXL language-service request as JSON; `offset` counts code points. */
   pxl(op: PxlOp, scope: string, src: string, offset: number): string;
   /** The expression sites of a page as JSON `{sites, envs}`. */
