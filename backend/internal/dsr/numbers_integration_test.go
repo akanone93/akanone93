@@ -160,10 +160,73 @@ func TestProfiles_ExportAndErase_SEC_162(t *testing.T) {
 	}
 }
 
+// numberTables are the stores keyed by a number.
+var numberTables = []string{"sms_messages", "ussd_pushes", "ussd_push_actions", "analytics_text_events", "ussd_test_numbers"}
+
+// A request that names the institution's identity of a person reaches what is
+// kept under every number a session has seen them with, also when an earlier
+// erasure stopped half way. Whoever is not linked to the identity keeps
+// everything.
+//
+// Verifies: SEC-162, USSD-029, USSD-038, CHN-021.
+func TestIdentityReachesNumbers_SEC_162(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	const number, second, neighbour, customer = "+251911000001", "+251911000002", "+251911000003", "customer-1"
+	w.seedEndUser(w.a, customer, 1, w.a.env)
+	for _, n := range []string{number, second, neighbour} {
+		w.seedMessage(w.a, n, "sent")
+		w.seedSessions(w.a, n)
+	}
+	w.seedProfile(w.a, number, customer, "am")
+	w.seedProfile(w.a, second, customer, "am")
+	w.seedProfile(w.a, neighbour, "customer-2", "om")
+	person := dsr.Subject{Kind: dsr.KindEndUser, ID: customer, AppID: w.a.app}
+
+	sections := w.exportSections(w.a.admin, person)
+	for _, table := range append([]string{"text_channel_profiles"}, numberTables...) {
+		if n := len(sections[table]); n != 2 {
+			t.Errorf("the archive has %d rows of %s, want one of each number", n, table)
+		}
+	}
+
+	// The database fails in the middle of the erasure.
+	for _, sql := range []string{
+		`CREATE FUNCTION fail_erasure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'the test stops here'; END $$`,
+		`CREATE TRIGGER fail_erasure BEFORE DELETE ON ussd_push_actions EXECUTE FUNCTION fail_erasure()`,
+	} {
+		if _, err := w.db.Pool().Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := w.svc.Erase(ctx, w.a.admin, person); err == nil {
+		t.Fatal("the erasure did not stop")
+	}
+	if gone, left := w.number(w.a, `SELECT count(*) FROM sms_messages`), w.number(w.a, `SELECT count(*) FROM analytics_text_events`); gone != 1 || left != 3 {
+		t.Fatalf("%d messages and %d events are left, want an erasure that stopped between them", gone, left)
+	}
+	if _, err := w.db.Pool().Exec(ctx, `DROP TRIGGER fail_erasure ON ussd_push_actions`); err != nil {
+		t.Fatal(err)
+	}
+
+	erased, err := w.svc.Erase(ctx, w.a.admin, person)
+	if err != nil || len(erased.Erased) != 4 || erased.Erased[3] != (dsr.StoreCount{Store: "text_channel_profiles", Rows: 2}) {
+		t.Fatalf("the repeated erasure is %+v, %v; want the rest, and the profiles last", erased.Erased, err)
+	}
+	for _, table := range append([]string{"text_channel_profiles"}, numberTables...) {
+		if n := w.number(w.a, `SELECT count(*) FROM `+table); n != 1 {
+			t.Errorf("%s has %d rows, want that of the neighbour", table, n)
+		}
+	}
+	if again, err := w.svc.Erase(ctx, w.a.admin, person); err != nil || !again.AlreadyErased {
+		t.Errorf("a further erasure is %+v, %v", again, err)
+	}
+}
+
 // The SMS an app sent to a person are exported and erased when the request
 // names the person by the number, and nobody else's. The archive names each
 // message without the sealed text. The institution's identity of the person
-// leads to no number.
+// leads to no number before a session has linked the two.
 //
 // Verifies: SEC-162, USSD-038.
 func TestNumber_ExportAndErase_SEC_162(t *testing.T) {

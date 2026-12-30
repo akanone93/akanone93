@@ -12,6 +12,7 @@ package profiles
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
@@ -215,6 +216,27 @@ type Record struct {
 	Locale        string    `json:"locale"`
 	Consent       string    `json:"consent"`
 	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
+// Numbers returns the hashes of the numbers a person was seen with on the text
+// channels of an app, by the hashes of the institution's identity for them, in
+// the caller's transaction. There are none before a session had both.
+func Numbers(ctx context.Context, q *dbgen.Queries, organization, app string, userHashes [][]byte) ([][]byte, error) {
+	p, err := placeOf(organization, app, app)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListTextChannelProfileNumbers(ctx, dbgen.ListTextChannelProfileNumbersParams{OrganizationID: p.org, AppID: p.app, UserHashes: userHashes})
+	if err != nil {
+		return nil, fmt.Errorf("profiles: find the numbers: %w", err)
+	}
+	out := make([][]byte, len(rows))
+	for i, r := range rows {
+		if out[i], err = hex.DecodeString(r); err != nil {
+			return nil, errors.New("profiles: the hash of a number is not hexadecimal")
+		}
+	}
+	return out, nil
 }
 
 // Export returns at most limit profiles of a person, in the caller's

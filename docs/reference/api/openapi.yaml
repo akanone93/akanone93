@@ -17487,7 +17487,8 @@ paths:
         SendUssdPrompt shows a page of the live release on a person's phone. It
          names a page and its parameters, never a text. PLX-6308 when the use is
          off or consent, quiet hours, the daily limit or the PIN window do not
-         allow it; the detail `reason` says which. PLX-3203 when the operator's
+         allow it, or when a confirmation has no recent action of the person to
+         confirm; the detail `reason` says which. PLX-3203 when the operator's
          connection cannot push.
       operationId: plux.v1.UssdPushService.SendUssdPrompt
       parameters:
@@ -37595,6 +37596,14 @@ components:
           type: string
           title: idempotency_key
           description: idempotency_key makes a repeated call one push to the person (SRV-005).
+        use:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdPushUse'
+          title: use
+          description: |-
+            use is what the push is for; unspecified is a prompt of the server. A
+             confirmation is taken only within five minutes after the person did
+             something in a session of the app that they dialled, as Plux saw it.
       title: SendUssdPromptRequest
     plux.v1.SendUssdPromptResponse:
       type: object

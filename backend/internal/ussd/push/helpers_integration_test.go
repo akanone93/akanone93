@@ -373,6 +373,14 @@ func (w *world) agree(number string, yes bool) {
 	w.consents.set(w.person(number), yes)
 }
 
+// acted has the role see that a person did something, at the time of the clock.
+func (w *world) acted(number string) {
+	w.t.Helper()
+	if err := w.svc.Acted(w.ctx, w.scope(), number); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
 // wanted are settings with the given uses on. The quiet hours are the night
 // of Addis Ababa, where the clock of the world shows 15:00.
 func (w *world) wanted(version int64, confirmation, prompt, pin bool) push.Settings {
