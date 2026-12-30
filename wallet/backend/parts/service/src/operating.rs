@@ -3,7 +3,7 @@
 
 //! The module `operations`. Of the other modules it asks `risk` alone, about an action of a
 //! member of staff; every other port, the watch and the alarms answer that they are down,
-//! limits are zero, and whatever needs a second person or a person present still does.
+//! its own limits and times are those that are delivered, and whatever needs a second person or a person present still does.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -20,6 +20,7 @@ use kit_ids::{
 };
 use kit_money::Currency;
 use kit_program::ask::Asking;
+use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
@@ -28,11 +29,69 @@ use operations::{
     Down, Files, Help, HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers,
     Record, Root, Sheet, StaffAct, StaffOutcome, System, SystemValue, Visibility, Watch,
 };
+use standing::Chosen;
+
+/// The delivered limits and times of the module (operations.md §12). No released one reaches
+/// this program yet.
+struct Limits {
+    view_seconds: u32,
+    visibility: Visibility,
+    results: u32,
+    searches: u32,
+    idle_seconds: u32,
+    amber_percent: u32,
+    escalate_seconds: u32,
+    amount_tries: u32,
+    export_rows: u32,
+    export_seconds: u32,
+    bulk_rows: u32,
+}
+
+impl Limits {
+    fn delivered() -> Result<Self, ConfigFault> {
+        let register = include_str!("../../../../registers/settings/operations.json");
+        let chosen = Chosen::delivered(register)?;
+        Ok(Self {
+            view_seconds: chosen.seconds("ops.customerViewLifetime")?,
+            visibility: match chosen.word("ops.customerViewVisibility")? {
+                "none" => Visibility::None,
+                "actions_only" => Visibility::ActionsOnly,
+                _ => Visibility::All,
+            },
+            results: chosen.count("ops.searchMaxResults")?,
+            searches: chosen.count("ops.searchDailyMax")?,
+            idle_seconds: chosen.seconds("ops.claimIdleTimeout")?,
+            amber_percent: chosen.count("ops.deadlineAmber")?,
+            escalate_seconds: chosen.seconds("ops.escalateBefore")?,
+            amount_tries: chosen.count("ops.amountTries")?,
+            export_rows: chosen.count("ops.exportMaxRows")?,
+            export_seconds: chosen.seconds("ops.exportFileLifetime")?,
+            bulk_rows: chosen.count("ops.bulkMaxRows")?,
+        })
+    }
+}
+
+/// The delivered `ops.queueDeadlines` (operations.md §18) in days; a business day counts as a
+/// calendar day. An item whose deadline another module sets is due at once without one.
+const fn deadline_days(kind: QueueKind) -> u32 {
+    match kind {
+        QueueKind::IdentityReview
+        | QueueKind::WalletReview
+        | QueueKind::ScreeningHits
+        | QueueKind::UnknownMovements => 1,
+        QueueKind::LoanReview => 2,
+        QueueKind::MerchantReview | QueueKind::MigrationExceptions => 3,
+        QueueKind::AmlAlerts | QueueKind::Hardship | QueueKind::AgentReview => 5,
+        QueueKind::PartnerReview => 10,
+        _ => 0,
+    }
+}
 
 struct Absent {
     mark: hmac::Key,
     seal: RandomizedNonceKey,
     started: BusinessDate,
+    limits: Limits,
     /// `risk`, where the program knows its address.
     asking: Option<Asking>,
 }
@@ -78,13 +137,13 @@ impl Files for Absent {
         true
     }
     fn export_max_rows(&self) -> u32 {
-        0
+        self.limits.export_rows
     }
     fn export_lifetime_seconds(&self) -> u32 {
-        0
+        self.limits.export_seconds
     }
     fn bulk_max_rows(&self) -> u32 {
-        0
+        self.limits.bulk_rows
     }
     fn persons_step(&self) -> u32 {
         0
@@ -227,7 +286,7 @@ impl Books for Absent {
         Vec::new()
     }
     fn amount_tries(&self) -> u32 {
-        0
+        self.limits.amount_tries
     }
     fn change_life_seconds(&self) -> u32 {
         0
@@ -304,10 +363,10 @@ impl Peers for Absent {
         peer()
     }
     fn view_lifetime_seconds(&self) -> u32 {
-        0
+        self.limits.view_seconds
     }
     fn view_visibility(&self) -> Visibility {
-        Visibility::None
+        self.limits.visibility
     }
     fn reveal_hourly_max(&self) -> u32 {
         0
@@ -338,22 +397,25 @@ impl Peers for Absent {
         Err(ActFault::Lost)
     }
     fn escalate_before_seconds(&self) -> u32 {
-        0
+        self.limits.escalate_seconds
     }
-    fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
-        0
+    fn queue_deadline_seconds(&self, kind: QueueKind) -> u32 {
+        if matches!(kind, QueueKind::RecoveryReview) {
+            return 4 * 3_600;
+        }
+        deadline_days(kind).saturating_mul(86_400)
     }
     fn claim_idle_seconds(&self) -> u32 {
-        0
+        self.limits.idle_seconds
     }
     fn deadline_amber_percent(&self) -> u32 {
-        0
+        self.limits.amber_percent
     }
     fn search_max_results(&self) -> u32 {
-        0
+        self.limits.results
     }
     fn search_daily_max(&self) -> u32 {
-        0
+        self.limits.searches
     }
     async fn alert(&self, _: StaffId, code: &'static str) {
         self.raise(code, "");
@@ -387,6 +449,7 @@ pub(crate) async fn serve(
         }
     };
     let peers = Absent {
+        limits: Limits::delivered()?,
         asking,
         mark: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
         seal: RandomizedNonceKey::new(&AES_256_GCM, &keys.seal)

@@ -661,6 +661,7 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A business day of `ops.queueDeadlines` counts as a calendar day, and an item whose deadline another module sets is due at once if it comes without one | Earlier is the safe side; nobody waits because a time is unknown | §18 |
 | Queue items arrive through the shared interface `StaffQueue` | Modules lower in the order may not call this module | Change the module map |
 | The audit log here is a copy for the search; the evidence lies in the archive of the watch | Whoever takes over the cell could change what the cell stores | Decision record |
 | Stopping and blocking need one person, releasing needs two | A wrong stop costs an apology, a wrong release costs money | [staff](staff.md) §4.4 |

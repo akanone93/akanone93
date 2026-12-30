@@ -175,6 +175,7 @@ async fn join(
             Box::pin(crate::messaging::serve(
                 common,
                 database,
+                around,
                 keys.clone(),
                 random,
             ))

@@ -11,10 +11,8 @@ parked_facts,arriving,receiving,claims,claim_faults,parked_ends,companies,compan
 ## Transfers
 - Events: same number with another ID, events out of order or altered, through the real outbox.
 - A hostile answer of the vault or of the bank at each step of a request of the network.
-- A stop between `RequestReturn` and its row; a recall that lapses before it was sent.
 - A `movement` that gives a customer a `commission` in a quote is passed on unchanged, as
-  `TRF-020` says; charges that nobody named are refused. A second person in a quote; repeats of
-  `PutNote`.
+  `TRF-020` says; charges that nobody named are refused. A second person in a quote.
 
 ## Movement
 - `reports`: the module's role can call `answer`, `resolve`, `note_report`, `accept_claim`; say

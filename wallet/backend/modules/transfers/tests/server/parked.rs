@@ -7,8 +7,8 @@
 use transfers::*;
 
 use crate::abroad::{report, sent, told};
-use crate::recalls::{paid, recall, send_back};
-use crate::requests::{answer, asking, create, world};
+use crate::recalls::{paid, prepared_out, recall, send_back};
+use crate::requests::{answer, asking, create, moved, world};
 use crate::world::*;
 
 // Verifies: TRF-066 (C).
@@ -97,4 +97,106 @@ async fn a_return_from_abroad_told_at_once_is_credited_once() {
     let done = tokio::join!(again(), again(), again());
     assert!(done.0 || done.1 || done.2, "{done:?}");
     assert_eq!(world.count("remit_return"), 1);
+}
+
+/// A payment that left the institution and is called back while the network is silent.
+async fn unsent() -> World {
+    let (world, quote) = prepared_out().await;
+    moved(&world, quote.quote_id, 1, "completed").await;
+    world.around.state().network_down = true;
+    recall(&world, false, 6).await.unwrap();
+    assert_eq!(world.count("recall_sent"), 0);
+    world.around.state().network_down = false;
+    world
+}
+
+fn asked(world: &World) -> usize {
+    let state = world.around.state();
+    let calls = state.calls.iter();
+    calls.filter(|call| **call == "request_return").count()
+}
+
+// Verifies: TRF-073 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_after_the_network_took_a_recall_asks_again_under_the_same_name() {
+    let world = unsent().await;
+    let before = asked(&world);
+    world.stop.arm(1);
+    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        tokio::task::block_in_place(|| {
+            let mut context = world.context();
+            let sending = world.module.send_network_recalls(&mut context, None, 10);
+            tokio::runtime::Handle::current()
+                .block_on(sending)
+                .map(drop)
+        })
+    }));
+    assert!(stopped.is_err(), "the work stopped");
+    world.stop.disarm();
+    // The network has it, and nobody here knows.
+    assert_eq!((asked(&world) - before, world.count("recall_sent")), (1, 0));
+    for _ in 0..3 {
+        let mut context = world.context();
+        let sending = world.module.send_network_recalls(&mut context, None, 10);
+        sending.await.unwrap();
+    }
+    // Once more with the same recall, which the network knows by its name, and then never.
+    assert_eq!((asked(&world) - before, world.count("recall_sent")), (2, 1));
+    assert_eq!(world.count("recall"), 1);
+}
+
+// Verifies: TRF-073, TRF-075 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_recall_that_ended_before_it_was_sent_is_never_sent() {
+    let world = unsent().await;
+    let before = asked(&world);
+    world.owner(
+        "ALTER TABLE transfer.recall DISABLE TRIGGER USER; \
+         UPDATE transfer.recall SET answer_due_at = now() - interval '1 s'; \
+         ALTER TABLE transfer.recall ENABLE TRIGGER USER",
+    );
+    let mut context = world.context();
+    world.module.lapse_recalls(&mut context, 10).await.unwrap();
+    let state = world.db.ask("SELECT state FROM transfer.recall");
+    assert_eq!(state, "no_answer");
+    let sending = world.module.send_network_recalls(&mut context, None, 10);
+    sending.await.unwrap();
+    assert_eq!((asked(&world), world.count("recall_sent")), (before, 0));
+}
+
+// Verifies: TRF-066 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_of_the_network_with_words_survives_a_stop_and_keeps_one_note() {
+    let world = world().await;
+    let asked = |note: &str| NetworkRequest {
+        reference: "net-7".to_owned(),
+        payer_phone: phone(0),
+        account: BankAccount {
+            bank_code: "BANKA".to_owned(),
+            number: "100200305".to_owned(),
+        },
+        amount: birr(500),
+        note: Some(kit_contract::PersonalText::new(note.to_owned())),
+    };
+    world.stop.arm(1);
+    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        tokio::task::block_in_place(|| {
+            let (mut context, asked) = (world.context(), asked("rent"));
+            let keeping = world.module.network_request(&mut context, &asked);
+            tokio::runtime::Handle::current().block_on(keeping)
+        })
+    }));
+    assert!(stopped.is_err(), "the work stopped");
+    world.stop.disarm();
+    assert_eq!(world.count("money_request"), 0);
+    let mut context = world.context();
+    for note in ["rent", "rent", "something else"] {
+        let _ = world
+            .module
+            .network_request(&mut context, &asked(note))
+            .await;
+    }
+    // The vault gave one reference for one name: the note is stored once and never doubled.
+    assert_eq!(world.count("money_request"), 1);
+    assert_eq!(world.around.state().notes.len(), 1);
 }

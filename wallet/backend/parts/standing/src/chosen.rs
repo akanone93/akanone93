@@ -287,6 +287,31 @@ impl Chosen {
         }
     }
 
+    /// The span that stands after this word, as in `security 1 h, money 15 min`.
+    ///
+    /// # Errors
+    /// If the value names no such span.
+    pub fn span_of(&self, key: &'static str, word: &str) -> Result<Duration, ConfigFault> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        let named = |part: &String| {
+            let (name, rest) = part.split_once(' ')?;
+            (name == word).then(|| span(rest)).flatten()
+        };
+        let found = all.iter().find_map(named);
+        found.ok_or(ConfigFault::Invalid(key, "a span for each name"))
+    }
+
+    /// Both numbers of a value such as `3 per 10 min and 8 per 24 h`.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn both(&self, key: &'static str) -> Result<(u32, u32), ConfigFault> {
+        let halves = self.part(key, 0).and_then(|text| text.split_once(" and "));
+        let count = |text| number(text).map(|(count, _)| count);
+        let found = halves.and_then(|(one, two)| count(one).zip(count(two)));
+        found.ok_or(ConfigFault::Invalid(key, "two numbers"))
+    }
+
     /// All words of a list; a value that is only described, as `delivered list`, has none.
     #[must_use]
     pub fn words(&self, key: &str) -> Vec<String> {
@@ -519,5 +544,60 @@ mod tests {
         assert_eq!(cards.words("card.delayedCategories"), ["gambling"]);
         let long = cards.words("card.longHoldCategories");
         assert_eq!(long, ["hotels", "car_hire"]);
+    }
+
+    #[test]
+    fn the_delivered_values_of_messages_are_read() {
+        let register = include_str!("../../../../registers/settings/messages.json");
+        let messages = delivered(register);
+        let expiry = |topic| messages.span_of("message.expiry", topic).unwrap();
+        assert_eq!(expiry("security"), Duration::from_hours(1));
+        assert_eq!(expiry("money"), Duration::from_mins(15));
+        assert_eq!(expiry("service"), Duration::from_hours(24));
+        assert_eq!(expiry("offers"), Duration::from_hours(72));
+        assert!(messages.span_of("message.expiry", "other").is_err());
+        assert_eq!(messages.both("message.codeLimit").unwrap(), (3, 8));
+        assert!(messages.both("message.pushWait").is_err());
+        let quiet = messages.minutes("message.quietHours").unwrap();
+        assert_eq!(quiet, [21 * 60, 8 * 60]);
+        assert_eq!(messages.seconds("message.pushWait").unwrap(), 60);
+        let lifetime = messages.seconds("message.emailCodeLifetime");
+        assert_eq!(lifetime.unwrap(), 1_800);
+        for (key, count) in [
+            ("message.offersPerDay", 2),
+            ("message.maxSmsParts", 3),
+            ("message.bulkRate", 20),
+            ("message.bulkFailShare", 20),
+            ("message.resendLimit", 3),
+            ("message.emailCodeTries", 5),
+            ("message.pushFailures", 3),
+        ] {
+            assert_eq!(messages.count(key).unwrap(), count, "{key}");
+        }
+    }
+
+    #[test]
+    fn the_delivered_values_of_the_work_of_staff_are_read() {
+        let register = include_str!("../../../../registers/settings/operations.json");
+        let ops = delivered(register);
+        for (key, seconds) in [
+            ("ops.customerViewLifetime", 900),
+            ("ops.claimIdleTimeout", 1_800),
+            ("ops.escalateBefore", 7_200),
+            ("ops.exportFileLifetime", 86_400),
+        ] {
+            assert_eq!(ops.seconds(key).unwrap(), seconds, "{key}");
+        }
+        for (key, count) in [
+            ("ops.searchMaxResults", 20),
+            ("ops.searchDailyMax", 200),
+            ("ops.deadlineAmber", 25),
+            ("ops.amountTries", 2),
+            ("ops.exportMaxRows", 10_000),
+            ("ops.bulkMaxRows", 5_000),
+        ] {
+            assert_eq!(ops.count(key).unwrap(), count, "{key}");
+        }
+        assert_eq!(ops.word("ops.customerViewVisibility").unwrap(), "all");
     }
 }

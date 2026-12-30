@@ -172,10 +172,8 @@ async fn a_recall_ends_with_its_times() {
     assert_eq!(done.unwrap_err(), "WLT-1841");
 }
 
-// Verifies: TRF-073.
-// Example: TRF-073/a (C).
-#[tokio::test(flavor = "multi_thread")]
-async fn a_payment_that_left_is_recalled_once_through_the_network() {
+/// A payment to another bank that is prepared.
+pub(crate) async fn prepared_out() -> (World, TransferQuote) {
     let world = World::new().await;
     world.instant(1, true).await;
     let account = json!({"bankCode": "BANKA", "number": "100200301"});
@@ -185,6 +183,14 @@ async fn a_payment_that_left_is_recalled_once_through_the_network() {
     body["acceptedCheckId"] = json!(check.as_str());
     let quote = world.prepare(3, body).await.unwrap().quote;
     assert_eq!(quote.movement_type.as_str(), "instant_out");
+    (world, quote)
+}
+
+// Verifies: TRF-073.
+// Example: TRF-073/a (C).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_payment_that_left_is_recalled_once_through_the_network() {
+    let (world, quote) = prepared_out().await;
     // Not completed yet.
     moved(&world, quote.quote_id, 1, "created").await;
     assert_eq!(recall(&world, false, 4).await.unwrap_err(), "WLT-1841");

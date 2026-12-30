@@ -196,14 +196,17 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
   `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
   delivered values and takes no released one until this is decided.
-- F13: `registers/readers/idle.txt` names the 344 keys and settings that no program reads,
+- F13: `registers/readers/idle.txt` names the 314 keys and settings that no program reads,
   `unproven.txt` the 329 with a reader that no test names; `reqcheck` holds both lists exact and
   lets them only shrink. `CFG-113` stays `SPEC` until both are empty, `CFG-114` until a test
   refuses `live` for one of them. Of the unread ones, those of sign-in, sessions and devices
   (`identity`), of `guard`, `ledger`, `movement`, `pricing-limits` and `wallets` belong to
   programs that are reserved.
 - F13, second round: `trust`, `cards`, `merchants`, `agents`, `payments` and `support` read 35 more
-  keys. The case of a fraud report now reaches `risk`; its other steps (dispute, recall, notice,
+  keys, `messages`, `operations` and `risk` about 25 (`operations` its delivered values only).
+  `risk` now knows the thresholds that a signed set of rules names; `risk.packs.*` of an institution
+  and the shares of country keys are not read yet, so a set that needs them is refused.
+  The case of a fraud report now reaches `risk`; its other steps (dispute, recall, notice,
   evidence, sessions, blocks, keeping) stay "not yet done" until those parts answer.
 - Tests, for the lead: `free_port` in `parts/identity`, `parts/staff`, `parts/staffing` and
   `parts/engine` looks for a port and lets it go before the program starts; under load another

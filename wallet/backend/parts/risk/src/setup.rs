@@ -22,7 +22,7 @@ use kit_sandbox::Rules;
 use kit_money::Currency;
 use standing::{Chosen, KEYS, Live, Place, Release, Standing};
 
-use crate::chosen::settings;
+use crate::chosen::{catalog, settings};
 use crate::keys::Signers;
 use crate::news::ToRisk;
 
@@ -40,10 +40,17 @@ pub(crate) struct RiskProgram {
     country: Option<String>,
 }
 
+/// What the release in force says about risk.
+struct Told {
+    settings: Arc<risk::Settings>,
+    /// What a signed set of rules may name.
+    catalog: risk::Catalog,
+}
+
 /// The ports of `risk`: a person is restricted through `parties` where the program knows its
 /// address; every other port answers that it does not know.
 struct Joined {
-    settings: Arc<Live<risk::Settings>>,
+    told: Arc<Live<Told>>,
     parties: Option<Asking>,
     random: Arc<dyn Random>,
     signers: Signers,
@@ -51,7 +58,11 @@ struct Joined {
 
 impl risk::Ports for Joined {
     fn settings(&self) -> Arc<risk::Settings> {
-        self.settings.now()
+        self.told.now().settings.clone()
+    }
+
+    fn catalog(&self) -> risk::Catalog {
+        self.told.now().catalog.clone()
     }
 
     fn signed(&self, staff: &str, digest: &[u8], signature: &[u8]) -> bool {
@@ -113,15 +124,15 @@ async fn follow(module: Arc<risk::RiskModule>, database: Database, random: Arc<d
 
 impl RiskProgram {
     /// The values of the release in force, which this program then follows.
-    async fn settings(
-        &mut self,
-        random: &Arc<dyn Random>,
-    ) -> Result<Arc<Live<risk::Settings>>, StartFault> {
+    async fn settings(&mut self, random: &Arc<dyn Random>) -> Result<Arc<Live<Told>>, StartFault> {
         let currency = self.currency;
         let Some(standing) = self.standing.take() else {
             let country = self.country.as_deref().unwrap_or_default();
             let settings = risk::Settings::new(currency.code(), country);
-            return Ok(Arc::new(Live::fixed(settings)));
+            return Ok(Arc::new(Live::fixed(Told {
+                settings: Arc::new(settings),
+                catalog: risk::Catalog::default(),
+            })));
         };
         let alerts = self.common.alerts(Module::Risk, random)?;
         let standing = Arc::new(standing);
@@ -129,7 +140,11 @@ impl RiskProgram {
         begun.await?;
         let register = include_str!("../../../../registers/settings/risk.json");
         let make = move |chosen: &Chosen, release: &Release| {
-            Ok(settings(chosen, &Place::of(release)?, currency)?)
+            let place = Place::of(release)?;
+            Ok(Told {
+                settings: Arc::new(settings(chosen, &place, currency)?),
+                catalog: catalog(chosen, &place.country)?,
+            })
         };
         Live::new(standing, register, alerts, make).map(Arc::new)
     }
@@ -161,7 +176,7 @@ impl Program for RiskProgram {
         self.common
             .check(risk::Storage, &database, random.as_ref(), risk::QUERIES)
             .await?;
-        let settings = self.settings(&random).await?;
+        let told = self.settings(&random).await?;
         let parties = match self.common.people {
             None => None,
             Some(address) => {
@@ -172,7 +187,7 @@ impl Program for RiskProgram {
             }
         };
         let ports = Joined {
-            settings,
+            told,
             parties,
             random: random.clone(),
             signers: Signers::read(&self.common.keys),

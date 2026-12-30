@@ -774,6 +774,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A program without a base amount knows no threshold of money, and one outside its bounds keeps the earlier release in force | A rule that names an unknown threshold is refused, never guessed | `risk.baseAmount` |
 | The severity of an alert is that of its case: `fraud`, `insider` and every person rated `high` or not rated at all count as high, the rest of `aml` as medium; the earlier of this time and the deadline of the kind holds. An alert that joins an open case may make its deadline earlier, nothing makes it later | `RSK-113` names no scale; the stricter reading | A field for the severity in the rules |
 | The program of `risk` reads the newest release every 4 s and checks both signatures against the lines `staff` of the file `trust` in its folder of keys; a missing or unreadable file trusts nobody | `RSK-032`; a key that two persons share is refused | Settings of the installation |
 | `operations` asks `risk.Decide` as itself, only for the kind `staff_action`; no other module asks that kind, and `operations` calls nothing else without a pass | §4.1 names it as the caller; `risk.Decide` is for `system`, so no pass is handed on | Decision record |
