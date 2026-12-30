@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.39.1
+**Version:** 1.39.3
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-24
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -142,6 +142,8 @@ When requirements conflict, resolve in this order:
 | **Plux Studio** | Bun, TypeScript, React, shadcn/ui, WebGL canvas | The web workspace: apps grid, plugin graph, a Figma-like design canvas, editors, releases, approvals, experiments, localisation, analytics and administration. |
 | **Plux CLI** | Go (single static binary) | `plux create`, `init`, `pull`, `codegen`, `validate`, `publish`, `fn`, `test`, `ai` and more — for developers and CI. |
 | **Plux AI** | Provider-agnostic adapter in Go | Generates pages, flows, actions, translations, mock data and function scaffolds as schema-valid JSON. |
+
+The folder `wallet/` holds a separate product, the wallet system, which uses Plux through its published contracts. It has its own specification in [`wallet/docs/`](../wallet/docs/overview.md). Plux never depends on it, and the non-goal that the Plux Server stores no end-user data (§3.2) is unchanged. `coordination/` holds the requests between parallel sessions.
 
 ### 2.2 Core concepts
 
@@ -1853,22 +1855,22 @@ Studio's side of the live debugging of §20. The device, server and CLI capabili
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `STU-135` | P17 | MUST | A **USSD simulator** **MUST** run beside the canvas on the current draft, with an operator profile, the encoding and a budget meter for each screen, and the notice of `USSD-039` on PIN steps. | SPEC |
-| `STU-136` | P17 | MUST | The Problems tab **MUST** list the blocked elements of each enabled channel by flow (`CHN-005`), each with a one-click **Hide on USSD** and **Add USSD alternative**. | SPEC |
-| `STU-137` | P17 | MUST | The right panel **MUST** have a channel section for each element: its class and equivalent, and the channel settings of `CHN-006`. | SPEC |
-| `STU-138` | P17 | MUST | A plugin's settings **MUST** enable a text channel, exclude single pages and mark a page for the channel only (`CHN-007`). | SPEC |
-| `STU-139` | P17 | MUST | The app's USSD home menu and an organisation's menu for a shared short code **MUST** be edited by drag, with labels per language and a live preview (`USSD-014`). | SPEC |
-| `STU-140` | P17 | MUST | A page for **short codes** **MUST** register a code, guide through its proof of ownership, show its approval, and edit its routes and sub-codes (`USSD-012`, `USSD-013`). | SPEC |
-| `STU-141` | P17 | MUST | A page for **gateway adapters** **MUST** configure providers from a profile, store credentials as secrets, run the adapter's connection test, and switch the active provider of a code with approval (`USSD-010`). | SPEC |
-| `STU-142` | P17 | MUST | A page for **USSD exceptions** **MUST** request, show and revoke the exceptions of `USSD-026`, with their factors, their distinct warning and their approval. | SPEC |
-| `STU-143` | P17 | MUST | **USSD push** settings **MUST** show each kind of use as a separate switch with its approval, and the limits, quiet hours and consent rules in force (`USSD-029`). | SPEC |
-| `STU-144` | P17 | MUST | Installation administrators **MUST** see the enrolled **server runtimes** with their status, last sync and keys, and enrol, rotate and revoke them (`USSD-031`). | SPEC |
-| `STU-145` | P17 | MUST | The installation's **data-residency region** **MUST** be editable, and every endpoint declared outside it carries a warning where it is configured (`USSD-037`). | SPEC |
-| `STU-146` | P17 | MUST | The app's **user-data store** mode **MUST** be chosen on one page that explains both modes, shows what depends on the choice, and warns that switching moves no data (`CHN-015`). | SPEC |
-| `STU-147` | P17 | MUST | The app's **auth delegate** and **storage delegate** **MUST** be configured with their endpoint or function, certificate and public key, and checked with a test call that carries no real PIN. | SPEC |
-| `STU-148` | P17 | MUST | `sendSms` **MUST** have its own entry in the action palette and a quick add on success and failure branches; its template is edited per language with a segment counter (`CHN-027`). | SPEC |
-| `STU-149` | P17 | MUST | A release request **MUST** show the USSD preview and difference of each changed flow beside the visual comparison of the Flutter channel (`CHN-029`). | SPEC |
-| `STU-150` | P17 | MUST | A page for **text sessions** **MUST** show usage, drop-off by screen and the metered totals of `CHN-030`, and the live stream of sessions from test numbers (`USSD-038`). | SPEC |
+| `STU-135` | P17 | MUST | A **USSD simulator** **MUST** run beside the canvas on the current draft, with an operator profile, the encoding and a budget meter for each screen, and the notice of `USSD-039` on PIN steps. | DONE |
+| `STU-136` | P17 | MUST | The Problems tab **MUST** list the blocked elements of each enabled channel by flow (`CHN-005`), each with a one-click **Hide on USSD** and **Add USSD alternative**. | DONE |
+| `STU-137` | P17 | MUST | The right panel **MUST** have a channel section for each element: its class and equivalent, and the channel settings of `CHN-006`. | DONE |
+| `STU-138` | P17 | MUST | A plugin's settings **MUST** enable a text channel, exclude single pages and mark a page for the channel only (`CHN-007`). | DONE |
+| `STU-139` | P17 | MUST | The app's USSD home menu and an organisation's menu for a shared short code **MUST** be edited by drag, with labels per language and a live preview (`USSD-014`). | DONE |
+| `STU-140` | P17 | MUST | A page for **short codes** **MUST** register a code, guide through its proof of ownership, show its approval, and edit its routes and sub-codes (`USSD-012`, `USSD-013`). | DONE |
+| `STU-141` | P17 | MUST | A page for **gateway adapters** **MUST** configure providers from a profile, store credentials as secrets, run the adapter's connection test, and switch the active provider of a code with approval (`USSD-010`). | DONE |
+| `STU-142` | P17 | MUST | A page for **USSD exceptions** **MUST** request, show and revoke the exceptions of `USSD-026`, with their factors, their distinct warning and their approval. | DONE |
+| `STU-143` | P17 | MUST | **USSD push** settings **MUST** show each kind of use as a separate switch with its approval, and the limits, quiet hours and consent rules in force (`USSD-029`). | DONE |
+| `STU-144` | P17 | MUST | Installation administrators **MUST** see the enrolled **server runtimes** with their status, last sync and keys, and enrol, rotate and revoke them (`USSD-031`). | DONE |
+| `STU-145` | P17 | MUST | The installation's **data-residency region** **MUST** be editable, and every endpoint declared outside it carries a warning where it is configured (`USSD-037`). | DONE |
+| `STU-146` | P17 | MUST | The app's **user-data store** mode **MUST** be chosen on one page that explains both modes, shows what depends on the choice, and warns that switching moves no data (`CHN-015`). | DONE |
+| `STU-147` | P17 | MUST | The app's **auth delegate** and **storage delegate** **MUST** be configured with their endpoint or function, certificate and public key, and checked with a test call that carries no real PIN. | DONE |
+| `STU-148` | P17 | MUST | `sendSms` **MUST** have its own entry in the action palette and a quick add on success and failure branches; its template is edited per language with a segment counter (`CHN-027`). | DONE |
+| `STU-149` | P17 | MUST | A release request **MUST** show the USSD preview and difference of each changed flow beside the visual comparison of the Flutter channel (`CHN-029`). | DONE |
+| `STU-150` | P17 | MUST | A page for **text sessions** **MUST** show usage, drop-off by screen and the metered totals of `CHN-030`, and the live stream of sessions from test numbers (`USSD-038`). | DONE |
 
 ---
 
@@ -1886,11 +1888,11 @@ Studio's side of the live debugging of §20. The device, server and CLI capabili
 | `CLI-006` | P4 | MUST | `plux native scan` **MUST** build the host's native catalogue (native routes from router discovery or startup registration, native slots from `plux.yaml`, custom actions) by static analysis, without changes to host code, and `plux native sync` **MUST** upload it for a host build. | DONE |
 | `CLI-007` | P2 | MUST | Every command **MUST** support `--json` output, documented exit codes and a non-interactive mode; interactive prompts **MUST** never block in CI. | DONE |
 | `CLI-008` | P2 | SHOULD | Shell completion for bash, zsh, fish and PowerShell **SHOULD** be generated. | DONE |
-| `CLI-009` | P17 | MUST | `plux ussd simulate` **MUST** run a local or published app in the simulator, interactively or from a script that checks each screen, with a machine-readable result for CI. | SPEC |
-| `CLI-010` | P17 | MUST | `plux ussd codes` **MUST** list and register short codes, run the proof of ownership, and show and change routes. | SPEC |
-| `CLI-011` | P17 | MUST | `plux ussd adapters test` **MUST** run the adapter contract suite against a configured sandbox or live provider and write a report. | SPEC |
-| `CLI-012` | P17 | MUST | `plux ussd runtimes` **MUST** enrol, list, rotate and revoke server runtimes. | SPEC |
-| `CLI-013` | P17 | MUST | `plux ussd debug` **MUST** follow the sessions of allowlisted test numbers with the redaction of `DEV-020`. | SPEC |
+| `CLI-009` | P17 | MUST | `plux ussd simulate` **MUST** run a local or published app in the simulator, interactively or from a script that checks each screen, with a machine-readable result for CI. | DONE |
+| `CLI-010` | P17 | MUST | `plux ussd codes` **MUST** list and register short codes, run the proof of ownership, and show and change routes. | DONE |
+| `CLI-011` | P17 | MUST | `plux ussd adapters test` **MUST** run the adapter contract suite against a configured sandbox or live provider and write a report. | DONE |
+| `CLI-012` | P17 | MUST | `plux ussd runtimes` **MUST** enrol, list, rotate and revoke server runtimes. | DONE |
+| `CLI-013` | P17 | MUST | `plux ussd debug` **MUST** follow the sessions of allowlisted test numbers with the redaction of `DEV-020`. | DONE |
 | `CLI-014` | P17 | MUST | `plux sms templates` **MUST** list and check the templates of an app: languages, parameters, encoding and segments. | DONE |
 
 ### 22.2 Testing toolkit for Plux users
@@ -1935,24 +1937,24 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `AI-001` | P12 | MUST | AI access **MUST** use the **OpenAI-compatible chat completions API** as its primary interface, because most providers and local servers speak it (Ollama, vLLM, LM Studio, Groq, OpenRouter, Google Gemini's compatibility endpoint and others); native adapters are added only where a needed feature is missing. Providers and models are configured per installation and organisation; AI is disabled until configured. | SPEC |
+| `AI-001` | P12 | MUST | AI access **MUST** use the **OpenAI-compatible chat completions API** as its primary interface, because most providers and local servers speak it (Ollama, vLLM, LM Studio, Groq, OpenRouter, Google Gemini's compatibility endpoint and others); native adapters are added only where a needed feature is missing. Providers and models are configured per installation and organisation; AI is disabled until configured. | WIP |
 | `AI-007` | P12 | MUST | Documentation and setup **MUST** recommend two free defaults — a local Ollama model (private, no data leaves the installation) and an open-weight model hosted by any OpenAI-compatible provider — while allowing operators to configure any paid provider. In this specification a model is **free** when its weights are open and it can be self-hosted at no licence cost; a host may charge for running it (ADR-0133). | SPEC |
-| `AI-002` | P12 | MUST | Requests **MUST** use the provider's structured-output (JSON Schema) mode where available and JSON mode plus schema instructions otherwise. Every response **MUST** be validated by the same structural and semantic validators as human edits. | SPEC |
-| `AI-003` | P12 | MUST | Invalid output **MUST** trigger an automatic repair loop that sends the validator's diagnostics back to the model, up to 3 attempts, before reporting failure. | SPEC |
-| `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: design tokens, available components and templates, state and data-source schemas, translation keys and functions, so that output uses the organisation's design system. The first request **MUST** carry an index of every widget, action and organisation item and the structure rules of the answer, and the server **MUST** then add the full details of exactly the items the model asks for, so that the conversation fits the model's context window (ADR-0017). | SPEC |
-| `AI-005` | P12 | MUST | AI output **MUST** always land as a proposed change with a visual and JSON diff that the user accepts or rejects in whole or per change; Studio draws the visual diff on Plux Canvas, before and after, with the changed nodes marked (ADR-0135). Accepting **MUST** need the same permission and lock as the edit itself. AI **MUST NOT** publish, approve or change production. AI-generated changes **MUST** be marked in history and audit. | SPEC |
-| `AI-006` | P12 | SHOULD | Generated trees **SHOULD** stream progressively onto the canvas while the model responds. | SPEC |
-| `AI-010` | P12 | MUST | Capabilities **MUST** include: prompt → page; prompt → plugin (several pages with navigation); prompt → app skeleton; edit the current selection by instruction ("turn this into a card list with avatars"); prompt → action graph; generate mock data from schemas. | SPEC |
+| `AI-002` | P12 | MUST | Requests **MUST** use the provider's structured-output (JSON Schema) mode where available and JSON mode plus schema instructions otherwise. Every response **MUST** be validated by the same structural and semantic validators as human edits. | WIP |
+| `AI-003` | P12 | MUST | Invalid output **MUST** trigger an automatic repair loop that sends the validator's diagnostics back to the model, up to 3 attempts, before reporting failure. | WIP |
+| `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: design tokens, available components and templates, state and data-source schemas, translation keys and functions, so that output uses the organisation's design system. The first request **MUST** carry an index of every widget, action and organisation item and the structure rules of the answer, and the server **MUST** then add the full details of exactly the items the model asks for, so that the conversation fits the model's context window (ADR-0017). | WIP |
+| `AI-005` | P12 | MUST | AI output **MUST** always land as a proposed change with a visual and JSON diff that the user accepts or rejects in whole or per change; Studio draws the visual diff on Plux Canvas, before and after, with the changed nodes marked (ADR-0135). Accepting **MUST** need the same permission and lock as the edit itself. AI **MUST NOT** publish, approve or change production. AI-generated changes **MUST** be marked in history and audit. | DONE |
+| `AI-006` | P12 | SHOULD | Generated trees **SHOULD** stream progressively onto the canvas while the model responds. | DONE |
+| `AI-010` | P12 | MUST | Capabilities **MUST** include: prompt → page; prompt → plugin (several pages with navigation); prompt → app skeleton; edit the current selection by instruction ("turn this into a card list with avatars"); prompt → action graph; generate mock data from schemas. | WIP |
 | `AI-011` | P12 | SHOULD | Screenshot or sketch → page **SHOULD** be supported with vision-capable models. | SPEC |
 | `AI-020` | P12 | MUST | AI **MUST** be able to scaffold a Plux Function from a description, including unit tests, which are compiled and tested before being offered (`FN-030`). | SPEC |
 | `AI-030` | P12 | MUST | AI **MUST** offer translation suggestions honouring the organisation's glossary and do-not-translate list (`I18N-013`), and accessibility fix suggestions for diagnostics. | SPEC |
-| `AI-040` | P12 | MUST | Before sending context to an external provider, secrets and fields tagged `sensitive` **MUST** be removed; organisations **MUST** be able to restrict AI to local providers only or disable it; the metadata of every AI request (user, provider, model, token counts, purpose) **MUST** be audited. | SPEC |
-| `AI-041` | P12 | MUST | Quotas and rate limits **MUST** apply per user and organisation, with usage visible in Admin. | SPEC |
-| `AI-042` | P12 | MUST | A proposal **MUST NOT** change an app's security profile, security settings, approved capabilities, environments, telemetry, push configuration or native catalogue. A change that adds a plugin capability, a network host or a function grant, alters a guard or a required assurance level, or removes a `sensitive` mark **MUST** be marked as security-relevant and accepted individually (ADR-0135). | SPEC |
-| `AI-043` | P12 | MUST | The prompt and the proposal of an AI request **MUST** be deleted after a configurable time (30 days by default); the conversation with the provider and uploaded images **MUST** be deleted when the request ends. None of them **MUST** ever be logged. | SPEC |
-| `AI-044` | P12 | MUST | AI **MUST** serve development only: a model is called only for a person who is authoring, through Studio or the CLI. The runtime, device endpoints, gateway, function invocation, publishing, approval and release **MUST NOT** call a model or depend on one. Every AI capability **MUST** therefore be available under every security profile, within what the organisation allows (`AI-040`). | SPEC |
+| `AI-040` | P12 | MUST | Before sending context to an external provider, secrets and fields tagged `sensitive` **MUST** be removed; organisations **MUST** be able to restrict AI to local providers only or disable it; the metadata of every AI request (user, provider, model, token counts, purpose) **MUST** be audited. | DONE |
+| `AI-041` | P12 | MUST | Quotas and rate limits **MUST** apply per user and organisation, with usage visible in Admin. | DONE |
+| `AI-042` | P12 | MUST | A proposal **MUST NOT** change an app's security profile, security settings, approved capabilities, environments, telemetry, push configuration or native catalogue. A change that adds a plugin capability, a network host or a function grant, alters a guard or a required assurance level, or removes a `sensitive` mark **MUST** be marked as security-relevant and accepted individually (ADR-0135). | DONE |
+| `AI-043` | P12 | MUST | The prompt and the proposal of an AI request **MUST** be deleted after a configurable time (30 days by default); the conversation with the provider and uploaded images **MUST** be deleted when the request ends. None of them **MUST** ever be logged. | WIP |
+| `AI-044` | P12 | MUST | AI **MUST** serve development only: a model is called only for a person who is authoring, through Studio or the CLI. The runtime, device endpoints, gateway, function invocation, publishing, approval and release **MUST NOT** call a model or depend on one. Every AI capability **MUST** therefore be available under every security profile, within what the organisation allows (`AI-040`). | WIP |
 | `AI-050` | P12 | MUST | An evaluation suite of at least 100 prompts across page types **MUST** run nightly against configured providers and **MUST** achieve ≥ 95% schema-valid, publishable output after repair on at least one supported free model as `AI-007` defines it; in CI, a hosted API of that model may stand in for a self-hosted copy (ADR-0133). Results are tracked over time. | SPEC |
-| `AI-051` | P12 | MUST | Prompt templates **MUST** be versioned in the repository and covered by the evaluation suite. | SPEC |
+| `AI-051` | P12 | MUST | Prompt templates **MUST** be versioned in the repository and covered by the evaluation suite. | WIP |
 | `AI-060` | P12 | SHOULD | *Parked (§5.5).* Plux **SHOULD** expose a Model Context Protocol (MCP) server so that external AI agents can read apps and propose changes through the same validated, reviewable path. | SPEC |
 
 ---
@@ -2029,10 +2031,10 @@ One Plux installation can serve many independent organisations — for example a
 | `DEP-050` | P9 | SHOULD | Reference infrastructure-as-code modules (OpenTofu/Terraform) **SHOULD** be provided for AWS, Google Cloud and Azure, and an on-premises reference architecture for regulated industries. | DONE |
 | `DEP-051` | P9 | MUST | A sizing guide **MUST** document resource needs by active devices, apps and publish frequency, backed by load-test results (`QA-007`). | DONE |
 | `DEP-060` | P5 | — | Withdrawn: the maintainer deploys the product for its market, so no public demonstration environment is built (maintainer, 2026-10-18, ADR-0072). *Original text:* A public demonstration environment **SHOULD** run the latest release with the reference apps, reset nightly, with abuse and cost controls. *Note: deferred to P9, which brings HA deployment and cost controls (maintainer, 2026-10-04, P5 plan B1).* | WITHDRAWN |
-| `DEP-061` | P17 | MUST | The Helm chart and the Compose stack **MUST** run the `ussd` role as its own deployment, with a gateway ingress separate from the API's and drained sessions on shutdown. | SPEC |
+| `DEP-061` | P17 | MUST | The Helm chart and the Compose stack **MUST** run the `ussd` role as its own deployment, with a gateway ingress separate from the API's and drained sessions on shutdown. | DONE |
 | `DEP-062` | P17 | MUST | Network policies **MUST** limit the role to its gateways, Valkey, PostgreSQL and the internal ports of `api`, `gateway` and `fnrunner`; outbound SMPP is allowed only to the configured hosts. | DONE |
-| `DEP-063` | P17 | MUST | The role **MUST** use its own database role, granted only the tables L-8 names, created by the migrations and checked in the integration suite. | SPEC |
-| `DEP-064` | P17 | MUST | The chart **MUST** enrol server runtimes without placing a private key in a Kubernetes secret when the signing backend is Vault or PKCS#11. | SPEC |
+| `DEP-063` | P17 | MUST | The role **MUST** use its own database role, granted only the tables L-8 names, created by the migrations and checked in the integration suite. | DONE |
+| `DEP-064` | P17 | MUST | The chart **MUST** enrol server runtimes without placing a private key in a Kubernetes secret when the signing backend is Vault or PKCS#11. | DONE |
 | `DEP-065` | P17 | MUST | The deployment guide **MUST** state how to keep USSD sessions, user data and backups inside a country, with Ethiopia as the worked example. | DONE |
 | `DEP-066` | P17 | MUST | Runbooks **MUST** cover: gateway or provider outage and provider switch, SMPP bind failure, Valkey outage, HSM or Vault outage, runtime revocation, outage of the SIM-swap source, push abuse and SMS cost spikes. | DONE |
 
@@ -2120,11 +2122,11 @@ This section concerns how Plux itself is verified. §22.2 covers the testing too
 | `NFR-033` | P1 | MUST | Incremental validation of one page | ≤ 50 ms p95 (`SCH-042`) | DONE |
 | `NFR-040` | P9 | MUST | Availability of manifest and control endpoints (HA reference deployment) | 99.95% monthly | WIP |
 | `NFR-041` | P3 | MUST | Telemetry cost on device | < 1% battery, < 100 KiB/day typical (`ANL-002`) | WIP |
-| `NFR-050` | P17 | MUST | USSD throughput per `ussd` instance (reference node) | ≥ 1,000 key presses per second | SPEC |
-| `NFR-051` | P17 | SHOULD | USSD throughput per `ussd` instance (reference node) | ≥ 2,000 key presses per second | SPEC |
-| `NFR-052` | P17 | MUST | Plux time per USSD key press, without the institution's and third parties' time | ≤ 150 ms p95 | SPEC |
-| `NFR-053` | P17 | MUST | Server executor overhead (reference node) | ≤ 20 µs per action step p95 | SPEC |
-| `NFR-054` | P17 | MUST | Loss of a `ussd` instance during a session | no lost and no repeated step | SPEC |
+| `NFR-050` | P17 | MUST | USSD throughput per `ussd` instance (reference node) | ≥ 1,000 key presses per second | WIP |
+| `NFR-051` | P17 | SHOULD | USSD throughput per `ussd` instance (reference node) | ≥ 2,000 key presses per second | WIP |
+| `NFR-052` | P17 | MUST | Plux time per USSD key press, without the institution's and third parties' time | ≤ 150 ms p95 | WIP |
+| `NFR-053` | P17 | MUST | Server executor overhead (reference node) | ≤ 20 µs per action step p95 | WIP |
+| `NFR-054` | P17 | MUST | Loss of a `ussd` instance during a session | no lost and no repeated step | DONE |
 
 ### 30.3 Default compile-time budgets per page
 
@@ -2301,6 +2303,8 @@ plux/
 │   ├── apps/bff/              # Bun backend-for-frontend
 │   └── packages/              # brand, ui (shadcn), canvas (Plux Canvas + layout engine), api-client, schema types, pxl language service
 ├── ee/                        # enterprise-edition modules (commercial license)
+├── wallet/                    # the wallet system: separate product with its own specification and rules
+├── coordination/              # requests between parallel sessions
 ├── deploy/
 │   ├── compose/  helm/  terraform/
 │   └── observability/         # Grafana dashboards, Prometheus rules
@@ -2427,15 +2431,15 @@ Every widget and action has one class per text channel:
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
 | `CHN-001` | P17 | MUST | One set of documents and one signed release **MUST** serve the Flutter channel and every enabled text channel. Pages, actions, state, data sources, functions and translations are never authored a second time for a channel. | DONE |
-| `CHN-002` | P17 | MUST | Every widget and action descriptor **MUST** declare, for each text channel, one class: `native` (runs as it is), `silent` (dropped, children kept), `mapped` (an automatic equivalent, named in the descriptor) or `blocked` (needs a developer decision, with its reason). `make gen` **MUST** fail when a descriptor lacks the class of a registered channel. | SPEC |
-| `CHN-003` | P17 | MUST | Each `mapped` element **MUST** have one specified equivalent (Appendix C and D), pinned by render vectors. | SPEC |
-| `CHN-004` | P17 | MUST | `silent` elements **MUST** be dropped with their children kept; `silent` actions **MUST** complete as successful no-ops and appear in traces. | SPEC |
-| `CHN-005` | P17 | MUST | For each enabled channel the compiler **MUST** report every `blocked` element reachable from the channel's entry points, with its path and the available fixes (`PLX-2400`). Publishing the plugin **MUST** fail until each one is hidden on the channel or has an alternative. | SPEC |
-| `CHN-006` | P17 | MUST | An element **MAY** carry channel settings: a label, a text form, `hide`, or an alternative that runs only on the channel. They are document fields, validated, compiled and signed with the release; an alternative is type-checked like the element it replaces (`PLX-2401`). | SPEC |
-| `CHN-007` | P17 | MUST | Text channels **MUST** be opt-in per plugin. An enabled plugin brings all its pages, except pages excluded one by one; a page **MAY** be marked for the channel only, and device runtimes then never open it (`PLX-2404`). | SPEC |
-| `CHN-008` | P17 | MUST | A route into content that is hidden, excluded or refused by a guard **MUST** end on a configurable "available in the app" screen, optionally with a link sent by SMS, never on an error or an empty screen. | SPEC |
-| `CHN-028` | P17 | MUST | The session engine, the executor and the classification **MUST** be channel-neutral: a second, test-only text channel runs the conformance and session suites without a change to them. | SPEC |
-| `CHN-032` | P17 | MUST | Features used only by text channels **MUST** be listed in the manifest separately from `required_features` (`BND-008`), so that they never make a device refuse a release. | SPEC |
+| `CHN-002` | P17 | MUST | Every widget and action descriptor **MUST** declare, for each text channel, one class: `native` (runs as it is), `silent` (dropped, children kept), `mapped` (an automatic equivalent, named in the descriptor) or `blocked` (needs a developer decision, with its reason). `make gen` **MUST** fail when a descriptor lacks the class of a registered channel. | DONE |
+| `CHN-003` | P17 | MUST | Each `mapped` element **MUST** have one specified equivalent (Appendix C and D), pinned by render vectors. | DONE |
+| `CHN-004` | P17 | MUST | `silent` elements **MUST** be dropped with their children kept; `silent` actions **MUST** complete as successful no-ops and appear in traces. | DONE |
+| `CHN-005` | P17 | MUST | For each enabled channel the compiler **MUST** report every `blocked` element reachable from the channel's entry points, with its path and the available fixes (`PLX-2400`). Publishing the plugin **MUST** fail until each one is hidden on the channel or has an alternative. | DONE |
+| `CHN-006` | P17 | MUST | An element **MAY** carry channel settings: a label, a text form, `hide`, or an alternative that runs only on the channel. They are document fields, validated, compiled and signed with the release; an alternative is type-checked like the element it replaces (`PLX-2401`). | DONE |
+| `CHN-007` | P17 | MUST | Text channels **MUST** be opt-in per plugin. An enabled plugin brings all its pages, except pages excluded one by one; a page **MAY** be marked for the channel only, and device runtimes then never open it (`PLX-2404`). | DONE |
+| `CHN-008` | P17 | MUST | A route into content that is hidden, excluded or refused by a guard **MUST** end on a configurable "available in the app" screen, optionally with a link sent by SMS, never on an error or an empty screen. | DONE |
+| `CHN-028` | P17 | MUST | The session engine, the executor and the classification **MUST** be channel-neutral: a second, test-only text channel runs the conformance and session suites without a change to them. | DONE |
+| `CHN-032` | P17 | MUST | Features used only by text channels **MUST** be listed in the manifest separately from `required_features` (`BND-008`), so that they never make a device refuse a release. | DONE |
 
 ### 36.2 Execution and sessions
 
@@ -2443,39 +2447,39 @@ The executor produces a **screen model**, never widgets: a title, text, one inpu
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `CHN-009` | P17 | MUST | The server **MUST** execute the same signed release as the devices, with an executor whose state, form, navigation and action behaviour equals the runtime's. Shared **action conformance vectors** (`schema/testdata/actions/`) pin the behaviour and run on both engines, as the PXL vectors do (`PXL-007`). | SPEC |
-| `CHN-010` | P17 | MUST | The executor **MUST** verify a bundle's signature and hashes before it parses anything beyond the container header (`SEC-052`), and **MUST** refuse a release that lists a channel feature it does not support, keeping the last compatible one. | SPEC |
-| `CHN-011` | P17 | MUST | The action bounds of `ACT-005` and the retry policies of `ACT-006` **MUST** apply on the server. A run is cancelled when its session ends, unless the slow-call policy has detached it (`CHN-020`). | SPEC |
-| `CHN-012` | P17 | MUST | Live session state **MUST** be held in Valkey, encrypted with a key of the app, expiring with the session, so that a session survives the restart of an instance or a move to another one. When the state cannot be read or written the session **MUST** fail closed (`PLX-4501`); there is no in-memory fallback. | SPEC |
-| `CHN-013` | P17 | MUST | A session **MUST** stay on the release it started with; a release published meanwhile serves the next session. | SPEC |
-| `CHN-014` | P17 | MUST | A repeated or retried delivery of a gateway request **MUST** return the stored screen and never run an action again. Mutating calls carry an idempotency key derived from the session, the step and the node. | SPEC |
-| `CHN-019` | P17 | MUST | On text channels, data sources **MUST** be reached only through the secure gateway (`SEC-030`); a direct route is refused at publish and at run time. | SPEC |
-| `CHN-020` | P17 | MUST | A call that exceeds the channel's time budget **MUST** follow the app's configured policy (for a shared short code, the organisation's): the run continues in the background and its result goes by SMS, or the session ends with an error screen. The budget comes from the limits registry. | SPEC |
-| `CHN-025` | P17 | MUST | A function placed on the device (`FN-050`) **MUST** run in `fnrunner` for a text-channel session, with the same input, output and limits. | SPEC |
-| `CHN-026` | P17 | MUST | Messages, numbers, dates and calendars **MUST** be formatted on the server by the rules of the runtime (§17), pinned by shared vectors. | SPEC |
-| `CHN-033` | P17 | SHOULD | The executor **SHOULD** keep the most recently used releases decoded in memory, up to a registry limit; confidential ones are kept in memory only. | SPEC |
+| `CHN-009` | P17 | MUST | The server **MUST** execute the same signed release as the devices, with an executor whose state, form, navigation and action behaviour equals the runtime's. Shared **action conformance vectors** (`schema/testdata/actions/`) pin the behaviour and run on both engines, as the PXL vectors do (`PXL-007`). | DONE |
+| `CHN-010` | P17 | MUST | The executor **MUST** verify a bundle's signature and hashes before it parses anything beyond the container header (`SEC-052`), and **MUST** refuse a release that lists a channel feature it does not support, keeping the last compatible one. | DONE |
+| `CHN-011` | P17 | MUST | The action bounds of `ACT-005` and the retry policies of `ACT-006` **MUST** apply on the server. A run is cancelled when its session ends, unless the slow-call policy has detached it (`CHN-020`). | DONE |
+| `CHN-012` | P17 | MUST | Live session state **MUST** be held in Valkey, encrypted with a key of the app, expiring with the session, so that a session survives the restart of an instance or a move to another one. When the state cannot be read or written the session **MUST** fail closed (`PLX-4501`); there is no in-memory fallback. | DONE |
+| `CHN-013` | P17 | MUST | A session **MUST** stay on the release it started with; a release published meanwhile serves the next session. | DONE |
+| `CHN-014` | P17 | MUST | A repeated or retried delivery of a gateway request **MUST** return the stored screen and never run an action again. Mutating calls carry an idempotency key derived from the session, the step and the node. | DONE |
+| `CHN-019` | P17 | MUST | On text channels, data sources **MUST** be reached only through the secure gateway (`SEC-030`); a direct route is refused at publish and at run time. | DONE |
+| `CHN-020` | P17 | MUST | A call that exceeds the channel's time budget **MUST** follow the app's configured policy (for a shared short code, the organisation's): the run continues in the background and its result goes by SMS, or the session ends with an error screen. The budget comes from the limits registry. | DONE |
+| `CHN-025` | P17 | MUST | A function placed on the device (`FN-050`) **MUST** run in `fnrunner` for a text-channel session, with the same input, output and limits. | DONE |
+| `CHN-026` | P17 | MUST | Messages, numbers, dates and calendars **MUST** be formatted on the server by the rules of the runtime (§17), pinned by shared vectors. | DONE |
+| `CHN-033` | P17 | SHOULD | The executor **SHOULD** keep the most recently used releases decoded in memory, up to a registry limit; confidential ones are kept in memory only. | DONE |
 
 ### 36.3 User data
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `CHN-015` | P17 | MUST | Actions on device storage (local database, key-value store, saved state) **MUST** work on text channels through the **user-data store**. A plugin that uses them cannot be enabled on a text channel until its app has chosen a store mode (`PLX-2403`); no mode is a silent default. | SPEC |
-| `CHN-016` | P17 | MUST | In the **Plux-hosted** mode the store **MUST** hold only what device storage would hold, partitioned and encrypted per app, with versioned writes, retention limits, and export and erasure for data-subject requests (`SEC-162`). No app reads another app's data, even on a shared short code. | SPEC |
-| `CHN-017` | P17 | MUST | In the **institution-hosted** mode storage actions **MUST** call the storage delegate the app configures (an endpoint or a Plux Function) over mutual TLS through `egress`, with the documented contract: get, put, delete and query per user and collection, with versions. Plux keeps none of the data. | SPEC |
-| `CHN-018` | P17 | MUST | User data **MUST** be keyed by the end-user identity the auth delegate returns, so that it follows the person across channels. Data kept on the phone stays on the phone. | SPEC |
-| `CHN-031` | P17 | MUST | Concurrent writes to user data **MUST** use optimistic concurrency in both store modes (`PLX-5601`). A person has one text session per app and channel; a new contact ends the old one. | SPEC |
+| `CHN-015` | P17 | MUST | Actions on device storage (local database, key-value store, saved state) **MUST** work on text channels through the **user-data store**. A plugin that uses them cannot be enabled on a text channel until its app has chosen a store mode (`PLX-2403`); no mode is a silent default. | DONE |
+| `CHN-016` | P17 | MUST | In the **Plux-hosted** mode the store **MUST** hold only what device storage would hold, partitioned and encrypted per app, with versioned writes, retention limits, and export and erasure for data-subject requests (`SEC-162`). No app reads another app's data, even on a shared short code. | DONE |
+| `CHN-017` | P17 | MUST | In the **institution-hosted** mode storage actions **MUST** call the storage delegate the app configures (an endpoint or a Plux Function) over mutual TLS through `egress`, with the documented contract: get, put, delete and query per user and collection, with versions. Plux keeps none of the data. | DONE |
+| `CHN-018` | P17 | MUST | User data **MUST** be keyed by the end-user identity the auth delegate returns, so that it follows the person across channels. Data kept on the phone stays on the phone. | DONE |
+| `CHN-031` | P17 | MUST | Concurrent writes to user data **MUST** use optimistic concurrency in both store modes (`PLX-5601`). A person has one text session per app and channel; a new contact ends the old one. | DONE |
 
 ### 36.4 Users, governance, messages and measurement
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `CHN-021` | P17 | MUST | On text channels the auth delegate **MUST** supply the user context (`user.*`). When the app requires consent, it is asked at the first contact, stored per user, and respected by telemetry (`SEC-161`). | SPEC |
-| `CHN-022` | P17 | MUST | Text channels **MUST** emit the runtime's telemetry events (`ANL-001`) tagged with the channel. Sensitive fields are stripped (`ANL-003`), and a phone number appears only as a hash keyed per app. | SPEC |
-| `CHN-023` | P17 | MUST | Rollouts, experiments and flags **MUST** assign a text-channel user by end-user ID or, before sign-in, by the keyed hash of the number. | SPEC |
-| `CHN-024` | P17 | MUST | Kill switches **MUST** apply to text channels, and each app **MUST** have a switch that pauses one channel without affecting the others. | SPEC |
-| `CHN-027` | P17 | MUST | The action `sendSms` **MUST** be available on every channel. It sends a template declared in the plugin through the app's SMS adapter, with consent, limits and an audit entry. It needs the capability `sms`; the recipient is the caller's own verified number, and any other recipient needs the separately approved capability `sms.anyRecipient`. A device never supplies free text. | SPEC |
-| `CHN-029` | P17 | MUST | The approval of a release **MUST** show, for each enabled channel, the preview of the changed flows and their difference to the previous release. | SPEC |
-| `CHN-030` | P17 | MUST | Sessions, screens, push prompts and SMS **MUST** be metered per app and organisation. | SPEC |
+| `CHN-021` | P17 | MUST | On text channels the auth delegate **MUST** supply the user context (`user.*`). When the app requires consent, it is asked at the first contact, stored per user, and respected by telemetry (`SEC-161`). | DONE |
+| `CHN-022` | P17 | MUST | Text channels **MUST** emit the runtime's telemetry events (`ANL-001`) tagged with the channel. Sensitive fields are stripped (`ANL-003`), and a phone number appears only as a hash keyed per app. | DONE |
+| `CHN-023` | P17 | MUST | Rollouts, experiments and flags **MUST** assign a text-channel user by end-user ID or, before sign-in, by the keyed hash of the number. | DONE |
+| `CHN-024` | P17 | MUST | Kill switches **MUST** apply to text channels, and each app **MUST** have a switch that pauses one channel without affecting the others. | DONE |
+| `CHN-027` | P17 | MUST | The action `sendSms` **MUST** be available on every channel. It sends a template declared in the plugin through the app's SMS adapter, with consent, limits and an audit entry. It needs the capability `sms`; the recipient is the caller's own verified number, and any other recipient needs the separately approved capability `sms.anyRecipient`. A device never supplies free text. | WIP |
+| `CHN-029` | P17 | MUST | The approval of a release **MUST** show, for each enabled channel, the preview of the changed flows and their difference to the previous release. | DONE |
+| `CHN-030` | P17 | MUST | Sessions, screens, push prompts and SMS **MUST** be metered per app and organisation. | DONE |
 
 ### 36.5 The USSD role and its gateways
 
@@ -2483,31 +2487,31 @@ No operator publishes its gateway specification, and no contract is assumed. Wha
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `USSD-001` | P17 | MUST | USSD **MUST** run in the role `ussd` of `plux-server`, deployable and scalable on its own, under the layering rule L-8 (§6.7). | SPEC |
-| `USSD-002` | P17 | MUST | All gateways **MUST** be reached through one adapter interface: begin, continue, end, abort, push, SMS, delivery reports and SIM-swap queries. Each adapter declares which of them it supports; a missing one is reported with `PLX-3203`, never ignored. | SPEC |
-| `USSD-003` | P17 | MUST | A **simulator** **MUST** implement the adapter interface with configurable operator profiles (screen limits, timeouts, encodings, push, SMS), and serve tests, the CLI and Studio. | SPEC |
-| `USSD-004` | P17 | MUST | A configurable **HTTP gateway adapter** **MUST** support JSON, XML and form requests and replies, field mapping, continue and end markers, mutual TLS, HMAC request signatures and an IP allowlist. XML is parsed without external entities, and size and depth are bounded. | SPEC |
-| `USSD-005` | P17 | MUST | An **SMPP** 3.4 and 5.0 client **MUST** support USSD sessions: `bind_transceiver`, `enquire_link`, `deliver_sm`, `submit_sm`, `data_sm`, the parameters `ussd_service_op` and `its_session_info`, windowing, reconnection with back-off, and TLS where the operator offers it. Its decoder is bounded and fuzzed. | SPEC |
-| `USSD-006` | P17 | MUST | An **Africa's Talking** adapter **MUST** support USSD and SMS over the provider's public API. | SPEC |
+| `USSD-001` | P17 | MUST | USSD **MUST** run in the role `ussd` of `plux-server`, deployable and scalable on its own, under the layering rule L-8 (§6.7). | DONE |
+| `USSD-002` | P17 | MUST | All gateways **MUST** be reached through one adapter interface: begin, continue, end, abort, push, SMS, delivery reports and SIM-swap queries. Each adapter declares which of them it supports; a missing one is reported with `PLX-3203`, never ignored. | DONE |
+| `USSD-003` | P17 | MUST | A **simulator** **MUST** implement the adapter interface with configurable operator profiles (screen limits, timeouts, encodings, push, SMS), and serve tests, the CLI and Studio. | DONE |
+| `USSD-004` | P17 | MUST | A configurable **HTTP gateway adapter** **MUST** support JSON, XML and form requests and replies, field mapping, continue and end markers, mutual TLS, HMAC request signatures and an IP allowlist. XML is parsed without external entities, and size and depth are bounded. | DONE |
+| `USSD-005` | P17 | MUST | An **SMPP** 3.4 and 5.0 client **MUST** support USSD sessions: `bind_transceiver`, `enquire_link`, `deliver_sm`, `submit_sm`, `data_sm`, the parameters `ussd_service_op` and `its_session_info`, windowing, reconnection with back-off, and TLS where the operator offers it. Its decoder is bounded and fuzzed. | DONE |
+| `USSD-006` | P17 | MUST | An **Africa's Talking** adapter **MUST** support USSD and SMS over the provider's public API. | DONE |
 | `USSD-007` | P17 | MUST | An **Ethio Telecom** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | DONE |
-| `USSD-008` | P17 | MUST | A **Safaricom Ethiopia** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | SPEC |
+| `USSD-008` | P17 | MUST | A **Safaricom Ethiopia** profile **MUST** exist over SMPP and over HTTP, with every operator-specific value configurable, and pass the adapter contract suite. | DONE |
 | `USSD-009` | P17 | MUST | An operator onboarding guide **MUST** state what to request from each operator, how to fill in and test each profile, the acceptance tests to run, and the steps to production. | DONE |
-| `USSD-010` | P17 | MUST | A short code **MUST** have exactly one active provider. A standby provider **MAY** be configured; switching is an approved and audited configuration change, never automatic. Adapter instances of one provider stand in for each other. | SPEC |
-| `USSD-011` | P17 | MUST | Gateway traffic **MUST** be accepted only from an authenticated connection (mutual TLS or SMPP credentials, plus the IP allowlist, plus the provider's signature where it signs; `PLX-3202`). The caller's number is trusted only from such a connection and normalised to E.164. | SPEC |
-| `USSD-040` | P17 | MUST | The role **MUST** resist abuse and overload: sessions per number and hour, rate limits per code, connection limits per adapter, and back-pressure that ends new sessions with a short message while running ones continue. | SPEC |
+| `USSD-010` | P17 | MUST | A short code **MUST** have exactly one active provider. A standby provider **MAY** be configured; switching is an approved and audited configuration change, never automatic. Adapter instances of one provider stand in for each other. | DONE |
+| `USSD-011` | P17 | MUST | Gateway traffic **MUST** be accepted only from an authenticated connection (mutual TLS or SMPP credentials, plus the IP allowlist, plus the provider's signature where it signs; `PLX-3202`). The caller's number is trusted only from such a connection and normalised to E.164. | DONE |
+| `USSD-040` | P17 | MUST | The role **MUST** resist abuse and overload: sessions per number and hour, rate limits per code, connection limits per adapter, and back-pressure that ends new sessions with a short message while running ones continue. | DONE |
 
 ### 36.6 Short codes, menus and screens
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `USSD-012` | P17 | MUST | Registering a short code **MUST** need a proof of ownership (a verification dial through the adapter, or the provider's confirmation of the route) and the approval of an installation administrator. | SPEC |
-| `USSD-013` | P17 | MUST | A short code **MUST** open one app or an organisation's menu of apps; sub-codes lead to a plugin or a page through the app. A root code never opens a bare plugin (`PLX-3201`). Routes are run-time configuration: validated, audited, and changed without a new release. | SPEC |
-| `USSD-014` | P17 | MUST | An app's USSD home menu **MUST** be generated from its enabled plugins, and be reorderable and relabelled; the organisation's menu of a shared code likewise. | SPEC |
-| `USSD-015` | P17 | MUST | A screen **MUST** show the page title and hold at most one input. Lists become numbered choices; long text and long lists are split across screens with `98 More` and `0 Back`, whose labels the page or app **MAY** change. | SPEC |
-| `USSD-016` | P17 | MUST | The character budget of a screen **MUST** come from the limits registry, per encoding, and be lowered by the gateway's profile. GSM-7 or UCS-2 is chosen for each screen from its content, no text is transliterated, and no screen exceeds its budget. | SPEC |
-| `USSD-017` | P17 | MUST | Typed inputs (phone number, amount, IBAN, date, bounded number, choice) **MUST** be validated on the server; an invalid entry shows the same prompt again with an error line. | SPEC |
-| `USSD-018` | P17 | MUST | When an app has several languages, the language **MUST** be chosen at the first dial, remembered for the user and changeable from the menu. | SPEC |
-| `USSD-019` | P17 | MUST | Plux's own share of each response **MUST** stay within `ussd.responseBudgetMs`. A critical flow that is interrupted sends an SMS with its state. | SPEC |
+| `USSD-012` | P17 | MUST | Registering a short code **MUST** need a proof of ownership (a verification dial through the adapter, or the provider's confirmation of the route) and the approval of an installation administrator. | DONE |
+| `USSD-013` | P17 | MUST | A short code **MUST** open one app or an organisation's menu of apps; sub-codes lead to a plugin or a page through the app. A root code never opens a bare plugin (`PLX-3201`). Routes are run-time configuration: validated, audited, and changed without a new release. | DONE |
+| `USSD-014` | P17 | MUST | An app's USSD home menu **MUST** be generated from its enabled plugins, and be reorderable and relabelled; the organisation's menu of a shared code likewise. | DONE |
+| `USSD-015` | P17 | MUST | A screen **MUST** show the page title and hold at most one input. Lists become numbered choices; long text and long lists are split across screens with `98 More` and `0 Back`, whose labels the page or app **MAY** change. | DONE |
+| `USSD-016` | P17 | MUST | The character budget of a screen **MUST** come from the limits registry, per encoding, and be lowered by the gateway's profile. GSM-7 or UCS-2 is chosen for each screen from its content, no text is transliterated, and no screen exceeds its budget. | DONE |
+| `USSD-017` | P17 | MUST | Typed inputs (phone number, amount, IBAN, date, bounded number, choice) **MUST** be validated on the server; an invalid entry shows the same prompt again with an error line. | DONE |
+| `USSD-018` | P17 | MUST | When an app has several languages, the language **MUST** be chosen at the first dial, remembered for the user and changeable from the menu. | DONE |
+| `USSD-019` | P17 | MUST | Plux's own share of each response **MUST** stay within `ussd.responseBudgetMs`. A critical flow that is interrupted sends an SMS with its state. | DONE |
 
 ### 36.7 Identity, PIN and sensitive actions
 
@@ -2515,36 +2519,36 @@ USSD has no encryption between the handset and the operator, and it shows what i
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `USSD-020` | P17 | MUST | The caller **MUST** be identified by the number the operator passes. Each app configures an **auth delegate** (an endpoint or a Plux Function) that verifies the PIN and returns the end-user token and the user context. Plux never stores a PIN and implements no end-user login (`HST-010`). | SPEC |
-| `USSD-021` | P17 | MUST | A PIN **MUST** be sealed to the institution's registered public key inside the `ussd` process, bound to the session and a nonce, and sent over mutual TLS. It is a sensitive value: never logged, traced, persisted or written to Valkey (`SEC-092`). | SPEC |
-| `USSD-022` | P17 | MUST | End-user tokens on USSD **MUST** be short-lived and bound to the runtime's key and to the session. Every call carries a proof that names the session, signed through `signing/`; a token presented for another session or runtime, or after its expiry, is refused (`PLX-6306`). | SPEC |
-| `USSD-023` | P17 | MUST | PIN attempts **MUST** be limited and locked out per number and app (`PLX-6300`, `PLX-6301`), and requests rate-limited per number and per code. | SPEC |
-| `USSD-024` | P17 | MUST | Before a sensitive action the adapter's SIM-swap capability **MUST** be queried. A swap within the block window refuses the action (`PLX-6302`); an unknown answer follows the security setting `ussdSimSwapUnknown` (`PLX-6303`). | SPEC |
-| `USSD-025` | P17 | MUST | Sensitive actions **MUST** work on USSD only when the app opts in, within the risk limits it sets (amount, number per day; `PLX-6310`), and with a complete audit trail. | SPEC |
-| `USSD-026` | P17 | MUST | Under the `maximum` profile, and for a guard that needs a higher assurance level than the session has, USSD **MUST** need an **exception** per app, optionally per guard. It is off by default, approved with a WebAuthn step-up, shown with a distinct warning, audited, and effective only for the factors it names (`PLX-6304`, `PLX-6305`). | SPEC |
-| `USSD-027` | P17 | MUST | `signTransaction` on USSD **MUST** be USSD strong customer authentication: amount and payee are shown and bound into the PIN verification (dynamic linking), the institution approves both together, and the upstream receives the server's verified assertion marked as USSD (`PLX-6307`). | SPEC |
+| `USSD-020` | P17 | MUST | The caller **MUST** be identified by the number the operator passes. Each app configures an **auth delegate** (an endpoint or a Plux Function) that verifies the PIN and returns the end-user token and the user context. Plux never stores a PIN and implements no end-user login (`HST-010`). | DONE |
+| `USSD-021` | P17 | MUST | A PIN **MUST** be sealed to the institution's registered public key inside the `ussd` process, bound to the session and a nonce, and sent over mutual TLS. It is a sensitive value: never logged, traced, persisted or written to Valkey (`SEC-092`). | DONE |
+| `USSD-022` | P17 | MUST | End-user tokens on USSD **MUST** be short-lived and bound to the runtime's key and to the session. Every call carries a proof that names the session, signed through `signing/`; a token presented for another session or runtime, or after its expiry, is refused (`PLX-6306`). | DONE |
+| `USSD-023` | P17 | MUST | PIN attempts **MUST** be limited and locked out per number and app (`PLX-6300`, `PLX-6301`), and requests rate-limited per number and per code. | DONE |
+| `USSD-024` | P17 | MUST | Before a sensitive action the adapter's SIM-swap capability **MUST** be queried. A swap within the block window refuses the action (`PLX-6302`); an unknown answer follows the security setting `ussdSimSwapUnknown` (`PLX-6303`). | DONE |
+| `USSD-025` | P17 | MUST | Sensitive actions **MUST** work on USSD only when the app opts in, within the risk limits it sets (amount, number per day; `PLX-6310`), and with a complete audit trail. | DONE |
+| `USSD-026` | P17 | MUST | Under the `maximum` profile, and for a guard that needs a higher assurance level than the session has, USSD **MUST** need an **exception** per app, optionally per guard. It is off by default, approved with a WebAuthn step-up, shown with a distinct warning, audited, and effective only for the factors it names (`PLX-6304`, `PLX-6305`). | DONE |
+| `USSD-027` | P17 | MUST | `signTransaction` on USSD **MUST** be USSD strong customer authentication: amount and payee are shown and bound into the PIN verification (dynamic linking), the institution approves both together, and the upstream receives the server's verified assertion marked as USSD (`PLX-6307`). | DONE |
 | `USSD-028` | P17 | SHOULD | A USSD action of high risk **SHOULD** be able to require the approval of the same person in the registered app at `AL2`. | SPEC |
-| `USSD-039` | P17 | MUST | The USSD preview **MUST** state on every PIN step that USSD cannot hide what is typed. | SPEC |
+| `USSD-039` | P17 | MUST | The USSD preview **MUST** state on every PIN step that USSD cannot hide what is typed. | DONE |
 
 ### 36.8 Push and SMS
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `USSD-029` | P17 | MUST | Network-initiated USSD (**push**) **MUST** have each kind of use off by default and enabled separately, with approval: confirmations of the user's own action, prompts started by the server, and a PIN inside a push. Consent per number, rate limits, quiet hours and the app's registered name on every push screen apply to all; a PIN is asked only within `ussdPushPinWindowSeconds` of an action the user started. Every push is audited (`PLX-6308`). | SPEC |
-| `USSD-030` | P17 | MUST | Receipts, results of slow calls and links **MUST** go by SMS through the adapter; delivery reports are recorded where the provider sends them. Message bodies are not kept after delivery. | SPEC |
+| `USSD-029` | P17 | MUST | Network-initiated USSD (**push**) **MUST** have each kind of use off by default and enabled separately, with approval: confirmations of the user's own action, prompts started by the server, and a PIN inside a push. Consent per number, rate limits, quiet hours and the app's registered name on every push screen apply to all; a PIN is asked only within `ussdPushPinWindowSeconds` of an action the user started. Every push is audited (`PLX-6308`). | DONE |
+| `USSD-030` | P17 | MUST | Receipts, results of slow calls and links **MUST** go by SMS through the adapter; delivery reports are recorded where the provider sends them. Message bodies are not kept after delivery. | DONE |
 
 ### 36.9 Server runtimes, residency and the app
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `USSD-031` | P17 | MUST | **Server runtimes** **MUST** be a type of identity separate from devices: enrolled by an installation administrator with step-up, identified by mutual TLS and workload identity, and revocable (`PLX-6309`). | SPEC |
-| `USSD-032` | P17 | MUST | A server runtime's keys **MUST** live in the signing backend. The security setting `runtimeKeyBackend` refuses the file backend under `strict` and `maximum`, and requires PKCS#11 under `maximum`. | SPEC |
-| `USSD-033` | P17 | MUST | Confidential releases (`SEC-053`) **MUST** reach an enrolled runtime with the content key wrapped to that runtime, so that a key wrapped for a device never opens for a runtime, or the reverse. They are decrypted only in memory, every unwrap is audited, and revocation and rotation take effect within the propagation target of the control document. | SPEC |
-| `USSD-034` | P17 | MUST | Server runtimes **MUST** sync like devices: update metadata, control document, kill switches, rollouts and experiments. | SPEC |
-| `USSD-035` | P17 | MUST | An app **MAY** have only the USSD channel; no Flutter project is generated for it, and the Flutter channel can be added later without changing its documents. | SPEC |
-| `USSD-036` | P17 | MUST | An app **MUST** be able to offer, when the phone has no data connection, to continue the current flow over USSD by dialling its sub-code; where the platform does not let an app dial USSD, the runtime shows the code. | SPEC |
-| `USSD-037` | P17 | MUST | An installation **MUST** be able to declare its data-residency region. Studio and the CLI warn when an adapter, storage delegate or auth delegate endpoint is declared outside it. | SPEC |
-| `USSD-038` | P17 | MUST | Sessions from allowlisted test numbers **MUST** be able to stream to the dev tools (`DEV-020`) with the same redaction as device sessions. | SPEC |
+| `USSD-031` | P17 | MUST | **Server runtimes** **MUST** be a type of identity separate from devices: enrolled by an installation administrator with step-up, identified by mutual TLS and workload identity, and revocable (`PLX-6309`). | DONE |
+| `USSD-032` | P17 | MUST | A server runtime's keys **MUST** live in the signing backend. The security setting `runtimeKeyBackend` refuses the file backend under `strict` and `maximum`, and requires PKCS#11 under `maximum`. | DONE |
+| `USSD-033` | P17 | MUST | Confidential releases (`SEC-053`) **MUST** reach an enrolled runtime with the content key wrapped to that runtime, so that a key wrapped for a device never opens for a runtime, or the reverse. They are decrypted only in memory, every unwrap is audited, and revocation and rotation take effect within the propagation target of the control document. | DONE |
+| `USSD-034` | P17 | MUST | Server runtimes **MUST** sync like devices: update metadata, control document, kill switches, rollouts and experiments. | DONE |
+| `USSD-035` | P17 | MUST | An app **MAY** have only the USSD channel; no Flutter project is generated for it, and the Flutter channel can be added later without changing its documents. | DONE |
+| `USSD-036` | P17 | MUST | An app **MUST** be able to offer, when the phone has no data connection, to continue the current flow over USSD by dialling its sub-code; where the platform does not let an app dial USSD, the runtime shows the code. | DONE |
+| `USSD-037` | P17 | MUST | An installation **MUST** be able to declare its data-residency region. Studio and the CLI warn when an adapter, storage delegate or auth delegate endpoint is declared outside it. | DONE |
+| `USSD-038` | P17 | MUST | Sessions from allowlisted test numbers **MUST** be able to stream to the dev tools (`DEV-020`) with the same redaction as device sessions. | DONE |
 
 ---
 
@@ -3034,6 +3038,11 @@ Every error and diagnostic has a stable code `PLX-NNNN` (`DX-003`). Codes are gr
 | `plux_function_module_cache_total` | counter | result (`hit`, `miss`, `refused`) |
 | `plux_egress_tunnels_total` | counter | result |
 | `plux_egress_bytes_total` | counter | direction |
+| `plux_ai_requests_total` | counter | task, result (`ready`, `cancelled` or the error's reason; `ai` role) |
+| `plux_ai_request_seconds` | histogram | task (`ai` role, from the start of the work to the proposal) |
+| `plux_ai_call_seconds` | histogram | result (`ai` role, one call to a model) |
+| `plux_ai_tokens_total` | counter | direction |
+| `plux_ai_repairs_total` | counter | — (answers sent back to the model with diagnostics, `AI-003`) |
 | `plux_approvals_pending` | gauge | app, environment |
 | `plux_rollout_health_gate_trips_total` | counter | app, gate |
 | `plux_control_propagation_seconds` | histogram | app |
@@ -3419,10 +3428,12 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.39.1 |
+| Version | 1.39.3 |
 | Status | Draft (living document) |
 | Date | 2026-12-24 |
-| Supersedes | 1.39.0 |
+| Supersedes | 1.39.2 |
+| 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |
+| 1.39.2 | 2026-12-24 | Appendix G.1: the metrics of the `ai` role (`OBS-002`). `AI-001` to `AI-006`, `AI-010`, `AI-040` to `AI-044` and `AI-051` are `WIP`: their server part is built and tested with recorded answers; Studio and a live model are open. |
 | 1.39.1 | 2026-12-24 | Appendix H.1: `egress.ai` (the `ai` role's certificate name and the local models it may reach, ADR-0134), and `ai.enabled` shows its default, `false`. A clarification. |
 | 1.39.0 | 2026-12-24 | P12 plan decisions (maintainer, 2026-12-24; P12 decision record §3; ADR-0017, ADR-0133 to ADR-0136): `AI-004` names the index and the details on request instead of a selection by relevance; `AI-005` says how the visual diff is drawn and that accepting needs the permission and lock of the edit; `AI-042` (new) bounds security-relevant changes, `AI-043` (new) what is stored and for how long, `AI-044` (new) limits AI to development and offers it under every security profile; `AI-060` (MCP) is parked (§4.3, §5.5). `SRV-001`, §6.3 and §6.7 name the `ai` role; Appendix F allocates `PLX-9001` to `9099`; Appendix H drops one fixed provider and model and adds the way out and the retention. |
 | 1.38.0 | 2026-12-23 | `AI-007` defines a free AI model as one with open weights that can be self-hosted at no licence cost, and `AI-050` measures on such a model, for which a hosted API may stand in in CI (maintainer, 2026-10-29, P12 decision record OQ-1; ADR-0133). §5.1, §34.1 and §34.3 follow; §32 lists ADR-0017 with its final title and ADR-0133 to ADR-0136. |

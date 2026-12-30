@@ -1,0 +1,815 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-cd0faa9dfdf4",
+  "key": "loans",
+  "name": "Loans",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "LO",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-23b446c3be88",
+  "pages": [
+    "01d0c450-6c00-7000-9000-23b446c3be88",
+    "01d0c450-6c00-7000-9000-f38404f70eb9",
+    "01d0c450-6c00-7000-9000-c749cc13597f",
+    "01d0c450-6c00-7000-9000-8e49095c810a",
+    "01d0c450-6c00-7000-9000-dc338a9af416",
+    "01d0c450-6c00-7000-9000-6138be6960f9",
+    "01d0c450-6c00-7000-9000-923153f9cc28",
+    "01d0c450-6c00-7000-9000-4c62fc16d78a"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-e00048665844",
+      "name": "lendingListLoans",
+      "kind": "rest",
+      "type": "list<LoansLendingListLoans>",
+      "mock": [
+        {
+          "productCode": "mock",
+          "state": "mock",
+          "outstanding": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock",
+          "etag": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.LendingService/ListLoans",
+        "select": "entries",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c917631a143b",
+      "name": "lendingListProducts",
+      "kind": "rest",
+      "type": "list<LoansLendingListProducts>",
+      "mock": [
+        {
+          "code": "mock",
+          "kind": "mock",
+          "amountMax": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.LendingService/ListProducts",
+        "select": "products",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-38f5b9953a87",
+      "name": "lending",
+      "kind": "rest",
+      "type": "LoansLendingAcceptHardshipOptionOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.LendingService/AcceptHardshipOption",
+        "operations": {
+          "acceptHardshipOption": {
+            "auth": true,
+            "input": "LoansLendingAcceptHardshipOptionIn",
+            "output": "LoansLendingAcceptHardshipOptionOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/AcceptHardshipOption"
+          },
+          "acceptOffer": {
+            "auth": true,
+            "input": "LoansLendingAcceptOfferIn",
+            "output": "LoansLendingAcceptOfferOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/AcceptOffer"
+          },
+          "answerGuarantee": {
+            "auth": true,
+            "input": "LoansLendingAnswerGuaranteeIn",
+            "output": "LoansLendingAnswerGuaranteeOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/AnswerGuarantee"
+          },
+          "cancelLoan": {
+            "auth": true,
+            "input": "LoansLendingCancelLoanIn",
+            "output": "LoansLendingCancelLoanOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/CancelLoan"
+          },
+          "getApplication": {
+            "auth": true,
+            "input": "LoansLendingGetApplicationIn",
+            "output": "LoansLendingGetApplicationOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/GetApplication"
+          },
+          "getGuarantee": {
+            "auth": true,
+            "input": "LoansLendingGetGuaranteeIn",
+            "output": "LoansLendingGetGuaranteeOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/GetGuarantee"
+          },
+          "getLoan": {
+            "auth": true,
+            "input": "LoansLendingGetLoanIn",
+            "output": "LoansLendingGetLoanOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/GetLoan"
+          },
+          "openOffer": {
+            "auth": true,
+            "input": "LoansLendingOpenOfferIn",
+            "output": "LoansLendingOpenOfferOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/OpenOffer"
+          },
+          "prepareRepayment": {
+            "auth": true,
+            "input": "LoansLendingPrepareRepaymentIn",
+            "output": "LoansLendingPrepareRepaymentOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/PrepareRepayment"
+          },
+          "requestHardship": {
+            "auth": true,
+            "input": "LoansLendingRequestHardshipIn",
+            "output": "LoansLendingRequestHardshipOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/RequestHardship"
+          },
+          "requestReview": {
+            "auth": true,
+            "input": "LoansLendingRequestReviewIn",
+            "output": "LoansLendingRequestReviewOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/RequestReview"
+          },
+          "saveStep": {
+            "auth": true,
+            "input": "LoansLendingSaveStepIn",
+            "output": "LoansLendingSaveStepOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/SaveStep"
+          },
+          "setAutoRepayment": {
+            "auth": true,
+            "input": "LoansLendingSetAutoRepaymentIn",
+            "output": "LoansLendingSetAutoRepaymentOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/SetAutoRepayment"
+          },
+          "startApplication": {
+            "auth": true,
+            "input": "LoansLendingStartApplicationIn",
+            "output": "LoansLendingStartApplicationOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/StartApplication"
+          },
+          "submitApplication": {
+            "auth": true,
+            "input": "LoansLendingSubmitApplicationIn",
+            "output": "LoansLendingSubmitApplicationOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/SubmitApplication"
+          },
+          "withdrawApplication": {
+            "auth": true,
+            "input": "LoansLendingWithdrawApplicationIn",
+            "output": "LoansLendingWithdrawApplicationOut",
+            "method": "POST",
+            "path": "/wallet.v1.LendingService/WithdrawApplication"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "LoansLendingListLoans",
+      "fields": [
+        {
+          "name": "productCode",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "outstanding",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "etag",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingListProducts",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "amountMax",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingAcceptHardshipOptionIn",
+      "fields": [
+        {
+          "name": "hardshipId",
+          "type": "string?"
+        },
+        {
+          "name": "loanId",
+          "type": "string?"
+        },
+        {
+          "name": "scheduleVersion",
+          "type": "int?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingAcceptHardshipOptionOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingAcceptOfferIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "applicationId",
+          "type": "string?"
+        },
+        {
+          "name": "contractHash",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingAcceptOfferOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingAnswerGuaranteeIn",
+      "fields": [
+        {
+          "name": "accept",
+          "type": "bool?"
+        },
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "versionHash",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingAnswerGuaranteeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingCancelLoanIn",
+      "fields": [
+        {
+          "name": "loanId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingCancelLoanOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetApplicationIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetApplicationOutApplication",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "etag",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetApplicationOut",
+      "fields": [
+        {
+          "name": "application",
+          "type": "LoansLendingGetApplicationOutApplication"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetGuaranteeIn",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetGuaranteeOut",
+      "fields": [
+        {
+          "name": "borrowerName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "totalToPay",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "mostOwed",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "versionHash",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetLoanIn",
+      "fields": [
+        {
+          "name": "loanId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetLoanOutLoan",
+      "fields": [
+        {
+          "name": "outstanding",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "daysLate",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetLoanOutInstalments",
+      "fields": [
+        {
+          "name": "dueDate",
+          "type": "string"
+        },
+        {
+          "name": "payDate",
+          "type": "string"
+        },
+        {
+          "name": "outstanding",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingGetLoanOut",
+      "fields": [
+        {
+          "name": "loan",
+          "type": "LoansLendingGetLoanOutLoan"
+        },
+        {
+          "name": "instalments",
+          "type": "list<LoansLendingGetLoanOutInstalments>"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingOpenOfferIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingOpenOfferOutOfferYearlyCost",
+      "fields": [
+        {
+          "name": "value",
+          "type": "int",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingOpenOfferOutOfferInstalments",
+      "fields": [
+        {
+          "name": "dueDate",
+          "type": "string"
+        },
+        {
+          "name": "payDate",
+          "type": "string"
+        },
+        {
+          "name": "principal",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingOpenOfferOutOffer",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "paidOut",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "totalCost",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "yearlyCost",
+          "type": "LoansLendingOpenOfferOutOfferYearlyCost"
+        },
+        {
+          "name": "penaltyTextCode",
+          "type": "string"
+        },
+        {
+          "name": "cancellationDays",
+          "type": "int"
+        },
+        {
+          "name": "contractRef",
+          "type": "string"
+        },
+        {
+          "name": "contractHash",
+          "type": "string"
+        },
+        {
+          "name": "instalments",
+          "type": "list<LoansLendingOpenOfferOutOfferInstalments>"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingOpenOfferOut",
+      "fields": [
+        {
+          "name": "offer",
+          "type": "LoansLendingOpenOfferOutOffer"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingPrepareRepaymentIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "loanId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingPrepareRepaymentOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingRequestHardshipIn",
+      "fields": [
+        {
+          "name": "loanId",
+          "type": "string?"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingRequestHardshipOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingRequestReviewIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingRequestReviewOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSaveStepIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "applicationId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "step",
+          "type": "string?"
+        },
+        {
+          "name": "term",
+          "type": "int?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSaveStepOutApplication",
+      "fields": [
+        {
+          "name": "etag",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSaveStepOut",
+      "fields": [
+        {
+          "name": "application",
+          "type": "LoansLendingSaveStepOutApplication"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSetAutoRepaymentIn",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "bool?"
+        },
+        {
+          "name": "loanId",
+          "type": "string?"
+        },
+        {
+          "name": "sourceRef",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSetAutoRepaymentOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingStartApplicationIn",
+      "fields": [
+        {
+          "name": "productCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingStartApplicationOutApplication",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "etag",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingStartApplicationOut",
+      "fields": [
+        {
+          "name": "application",
+          "type": "LoansLendingStartApplicationOutApplication"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSubmitApplicationIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        },
+        {
+          "name": "dataUseConfirmed",
+          "type": "bool?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingSubmitApplicationOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingWithdrawApplicationIn",
+      "fields": [
+        {
+          "name": "applicationId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "LoansLendingWithdrawApplicationOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

@@ -224,35 +224,35 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'plugin', p
                           'state', state, 'reason', reason, 'segments', segments, 'providerId', provider_id, 'attempts', attempts,
                           'createdAt', created_at, 'updatedAt', updated_at, 'expiresAt', expires_at)::jsonb AS document
   FROM sms_messages
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::bytea[])
  ORDER BY id
  LIMIT sqlc.arg(row_limit);
 
 -- name: DsrEraseSmsMessages :execrows
-DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::bytea[]);
 
 -- name: DsrExportTextEvents :many
 SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'channel', channel, 'name', name, 'time', time,
                           'releaseSequence', release_sequence, 'pluginKey', plugin_key, 'route', route, 'fields', fields,
                           'receivedAt', received_at, 'locale', locale, 'category', category)::jsonb AS document
   FROM analytics_text_events
- WHERE organization_id = $1 AND app_id = $2 AND user_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND user_hash = ANY (sqlc.arg(number_hashes)::text[])
  ORDER BY time, id
  LIMIT sqlc.arg(row_limit);
 
 -- name: DsrEraseTextEvents :execrows
-DELETE FROM analytics_text_events WHERE organization_id = $1 AND app_id = $2 AND user_hash = $3;
+DELETE FROM analytics_text_events WHERE organization_id = $1 AND app_id = $2 AND user_hash = ANY (sqlc.arg(number_hashes)::text[]);
 
 -- name: DsrExportTestNumbers :many
 SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'label', label, 'expiresAt', expires_at,
                           'createdAt', created_at)::jsonb AS document
   FROM ussd_test_numbers
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::text[])
  ORDER BY id
  LIMIT sqlc.arg(row_limit);
 
 -- name: DsrEraseTestNumbers :execrows
-DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::text[]);
 
 -- name: DsrExportUssdPushes :many
 -- What was pushed to a number. The number and the parameters are sealed while
@@ -261,22 +261,22 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'use', push
                           'shortCode', short_code, 'asksPin', pin_until IS NOT NULL, 'state', state, 'reason', reason,
                           'createdAt', created_at, 'updatedAt', updated_at)::jsonb AS document
   FROM ussd_pushes
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::bytea[])
  ORDER BY id
  LIMIT sqlc.arg(row_limit);
 
 -- name: DsrEraseUssdPushes :execrows
-DELETE FROM ussd_pushes WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+DELETE FROM ussd_pushes WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::bytea[]);
 
 -- name: DsrExportUssdPushActions :many
 SELECT jsonb_build_object('environmentId', environment_id, 'actedAt', acted_at)::jsonb AS document
   FROM ussd_push_actions
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::bytea[])
  ORDER BY environment_id
  LIMIT sqlc.arg(row_limit);
 
 -- name: DsrEraseUssdPushActions :execrows
-DELETE FROM ussd_push_actions WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+DELETE FROM ussd_push_actions WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY (sqlc.arg(number_hashes)::bytea[]);
 
 -- name: DsrExportSessionReplays :many
 SELECT jsonb_build_object('id', id, 'appId', app_id, 'environmentId', environment_id, 'startedAt', started_at,

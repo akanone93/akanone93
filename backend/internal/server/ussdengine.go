@@ -14,7 +14,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
-	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -54,6 +53,7 @@ type ussdBase struct {
 	runtime  *serverRuntime
 	client   *release.Client
 	keys     *release.ChannelKeys
+	releases *release.Releases
 	log      *audit.Log
 	ids      interface{ New() (string, error) }
 	limits   limits.Set
@@ -74,6 +74,7 @@ func (s *Server) buildUSSDEngine(db *storage.DB, r *serverRuntime, routes *routi
 	if e.releases, err = s.ussdReleases(b); err != nil {
 		return nil, err
 	}
+	b.releases = e.releases
 	e.operators, err = operators.New(operators.Options{
 		DB: db, Secrets: b.keys, Limits: b.limits, AllowSimulator: s.cfg.USSD.AllowSimulator,
 		Instance: b.instance, Log: s.log.With("component", "ussd-operators"),
@@ -104,7 +105,7 @@ func (s *Server) buildUSSDEngine(db *storage.DB, r *serverRuntime, routes *routi
 		return nil, err
 	}
 	e.sessions, err = sessions.New(sessions.Options{
-		Routes: routes, Releases: e.releases, Cache: shared, Keys: b.keys, IndexKey: index, Parts: with, Limits: b.limits,
+		Routes: routes, Releases: e.releases, Cache: shared, Keys: b.keys, IndexKey: index, Parts: with, Limits: b.limits, LimitsOf: b.releases.Limits,
 		Connection: e.operators.Connection, Reports: e.sender, Log: s.log.With("component", "ussd-sessions"), Registerer: reg,
 	})
 	if err != nil {
@@ -158,17 +159,14 @@ func (s *Server) ussdReleases(b ussdBase) (*release.Releases, error) {
 	return out, nil
 }
 
-// ussdParts are what a session reaches outside itself. Limits are those of the
-// installation: the user of the role cannot read what an organisation has.
+// ussdParts are what a session reaches outside itself. The user of the role
+// cannot read what an organisation or an app has lowered; the limits in force
+// for an app come from the api role, with its environments (LIM-002).
 func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, shared textchan.Cache) (sessions.Parts, error) {
 	fail := func(err error) (sessions.Parts, error) { return sessions.Parts{}, fmt.Errorf("server: ussd: %w", err) }
 	remembered, err := profiles.New(b.db, b.keys, nil)
 	if err != nil {
 		return fail(err)
-	}
-	persons, err := s.ussdPeople(ctx, b, ops, shared)
-	if err != nil {
-		return sessions.Parts{}, err
 	}
 	calls, err := upstream.NewClient(upstream.ClientOptions{
 		HTTP: b.runtime.http, GatewayURL: b.runtime.gatewayURL, APIURL: b.runtime.apiURL, RuntimeID: b.runtime.id,
@@ -177,7 +175,11 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 	if err != nil {
 		return fail(err)
 	}
-	ofApp := func(context.Context, string, string) (limits.Set, error) { return b.limits, nil }
+	persons, err := s.ussdPeople(ctx, b, ops, shared, calls)
+	if err != nil {
+		return sessions.Parts{}, err
+	}
+	ofApp := parts.Limits(b.limits)
 	hosted, err := userdata.New(userdata.Options{DB: b.db, Keys: b.keys, Limits: ofApp})
 	if err != nil {
 		return fail(err)
@@ -188,14 +190,18 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 	}
 	messages, err := messaging.New(messaging.Options{
 		DB: b.db, Audit: b.log, IDs: b.ids, Counter: s.cache, Keys: b.keys, AnyRecipient: parts.AnyRecipient,
-		Limits: func(context.Context, pgx.Tx, messaging.Scope) (limits.Set, error) { return b.limits, nil },
+		Limits: func(_ context.Context, _ pgx.Tx, at messaging.Scope) (limits.Set, error) {
+			return b.releases.Limits(at.Organization, at.App, at.Environment), nil
+		},
 	})
 	if err != nil {
 		return fail(err)
 	}
 	pushes, err := push.New(push.Options{
 		DB: b.db, Audit: b.log, IDs: b.ids, Keys: b.keys, Consents: profiles.PushConsents{},
-		Limits: func(context.Context, pgx.Tx, push.Scope) (limits.Set, error) { return b.limits, nil },
+		Limits: func(_ context.Context, _ pgx.Tx, at push.Scope) (limits.Set, error) {
+			return b.releases.Limits(at.Organization, at.App, at.Environment), nil
+		},
 	})
 	if err != nil {
 		return fail(err)
@@ -222,7 +228,7 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 
 // ussdPeople knows who calls. An approval in the registered app (USSD-028) has
 // no way to a session yet, so a transaction that needs one is refused.
-func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set, shared textchan.Cache) (*people.People, error) {
+func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set, shared textchan.Cache, calls *upstream.Client) (*people.People, error) {
 	reader, err := registry.NewReader(b.db, nil)
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
@@ -232,8 +238,8 @@ func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set,
 		return nil, err
 	}
 	out, err := people.New(people.Options{
-		Registry: reader, Keys: b.keys, SIM: ops.SIMSwap, Cache: shared, Auditor: parts.NewAuditor(b.db, b.log),
-		Policy: httpx.Policy{}, ProofKey: proof, Limits: b.limits, Log: s.log.With("component", "ussd-people"),
+		Registry: reader, Keys: b.keys, Functions: calls, SIM: ops.SIMSwap, Cache: shared, Auditor: parts.NewAuditor(b.db, b.log),
+		Policy: s.institutions, ProofKey: proof, Limits: b.limits, Log: s.log.With("component", "ussd-people"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)

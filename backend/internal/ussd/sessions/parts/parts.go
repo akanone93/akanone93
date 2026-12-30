@@ -17,6 +17,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/security/settings"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -74,6 +75,18 @@ func AnyRecipient(ctx context.Context, _ messaging.Scope) (string, error) {
 		return "", nil
 	}
 	return v.Text(), nil
+}
+
+// Limits returns the limits in force for the app of the step that is running
+// (LIM-002). It is the Limits of the user data; outside a session they are
+// those of the installation.
+func Limits(installation limits.Set) userdata.LimitsFunc {
+	return func(ctx context.Context, _, _ string) (limits.Set, error) {
+		if s, ok := sessions.Current(ctx); ok && !s.Limits.IsZero() {
+			return s.Limits, nil
+		}
+		return installation, nil
+	}
 }
 
 // StorageOf returns the storage delegate of the app of a step;

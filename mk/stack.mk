@@ -32,7 +32,7 @@ docker-check: ## Check that Docker runs and answers this user
 	fi; \
 	exit 1
 
-compose-up: docker-check compose-secrets studio-image-inputs ## Start the single-node stack: server, function runner and egress, PostgreSQL, SeaweedFS, Valkey, OTel, Prometheus, Grafana; COMPOSE_PROFILES=functions adds the builder and visual-diff the render worker (DEP-002)
+compose-up: docker-check compose-secrets studio-image-inputs ## Start the single-node stack: server, function runner and egress, PostgreSQL, SeaweedFS, Valkey, OTel, Prometheus, Grafana; COMPOSE_PROFILES=functions adds the builder, visual-diff the render worker and ai the AI role (DEP-002)
 	$(COMPOSE) up -d --build --wait
 	@echo "Plux Server: https://localhost:8080  Grafana: http://localhost:3000  Prometheus: http://localhost:9090"
 

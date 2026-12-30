@@ -1,0 +1,369 @@
+{
+  "step": "W0-03.2",
+  "commit": "052f89ec534ae34f523413880726fc68db92a739",
+  "reviewed_state": "eca92aec8d63c23b0c67daebbcdab5faae77e9ef",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "A"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "ARC-053",
+    "ARC-054",
+    "ARC-056",
+    "ARC-057",
+    "VER-030"
+  ],
+  "verdict": "Changes needed. The rows stay WIP.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "finding",
+      "reason": "ARC-053 and ARC-054 are met. ARC-057 lacks the form of a till, see R2-14; ARC-056 is met for the masks, its second sentence belongs to the operations"
+    },
+    "RV-02": {
+      "result": "finding",
+      "reason": "Refusals of texts are tested well; see R2-15 and R2-16 for tests that are missing or not repeatable"
+    },
+    "RV-03": {
+      "result": "finding",
+      "reason": "ARC-057/a: the reading in send and the refusal in pay are tested as forms; WLT-1868 and the masked name need the modules"
+    },
+    "RV-04": {
+      "result": "ok",
+      "reason": "Done for the High rows ARC-056 and ARC-057 and for ARC-053, ARC-054 and VER-030, see broken_rules"
+    },
+    "RV-05": {
+      "result": "finding",
+      "reason": "A second type for amounts, see R2-13"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-07": {
+      "result": "not applicable",
+      "reason": "No outside call that can stay unknown"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "not applicable",
+      "reason": "No locks"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "not applicable",
+      "reason": "No confirmation"
+    },
+    "RV-12": {
+      "result": "finding",
+      "reason": "See R2-12 and R2-13"
+    },
+    "RV-13": {
+      "result": "finding",
+      "reason": "128 bits from the operating system, digits drawn evenly; but see R2-11 and R2-12"
+    },
+    "RV-14": {
+      "result": "ok",
+      "reason": "Readers have a fixed form and a limit; arbitrary text caused no panic"
+    },
+    "RV-15": {
+      "result": "ok",
+      "reason": "Errors carry no part of the text; the codes are for the modules to give"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "The crate depends on no module"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "The 64 prefixes are exactly those of types §2, compared by program"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "not applicable",
+      "reason": "No interface or event"
+    },
+    "RV-21": {
+      "result": "ok",
+      "reason": "The tests of the crate ran in under a second"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "A library, not a running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page"
+    },
+    "RV-24": {
+      "result": "ok",
+      "reason": "jiff 1.1 and uuid 1.29 are on the list of W-0013"
+    },
+    "RV-25": {
+      "result": "ok",
+      "reason": "Nothing was weakened"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface or store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "Short functions with reasons"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "Opened after the judgement. The note is honest: it names the missing EMVCo form, the closing time in the early morning and the methods of the check characters as questions. It does not name R2-11, R2-12 and that the own type for amounts prints them (R2-13)"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "A library without abilities of its own"
+    },
+    "RV-30": {
+      "result": "not applicable",
+      "reason": "No statement of one part to another"
+    },
+    "RV-31": {
+      "result": "not applicable",
+      "reason": "No future and no writing"
+    },
+    "RV-32": {
+      "result": "not applicable",
+      "reason": "A library; it reports nothing itself"
+    },
+    "RV-33": {
+      "result": "ok",
+      "reason": "Author and reviewer are both of side A for this step and are different sub-agents of one leading session with the same model family"
+    }
+  },
+  "commands": [
+    {
+      "command": "cargo test --locked -p kit-money -p kit-class -p kit-ids",
+      "result": "exit 0; kit-money 42 tests and 5 documentation tests, kit-class 9 and 14, kit-ids 25 and 2; run before and after the trials"
+    },
+    {
+      "command": "cargo clippy --locked --all-targets -p kit-ids -- -D warnings",
+      "result": "exit 0 on the unchanged code"
+    },
+    {
+      "command": "a program outside the repository that calls the crate",
+      "result": "results as stated in the findings"
+    },
+    {
+      "command": "every six-digit short number with a valid check digit: every other digit at every place and every swap of neighbours",
+      "result": "5,850,000 changes, none undetected"
+    },
+    {
+      "command": "business date every 5 minutes from 2000 to 2034 in 11 zones",
+      "result": "goes back only in America/St_Johns with the closing time 00:00, 11 times, last in 2010"
+    },
+    {
+      "command": "make wallet-check",
+      "result": "not run; the order was to check only the reviewed crates"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "ARC-056",
+      "broken": "kit/ids/src/mask.rs:57: three digits shown at both ends of a phone number",
+      "failed": "a_masked_phone_keeps_at_most_four_digits_of_the_number and masks_have_the_documented_form_and_hide_short_values"
+    },
+    {
+      "row": "ARC-056",
+      "broken": "kit/ids/src/mask.rs:88: four characters of a short account number shown",
+      "failed": "masks_have_the_documented_form_and_hide_short_values"
+    },
+    {
+      "row": "ARC-056",
+      "broken": "kit/ids/src/mask.rs:125: a name of two letters shown whole",
+      "failed": "masks_have_the_documented_form_and_hide_short_values and masks_refuse_what_they_do_not_know"
+    },
+    {
+      "row": "ARC-057",
+      "broken": "kit/ids/src/camera.rs:229: forms that are not named are accepted",
+      "failed": "the_receive_code_is_read_only_where_it_is_named and every_form_round_trips"
+    },
+    {
+      "row": "ARC-057",
+      "broken": "kit/ids/src/camera.rs:224: the address compared without its final slash",
+      "failed": "every_form_round_trips"
+    },
+    {
+      "row": "ARC-057",
+      "broken": "kit/ids/src/camera.rs:269: more parts after a code accepted",
+      "failed": "unknown_forms_are_refused"
+    },
+    {
+      "row": "ARC-053",
+      "broken": "kit/ids/src/entity.rs:15: the prefix not compared",
+      "failed": "a_wrong_prefix_length_or_character_is_refused"
+    },
+    {
+      "row": "ARC-054",
+      "broken": "kit/ids/src/reference.rs:72: the check character not tested; :29: the same weight for all places",
+      "failed": "every_wrong_character_and_every_neighbour_swap_is_mistyped and one_wrong_character_or_a_swap_is_mistyped, both times"
+    },
+    {
+      "row": "VER-030",
+      "broken": "kit/ids/src/entity.rs:32: the ID ignores the given random source",
+      "failed": "ids_follow_only_the_given_clock_and_random_source"
+    },
+    {
+      "row": "no row",
+      "broken": "kit/ids/src/time.rs:175: a closing time that is shown twice counts at the second time",
+      "failed": "the_business_date_changes_at_midnight_or_closing_time_of_the_zone"
+    },
+    {
+      "row": "no row",
+      "broken": "kit/ids/src/number.rs:155: a wrong check digit of a short number accepted",
+      "failed": "a_changed_or_swapped_digit_is_found"
+    }
+  ],
+  "ways_around": [
+    {
+      "rows": [
+        "VER-030"
+      ],
+      "change": "a program with kit-ids and the feature testing under its normal dependencies, built with the release profile",
+      "result": "builds; two tokens in a row from SeededRandom::new(1) are the same; no gate looks for the feature"
+    },
+    {
+      "rows": [
+        "ARC-091",
+        "SCR-161"
+      ],
+      "change": "println!(\"{}\", number.digits()) and println!(\"{}\", token.reveal())",
+      "result": "compiles; the whole wallet number and the token are printed without a purpose being named"
+    },
+    {
+      "rows": [],
+      "change": "kit/ids/src/token.rs:47: only the upper half of two tokens compared",
+      "result": "all tests pass"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R2-10",
+      "class": "important",
+      "rows": [],
+      "place": "wallet/backend/kit/ids/src/time.rs:121 and :163; docs/contracts/types.md §3",
+      "reason": "A closing time after midnight moves the business date by a whole day. With 00:00 the date at 10:00 on 23 December is the 23rd; with 00:01, 00:30 or 02:00 it is the 24th for the whole day. An institution that closes its day at 02:00 would book everything to the next date. The documents do not say which day a closing time in the early morning ends. The note asks this openly, but the code and a test already fix one answer. The maintainer should decide; until then ClosingTime should refuse such times.",
+      "state": "open"
+    },
+    {
+      "id": "R2-11",
+      "class": "important",
+      "rows": [
+        "VER-030"
+      ],
+      "place": "wallet/backend/kit/ids/Cargo.toml:17; src/ports.rs:92",
+      "reason": "SeededRandom and FixedClock are kept out of programs only by a comment. One line in the manifest of a part makes all tokens, payer codes and references predictable, and no gate notices it. reqcheck should refuse the feature outside dev-dependencies.",
+      "state": "open"
+    },
+    {
+      "id": "R2-12",
+      "class": "important",
+      "rows": [
+        "ARC-091",
+        "SCR-161"
+      ],
+      "place": "wallet/backend/kit/ids/src/number.rs:93; src/token.rs:16, :39, :62 and :93",
+      "reason": "A wallet number is personal, tokens and payer codes are secret (security §6.1), but they are types of their own beside Personal and Secret. Their text leaves through digits() and reveal() without a purpose, tokens and payer codes can be cloned and are not overwritten when dropped. Rust-standards §2 asks for both. Debug is safe.",
+      "state": "open"
+    },
+    {
+      "id": "R2-13",
+      "class": "important",
+      "rows": [
+        "ARC-050"
+      ],
+      "place": "wallet/backend/kit/ids/src/camera.rs:68 and :79",
+      "reason": "RequestedAmount is a second type for amounts. It accepts any three capital letters as currency, so a module can use ZZZ or a code of points without Currency::parse. Its Debug, and with it that of CameraCode, prints the amount, which security §6.2 allows only in events and records of the watch; Money hides it.",
+      "state": "open"
+    },
+    {
+      "id": "R2-14",
+      "class": "important",
+      "rows": [
+        "ARC-057"
+      ],
+      "place": "wallet/backend/kit/ids/src/camera.rs:108 and :220",
+      "reason": "The first form of types §2.1, the EMVCo code of a till or online shop, is missing. The reader answers Unknown for it, the same as for rubbish, so a page such as send cannot tell a till code from an unreadable one. The note says so and why: types §2.1 and MER-030 give no layout. The document has to come first.",
+      "state": "open"
+    },
+    {
+      "id": "R2-15",
+      "class": "minor",
+      "rows": [
+        "ARC-053",
+        "ARC-054",
+        "ARC-057"
+      ],
+      "place": "wallet/backend/kit/ids/tests/ids.rs:127, tests/camera.rs:154, tests/time_and_masks.rs:179",
+      "reason": "The property tests have no fixed seed, other than those of kit-money and kit-class, so two runs differ, and a failure writes files into tests/. Thirteen tests name no requirement, among them those of the business date.",
+      "state": "open"
+    },
+    {
+      "id": "R2-16",
+      "class": "minor",
+      "rows": [],
+      "place": "wallet/backend/kit/ids/src/token.rs:45",
+      "reason": "No test compares two different tokens; a comparison of half the bits passes. The crate subtle is on the list for this comparison.",
+      "state": "open"
+    },
+    {
+      "id": "R2-17",
+      "class": "minor",
+      "rows": [],
+      "place": "wallet/backend/kit/ids/src/number.rs:140",
+      "reason": "A short number may begin with 0, and a 0 in front never changes the check digit: all 100,000 numbers tried stayed valid with one 0 more. As lengths of 6 to 9 are allowed side by side, a 0 too many or too few can name another till or outlet. A first digit other than 0, as in the wallet number, closes it; to be done before MER-010.",
+      "state": "open"
+    },
+    {
+      "id": "R2-18",
+      "class": "minor",
+      "rows": [
+        "ARC-056"
+      ],
+      "place": "wallet/backend/kit/ids/src/mask.rs:109",
+      "reason": "The list of characters that are not seen lacks U+061C, which changes the direction of the text, U+00AD, U+034F, U+115F, U+180E, U+3164 and U+E0000 to U+E007F. They take the place of the shown letters, and a name made only of them is not refused.",
+      "state": "open"
+    },
+    {
+      "id": "R2-19",
+      "class": "minor",
+      "rows": [
+        "ARC-054"
+      ],
+      "place": "wallet/backend/kit/ids/src/reference.rs:6; docs/contracts/types.md §2",
+      "reason": "The example K7QM-4T2X-9PC of the document is refused as mistyped; by this code its check character is W. The note names both. The rule for the check character stands only in the code, although the app and the portals need it too; types §2 should state it and carry an example that fits.",
+      "state": "open"
+    },
+    {
+      "id": "R2-20",
+      "class": "minor",
+      "rows": [],
+      "place": "wallet/backend/kit/ids/src/entity.rs:41, src/time.rs:157, src/ports.rs:47",
+      "reason": "Debug of an ID shows a UUID with hyphens instead of the ID, so a search in the logs misses it. The sentence that the business date never goes back is not true for a clock that is set back across midnight, last in 2010; the test uses no closing time of 00:00. If another crate switches on fast-rng of uuid, SystemRandom no longer asks the operating system.",
+      "state": "open"
+    }
+  ]
+}

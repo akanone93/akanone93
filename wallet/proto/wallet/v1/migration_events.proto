@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of migration.
+package wallet.v1;
+
+import "wallet/v1/migration.proto";
+
+// migration.runFinished: A run is finished or rolled back.
+message MigrationRunFinished {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Use. Type: code.
+  string use = 2;
+  // State. Type: code.
+  string state = 3;
+  // Counts.
+  repeated MigrationCount counts = 4;
+}
+
+// migration.runFailed: A run became failed.
+message MigrationRunFailed {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Error code. Type: code.
+  string error_code = 2;
+}
+
+// migration.partyLinked: A match was decided or made.
+message MigrationPartyLinked {
+  // Run id. Type: mig_.
+  string run_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+}
+
+// migration.customerSwitched: The leading system became the new one.
+message MigrationCustomerSwitched {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Switched at. Type: instant.
+  string switched_at = 2;
+}
+
+// migration.customerReturned: The leading system became the old one.
+message MigrationCustomerReturned {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Returned at. Type: instant.
+  string returned_at = 2;
+}
+
+// migration.rolloutStopped: Invitations stopped.
+message MigrationRolloutStopped {
+  // Wave number.
+  uint32 wave_number = 1;
+  // Figure code. Type: code.
+  optional string figure_code = 2;
+  // Person role. Type: code.
+  optional string person_role = 3;
+}
+
+// migration.waveChanged: A wave changed state.
+message MigrationWaveChanged {
+  // Wave number.
+  uint32 wave_number = 1;
+  // State. Type: code.
+  string state = 2;
+}

@@ -1,0 +1,415 @@
+enum wallet.v1.ConsentHoldState
+enum wallet.v1.ConsentIncidentState
+enum wallet.v1.ConsentKind
+enum wallet.v1.ConsentLegalBasis
+enum wallet.v1.ConsentMethod
+enum wallet.v1.ConsentPartState
+enum wallet.v1.ConsentPurpose
+enum wallet.v1.ConsentRequestDecision
+enum wallet.v1.ConsentRequestState
+enum wallet.v1.ConsentRequestType
+enum wallet.v1.ConsentRunState
+enum wallet.v1.ConsentState
+enum wallet.v1.ConsentTermsMode
+message wallet.v1.ConsentHold
+message wallet.v1.ConsentIncident
+message wallet.v1.ConsentIncidentFilter
+message wallet.v1.ConsentIncidentReceiver
+message wallet.v1.ConsentIncidentSent
+message wallet.v1.ConsentIncidentStep
+message wallet.v1.ConsentKeptCategory
+message wallet.v1.ConsentPartnerAccess
+message wallet.v1.ConsentPreviewKept
+message wallet.v1.ConsentPrivacyRequest
+message wallet.v1.ConsentProcessingEntry
+message wallet.v1.ConsentRecord
+message wallet.v1.ConsentRetentionCount
+message wallet.v1.ConsentRetentionRun
+message wallet.v1.ConsentServiceCancelPrivacyRequestRequest
+message wallet.v1.ConsentServiceCancelPrivacyRequestResponse
+message wallet.v1.ConsentServiceCheckRequest
+message wallet.v1.ConsentServiceCheckResponse
+message wallet.v1.ConsentServiceConfirmClosedRequest
+message wallet.v1.ConsentServiceConfirmClosedResponse
+message wallet.v1.ConsentServiceDecidePrivacyRequestRequest
+message wallet.v1.ConsentServiceDecidePrivacyRequestResponse
+message wallet.v1.ConsentServiceGetPrivacyRequestRequest
+message wallet.v1.ConsentServiceGetPrivacyRequestResponse
+message wallet.v1.ConsentServiceGetRegisterRequest
+message wallet.v1.ConsentServiceGetRegisterResponse
+message wallet.v1.ConsentServiceGetRetentionReportRequest
+message wallet.v1.ConsentServiceGetRetentionReportResponse
+message wallet.v1.ConsentServiceGiveRequest
+message wallet.v1.ConsentServiceGiveResponse
+message wallet.v1.ConsentServiceLiftHoldRequest
+message wallet.v1.ConsentServiceLiftHoldResponse
+message wallet.v1.ConsentServiceListAffectedRequest
+message wallet.v1.ConsentServiceListAffectedResponse
+message wallet.v1.ConsentServiceListHoldsRequest
+message wallet.v1.ConsentServiceListHoldsResponse
+message wallet.v1.ConsentServiceListIncidentsRequest
+message wallet.v1.ConsentServiceListIncidentsResponse
+message wallet.v1.ConsentServiceListPartnerAccessRequest
+message wallet.v1.ConsentServiceListPartnerAccessResponse
+message wallet.v1.ConsentServiceListPrivacyRequestsRequest
+message wallet.v1.ConsentServiceListPrivacyRequestsResponse
+message wallet.v1.ConsentServiceListRequest
+message wallet.v1.ConsentServiceListResponse
+message wallet.v1.ConsentServicePlaceHoldRequest
+message wallet.v1.ConsentServicePlaceHoldResponse
+message wallet.v1.ConsentServicePreviewDeletionRequest
+message wallet.v1.ConsentServicePreviewDeletionResponse
+message wallet.v1.ConsentServiceRecordIncidentRequest
+message wallet.v1.ConsentServiceRecordIncidentResponse
+message wallet.v1.ConsentServiceReportUseRequest
+message wallet.v1.ConsentServiceReportUseResponse
+message wallet.v1.ConsentServiceStartPrivacyRequestRequest
+message wallet.v1.ConsentServiceStartPrivacyRequestResponse
+message wallet.v1.ConsentServiceSubmitPartRequest
+message wallet.v1.ConsentServiceSubmitPartResponse
+message wallet.v1.ConsentServiceUpdateIncidentRequest
+message wallet.v1.ConsentServiceUpdateIncidentResponse
+message wallet.v1.ConsentServiceWithdrawRequest
+message wallet.v1.ConsentServiceWithdrawResponse
+message wallet.v1.ConsentTermsRequirement
+service wallet.v1.ConsentService
+wallet.v1.ConsentHold.all_categories 4 bool
+wallet.v1.ConsentHold.categories 3 repeated string
+wallet.v1.ConsentHold.id 1 string
+wallet.v1.ConsentHold.placed_at 7 string
+wallet.v1.ConsentHold.placed_by 6 string
+wallet.v1.ConsentHold.reason 5 optional string
+wallet.v1.ConsentHold.review_on 8 string
+wallet.v1.ConsentHold.state 9 ConsentHoldState
+wallet.v1.ConsentHold.subject_ref 2 string
+wallet.v1.ConsentHoldState.CONSENT_HOLD_STATE_ACTIVE 1
+wallet.v1.ConsentHoldState.CONSENT_HOLD_STATE_LIFTED 2
+wallet.v1.ConsentHoldState.CONSENT_HOLD_STATE_UNSPECIFIED 0
+wallet.v1.ConsentIncident.affected_ref 5 optional string
+wallet.v1.ConsentIncident.authority_deadline_at 8 string
+wallet.v1.ConsentIncident.authority_notified_at 9 optional string
+wallet.v1.ConsentIncident.categories 3 repeated string
+wallet.v1.ConsentIncident.customer_text_id 10 optional string
+wallet.v1.ConsentIncident.description 6 optional string
+wallet.v1.ConsentIncident.etag 12 string
+wallet.v1.ConsentIncident.found_at 2 string
+wallet.v1.ConsentIncident.id 1 string
+wallet.v1.ConsentIncident.incident_class 13 string
+wallet.v1.ConsentIncident.leader_id 15 optional string
+wallet.v1.ConsentIncident.measures 7 optional string
+wallet.v1.ConsentIncident.persons_count 4 optional uint64
+wallet.v1.ConsentIncident.receivers 16 repeated ConsentIncidentReceiver
+wallet.v1.ConsentIncident.state 11 ConsentIncidentState
+wallet.v1.ConsentIncident.steps 14 repeated ConsentIncidentStep
+wallet.v1.ConsentIncidentFilter.field 1 string
+wallet.v1.ConsentIncidentFilter.operation 2 string
+wallet.v1.ConsentIncidentFilter.value 3 string
+wallet.v1.ConsentIncidentReceiver.due_at 2 string
+wallet.v1.ConsentIncidentReceiver.receiver 1 string
+wallet.v1.ConsentIncidentReceiver.told_at 3 optional string
+wallet.v1.ConsentIncidentSent.form 2 string
+wallet.v1.ConsentIncidentSent.receipt 4 string
+wallet.v1.ConsentIncidentSent.receiver 1 string
+wallet.v1.ConsentIncidentSent.sent_at 3 string
+wallet.v1.ConsentIncidentState.CONSENT_INCIDENT_STATE_ASSESSED 2
+wallet.v1.ConsentIncidentState.CONSENT_INCIDENT_STATE_CLOSED 4
+wallet.v1.ConsentIncidentState.CONSENT_INCIDENT_STATE_NOTIFIED 3
+wallet.v1.ConsentIncidentState.CONSENT_INCIDENT_STATE_OPEN 1
+wallet.v1.ConsentIncidentState.CONSENT_INCIDENT_STATE_UNSPECIFIED 0
+wallet.v1.ConsentIncidentStep.due_at 3 string
+wallet.v1.ConsentIncidentStep.form 2 string
+wallet.v1.ConsentIncidentStep.receipt 6 optional string
+wallet.v1.ConsentIncidentStep.receiver 1 string
+wallet.v1.ConsentIncidentStep.sent_at 5 optional string
+wallet.v1.ConsentIncidentStep.without_delay 4 bool
+wallet.v1.ConsentKeptCategory.category 1 string
+wallet.v1.ConsentKeptCategory.law 2 string
+wallet.v1.ConsentKeptCategory.until 3 string
+wallet.v1.ConsentKind.CONSENT_KIND_ACCEPTANCE 1
+wallet.v1.ConsentKind.CONSENT_KIND_CONSENT 2
+wallet.v1.ConsentKind.CONSENT_KIND_UNSPECIFIED 0
+wallet.v1.ConsentLegalBasis.CONSENT_LEGAL_BASIS_CONSENT 3
+wallet.v1.ConsentLegalBasis.CONSENT_LEGAL_BASIS_CONTRACT 1
+wallet.v1.ConsentLegalBasis.CONSENT_LEGAL_BASIS_LAW 2
+wallet.v1.ConsentLegalBasis.CONSENT_LEGAL_BASIS_LEGITIMATE_INTEREST 4
+wallet.v1.ConsentLegalBasis.CONSENT_LEGAL_BASIS_UNSPECIFIED 0
+wallet.v1.ConsentMethod.CONSENT_METHOD_AGENT_ASSISTED 3
+wallet.v1.ConsentMethod.CONSENT_METHOD_APPROVAL 1
+wallet.v1.ConsentMethod.CONSENT_METHOD_TICK 2
+wallet.v1.ConsentMethod.CONSENT_METHOD_UNSPECIFIED 0
+wallet.v1.ConsentPartState.CONSENT_PART_STATE_DELIVERED 1
+wallet.v1.ConsentPartState.CONSENT_PART_STATE_FAILED 2
+wallet.v1.ConsentPartState.CONSENT_PART_STATE_UNSPECIFIED 0
+wallet.v1.ConsentPartnerAccess.last_used_at 5 optional string
+wallet.v1.ConsentPartnerAccess.receiver 1 string
+wallet.v1.ConsentPartnerAccess.record_id 2 string
+wallet.v1.ConsentPartnerAccess.scope 3 repeated string
+wallet.v1.ConsentPartnerAccess.since 4 string
+wallet.v1.ConsentPreviewKept.category 1 string
+wallet.v1.ConsentPreviewKept.law 2 string
+wallet.v1.ConsentPreviewKept.until 3 optional string
+wallet.v1.ConsentPrivacyRequest.certificate_id 15 optional string
+wallet.v1.ConsentPrivacyRequest.deadline_at 10 string
+wallet.v1.ConsentPrivacyRequest.details 5 optional string
+wallet.v1.ConsentPrivacyRequest.etag 16 string
+wallet.v1.ConsentPrivacyRequest.file_expires_at 14 optional string
+wallet.v1.ConsentPrivacyRequest.file_ref 13 optional string
+wallet.v1.ConsentPrivacyRequest.id 1 string
+wallet.v1.ConsentPrivacyRequest.party_id 2 string
+wallet.v1.ConsentPrivacyRequest.purposes 6 repeated ConsentPurpose
+wallet.v1.ConsentPrivacyRequest.reason 12 optional string
+wallet.v1.ConsentPrivacyRequest.received_at 9 string
+wallet.v1.ConsentPrivacyRequest.refusal_code 11 optional string
+wallet.v1.ConsentPrivacyRequest.requested_by 3 string
+wallet.v1.ConsentPrivacyRequest.state 7 ConsentRequestState
+wallet.v1.ConsentPrivacyRequest.state_since 8 string
+wallet.v1.ConsentPrivacyRequest.type 4 ConsentRequestType
+wallet.v1.ConsentProcessingEntry.category 2 string
+wallet.v1.ConsentProcessingEntry.legal_basis 4 ConsentLegalBasis
+wallet.v1.ConsentProcessingEntry.locations 6 repeated string
+wallet.v1.ConsentProcessingEntry.period 7 optional string
+wallet.v1.ConsentProcessingEntry.purpose 3 string
+wallet.v1.ConsentProcessingEntry.receivers 5 repeated string
+wallet.v1.ConsentProcessingEntry.source 1 string
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_BIOMETRIC_CHECK 10
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_BUREAU_REQUEST 5
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_CONTACTS_MATCHING 4
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_CREDIT_ASSESSMENT 8
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_INSIGHTS 7
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_LOCATION 9
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_MARKETING 3
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_PARTNER_SHARE 6
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_PRIVACY_NOTICE 2
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_TERMS 1
+wallet.v1.ConsentPurpose.CONSENT_PURPOSE_UNSPECIFIED 0
+wallet.v1.ConsentRecord.channel 10 string
+wallet.v1.ConsentRecord.device_id 11 optional string
+wallet.v1.ConsentRecord.end_reason 18 optional string
+wallet.v1.ConsentRecord.ended_at 17 optional string
+wallet.v1.ConsentRecord.expires_at 15 optional string
+wallet.v1.ConsentRecord.given_at 14 string
+wallet.v1.ConsentRecord.given_by 3 string
+wallet.v1.ConsentRecord.id 1 string
+wallet.v1.ConsentRecord.kind 4 ConsentKind
+wallet.v1.ConsentRecord.language 8 string
+wallet.v1.ConsentRecord.last_used_at 19 optional string
+wallet.v1.ConsentRecord.method 9 ConsentMethod
+wallet.v1.ConsentRecord.party_id 2 string
+wallet.v1.ConsentRecord.purpose 5 ConsentPurpose
+wallet.v1.ConsentRecord.receiver 12 optional string
+wallet.v1.ConsentRecord.scope 13 repeated string
+wallet.v1.ConsentRecord.state 16 ConsentState
+wallet.v1.ConsentRecord.text_id 6 string
+wallet.v1.ConsentRecord.text_version 7 string
+wallet.v1.ConsentRequestDecision.CONSENT_REQUEST_DECISION_CORRECT 3
+wallet.v1.ConsentRequestDecision.CONSENT_REQUEST_DECISION_REFUSE 2
+wallet.v1.ConsentRequestDecision.CONSENT_REQUEST_DECISION_RUN 1
+wallet.v1.ConsentRequestDecision.CONSENT_REQUEST_DECISION_UNSPECIFIED 0
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_FINISHED 5
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_IDENTITY_CONFIRMED 2
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_RECEIVED 1
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_REFUSED 6
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_RUNNING 3
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_UNSPECIFIED 0
+wallet.v1.ConsentRequestState.CONSENT_REQUEST_STATE_WAITING 4
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_COPY 1
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_CORRECTION 2
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_DELETION 3
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_OBJECTION 5
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_PORTABILITY 6
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_RESTRICTION 4
+wallet.v1.ConsentRequestType.CONSENT_REQUEST_TYPE_UNSPECIFIED 0
+wallet.v1.ConsentRetentionCount.category 1 string
+wallet.v1.ConsentRetentionCount.done 4 uint64
+wallet.v1.ConsentRetentionCount.failed 6 uint64
+wallet.v1.ConsentRetentionCount.found 3 uint64
+wallet.v1.ConsentRetentionCount.held 5 uint64
+wallet.v1.ConsentRetentionCount.module 2 string
+wallet.v1.ConsentRetentionRun.counts 5 repeated ConsentRetentionCount
+wallet.v1.ConsentRetentionRun.ended_at 3 optional string
+wallet.v1.ConsentRetentionRun.id 1 string
+wallet.v1.ConsentRetentionRun.started_at 2 string
+wallet.v1.ConsentRetentionRun.state 4 ConsentRunState
+wallet.v1.ConsentRunState.CONSENT_RUN_STATE_FAILED 4
+wallet.v1.ConsentRunState.CONSENT_RUN_STATE_FINISHED 2
+wallet.v1.ConsentRunState.CONSENT_RUN_STATE_FINISHED_WITH_FAILURES 3
+wallet.v1.ConsentRunState.CONSENT_RUN_STATE_RUNNING 1
+wallet.v1.ConsentRunState.CONSENT_RUN_STATE_UNSPECIFIED 0
+wallet.v1.ConsentService rpc CancelPrivacyRequest ( ConsentServiceCancelPrivacyRequestRequest ) returns ( ConsentServiceCancelPrivacyRequestResponse )
+wallet.v1.ConsentService rpc Check ( ConsentServiceCheckRequest ) returns ( ConsentServiceCheckResponse )
+wallet.v1.ConsentService rpc ConfirmClosed ( ConsentServiceConfirmClosedRequest ) returns ( ConsentServiceConfirmClosedResponse )
+wallet.v1.ConsentService rpc DecidePrivacyRequest ( ConsentServiceDecidePrivacyRequestRequest ) returns ( ConsentServiceDecidePrivacyRequestResponse )
+wallet.v1.ConsentService rpc GetPrivacyRequest ( ConsentServiceGetPrivacyRequestRequest ) returns ( ConsentServiceGetPrivacyRequestResponse )
+wallet.v1.ConsentService rpc GetRegister ( ConsentServiceGetRegisterRequest ) returns ( ConsentServiceGetRegisterResponse )
+wallet.v1.ConsentService rpc GetRetentionReport ( ConsentServiceGetRetentionReportRequest ) returns ( ConsentServiceGetRetentionReportResponse )
+wallet.v1.ConsentService rpc Give ( ConsentServiceGiveRequest ) returns ( ConsentServiceGiveResponse )
+wallet.v1.ConsentService rpc LiftHold ( ConsentServiceLiftHoldRequest ) returns ( ConsentServiceLiftHoldResponse )
+wallet.v1.ConsentService rpc List ( ConsentServiceListRequest ) returns ( ConsentServiceListResponse )
+wallet.v1.ConsentService rpc ListAffected ( ConsentServiceListAffectedRequest ) returns ( ConsentServiceListAffectedResponse )
+wallet.v1.ConsentService rpc ListHolds ( ConsentServiceListHoldsRequest ) returns ( ConsentServiceListHoldsResponse )
+wallet.v1.ConsentService rpc ListIncidents ( ConsentServiceListIncidentsRequest ) returns ( ConsentServiceListIncidentsResponse )
+wallet.v1.ConsentService rpc ListPartnerAccess ( ConsentServiceListPartnerAccessRequest ) returns ( ConsentServiceListPartnerAccessResponse )
+wallet.v1.ConsentService rpc ListPrivacyRequests ( ConsentServiceListPrivacyRequestsRequest ) returns ( ConsentServiceListPrivacyRequestsResponse )
+wallet.v1.ConsentService rpc PlaceHold ( ConsentServicePlaceHoldRequest ) returns ( ConsentServicePlaceHoldResponse )
+wallet.v1.ConsentService rpc PreviewDeletion ( ConsentServicePreviewDeletionRequest ) returns ( ConsentServicePreviewDeletionResponse )
+wallet.v1.ConsentService rpc RecordIncident ( ConsentServiceRecordIncidentRequest ) returns ( ConsentServiceRecordIncidentResponse )
+wallet.v1.ConsentService rpc ReportUse ( ConsentServiceReportUseRequest ) returns ( ConsentServiceReportUseResponse )
+wallet.v1.ConsentService rpc StartPrivacyRequest ( ConsentServiceStartPrivacyRequestRequest ) returns ( ConsentServiceStartPrivacyRequestResponse )
+wallet.v1.ConsentService rpc SubmitPart ( ConsentServiceSubmitPartRequest ) returns ( ConsentServiceSubmitPartResponse )
+wallet.v1.ConsentService rpc UpdateIncident ( ConsentServiceUpdateIncidentRequest ) returns ( ConsentServiceUpdateIncidentResponse )
+wallet.v1.ConsentService rpc Withdraw ( ConsentServiceWithdrawRequest ) returns ( ConsentServiceWithdrawResponse )
+wallet.v1.ConsentServiceCancelPrivacyRequestRequest.request_id 1 string
+wallet.v1.ConsentServiceCancelPrivacyRequestResponse.request 1 ConsentPrivacyRequest
+wallet.v1.ConsentServiceCheckRequest.party_id 1 string
+wallet.v1.ConsentServiceCheckRequest.purpose 2 ConsentPurpose
+wallet.v1.ConsentServiceCheckRequest.receiver 3 optional string
+wallet.v1.ConsentServiceCheckRequest.scope 4 repeated string
+wallet.v1.ConsentServiceCheckResponse.allowed 1 bool
+wallet.v1.ConsentServiceCheckResponse.record_id 2 optional string
+wallet.v1.ConsentServiceConfirmClosedRequest.party_id 1 string
+wallet.v1.ConsentServiceConfirmClosedResponse.request 1 optional ConsentPrivacyRequest
+wallet.v1.ConsentServiceDecidePrivacyRequestRequest.decision 3 ConsentRequestDecision
+wallet.v1.ConsentServiceDecidePrivacyRequestRequest.etag 2 string
+wallet.v1.ConsentServiceDecidePrivacyRequestRequest.reason 5 string
+wallet.v1.ConsentServiceDecidePrivacyRequestRequest.refusal_code 4 optional string
+wallet.v1.ConsentServiceDecidePrivacyRequestRequest.request_id 1 string
+wallet.v1.ConsentServiceDecidePrivacyRequestResponse.request 1 ConsentPrivacyRequest
+wallet.v1.ConsentServiceGetPrivacyRequestRequest.request_id 1 string
+wallet.v1.ConsentServiceGetPrivacyRequestResponse.request 1 ConsentPrivacyRequest
+wallet.v1.ConsentServiceGetRegisterRequest.page_size 1 optional uint32
+wallet.v1.ConsentServiceGetRegisterRequest.page_token 2 optional string
+wallet.v1.ConsentServiceGetRegisterResponse.as_of 3 string
+wallet.v1.ConsentServiceGetRegisterResponse.entries 1 repeated ConsentProcessingEntry
+wallet.v1.ConsentServiceGetRegisterResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceGetRetentionReportRequest.page_size 2 optional uint32
+wallet.v1.ConsentServiceGetRetentionReportRequest.page_token 3 optional string
+wallet.v1.ConsentServiceGetRetentionReportRequest.run_id 1 optional string
+wallet.v1.ConsentServiceGetRetentionReportResponse.as_of 3 string
+wallet.v1.ConsentServiceGetRetentionReportResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceGetRetentionReportResponse.runs 1 repeated ConsentRetentionRun
+wallet.v1.ConsentServiceGiveRequest.agent_id 8 optional string
+wallet.v1.ConsentServiceGiveRequest.language 5 string
+wallet.v1.ConsentServiceGiveRequest.method 6 ConsentMethod
+wallet.v1.ConsentServiceGiveRequest.party_id 1 string
+wallet.v1.ConsentServiceGiveRequest.proof_ref 7 optional string
+wallet.v1.ConsentServiceGiveRequest.purpose 2 ConsentPurpose
+wallet.v1.ConsentServiceGiveRequest.receiver 9 optional string
+wallet.v1.ConsentServiceGiveRequest.scope 10 repeated string
+wallet.v1.ConsentServiceGiveRequest.text_id 3 string
+wallet.v1.ConsentServiceGiveRequest.text_version 4 string
+wallet.v1.ConsentServiceGiveResponse.record 1 ConsentRecord
+wallet.v1.ConsentServiceLiftHoldRequest.hold_id 1 string
+wallet.v1.ConsentServiceLiftHoldRequest.reason 2 string
+wallet.v1.ConsentServiceLiftHoldResponse.hold 1 ConsentHold
+wallet.v1.ConsentServiceListAffectedRequest.incident_id 1 string
+wallet.v1.ConsentServiceListAffectedRequest.page_size 3 optional uint32
+wallet.v1.ConsentServiceListAffectedRequest.page_token 4 optional string
+wallet.v1.ConsentServiceListAffectedRequest.reason_code 2 string
+wallet.v1.ConsentServiceListAffectedResponse.as_of 3 string
+wallet.v1.ConsentServiceListAffectedResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceListAffectedResponse.party_ids 1 repeated string
+wallet.v1.ConsentServiceListHoldsRequest.page_size 3 optional uint32
+wallet.v1.ConsentServiceListHoldsRequest.page_token 4 optional string
+wallet.v1.ConsentServiceListHoldsRequest.state 2 optional ConsentHoldState
+wallet.v1.ConsentServiceListHoldsRequest.subject_ref 1 optional string
+wallet.v1.ConsentServiceListHoldsResponse.as_of 3 string
+wallet.v1.ConsentServiceListHoldsResponse.holds 1 repeated ConsentHold
+wallet.v1.ConsentServiceListHoldsResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceListIncidentsRequest.page_size 2 optional uint32
+wallet.v1.ConsentServiceListIncidentsRequest.page_token 3 optional string
+wallet.v1.ConsentServiceListIncidentsRequest.state 1 optional ConsentIncidentState
+wallet.v1.ConsentServiceListIncidentsResponse.as_of 3 string
+wallet.v1.ConsentServiceListIncidentsResponse.incidents 1 repeated ConsentIncident
+wallet.v1.ConsentServiceListIncidentsResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceListPartnerAccessRequest.page_size 2 optional uint32
+wallet.v1.ConsentServiceListPartnerAccessRequest.page_token 3 optional string
+wallet.v1.ConsentServiceListPartnerAccessRequest.party_id 1 string
+wallet.v1.ConsentServiceListPartnerAccessResponse.as_of 3 string
+wallet.v1.ConsentServiceListPartnerAccessResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceListPartnerAccessResponse.partners 1 repeated ConsentPartnerAccess
+wallet.v1.ConsentServiceListPrivacyRequestsRequest.page_size 4 optional uint32
+wallet.v1.ConsentServiceListPrivacyRequestsRequest.page_token 5 optional string
+wallet.v1.ConsentServiceListPrivacyRequestsRequest.party_id 1 optional string
+wallet.v1.ConsentServiceListPrivacyRequestsRequest.state 3 optional ConsentRequestState
+wallet.v1.ConsentServiceListPrivacyRequestsRequest.type 2 optional ConsentRequestType
+wallet.v1.ConsentServiceListPrivacyRequestsResponse.as_of 3 string
+wallet.v1.ConsentServiceListPrivacyRequestsResponse.next_page_token 2 optional string
+wallet.v1.ConsentServiceListPrivacyRequestsResponse.requests 1 repeated ConsentPrivacyRequest
+wallet.v1.ConsentServiceListRequest.page_size 4 optional uint32
+wallet.v1.ConsentServiceListRequest.page_token 5 optional string
+wallet.v1.ConsentServiceListRequest.party_id 1 string
+wallet.v1.ConsentServiceListRequest.purpose 2 optional ConsentPurpose
+wallet.v1.ConsentServiceListRequest.state 3 optional ConsentState
+wallet.v1.ConsentServiceListResponse.as_of 4 string
+wallet.v1.ConsentServiceListResponse.next_page_token 3 optional string
+wallet.v1.ConsentServiceListResponse.pending_terms 2 repeated ConsentTermsRequirement
+wallet.v1.ConsentServiceListResponse.records 1 repeated ConsentRecord
+wallet.v1.ConsentServicePlaceHoldRequest.all_categories 3 bool
+wallet.v1.ConsentServicePlaceHoldRequest.categories 2 repeated string
+wallet.v1.ConsentServicePlaceHoldRequest.reason 4 string
+wallet.v1.ConsentServicePlaceHoldRequest.review_on 5 string
+wallet.v1.ConsentServicePlaceHoldRequest.subject_ref 1 string
+wallet.v1.ConsentServicePlaceHoldResponse.hold 1 ConsentHold
+wallet.v1.ConsentServicePreviewDeletionRequest.party_id 1 string
+wallet.v1.ConsentServicePreviewDeletionResponse.deleted_at_once 1 repeated string
+wallet.v1.ConsentServicePreviewDeletionResponse.kept 2 repeated ConsentPreviewKept
+wallet.v1.ConsentServiceRecordIncidentRequest.categories 2 repeated string
+wallet.v1.ConsentServiceRecordIncidentRequest.concerns 10 repeated string
+wallet.v1.ConsentServiceRecordIncidentRequest.description 4 string
+wallet.v1.ConsentServiceRecordIncidentRequest.filter 8 repeated ConsentIncidentFilter
+wallet.v1.ConsentServiceRecordIncidentRequest.found_at 1 string
+wallet.v1.ConsentServiceRecordIncidentRequest.incident_class 7 optional string
+wallet.v1.ConsentServiceRecordIncidentRequest.leader_id 9 optional string
+wallet.v1.ConsentServiceRecordIncidentRequest.measures 5 optional string
+wallet.v1.ConsentServiceRecordIncidentRequest.persons_count 3 optional uint64
+wallet.v1.ConsentServiceRecordIncidentRequest.reason_code 6 string
+wallet.v1.ConsentServiceRecordIncidentResponse.incident 1 ConsentIncident
+wallet.v1.ConsentServiceReportUseRequest.record_id 1 string
+wallet.v1.ConsentServiceReportUseRequest.used_at 2 string
+wallet.v1.ConsentServiceReportUseResponse.allowed 1 bool
+wallet.v1.ConsentServiceStartPrivacyRequestRequest.details 3 optional string
+wallet.v1.ConsentServiceStartPrivacyRequestRequest.party_id 1 string
+wallet.v1.ConsentServiceStartPrivacyRequestRequest.purposes 4 repeated ConsentPurpose
+wallet.v1.ConsentServiceStartPrivacyRequestRequest.reason_code 5 optional string
+wallet.v1.ConsentServiceStartPrivacyRequestRequest.type 2 ConsentRequestType
+wallet.v1.ConsentServiceStartPrivacyRequestResponse.request 1 ConsentPrivacyRequest
+wallet.v1.ConsentServiceSubmitPartRequest.kept 5 repeated ConsentKeptCategory
+wallet.v1.ConsentServiceSubmitPartRequest.module 2 string
+wallet.v1.ConsentServiceSubmitPartRequest.part_ref 4 optional string
+wallet.v1.ConsentServiceSubmitPartRequest.request_id 1 string
+wallet.v1.ConsentServiceSubmitPartRequest.state 3 ConsentPartState
+wallet.v1.ConsentServiceSubmitPartResponse.request_id 1 string
+wallet.v1.ConsentServiceSubmitPartResponse.state 2 ConsentRequestState
+wallet.v1.ConsentServiceUpdateIncidentRequest.authority_notified_at 8 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.categories 4 repeated string
+wallet.v1.ConsentServiceUpdateIncidentRequest.concerns 15 repeated string
+wallet.v1.ConsentServiceUpdateIncidentRequest.customer_text_id 9 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.description 6 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.etag 2 string
+wallet.v1.ConsentServiceUpdateIncidentRequest.incident_class 12 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.incident_id 1 string
+wallet.v1.ConsentServiceUpdateIncidentRequest.leader_id 14 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.measures 7 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.no_notice_reason 10 optional string
+wallet.v1.ConsentServiceUpdateIncidentRequest.persons_count 5 optional uint64
+wallet.v1.ConsentServiceUpdateIncidentRequest.reason_code 11 string
+wallet.v1.ConsentServiceUpdateIncidentRequest.sent 13 repeated ConsentIncidentSent
+wallet.v1.ConsentServiceUpdateIncidentRequest.state 3 ConsentIncidentState
+wallet.v1.ConsentServiceUpdateIncidentResponse.incident 1 ConsentIncident
+wallet.v1.ConsentServiceWithdrawRequest.reason_code 2 optional string
+wallet.v1.ConsentServiceWithdrawRequest.record_id 1 string
+wallet.v1.ConsentServiceWithdrawResponse.record 1 ConsentRecord
+wallet.v1.ConsentState.CONSENT_STATE_EXPIRED 3
+wallet.v1.ConsentState.CONSENT_STATE_GIVEN 1
+wallet.v1.ConsentState.CONSENT_STATE_REPLACED 4
+wallet.v1.ConsentState.CONSENT_STATE_UNSPECIFIED 0
+wallet.v1.ConsentState.CONSENT_STATE_WITHDRAWN 2
+wallet.v1.ConsentTermsMode.CONSENT_TERMS_MODE_MUST_ACCEPT 2
+wallet.v1.ConsentTermsMode.CONSENT_TERMS_MODE_NOTICE 1
+wallet.v1.ConsentTermsMode.CONSENT_TERMS_MODE_UNSPECIFIED 0
+wallet.v1.ConsentTermsRequirement.accept_by 6 optional string
+wallet.v1.ConsentTermsRequirement.effective_from 5 string
+wallet.v1.ConsentTermsRequirement.mode 4 ConsentTermsMode
+wallet.v1.ConsentTermsRequirement.purpose 3 ConsentPurpose
+wallet.v1.ConsentTermsRequirement.text_id 1 string
+wallet.v1.ConsentTermsRequirement.text_version 2 string

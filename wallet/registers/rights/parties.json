@@ -1,0 +1,123 @@
+{
+  "module": "parties",
+  "permissions": [
+    {
+      "allows": "Read masked records and relations",
+      "name": "wallet.party.view",
+      "operations": [
+        "party.GetMasked",
+        "party.ListRelations",
+        "party.ListCases"
+      ],
+      "text": "`party.GetMasked`, `ListRelations`, `ListCases`"
+    },
+    {
+      "allows": "Read full values with a reason",
+      "name": "wallet.party.reveal",
+      "operations": [
+        "party.Get"
+      ],
+      "text": "`party.Get`"
+    },
+    {
+      "allows": "Look up by value or name",
+      "name": "wallet.party.search",
+      "operations": [
+        "party.FindByValue",
+        "party.SearchByName"
+      ],
+      "text": "`party.FindByValue`, `SearchByName`"
+    },
+    {
+      "allows": "Change data with evidence",
+      "name": "wallet.party.edit",
+      "operations": [
+        "party.Update",
+        "party.AddDocument",
+        "party.SetIdentityNumber",
+        "party.AddContact",
+        "party.ChangePhone",
+        "party.CancelPhoneChange",
+        "party.AddRelation",
+        "party.AcceptRelation",
+        "party.EndRelation",
+        "party.SetOwnership",
+        "party.PutNominee",
+        "party.SetCare",
+        "party.EndCare"
+      ],
+      "text": "`party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee`, `SetCare`, `EndCare`"
+    },
+    {
+      "allows": "Read field history",
+      "name": "wallet.party.history",
+      "operations": [
+        "party.GetHistory"
+      ],
+      "text": "`party.GetHistory`"
+    },
+    {
+      "allows": "Propose or approve merges and duplicate decisions",
+      "name": "wallet.party.merge",
+      "operations": [
+        "party.Merge",
+        "party.DecideDuplicate"
+      ],
+      "text": "`party.Merge`, `DecideDuplicate`"
+    },
+    {
+      "allows": "Change state",
+      "name": "wallet.party.status",
+      "operations": [
+        "party.SetStatus",
+        "party.ReportDeath",
+        "party.CancelDeath"
+      ],
+      "text": "`party.SetStatus`, `ReportDeath`, `CancelDeath`"
+    },
+    {
+      "allows": "Decide number claims",
+      "name": "wallet.party.claim",
+      "operations": [
+        "party.DecideNumberClaim"
+      ],
+      "text": "`party.DecideNumberClaim`"
+    },
+    {
+      "allows": "Prepare or approve exports",
+      "name": "wallet.party.export",
+      "operations": [],
+      "text": "Needed as well for `ops.RequestExport` with personal columns"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "See the merchant, messages, help; report fraud",
+      "name": "shop.user",
+      "operations": [
+        "party.GetMasked",
+        "party.ListRelations"
+      ],
+      "text": "`merchant.GetMerchant`, `GetOwnMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+    },
+    {
+      "allows": "See the company, what waits for the own person, messages, help; report fraud",
+      "name": "company.user",
+      "operations": [
+        "party.GetMasked",
+        "party.ListRelations"
+      ],
+      "text": "`business.GetAccount`, `ListWaiting`, `AddComment`, `RemoveUser`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `support.UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop`"
+    },
+    {
+      "allows": "Users, rules, technical users, delivery, own values, record of actions, protection of the company",
+      "name": "company.manage",
+      "operations": [
+        "party.AddRelation",
+        "party.AcceptRelation",
+        "party.EndRelation"
+      ],
+      "text": "`business.ListUsers`, `ListSignIns`, `GetAudit`, `AddUser`, `ChangeUser`, `SuspendUser`, `RemoveUser`, `SetSubstitute`, `ConfirmUsers`, `TryRules`, `SetRules`, `ListChanges`, `DecideChange`, `WithdrawChange`, `SetOptions`, `SetAlertFloor`, `SetDelivery`, `CreateTechnicalUser`, `RevokeTechnicalUser`, `ListTechnicalUsers`, `trust.GetSecurityOverview`, `PutOffPoint`, `SetEmergencyStop`, `LiftEmergencyStop`, `GetProtection`, `SetProtection`, `party.AddRelation`, `AcceptRelation`, `EndRelation`"
+    }
+  ]
+}

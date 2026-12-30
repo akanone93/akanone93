@@ -1,0 +1,186 @@
+message wallet.v1.PricingBand
+message wallet.v1.PricingCharge
+message wallet.v1.PricingCondition
+message wallet.v1.PricingFeeList
+message wallet.v1.PricingFeeRule
+message wallet.v1.PricingLine
+message wallet.v1.PricingPublicRate
+message wallet.v1.PricingRemaining
+message wallet.v1.PricingServiceBookCommissionRequest
+message wallet.v1.PricingServiceBookCommissionResponse
+message wallet.v1.PricingServiceCalculateRequest
+message wallet.v1.PricingServiceCalculateResponse
+message wallet.v1.PricingServiceCancelLimitRaiseRequest
+message wallet.v1.PricingServiceCancelLimitRaiseResponse
+message wallet.v1.PricingServiceCheckLimitsRequest
+message wallet.v1.PricingServiceCheckLimitsResponse
+message wallet.v1.PricingServiceConfirmLimitsRequest
+message wallet.v1.PricingServiceConfirmLimitsResponse
+message wallet.v1.PricingServiceConfirmRateRequest
+message wallet.v1.PricingServiceConfirmRateResponse
+message wallet.v1.PricingServiceEnterRateRequest
+message wallet.v1.PricingServiceEnterRateResponse
+message wallet.v1.PricingServiceGetFeeListRequest
+message wallet.v1.PricingServiceGetFeeListResponse
+message wallet.v1.PricingServiceGetRatesRequest
+message wallet.v1.PricingServiceGetRatesResponse
+message wallet.v1.PricingServiceGetRemainingLimitsRequest
+message wallet.v1.PricingServiceGetRemainingLimitsResponse
+message wallet.v1.PricingServiceGrantTemporaryLimitRequest
+message wallet.v1.PricingServiceGrantTemporaryLimitResponse
+message wallet.v1.PricingServiceListRatesRequest
+message wallet.v1.PricingServiceListRatesResponse
+message wallet.v1.PricingServiceReleaseLimitsRequest
+message wallet.v1.PricingServiceReleaseLimitsResponse
+message wallet.v1.PricingServiceReserveLimitsRequest
+message wallet.v1.PricingServiceReserveLimitsResponse
+message wallet.v1.PricingServiceReturnLimitsRequest
+message wallet.v1.PricingServiceReturnLimitsResponse
+message wallet.v1.PricingServiceSetOwnLimitRequest
+message wallet.v1.PricingServiceSetOwnLimitResponse
+message wallet.v1.PricingServiceTakeBackCommissionRequest
+message wallet.v1.PricingServiceTakeBackCommissionResponse
+message wallet.v1.PricingServiceTrialRulesRequest
+message wallet.v1.PricingServiceTrialRulesResponse
+message wallet.v1.PricingStoredRate
+message wallet.v1.PricingTax
+service wallet.v1.PricingService
+wallet.v1.PricingBand.fixed 2 int64
+wallet.v1.PricingBand.share_ppm 3 uint32
+wallet.v1.PricingBand.up_to 1 optional int64
+wallet.v1.PricingCharge.bands 3 repeated PricingBand
+wallet.v1.PricingCharge.code 1 string
+wallet.v1.PricingCharge.maximum 5 optional Money
+wallet.v1.PricingCharge.minimum 4 optional Money
+wallet.v1.PricingCharge.payer 2 string
+wallet.v1.PricingCondition.field 3 optional string
+wallet.v1.PricingCondition.from 5 optional int64
+wallet.v1.PricingCondition.op 1 string
+wallet.v1.PricingCondition.parts 2 repeated PricingCondition
+wallet.v1.PricingCondition.to 6 optional int64
+wallet.v1.PricingCondition.values 4 repeated string
+wallet.v1.PricingFeeList.code 1 string
+wallet.v1.PricingFeeList.effective_from 3 string
+wallet.v1.PricingFeeList.rules 4 repeated PricingFeeRule
+wallet.v1.PricingFeeList.taxes 5 repeated PricingTax
+wallet.v1.PricingFeeList.version 2 uint32
+wallet.v1.PricingFeeRule.charges 4 repeated PricingCharge
+wallet.v1.PricingFeeRule.condition 3 PricingCondition
+wallet.v1.PricingFeeRule.currency 2 string
+wallet.v1.PricingFeeRule.text_key 1 string
+wallet.v1.PricingLine.amount 2 Money
+wallet.v1.PricingLine.code 1 string
+wallet.v1.PricingPublicRate.base 1 string
+wallet.v1.PricingPublicRate.mid 3 string
+wallet.v1.PricingPublicRate.quote 2 string
+wallet.v1.PricingPublicRate.valid_until 4 string
+wallet.v1.PricingRemaining.currency 5 optional string
+wallet.v1.PricingRemaining.free_at 8 optional string
+wallet.v1.PricingRemaining.left 7 int64
+wallet.v1.PricingRemaining.limit 1 string
+wallet.v1.PricingRemaining.maximum 6 int64
+wallet.v1.PricingRemaining.measure 3 string
+wallet.v1.PricingRemaining.period 4 string
+wallet.v1.PricingRemaining.scope 2 string
+wallet.v1.PricingService rpc BookCommission ( PricingServiceBookCommissionRequest ) returns ( PricingServiceBookCommissionResponse )
+wallet.v1.PricingService rpc Calculate ( PricingServiceCalculateRequest ) returns ( PricingServiceCalculateResponse )
+wallet.v1.PricingService rpc CancelLimitRaise ( PricingServiceCancelLimitRaiseRequest ) returns ( PricingServiceCancelLimitRaiseResponse )
+wallet.v1.PricingService rpc CheckLimits ( PricingServiceCheckLimitsRequest ) returns ( PricingServiceCheckLimitsResponse )
+wallet.v1.PricingService rpc ConfirmLimits ( PricingServiceConfirmLimitsRequest ) returns ( PricingServiceConfirmLimitsResponse )
+wallet.v1.PricingService rpc ConfirmRate ( PricingServiceConfirmRateRequest ) returns ( PricingServiceConfirmRateResponse )
+wallet.v1.PricingService rpc EnterRate ( PricingServiceEnterRateRequest ) returns ( PricingServiceEnterRateResponse )
+wallet.v1.PricingService rpc GetFeeList ( PricingServiceGetFeeListRequest ) returns ( PricingServiceGetFeeListResponse )
+wallet.v1.PricingService rpc GetRates ( PricingServiceGetRatesRequest ) returns ( PricingServiceGetRatesResponse )
+wallet.v1.PricingService rpc GetRemainingLimits ( PricingServiceGetRemainingLimitsRequest ) returns ( PricingServiceGetRemainingLimitsResponse )
+wallet.v1.PricingService rpc GrantTemporaryLimit ( PricingServiceGrantTemporaryLimitRequest ) returns ( PricingServiceGrantTemporaryLimitResponse )
+wallet.v1.PricingService rpc ListRates ( PricingServiceListRatesRequest ) returns ( PricingServiceListRatesResponse )
+wallet.v1.PricingService rpc ReleaseLimits ( PricingServiceReleaseLimitsRequest ) returns ( PricingServiceReleaseLimitsResponse )
+wallet.v1.PricingService rpc ReserveLimits ( PricingServiceReserveLimitsRequest ) returns ( PricingServiceReserveLimitsResponse )
+wallet.v1.PricingService rpc ReturnLimits ( PricingServiceReturnLimitsRequest ) returns ( PricingServiceReturnLimitsResponse )
+wallet.v1.PricingService rpc SetOwnLimit ( PricingServiceSetOwnLimitRequest ) returns ( PricingServiceSetOwnLimitResponse )
+wallet.v1.PricingService rpc TakeBackCommission ( PricingServiceTakeBackCommissionRequest ) returns ( PricingServiceTakeBackCommissionResponse )
+wallet.v1.PricingService rpc TrialRules ( PricingServiceTrialRulesRequest ) returns ( PricingServiceTrialRulesResponse )
+wallet.v1.PricingServiceBookCommissionRequest.amount 3 Money
+wallet.v1.PricingServiceBookCommissionRequest.movement_id 1 string
+wallet.v1.PricingServiceBookCommissionRequest.movement_type 2 string
+wallet.v1.PricingServiceBookCommissionResponse.done 1 bool
+wallet.v1.PricingServiceCalculateRequest.amount 2 Money
+wallet.v1.PricingServiceCalculateRequest.movement_type 1 string
+wallet.v1.PricingServiceCalculateRequest.party_id 3 string
+wallet.v1.PricingServiceCalculateRequest.received_currency 4 optional string
+wallet.v1.PricingServiceCalculateResponse.lines 1 repeated PricingLine
+wallet.v1.PricingServiceCalculateResponse.total 2 Money
+wallet.v1.PricingServiceCancelLimitRaiseRequest.group 1 optional string
+wallet.v1.PricingServiceCancelLimitRaiseResponse.cancelled 1 uint32
+wallet.v1.PricingServiceCheckLimitsRequest.amount 3 Money
+wallet.v1.PricingServiceCheckLimitsRequest.movement_type 1 string
+wallet.v1.PricingServiceCheckLimitsRequest.party_id 2 string
+wallet.v1.PricingServiceCheckLimitsResponse.demands 1 repeated string
+wallet.v1.PricingServiceConfirmLimitsRequest.movement_id 1 string
+wallet.v1.PricingServiceConfirmLimitsResponse.done 1 bool
+wallet.v1.PricingServiceConfirmRateRequest.rate_id 1 string
+wallet.v1.PricingServiceConfirmRateResponse.done 1 bool
+wallet.v1.PricingServiceEnterRateRequest.base 1 string
+wallet.v1.PricingServiceEnterRateRequest.ends_at 4 string
+wallet.v1.PricingServiceEnterRateRequest.mid 3 string
+wallet.v1.PricingServiceEnterRateRequest.quote 2 string
+wallet.v1.PricingServiceEnterRateResponse.waiting 1 bool
+wallet.v1.PricingServiceGetFeeListResponse.as_of 2 string
+wallet.v1.PricingServiceGetFeeListResponse.schedules 1 repeated PricingFeeList
+wallet.v1.PricingServiceGetRatesResponse.as_of 2 string
+wallet.v1.PricingServiceGetRatesResponse.rates 1 repeated PricingPublicRate
+wallet.v1.PricingServiceGetRemainingLimitsRequest.movement_type 2 string
+wallet.v1.PricingServiceGetRemainingLimitsRequest.party_id 1 optional string
+wallet.v1.PricingServiceGetRemainingLimitsResponse.as_of 2 string
+wallet.v1.PricingServiceGetRemainingLimitsResponse.limits 1 repeated PricingRemaining
+wallet.v1.PricingServiceGrantTemporaryLimitRequest.limit 2 string
+wallet.v1.PricingServiceGrantTemporaryLimitRequest.maximum 3 int64
+wallet.v1.PricingServiceGrantTemporaryLimitRequest.party_id 1 string
+wallet.v1.PricingServiceGrantTemporaryLimitRequest.reason 5 string
+wallet.v1.PricingServiceGrantTemporaryLimitRequest.until 4 string
+wallet.v1.PricingServiceGrantTemporaryLimitResponse.done 1 bool
+wallet.v1.PricingServiceListRatesRequest.base 1 string
+wallet.v1.PricingServiceListRatesRequest.quote 2 string
+wallet.v1.PricingServiceListRatesResponse.as_of 3 string
+wallet.v1.PricingServiceListRatesResponse.positions 2 repeated Money
+wallet.v1.PricingServiceListRatesResponse.rates 1 repeated PricingStoredRate
+wallet.v1.PricingServiceReleaseLimitsRequest.movement_id 1 string
+wallet.v1.PricingServiceReleaseLimitsResponse.done 1 bool
+wallet.v1.PricingServiceReserveLimitsRequest.amount 4 Money
+wallet.v1.PricingServiceReserveLimitsRequest.movement_id 1 string
+wallet.v1.PricingServiceReserveLimitsRequest.movement_type 2 string
+wallet.v1.PricingServiceReserveLimitsRequest.party_id 3 string
+wallet.v1.PricingServiceReserveLimitsResponse.done 1 bool
+wallet.v1.PricingServiceReturnLimitsRequest.movement_id 1 string
+wallet.v1.PricingServiceReturnLimitsResponse.done 1 bool
+wallet.v1.PricingServiceSetOwnLimitRequest.group 1 string
+wallet.v1.PricingServiceSetOwnLimitRequest.maximum 3 optional Money
+wallet.v1.PricingServiceSetOwnLimitRequest.period 2 string
+wallet.v1.PricingServiceSetOwnLimitResponse.starts_at 1 optional string
+wallet.v1.PricingServiceTakeBackCommissionRequest.amount 2 Money
+wallet.v1.PricingServiceTakeBackCommissionRequest.movement_id 1 string
+wallet.v1.PricingServiceTakeBackCommissionResponse.done 1 bool
+wallet.v1.PricingServiceTrialRulesRequest.kind 1 string
+wallet.v1.PricingServiceTrialRulesRequest.name 2 string
+wallet.v1.PricingServiceTrialRulesResponse.affected 4 uint64
+wallet.v1.PricingServiceTrialRulesResponse.commission_change 7 repeated Money
+wallet.v1.PricingServiceTrialRulesResponse.content_hash 1 string
+wallet.v1.PricingServiceTrialRulesResponse.faults 2 repeated string
+wallet.v1.PricingServiceTrialRulesResponse.from_reference 8 bool
+wallet.v1.PricingServiceTrialRulesResponse.income_change 6 repeated Money
+wallet.v1.PricingServiceTrialRulesResponse.movements 3 uint64
+wallet.v1.PricingServiceTrialRulesResponse.new_refusals 5 uint64
+wallet.v1.PricingStoredRate.ends_at 6 string
+wallet.v1.PricingStoredRate.mid 2 string
+wallet.v1.PricingStoredRate.rate_id 1 string
+wallet.v1.PricingStoredRate.read_at 5 string
+wallet.v1.PricingStoredRate.source 3 string
+wallet.v1.PricingStoredRate.waiting 4 bool
+wallet.v1.PricingTax.base 7 string
+wallet.v1.PricingTax.condition 3 PricingCondition
+wallet.v1.PricingTax.fixed 5 repeated Money
+wallet.v1.PricingTax.payer 8 string
+wallet.v1.PricingTax.place 2 string
+wallet.v1.PricingTax.share_ppm 4 uint32
+wallet.v1.PricingTax.text_key 1 string
+wallet.v1.PricingTax.threshold 6 repeated Money

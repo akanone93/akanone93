@@ -169,6 +169,27 @@ type functions struct {
 	// and user is who the person is.
 	admit error
 	user  []byte
+
+	// server is what a function that is a delegate does.
+	server func(context.Context, function.ServerCall) (function.Result, error)
+	mu     sync.Mutex
+	served []function.ServerCall
+}
+
+func (f *functions) InvokeServer(ctx context.Context, c function.ServerCall) (function.Result, error) {
+	f.mu.Lock()
+	f.served = append(f.served, c)
+	f.mu.Unlock()
+	return f.server(ctx, c)
+}
+
+// delegated returns the calls of delegates since it was last asked.
+func (f *functions) delegated() []function.ServerCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := f.served
+	f.served = nil
+	return out
 }
 
 func (f *functions) Invoke(ctx context.Context, c function.Caller, call function.Call) (function.Result, error) {

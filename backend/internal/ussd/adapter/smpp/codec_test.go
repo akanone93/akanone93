@@ -88,7 +88,7 @@ func TestCodec_golden_USSD_005(t *testing.T) {
 
 // raw frames a body under a command.
 func raw(id CommandID, body string) []byte {
-	b := binary.BigEndian.AppendUint32(nil, uint32(headerLen+len(body)))
+	b := binary.BigEndian.AppendUint32(nil, uint32(headerLen+len(body))) //nolint:gosec // G115: a short test body
 	b = binary.BigEndian.AppendUint32(b, uint32(id))
 	b = append(b, 0, 0, 0, 0, 0, 0, 0, 9)
 	return append(b, body...)
@@ -158,7 +158,7 @@ func FuzzDecode(f *testing.F) {
 		if len(in) >= 4 && len(in) <= MaxPDU {
 			// Let the fuzzer spend its time behind the length check.
 			in = bytes.Clone(in)
-			binary.BigEndian.PutUint32(in, uint32(len(in)))
+			binary.BigEndian.PutUint32(in, uint32(len(in))) //nolint:gosec // G115: a short test body
 		}
 		p, err := Decode(in)
 		if err != nil {
@@ -213,7 +213,7 @@ func TestParamsFromProfile(t *testing.T) {
 		got.Limits.Response.Milliseconds() != 1500 || got.Password != "pw" {
 		t.Fatalf("%v", err)
 	}
-	for name, value := range map[string]string{"port": "x", "enquireInterval": "-1s", "tlsCa": "nonsense"} {
+	for name, value := range map[string]string{"port": "x", "enquireInterval": "-1s", "tlsCa": "nonsense", "addrTon": "300", "opBegin": "256"} {
 		if _, err := ParamsFromProfile(p, map[string]string{"tls": "true", name: value}, nil); err == nil {
 			t.Errorf("%s was accepted", name)
 		}

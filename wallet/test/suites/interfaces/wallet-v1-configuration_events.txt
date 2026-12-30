@@ -1,0 +1,27 @@
+message wallet.v1.ConfigActivationFailed
+message wallet.v1.ConfigCalendarMissing
+message wallet.v1.ConfigFeatureChanged
+message wallet.v1.ConfigInstitutionStatusChanged
+message wallet.v1.ConfigMaintenanceAnnounced
+message wallet.v1.ConfigPriceChangeScheduled
+message wallet.v1.ConfigVersionActivated
+wallet.v1.ConfigActivationFailed.check_codes 2 repeated string
+wallet.v1.ConfigActivationFailed.release_id 1 string
+wallet.v1.ConfigCalendarMissing.year 1 uint32
+wallet.v1.ConfigFeatureChanged.emergency 3 bool
+wallet.v1.ConfigFeatureChanged.name 1 string
+wallet.v1.ConfigFeatureChanged.on 2 bool
+wallet.v1.ConfigInstitutionStatusChanged.institution_id 1 string
+wallet.v1.ConfigInstitutionStatusChanged.new_state 3 ConfigInstitutionState
+wallet.v1.ConfigInstitutionStatusChanged.old_state 2 ConfigInstitutionState
+wallet.v1.ConfigMaintenanceAnnounced.ends_at 4 string
+wallet.v1.ConfigMaintenanceAnnounced.notice_id 1 string
+wallet.v1.ConfigMaintenanceAnnounced.services 2 repeated string
+wallet.v1.ConfigMaintenanceAnnounced.starts_at 3 string
+wallet.v1.ConfigMaintenanceAnnounced.state 5 ConfigNoticeState
+wallet.v1.ConfigPriceChangeScheduled.documents 3 repeated string
+wallet.v1.ConfigPriceChangeScheduled.effective_at 2 string
+wallet.v1.ConfigPriceChangeScheduled.release_id 1 string
+wallet.v1.ConfigVersionActivated.release_id 1 string
+wallet.v1.ConfigVersionActivated.snapshot_number 2 uint64
+wallet.v1.ConfigVersionActivated.versions 3 repeated ConfigActivatedVersion

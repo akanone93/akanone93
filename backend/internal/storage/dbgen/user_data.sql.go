@@ -371,15 +371,18 @@ func (q *Queries) RenewUserData(ctx context.Context, arg RenewUserDataParams) er
 }
 
 const sweepUserData = `-- name: SweepUserData :execrows
-DELETE FROM user_data
- WHERE user_data.organization_id = $1 AND user_data.expires_at <= $2
-   AND (user_data.app_id, user_data.environment_id, user_data.user_hash, user_data.collection, user_data.key_hash) IN (
-       SELECT d.app_id, d.environment_id, d.user_hash, d.collection, d.key_hash
-         FROM user_data d
-        WHERE d.organization_id = $1 AND d.expires_at <= $2
-        ORDER BY d.expires_at
-        LIMIT $3
-          FOR UPDATE SKIP LOCKED)
+WITH due AS MATERIALIZED (
+    SELECT d.app_id, d.environment_id, d.user_hash, d.collection, d.key_hash
+      FROM user_data d
+     WHERE d.organization_id = $1 AND d.expires_at <= $2
+     ORDER BY d.expires_at
+     LIMIT $3
+       FOR UPDATE SKIP LOCKED
+)
+DELETE FROM user_data u
+ USING due
+ WHERE u.organization_id = $1 AND u.app_id = due.app_id AND u.environment_id = due.environment_id
+   AND u.user_hash = due.user_hash AND u.collection = due.collection AND u.key_hash = due.key_hash
 `
 
 type SweepUserDataParams struct {
@@ -390,6 +393,8 @@ type SweepUserDataParams struct {
 
 // Removes a batch of expired records. One that a writer holds is about to be
 // current again and is skipped.
+// The batch is chosen once: a plan that runs a locking subquery again for each
+// row would take more.
 func (q *Queries) SweepUserData(ctx context.Context, arg SweepUserDataParams) (int64, error) {
 	result, err := q.db.Exec(ctx, sweepUserData, arg.OrganizationID, arg.Now, arg.Batch)
 	if err != nil {

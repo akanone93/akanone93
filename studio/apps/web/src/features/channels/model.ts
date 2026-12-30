@@ -136,6 +136,33 @@ export interface ChannelFix {
   readonly recipe: Recipe;
 }
 
+/**
+ * Whether a blocked element of the loaded project is still blocked in the page as it is now. Only the whole-project check
+ * finds them (the channel's flows), so a page's own check must not drop them; hiding the element or giving it an
+ * alternative, the two one-click fixes (STU-136), resolves one at once.
+ */
+export function stillBlocked(problem: Pick<Problem, "code" | "path">, doc: unknown): boolean {
+  if (problem.code !== BLOCKED_CODE) {
+    return false;
+  }
+  const element = problem.path.replace(/\/action$/, "");
+  if (!isObj(at(doc, element))) {
+    return false;
+  }
+  const parts = element.split("/");
+  return parts.every((_, i) => {
+    const pointer = parts.slice(0, i + 1).join("/");
+    const channels = at(doc, `${pointer}/channels/ussd`);
+    if (!isObj(channels)) {
+      return true;
+    }
+    const inside = element.startsWith(`${pointer}/channels/ussd/alternative`);
+    return (
+      channels["hide"] !== true && channels["exclude"] !== true && (inside || channels["alternative"] === undefined)
+    );
+  });
+}
+
 const STEP = /^(.*\/steps\/\d+)(\/channels\/ussd\/alternative)?\/action$/;
 
 /** Whether a later step of the same graph reads the step's output, which a toast has not. */

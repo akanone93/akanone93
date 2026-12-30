@@ -176,6 +176,7 @@ const (
 	reasonQuiet      = "quietHours"
 	reasonLimit      = "dailyLimit"
 	reasonPINWindow  = "pinWindow"
+	reasonNoAction   = "noRecentAction"
 )
 
 // refused says why a push may not go (PLX-6308).

@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/textrt/screen"
 )
@@ -61,6 +62,9 @@ type Contact struct {
 	// the engine's own texts when the session is not known.
 	Start  StartOptions
 	Budget Budget
+	// Limits are the limits in force for the app, which its administrators may
+	// have lowered (LIM-002); the zero value is the engine's own.
+	Limits limits.Set
 	// Deadline is when the gateway stops waiting; zero for no other deadline
 	// than the budgets.
 	Deadline time.Time

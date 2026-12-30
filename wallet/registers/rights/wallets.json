@@ -1,0 +1,63 @@
+{
+  "module": "wallets",
+  "permissions": [
+    {
+      "allows": "Read wallets, balances, entries and proofs",
+      "name": "wallet.wallet.view",
+      "operations": [
+        "wallet.List",
+        "wallet.Get",
+        "wallet.GetBalance",
+        "wallet.ListEntries",
+        "wallet.GetSafeguarding"
+      ],
+      "text": "`wallet.List`, `Get`, `GetBalance`, `ListEntries`, `GetSafeguarding`"
+    },
+    {
+      "allows": "Set a restriction",
+      "name": "wallet.wallet.restrict",
+      "operations": [
+        "wallet.SetRestriction"
+      ],
+      "text": "`wallet.SetRestriction`"
+    },
+    {
+      "allows": "Lift a restriction, as one of two",
+      "name": "wallet.wallet.release",
+      "operations": [
+        "wallet.LiftRestriction"
+      ],
+      "text": "`wallet.LiftRestriction`"
+    },
+    {
+      "allows": "Close a wallet, as one of two",
+      "name": "wallet.wallet.close",
+      "operations": [
+        "wallet.Close"
+      ],
+      "text": "`wallet.Close`"
+    },
+    {
+      "allows": "Prepare or sign claims, estates and lists for the authority",
+      "name": "wallet.wallet.estate",
+      "operations": [
+        "wallet.ListUnclaimed",
+        "wallet.GetUnclaimed",
+        "wallet.GetEstate",
+        "wallet.DecideClaim",
+        "wallet.ReleaseEstate",
+        "wallet.ReleaseHandOver"
+      ],
+      "text": "`wallet.ListUnclaimed`, `GetUnclaimed`, `GetEstate`, `DecideClaim`, `ReleaseEstate`, `ReleaseHandOver`"
+    },
+    {
+      "allows": "Start the comparison of customer money with the safeguarded money",
+      "name": "wallet.wallet.safeguard",
+      "operations": [
+        "wallet.RunSafeguarding"
+      ],
+      "text": "`wallet.RunSafeguarding`"
+    }
+  ],
+  "rights": []
+}

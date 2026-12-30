@@ -6,6 +6,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -45,15 +46,26 @@ type Editor struct {
 	base    *Project
 	project *Project
 	aliases *Aliases
+	// touched are the paths of the documents changed since Touched was
+	// called last.
+	touched map[string]bool
 }
 
 // NewEditor returns an editor for a copy of base.
 func NewEditor(base *Project, aliases *Aliases) *Editor {
-	return &Editor{base: base, project: base.Clone(), aliases: aliases}
+	return &Editor{base: base, project: base.Clone(), aliases: aliases, touched: map[string]bool{}}
 }
 
 // Project returns the project as edited so far.
 func (e *Editor) Project() *Project { return e.project }
+
+// Touched returns the paths of the documents changed since the last call, in
+// order.
+func (e *Editor) Touched() []string {
+	paths := slices.Sorted(maps.Keys(e.touched))
+	clear(e.touched)
+	return paths
+}
 
 // Apply applies the operations in order and returns the ones it could not
 // apply. Each stands alone: one that fails changes nothing, and the rest
@@ -64,6 +76,9 @@ func (e *Editor) Apply(operations []any) ([]Problem, error) {
 		op, err := ParseOperation(v)
 		if err == nil {
 			err = e.one(op)
+			if d := e.project.touched; d != nil && err == nil {
+				e.touched[d.Path] = true
+			}
 			e.project.reindex()
 		}
 		var refusal refused

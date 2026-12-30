@@ -5,6 +5,7 @@ package smpp
 
 import (
 	"encoding/json"
+	"math"
 	"strconv"
 	"time"
 
@@ -54,6 +55,25 @@ func (s *settings) num(name string, fallback int) int {
 		s.bad(name)
 	}
 	return int(n)
+}
+
+// octet is a number of one octet, as the protocol sends it.
+func (s *settings) octet(name string, fallback byte) byte {
+	n := s.num(name, int(fallback))
+	if n < 0 || n > math.MaxUint8 {
+		s.bad(name)
+		return fallback
+	}
+	return byte(n)
+}
+
+// op is the value of ussd_service_op for one step of a session, or the
+// fallback, which may be OpNone.
+func (s *settings) op(name string, fallback int) int {
+	if s.str(name) == "" {
+		return fallback
+	}
+	return int(s.octet(name, 0))
 }
 
 func (s *settings) duration(name string) time.Duration {

@@ -1,0 +1,185 @@
+{
+  "module": "savings",
+  "settings": [
+    {
+      "bounds": "`native`, `connected`",
+      "change": "Restart",
+      "default": "`native`",
+      "keys": [
+        "savings.mode"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "checks of `SAV-020`",
+      "change": "Dated",
+      "default": "delivered examples",
+      "keys": [
+        "savings.terms"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1–50",
+      "change": "Live",
+      "default": "10",
+      "keys": [
+        "savings.maxGoals"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "savings.ruleFailureLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "savings.emergencyExitDelay"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "30–365 d",
+      "change": "Live",
+      "default": "90 d",
+      "keys": [
+        "savings.forecastWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "country minimum – 90 d",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "savings.rateNotice"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "2–100",
+      "change": "Four-eyes",
+      "default": "100",
+      "keys": [
+        "savings.groupMaxMembers"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "savings.groupFormingLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Live",
+      "default": "7 d",
+      "keys": [
+        "savings.invitationLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–14 d",
+      "change": "Four-eyes",
+      "default": "72 h",
+      "keys": [
+        "savings.payoutApprovalLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–30 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "savings.newOfficerWaiting"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–30 d",
+      "change": "Live",
+      "default": "3 d",
+      "keys": [
+        "savings.groupGraceDefault"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "not above the country pack",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "savings.groupBalanceMax"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–72 h",
+      "change": "Restart",
+      "default": "6 h",
+      "keys": [
+        "savings.claimEnquiryInterval"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–60 d",
+      "change": "Live",
+      "default": "7 d",
+      "keys": [
+        "savings.holdingMaxAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

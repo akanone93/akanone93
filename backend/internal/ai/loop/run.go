@@ -137,7 +137,7 @@ func (r *run) refine() (map[string][]byte, error) {
 // person's edit: then the whole document is meant.
 func (r *run) locate() error {
 	r.focus = r.req.Focus
-	if r.focus.Document == "" && r.req.Earlier != nil {
+	if r.focus.Document == "" && r.req.Earlier != nil && r.req.Task != prompts.Plugin {
 		r.focus.Document = made(r.req.Earlier.Changes, r.req.Task)
 	}
 	if r.focus.Document == "" {
@@ -369,7 +369,7 @@ func (r *run) progress(p Progress) {
 	if r.hooks.Progress == nil {
 		return
 	}
-	p.Applied, p.Project = r.applied, r.editor.Project()
+	p.Applied, p.Project, p.Touched = r.applied, r.editor.Project(), r.editor.Touched()
 	r.hooks.Progress(p)
 }
 

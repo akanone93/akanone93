@@ -1,0 +1,379 @@
+enum wallet.v1.ConfigCheckOutcome
+enum wallet.v1.ConfigChecklistState
+enum wallet.v1.ConfigDifferenceSide
+enum wallet.v1.ConfigDirection
+enum wallet.v1.ConfigEffect
+enum wallet.v1.ConfigInstitutionState
+enum wallet.v1.ConfigLevel
+enum wallet.v1.ConfigNoticeState
+enum wallet.v1.ConfigState
+enum wallet.v1.ConfigTrialKind
+message wallet.v1.ConfigActivatedVersion
+message wallet.v1.ConfigBound
+message wallet.v1.ConfigChangedKey
+message wallet.v1.ConfigCheckResult
+message wallet.v1.ConfigChecklistItem
+message wallet.v1.ConfigDifference
+message wallet.v1.ConfigDocument
+message wallet.v1.ConfigFeature
+message wallet.v1.ConfigFile
+message wallet.v1.ConfigInstitution
+message wallet.v1.ConfigNotice
+message wallet.v1.ConfigRelease
+message wallet.v1.ConfigReleaseEvidence
+message wallet.v1.ConfigReleaseMember
+message wallet.v1.ConfigServiceActivateRequest
+message wallet.v1.ConfigServiceActivateResponse
+message wallet.v1.ConfigServiceAnnounceMaintenanceRequest
+message wallet.v1.ConfigServiceAnnounceMaintenanceResponse
+message wallet.v1.ConfigServiceCompareFilesRequest
+message wallet.v1.ConfigServiceCompareFilesResponse
+message wallet.v1.ConfigServiceEndMaintenanceRequest
+message wallet.v1.ConfigServiceEndMaintenanceResponse
+message wallet.v1.ConfigServiceExportRequest
+message wallet.v1.ConfigServiceExportResponse
+message wallet.v1.ConfigServiceGetBrandRequest
+message wallet.v1.ConfigServiceGetBrandResponse
+message wallet.v1.ConfigServiceGetCapabilitiesRequest
+message wallet.v1.ConfigServiceGetCapabilitiesResponse
+message wallet.v1.ConfigServiceGetEffectiveRequest
+message wallet.v1.ConfigServiceGetEffectiveResponse
+message wallet.v1.ConfigServiceGetInstitutionRequest
+message wallet.v1.ConfigServiceGetInstitutionResponse
+message wallet.v1.ConfigServiceGetSnapshotRequest
+message wallet.v1.ConfigServiceGetSnapshotResponse
+message wallet.v1.ConfigServiceGetVersionRequest
+message wallet.v1.ConfigServiceGetVersionResponse
+message wallet.v1.ConfigServiceImportRequest
+message wallet.v1.ConfigServiceImportResponse
+message wallet.v1.ConfigServiceListVersionsRequest
+message wallet.v1.ConfigServiceListVersionsResponse
+message wallet.v1.ConfigServicePromoteRequest
+message wallet.v1.ConfigServicePromoteResponse
+message wallet.v1.ConfigServicePutDraftRequest
+message wallet.v1.ConfigServicePutDraftResponse
+message wallet.v1.ConfigServicePutTrialRequest
+message wallet.v1.ConfigServicePutTrialResponse
+message wallet.v1.ConfigServiceRollbackRequest
+message wallet.v1.ConfigServiceRollbackResponse
+message wallet.v1.ConfigServiceSetFeatureRequest
+message wallet.v1.ConfigServiceSetFeatureResponse
+message wallet.v1.ConfigServiceSetInstitutionStatusRequest
+message wallet.v1.ConfigServiceSetInstitutionStatusResponse
+message wallet.v1.ConfigServiceSubmitRequest
+message wallet.v1.ConfigServiceSubmitResponse
+message wallet.v1.ConfigServiceValidateRequest
+message wallet.v1.ConfigServiceValidateResponse
+message wallet.v1.ConfigServiceWatchSnapshotsRequest
+message wallet.v1.ConfigServiceWatchSnapshotsResponse
+message wallet.v1.ConfigServiceWithdrawRequest
+message wallet.v1.ConfigServiceWithdrawResponse
+message wallet.v1.ConfigSignature
+message wallet.v1.ConfigSnapshot
+message wallet.v1.ConfigSource
+message wallet.v1.ConfigSwitchState
+message wallet.v1.ConfigVersion
+service wallet.v1.ConfigService
+wallet.v1.ConfigActivatedVersion.kind 2 string
+wallet.v1.ConfigActivatedVersion.name 3 string
+wallet.v1.ConfigActivatedVersion.version_id 1 string
+wallet.v1.ConfigBound.direction 3 ConfigDirection
+wallet.v1.ConfigBound.level 1 ConfigLevel
+wallet.v1.ConfigBound.value 2 string
+wallet.v1.ConfigChangedKey.key 1 string
+wallet.v1.ConfigChangedKey.new_value 3 optional string
+wallet.v1.ConfigChangedKey.old_value 2 optional string
+wallet.v1.ConfigCheckOutcome.CONFIG_CHECK_OUTCOME_FAILED 3
+wallet.v1.ConfigCheckOutcome.CONFIG_CHECK_OUTCOME_PASSED 1
+wallet.v1.ConfigCheckOutcome.CONFIG_CHECK_OUTCOME_UNSPECIFIED 0
+wallet.v1.ConfigCheckOutcome.CONFIG_CHECK_OUTCOME_WARNING 2
+wallet.v1.ConfigCheckResult.code 1 string
+wallet.v1.ConfigCheckResult.outcome 2 ConfigCheckOutcome
+wallet.v1.ConfigCheckResult.path 3 optional string
+wallet.v1.ConfigChecklistItem.at 4 optional string
+wallet.v1.ConfigChecklistItem.evidence_ref 3 optional string
+wallet.v1.ConfigChecklistItem.item 1 string
+wallet.v1.ConfigChecklistItem.state 2 ConfigChecklistState
+wallet.v1.ConfigChecklistState.CONFIG_CHECKLIST_STATE_FAILED 3
+wallet.v1.ConfigChecklistState.CONFIG_CHECKLIST_STATE_OPEN 1
+wallet.v1.ConfigChecklistState.CONFIG_CHECKLIST_STATE_PASSED 2
+wallet.v1.ConfigChecklistState.CONFIG_CHECKLIST_STATE_UNSPECIFIED 0
+wallet.v1.ConfigDifference.kind 1 string
+wallet.v1.ConfigDifference.name 2 string
+wallet.v1.ConfigDifference.paths 4 repeated string
+wallet.v1.ConfigDifference.side 3 ConfigDifferenceSide
+wallet.v1.ConfigDifferenceSide.CONFIG_DIFFERENCE_SIDE_CHANGED 1
+wallet.v1.ConfigDifferenceSide.CONFIG_DIFFERENCE_SIDE_ONLY_ACTIVE 3
+wallet.v1.ConfigDifferenceSide.CONFIG_DIFFERENCE_SIDE_ONLY_IN_FILES 2
+wallet.v1.ConfigDifferenceSide.CONFIG_DIFFERENCE_SIDE_UNSPECIFIED 0
+wallet.v1.ConfigDirection.CONFIG_DIRECTION_EXACT 3
+wallet.v1.ConfigDirection.CONFIG_DIRECTION_LIST 4
+wallet.v1.ConfigDirection.CONFIG_DIRECTION_MAXIMUM 1
+wallet.v1.ConfigDirection.CONFIG_DIRECTION_MINIMUM 2
+wallet.v1.ConfigDirection.CONFIG_DIRECTION_UNSPECIFIED 0
+wallet.v1.ConfigDocument.content 6 string
+wallet.v1.ConfigDocument.content_hash 7 string
+wallet.v1.ConfigDocument.kind 2 string
+wallet.v1.ConfigDocument.name 3 string
+wallet.v1.ConfigDocument.number 4 uint64
+wallet.v1.ConfigDocument.schema_version 5 uint32
+wallet.v1.ConfigDocument.version_id 1 string
+wallet.v1.ConfigEffect.CONFIG_EFFECT_LOOSENS 3
+wallet.v1.ConfigEffect.CONFIG_EFFECT_NEUTRAL 2
+wallet.v1.ConfigEffect.CONFIG_EFFECT_TIGHTENS 1
+wallet.v1.ConfigEffect.CONFIG_EFFECT_UNSPECIFIED 0
+wallet.v1.ConfigFeature.at 6 optional string
+wallet.v1.ConfigFeature.by 4 optional string
+wallet.v1.ConfigFeature.change_id 7 optional string
+wallet.v1.ConfigFeature.emergency_off 3 bool
+wallet.v1.ConfigFeature.name 1 string
+wallet.v1.ConfigFeature.on 2 bool
+wallet.v1.ConfigFeature.reason 5 optional string
+wallet.v1.ConfigFile.content 2 string
+wallet.v1.ConfigFile.path 1 string
+wallet.v1.ConfigInstitution.checklist 7 repeated ConfigChecklistItem
+wallet.v1.ConfigInstitution.code 2 string
+wallet.v1.ConfigInstitution.country 4 string
+wallet.v1.ConfigInstitution.etag 9 string
+wallet.v1.ConfigInstitution.id 1 string
+wallet.v1.ConfigInstitution.legal_name 3 string
+wallet.v1.ConfigInstitution.organisation_ref 5 string
+wallet.v1.ConfigInstitution.state 6 ConfigInstitutionState
+wallet.v1.ConfigInstitution.suspended_functions 8 repeated string
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_CLOSED 7
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_CLOSING 6
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_CONFIGURING 2
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_CREATED 1
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_LIVE 4
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_SUSPENDED 5
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_TESTING 3
+wallet.v1.ConfigInstitutionState.CONFIG_INSTITUTION_STATE_UNSPECIFIED 0
+wallet.v1.ConfigLevel.CONFIG_LEVEL_COUNTRY 1
+wallet.v1.ConfigLevel.CONFIG_LEVEL_CUSTOMER 4
+wallet.v1.ConfigLevel.CONFIG_LEVEL_INSTITUTION 2
+wallet.v1.ConfigLevel.CONFIG_LEVEL_PRODUCT 3
+wallet.v1.ConfigLevel.CONFIG_LEVEL_UNSPECIFIED 0
+wallet.v1.ConfigNotice.ends_at 4 string
+wallet.v1.ConfigNotice.id 1 string
+wallet.v1.ConfigNotice.services 2 repeated string
+wallet.v1.ConfigNotice.starts_at 3 string
+wallet.v1.ConfigNotice.state 6 ConfigNoticeState
+wallet.v1.ConfigNotice.text_keys 5 repeated string
+wallet.v1.ConfigNoticeState.CONFIG_NOTICE_STATE_ANNOUNCED 1
+wallet.v1.ConfigNoticeState.CONFIG_NOTICE_STATE_CANCELLED 4
+wallet.v1.ConfigNoticeState.CONFIG_NOTICE_STATE_ENDED 3
+wallet.v1.ConfigNoticeState.CONFIG_NOTICE_STATE_RUNNING 2
+wallet.v1.ConfigNoticeState.CONFIG_NOTICE_STATE_UNSPECIFIED 0
+wallet.v1.ConfigRelease.change_id 7 optional string
+wallet.v1.ConfigRelease.effect 6 ConfigEffect
+wallet.v1.ConfigRelease.effective_at 9 optional string
+wallet.v1.ConfigRelease.etag 13 string
+wallet.v1.ConfigRelease.id 1 string
+wallet.v1.ConfigRelease.package_hash 11 optional string
+wallet.v1.ConfigRelease.reason 3 string
+wallet.v1.ConfigRelease.signatures 8 repeated ConfigSignature
+wallet.v1.ConfigRelease.snapshot_number 10 optional uint64
+wallet.v1.ConfigRelease.source_environment 12 optional string
+wallet.v1.ConfigRelease.state 5 ConfigState
+wallet.v1.ConfigRelease.title 2 string
+wallet.v1.ConfigRelease.version_ids 4 repeated string
+wallet.v1.ConfigReleaseEvidence.cell_id 2 string
+wallet.v1.ConfigReleaseEvidence.change_id 3 string
+wallet.v1.ConfigReleaseEvidence.content_hashes 5 repeated string
+wallet.v1.ConfigReleaseEvidence.effect 7 ConfigEffect
+wallet.v1.ConfigReleaseEvidence.effective_at 6 string
+wallet.v1.ConfigReleaseEvidence.members 10 repeated ConfigReleaseMember
+wallet.v1.ConfigReleaseEvidence.not_before 8 string
+wallet.v1.ConfigReleaseEvidence.preparer_id 9 string
+wallet.v1.ConfigReleaseEvidence.release_id 1 string
+wallet.v1.ConfigReleaseEvidence.signatures 4 repeated ConfigSignature
+wallet.v1.ConfigReleaseMember.author_id 4 string
+wallet.v1.ConfigReleaseMember.kind 1 string
+wallet.v1.ConfigReleaseMember.name 2 string
+wallet.v1.ConfigReleaseMember.number 3 uint64
+wallet.v1.ConfigService rpc Activate ( ConfigServiceActivateRequest ) returns ( ConfigServiceActivateResponse )
+wallet.v1.ConfigService rpc AnnounceMaintenance ( ConfigServiceAnnounceMaintenanceRequest ) returns ( ConfigServiceAnnounceMaintenanceResponse )
+wallet.v1.ConfigService rpc CompareFiles ( ConfigServiceCompareFilesRequest ) returns ( ConfigServiceCompareFilesResponse )
+wallet.v1.ConfigService rpc EndMaintenance ( ConfigServiceEndMaintenanceRequest ) returns ( ConfigServiceEndMaintenanceResponse )
+wallet.v1.ConfigService rpc Export ( ConfigServiceExportRequest ) returns ( ConfigServiceExportResponse )
+wallet.v1.ConfigService rpc GetBrand ( ConfigServiceGetBrandRequest ) returns ( ConfigServiceGetBrandResponse )
+wallet.v1.ConfigService rpc GetCapabilities ( ConfigServiceGetCapabilitiesRequest ) returns ( ConfigServiceGetCapabilitiesResponse )
+wallet.v1.ConfigService rpc GetEffective ( ConfigServiceGetEffectiveRequest ) returns ( ConfigServiceGetEffectiveResponse )
+wallet.v1.ConfigService rpc GetInstitution ( ConfigServiceGetInstitutionRequest ) returns ( ConfigServiceGetInstitutionResponse )
+wallet.v1.ConfigService rpc GetSnapshot ( ConfigServiceGetSnapshotRequest ) returns ( ConfigServiceGetSnapshotResponse )
+wallet.v1.ConfigService rpc GetVersion ( ConfigServiceGetVersionRequest ) returns ( ConfigServiceGetVersionResponse )
+wallet.v1.ConfigService rpc Import ( ConfigServiceImportRequest ) returns ( ConfigServiceImportResponse )
+wallet.v1.ConfigService rpc ListVersions ( ConfigServiceListVersionsRequest ) returns ( ConfigServiceListVersionsResponse )
+wallet.v1.ConfigService rpc Promote ( ConfigServicePromoteRequest ) returns ( ConfigServicePromoteResponse )
+wallet.v1.ConfigService rpc PutDraft ( ConfigServicePutDraftRequest ) returns ( ConfigServicePutDraftResponse )
+wallet.v1.ConfigService rpc PutTrial ( ConfigServicePutTrialRequest ) returns ( ConfigServicePutTrialResponse )
+wallet.v1.ConfigService rpc Rollback ( ConfigServiceRollbackRequest ) returns ( ConfigServiceRollbackResponse )
+wallet.v1.ConfigService rpc SetFeature ( ConfigServiceSetFeatureRequest ) returns ( ConfigServiceSetFeatureResponse )
+wallet.v1.ConfigService rpc SetInstitutionStatus ( ConfigServiceSetInstitutionStatusRequest ) returns ( ConfigServiceSetInstitutionStatusResponse )
+wallet.v1.ConfigService rpc Submit ( ConfigServiceSubmitRequest ) returns ( ConfigServiceSubmitResponse )
+wallet.v1.ConfigService rpc Validate ( ConfigServiceValidateRequest ) returns ( ConfigServiceValidateResponse )
+wallet.v1.ConfigService rpc WatchSnapshots ( ConfigServiceWatchSnapshotsRequest ) returns ( ConfigServiceWatchSnapshotsResponse )
+wallet.v1.ConfigService rpc Withdraw ( ConfigServiceWithdrawRequest ) returns ( ConfigServiceWithdrawResponse )
+wallet.v1.ConfigServiceActivateRequest.effective_at 3 string
+wallet.v1.ConfigServiceActivateRequest.etag 2 string
+wallet.v1.ConfigServiceActivateRequest.release_id 1 string
+wallet.v1.ConfigServiceActivateResponse.release 1 ConfigRelease
+wallet.v1.ConfigServiceAnnounceMaintenanceRequest.ends_at 3 string
+wallet.v1.ConfigServiceAnnounceMaintenanceRequest.reason 5 string
+wallet.v1.ConfigServiceAnnounceMaintenanceRequest.services 1 repeated string
+wallet.v1.ConfigServiceAnnounceMaintenanceRequest.starts_at 2 string
+wallet.v1.ConfigServiceAnnounceMaintenanceRequest.text_keys 4 repeated string
+wallet.v1.ConfigServiceAnnounceMaintenanceResponse.notice 1 ConfigNotice
+wallet.v1.ConfigServiceCompareFilesRequest.files 1 repeated ConfigFile
+wallet.v1.ConfigServiceCompareFilesResponse.differences 2 repeated ConfigDifference
+wallet.v1.ConfigServiceCompareFilesResponse.snapshot_number 1 uint64
+wallet.v1.ConfigServiceEndMaintenanceRequest.notice_id 1 string
+wallet.v1.ConfigServiceEndMaintenanceRequest.reason 2 string
+wallet.v1.ConfigServiceEndMaintenanceResponse.notice 1 ConfigNotice
+wallet.v1.ConfigServiceExportRequest.kinds 2 repeated string
+wallet.v1.ConfigServiceExportRequest.release_id 1 optional string
+wallet.v1.ConfigServiceExportResponse.files 1 repeated ConfigFile
+wallet.v1.ConfigServiceExportResponse.package 2 optional string
+wallet.v1.ConfigServiceExportResponse.package_hash 3 optional string
+wallet.v1.ConfigServiceGetBrandRequest.entity_tag 1 optional string
+wallet.v1.ConfigServiceGetBrandResponse.brand 3 optional ConfigDocument
+wallet.v1.ConfigServiceGetBrandResponse.entity_tag 2 string
+wallet.v1.ConfigServiceGetBrandResponse.unchanged 1 bool
+wallet.v1.ConfigServiceGetCapabilitiesRequest.app_version 2 optional string
+wallet.v1.ConfigServiceGetCapabilitiesRequest.entity_tag 1 optional string
+wallet.v1.ConfigServiceGetCapabilitiesRequest.party_id 3 optional string
+wallet.v1.ConfigServiceGetCapabilitiesResponse.entity_tag 2 string
+wallet.v1.ConfigServiceGetCapabilitiesResponse.features 4 repeated string
+wallet.v1.ConfigServiceGetCapabilitiesResponse.interface_version 3 optional string
+wallet.v1.ConfigServiceGetCapabilitiesResponse.min_app_version 6 optional string
+wallet.v1.ConfigServiceGetCapabilitiesResponse.notices 5 repeated ConfigNotice
+wallet.v1.ConfigServiceGetCapabilitiesResponse.unchanged 1 bool
+wallet.v1.ConfigServiceGetCapabilitiesResponse.update_required 7 bool
+wallet.v1.ConfigServiceGetEffectiveRequest.key 1 string
+wallet.v1.ConfigServiceGetEffectiveRequest.party_id 3 optional string
+wallet.v1.ConfigServiceGetEffectiveRequest.product_code 2 optional string
+wallet.v1.ConfigServiceGetEffectiveResponse.bounds 5 repeated ConfigBound
+wallet.v1.ConfigServiceGetEffectiveResponse.key 1 string
+wallet.v1.ConfigServiceGetEffectiveResponse.origin 3 ConfigLevel
+wallet.v1.ConfigServiceGetEffectiveResponse.source 6 optional ConfigSource
+wallet.v1.ConfigServiceGetEffectiveResponse.value 2 string
+wallet.v1.ConfigServiceGetEffectiveResponse.version_id 4 optional string
+wallet.v1.ConfigServiceGetInstitutionResponse.calendar 4 optional ConfigDocument
+wallet.v1.ConfigServiceGetInstitutionResponse.features 2 repeated ConfigFeature
+wallet.v1.ConfigServiceGetInstitutionResponse.institution 1 ConfigInstitution
+wallet.v1.ConfigServiceGetInstitutionResponse.notices 3 repeated ConfigNotice
+wallet.v1.ConfigServiceGetSnapshotRequest.number 1 optional uint64
+wallet.v1.ConfigServiceGetSnapshotResponse.snapshot 1 ConfigSnapshot
+wallet.v1.ConfigServiceGetVersionRequest.id 1 string
+wallet.v1.ConfigServiceGetVersionResponse.document 2 optional ConfigDocument
+wallet.v1.ConfigServiceGetVersionResponse.release 3 optional ConfigRelease
+wallet.v1.ConfigServiceGetVersionResponse.version 1 optional ConfigVersion
+wallet.v1.ConfigServiceImportRequest.files 1 repeated ConfigFile
+wallet.v1.ConfigServiceImportRequest.reason 2 string
+wallet.v1.ConfigServiceImportResponse.release 1 ConfigRelease
+wallet.v1.ConfigServiceImportResponse.versions 2 repeated ConfigVersion
+wallet.v1.ConfigServiceListVersionsRequest.kind 1 optional string
+wallet.v1.ConfigServiceListVersionsRequest.name 2 optional string
+wallet.v1.ConfigServiceListVersionsRequest.page_size 4 optional uint32
+wallet.v1.ConfigServiceListVersionsRequest.page_token 5 optional string
+wallet.v1.ConfigServiceListVersionsRequest.state 3 optional ConfigState
+wallet.v1.ConfigServiceListVersionsResponse.as_of 4 string
+wallet.v1.ConfigServiceListVersionsResponse.next_page_token 3 optional string
+wallet.v1.ConfigServiceListVersionsResponse.releases 2 repeated ConfigRelease
+wallet.v1.ConfigServiceListVersionsResponse.versions 1 repeated ConfigVersion
+wallet.v1.ConfigServicePromoteRequest.package 1 string
+wallet.v1.ConfigServicePromoteRequest.reason 2 string
+wallet.v1.ConfigServicePromoteResponse.release 1 ConfigRelease
+wallet.v1.ConfigServicePutDraftRequest.base_version 8 optional string
+wallet.v1.ConfigServicePutDraftRequest.content 7 string
+wallet.v1.ConfigServicePutDraftRequest.etag 2 optional string
+wallet.v1.ConfigServicePutDraftRequest.kind 4 string
+wallet.v1.ConfigServicePutDraftRequest.name 5 string
+wallet.v1.ConfigServicePutDraftRequest.reason 10 string
+wallet.v1.ConfigServicePutDraftRequest.release_id 3 optional string
+wallet.v1.ConfigServicePutDraftRequest.schema_version 6 uint32
+wallet.v1.ConfigServicePutDraftRequest.title 9 optional string
+wallet.v1.ConfigServicePutDraftRequest.version_id 1 optional string
+wallet.v1.ConfigServicePutDraftResponse.release 2 ConfigRelease
+wallet.v1.ConfigServicePutDraftResponse.version 1 ConfigVersion
+wallet.v1.ConfigServicePutTrialRequest.content_hash 2 string
+wallet.v1.ConfigServicePutTrialRequest.kind 1 string
+wallet.v1.ConfigServicePutTrialRequest.result 4 string
+wallet.v1.ConfigServicePutTrialRequest.run 3 ConfigTrialKind
+wallet.v1.ConfigServicePutTrialResponse.recorded_at 1 string
+wallet.v1.ConfigServiceRollbackRequest.reason 2 string
+wallet.v1.ConfigServiceRollbackRequest.release_id 1 string
+wallet.v1.ConfigServiceRollbackResponse.release 1 ConfigRelease
+wallet.v1.ConfigServiceSetFeatureRequest.name 1 string
+wallet.v1.ConfigServiceSetFeatureRequest.on 2 bool
+wallet.v1.ConfigServiceSetFeatureRequest.reason 3 string
+wallet.v1.ConfigServiceSetFeatureResponse.feature 1 ConfigFeature
+wallet.v1.ConfigServiceSetInstitutionStatusRequest.closing_date 3 optional string
+wallet.v1.ConfigServiceSetInstitutionStatusRequest.etag 2 string
+wallet.v1.ConfigServiceSetInstitutionStatusRequest.reason 4 string
+wallet.v1.ConfigServiceSetInstitutionStatusRequest.state 1 ConfigInstitutionState
+wallet.v1.ConfigServiceSetInstitutionStatusResponse.institution 1 ConfigInstitution
+wallet.v1.ConfigServiceSubmitRequest.etag 2 string
+wallet.v1.ConfigServiceSubmitRequest.reason 3 string
+wallet.v1.ConfigServiceSubmitRequest.release_id 1 string
+wallet.v1.ConfigServiceSubmitResponse.release 1 ConfigRelease
+wallet.v1.ConfigServiceValidateRequest.release_id 1 string
+wallet.v1.ConfigServiceValidateResponse.affected_persons 6 optional uint64
+wallet.v1.ConfigServiceValidateResponse.changes 3 repeated ConfigChangedKey
+wallet.v1.ConfigServiceValidateResponse.findings 2 repeated ConfigCheckResult
+wallet.v1.ConfigServiceValidateResponse.products 4 repeated string
+wallet.v1.ConfigServiceValidateResponse.release 1 ConfigRelease
+wallet.v1.ConfigServiceValidateResponse.roles 5 repeated string
+wallet.v1.ConfigServiceValidateResponse.text_keys 7 repeated string
+wallet.v1.ConfigServiceWatchSnapshotsRequest.after_number 1 uint64
+wallet.v1.ConfigServiceWatchSnapshotsResponse.snapshots 1 repeated ConfigSnapshot
+wallet.v1.ConfigServiceWatchSnapshotsResponse.switches 2 repeated ConfigSwitchState
+wallet.v1.ConfigServiceWithdrawRequest.etag 2 string
+wallet.v1.ConfigServiceWithdrawRequest.release_id 1 string
+wallet.v1.ConfigServiceWithdrawResponse.release 1 ConfigRelease
+wallet.v1.ConfigSignature.key_id 2 string
+wallet.v1.ConfigSignature.signature 3 string
+wallet.v1.ConfigSignature.signed_at 4 string
+wallet.v1.ConfigSignature.signer_id 1 string
+wallet.v1.ConfigSnapshot.created_at 2 string
+wallet.v1.ConfigSnapshot.documents 3 repeated ConfigDocument
+wallet.v1.ConfigSnapshot.evidence 4 repeated ConfigReleaseEvidence
+wallet.v1.ConfigSnapshot.number 1 uint64
+wallet.v1.ConfigSource.address 3 optional string
+wallet.v1.ConfigSource.date_read 4 string
+wallet.v1.ConfigSource.section 2 string
+wallet.v1.ConfigSource.source_document 1 string
+wallet.v1.ConfigState.CONFIG_STATE_ACTIVE 5
+wallet.v1.ConfigState.CONFIG_STATE_APPROVED 3
+wallet.v1.ConfigState.CONFIG_STATE_CHECKED 2
+wallet.v1.ConfigState.CONFIG_STATE_DRAFT 1
+wallet.v1.ConfigState.CONFIG_STATE_REPLACED 6
+wallet.v1.ConfigState.CONFIG_STATE_SCHEDULED 4
+wallet.v1.ConfigState.CONFIG_STATE_UNSPECIFIED 0
+wallet.v1.ConfigState.CONFIG_STATE_WITHDRAWN 7
+wallet.v1.ConfigSwitchState.asked_at 4 optional string
+wallet.v1.ConfigSwitchState.asker_id 5 optional string
+wallet.v1.ConfigSwitchState.feature 1 string
+wallet.v1.ConfigSwitchState.number 3 uint64
+wallet.v1.ConfigSwitchState.signatures 6 repeated ConfigSignature
+wallet.v1.ConfigSwitchState.stopped 2 bool
+wallet.v1.ConfigTrialKind.CONFIG_TRIAL_KIND_SILENT 2
+wallet.v1.ConfigTrialKind.CONFIG_TRIAL_KIND_TRIAL 1
+wallet.v1.ConfigTrialKind.CONFIG_TRIAL_KIND_UNSPECIFIED 0
+wallet.v1.ConfigVersion.activated_at 14 optional string
+wallet.v1.ConfigVersion.base_version 7 optional string
+wallet.v1.ConfigVersion.check_results 11 repeated ConfigCheckResult
+wallet.v1.ConfigVersion.content_hash 6 string
+wallet.v1.ConfigVersion.country_pack_version 10 string
+wallet.v1.ConfigVersion.created_by 12 string
+wallet.v1.ConfigVersion.effective_at 13 optional string
+wallet.v1.ConfigVersion.etag 17 string
+wallet.v1.ConfigVersion.id 1 string
+wallet.v1.ConfigVersion.kind 2 string
+wallet.v1.ConfigVersion.name 3 string
+wallet.v1.ConfigVersion.number 4 uint64
+wallet.v1.ConfigVersion.reason 16 string
+wallet.v1.ConfigVersion.release_id 9 optional string
+wallet.v1.ConfigVersion.replaced_at 15 optional string
+wallet.v1.ConfigVersion.schema_version 5 uint32
+wallet.v1.ConfigVersion.state 8 ConfigState

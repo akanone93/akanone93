@@ -1,0 +1,816 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-b5e18d285f4d",
+  "key": "home",
+  "name": "Home",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "HO",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-7c2fdd74e1fc",
+  "pages": [
+    "01d0c450-6c00-7000-9000-7c2fdd74e1fc",
+    "01d0c450-6c00-7000-9000-5babf6bfda0c",
+    "01d0c450-6c00-7000-9000-ff0ecc64a935",
+    "01d0c450-6c00-7000-9000-513a9a32883f",
+    "01d0c450-6c00-7000-9000-9f6b9f348655",
+    "01d0c450-6c00-7000-9000-a743970da26b",
+    "01d0c450-6c00-7000-9000-5612524f8be2",
+    "01d0c450-6c00-7000-9000-74f716a808c2",
+    "01d0c450-6c00-7000-9000-10b66f44333d"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-425c3ca337eb",
+      "name": "accounts",
+      "kind": "rest",
+      "type": "HomeAccounts",
+      "mock": {
+        "totals": [
+          {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z",
+        "accounts": [
+          {
+            "nickname": "mock",
+            "maskedNumber": "mock",
+            "reading": {
+              "booked": {
+                "amount": "0.00",
+                "currency": "EUR"
+              }
+            },
+            "id": "mock",
+            "status": "mock"
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/List",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b3035f4ae7d7",
+      "name": "movements",
+      "kind": "rest",
+      "type": "HomeMovements",
+      "mock": {
+        "movements": [
+          {
+            "reference": "mock",
+            "state": "mock",
+            "total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            }
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/List",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c562b6985a51",
+      "name": "capabilities",
+      "kind": "rest",
+      "type": "HomeCapabilities",
+      "mock": {
+        "features": [
+          "mock"
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ConfigService/GetCapabilities",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4f84543725f0",
+      "name": "accountList",
+      "kind": "rest",
+      "type": "list<HomeAccountList>",
+      "mock": [
+        {
+          "nickname": "mock",
+          "maskedNumber": "mock",
+          "reading": {
+            "booked": {
+              "amount": "0.00",
+              "currency": "EUR"
+            }
+          },
+          "id": "mock",
+          "status": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/List",
+        "select": "accounts",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-15648f361df0",
+      "name": "movementList",
+      "kind": "rest",
+      "type": "list<HomeMovementList>",
+      "mock": [
+        {
+          "reference": "mock",
+          "state": "mock",
+          "total": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/List",
+        "select": "movements",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ea51bcf80bb6",
+      "name": "account",
+      "kind": "rest",
+      "type": "HomeAccountGetPreferencesOut",
+      "mock": {
+        "preferences": {
+          "startSections": [
+            "mock"
+          ],
+          "quickActions": [
+            "mock"
+          ]
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/GetPreferences",
+        "operations": {
+          "getPreferences": {
+            "auth": true,
+            "input": "HomeAccountGetPreferencesIn",
+            "output": "HomeAccountGetPreferencesOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/GetPreferences"
+          },
+          "search": {
+            "auth": true,
+            "input": "HomeAccountSearchIn",
+            "output": "HomeAccountSearchOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/Search"
+          },
+          "setPreferences": {
+            "auth": true,
+            "input": "HomeAccountSetPreferencesIn",
+            "output": "HomeAccountSetPreferencesOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/SetPreferences"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-221c9f87fb78",
+      "name": "agent",
+      "kind": "rest",
+      "type": "HomeAgentCheckOutletOut",
+      "mock": {
+        "outlet": {
+          "publicName": "mock",
+          "addressText": "mock",
+          "state": "mock"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AgentService/CheckOutlet",
+        "operations": {
+          "checkOutlet": {
+            "auth": true,
+            "input": "HomeAgentCheckOutletIn",
+            "output": "HomeAgentCheckOutletOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/CheckOutlet"
+          },
+          "reportNoCash": {
+            "auth": true,
+            "input": "HomeAgentReportNoCashIn",
+            "output": "HomeAgentReportNoCashOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/ReportNoCash"
+          },
+          "reportOutlet": {
+            "auth": true,
+            "input": "HomeAgentReportOutletIn",
+            "output": "HomeAgentReportOutletOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/ReportOutlet"
+          },
+          "setStrangerDeposits": {
+            "auth": true,
+            "input": "HomeAgentSetStrangerDepositsIn",
+            "output": "HomeAgentSetStrangerDepositsOut",
+            "method": "POST",
+            "path": "/wallet.v1.AgentService/SetStrangerDeposits"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-62532e877fbf",
+      "name": "migration",
+      "kind": "rest",
+      "type": "HomeMigrationGoBackOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MigrationService/GoBack",
+        "operations": {
+          "goBack": {
+            "auth": true,
+            "input": "HomeMigrationGoBackIn",
+            "output": "HomeMigrationGoBackOut",
+            "method": "POST",
+            "path": "/wallet.v1.MigrationService/GoBack"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-214ff643b394",
+      "name": "reach",
+      "kind": "rest",
+      "type": "HomeReachGetWindowOfferOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.ReachService/GetWindowOffer",
+        "operations": {
+          "getWindowOffer": {
+            "auth": true,
+            "input": "HomeReachGetWindowOfferIn",
+            "output": "HomeReachGetWindowOfferOut",
+            "method": "POST",
+            "path": "/wallet.v1.ReachService/GetWindowOffer"
+          },
+          "switchWindow": {
+            "auth": true,
+            "input": "HomeReachSwitchWindowIn",
+            "output": "HomeReachSwitchWindowOut",
+            "method": "POST",
+            "path": "/wallet.v1.ReachService/SwitchWindow"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "HomeAccountsAccountsReading",
+      "fields": [
+        {
+          "name": "booked",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountsAccounts",
+      "fields": [
+        {
+          "name": "nickname",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "maskedNumber",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "reading",
+          "type": "HomeAccountsAccountsReading"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccounts",
+      "fields": [
+        {
+          "name": "totals",
+          "type": "list<money>",
+          "sensitive": true
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        },
+        {
+          "name": "accounts",
+          "type": "list<HomeAccountsAccounts>"
+        }
+      ]
+    },
+    {
+      "name": "HomeMovementsMovements",
+      "fields": [
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeMovements",
+      "fields": [
+        {
+          "name": "movements",
+          "type": "list<HomeMovementsMovements>"
+        }
+      ]
+    },
+    {
+      "name": "HomeCapabilities",
+      "fields": [
+        {
+          "name": "features",
+          "type": "list<string>"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountListReading",
+      "fields": [
+        {
+          "name": "booked",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountList",
+      "fields": [
+        {
+          "name": "nickname",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "maskedNumber",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "reading",
+          "type": "HomeAccountListReading"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "HomeMovementList",
+      "fields": [
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountGetPreferencesIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountGetPreferencesOutPreferences",
+      "fields": [
+        {
+          "name": "startSections",
+          "type": "list<string>"
+        },
+        {
+          "name": "quickActions",
+          "type": "list<string>"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountGetPreferencesOut",
+      "fields": [
+        {
+          "name": "preferences",
+          "type": "HomeAccountGetPreferencesOutPreferences"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountSearchIn",
+      "fields": [
+        {
+          "name": "query",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountSearchOutEntries",
+      "fields": [
+        {
+          "name": "counterpartyName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountSearchOut",
+      "fields": [
+        {
+          "name": "entries",
+          "type": "list<HomeAccountSearchOutEntries>"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountSetPreferencesInPreferences",
+      "fields": [
+        {
+          "name": "amountsHidden",
+          "type": "bool?",
+          "sensitive": true
+        },
+        {
+          "name": "quickActions",
+          "type": "list<string>?"
+        },
+        {
+          "name": "startSections",
+          "type": "list<string>?"
+        },
+        {
+          "name": "widgetAmounts",
+          "type": "bool?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountSetPreferencesIn",
+      "fields": [
+        {
+          "name": "preferences",
+          "type": "HomeAccountSetPreferencesInPreferences?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAccountSetPreferencesOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentCheckOutletIn",
+      "fields": [
+        {
+          "name": "codeId",
+          "type": "string?"
+        },
+        {
+          "name": "outletNumber",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentCheckOutletOutOutlet",
+      "fields": [
+        {
+          "name": "publicName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "addressText",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentCheckOutletOut",
+      "fields": [
+        {
+          "name": "outlet",
+          "type": "HomeAgentCheckOutletOutOutlet"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentReportNoCashIn",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentReportNoCashOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentReportOutletIn",
+      "fields": [
+        {
+          "name": "outletNumber",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "reasonCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentReportOutletOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentSetStrangerDepositsIn",
+      "fields": [
+        {
+          "name": "allowed",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeAgentSetStrangerDepositsOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeMigrationGoBackIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeMigrationGoBackOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeReachGetWindowOfferIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeReachGetWindowOfferOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "HomeReachSwitchWindowIn",
+      "fields": [
+        {
+          "name": "terms",
+          "type": "string?"
+        },
+        {
+          "name": "windowCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "HomeReachSwitchWindowOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

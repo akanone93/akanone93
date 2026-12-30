@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
@@ -18,7 +19,10 @@ type visit struct {
 	handler    *Handler
 	event      adapter.Event
 	connection Connection
-	budget     textchan.Budget
+	// limits are those in force for what the session has open, and budget is
+	// the room they leave on a screen.
+	limits limits.Set
+	budget textchan.Budget
 	// name is the key of the session in the index.
 	name string
 	// code is the short code for the metrics.
@@ -27,17 +31,31 @@ type visit struct {
 	fresh bool
 }
 
+// within puts the event under the limits of the app the session has open, or
+// under the installation's while there is none (LIM-002).
+func (v *visit) within(known *entry) {
+	h := v.handler
+	v.limits = h.o.Limits
+	if known != nil && known.Menu == nil {
+		v.limits = h.o.LimitsOf(known.App.Organization, known.App.App, known.App.Environment)
+	}
+	v.budget = budgetOf(v.limits, v.connection.Limits)
+	if known != nil {
+		v.budget = known.Pushed.below(v.budget)
+	}
+}
+
 // answer returns the text of the event and what became of it.
 func (v *visit) answer(ctx context.Context) (textchan.Text, string) {
 	e := &v.event
 	v.name = v.handler.index.name(e.Adapter, e.Session)
 	known, err := v.handler.index.load(ctx, v.name)
+	v.within(known)
 	if err != nil {
 		return v.fail(ctx, "", err)
 	}
 	if known != nil {
 		v.code = known.Code
-		v.budget = known.Pushed.below(v.budget)
 	}
 	switch e.Kind {
 	case adapter.EventBegin:
@@ -65,7 +83,8 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	dial := h.index.mac("dial", e.ShortCode, e.SubCode)
 	if known != nil && (known.Stepped || known.Answered != nil || !bytes.Equal(known.Dial, dial)) {
 		v.end(ctx, known)
-		known, v.code, v.budget = nil, unknownCode, h.lowered(v.connection.Limits)
+		known, v.code = nil, unknownCode
+		v.within(nil)
 	}
 	room, err := h.guard.request(ctx, e.Adapter, e.ShortCode)
 	if known == nil && (err != nil || !room || h.guard.full()) {
@@ -114,7 +133,8 @@ func (v *visit) turnAway(ctx context.Context, err error) (textchan.Text, string)
 // the same dial, it returns the entry of that one, which has found out more.
 func (v *visit) enter(ctx context.Context, next *entry) (*entry, error) {
 	x := v.handler.index
-	created, err := x.create(ctx, v.name, next)
+	v.within(next)
+	created, err := x.create(ctx, v.name, next, lifetimeOf(v.limits))
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +145,7 @@ func (v *visit) enter(ctx context.Context, next *entry) (*entry, error) {
 	if err == nil && known == nil {
 		err = plxerr.New(plxerr.TextSessionStateUnavailable, "the session ended while it was dialled again")
 	}
+	v.within(known)
 	return known, err
 }
 
@@ -189,7 +210,7 @@ func (v *visit) step(ctx context.Context, known *entry) (textchan.Text, string) 
 	}
 	known.Stepped, known.Answered = true, nil
 	v.acted(ctx, known, who)
-	if err := h.index.save(ctx, v.name, known); err != nil {
+	if err := h.index.save(ctx, v.name, known, lifetimeOf(v.limits)); err != nil {
 		return v.fail(ctx, "", err)
 	}
 	c := v.contact(ctx, textchan.Step, known, who)
@@ -244,7 +265,7 @@ func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, w
 	c := textchan.Contact{
 		Kind: kind, Session: v.session(known),
 		Organization: known.App.Organization, App: known.App.App, Environment: known.App.Environment,
-		Person: who.at().Person, Sequence: v.event.Sequence, Budget: v.budget,
+		Person: who.at().Person, Sequence: v.event.Sequence, Budget: v.budget, Limits: v.limits,
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		c.Deadline = deadline
@@ -299,7 +320,7 @@ func (v *visit) tooOften(ctx context.Context, person, locale string) (textchan.T
 	if !v.fresh || person == "" {
 		return textchan.Text{}, false, nil
 	}
-	allowed, err := v.handler.guard.session(ctx, person)
+	allowed, err := v.handler.guard.session(ctx, person, v.limits.Get(limits.UssdSessionsPerNumberPerHour))
 	if err != nil || allowed {
 		return textchan.Text{}, false, err
 	}

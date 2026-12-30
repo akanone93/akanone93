@@ -237,6 +237,9 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.SocketTicketInvalid:             connect.CodeUnauthenticated,
 	plxerr.DevSessionDeviceLimit:           connect.CodeResourceExhausted,
 
+	// The institution's delegate gave no usable answer (USSD-020, CHN-017).
+	plxerr.AuthDelegateFailed:     connect.CodeUnavailable,
+	plxerr.UserDataDelegateFailed: connect.CodeUnavailable,
 	// A server runtime that is not enrolled, or not for this (USSD-031).
 	plxerr.ServerRuntimeRefused: connect.CodePermissionDenied,
 	// What a session of a text channel may not do (CHN-019, USSD-022,
@@ -251,6 +254,22 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.RouteTargetInvalid:      connect.CodeInvalidArgument,
 	plxerr.OwnershipProofFailed:    connect.CodeFailedPrecondition,
 	plxerr.GatewayNotAuthenticated: connect.CodeFailedPrecondition,
+	// AI generation (AI-001 to AI-044). What a request to a model failed of
+	// is also kept in its proposal.
+	plxerr.AIOutputInvalid:         connect.CodeFailedPrecondition,
+	plxerr.AIProviderUnreachable:   connect.CodeUnavailable,
+	plxerr.AICredentialRefused:     connect.CodeFailedPrecondition,
+	plxerr.AIProviderRateLimited:   connect.CodeUnavailable,
+	plxerr.AIModelNotConfigured:    connect.CodeFailedPrecondition,
+	plxerr.AINotAllowed:            connect.CodePermissionDenied,
+	plxerr.AIQuotaExceeded:         connect.CodeResourceExhausted,
+	plxerr.AISecretInText:          connect.CodeInvalidArgument,
+	plxerr.AIContextTooLarge:       connect.CodeInvalidArgument,
+	plxerr.AIModelAbilityMissing:   connect.CodeFailedPrecondition,
+	plxerr.AIProposalClosed:        connect.CodeFailedPrecondition,
+	plxerr.AIChangeConflict:        connect.CodeAborted,
+	plxerr.AIOperationNotAllowed:   connect.CodeFailedPrecondition,
+	plxerr.AIProviderAnswerInvalid: connect.CodeUnavailable,
 
 	// The caller named something twice, or something that is not there.
 	plxerr.DuplicateKey:        connect.CodeAlreadyExists,

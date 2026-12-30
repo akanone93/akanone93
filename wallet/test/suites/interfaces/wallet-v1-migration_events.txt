@@ -1,0 +1,24 @@
+message wallet.v1.MigrationCustomerReturned
+message wallet.v1.MigrationCustomerSwitched
+message wallet.v1.MigrationPartyLinked
+message wallet.v1.MigrationRolloutStopped
+message wallet.v1.MigrationRunFailed
+message wallet.v1.MigrationRunFinished
+message wallet.v1.MigrationWaveChanged
+wallet.v1.MigrationCustomerReturned.party_id 1 string
+wallet.v1.MigrationCustomerReturned.returned_at 2 string
+wallet.v1.MigrationCustomerSwitched.party_id 1 string
+wallet.v1.MigrationCustomerSwitched.switched_at 2 string
+wallet.v1.MigrationPartyLinked.party_id 2 string
+wallet.v1.MigrationPartyLinked.run_id 1 string
+wallet.v1.MigrationRolloutStopped.figure_code 2 optional string
+wallet.v1.MigrationRolloutStopped.person_role 3 optional string
+wallet.v1.MigrationRolloutStopped.wave_number 1 uint32
+wallet.v1.MigrationRunFailed.error_code 2 string
+wallet.v1.MigrationRunFailed.run_id 1 string
+wallet.v1.MigrationRunFinished.counts 4 repeated MigrationCount
+wallet.v1.MigrationRunFinished.run_id 1 string
+wallet.v1.MigrationRunFinished.state 3 string
+wallet.v1.MigrationRunFinished.use 2 string
+wallet.v1.MigrationWaveChanged.state 2 string
+wallet.v1.MigrationWaveChanged.wave_number 1 uint32

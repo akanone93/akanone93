@@ -1,0 +1,836 @@
+enum wallet.v1.MerchantCategoryClass
+enum wallet.v1.MerchantCodeKind
+enum wallet.v1.MerchantCodeState
+enum wallet.v1.MerchantDecision
+enum wallet.v1.MerchantEnvironment
+enum wallet.v1.MerchantKeyState
+enum wallet.v1.MerchantKind
+enum wallet.v1.MerchantLinkKind
+enum wallet.v1.MerchantMethod
+enum wallet.v1.MerchantNameState
+enum wallet.v1.MerchantNoticeState
+enum wallet.v1.MerchantOpenItemKind
+enum wallet.v1.MerchantRefundState
+enum wallet.v1.MerchantReportGroup
+enum wallet.v1.MerchantRight
+enum wallet.v1.MerchantRole
+enum wallet.v1.MerchantScope
+enum wallet.v1.MerchantShownState
+enum wallet.v1.MerchantState
+enum wallet.v1.MerchantTiming
+message wallet.v1.MerchantAccess
+message wallet.v1.MerchantBatch
+message wallet.v1.MerchantBatchLine
+message wallet.v1.MerchantCheckout
+message wallet.v1.MerchantCode
+message wallet.v1.MerchantDispute
+message wallet.v1.MerchantKey
+message wallet.v1.MerchantLink
+message wallet.v1.MerchantLocation
+message wallet.v1.MerchantOnlinePayment
+message wallet.v1.MerchantOpenItem
+message wallet.v1.MerchantPayment
+message wallet.v1.MerchantPriceItem
+message wallet.v1.MerchantRecord
+message wallet.v1.MerchantRefund
+message wallet.v1.MerchantReportRow
+message wallet.v1.MerchantServiceAcceptContractRequest
+message wallet.v1.MerchantServiceAcceptContractResponse
+message wallet.v1.MerchantServiceAcceptDisputeRequest
+message wallet.v1.MerchantServiceAcceptDisputeResponse
+message wallet.v1.MerchantServiceAddCashierRequest
+message wallet.v1.MerchantServiceAddCashierResponse
+message wallet.v1.MerchantServiceAddShopRequest
+message wallet.v1.MerchantServiceAddShopResponse
+message wallet.v1.MerchantServiceAddTillRequest
+message wallet.v1.MerchantServiceAddTillResponse
+message wallet.v1.MerchantServiceApplyRequest
+message wallet.v1.MerchantServiceApplyResponse
+message wallet.v1.MerchantServiceApproveContractRequest
+message wallet.v1.MerchantServiceApproveContractResponse
+message wallet.v1.MerchantServiceApproveNameRequest
+message wallet.v1.MerchantServiceApproveNameResponse
+message wallet.v1.MerchantServiceCancelLinkRequest
+message wallet.v1.MerchantServiceCancelLinkResponse
+message wallet.v1.MerchantServiceCancelOnlinePaymentRequest
+message wallet.v1.MerchantServiceCancelOnlinePaymentResponse
+message wallet.v1.MerchantServiceChangeCategoryRequest
+message wallet.v1.MerchantServiceChangeCategoryResponse
+message wallet.v1.MerchantServiceChangeNameRequest
+message wallet.v1.MerchantServiceChangeNameResponse
+message wallet.v1.MerchantServiceCheckReceiptRequest
+message wallet.v1.MerchantServiceCheckReceiptResponse
+message wallet.v1.MerchantServiceCloseRequest
+message wallet.v1.MerchantServiceCloseResponse
+message wallet.v1.MerchantServiceCloseShiftRequest
+message wallet.v1.MerchantServiceCloseShiftResponse
+message wallet.v1.MerchantServiceCreateDynamicCodeRequest
+message wallet.v1.MerchantServiceCreateDynamicCodeResponse
+message wallet.v1.MerchantServiceCreateKeyRequest
+message wallet.v1.MerchantServiceCreateKeyResponse
+message wallet.v1.MerchantServiceCreateLinkRequest
+message wallet.v1.MerchantServiceCreateLinkResponse
+message wallet.v1.MerchantServiceCreateOnlinePaymentRequest
+message wallet.v1.MerchantServiceCreateOnlinePaymentResponse
+message wallet.v1.MerchantServiceDecideApplicationRequest
+message wallet.v1.MerchantServiceDecideApplicationResponse
+message wallet.v1.MerchantServiceEndPayoutAccountRequest
+message wallet.v1.MerchantServiceEndPayoutAccountResponse
+message wallet.v1.MerchantServiceGetMerchantRequest
+message wallet.v1.MerchantServiceGetMerchantResponse
+message wallet.v1.MerchantServiceGetOnlinePaymentRequest
+message wallet.v1.MerchantServiceGetOnlinePaymentResponse
+message wallet.v1.MerchantServiceGetOwnMerchantRequest
+message wallet.v1.MerchantServiceGetOwnMerchantResponse
+message wallet.v1.MerchantServiceGetPaymentRequest
+message wallet.v1.MerchantServiceGetPaymentResponse
+message wallet.v1.MerchantServiceGetPosterRequest
+message wallet.v1.MerchantServiceGetPosterResponse
+message wallet.v1.MerchantServiceGetPriceListRequest
+message wallet.v1.MerchantServiceGetPriceListResponse
+message wallet.v1.MerchantServiceGetReportRequest
+message wallet.v1.MerchantServiceGetReportResponse
+message wallet.v1.MerchantServiceGetSettlementRequest
+message wallet.v1.MerchantServiceGetSettlementResponse
+message wallet.v1.MerchantServiceListDisputesRequest
+message wallet.v1.MerchantServiceListDisputesResponse
+message wallet.v1.MerchantServiceListKeysRequest
+message wallet.v1.MerchantServiceListKeysResponse
+message wallet.v1.MerchantServiceListLinksRequest
+message wallet.v1.MerchantServiceListLinksResponse
+message wallet.v1.MerchantServiceListMerchantsRequest
+message wallet.v1.MerchantServiceListMerchantsResponse
+message wallet.v1.MerchantServiceListPaymentsRequest
+message wallet.v1.MerchantServiceListPaymentsResponse
+message wallet.v1.MerchantServiceListWebhooksRequest
+message wallet.v1.MerchantServiceListWebhooksResponse
+message wallet.v1.MerchantServiceOpenCheckoutRequest
+message wallet.v1.MerchantServiceOpenCheckoutResponse
+message wallet.v1.MerchantServiceOpenShiftRequest
+message wallet.v1.MerchantServiceOpenShiftResponse
+message wallet.v1.MerchantServicePrepareRefundRequest
+message wallet.v1.MerchantServicePrepareRefundResponse
+message wallet.v1.MerchantServicePutPriceListRequest
+message wallet.v1.MerchantServicePutPriceListResponse
+message wallet.v1.MerchantServicePutWebhookRequest
+message wallet.v1.MerchantServicePutWebhookResponse
+message wallet.v1.MerchantServiceRefundOnlinePaymentRequest
+message wallet.v1.MerchantServiceRefundOnlinePaymentResponse
+message wallet.v1.MerchantServiceRemoveAccessRequest
+message wallet.v1.MerchantServiceRemoveAccessResponse
+message wallet.v1.MerchantServiceRepeatNoticesRequest
+message wallet.v1.MerchantServiceRepeatNoticesResponse
+message wallet.v1.MerchantServiceReplaceCodeRequest
+message wallet.v1.MerchantServiceReplaceCodeResponse
+message wallet.v1.MerchantServiceRequestByCustomerCodeRequest
+message wallet.v1.MerchantServiceRequestByCustomerCodeResponse
+message wallet.v1.MerchantServiceResolveCodeRequest
+message wallet.v1.MerchantServiceResolveCodeResponse
+message wallet.v1.MerchantServiceRevokeKeyRequest
+message wallet.v1.MerchantServiceRevokeKeyResponse
+message wallet.v1.MerchantServiceSetStatusRequest
+message wallet.v1.MerchantServiceSetStatusResponse
+message wallet.v1.MerchantServiceStartCardPaymentRequest
+message wallet.v1.MerchantServiceStartCardPaymentResponse
+message wallet.v1.MerchantServiceSubmitEvidenceRequest
+message wallet.v1.MerchantServiceSubmitEvidenceResponse
+message wallet.v1.MerchantServiceUpdateAccessRequest
+message wallet.v1.MerchantServiceUpdateAccessResponse
+message wallet.v1.MerchantServiceUpdateShopRequest
+message wallet.v1.MerchantServiceUpdateShopResponse
+message wallet.v1.MerchantServiceUpdateTillRequest
+message wallet.v1.MerchantServiceUpdateTillResponse
+message wallet.v1.MerchantServiceUpgradeRequest
+message wallet.v1.MerchantServiceUpgradeResponse
+message wallet.v1.MerchantShift
+message wallet.v1.MerchantShop
+message wallet.v1.MerchantTarget
+message wallet.v1.MerchantTill
+message wallet.v1.MerchantTotals
+message wallet.v1.MerchantWebhook
+service wallet.v1.MerchantService
+wallet.v1.MerchantAccess.active 8 bool
+wallet.v1.MerchantAccess.merchant_id 2 string
+wallet.v1.MerchantAccess.party_id 1 string
+wallet.v1.MerchantAccess.refund_day_limit 7 Money
+wallet.v1.MerchantAccess.refund_limit 6 Money
+wallet.v1.MerchantAccess.rights 5 repeated MerchantRight
+wallet.v1.MerchantAccess.role 4 MerchantRole
+wallet.v1.MerchantAccess.shop_id 3 string
+wallet.v1.MerchantBatch.batch_id 1 string
+wallet.v1.MerchantBatch.business_date 2 optional string
+wallet.v1.MerchantBatch.fees 4 Money
+wallet.v1.MerchantBatch.gross 3 Money
+wallet.v1.MerchantBatch.payout 7 Money
+wallet.v1.MerchantBatch.refunds 6 Money
+wallet.v1.MerchantBatch.state 8 string
+wallet.v1.MerchantBatch.taxes 5 Money
+wallet.v1.MerchantBatchLine.fee 5 Money
+wallet.v1.MerchantBatchLine.gross 4 Money
+wallet.v1.MerchantBatchLine.movement_id 1 optional string
+wallet.v1.MerchantBatchLine.net 7 Money
+wallet.v1.MerchantBatchLine.order_reference 3 optional string
+wallet.v1.MerchantBatchLine.reference 2 optional string
+wallet.v1.MerchantBatchLine.tax 6 Money
+wallet.v1.MerchantCategoryClass.MERCHANT_CATEGORY_CLASS_ALLOWED 1
+wallet.v1.MerchantCategoryClass.MERCHANT_CATEGORY_CLASS_FORBIDDEN 3
+wallet.v1.MerchantCategoryClass.MERCHANT_CATEGORY_CLASS_RESTRICTED 2
+wallet.v1.MerchantCategoryClass.MERCHANT_CATEGORY_CLASS_UNSPECIFIED 0
+wallet.v1.MerchantCheckout.amount 4 optional Money
+wallet.v1.MerchantCheckout.content 10 optional string
+wallet.v1.MerchantCheckout.description 7 optional string
+wallet.v1.MerchantCheckout.environment 14 MerchantEnvironment
+wallet.v1.MerchantCheckout.expires_at 9 string
+wallet.v1.MerchantCheckout.language 13 string
+wallet.v1.MerchantCheckout.logo_ref 2 optional string
+wallet.v1.MerchantCheckout.max_amount 6 optional Money
+wallet.v1.MerchantCheckout.min_amount 5 optional Money
+wallet.v1.MerchantCheckout.order_reference 12 optional string
+wallet.v1.MerchantCheckout.public_name 1 optional string
+wallet.v1.MerchantCheckout.return_address 11 optional string
+wallet.v1.MerchantCheckout.shop_name 3 string
+wallet.v1.MerchantCheckout.state 8 MerchantCodeState
+wallet.v1.MerchantCode.amount 5 optional Money
+wallet.v1.MerchantCode.content 4 string
+wallet.v1.MerchantCode.expires_at 7 optional string
+wallet.v1.MerchantCode.id 1 string
+wallet.v1.MerchantCode.kind 3 MerchantCodeKind
+wallet.v1.MerchantCode.reference 6 optional string
+wallet.v1.MerchantCode.state 8 MerchantCodeState
+wallet.v1.MerchantCode.till_id 2 string
+wallet.v1.MerchantCodeKind.MERCHANT_CODE_KIND_DYNAMIC 2
+wallet.v1.MerchantCodeKind.MERCHANT_CODE_KIND_STATIC 1
+wallet.v1.MerchantCodeKind.MERCHANT_CODE_KIND_UNSPECIFIED 0
+wallet.v1.MerchantCodeState.MERCHANT_CODE_STATE_CANCELLED 4
+wallet.v1.MerchantCodeState.MERCHANT_CODE_STATE_EXPIRED 3
+wallet.v1.MerchantCodeState.MERCHANT_CODE_STATE_OPEN 1
+wallet.v1.MerchantCodeState.MERCHANT_CODE_STATE_PAID 2
+wallet.v1.MerchantCodeState.MERCHANT_CODE_STATE_UNSPECIFIED 0
+wallet.v1.MerchantCodeState.MERCHANT_CODE_STATE_VOID 5
+wallet.v1.MerchantDecision.MERCHANT_DECISION_APPROVE 1
+wallet.v1.MerchantDecision.MERCHANT_DECISION_REFUSE 2
+wallet.v1.MerchantDecision.MERCHANT_DECISION_UNSPECIFIED 0
+wallet.v1.MerchantDispute.amount 6 Money
+wallet.v1.MerchantDispute.deadline_at 7 string
+wallet.v1.MerchantDispute.dispute_id 4 optional string
+wallet.v1.MerchantDispute.evidence 8 repeated string
+wallet.v1.MerchantDispute.id 1 string
+wallet.v1.MerchantDispute.merchant_id 2 string
+wallet.v1.MerchantDispute.payment_id 3 string
+wallet.v1.MerchantDispute.reason_code 5 string
+wallet.v1.MerchantDispute.reserve_effect 10 optional Money
+wallet.v1.MerchantDispute.state 9 MerchantNoticeState
+wallet.v1.MerchantEnvironment.MERCHANT_ENVIRONMENT_LIVE 2
+wallet.v1.MerchantEnvironment.MERCHANT_ENVIRONMENT_TEST 1
+wallet.v1.MerchantEnvironment.MERCHANT_ENVIRONMENT_UNSPECIFIED 0
+wallet.v1.MerchantKey.addresses 7 repeated string
+wallet.v1.MerchantKey.day_limit 10 Money
+wallet.v1.MerchantKey.environment 3 MerchantEnvironment
+wallet.v1.MerchantKey.fingerprint 5 string
+wallet.v1.MerchantKey.id 1 string
+wallet.v1.MerchantKey.last_used_at 13 optional string
+wallet.v1.MerchantKey.name 4 string
+wallet.v1.MerchantKey.payment_limit 9 Money
+wallet.v1.MerchantKey.requests_per_minute 8 uint32
+wallet.v1.MerchantKey.scopes 6 repeated MerchantScope
+wallet.v1.MerchantKey.shop_id 2 string
+wallet.v1.MerchantKey.state 14 MerchantKeyState
+wallet.v1.MerchantKey.valid_from 11 string
+wallet.v1.MerchantKey.valid_to 12 string
+wallet.v1.MerchantKeyState.MERCHANT_KEY_STATE_ACTIVE 1
+wallet.v1.MerchantKeyState.MERCHANT_KEY_STATE_EXPIRED 3
+wallet.v1.MerchantKeyState.MERCHANT_KEY_STATE_REVOKED 2
+wallet.v1.MerchantKeyState.MERCHANT_KEY_STATE_UNSPECIFIED 0
+wallet.v1.MerchantKind.MERCHANT_KIND_COMPANY 3
+wallet.v1.MerchantKind.MERCHANT_KIND_MICRO 1
+wallet.v1.MerchantKind.MERCHANT_KIND_SOLE_TRADER 2
+wallet.v1.MerchantKind.MERCHANT_KIND_UNSPECIFIED 0
+wallet.v1.MerchantLink.address 4 string
+wallet.v1.MerchantLink.amount 8 optional Money
+wallet.v1.MerchantLink.description 14 optional string
+wallet.v1.MerchantLink.expires_at 11 string
+wallet.v1.MerchantLink.id 1 string
+wallet.v1.MerchantLink.invoice_ref 13 optional string
+wallet.v1.MerchantLink.kind 3 MerchantLinkKind
+wallet.v1.MerchantLink.max_amount 10 optional Money
+wallet.v1.MerchantLink.min_amount 9 optional Money
+wallet.v1.MerchantLink.order_reference 12 optional string
+wallet.v1.MerchantLink.paid_total 7 Money
+wallet.v1.MerchantLink.shop_id 2 string
+wallet.v1.MerchantLink.state 15 MerchantCodeState
+wallet.v1.MerchantLink.used_count 6 uint32
+wallet.v1.MerchantLink.uses 5 uint32
+wallet.v1.MerchantLinkKind.MERCHANT_LINK_KIND_INVOICE 2
+wallet.v1.MerchantLinkKind.MERCHANT_LINK_KIND_MANUAL 1
+wallet.v1.MerchantLinkKind.MERCHANT_LINK_KIND_ONLINE 3
+wallet.v1.MerchantLinkKind.MERCHANT_LINK_KIND_UNSPECIFIED 0
+wallet.v1.MerchantLocation.latitude 1 string
+wallet.v1.MerchantLocation.longitude 2 string
+wallet.v1.MerchantMethod.MERCHANT_METHOD_CARD 7
+wallet.v1.MerchantMethod.MERCHANT_METHOD_LINK 4
+wallet.v1.MerchantMethod.MERCHANT_METHOD_NETWORK_QR 8
+wallet.v1.MerchantMethod.MERCHANT_METHOD_ONLINE 5
+wallet.v1.MerchantMethod.MERCHANT_METHOD_QR_DYNAMIC 2
+wallet.v1.MerchantMethod.MERCHANT_METHOD_QR_STATIC 1
+wallet.v1.MerchantMethod.MERCHANT_METHOD_SCAN_CUSTOMER 6
+wallet.v1.MerchantMethod.MERCHANT_METHOD_TILL_NUMBER 3
+wallet.v1.MerchantMethod.MERCHANT_METHOD_UNSPECIFIED 0
+wallet.v1.MerchantNameState.MERCHANT_NAME_STATE_APPROVED 1
+wallet.v1.MerchantNameState.MERCHANT_NAME_STATE_PENDING 2
+wallet.v1.MerchantNameState.MERCHANT_NAME_STATE_UNSPECIFIED 0
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_ACCEPTED 3
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_EVIDENCE_SUBMITTED 2
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_EXPIRED 4
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_LOST 6
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_NOTIFIED 1
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_UNSPECIFIED 0
+wallet.v1.MerchantNoticeState.MERCHANT_NOTICE_STATE_WON 5
+wallet.v1.MerchantOnlinePayment.amount 4 Money
+wallet.v1.MerchantOnlinePayment.fee 7 optional Money
+wallet.v1.MerchantOnlinePayment.net 8 optional Money
+wallet.v1.MerchantOnlinePayment.order_reference 2 string
+wallet.v1.MerchantOnlinePayment.paid_at 6 optional string
+wallet.v1.MerchantOnlinePayment.payment_id 1 string
+wallet.v1.MerchantOnlinePayment.reference 5 optional string
+wallet.v1.MerchantOnlinePayment.refunded_total 9 Money
+wallet.v1.MerchantOnlinePayment.state 3 MerchantCodeState
+wallet.v1.MerchantOpenItem.amount 3 optional Money
+wallet.v1.MerchantOpenItem.count 2 uint32
+wallet.v1.MerchantOpenItem.kind 1 MerchantOpenItemKind
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_DISPUTE 4
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_KEY 7
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_LINK 6
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_PAYMENT 5
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_REFUND 8
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_RESERVE 3
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_UNSETTLED 1
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_UNSPECIFIED 0
+wallet.v1.MerchantOpenItemKind.MERCHANT_OPEN_ITEM_KIND_WALLET 2
+wallet.v1.MerchantPayment.amount 10 Money
+wallet.v1.MerchantPayment.code_id 7 optional string
+wallet.v1.MerchantPayment.fee 12 Money
+wallet.v1.MerchantPayment.final_at 20 optional string
+wallet.v1.MerchantPayment.id 1 string
+wallet.v1.MerchantPayment.link_id 8 optional string
+wallet.v1.MerchantPayment.method 9 MerchantMethod
+wallet.v1.MerchantPayment.movement_id 2 optional string
+wallet.v1.MerchantPayment.net 14 Money
+wallet.v1.MerchantPayment.order_reference 18 optional string
+wallet.v1.MerchantPayment.receipt_code 15 optional string
+wallet.v1.MerchantPayment.reference 3 optional string
+wallet.v1.MerchantPayment.refunded_total 17 Money
+wallet.v1.MerchantPayment.shift_id 6 optional string
+wallet.v1.MerchantPayment.shop_id 4 string
+wallet.v1.MerchantPayment.started_at 19 string
+wallet.v1.MerchantPayment.state 16 MerchantShownState
+wallet.v1.MerchantPayment.tax 13 Money
+wallet.v1.MerchantPayment.till_id 5 optional string
+wallet.v1.MerchantPayment.tip 11 Money
+wallet.v1.MerchantPriceItem.amount 2 Money
+wallet.v1.MerchantPriceItem.name 1 string
+wallet.v1.MerchantRecord.application_id 3 optional string
+wallet.v1.MerchantRecord.asked_category 8 optional string
+wallet.v1.MerchantRecord.asked_kind 5 optional MerchantKind
+wallet.v1.MerchantRecord.category 6 string
+wallet.v1.MerchantRecord.category_class 7 MerchantCategoryClass
+wallet.v1.MerchantRecord.contract_accepted_at 18 optional string
+wallet.v1.MerchantRecord.contract_ref 16 optional string
+wallet.v1.MerchantRecord.contract_version 17 optional string
+wallet.v1.MerchantRecord.currency 21 string
+wallet.v1.MerchantRecord.etag 25 uint64
+wallet.v1.MerchantRecord.fee_plan 15 string
+wallet.v1.MerchantRecord.first_payment_at 24 optional string
+wallet.v1.MerchantRecord.flagged 14 bool
+wallet.v1.MerchantRecord.id 1 string
+wallet.v1.MerchantRecord.kind 4 MerchantKind
+wallet.v1.MerchantRecord.logo_ref 10 optional string
+wallet.v1.MerchantRecord.name_state 13 MerchantNameState
+wallet.v1.MerchantRecord.party_id 2 string
+wallet.v1.MerchantRecord.proposed_logo_ref 12 optional string
+wallet.v1.MerchantRecord.proposed_name 11 optional string
+wallet.v1.MerchantRecord.public_name 9 optional string
+wallet.v1.MerchantRecord.reason_code 23 optional string
+wallet.v1.MerchantRecord.settlement_timing 19 MerchantTiming
+wallet.v1.MerchantRecord.state 22 MerchantState
+wallet.v1.MerchantRecord.wallet_id 20 optional string
+wallet.v1.MerchantRefund.amount 3 Money
+wallet.v1.MerchantRefund.from_unsettled 5 Money
+wallet.v1.MerchantRefund.from_wallet 6 Money
+wallet.v1.MerchantRefund.id 1 string
+wallet.v1.MerchantRefund.left 4 Money
+wallet.v1.MerchantRefund.payment_id 2 string
+wallet.v1.MerchantRefund.state 7 MerchantRefundState
+wallet.v1.MerchantRefundState.MERCHANT_REFUND_STATE_DONE 2
+wallet.v1.MerchantRefundState.MERCHANT_REFUND_STATE_OPEN 1
+wallet.v1.MerchantRefundState.MERCHANT_REFUND_STATE_REFUSED 3
+wallet.v1.MerchantRefundState.MERCHANT_REFUND_STATE_UNSPECIFIED 0
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_DAY 7
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_HOUR 6
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_METHOD 5
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_MONTH 8
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_PERSON 4
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_SHIFT 3
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_SHOP 1
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_TILL 2
+wallet.v1.MerchantReportGroup.MERCHANT_REPORT_GROUP_UNSPECIFIED 0
+wallet.v1.MerchantReportRow.cash_entered 9 Money
+wallet.v1.MerchantReportRow.fees 5 Money
+wallet.v1.MerchantReportRow.gross 3 Money
+wallet.v1.MerchantReportRow.key 1 string
+wallet.v1.MerchantReportRow.net 7 Money
+wallet.v1.MerchantReportRow.payments 2 uint32
+wallet.v1.MerchantReportRow.refunds 8 Money
+wallet.v1.MerchantReportRow.taxes 6 Money
+wallet.v1.MerchantReportRow.tips 4 Money
+wallet.v1.MerchantRight.MERCHANT_RIGHT_MANAGE 4
+wallet.v1.MerchantRight.MERCHANT_RIGHT_REFUND 2
+wallet.v1.MerchantRight.MERCHANT_RIGHT_REPORT 3
+wallet.v1.MerchantRight.MERCHANT_RIGHT_SELL 1
+wallet.v1.MerchantRight.MERCHANT_RIGHT_UNSPECIFIED 0
+wallet.v1.MerchantRole.MERCHANT_ROLE_CASHIER 3
+wallet.v1.MerchantRole.MERCHANT_ROLE_MANAGER 2
+wallet.v1.MerchantRole.MERCHANT_ROLE_OWNER 1
+wallet.v1.MerchantRole.MERCHANT_ROLE_UNSPECIFIED 0
+wallet.v1.MerchantScope.MERCHANT_SCOPE_CANCEL 3
+wallet.v1.MerchantScope.MERCHANT_SCOPE_CREATE 1
+wallet.v1.MerchantScope.MERCHANT_SCOPE_READ 2
+wallet.v1.MerchantScope.MERCHANT_SCOPE_REFUND 4
+wallet.v1.MerchantScope.MERCHANT_SCOPE_REPORT 5
+wallet.v1.MerchantScope.MERCHANT_SCOPE_UNSPECIFIED 0
+wallet.v1.MerchantService rpc AcceptContract ( MerchantServiceAcceptContractRequest ) returns ( MerchantServiceAcceptContractResponse )
+wallet.v1.MerchantService rpc AcceptDispute ( MerchantServiceAcceptDisputeRequest ) returns ( MerchantServiceAcceptDisputeResponse )
+wallet.v1.MerchantService rpc AddCashier ( MerchantServiceAddCashierRequest ) returns ( MerchantServiceAddCashierResponse )
+wallet.v1.MerchantService rpc AddShop ( MerchantServiceAddShopRequest ) returns ( MerchantServiceAddShopResponse )
+wallet.v1.MerchantService rpc AddTill ( MerchantServiceAddTillRequest ) returns ( MerchantServiceAddTillResponse )
+wallet.v1.MerchantService rpc Apply ( MerchantServiceApplyRequest ) returns ( MerchantServiceApplyResponse )
+wallet.v1.MerchantService rpc ApproveContract ( MerchantServiceApproveContractRequest ) returns ( MerchantServiceApproveContractResponse )
+wallet.v1.MerchantService rpc ApproveName ( MerchantServiceApproveNameRequest ) returns ( MerchantServiceApproveNameResponse )
+wallet.v1.MerchantService rpc CancelLink ( MerchantServiceCancelLinkRequest ) returns ( MerchantServiceCancelLinkResponse )
+wallet.v1.MerchantService rpc CancelOnlinePayment ( MerchantServiceCancelOnlinePaymentRequest ) returns ( MerchantServiceCancelOnlinePaymentResponse )
+wallet.v1.MerchantService rpc ChangeCategory ( MerchantServiceChangeCategoryRequest ) returns ( MerchantServiceChangeCategoryResponse )
+wallet.v1.MerchantService rpc ChangeName ( MerchantServiceChangeNameRequest ) returns ( MerchantServiceChangeNameResponse )
+wallet.v1.MerchantService rpc CheckReceipt ( MerchantServiceCheckReceiptRequest ) returns ( MerchantServiceCheckReceiptResponse )
+wallet.v1.MerchantService rpc Close ( MerchantServiceCloseRequest ) returns ( MerchantServiceCloseResponse )
+wallet.v1.MerchantService rpc CloseShift ( MerchantServiceCloseShiftRequest ) returns ( MerchantServiceCloseShiftResponse )
+wallet.v1.MerchantService rpc CreateDynamicCode ( MerchantServiceCreateDynamicCodeRequest ) returns ( MerchantServiceCreateDynamicCodeResponse )
+wallet.v1.MerchantService rpc CreateKey ( MerchantServiceCreateKeyRequest ) returns ( MerchantServiceCreateKeyResponse )
+wallet.v1.MerchantService rpc CreateLink ( MerchantServiceCreateLinkRequest ) returns ( MerchantServiceCreateLinkResponse )
+wallet.v1.MerchantService rpc CreateOnlinePayment ( MerchantServiceCreateOnlinePaymentRequest ) returns ( MerchantServiceCreateOnlinePaymentResponse )
+wallet.v1.MerchantService rpc DecideApplication ( MerchantServiceDecideApplicationRequest ) returns ( MerchantServiceDecideApplicationResponse )
+wallet.v1.MerchantService rpc EndPayoutAccount ( MerchantServiceEndPayoutAccountRequest ) returns ( MerchantServiceEndPayoutAccountResponse )
+wallet.v1.MerchantService rpc GetMerchant ( MerchantServiceGetMerchantRequest ) returns ( MerchantServiceGetMerchantResponse )
+wallet.v1.MerchantService rpc GetOnlinePayment ( MerchantServiceGetOnlinePaymentRequest ) returns ( MerchantServiceGetOnlinePaymentResponse )
+wallet.v1.MerchantService rpc GetOwnMerchant ( MerchantServiceGetOwnMerchantRequest ) returns ( MerchantServiceGetOwnMerchantResponse )
+wallet.v1.MerchantService rpc GetPayment ( MerchantServiceGetPaymentRequest ) returns ( MerchantServiceGetPaymentResponse )
+wallet.v1.MerchantService rpc GetPoster ( MerchantServiceGetPosterRequest ) returns ( MerchantServiceGetPosterResponse )
+wallet.v1.MerchantService rpc GetPriceList ( MerchantServiceGetPriceListRequest ) returns ( MerchantServiceGetPriceListResponse )
+wallet.v1.MerchantService rpc GetReport ( MerchantServiceGetReportRequest ) returns ( MerchantServiceGetReportResponse )
+wallet.v1.MerchantService rpc GetSettlement ( MerchantServiceGetSettlementRequest ) returns ( MerchantServiceGetSettlementResponse )
+wallet.v1.MerchantService rpc ListDisputes ( MerchantServiceListDisputesRequest ) returns ( MerchantServiceListDisputesResponse )
+wallet.v1.MerchantService rpc ListKeys ( MerchantServiceListKeysRequest ) returns ( MerchantServiceListKeysResponse )
+wallet.v1.MerchantService rpc ListLinks ( MerchantServiceListLinksRequest ) returns ( MerchantServiceListLinksResponse )
+wallet.v1.MerchantService rpc ListMerchants ( MerchantServiceListMerchantsRequest ) returns ( MerchantServiceListMerchantsResponse )
+wallet.v1.MerchantService rpc ListPayments ( MerchantServiceListPaymentsRequest ) returns ( MerchantServiceListPaymentsResponse )
+wallet.v1.MerchantService rpc ListWebhooks ( MerchantServiceListWebhooksRequest ) returns ( MerchantServiceListWebhooksResponse )
+wallet.v1.MerchantService rpc OpenCheckout ( MerchantServiceOpenCheckoutRequest ) returns ( MerchantServiceOpenCheckoutResponse )
+wallet.v1.MerchantService rpc OpenShift ( MerchantServiceOpenShiftRequest ) returns ( MerchantServiceOpenShiftResponse )
+wallet.v1.MerchantService rpc PrepareRefund ( MerchantServicePrepareRefundRequest ) returns ( MerchantServicePrepareRefundResponse )
+wallet.v1.MerchantService rpc PutPriceList ( MerchantServicePutPriceListRequest ) returns ( MerchantServicePutPriceListResponse )
+wallet.v1.MerchantService rpc PutWebhook ( MerchantServicePutWebhookRequest ) returns ( MerchantServicePutWebhookResponse )
+wallet.v1.MerchantService rpc RefundOnlinePayment ( MerchantServiceRefundOnlinePaymentRequest ) returns ( MerchantServiceRefundOnlinePaymentResponse )
+wallet.v1.MerchantService rpc RemoveAccess ( MerchantServiceRemoveAccessRequest ) returns ( MerchantServiceRemoveAccessResponse )
+wallet.v1.MerchantService rpc RepeatNotices ( MerchantServiceRepeatNoticesRequest ) returns ( MerchantServiceRepeatNoticesResponse )
+wallet.v1.MerchantService rpc ReplaceCode ( MerchantServiceReplaceCodeRequest ) returns ( MerchantServiceReplaceCodeResponse )
+wallet.v1.MerchantService rpc RequestByCustomerCode ( MerchantServiceRequestByCustomerCodeRequest ) returns ( MerchantServiceRequestByCustomerCodeResponse )
+wallet.v1.MerchantService rpc ResolveCode ( MerchantServiceResolveCodeRequest ) returns ( MerchantServiceResolveCodeResponse )
+wallet.v1.MerchantService rpc RevokeKey ( MerchantServiceRevokeKeyRequest ) returns ( MerchantServiceRevokeKeyResponse )
+wallet.v1.MerchantService rpc SetStatus ( MerchantServiceSetStatusRequest ) returns ( MerchantServiceSetStatusResponse )
+wallet.v1.MerchantService rpc StartCardPayment ( MerchantServiceStartCardPaymentRequest ) returns ( MerchantServiceStartCardPaymentResponse )
+wallet.v1.MerchantService rpc SubmitEvidence ( MerchantServiceSubmitEvidenceRequest ) returns ( MerchantServiceSubmitEvidenceResponse )
+wallet.v1.MerchantService rpc UpdateAccess ( MerchantServiceUpdateAccessRequest ) returns ( MerchantServiceUpdateAccessResponse )
+wallet.v1.MerchantService rpc UpdateShop ( MerchantServiceUpdateShopRequest ) returns ( MerchantServiceUpdateShopResponse )
+wallet.v1.MerchantService rpc UpdateTill ( MerchantServiceUpdateTillRequest ) returns ( MerchantServiceUpdateTillResponse )
+wallet.v1.MerchantService rpc Upgrade ( MerchantServiceUpgradeRequest ) returns ( MerchantServiceUpgradeResponse )
+wallet.v1.MerchantServiceAcceptContractRequest.document_ref 3 string
+wallet.v1.MerchantServiceAcceptContractRequest.etag 2 uint64
+wallet.v1.MerchantServiceAcceptContractRequest.merchant_id 1 string
+wallet.v1.MerchantServiceAcceptContractRequest.version 4 string
+wallet.v1.MerchantServiceAcceptContractResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceAcceptDisputeRequest.merchant_id 1 string
+wallet.v1.MerchantServiceAcceptDisputeRequest.notice_id 2 string
+wallet.v1.MerchantServiceAcceptDisputeResponse.dispute 1 MerchantDispute
+wallet.v1.MerchantServiceAddCashierRequest.merchant_id 1 string
+wallet.v1.MerchantServiceAddCashierRequest.party_id 3 string
+wallet.v1.MerchantServiceAddCashierRequest.refund_day_limit 7 Money
+wallet.v1.MerchantServiceAddCashierRequest.refund_limit 6 Money
+wallet.v1.MerchantServiceAddCashierRequest.rights 5 repeated MerchantRight
+wallet.v1.MerchantServiceAddCashierRequest.role 4 MerchantRole
+wallet.v1.MerchantServiceAddCashierRequest.shop_id 2 string
+wallet.v1.MerchantServiceAddCashierResponse.access 1 MerchantAccess
+wallet.v1.MerchantServiceAddShopRequest.address_text 3 string
+wallet.v1.MerchantServiceAddShopRequest.language 5 string
+wallet.v1.MerchantServiceAddShopRequest.location 4 optional MerchantLocation
+wallet.v1.MerchantServiceAddShopRequest.merchant_id 1 string
+wallet.v1.MerchantServiceAddShopRequest.name 2 string
+wallet.v1.MerchantServiceAddShopResponse.shop 1 MerchantShop
+wallet.v1.MerchantServiceAddTillRequest.merchant_id 1 string
+wallet.v1.MerchantServiceAddTillRequest.shop_id 2 string
+wallet.v1.MerchantServiceAddTillRequest.sound 3 bool
+wallet.v1.MerchantServiceAddTillRequest.spoken 4 bool
+wallet.v1.MerchantServiceAddTillResponse.code 2 MerchantCode
+wallet.v1.MerchantServiceAddTillResponse.till 1 MerchantTill
+wallet.v1.MerchantServiceApplyRequest.address_text 8 string
+wallet.v1.MerchantServiceApplyRequest.application_id 5 optional string
+wallet.v1.MerchantServiceApplyRequest.category 2 string
+wallet.v1.MerchantServiceApplyRequest.currency 6 string
+wallet.v1.MerchantServiceApplyRequest.kind 1 MerchantKind
+wallet.v1.MerchantServiceApplyRequest.language 10 string
+wallet.v1.MerchantServiceApplyRequest.location 9 optional MerchantLocation
+wallet.v1.MerchantServiceApplyRequest.logo_ref 4 optional string
+wallet.v1.MerchantServiceApplyRequest.public_name 3 string
+wallet.v1.MerchantServiceApplyRequest.shop_name 7 string
+wallet.v1.MerchantServiceApplyResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceApproveContractRequest.etag 2 uint64
+wallet.v1.MerchantServiceApproveContractRequest.merchant_id 1 string
+wallet.v1.MerchantServiceApproveContractRequest.reason_code 3 string
+wallet.v1.MerchantServiceApproveContractResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceApproveNameRequest.decision 3 MerchantDecision
+wallet.v1.MerchantServiceApproveNameRequest.etag 2 uint64
+wallet.v1.MerchantServiceApproveNameRequest.merchant_id 1 string
+wallet.v1.MerchantServiceApproveNameRequest.reason_code 4 string
+wallet.v1.MerchantServiceApproveNameResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceCancelLinkRequest.code_id 3 optional string
+wallet.v1.MerchantServiceCancelLinkRequest.link_id 2 optional string
+wallet.v1.MerchantServiceCancelLinkRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCancelLinkResponse.state 1 MerchantCodeState
+wallet.v1.MerchantServiceCancelOnlinePaymentRequest.payment_id 1 string
+wallet.v1.MerchantServiceCancelOnlinePaymentResponse.state 1 MerchantCodeState
+wallet.v1.MerchantServiceChangeCategoryRequest.category 3 string
+wallet.v1.MerchantServiceChangeCategoryRequest.etag 2 uint64
+wallet.v1.MerchantServiceChangeCategoryRequest.evidence 4 repeated string
+wallet.v1.MerchantServiceChangeCategoryRequest.merchant_id 1 string
+wallet.v1.MerchantServiceChangeCategoryResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceChangeNameRequest.etag 2 uint64
+wallet.v1.MerchantServiceChangeNameRequest.logo_ref 4 optional string
+wallet.v1.MerchantServiceChangeNameRequest.merchant_id 1 string
+wallet.v1.MerchantServiceChangeNameRequest.public_name 3 string
+wallet.v1.MerchantServiceChangeNameResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceCheckReceiptRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCheckReceiptRequest.receipt_code 2 string
+wallet.v1.MerchantServiceCheckReceiptResponse.amount 1 Money
+wallet.v1.MerchantServiceCheckReceiptResponse.paid_at 2 string
+wallet.v1.MerchantServiceCheckReceiptResponse.state 3 MerchantShownState
+wallet.v1.MerchantServiceCloseRequest.etag 2 uint64
+wallet.v1.MerchantServiceCloseRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCloseRequest.reason_code 3 string
+wallet.v1.MerchantServiceCloseResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceCloseShiftRequest.cash_entered 3 Money
+wallet.v1.MerchantServiceCloseShiftRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCloseShiftRequest.shift_id 2 string
+wallet.v1.MerchantServiceCloseShiftResponse.shift 1 MerchantShift
+wallet.v1.MerchantServiceCreateDynamicCodeRequest.amount 3 Money
+wallet.v1.MerchantServiceCreateDynamicCodeRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCreateDynamicCodeRequest.reference 4 optional string
+wallet.v1.MerchantServiceCreateDynamicCodeRequest.till_id 2 string
+wallet.v1.MerchantServiceCreateDynamicCodeResponse.code 1 MerchantCode
+wallet.v1.MerchantServiceCreateKeyRequest.addresses 7 repeated string
+wallet.v1.MerchantServiceCreateKeyRequest.day_limit 11 Money
+wallet.v1.MerchantServiceCreateKeyRequest.environment 3 MerchantEnvironment
+wallet.v1.MerchantServiceCreateKeyRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCreateKeyRequest.name 4 string
+wallet.v1.MerchantServiceCreateKeyRequest.payment_limit 10 Money
+wallet.v1.MerchantServiceCreateKeyRequest.public_key 5 string
+wallet.v1.MerchantServiceCreateKeyRequest.requests_per_minute 9 uint32
+wallet.v1.MerchantServiceCreateKeyRequest.return_addresses 8 repeated string
+wallet.v1.MerchantServiceCreateKeyRequest.scopes 6 repeated MerchantScope
+wallet.v1.MerchantServiceCreateKeyRequest.shop_id 2 string
+wallet.v1.MerchantServiceCreateKeyRequest.valid_from 12 optional string
+wallet.v1.MerchantServiceCreateKeyRequest.valid_to 13 string
+wallet.v1.MerchantServiceCreateKeyResponse.key 1 MerchantKey
+wallet.v1.MerchantServiceCreateLinkRequest.amount 5 optional Money
+wallet.v1.MerchantServiceCreateLinkRequest.description 11 optional string
+wallet.v1.MerchantServiceCreateLinkRequest.expires_at 8 string
+wallet.v1.MerchantServiceCreateLinkRequest.invoice_ref 10 optional string
+wallet.v1.MerchantServiceCreateLinkRequest.kind 3 MerchantLinkKind
+wallet.v1.MerchantServiceCreateLinkRequest.max_amount 7 optional Money
+wallet.v1.MerchantServiceCreateLinkRequest.merchant_id 1 string
+wallet.v1.MerchantServiceCreateLinkRequest.min_amount 6 optional Money
+wallet.v1.MerchantServiceCreateLinkRequest.order_reference 9 optional string
+wallet.v1.MerchantServiceCreateLinkRequest.shop_id 2 string
+wallet.v1.MerchantServiceCreateLinkRequest.uses 4 uint32
+wallet.v1.MerchantServiceCreateLinkResponse.link 1 MerchantLink
+wallet.v1.MerchantServiceCreateOnlinePaymentRequest.amount 2 Money
+wallet.v1.MerchantServiceCreateOnlinePaymentRequest.description 3 optional string
+wallet.v1.MerchantServiceCreateOnlinePaymentRequest.expires_in 5 uint32
+wallet.v1.MerchantServiceCreateOnlinePaymentRequest.language 6 string
+wallet.v1.MerchantServiceCreateOnlinePaymentRequest.order_reference 1 string
+wallet.v1.MerchantServiceCreateOnlinePaymentRequest.return_address 4 string
+wallet.v1.MerchantServiceCreateOnlinePaymentResponse.checkout_address 2 string
+wallet.v1.MerchantServiceCreateOnlinePaymentResponse.expires_at 4 string
+wallet.v1.MerchantServiceCreateOnlinePaymentResponse.payment_id 1 string
+wallet.v1.MerchantServiceCreateOnlinePaymentResponse.state 3 MerchantCodeState
+wallet.v1.MerchantServiceDecideApplicationRequest.decision 3 MerchantDecision
+wallet.v1.MerchantServiceDecideApplicationRequest.etag 2 uint64
+wallet.v1.MerchantServiceDecideApplicationRequest.evidence 5 repeated string
+wallet.v1.MerchantServiceDecideApplicationRequest.merchant_id 1 string
+wallet.v1.MerchantServiceDecideApplicationRequest.reason_code 4 string
+wallet.v1.MerchantServiceDecideApplicationResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceEndPayoutAccountRequest.destination_id 2 string
+wallet.v1.MerchantServiceEndPayoutAccountRequest.merchant_id 1 string
+wallet.v1.MerchantServiceEndPayoutAccountResponse.ended 1 bool
+wallet.v1.MerchantServiceGetMerchantRequest.merchant_id 1 string
+wallet.v1.MerchantServiceGetMerchantRequest.with_open_items 2 bool
+wallet.v1.MerchantServiceGetMerchantResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceGetMerchantResponse.open_items 5 repeated MerchantOpenItem
+wallet.v1.MerchantServiceGetMerchantResponse.persons 4 repeated MerchantAccess
+wallet.v1.MerchantServiceGetMerchantResponse.shops 2 repeated MerchantShop
+wallet.v1.MerchantServiceGetMerchantResponse.tills 3 repeated MerchantTill
+wallet.v1.MerchantServiceGetOnlinePaymentRequest.order_reference 2 optional string
+wallet.v1.MerchantServiceGetOnlinePaymentRequest.payment_id 1 optional string
+wallet.v1.MerchantServiceGetOnlinePaymentResponse.payment 1 MerchantOnlinePayment
+wallet.v1.MerchantServiceGetOwnMerchantResponse.merchant_id 1 string
+wallet.v1.MerchantServiceGetPaymentRequest.merchant_id 1 string
+wallet.v1.MerchantServiceGetPaymentRequest.payment_id 2 optional string
+wallet.v1.MerchantServiceGetPaymentRequest.reference 3 optional string
+wallet.v1.MerchantServiceGetPaymentResponse.payment 1 MerchantPayment
+wallet.v1.MerchantServiceGetPosterRequest.merchant_id 1 string
+wallet.v1.MerchantServiceGetPosterRequest.position 3 uint32
+wallet.v1.MerchantServiceGetPosterRequest.till_id 2 string
+wallet.v1.MerchantServiceGetPosterResponse.code 1 MerchantCode
+wallet.v1.MerchantServiceGetPosterResponse.last 3 bool
+wallet.v1.MerchantServiceGetPosterResponse.part 2 optional FilePart
+wallet.v1.MerchantServiceGetPriceListRequest.merchant_id 1 string
+wallet.v1.MerchantServiceGetPriceListResponse.etag 2 uint64
+wallet.v1.MerchantServiceGetPriceListResponse.items 1 repeated MerchantPriceItem
+wallet.v1.MerchantServiceGetReportRequest.as_file 7 bool
+wallet.v1.MerchantServiceGetReportRequest.from_date 3 string
+wallet.v1.MerchantServiceGetReportRequest.group 2 MerchantReportGroup
+wallet.v1.MerchantServiceGetReportRequest.merchant_id 1 string
+wallet.v1.MerchantServiceGetReportRequest.page_token 8 optional string
+wallet.v1.MerchantServiceGetReportRequest.shop_id 5 optional string
+wallet.v1.MerchantServiceGetReportRequest.till_id 6 optional string
+wallet.v1.MerchantServiceGetReportRequest.to_date 4 string
+wallet.v1.MerchantServiceGetReportResponse.best_hour 4 optional uint32
+wallet.v1.MerchantServiceGetReportResponse.file 5 optional FilePart
+wallet.v1.MerchantServiceGetReportResponse.next_page_token 6 optional string
+wallet.v1.MerchantServiceGetReportResponse.returning_payers 3 uint32
+wallet.v1.MerchantServiceGetReportResponse.rows 1 repeated MerchantReportRow
+wallet.v1.MerchantServiceGetReportResponse.total 2 MerchantReportRow
+wallet.v1.MerchantServiceGetSettlementRequest.batch_id 2 optional string
+wallet.v1.MerchantServiceGetSettlementRequest.from_date 3 optional string
+wallet.v1.MerchantServiceGetSettlementRequest.merchant_id 1 string
+wallet.v1.MerchantServiceGetSettlementRequest.page_token 5 optional string
+wallet.v1.MerchantServiceGetSettlementRequest.to_date 4 optional string
+wallet.v1.MerchantServiceGetSettlementResponse.batches 1 repeated MerchantBatch
+wallet.v1.MerchantServiceGetSettlementResponse.held 4 Money
+wallet.v1.MerchantServiceGetSettlementResponse.lines 2 repeated MerchantBatchLine
+wallet.v1.MerchantServiceGetSettlementResponse.next_page_token 5 optional string
+wallet.v1.MerchantServiceGetSettlementResponse.reserve 3 Money
+wallet.v1.MerchantServiceListDisputesRequest.merchant_id 1 optional string
+wallet.v1.MerchantServiceListDisputesRequest.page_token 3 optional string
+wallet.v1.MerchantServiceListDisputesRequest.state 2 optional MerchantNoticeState
+wallet.v1.MerchantServiceListDisputesResponse.disputes 1 repeated MerchantDispute
+wallet.v1.MerchantServiceListDisputesResponse.next_page_token 2 optional string
+wallet.v1.MerchantServiceListKeysRequest.merchant_id 1 string
+wallet.v1.MerchantServiceListKeysRequest.shop_id 2 optional string
+wallet.v1.MerchantServiceListKeysResponse.keys 1 repeated MerchantKey
+wallet.v1.MerchantServiceListLinksRequest.merchant_id 1 string
+wallet.v1.MerchantServiceListLinksRequest.page_token 4 optional string
+wallet.v1.MerchantServiceListLinksRequest.shop_id 2 optional string
+wallet.v1.MerchantServiceListLinksRequest.state 3 optional MerchantCodeState
+wallet.v1.MerchantServiceListLinksResponse.links 1 repeated MerchantLink
+wallet.v1.MerchantServiceListLinksResponse.next_page_token 2 optional string
+wallet.v1.MerchantServiceListMerchantsRequest.category 2 optional string
+wallet.v1.MerchantServiceListMerchantsRequest.language 3 optional string
+wallet.v1.MerchantServiceListMerchantsRequest.page_token 5 optional string
+wallet.v1.MerchantServiceListMerchantsRequest.reason_code 4 optional string
+wallet.v1.MerchantServiceListMerchantsRequest.state 1 optional MerchantState
+wallet.v1.MerchantServiceListMerchantsResponse.merchants 1 repeated MerchantRecord
+wallet.v1.MerchantServiceListMerchantsResponse.next_page_token 2 optional string
+wallet.v1.MerchantServiceListPaymentsRequest.from 5 optional string
+wallet.v1.MerchantServiceListPaymentsRequest.merchant_id 1 string
+wallet.v1.MerchantServiceListPaymentsRequest.page_size 8 uint32
+wallet.v1.MerchantServiceListPaymentsRequest.page_token 9 optional string
+wallet.v1.MerchantServiceListPaymentsRequest.shift_id 4 optional string
+wallet.v1.MerchantServiceListPaymentsRequest.shop_id 2 optional string
+wallet.v1.MerchantServiceListPaymentsRequest.state 7 optional MerchantShownState
+wallet.v1.MerchantServiceListPaymentsRequest.till_id 3 optional string
+wallet.v1.MerchantServiceListPaymentsRequest.to 6 optional string
+wallet.v1.MerchantServiceListPaymentsResponse.as_of 3 string
+wallet.v1.MerchantServiceListPaymentsResponse.next_page_token 2 optional string
+wallet.v1.MerchantServiceListPaymentsResponse.payments 1 repeated MerchantPayment
+wallet.v1.MerchantServiceListWebhooksRequest.merchant_id 1 string
+wallet.v1.MerchantServiceListWebhooksRequest.shop_id 2 optional string
+wallet.v1.MerchantServiceListWebhooksResponse.webhooks 1 repeated MerchantWebhook
+wallet.v1.MerchantServiceOpenCheckoutRequest.address 1 string
+wallet.v1.MerchantServiceOpenCheckoutResponse.checkout 1 MerchantCheckout
+wallet.v1.MerchantServiceOpenShiftRequest.merchant_id 1 string
+wallet.v1.MerchantServiceOpenShiftRequest.till_id 2 string
+wallet.v1.MerchantServiceOpenShiftResponse.shift 1 MerchantShift
+wallet.v1.MerchantServicePrepareRefundRequest.amount 3 Money
+wallet.v1.MerchantServicePrepareRefundRequest.merchant_id 1 string
+wallet.v1.MerchantServicePrepareRefundRequest.payment_id 2 string
+wallet.v1.MerchantServicePrepareRefundRequest.reason_code 4 string
+wallet.v1.MerchantServicePrepareRefundResponse.quote_id 2 optional string
+wallet.v1.MerchantServicePrepareRefundResponse.refund 1 MerchantRefund
+wallet.v1.MerchantServicePutPriceListRequest.etag 2 uint64
+wallet.v1.MerchantServicePutPriceListRequest.items 3 repeated MerchantPriceItem
+wallet.v1.MerchantServicePutPriceListRequest.merchant_id 1 string
+wallet.v1.MerchantServicePutPriceListResponse.etag 2 uint64
+wallet.v1.MerchantServicePutPriceListResponse.items 1 repeated MerchantPriceItem
+wallet.v1.MerchantServicePutWebhookRequest.active 6 bool
+wallet.v1.MerchantServicePutWebhookRequest.address 4 string
+wallet.v1.MerchantServicePutWebhookRequest.environment 3 MerchantEnvironment
+wallet.v1.MerchantServicePutWebhookRequest.events 5 repeated string
+wallet.v1.MerchantServicePutWebhookRequest.merchant_id 1 string
+wallet.v1.MerchantServicePutWebhookRequest.shop_id 2 string
+wallet.v1.MerchantServicePutWebhookResponse.webhook 1 MerchantWebhook
+wallet.v1.MerchantServiceRefundOnlinePaymentRequest.amount 2 Money
+wallet.v1.MerchantServiceRefundOnlinePaymentRequest.payment_id 1 string
+wallet.v1.MerchantServiceRefundOnlinePaymentRequest.refund_reference 3 string
+wallet.v1.MerchantServiceRefundOnlinePaymentResponse.refund_movement_id 1 optional string
+wallet.v1.MerchantServiceRefundOnlinePaymentResponse.refunded_total 3 Money
+wallet.v1.MerchantServiceRefundOnlinePaymentResponse.state 2 MerchantRefundState
+wallet.v1.MerchantServiceRemoveAccessRequest.merchant_id 1 string
+wallet.v1.MerchantServiceRemoveAccessRequest.party_id 3 string
+wallet.v1.MerchantServiceRemoveAccessRequest.shop_id 2 string
+wallet.v1.MerchantServiceRemoveAccessResponse.access 1 MerchantAccess
+wallet.v1.MerchantServiceRepeatNoticesRequest.merchant_id 1 string
+wallet.v1.MerchantServiceRepeatNoticesRequest.webhook_id 2 string
+wallet.v1.MerchantServiceRepeatNoticesResponse.repeated 1 uint32
+wallet.v1.MerchantServiceReplaceCodeRequest.merchant_id 1 string
+wallet.v1.MerchantServiceReplaceCodeRequest.till_id 2 string
+wallet.v1.MerchantServiceReplaceCodeResponse.code 1 MerchantCode
+wallet.v1.MerchantServiceRequestByCustomerCodeRequest.amount 4 Money
+wallet.v1.MerchantServiceRequestByCustomerCodeRequest.merchant_id 1 string
+wallet.v1.MerchantServiceRequestByCustomerCodeRequest.payer_code 3 string
+wallet.v1.MerchantServiceRequestByCustomerCodeRequest.reference 5 optional string
+wallet.v1.MerchantServiceRequestByCustomerCodeRequest.till_id 2 string
+wallet.v1.MerchantServiceRequestByCustomerCodeResponse.needs_approval 2 bool
+wallet.v1.MerchantServiceRequestByCustomerCodeResponse.payment 1 MerchantPayment
+wallet.v1.MerchantServiceResolveCodeRequest.code 1 string
+wallet.v1.MerchantServiceResolveCodeResponse.target 1 MerchantTarget
+wallet.v1.MerchantServiceRevokeKeyRequest.key_id 2 string
+wallet.v1.MerchantServiceRevokeKeyRequest.merchant_id 1 string
+wallet.v1.MerchantServiceRevokeKeyResponse.key 1 MerchantKey
+wallet.v1.MerchantServiceSetStatusRequest.etag 2 uint64
+wallet.v1.MerchantServiceSetStatusRequest.merchant_id 1 string
+wallet.v1.MerchantServiceSetStatusRequest.reason_code 4 string
+wallet.v1.MerchantServiceSetStatusRequest.status 3 MerchantState
+wallet.v1.MerchantServiceSetStatusResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantServiceStartCardPaymentRequest.amount 3 Money
+wallet.v1.MerchantServiceStartCardPaymentRequest.merchant_id 1 string
+wallet.v1.MerchantServiceStartCardPaymentRequest.till_id 2 string
+wallet.v1.MerchantServiceStartCardPaymentRequest.tip 4 optional Money
+wallet.v1.MerchantServiceStartCardPaymentResponse.payment 1 MerchantPayment
+wallet.v1.MerchantServiceSubmitEvidenceRequest.evidence 3 repeated string
+wallet.v1.MerchantServiceSubmitEvidenceRequest.merchant_id 1 string
+wallet.v1.MerchantServiceSubmitEvidenceRequest.notice_id 2 string
+wallet.v1.MerchantServiceSubmitEvidenceResponse.dispute 1 MerchantDispute
+wallet.v1.MerchantServiceUpdateAccessRequest.merchant_id 1 string
+wallet.v1.MerchantServiceUpdateAccessRequest.party_id 3 string
+wallet.v1.MerchantServiceUpdateAccessRequest.refund_day_limit 7 Money
+wallet.v1.MerchantServiceUpdateAccessRequest.refund_limit 6 Money
+wallet.v1.MerchantServiceUpdateAccessRequest.rights 5 repeated MerchantRight
+wallet.v1.MerchantServiceUpdateAccessRequest.role 4 MerchantRole
+wallet.v1.MerchantServiceUpdateAccessRequest.shop_id 2 string
+wallet.v1.MerchantServiceUpdateAccessResponse.access 1 MerchantAccess
+wallet.v1.MerchantServiceUpdateShopRequest.active 6 optional bool
+wallet.v1.MerchantServiceUpdateShopRequest.address_text 4 optional string
+wallet.v1.MerchantServiceUpdateShopRequest.language 5 optional string
+wallet.v1.MerchantServiceUpdateShopRequest.merchant_id 1 string
+wallet.v1.MerchantServiceUpdateShopRequest.name 3 optional string
+wallet.v1.MerchantServiceUpdateShopRequest.shop_id 2 string
+wallet.v1.MerchantServiceUpdateShopResponse.shop 1 MerchantShop
+wallet.v1.MerchantServiceUpdateTillRequest.active 3 optional bool
+wallet.v1.MerchantServiceUpdateTillRequest.device_id 4 optional string
+wallet.v1.MerchantServiceUpdateTillRequest.merchant_id 1 string
+wallet.v1.MerchantServiceUpdateTillRequest.sound 6 optional bool
+wallet.v1.MerchantServiceUpdateTillRequest.spoken 7 optional bool
+wallet.v1.MerchantServiceUpdateTillRequest.till_id 2 string
+wallet.v1.MerchantServiceUpdateTillRequest.unbind_device 5 bool
+wallet.v1.MerchantServiceUpdateTillResponse.till 1 MerchantTill
+wallet.v1.MerchantServiceUpgradeRequest.application_id 4 string
+wallet.v1.MerchantServiceUpgradeRequest.etag 2 uint64
+wallet.v1.MerchantServiceUpgradeRequest.kind 3 MerchantKind
+wallet.v1.MerchantServiceUpgradeRequest.merchant_id 1 string
+wallet.v1.MerchantServiceUpgradeResponse.merchant 1 MerchantRecord
+wallet.v1.MerchantShift.cash_entered 7 optional Money
+wallet.v1.MerchantShift.closed_at 5 optional string
+wallet.v1.MerchantShift.counted 6 bool
+wallet.v1.MerchantShift.id 1 string
+wallet.v1.MerchantShift.opened_at 4 string
+wallet.v1.MerchantShift.party_id 3 string
+wallet.v1.MerchantShift.till_id 2 string
+wallet.v1.MerchantShift.totals 8 MerchantTotals
+wallet.v1.MerchantShop.active 7 bool
+wallet.v1.MerchantShop.address_text 4 string
+wallet.v1.MerchantShop.id 1 string
+wallet.v1.MerchantShop.language 6 string
+wallet.v1.MerchantShop.location 5 optional MerchantLocation
+wallet.v1.MerchantShop.merchant_id 2 string
+wallet.v1.MerchantShop.name 3 string
+wallet.v1.MerchantShownState.MERCHANT_SHOWN_STATE_NOT_PAID 3
+wallet.v1.MerchantShownState.MERCHANT_SHOWN_STATE_NOT_YET_RECEIVED 1
+wallet.v1.MerchantShownState.MERCHANT_SHOWN_STATE_RECEIVED 2
+wallet.v1.MerchantShownState.MERCHANT_SHOWN_STATE_REFUNDED 5
+wallet.v1.MerchantShownState.MERCHANT_SHOWN_STATE_REFUNDED_PART 4
+wallet.v1.MerchantShownState.MERCHANT_SHOWN_STATE_UNSPECIFIED 0
+wallet.v1.MerchantState.MERCHANT_STATE_ACTIVE 4
+wallet.v1.MerchantState.MERCHANT_STATE_APPLIED 1
+wallet.v1.MerchantState.MERCHANT_STATE_APPROVED 3
+wallet.v1.MerchantState.MERCHANT_STATE_CHECKING 2
+wallet.v1.MerchantState.MERCHANT_STATE_CLOSED 7
+wallet.v1.MerchantState.MERCHANT_STATE_RESTRICTED 5
+wallet.v1.MerchantState.MERCHANT_STATE_SUSPENDED 6
+wallet.v1.MerchantState.MERCHANT_STATE_UNSPECIFIED 0
+wallet.v1.MerchantTarget.amount 13 optional Money
+wallet.v1.MerchantTarget.at_once 12 bool
+wallet.v1.MerchantTarget.category 10 string
+wallet.v1.MerchantTarget.code_id 4 optional string
+wallet.v1.MerchantTarget.currency 20 string
+wallet.v1.MerchantTarget.environment 19 MerchantEnvironment
+wallet.v1.MerchantTarget.expires_at 18 optional string
+wallet.v1.MerchantTarget.kind 24 MerchantKind
+wallet.v1.MerchantTarget.link_id 5 optional string
+wallet.v1.MerchantTarget.logo_ref 7 optional string
+wallet.v1.MerchantTarget.max_amount 15 optional Money
+wallet.v1.MerchantTarget.merchant_id 1 string
+wallet.v1.MerchantTarget.method 17 MerchantMethod
+wallet.v1.MerchantTarget.min_amount 14 optional Money
+wallet.v1.MerchantTarget.public_name 6 optional string
+wallet.v1.MerchantTarget.reference 16 optional string
+wallet.v1.MerchantTarget.registered_days 23 uint32
+wallet.v1.MerchantTarget.restricted 25 bool
+wallet.v1.MerchantTarget.shop_id 2 string
+wallet.v1.MerchantTarget.shop_name 8 string
+wallet.v1.MerchantTarget.single_use 21 bool
+wallet.v1.MerchantTarget.till_id 3 optional string
+wallet.v1.MerchantTarget.till_number 9 optional string
+wallet.v1.MerchantTarget.verified 22 bool
+wallet.v1.MerchantTarget.wallet_id 11 string
+wallet.v1.MerchantTill.active 4 bool
+wallet.v1.MerchantTill.device_id 5 optional string
+wallet.v1.MerchantTill.id 1 string
+wallet.v1.MerchantTill.number 3 string
+wallet.v1.MerchantTill.shop_id 2 string
+wallet.v1.MerchantTill.sound 6 bool
+wallet.v1.MerchantTill.spoken 7 bool
+wallet.v1.MerchantTiming.MERCHANT_TIMING_DELAYED 3
+wallet.v1.MerchantTiming.MERCHANT_TIMING_IMMEDIATE 2
+wallet.v1.MerchantTiming.MERCHANT_TIMING_STANDARD 1
+wallet.v1.MerchantTiming.MERCHANT_TIMING_UNSPECIFIED 0
+wallet.v1.MerchantTotals.card 3 Money
+wallet.v1.MerchantTotals.count 1 uint32
+wallet.v1.MerchantTotals.qr 2 Money
+wallet.v1.MerchantTotals.refunds 4 Money
+wallet.v1.MerchantTotals.tips 5 Money
+wallet.v1.MerchantWebhook.active 6 bool
+wallet.v1.MerchantWebhook.address 4 string
+wallet.v1.MerchantWebhook.delivered 8 uint32
+wallet.v1.MerchantWebhook.environment 3 MerchantEnvironment
+wallet.v1.MerchantWebhook.events 5 repeated string
+wallet.v1.MerchantWebhook.failed 9 uint32
+wallet.v1.MerchantWebhook.id 1 string
+wallet.v1.MerchantWebhook.pending 7 uint32
+wallet.v1.MerchantWebhook.shop_id 2 string

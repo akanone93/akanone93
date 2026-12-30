@@ -29,8 +29,8 @@ type Options struct {
 	// Keys open the content keys of confidential releases
 	// (signing.RuntimeOnly). Required.
 	Keys signing.RuntimeKeys
-	// Limits bounds what is read and kept; the zero value is the registry's
-	// defaults.
+	// Limits are those of the installation, as the client has them. They bound
+	// what is read and kept; the zero value is the client's.
 	Limits limits.Set
 	// Features are the features a bundle may require of the executor
 	// (BND-008). A release that requires another is refused (CHN-010), as is
@@ -84,6 +84,8 @@ type accepted struct {
 	etag     string
 	manifest manifest
 	settings Settings
+	// lowered are the limits it was opened under (bounds.lowered).
+	lowered string
 	// opened is the release, or nil when this runtime cannot run it; refusal
 	// then says why.
 	opened  *opened
@@ -155,7 +157,7 @@ func New(o Options) (*Releases, error) {
 		return nil, errors.New("release: the client and the runtime's keys are required")
 	}
 	if o.Limits.IsZero() {
-		o.Limits = limits.Defaults()
+		o.Limits = o.Client.limits
 	}
 	if o.Poll <= 0 {
 		o.Poll = defaultPoll
@@ -408,12 +410,15 @@ func (r *Releases) keepLast(ch *channel, a *accepted, epoch uint64) {
 // holding returns the manifests that need not be sent again, by their ETags.
 // A manifest is only held together with its release: the content key of a
 // confidential one comes with the manifest and is not kept.
-func (ch *channel) holding(c *releaseCache) map[string]*accepted {
+//
+// One that was opened under other limits than the app has now is asked for
+// again, which has it opened anew. The sessions that run on it may finish.
+func (ch *channel) holding(c *releaseCache, now bounds) map[string]*accepted {
 	ch.mu.Lock()
 	defer ch.mu.Unlock()
 	out := make(map[string]*accepted, len(ch.held))
 	for _, a := range ch.held {
-		if a == ch.last || a.opened == nil || c.has(a.opened) {
+		if a.lowered == now.lowered && (a == ch.last || a.opened == nil || c.has(a.opened)) {
 			out[a.etag] = a
 		}
 	}

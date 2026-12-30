@@ -74,7 +74,7 @@ func dial(ctx context.Context, p Params, mode BindMode, onMessage func(*link, *P
 	l.wg.Add(3)
 	go l.write()
 	go l.read(idle, onMessage)
-	go l.keepAlive(p.EnquireInterval)
+	go l.keepAlive(p.EnquireInterval) //nolint:gosec,contextcheck // G118: it ends with the link
 
 	id := BindTransceiver
 	switch mode {
@@ -235,7 +235,7 @@ func (l *link) exchange(ctx context.Context, p *PDU) (*PDU, error) {
 	case <-l.done:
 		return nil, errClosed
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, ctx.Err() //nolint:wrapcheck // the end of the context
 	case <-timer.C:
 		return nil, errTimeout
 	}

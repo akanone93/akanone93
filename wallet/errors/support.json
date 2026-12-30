@@ -1,0 +1,179 @@
+{
+  "module": "support",
+  "range": [
+    2300,
+    2349
+  ],
+  "errors": [
+    {
+      "code": "WLT-2301",
+      "reason": "TOO_MANY_CONVERSATIONS",
+      "when": "Limit of open conversations",
+      "customer": "The open conversations, to continue one",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2302",
+      "reason": "FILE_NOT_ACCEPTED",
+      "when": "Size, length, type or number",
+      "customer": "The allowed types and sizes",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2303",
+      "reason": "SECRET_IN_TEXT",
+      "when": "A PIN, code, card or account number in a note or template",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2304",
+      "reason": "FILE_UNSAFE",
+      "when": "The scan rejected a file",
+      "customer": "The file could not be accepted; send another",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2305",
+      "reason": "CALL_CODE_INVALID",
+      "when": "Wrong, used or expired",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2306",
+      "reason": "CONFIRMATION_EXPIRED",
+      "when": "Answered too late",
+      "customer": "The request has ended; ask the caller to send it again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2307",
+      "reason": "OUTSIDE_HOURS",
+      "when": "Call back asked outside opening hours",
+      "customer": "The next opening times",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2310",
+      "reason": "COMPLAINT_ALREADY_OPEN",
+      "when": "Same movement and category",
+      "customer": "The number of the open complaint",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2311",
+      "reason": "ANSWER_INCOMPLETE",
+      "when": "Reason or root cause missing",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2312",
+      "reason": "REOPEN_TOO_LATE",
+      "when": "After the window",
+      "customer": "A new complaint can be made, linked to this one",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2313",
+      "reason": "HANDLER_EXCLUDED",
+      "when": "Assignment to the person complained about or the team",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2320",
+      "reason": "KIND_NOT_APPLICABLE",
+      "when": "Kind does not fit the movement",
+      "customer": "The kinds that fit",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2321",
+      "reason": "DISPUTE_ALREADY_OPEN",
+      "when": "An open dispute exists",
+      "customer": "The number and state of it",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2322",
+      "reason": "DISPUTE_TOO_LATE",
+      "when": "Older than the window",
+      "customer": "The last day that was possible, and how to complain",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2323",
+      "reason": "OUTCOME_STILL_UNKNOWN",
+      "when": "Movement still pending",
+      "customer": "The payment is still being checked; expected time",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2324",
+      "reason": "APPEAL_NOT_POSSIBLE",
+      "when": "Late or second appeal",
+      "customer": "The way to the external body",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2330",
+      "reason": "NOTICE_TEXT_MISSING",
+      "when": "A language is missing",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

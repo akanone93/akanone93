@@ -4,6 +4,7 @@
 package textrt
 
 import (
+	"slices"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
@@ -263,6 +264,11 @@ type graphModel struct {
 	output        string
 	steps         []*stepModel
 	state         []*stateModel
+	// personalEvent says that a widget starts the graph with a value a person
+	// typed that is no secret, such as an amount or a phone number (SCH-012).
+	// Such a value is never recorded; the sealed state of the session may hold
+	// it (ADR-0124).
+	personalEvent bool
 }
 
 // stepModel is a step. The edges are indexes into the graph's steps, -1 for
@@ -275,9 +281,19 @@ type stepModel struct {
 	branches                 []branchModel
 	retry                    *retryModel
 	timeout                  time.Duration
-	// redact are the inputs that read sensitive values (ACT-031).
+	// redact are the inputs whose values are never recorded (ACT-031).
 	redact  []uint32
 	channel *stepChannelModel
+}
+
+// redacts says whether the value of an input is never recorded.
+func (s *stepModel) redacts(input string) bool {
+	a, ok := actionsByID()[s.action]
+	if !ok {
+		return false
+	}
+	in, ok := a.Input(input)
+	return ok && slices.Contains(s.redact, in.ID)
 }
 
 // branchModel is a named successor.

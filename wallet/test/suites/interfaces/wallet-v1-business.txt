@@ -1,0 +1,1001 @@
+enum wallet.v1.BusinessAccountDecision
+enum wallet.v1.BusinessAccountState
+enum wallet.v1.BusinessAction
+enum wallet.v1.BusinessChangeKind
+enum wallet.v1.BusinessChangeState
+enum wallet.v1.BusinessChoice
+enum wallet.v1.BusinessCollectionState
+enum wallet.v1.BusinessDecision
+enum wallet.v1.BusinessDeliveryTarget
+enum wallet.v1.BusinessExportFormat
+enum wallet.v1.BusinessFileFormat
+enum wallet.v1.BusinessFileKind
+enum wallet.v1.BusinessFileState
+enum wallet.v1.BusinessGroup
+enum wallet.v1.BusinessInvoiceState
+enum wallet.v1.BusinessLineCheck
+enum wallet.v1.BusinessLineState
+enum wallet.v1.BusinessMandateState
+enum wallet.v1.BusinessMode
+enum wallet.v1.BusinessNameCheck
+enum wallet.v1.BusinessOrderKind
+enum wallet.v1.BusinessOrderResult
+enum wallet.v1.BusinessOrderState
+enum wallet.v1.BusinessRightService
+enum wallet.v1.BusinessScenario
+enum wallet.v1.BusinessSupplierState
+enum wallet.v1.BusinessTechnicalState
+enum wallet.v1.BusinessUserState
+message wallet.v1.BusinessAccount
+message wallet.v1.BusinessAccountRow
+message wallet.v1.BusinessAttention
+message wallet.v1.BusinessAuditEntry
+message wallet.v1.BusinessChange
+message wallet.v1.BusinessCollection
+message wallet.v1.BusinessCreditNote
+message wallet.v1.BusinessDelivery
+message wallet.v1.BusinessExport
+message wallet.v1.BusinessFile
+message wallet.v1.BusinessInvoice
+message wallet.v1.BusinessInvoiceLine
+message wallet.v1.BusinessLine
+message wallet.v1.BusinessMandate
+message wallet.v1.BusinessOption
+message wallet.v1.BusinessOrder
+message wallet.v1.BusinessOrderComment
+message wallet.v1.BusinessOrderRow
+message wallet.v1.BusinessOrderVote
+message wallet.v1.BusinessPayer
+message wallet.v1.BusinessPositionPoint
+message wallet.v1.BusinessPositionWallet
+message wallet.v1.BusinessRequirement
+message wallet.v1.BusinessRight
+message wallet.v1.BusinessRule
+message wallet.v1.BusinessRuleTrial
+message wallet.v1.BusinessServiceAcceptInvitationRequest
+message wallet.v1.BusinessServiceAcceptInvitationResponse
+message wallet.v1.BusinessServiceAddCommentRequest
+message wallet.v1.BusinessServiceAddCommentResponse
+message wallet.v1.BusinessServiceAddMandateRequest
+message wallet.v1.BusinessServiceAddMandateResponse
+message wallet.v1.BusinessServiceAddSupplierRequest
+message wallet.v1.BusinessServiceAddSupplierResponse
+message wallet.v1.BusinessServiceAddUserRequest
+message wallet.v1.BusinessServiceAddUserResponse
+message wallet.v1.BusinessServiceApiCreatePaymentRequest
+message wallet.v1.BusinessServiceApiCreatePaymentResponse
+message wallet.v1.BusinessServiceApiGetStatusRequest
+message wallet.v1.BusinessServiceApiGetStatusResponse
+message wallet.v1.BusinessServiceApiUploadFileRequest
+message wallet.v1.BusinessServiceApiUploadFileResponse
+message wallet.v1.BusinessServiceCancelInvoiceRequest
+message wallet.v1.BusinessServiceCancelInvoiceResponse
+message wallet.v1.BusinessServiceChangeCollectionRequest
+message wallet.v1.BusinessServiceChangeCollectionResponse
+message wallet.v1.BusinessServiceChangeInvoiceRequest
+message wallet.v1.BusinessServiceChangeInvoiceResponse
+message wallet.v1.BusinessServiceChangeSupplierRequest
+message wallet.v1.BusinessServiceChangeSupplierResponse
+message wallet.v1.BusinessServiceChangeUserRequest
+message wallet.v1.BusinessServiceChangeUserResponse
+message wallet.v1.BusinessServiceCheckFileRequest
+message wallet.v1.BusinessServiceCheckFileResponse
+message wallet.v1.BusinessServiceCloseCollectionRequest
+message wallet.v1.BusinessServiceCloseCollectionResponse
+message wallet.v1.BusinessServiceConfirmMandateRequest
+message wallet.v1.BusinessServiceConfirmMandateResponse
+message wallet.v1.BusinessServiceConfirmSupplierRequest
+message wallet.v1.BusinessServiceConfirmSupplierResponse
+message wallet.v1.BusinessServiceConfirmUsersRequest
+message wallet.v1.BusinessServiceConfirmUsersResponse
+message wallet.v1.BusinessServiceCorrectLineRequest
+message wallet.v1.BusinessServiceCorrectLineResponse
+message wallet.v1.BusinessServiceCreateCollectionRequest
+message wallet.v1.BusinessServiceCreateCollectionResponse
+message wallet.v1.BusinessServiceCreateCreditNoteRequest
+message wallet.v1.BusinessServiceCreateCreditNoteResponse
+message wallet.v1.BusinessServiceCreateInvoiceRequest
+message wallet.v1.BusinessServiceCreateInvoiceResponse
+message wallet.v1.BusinessServiceCreateTechnicalUserRequest
+message wallet.v1.BusinessServiceCreateTechnicalUserResponse
+message wallet.v1.BusinessServiceDecideApprovalRequest
+message wallet.v1.BusinessServiceDecideApprovalResponse
+message wallet.v1.BusinessServiceDecideChangeRequest
+message wallet.v1.BusinessServiceDecideChangeResponse
+message wallet.v1.BusinessServiceEndMandateRequest
+message wallet.v1.BusinessServiceEndMandateResponse
+message wallet.v1.BusinessServiceGetAccountRequest
+message wallet.v1.BusinessServiceGetAccountResponse
+message wallet.v1.BusinessServiceGetAuditRequest
+message wallet.v1.BusinessServiceGetAuditResponse
+message wallet.v1.BusinessServiceGetCollectionRequest
+message wallet.v1.BusinessServiceGetCollectionResponse
+message wallet.v1.BusinessServiceGetExportRequest
+message wallet.v1.BusinessServiceGetExportResponse
+message wallet.v1.BusinessServiceGetFileRequest
+message wallet.v1.BusinessServiceGetFileResponse
+message wallet.v1.BusinessServiceGetInvoiceRequest
+message wallet.v1.BusinessServiceGetInvoiceResponse
+message wallet.v1.BusinessServiceGetMandateRequest
+message wallet.v1.BusinessServiceGetMandateResponse
+message wallet.v1.BusinessServiceGetOrderRequest
+message wallet.v1.BusinessServiceGetOrderResponse
+message wallet.v1.BusinessServiceGetPositionRequest
+message wallet.v1.BusinessServiceGetPositionResponse
+message wallet.v1.BusinessServiceListAccountsRequest
+message wallet.v1.BusinessServiceListAccountsResponse
+message wallet.v1.BusinessServiceListChangesRequest
+message wallet.v1.BusinessServiceListChangesResponse
+message wallet.v1.BusinessServiceListCollectionsRequest
+message wallet.v1.BusinessServiceListCollectionsResponse
+message wallet.v1.BusinessServiceListDeliveriesRequest
+message wallet.v1.BusinessServiceListDeliveriesResponse
+message wallet.v1.BusinessServiceListFilesRequest
+message wallet.v1.BusinessServiceListFilesResponse
+message wallet.v1.BusinessServiceListInvoicesRequest
+message wallet.v1.BusinessServiceListInvoicesResponse
+message wallet.v1.BusinessServiceListMandatesRequest
+message wallet.v1.BusinessServiceListMandatesResponse
+message wallet.v1.BusinessServiceListOrdersRequest
+message wallet.v1.BusinessServiceListOrdersResponse
+message wallet.v1.BusinessServiceListSignInsRequest
+message wallet.v1.BusinessServiceListSignInsResponse
+message wallet.v1.BusinessServiceListSuppliersRequest
+message wallet.v1.BusinessServiceListSuppliersResponse
+message wallet.v1.BusinessServiceListTechnicalUsersRequest
+message wallet.v1.BusinessServiceListTechnicalUsersResponse
+message wallet.v1.BusinessServiceListUnmatchedRequest
+message wallet.v1.BusinessServiceListUnmatchedResponse
+message wallet.v1.BusinessServiceListUsersRequest
+message wallet.v1.BusinessServiceListUsersResponse
+message wallet.v1.BusinessServiceListWaitingRequest
+message wallet.v1.BusinessServiceListWaitingResponse
+message wallet.v1.BusinessServiceMatchPaymentRequest
+message wallet.v1.BusinessServiceMatchPaymentResponse
+message wallet.v1.BusinessServiceOpenInvoiceRequest
+message wallet.v1.BusinessServiceOpenInvoiceResponse
+message wallet.v1.BusinessServicePreparePaymentRequest
+message wallet.v1.BusinessServicePreparePaymentResponse
+message wallet.v1.BusinessServiceRemoveSupplierRequest
+message wallet.v1.BusinessServiceRemoveSupplierResponse
+message wallet.v1.BusinessServiceRemoveUserRequest
+message wallet.v1.BusinessServiceRemoveUserResponse
+message wallet.v1.BusinessServiceRepeatFailedLinesRequest
+message wallet.v1.BusinessServiceRepeatFailedLinesResponse
+message wallet.v1.BusinessServiceRequestClosureRequest
+message wallet.v1.BusinessServiceRequestClosureResponse
+message wallet.v1.BusinessServiceRequestExportRequest
+message wallet.v1.BusinessServiceRequestExportResponse
+message wallet.v1.BusinessServiceResetAdministratorRequest
+message wallet.v1.BusinessServiceResetAdministratorResponse
+message wallet.v1.BusinessServiceRevokeTechnicalUserRequest
+message wallet.v1.BusinessServiceRevokeTechnicalUserResponse
+message wallet.v1.BusinessServiceSendInvoiceRequest
+message wallet.v1.BusinessServiceSendInvoiceResponse
+message wallet.v1.BusinessServiceSetAccountStatusRequest
+message wallet.v1.BusinessServiceSetAccountStatusResponse
+message wallet.v1.BusinessServiceSetAlertFloorRequest
+message wallet.v1.BusinessServiceSetAlertFloorResponse
+message wallet.v1.BusinessServiceSetDeliveryRequest
+message wallet.v1.BusinessServiceSetDeliveryResponse
+message wallet.v1.BusinessServiceSetOptionsRequest
+message wallet.v1.BusinessServiceSetOptionsResponse
+message wallet.v1.BusinessServiceSetRulesRequest
+message wallet.v1.BusinessServiceSetRulesResponse
+message wallet.v1.BusinessServiceSetSubstituteRequest
+message wallet.v1.BusinessServiceSetSubstituteResponse
+message wallet.v1.BusinessServiceStopFileRequest
+message wallet.v1.BusinessServiceStopFileResponse
+message wallet.v1.BusinessServiceSubmitFileRequest
+message wallet.v1.BusinessServiceSubmitFileResponse
+message wallet.v1.BusinessServiceSuspendUserRequest
+message wallet.v1.BusinessServiceSuspendUserResponse
+message wallet.v1.BusinessServiceTryRulesRequest
+message wallet.v1.BusinessServiceTryRulesResponse
+message wallet.v1.BusinessServiceUploadFileRequest
+message wallet.v1.BusinessServiceUploadFileResponse
+message wallet.v1.BusinessServiceWithdrawChangeRequest
+message wallet.v1.BusinessServiceWithdrawChangeResponse
+message wallet.v1.BusinessServiceWithdrawOrderRequest
+message wallet.v1.BusinessServiceWithdrawOrderResponse
+message wallet.v1.BusinessSignIn
+message wallet.v1.BusinessStateSum
+message wallet.v1.BusinessSupplier
+message wallet.v1.BusinessSupplierWarning
+message wallet.v1.BusinessTechnicalUser
+message wallet.v1.BusinessUnmatched
+message wallet.v1.BusinessUser
+service wallet.v1.BusinessService
+wallet.v1.BusinessAccount.account_id 1 string
+wallet.v1.BusinessAccount.alert_floor 7 optional Money
+wallet.v1.BusinessAccount.etag 8 uint32
+wallet.v1.BusinessAccount.mode 3 BusinessMode
+wallet.v1.BusinessAccount.owner_ids 6 repeated string
+wallet.v1.BusinessAccount.party_id 2 string
+wallet.v1.BusinessAccount.state 4 BusinessAccountState
+wallet.v1.BusinessAccount.wallet_ids 5 repeated string
+wallet.v1.BusinessAccountDecision.BUSINESS_ACCOUNT_DECISION_RESTORE 2
+wallet.v1.BusinessAccountDecision.BUSINESS_ACCOUNT_DECISION_SUSPEND 1
+wallet.v1.BusinessAccountDecision.BUSINESS_ACCOUNT_DECISION_UNSPECIFIED 0
+wallet.v1.BusinessAccountRow.account_id 1 string
+wallet.v1.BusinessAccountRow.mode 2 BusinessMode
+wallet.v1.BusinessAccountRow.state 3 BusinessAccountState
+wallet.v1.BusinessAccountRow.users 4 uint32
+wallet.v1.BusinessAccountRow.waiting_orders 5 uint32
+wallet.v1.BusinessAccountState.BUSINESS_ACCOUNT_STATE_ACTIVE 1
+wallet.v1.BusinessAccountState.BUSINESS_ACCOUNT_STATE_CLOSED 4
+wallet.v1.BusinessAccountState.BUSINESS_ACCOUNT_STATE_CLOSING 3
+wallet.v1.BusinessAccountState.BUSINESS_ACCOUNT_STATE_SUSPENDED 2
+wallet.v1.BusinessAccountState.BUSINESS_ACCOUNT_STATE_UNSPECIFIED 0
+wallet.v1.BusinessAction.BUSINESS_ACTION_APPROVE 3
+wallet.v1.BusinessAction.BUSINESS_ACTION_CREATE 2
+wallet.v1.BusinessAction.BUSINESS_ACTION_EXPORT 4
+wallet.v1.BusinessAction.BUSINESS_ACTION_UNSPECIFIED 0
+wallet.v1.BusinessAction.BUSINESS_ACTION_VIEW 1
+wallet.v1.BusinessAttention.action 3 string
+wallet.v1.BusinessAttention.code 1 string
+wallet.v1.BusinessAttention.values 2 repeated string
+wallet.v1.BusinessAuditEntry.action 2 string
+wallet.v1.BusinessAuditEntry.actor 1 string
+wallet.v1.BusinessAuditEntry.at 4 string
+wallet.v1.BusinessAuditEntry.content_hash 5 optional string
+wallet.v1.BusinessAuditEntry.subject 3 string
+wallet.v1.BusinessChange.asked_at 6 string
+wallet.v1.BusinessChange.change_id 1 string
+wallet.v1.BusinessChange.content_hash 5 string
+wallet.v1.BusinessChange.effective_at 7 optional string
+wallet.v1.BusinessChange.kind 2 BusinessChangeKind
+wallet.v1.BusinessChange.proposer_id 4 string
+wallet.v1.BusinessChange.state 3 BusinessChangeState
+wallet.v1.BusinessChange.trial 9 optional BusinessServiceTryRulesResponse
+wallet.v1.BusinessChange.user 8 optional BusinessUser
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_ADMINISTRATOR 10
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_DELIVERY 9
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_MODE 7
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_OPTIONS 6
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_RULES 5
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_SUBSTITUTE 4
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_SUPPLIER 8
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_TECHNICAL_USER 11
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_UNSPECIFIED 0
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_USER_ADD 1
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_USER_CHANGE 2
+wallet.v1.BusinessChangeKind.BUSINESS_CHANGE_KIND_USER_REMOVE 3
+wallet.v1.BusinessChangeState.BUSINESS_CHANGE_STATE_APPLIED 2
+wallet.v1.BusinessChangeState.BUSINESS_CHANGE_STATE_REFUSED 3
+wallet.v1.BusinessChangeState.BUSINESS_CHANGE_STATE_UNSPECIFIED 0
+wallet.v1.BusinessChangeState.BUSINESS_CHANGE_STATE_WAITING 1
+wallet.v1.BusinessChangeState.BUSINESS_CHANGE_STATE_WITHDRAWN 4
+wallet.v1.BusinessChoice.BUSINESS_CHOICE_ANY 3
+wallet.v1.BusinessChoice.BUSINESS_CHOICE_NO 2
+wallet.v1.BusinessChoice.BUSINESS_CHOICE_UNSPECIFIED 0
+wallet.v1.BusinessChoice.BUSINESS_CHOICE_YES 1
+wallet.v1.BusinessCollection.collection_id 1 string
+wallet.v1.BusinessCollection.due_date 4 optional string
+wallet.v1.BusinessCollection.open_count 6 uint32
+wallet.v1.BusinessCollection.open_sum 9 Money
+wallet.v1.BusinessCollection.overdue_count 7 uint32
+wallet.v1.BusinessCollection.paid_count 5 uint32
+wallet.v1.BusinessCollection.paid_sum 8 Money
+wallet.v1.BusinessCollection.state 3 BusinessCollectionState
+wallet.v1.BusinessCollection.title_ref 2 string
+wallet.v1.BusinessCollectionState.BUSINESS_COLLECTION_STATE_CANCELLED 3
+wallet.v1.BusinessCollectionState.BUSINESS_COLLECTION_STATE_CLOSED 2
+wallet.v1.BusinessCollectionState.BUSINESS_COLLECTION_STATE_OPEN 1
+wallet.v1.BusinessCollectionState.BUSINESS_COLLECTION_STATE_UNSPECIFIED 0
+wallet.v1.BusinessCreditNote.amount 2 Money
+wallet.v1.BusinessCreditNote.number 1 uint32
+wallet.v1.BusinessCreditNote.reason_ref 3 optional string
+wallet.v1.BusinessDecision.BUSINESS_DECISION_APPROVE 1
+wallet.v1.BusinessDecision.BUSINESS_DECISION_DECLINE 2
+wallet.v1.BusinessDecision.BUSINESS_DECISION_UNSPECIFIED 0
+wallet.v1.BusinessDelivery.daily 4 bool
+wallet.v1.BusinessDelivery.delivery_id 1 string
+wallet.v1.BusinessDelivery.format 3 BusinessExportFormat
+wallet.v1.BusinessDelivery.last_at 6 optional string
+wallet.v1.BusinessDelivery.last_result 5 optional string
+wallet.v1.BusinessDelivery.target 2 BusinessDeliveryTarget
+wallet.v1.BusinessDeliveryTarget.BUSINESS_DELIVERY_TARGET_SFTP 1
+wallet.v1.BusinessDeliveryTarget.BUSINESS_DELIVERY_TARGET_UNSPECIFIED 0
+wallet.v1.BusinessDeliveryTarget.BUSINESS_DELIVERY_TARGET_WEBHOOK 2
+wallet.v1.BusinessExport.content_hash 3 optional string
+wallet.v1.BusinessExport.export_id 1 string
+wallet.v1.BusinessExport.part 4 optional FilePart
+wallet.v1.BusinessExport.ready 2 bool
+wallet.v1.BusinessExportFormat.BUSINESS_EXPORT_FORMAT_CAMT053 1
+wallet.v1.BusinessExportFormat.BUSINESS_EXPORT_FORMAT_CSV 3
+wallet.v1.BusinessExportFormat.BUSINESS_EXPORT_FORMAT_MT940 2
+wallet.v1.BusinessExportFormat.BUSINESS_EXPORT_FORMAT_PDF 4
+wallet.v1.BusinessExportFormat.BUSINESS_EXPORT_FORMAT_UNSPECIFIED 0
+wallet.v1.BusinessFile.execute_on 6 optional string
+wallet.v1.BusinessFile.faulty 11 uint32
+wallet.v1.BusinessFile.fee_total 9 optional Money
+wallet.v1.BusinessFile.file_hash 13 optional string
+wallet.v1.BusinessFile.file_id 1 string
+wallet.v1.BusinessFile.format 3 BusinessFileFormat
+wallet.v1.BusinessFile.items_hash 14 optional string
+wallet.v1.BusinessFile.kind 2 BusinessFileKind
+wallet.v1.BusinessFile.left_out 12 uint32
+wallet.v1.BusinessFile.number 7 uint32
+wallet.v1.BusinessFile.order_id 15 optional string
+wallet.v1.BusinessFile.source_wallet 5 string
+wallet.v1.BusinessFile.state 4 BusinessFileState
+wallet.v1.BusinessFile.total 8 Money
+wallet.v1.BusinessFile.warnings 10 uint32
+wallet.v1.BusinessFileFormat.BUSINESS_FILE_FORMAT_PAIN001 3
+wallet.v1.BusinessFileFormat.BUSINESS_FILE_FORMAT_SPREADSHEET_CSV 2
+wallet.v1.BusinessFileFormat.BUSINESS_FILE_FORMAT_TEMPLATE_CSV 1
+wallet.v1.BusinessFileFormat.BUSINESS_FILE_FORMAT_UNSPECIFIED 0
+wallet.v1.BusinessFileKind.BUSINESS_FILE_KIND_COLLECTIONS 4
+wallet.v1.BusinessFileKind.BUSINESS_FILE_KIND_REFUNDS 3
+wallet.v1.BusinessFileKind.BUSINESS_FILE_KIND_SALARIES 2
+wallet.v1.BusinessFileKind.BUSINESS_FILE_KIND_SUPPLIERS 1
+wallet.v1.BusinessFileKind.BUSINESS_FILE_KIND_UNSPECIFIED 0
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_APPROVED 6
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_CHECKED 4
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_CHECKING 2
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_DISCARDED 11
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_EXECUTING 8
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_FINISHED 9
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_REJECTED 3
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_SCHEDULED 7
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_STOPPED 10
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_SUBMITTED 5
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_UNSPECIFIED 0
+wallet.v1.BusinessFileState.BUSINESS_FILE_STATE_UPLOADED 1
+wallet.v1.BusinessGroup.BUSINESS_GROUP_A 1
+wallet.v1.BusinessGroup.BUSINESS_GROUP_B 2
+wallet.v1.BusinessGroup.BUSINESS_GROUP_UNSPECIFIED 0
+wallet.v1.BusinessInvoice.customer_ref 4 string
+wallet.v1.BusinessInvoice.due_date 11 string
+wallet.v1.BusinessInvoice.gross 8 Money
+wallet.v1.BusinessInvoice.invoice_id 1 string
+wallet.v1.BusinessInvoice.lines 5 repeated BusinessInvoiceLine
+wallet.v1.BusinessInvoice.net 6 Money
+wallet.v1.BusinessInvoice.number 2 optional uint32
+wallet.v1.BusinessInvoice.open 10 Money
+wallet.v1.BusinessInvoice.paid 9 Money
+wallet.v1.BusinessInvoice.reference 12 optional string
+wallet.v1.BusinessInvoice.reminder_plan 15 optional string
+wallet.v1.BusinessInvoice.reminders_sent 14 uint32
+wallet.v1.BusinessInvoice.series 3 optional string
+wallet.v1.BusinessInvoice.state 13 BusinessInvoiceState
+wallet.v1.BusinessInvoice.tax 7 Money
+wallet.v1.BusinessInvoiceLine.description_ref 1 string
+wallet.v1.BusinessInvoiceLine.quantity_milli 2 uint64
+wallet.v1.BusinessInvoiceLine.tax 4 Ppm
+wallet.v1.BusinessInvoiceLine.unit_price 3 Money
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_CANCELLED 7
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_DRAFT 1
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_OVERDUE 6
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_PAID 5
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_PARTLY_PAID 4
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_SEEN 3
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_SENT 2
+wallet.v1.BusinessInvoiceState.BUSINESS_INVOICE_STATE_UNSPECIFIED 0
+wallet.v1.BusinessLine.amount 4 optional Money
+wallet.v1.BusinessLine.check 6 BusinessLineCheck
+wallet.v1.BusinessLine.check_codes 7 repeated string
+wallet.v1.BusinessLine.left_out 9 bool
+wallet.v1.BusinessLine.movement_id 10 optional string
+wallet.v1.BusinessLine.note_ref 8 optional string
+wallet.v1.BusinessLine.reason_code 12 optional string
+wallet.v1.BusinessLine.reference_ref 5 optional string
+wallet.v1.BusinessLine.row 1 uint32
+wallet.v1.BusinessLine.state 11 BusinessLineState
+wallet.v1.BusinessLine.supplier_warning 13 optional BusinessSupplierWarning
+wallet.v1.BusinessLine.target_id 2 optional string
+wallet.v1.BusinessLine.target_masked 3 optional string
+wallet.v1.BusinessLineCheck.BUSINESS_LINE_CHECK_FAULTY 3
+wallet.v1.BusinessLineCheck.BUSINESS_LINE_CHECK_GOOD 1
+wallet.v1.BusinessLineCheck.BUSINESS_LINE_CHECK_UNSPECIFIED 0
+wallet.v1.BusinessLineCheck.BUSINESS_LINE_CHECK_WARNING 2
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_CANCELLED 7
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_COMPLETED 4
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_FAILED 5
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_NOT_SENT 1
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_PENDING 3
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_REFUSED 6
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_SENDING 2
+wallet.v1.BusinessLineState.BUSINESS_LINE_STATE_UNSPECIFIED 0
+wallet.v1.BusinessMandate.company_id 2 string
+wallet.v1.BusinessMandate.confirmed_by 11 optional string
+wallet.v1.BusinessMandate.document_sha256 8 string
+wallet.v1.BusinessMandate.external_ref 4 string
+wallet.v1.BusinessMandate.holds_from 12 optional string
+wallet.v1.BusinessMandate.largest 6 Money
+wallet.v1.BusinessMandate.mandate_id 1 string
+wallet.v1.BusinessMandate.masked 5 string
+wallet.v1.BusinessMandate.proposed_by 10 optional string
+wallet.v1.BusinessMandate.reference 3 string
+wallet.v1.BusinessMandate.signed_on 7 string
+wallet.v1.BusinessMandate.state 9 BusinessMandateState
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_ACTIVE 4
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_ASKING 3
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_ENDED 6
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_PROPOSED 1
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_REFUSED 5
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_UNSPECIFIED 0
+wallet.v1.BusinessMandateState.BUSINESS_MANDATE_STATE_WAITING_PERIOD 2
+wallet.v1.BusinessMode.BUSINESS_MODE_SINGLE_OWNER 1
+wallet.v1.BusinessMode.BUSINESS_MODE_TEAM 2
+wallet.v1.BusinessMode.BUSINESS_MODE_UNSPECIFIED 0
+wallet.v1.BusinessNameCheck.BUSINESS_NAME_CHECK_CLOSE 2
+wallet.v1.BusinessNameCheck.BUSINESS_NAME_CHECK_MATCH 1
+wallet.v1.BusinessNameCheck.BUSINESS_NAME_CHECK_NOT_AVAILABLE 4
+wallet.v1.BusinessNameCheck.BUSINESS_NAME_CHECK_NO_MATCH 3
+wallet.v1.BusinessNameCheck.BUSINESS_NAME_CHECK_UNSPECIFIED 0
+wallet.v1.BusinessOption.key 1 string
+wallet.v1.BusinessOption.value 2 string
+wallet.v1.BusinessOrder.account_id 2 string
+wallet.v1.BusinessOrder.amount 15 optional Money
+wallet.v1.BusinessOrder.comments 17 repeated BusinessOrderComment
+wallet.v1.BusinessOrder.content_hash 8 string
+wallet.v1.BusinessOrder.content_version 9 uint32
+wallet.v1.BusinessOrder.creator_id 3 string
+wallet.v1.BusinessOrder.expires_at 14 string
+wallet.v1.BusinessOrder.file_id 6 optional string
+wallet.v1.BusinessOrder.kind 4 BusinessOrderKind
+wallet.v1.BusinessOrder.line_count 18 optional uint32
+wallet.v1.BusinessOrder.mandate_id 7 optional string
+wallet.v1.BusinessOrder.movement_id 5 optional string
+wallet.v1.BusinessOrder.order_id 1 string
+wallet.v1.BusinessOrder.requirement 10 BusinessRequirement
+wallet.v1.BusinessOrder.result 12 optional BusinessOrderResult
+wallet.v1.BusinessOrder.state 11 BusinessOrderState
+wallet.v1.BusinessOrder.urgent 13 bool
+wallet.v1.BusinessOrder.votes 16 repeated BusinessOrderVote
+wallet.v1.BusinessOrderComment.at 3 string
+wallet.v1.BusinessOrderComment.comment_ref 2 string
+wallet.v1.BusinessOrderComment.party_id 1 string
+wallet.v1.BusinessOrderKind.BUSINESS_ORDER_KIND_FILE 2
+wallet.v1.BusinessOrderKind.BUSINESS_ORDER_KIND_MANDATE 3
+wallet.v1.BusinessOrderKind.BUSINESS_ORDER_KIND_PAYMENT 1
+wallet.v1.BusinessOrderKind.BUSINESS_ORDER_KIND_UNSPECIFIED 0
+wallet.v1.BusinessOrderResult.BUSINESS_ORDER_RESULT_COMPLETED 1
+wallet.v1.BusinessOrderResult.BUSINESS_ORDER_RESULT_FAILED 2
+wallet.v1.BusinessOrderResult.BUSINESS_ORDER_RESULT_PARTLY 4
+wallet.v1.BusinessOrderResult.BUSINESS_ORDER_RESULT_REFUSED 3
+wallet.v1.BusinessOrderResult.BUSINESS_ORDER_RESULT_UNSPECIFIED 0
+wallet.v1.BusinessOrderRow.amount 7 optional Money
+wallet.v1.BusinessOrderRow.creator_id 8 string
+wallet.v1.BusinessOrderRow.expires_at 6 string
+wallet.v1.BusinessOrderRow.kind 2 BusinessOrderKind
+wallet.v1.BusinessOrderRow.order_id 1 string
+wallet.v1.BusinessOrderRow.result 4 optional BusinessOrderResult
+wallet.v1.BusinessOrderRow.state 3 BusinessOrderState
+wallet.v1.BusinessOrderRow.urgent 5 bool
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_APPROVED 3
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_DECLINED 6
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_DONE 5
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_DRAFT 1
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_EXECUTING 4
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_EXPIRED 7
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_UNSPECIFIED 0
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_WAITING 2
+wallet.v1.BusinessOrderState.BUSINESS_ORDER_STATE_WITHDRAWN 8
+wallet.v1.BusinessOrderVote.approval_id 4 optional string
+wallet.v1.BusinessOrderVote.comment_ref 7 optional string
+wallet.v1.BusinessOrderVote.content_hash 5 string
+wallet.v1.BusinessOrderVote.decision 3 BusinessDecision
+wallet.v1.BusinessOrderVote.group 2 optional BusinessGroup
+wallet.v1.BusinessOrderVote.on_behalf_of 6 optional string
+wallet.v1.BusinessOrderVote.party_id 1 string
+wallet.v1.BusinessPayer.amount 3 Money
+wallet.v1.BusinessPayer.line 1 optional uint32
+wallet.v1.BusinessPayer.paid 5 optional Money
+wallet.v1.BusinessPayer.payer_ref 2 string
+wallet.v1.BusinessPayer.reference 4 optional string
+wallet.v1.BusinessPayer.remove 6 bool
+wallet.v1.BusinessPositionPoint.balance 3 Money
+wallet.v1.BusinessPositionPoint.date 2 string
+wallet.v1.BusinessPositionPoint.scenario 1 BusinessScenario
+wallet.v1.BusinessPositionWallet.balance 2 Money
+wallet.v1.BusinessPositionWallet.expected_income 3 Money
+wallet.v1.BusinessPositionWallet.planned_payments 4 Money
+wallet.v1.BusinessPositionWallet.wallet_id 1 string
+wallet.v1.BusinessRequirement.fixed_order 4 bool
+wallet.v1.BusinessRequirement.group_a 2 uint32
+wallet.v1.BusinessRequirement.group_b 3 uint32
+wallet.v1.BusinessRequirement.total 1 uint32
+wallet.v1.BusinessRight.actions 2 repeated BusinessAction
+wallet.v1.BusinessRight.all_accounts 4 bool
+wallet.v1.BusinessRight.max_amount 5 optional Money
+wallet.v1.BusinessRight.service 1 BusinessRightService
+wallet.v1.BusinessRight.wallet_scope 3 repeated string
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_COLLECTIONS 6
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_FILES 2
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_INVOICES 5
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_LOANS 9
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_PARTNER 10
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_PAYMENTS 1
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_POSITION 8
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_SALARY 3
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_STATEMENTS 7
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_SUPPLIERS 4
+wallet.v1.BusinessRightService.BUSINESS_RIGHT_SERVICE_UNSPECIFIED 0
+wallet.v1.BusinessRule.amount_from 5 optional Money
+wallet.v1.BusinessRule.amount_to 6 optional Money
+wallet.v1.BusinessRule.file 8 BusinessChoice
+wallet.v1.BusinessRule.fixed_order 12 bool
+wallet.v1.BusinessRule.new_supplier 7 BusinessChoice
+wallet.v1.BusinessRule.payment_types 3 repeated string
+wallet.v1.BusinessRule.required_a 10 uint32
+wallet.v1.BusinessRule.required_b 11 uint32
+wallet.v1.BusinessRule.required_total 9 uint32
+wallet.v1.BusinessRule.rule_id 1 optional string
+wallet.v1.BusinessRule.technical_auto 13 bool
+wallet.v1.BusinessRule.version 2 uint32
+wallet.v1.BusinessRule.wallet_ids 4 repeated string
+wallet.v1.BusinessRuleTrial.amount_from 1 optional Money
+wallet.v1.BusinessRuleTrial.amount_to 2 optional Money
+wallet.v1.BusinessRuleTrial.party_ids 4 repeated string
+wallet.v1.BusinessRuleTrial.smallest_persons 3 uint32
+wallet.v1.BusinessScenario.BUSINESS_SCENARIO_CAUTIOUS 3
+wallet.v1.BusinessScenario.BUSINESS_SCENARIO_EXPECTED 1
+wallet.v1.BusinessScenario.BUSINESS_SCENARIO_LATE 2
+wallet.v1.BusinessScenario.BUSINESS_SCENARIO_UNSPECIFIED 0
+wallet.v1.BusinessService rpc AcceptInvitation ( BusinessServiceAcceptInvitationRequest ) returns ( BusinessServiceAcceptInvitationResponse )
+wallet.v1.BusinessService rpc AddComment ( BusinessServiceAddCommentRequest ) returns ( BusinessServiceAddCommentResponse )
+wallet.v1.BusinessService rpc AddMandate ( BusinessServiceAddMandateRequest ) returns ( BusinessServiceAddMandateResponse )
+wallet.v1.BusinessService rpc AddSupplier ( BusinessServiceAddSupplierRequest ) returns ( BusinessServiceAddSupplierResponse )
+wallet.v1.BusinessService rpc AddUser ( BusinessServiceAddUserRequest ) returns ( BusinessServiceAddUserResponse )
+wallet.v1.BusinessService rpc ApiCreatePayment ( BusinessServiceApiCreatePaymentRequest ) returns ( BusinessServiceApiCreatePaymentResponse )
+wallet.v1.BusinessService rpc ApiGetStatus ( BusinessServiceApiGetStatusRequest ) returns ( BusinessServiceApiGetStatusResponse )
+wallet.v1.BusinessService rpc ApiUploadFile ( BusinessServiceApiUploadFileRequest ) returns ( BusinessServiceApiUploadFileResponse )
+wallet.v1.BusinessService rpc CancelInvoice ( BusinessServiceCancelInvoiceRequest ) returns ( BusinessServiceCancelInvoiceResponse )
+wallet.v1.BusinessService rpc ChangeCollection ( BusinessServiceChangeCollectionRequest ) returns ( BusinessServiceChangeCollectionResponse )
+wallet.v1.BusinessService rpc ChangeInvoice ( BusinessServiceChangeInvoiceRequest ) returns ( BusinessServiceChangeInvoiceResponse )
+wallet.v1.BusinessService rpc ChangeSupplier ( BusinessServiceChangeSupplierRequest ) returns ( BusinessServiceChangeSupplierResponse )
+wallet.v1.BusinessService rpc ChangeUser ( BusinessServiceChangeUserRequest ) returns ( BusinessServiceChangeUserResponse )
+wallet.v1.BusinessService rpc CheckFile ( BusinessServiceCheckFileRequest ) returns ( BusinessServiceCheckFileResponse )
+wallet.v1.BusinessService rpc CloseCollection ( BusinessServiceCloseCollectionRequest ) returns ( BusinessServiceCloseCollectionResponse )
+wallet.v1.BusinessService rpc ConfirmMandate ( BusinessServiceConfirmMandateRequest ) returns ( BusinessServiceConfirmMandateResponse )
+wallet.v1.BusinessService rpc ConfirmSupplier ( BusinessServiceConfirmSupplierRequest ) returns ( BusinessServiceConfirmSupplierResponse )
+wallet.v1.BusinessService rpc ConfirmUsers ( BusinessServiceConfirmUsersRequest ) returns ( BusinessServiceConfirmUsersResponse )
+wallet.v1.BusinessService rpc CorrectLine ( BusinessServiceCorrectLineRequest ) returns ( BusinessServiceCorrectLineResponse )
+wallet.v1.BusinessService rpc CreateCollection ( BusinessServiceCreateCollectionRequest ) returns ( BusinessServiceCreateCollectionResponse )
+wallet.v1.BusinessService rpc CreateCreditNote ( BusinessServiceCreateCreditNoteRequest ) returns ( BusinessServiceCreateCreditNoteResponse )
+wallet.v1.BusinessService rpc CreateInvoice ( BusinessServiceCreateInvoiceRequest ) returns ( BusinessServiceCreateInvoiceResponse )
+wallet.v1.BusinessService rpc CreateTechnicalUser ( BusinessServiceCreateTechnicalUserRequest ) returns ( BusinessServiceCreateTechnicalUserResponse )
+wallet.v1.BusinessService rpc DecideApproval ( BusinessServiceDecideApprovalRequest ) returns ( BusinessServiceDecideApprovalResponse )
+wallet.v1.BusinessService rpc DecideChange ( BusinessServiceDecideChangeRequest ) returns ( BusinessServiceDecideChangeResponse )
+wallet.v1.BusinessService rpc EndMandate ( BusinessServiceEndMandateRequest ) returns ( BusinessServiceEndMandateResponse )
+wallet.v1.BusinessService rpc GetAccount ( BusinessServiceGetAccountRequest ) returns ( BusinessServiceGetAccountResponse )
+wallet.v1.BusinessService rpc GetAudit ( BusinessServiceGetAuditRequest ) returns ( BusinessServiceGetAuditResponse )
+wallet.v1.BusinessService rpc GetCollection ( BusinessServiceGetCollectionRequest ) returns ( BusinessServiceGetCollectionResponse )
+wallet.v1.BusinessService rpc GetExport ( BusinessServiceGetExportRequest ) returns ( BusinessServiceGetExportResponse )
+wallet.v1.BusinessService rpc GetFile ( BusinessServiceGetFileRequest ) returns ( BusinessServiceGetFileResponse )
+wallet.v1.BusinessService rpc GetInvoice ( BusinessServiceGetInvoiceRequest ) returns ( BusinessServiceGetInvoiceResponse )
+wallet.v1.BusinessService rpc GetMandate ( BusinessServiceGetMandateRequest ) returns ( BusinessServiceGetMandateResponse )
+wallet.v1.BusinessService rpc GetOrder ( BusinessServiceGetOrderRequest ) returns ( BusinessServiceGetOrderResponse )
+wallet.v1.BusinessService rpc GetPosition ( BusinessServiceGetPositionRequest ) returns ( BusinessServiceGetPositionResponse )
+wallet.v1.BusinessService rpc ListAccounts ( BusinessServiceListAccountsRequest ) returns ( BusinessServiceListAccountsResponse )
+wallet.v1.BusinessService rpc ListChanges ( BusinessServiceListChangesRequest ) returns ( BusinessServiceListChangesResponse )
+wallet.v1.BusinessService rpc ListCollections ( BusinessServiceListCollectionsRequest ) returns ( BusinessServiceListCollectionsResponse )
+wallet.v1.BusinessService rpc ListDeliveries ( BusinessServiceListDeliveriesRequest ) returns ( BusinessServiceListDeliveriesResponse )
+wallet.v1.BusinessService rpc ListFiles ( BusinessServiceListFilesRequest ) returns ( BusinessServiceListFilesResponse )
+wallet.v1.BusinessService rpc ListInvoices ( BusinessServiceListInvoicesRequest ) returns ( BusinessServiceListInvoicesResponse )
+wallet.v1.BusinessService rpc ListMandates ( BusinessServiceListMandatesRequest ) returns ( BusinessServiceListMandatesResponse )
+wallet.v1.BusinessService rpc ListOrders ( BusinessServiceListOrdersRequest ) returns ( BusinessServiceListOrdersResponse )
+wallet.v1.BusinessService rpc ListSignIns ( BusinessServiceListSignInsRequest ) returns ( BusinessServiceListSignInsResponse )
+wallet.v1.BusinessService rpc ListSuppliers ( BusinessServiceListSuppliersRequest ) returns ( BusinessServiceListSuppliersResponse )
+wallet.v1.BusinessService rpc ListTechnicalUsers ( BusinessServiceListTechnicalUsersRequest ) returns ( BusinessServiceListTechnicalUsersResponse )
+wallet.v1.BusinessService rpc ListUnmatched ( BusinessServiceListUnmatchedRequest ) returns ( BusinessServiceListUnmatchedResponse )
+wallet.v1.BusinessService rpc ListUsers ( BusinessServiceListUsersRequest ) returns ( BusinessServiceListUsersResponse )
+wallet.v1.BusinessService rpc ListWaiting ( BusinessServiceListWaitingRequest ) returns ( BusinessServiceListWaitingResponse )
+wallet.v1.BusinessService rpc MatchPayment ( BusinessServiceMatchPaymentRequest ) returns ( BusinessServiceMatchPaymentResponse )
+wallet.v1.BusinessService rpc OpenInvoice ( BusinessServiceOpenInvoiceRequest ) returns ( BusinessServiceOpenInvoiceResponse )
+wallet.v1.BusinessService rpc PreparePayment ( BusinessServicePreparePaymentRequest ) returns ( BusinessServicePreparePaymentResponse )
+wallet.v1.BusinessService rpc RemoveSupplier ( BusinessServiceRemoveSupplierRequest ) returns ( BusinessServiceRemoveSupplierResponse )
+wallet.v1.BusinessService rpc RemoveUser ( BusinessServiceRemoveUserRequest ) returns ( BusinessServiceRemoveUserResponse )
+wallet.v1.BusinessService rpc RepeatFailedLines ( BusinessServiceRepeatFailedLinesRequest ) returns ( BusinessServiceRepeatFailedLinesResponse )
+wallet.v1.BusinessService rpc RequestClosure ( BusinessServiceRequestClosureRequest ) returns ( BusinessServiceRequestClosureResponse )
+wallet.v1.BusinessService rpc RequestExport ( BusinessServiceRequestExportRequest ) returns ( BusinessServiceRequestExportResponse )
+wallet.v1.BusinessService rpc ResetAdministrator ( BusinessServiceResetAdministratorRequest ) returns ( BusinessServiceResetAdministratorResponse )
+wallet.v1.BusinessService rpc RevokeTechnicalUser ( BusinessServiceRevokeTechnicalUserRequest ) returns ( BusinessServiceRevokeTechnicalUserResponse )
+wallet.v1.BusinessService rpc SendInvoice ( BusinessServiceSendInvoiceRequest ) returns ( BusinessServiceSendInvoiceResponse )
+wallet.v1.BusinessService rpc SetAccountStatus ( BusinessServiceSetAccountStatusRequest ) returns ( BusinessServiceSetAccountStatusResponse )
+wallet.v1.BusinessService rpc SetAlertFloor ( BusinessServiceSetAlertFloorRequest ) returns ( BusinessServiceSetAlertFloorResponse )
+wallet.v1.BusinessService rpc SetDelivery ( BusinessServiceSetDeliveryRequest ) returns ( BusinessServiceSetDeliveryResponse )
+wallet.v1.BusinessService rpc SetOptions ( BusinessServiceSetOptionsRequest ) returns ( BusinessServiceSetOptionsResponse )
+wallet.v1.BusinessService rpc SetRules ( BusinessServiceSetRulesRequest ) returns ( BusinessServiceSetRulesResponse )
+wallet.v1.BusinessService rpc SetSubstitute ( BusinessServiceSetSubstituteRequest ) returns ( BusinessServiceSetSubstituteResponse )
+wallet.v1.BusinessService rpc StopFile ( BusinessServiceStopFileRequest ) returns ( BusinessServiceStopFileResponse )
+wallet.v1.BusinessService rpc SubmitFile ( BusinessServiceSubmitFileRequest ) returns ( BusinessServiceSubmitFileResponse )
+wallet.v1.BusinessService rpc SuspendUser ( BusinessServiceSuspendUserRequest ) returns ( BusinessServiceSuspendUserResponse )
+wallet.v1.BusinessService rpc TryRules ( BusinessServiceTryRulesRequest ) returns ( BusinessServiceTryRulesResponse )
+wallet.v1.BusinessService rpc UploadFile ( BusinessServiceUploadFileRequest ) returns ( BusinessServiceUploadFileResponse )
+wallet.v1.BusinessService rpc WithdrawChange ( BusinessServiceWithdrawChangeRequest ) returns ( BusinessServiceWithdrawChangeResponse )
+wallet.v1.BusinessService rpc WithdrawOrder ( BusinessServiceWithdrawOrderRequest ) returns ( BusinessServiceWithdrawOrderResponse )
+wallet.v1.BusinessServiceAcceptInvitationRequest.account_id 1 string
+wallet.v1.BusinessServiceAcceptInvitationResponse.account_id 1 string
+wallet.v1.BusinessServiceAcceptInvitationResponse.state 2 BusinessUserState
+wallet.v1.BusinessServiceAddCommentRequest.comment_ref 2 string
+wallet.v1.BusinessServiceAddCommentRequest.order_id 1 string
+wallet.v1.BusinessServiceAddCommentRequest.urgent 3 optional bool
+wallet.v1.BusinessServiceAddCommentResponse.comments 1 uint32
+wallet.v1.BusinessServiceAddMandateRequest.document 5 FilePart
+wallet.v1.BusinessServiceAddMandateRequest.external_ref 2 string
+wallet.v1.BusinessServiceAddMandateRequest.largest 3 Money
+wallet.v1.BusinessServiceAddMandateRequest.reference 1 string
+wallet.v1.BusinessServiceAddMandateRequest.signed_on 4 string
+wallet.v1.BusinessServiceAddMandateResponse.mandate 1 BusinessMandate
+wallet.v1.BusinessServiceAddSupplierRequest.external_ref 1 string
+wallet.v1.BusinessServiceAddSupplierResponse.supplier 1 BusinessSupplier
+wallet.v1.BusinessServiceAddUserRequest.administer 4 bool
+wallet.v1.BusinessServiceAddUserRequest.external 5 bool
+wallet.v1.BusinessServiceAddUserRequest.group 3 optional BusinessGroup
+wallet.v1.BusinessServiceAddUserRequest.party_id 1 string
+wallet.v1.BusinessServiceAddUserRequest.rights 2 repeated BusinessRight
+wallet.v1.BusinessServiceAddUserResponse.change_id 1 string
+wallet.v1.BusinessServiceAddUserResponse.content_hash 4 optional string
+wallet.v1.BusinessServiceAddUserResponse.effective_at 3 optional string
+wallet.v1.BusinessServiceAddUserResponse.state 2 BusinessChangeState
+wallet.v1.BusinessServiceApiCreatePaymentRequest.amount 3 Money
+wallet.v1.BusinessServiceApiCreatePaymentRequest.reference_ref 5 optional string
+wallet.v1.BusinessServiceApiCreatePaymentRequest.source_wallet 1 string
+wallet.v1.BusinessServiceApiCreatePaymentRequest.statement 6 optional string
+wallet.v1.BusinessServiceApiCreatePaymentRequest.supplier_id 4 optional string
+wallet.v1.BusinessServiceApiCreatePaymentRequest.target_id 2 string
+wallet.v1.BusinessServiceApiCreatePaymentResponse.movement_id 3 optional string
+wallet.v1.BusinessServiceApiCreatePaymentResponse.order_id 1 string
+wallet.v1.BusinessServiceApiCreatePaymentResponse.state 2 BusinessOrderState
+wallet.v1.BusinessServiceApiGetStatusRequest.file_id 2 optional string
+wallet.v1.BusinessServiceApiGetStatusRequest.order_id 1 optional string
+wallet.v1.BusinessServiceApiGetStatusResponse.file_state 2 optional BusinessFileState
+wallet.v1.BusinessServiceApiGetStatusResponse.order_state 1 optional BusinessOrderState
+wallet.v1.BusinessServiceApiGetStatusResponse.sums 3 repeated BusinessStateSum
+wallet.v1.BusinessServiceApiUploadFileRequest.format 3 BusinessFileFormat
+wallet.v1.BusinessServiceApiUploadFileRequest.kind 2 BusinessFileKind
+wallet.v1.BusinessServiceApiUploadFileRequest.part 1 FilePart
+wallet.v1.BusinessServiceApiUploadFileRequest.source_wallet 4 string
+wallet.v1.BusinessServiceApiUploadFileResponse.complete 1 bool
+wallet.v1.BusinessServiceApiUploadFileResponse.file_id 2 optional string
+wallet.v1.BusinessServiceCancelInvoiceRequest.invoice_id 1 string
+wallet.v1.BusinessServiceCancelInvoiceRequest.reason_ref 2 optional string
+wallet.v1.BusinessServiceCancelInvoiceResponse.state 1 BusinessInvoiceState
+wallet.v1.BusinessServiceChangeCollectionRequest.collection_id 1 string
+wallet.v1.BusinessServiceChangeCollectionRequest.payers 2 repeated BusinessPayer
+wallet.v1.BusinessServiceChangeCollectionResponse.collection 1 BusinessCollection
+wallet.v1.BusinessServiceChangeInvoiceRequest.customer_ref 4 optional string
+wallet.v1.BusinessServiceChangeInvoiceRequest.due_date 3 optional string
+wallet.v1.BusinessServiceChangeInvoiceRequest.invoice_id 1 string
+wallet.v1.BusinessServiceChangeInvoiceRequest.lines 2 repeated BusinessInvoiceLine
+wallet.v1.BusinessServiceChangeInvoiceResponse.invoice 1 BusinessInvoice
+wallet.v1.BusinessServiceChangeSupplierRequest.external_ref 2 string
+wallet.v1.BusinessServiceChangeSupplierRequest.supplier_id 1 string
+wallet.v1.BusinessServiceChangeSupplierResponse.supplier 1 BusinessSupplier
+wallet.v1.BusinessServiceChangeUserRequest.administer 4 bool
+wallet.v1.BusinessServiceChangeUserRequest.external 5 bool
+wallet.v1.BusinessServiceChangeUserRequest.group 3 optional BusinessGroup
+wallet.v1.BusinessServiceChangeUserRequest.party_id 1 string
+wallet.v1.BusinessServiceChangeUserRequest.rights 2 repeated BusinessRight
+wallet.v1.BusinessServiceChangeUserResponse.change_id 1 string
+wallet.v1.BusinessServiceChangeUserResponse.content_hash 4 optional string
+wallet.v1.BusinessServiceChangeUserResponse.effective_at 3 optional string
+wallet.v1.BusinessServiceChangeUserResponse.state 2 BusinessChangeState
+wallet.v1.BusinessServiceCheckFileRequest.file_id 1 string
+wallet.v1.BusinessServiceCheckFileResponse.file 1 BusinessFile
+wallet.v1.BusinessServiceCloseCollectionRequest.cancel 2 bool
+wallet.v1.BusinessServiceCloseCollectionRequest.collection_id 1 string
+wallet.v1.BusinessServiceCloseCollectionResponse.state 1 BusinessCollectionState
+wallet.v1.BusinessServiceConfirmMandateRequest.document_sha256 2 string
+wallet.v1.BusinessServiceConfirmMandateRequest.mandate_id 1 string
+wallet.v1.BusinessServiceConfirmMandateResponse.mandate 1 BusinessMandate
+wallet.v1.BusinessServiceConfirmSupplierRequest.reason_ref 2 optional string
+wallet.v1.BusinessServiceConfirmSupplierRequest.supplier_id 1 string
+wallet.v1.BusinessServiceConfirmSupplierResponse.supplier 1 BusinessSupplier
+wallet.v1.BusinessServiceConfirmUsersRequest.party_ids 1 repeated string
+wallet.v1.BusinessServiceConfirmUsersResponse.confirmed 1 uint32
+wallet.v1.BusinessServiceCorrectLineRequest.amount 4 optional Money
+wallet.v1.BusinessServiceCorrectLineRequest.file_id 1 string
+wallet.v1.BusinessServiceCorrectLineRequest.invite 8 bool
+wallet.v1.BusinessServiceCorrectLineRequest.leave_out 6 bool
+wallet.v1.BusinessServiceCorrectLineRequest.note_ref 7 optional string
+wallet.v1.BusinessServiceCorrectLineRequest.reference_ref 5 optional string
+wallet.v1.BusinessServiceCorrectLineRequest.row 2 uint32
+wallet.v1.BusinessServiceCorrectLineRequest.target_id 3 optional string
+wallet.v1.BusinessServiceCorrectLineResponse.line 1 BusinessLine
+wallet.v1.BusinessServiceCreateCollectionRequest.due_date 3 optional string
+wallet.v1.BusinessServiceCreateCollectionRequest.payers 2 repeated BusinessPayer
+wallet.v1.BusinessServiceCreateCollectionRequest.title_ref 1 string
+wallet.v1.BusinessServiceCreateCollectionResponse.collection 1 BusinessCollection
+wallet.v1.BusinessServiceCreateCreditNoteRequest.amount 2 Money
+wallet.v1.BusinessServiceCreateCreditNoteRequest.invoice_id 1 string
+wallet.v1.BusinessServiceCreateCreditNoteRequest.reason_ref 3 optional string
+wallet.v1.BusinessServiceCreateCreditNoteResponse.credit_note 1 BusinessCreditNote
+wallet.v1.BusinessServiceCreateInvoiceRequest.customer_ref 1 string
+wallet.v1.BusinessServiceCreateInvoiceRequest.due_date 3 string
+wallet.v1.BusinessServiceCreateInvoiceRequest.lines 2 repeated BusinessInvoiceLine
+wallet.v1.BusinessServiceCreateInvoiceRequest.reminder_plan 5 optional string
+wallet.v1.BusinessServiceCreateInvoiceRequest.series 4 optional string
+wallet.v1.BusinessServiceCreateInvoiceResponse.invoice 1 BusinessInvoice
+wallet.v1.BusinessServiceCreateTechnicalUserRequest.allowed_addresses 4 repeated string
+wallet.v1.BusinessServiceCreateTechnicalUserRequest.key_fingerprint 1 string
+wallet.v1.BusinessServiceCreateTechnicalUserRequest.payment_key_fingerprint 2 optional string
+wallet.v1.BusinessServiceCreateTechnicalUserRequest.rights 3 repeated BusinessRight
+wallet.v1.BusinessServiceCreateTechnicalUserResponse.change_id 1 string
+wallet.v1.BusinessServiceCreateTechnicalUserResponse.content_hash 4 optional string
+wallet.v1.BusinessServiceCreateTechnicalUserResponse.effective_at 3 optional string
+wallet.v1.BusinessServiceCreateTechnicalUserResponse.state 2 BusinessChangeState
+wallet.v1.BusinessServiceDecideApprovalRequest.confirmation 6 optional Confirmation
+wallet.v1.BusinessServiceDecideApprovalRequest.content_hash 4 string
+wallet.v1.BusinessServiceDecideApprovalRequest.content_version 3 uint32
+wallet.v1.BusinessServiceDecideApprovalRequest.decision 2 BusinessDecision
+wallet.v1.BusinessServiceDecideApprovalRequest.note_ref 5 optional string
+wallet.v1.BusinessServiceDecideApprovalRequest.order_id 1 string
+wallet.v1.BusinessServiceDecideApprovalResponse.approvals 2 uint32
+wallet.v1.BusinessServiceDecideApprovalResponse.state 1 BusinessOrderState
+wallet.v1.BusinessServiceDecideChangeRequest.change_id 1 string
+wallet.v1.BusinessServiceDecideChangeRequest.confirmation 4 optional Confirmation
+wallet.v1.BusinessServiceDecideChangeRequest.content_hash 3 string
+wallet.v1.BusinessServiceDecideChangeRequest.decision 2 BusinessDecision
+wallet.v1.BusinessServiceDecideChangeResponse.effective_at 2 optional string
+wallet.v1.BusinessServiceDecideChangeResponse.state 1 BusinessChangeState
+wallet.v1.BusinessServiceEndMandateRequest.mandate_id 1 string
+wallet.v1.BusinessServiceEndMandateResponse.state 1 BusinessMandateState
+wallet.v1.BusinessServiceGetAccountRequest.account_id 1 optional string
+wallet.v1.BusinessServiceGetAccountResponse.account 1 BusinessAccount
+wallet.v1.BusinessServiceGetAccountResponse.attention 4 repeated BusinessAttention
+wallet.v1.BusinessServiceGetAccountResponse.options 2 repeated BusinessOption
+wallet.v1.BusinessServiceGetAccountResponse.rules_version 3 uint32
+wallet.v1.BusinessServiceGetAuditRequest.account_id 1 optional string
+wallet.v1.BusinessServiceGetAuditRequest.page_token 2 optional string
+wallet.v1.BusinessServiceGetAuditResponse.as_of 3 string
+wallet.v1.BusinessServiceGetAuditResponse.entries 1 repeated BusinessAuditEntry
+wallet.v1.BusinessServiceGetAuditResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceGetCollectionRequest.collection_id 1 string
+wallet.v1.BusinessServiceGetCollectionRequest.page_token 2 optional string
+wallet.v1.BusinessServiceGetCollectionResponse.collection 1 BusinessCollection
+wallet.v1.BusinessServiceGetCollectionResponse.next_page_token 3 optional string
+wallet.v1.BusinessServiceGetCollectionResponse.payers 2 repeated BusinessPayer
+wallet.v1.BusinessServiceGetExportRequest.export_id 1 string
+wallet.v1.BusinessServiceGetExportRequest.position 2 uint32
+wallet.v1.BusinessServiceGetExportResponse.export 1 BusinessExport
+wallet.v1.BusinessServiceGetFileRequest.file_id 1 string
+wallet.v1.BusinessServiceGetFileRequest.page_token 2 optional string
+wallet.v1.BusinessServiceGetFileResponse.answer_part 5 optional string
+wallet.v1.BusinessServiceGetFileResponse.file 1 BusinessFile
+wallet.v1.BusinessServiceGetFileResponse.lines 2 repeated BusinessLine
+wallet.v1.BusinessServiceGetFileResponse.next_page_token 4 optional string
+wallet.v1.BusinessServiceGetFileResponse.sums 3 repeated BusinessStateSum
+wallet.v1.BusinessServiceGetInvoiceRequest.invoice_id 1 string
+wallet.v1.BusinessServiceGetInvoiceResponse.credit_notes 2 repeated BusinessCreditNote
+wallet.v1.BusinessServiceGetInvoiceResponse.invoice 1 BusinessInvoice
+wallet.v1.BusinessServiceGetMandateRequest.mandate_id 1 string
+wallet.v1.BusinessServiceGetMandateRequest.position 2 uint32
+wallet.v1.BusinessServiceGetMandateResponse.document 2 FilePart
+wallet.v1.BusinessServiceGetMandateResponse.mandate 1 BusinessMandate
+wallet.v1.BusinessServiceGetOrderRequest.order_id 1 string
+wallet.v1.BusinessServiceGetOrderResponse.order 1 BusinessOrder
+wallet.v1.BusinessServiceGetPositionResponse.alert_floor 3 optional Money
+wallet.v1.BusinessServiceGetPositionResponse.as_of 4 string
+wallet.v1.BusinessServiceGetPositionResponse.points 2 repeated BusinessPositionPoint
+wallet.v1.BusinessServiceGetPositionResponse.wallets 1 repeated BusinessPositionWallet
+wallet.v1.BusinessServiceListAccountsRequest.mode 2 optional BusinessMode
+wallet.v1.BusinessServiceListAccountsRequest.page_token 4 optional string
+wallet.v1.BusinessServiceListAccountsRequest.region_code 3 optional string
+wallet.v1.BusinessServiceListAccountsRequest.state 1 optional BusinessAccountState
+wallet.v1.BusinessServiceListAccountsResponse.accounts 1 repeated BusinessAccountRow
+wallet.v1.BusinessServiceListAccountsResponse.as_of 3 string
+wallet.v1.BusinessServiceListAccountsResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListChangesRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListChangesResponse.as_of 3 string
+wallet.v1.BusinessServiceListChangesResponse.changes 1 repeated BusinessChange
+wallet.v1.BusinessServiceListChangesResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListCollectionsRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListCollectionsResponse.as_of 3 string
+wallet.v1.BusinessServiceListCollectionsResponse.collections 1 repeated BusinessCollection
+wallet.v1.BusinessServiceListCollectionsResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListDeliveriesRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListDeliveriesResponse.as_of 3 string
+wallet.v1.BusinessServiceListDeliveriesResponse.deliveries 1 repeated BusinessDelivery
+wallet.v1.BusinessServiceListDeliveriesResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListFilesRequest.account_id 1 optional string
+wallet.v1.BusinessServiceListFilesRequest.page_token 3 optional string
+wallet.v1.BusinessServiceListFilesRequest.state 2 optional BusinessFileState
+wallet.v1.BusinessServiceListFilesResponse.as_of 3 string
+wallet.v1.BusinessServiceListFilesResponse.files 1 repeated BusinessFile
+wallet.v1.BusinessServiceListFilesResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListInvoicesRequest.page_token 2 optional string
+wallet.v1.BusinessServiceListInvoicesRequest.state 1 optional BusinessInvoiceState
+wallet.v1.BusinessServiceListInvoicesResponse.aging 2 repeated uint64
+wallet.v1.BusinessServiceListInvoicesResponse.as_of 4 string
+wallet.v1.BusinessServiceListInvoicesResponse.invoices 1 repeated BusinessInvoice
+wallet.v1.BusinessServiceListInvoicesResponse.next_page_token 3 optional string
+wallet.v1.BusinessServiceListMandatesRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListMandatesResponse.as_of 3 string
+wallet.v1.BusinessServiceListMandatesResponse.mandates 1 repeated BusinessMandate
+wallet.v1.BusinessServiceListMandatesResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListOrdersRequest.account_id 1 optional string
+wallet.v1.BusinessServiceListOrdersRequest.page_token 3 optional string
+wallet.v1.BusinessServiceListOrdersRequest.state 2 optional BusinessOrderState
+wallet.v1.BusinessServiceListOrdersResponse.as_of 3 string
+wallet.v1.BusinessServiceListOrdersResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListOrdersResponse.orders 1 repeated BusinessOrderRow
+wallet.v1.BusinessServiceListSignInsRequest.page_token 2 optional string
+wallet.v1.BusinessServiceListSignInsRequest.party_id 1 string
+wallet.v1.BusinessServiceListSignInsResponse.as_of 3 string
+wallet.v1.BusinessServiceListSignInsResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListSignInsResponse.sign_ins 1 repeated BusinessSignIn
+wallet.v1.BusinessServiceListSuppliersRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListSuppliersResponse.as_of 3 string
+wallet.v1.BusinessServiceListSuppliersResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListSuppliersResponse.suppliers 1 repeated BusinessSupplier
+wallet.v1.BusinessServiceListTechnicalUsersRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListTechnicalUsersResponse.as_of 3 string
+wallet.v1.BusinessServiceListTechnicalUsersResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListTechnicalUsersResponse.technical_users 1 repeated BusinessTechnicalUser
+wallet.v1.BusinessServiceListUnmatchedRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListUnmatchedResponse.as_of 3 string
+wallet.v1.BusinessServiceListUnmatchedResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListUnmatchedResponse.payments 1 repeated BusinessUnmatched
+wallet.v1.BusinessServiceListUsersRequest.account_id 1 optional string
+wallet.v1.BusinessServiceListUsersRequest.page_token 2 optional string
+wallet.v1.BusinessServiceListUsersResponse.as_of 3 string
+wallet.v1.BusinessServiceListUsersResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListUsersResponse.users 1 repeated BusinessUser
+wallet.v1.BusinessServiceListWaitingRequest.page_token 1 optional string
+wallet.v1.BusinessServiceListWaitingResponse.as_of 3 string
+wallet.v1.BusinessServiceListWaitingResponse.next_page_token 2 optional string
+wallet.v1.BusinessServiceListWaitingResponse.orders 1 repeated BusinessOrderRow
+wallet.v1.BusinessServiceMatchPaymentRequest.invoice_id 1 string
+wallet.v1.BusinessServiceMatchPaymentRequest.movement_id 2 string
+wallet.v1.BusinessServiceMatchPaymentResponse.invoice 1 BusinessInvoice
+wallet.v1.BusinessServiceOpenInvoiceRequest.link_token 1 string
+wallet.v1.BusinessServiceOpenInvoiceResponse.invoice 1 BusinessInvoice
+wallet.v1.BusinessServicePreparePaymentRequest.amount 3 Money
+wallet.v1.BusinessServicePreparePaymentRequest.execute_on 6 optional string
+wallet.v1.BusinessServicePreparePaymentRequest.reference_ref 5 optional string
+wallet.v1.BusinessServicePreparePaymentRequest.source_wallet 1 string
+wallet.v1.BusinessServicePreparePaymentRequest.supplier_id 4 optional string
+wallet.v1.BusinessServicePreparePaymentRequest.target_id 2 string
+wallet.v1.BusinessServicePreparePaymentResponse.fee 3 optional Money
+wallet.v1.BusinessServicePreparePaymentResponse.quote_id 1 string
+wallet.v1.BusinessServicePreparePaymentResponse.required 2 BusinessRequirement
+wallet.v1.BusinessServicePreparePaymentResponse.supplier_state 4 optional BusinessSupplierState
+wallet.v1.BusinessServicePreparePaymentResponse.supplier_warning 5 optional BusinessSupplierWarning
+wallet.v1.BusinessServiceRemoveSupplierRequest.supplier_id 1 string
+wallet.v1.BusinessServiceRemoveSupplierResponse.state 1 BusinessSupplierState
+wallet.v1.BusinessServiceRemoveUserRequest.party_id 1 string
+wallet.v1.BusinessServiceRemoveUserRequest.reason_code 2 optional string
+wallet.v1.BusinessServiceRemoveUserResponse.change_id 1 optional string
+wallet.v1.BusinessServiceRemoveUserResponse.content_hash 3 optional string
+wallet.v1.BusinessServiceRemoveUserResponse.state 2 BusinessUserState
+wallet.v1.BusinessServiceRepeatFailedLinesRequest.file_id 1 string
+wallet.v1.BusinessServiceRepeatFailedLinesResponse.file_id 1 string
+wallet.v1.BusinessServiceRequestClosureRequest.reason_code 1 optional string
+wallet.v1.BusinessServiceRequestClosureResponse.obligations 2 repeated string
+wallet.v1.BusinessServiceRequestClosureResponse.state 1 BusinessAccountState
+wallet.v1.BusinessServiceRequestExportRequest.format 4 BusinessExportFormat
+wallet.v1.BusinessServiceRequestExportRequest.from_date 2 string
+wallet.v1.BusinessServiceRequestExportRequest.to_date 3 string
+wallet.v1.BusinessServiceRequestExportRequest.wallet_id 1 string
+wallet.v1.BusinessServiceRequestExportResponse.export_id 1 string
+wallet.v1.BusinessServiceResetAdministratorRequest.account_id 1 string
+wallet.v1.BusinessServiceResetAdministratorRequest.party_id 2 string
+wallet.v1.BusinessServiceResetAdministratorRequest.proof_ref 3 string
+wallet.v1.BusinessServiceResetAdministratorRequest.single_owner 4 bool
+wallet.v1.BusinessServiceResetAdministratorResponse.mode 1 BusinessMode
+wallet.v1.BusinessServiceResetAdministratorResponse.state 2 BusinessUserState
+wallet.v1.BusinessServiceRevokeTechnicalUserRequest.technical_user_id 1 string
+wallet.v1.BusinessServiceRevokeTechnicalUserResponse.state 1 BusinessTechnicalState
+wallet.v1.BusinessServiceSendInvoiceRequest.by_message 2 bool
+wallet.v1.BusinessServiceSendInvoiceRequest.invoice_id 1 string
+wallet.v1.BusinessServiceSendInvoiceResponse.invoice 1 BusinessInvoice
+wallet.v1.BusinessServiceSendInvoiceResponse.link_token 2 optional string
+wallet.v1.BusinessServiceSetAccountStatusRequest.account_id 1 string
+wallet.v1.BusinessServiceSetAccountStatusRequest.decision 2 BusinessAccountDecision
+wallet.v1.BusinessServiceSetAccountStatusResponse.state 1 BusinessAccountState
+wallet.v1.BusinessServiceSetAlertFloorRequest.alert_floor 1 optional Money
+wallet.v1.BusinessServiceSetAlertFloorResponse.alert_floor 1 optional Money
+wallet.v1.BusinessServiceSetDeliveryRequest.address_ref 2 string
+wallet.v1.BusinessServiceSetDeliveryRequest.daily 5 bool
+wallet.v1.BusinessServiceSetDeliveryRequest.format 4 BusinessExportFormat
+wallet.v1.BusinessServiceSetDeliveryRequest.key_ref 3 string
+wallet.v1.BusinessServiceSetDeliveryRequest.target 1 BusinessDeliveryTarget
+wallet.v1.BusinessServiceSetDeliveryResponse.change_id 1 string
+wallet.v1.BusinessServiceSetDeliveryResponse.content_hash 4 optional string
+wallet.v1.BusinessServiceSetDeliveryResponse.effective_at 3 optional string
+wallet.v1.BusinessServiceSetDeliveryResponse.state 2 BusinessChangeState
+wallet.v1.BusinessServiceSetOptionsRequest.confirmation 2 optional Confirmation
+wallet.v1.BusinessServiceSetOptionsRequest.options 1 repeated BusinessOption
+wallet.v1.BusinessServiceSetOptionsResponse.change_id 1 optional string
+wallet.v1.BusinessServiceSetOptionsResponse.content_hash 3 optional string
+wallet.v1.BusinessServiceSetOptionsResponse.options 2 repeated BusinessOption
+wallet.v1.BusinessServiceSetRulesRequest.confirmation 2 optional Confirmation
+wallet.v1.BusinessServiceSetRulesRequest.rules 1 repeated BusinessRule
+wallet.v1.BusinessServiceSetRulesResponse.change_id 1 string
+wallet.v1.BusinessServiceSetRulesResponse.content_hash 4 optional string
+wallet.v1.BusinessServiceSetRulesResponse.effective_at 3 optional string
+wallet.v1.BusinessServiceSetRulesResponse.state 2 BusinessChangeState
+wallet.v1.BusinessServiceSetSubstituteRequest.from_date 3 string
+wallet.v1.BusinessServiceSetSubstituteRequest.from_party 1 string
+wallet.v1.BusinessServiceSetSubstituteRequest.to_date 4 string
+wallet.v1.BusinessServiceSetSubstituteRequest.to_party 2 string
+wallet.v1.BusinessServiceSetSubstituteResponse.change_id 1 string
+wallet.v1.BusinessServiceSetSubstituteResponse.content_hash 4 optional string
+wallet.v1.BusinessServiceSetSubstituteResponse.effective_at 3 optional string
+wallet.v1.BusinessServiceSetSubstituteResponse.state 2 BusinessChangeState
+wallet.v1.BusinessServiceStopFileRequest.file_id 1 string
+wallet.v1.BusinessServiceStopFileResponse.cancelled 2 uint32
+wallet.v1.BusinessServiceStopFileResponse.sent 3 uint32
+wallet.v1.BusinessServiceStopFileResponse.state 1 BusinessFileState
+wallet.v1.BusinessServiceSubmitFileRequest.confirmation 3 optional Confirmation
+wallet.v1.BusinessServiceSubmitFileRequest.duplicate_reason_ref 2 optional string
+wallet.v1.BusinessServiceSubmitFileRequest.file_id 1 string
+wallet.v1.BusinessServiceSubmitFileResponse.order_id 1 string
+wallet.v1.BusinessServiceSubmitFileResponse.state 2 BusinessFileState
+wallet.v1.BusinessServiceSuspendUserRequest.party_id 1 string
+wallet.v1.BusinessServiceSuspendUserRequest.reason_code 2 optional string
+wallet.v1.BusinessServiceSuspendUserResponse.state 1 BusinessUserState
+wallet.v1.BusinessServiceTryRulesRequest.rules 1 repeated BusinessRule
+wallet.v1.BusinessServiceTryRulesRequest.users 2 repeated BusinessUser
+wallet.v1.BusinessServiceTryRulesResponse.alone_payers 4 repeated string
+wallet.v1.BusinessServiceTryRulesResponse.bands 3 repeated BusinessRuleTrial
+wallet.v1.BusinessServiceTryRulesResponse.fewer_approvers 2 uint32
+wallet.v1.BusinessServiceTryRulesResponse.more_approvers 1 uint32
+wallet.v1.BusinessServiceUploadFileRequest.execute_on 5 optional string
+wallet.v1.BusinessServiceUploadFileRequest.format 3 BusinessFileFormat
+wallet.v1.BusinessServiceUploadFileRequest.from_file_id 6 optional string
+wallet.v1.BusinessServiceUploadFileRequest.kind 2 BusinessFileKind
+wallet.v1.BusinessServiceUploadFileRequest.part 1 optional FilePart
+wallet.v1.BusinessServiceUploadFileRequest.source_wallet 4 string
+wallet.v1.BusinessServiceUploadFileResponse.complete 1 bool
+wallet.v1.BusinessServiceUploadFileResponse.file_id 2 optional string
+wallet.v1.BusinessServiceWithdrawChangeRequest.change_id 1 string
+wallet.v1.BusinessServiceWithdrawChangeResponse.state 1 BusinessChangeState
+wallet.v1.BusinessServiceWithdrawOrderRequest.order_id 1 string
+wallet.v1.BusinessServiceWithdrawOrderResponse.state 1 BusinessOrderState
+wallet.v1.BusinessSignIn.at 1 string
+wallet.v1.BusinessSignIn.city_code 2 optional string
+wallet.v1.BusinessSignIn.country_code 3 optional string
+wallet.v1.BusinessSignIn.device_kind 4 string
+wallet.v1.BusinessStateSum.count 2 uint32
+wallet.v1.BusinessStateSum.state 1 BusinessLineState
+wallet.v1.BusinessStateSum.sum 3 optional Money
+wallet.v1.BusinessSupplier.confirmed_by 7 optional string
+wallet.v1.BusinessSupplier.details_since 9 optional string
+wallet.v1.BusinessSupplier.external_ref 2 string
+wallet.v1.BusinessSupplier.masked 3 string
+wallet.v1.BusinessSupplier.name_check 4 BusinessNameCheck
+wallet.v1.BusinessSupplier.proposed_by 6 string
+wallet.v1.BusinessSupplier.state 5 BusinessSupplierState
+wallet.v1.BusinessSupplier.supplier_id 1 string
+wallet.v1.BusinessSupplier.usable_from 8 optional string
+wallet.v1.BusinessSupplierState.BUSINESS_SUPPLIER_STATE_ACTIVE 3
+wallet.v1.BusinessSupplierState.BUSINESS_SUPPLIER_STATE_PROPOSED 1
+wallet.v1.BusinessSupplierState.BUSINESS_SUPPLIER_STATE_REMOVED 4
+wallet.v1.BusinessSupplierState.BUSINESS_SUPPLIER_STATE_UNSPECIFIED 0
+wallet.v1.BusinessSupplierState.BUSINESS_SUPPLIER_STATE_WAITING_PERIOD 2
+wallet.v1.BusinessSupplierWarning.changed_at 3 string
+wallet.v1.BusinessSupplierWarning.given_masked 2 string
+wallet.v1.BusinessSupplierWarning.saved_masked 1 string
+wallet.v1.BusinessTechnicalState.BUSINESS_TECHNICAL_STATE_ACTIVE 1
+wallet.v1.BusinessTechnicalState.BUSINESS_TECHNICAL_STATE_REVOKED 2
+wallet.v1.BusinessTechnicalState.BUSINESS_TECHNICAL_STATE_UNSPECIFIED 0
+wallet.v1.BusinessTechnicalUser.key_fingerprint 2 string
+wallet.v1.BusinessTechnicalUser.last_used_at 5 optional string
+wallet.v1.BusinessTechnicalUser.rights 3 repeated BusinessRight
+wallet.v1.BusinessTechnicalUser.state 4 BusinessTechnicalState
+wallet.v1.BusinessTechnicalUser.technical_user_id 1 string
+wallet.v1.BusinessUnmatched.amount 2 Money
+wallet.v1.BusinessUnmatched.close_items 5 repeated string
+wallet.v1.BusinessUnmatched.movement_id 1 string
+wallet.v1.BusinessUnmatched.received_at 4 string
+wallet.v1.BusinessUnmatched.reference 3 optional string
+wallet.v1.BusinessUser.administer 6 bool
+wallet.v1.BusinessUser.external 7 bool
+wallet.v1.BusinessUser.group 4 optional BusinessGroup
+wallet.v1.BusinessUser.last_review_at 8 optional string
+wallet.v1.BusinessUser.party_id 1 string
+wallet.v1.BusinessUser.relation_id 2 optional string
+wallet.v1.BusinessUser.rights 5 repeated BusinessRight
+wallet.v1.BusinessUser.state 3 BusinessUserState
+wallet.v1.BusinessUserState.BUSINESS_USER_STATE_ACTIVE 2
+wallet.v1.BusinessUserState.BUSINESS_USER_STATE_EXPIRED 5
+wallet.v1.BusinessUserState.BUSINESS_USER_STATE_INVITED 1
+wallet.v1.BusinessUserState.BUSINESS_USER_STATE_REMOVED 4
+wallet.v1.BusinessUserState.BUSINESS_USER_STATE_SUSPENDED 3
+wallet.v1.BusinessUserState.BUSINESS_USER_STATE_UNSPECIFIED 0

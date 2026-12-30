@@ -851,7 +851,8 @@ type UssdPushServiceClient interface {
 	// SendUssdPrompt shows a page of the live release on a person's phone. It
 	// names a page and its parameters, never a text. PLX-6308 when the use is
 	// off or consent, quiet hours, the daily limit or the PIN window do not
-	// allow it; the detail `reason` says which. PLX-3203 when the operator's
+	// allow it, or when a confirmation has no recent action of the person to
+	// confirm; the detail `reason` says which. PLX-3203 when the operator's
 	// connection cannot push.
 	SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error)
 	// ListUssdPushes lists what became of recent pushes, without number or
@@ -936,7 +937,8 @@ type UssdPushServiceHandler interface {
 	// SendUssdPrompt shows a page of the live release on a person's phone. It
 	// names a page and its parameters, never a text. PLX-6308 when the use is
 	// off or consent, quiet hours, the daily limit or the PIN window do not
-	// allow it; the detail `reason` says which. PLX-3203 when the operator's
+	// allow it, or when a confirmation has no recent action of the person to
+	// confirm; the detail `reason` says which. PLX-3203 when the operator's
 	// connection cannot push.
 	SendUssdPrompt(context.Context, *connect.Request[pluxv1.SendUssdPromptRequest]) (*connect.Response[pluxv1.SendUssdPromptResponse], error)
 	// ListUssdPushes lists what became of recent pushes, without number or

@@ -1,0 +1,6474 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "translationKeys",
+  "id": "01d0c450-6c00-7000-9000-3ab4411af838",
+  "keys": [
+    {
+      "id": "01d0c450-6c00-7000-9000-dc1d601c16a0",
+      "key": "state.loading",
+      "description": "Loading"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-99f44e010c4b",
+      "key": "state.empty",
+      "description": "Nothing to show"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-26ba07750015",
+      "key": "state.error",
+      "description": "This did not work"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-07c9fa1151b3",
+      "key": "state.error-code",
+      "description": "Error code {code}",
+      "args": [
+        {
+          "name": "code",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bbf734465fc0",
+      "key": "state.unknown",
+      "description": "It is not known whether this was done. Check before you try again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-37aa5719dab3",
+      "key": "state.retry",
+      "description": "Try again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-093ec4144a34",
+      "key": "state.offline",
+      "description": "No connection."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7a642d03504b",
+      "key": "state.offline-at",
+      "description": "No connection. Shown as it was at {time}.",
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f9620d3a429b",
+      "key": "state.denied",
+      "description": "Not allowed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d6560f00f28c",
+      "key": "state.denied-text",
+      "description": "You cannot use this here."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-87756139bd28",
+      "key": "title.start",
+      "description": "Welcome"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4dfc5bfdb855",
+      "key": "access.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-98f71fb04845",
+      "key": "access.register",
+      "description": "Register"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-954a36bdfc88",
+      "key": "access.recover",
+      "description": "Get my access back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0ec0306bc759",
+      "key": "access.help",
+      "description": "Help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-70b55c9746da",
+      "key": "common.not-yet",
+      "description": "This is not available yet."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3a5333a2d278",
+      "key": "common.language",
+      "description": "Language"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3c46c50e2012",
+      "key": "access.stop-all",
+      "description": "Stop everything"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3bc2673049f",
+      "key": "title.phone",
+      "description": "Your phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4ee26fbb1440",
+      "key": "access.phone",
+      "description": "Phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-02867c9fa1d0",
+      "key": "access.phone-bad",
+      "description": "Enter a valid phone number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63c23a04e25c",
+      "key": "common.continue",
+      "description": "Continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3fa3f27a7165",
+      "key": "title.code",
+      "description": "Code from the message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4b64a37190b4",
+      "key": "access.nobody-asks",
+      "description": "Nobody may ask you for this code."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a27ac1cdc277",
+      "key": "title.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3721911ae709",
+      "key": "access.biometric",
+      "description": "Use finger or face"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-07176c4f91da",
+      "key": "access.use-pin",
+      "description": "Use PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-02ab0b715634",
+      "key": "access.forgot",
+      "description": "PIN forgotten"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-82316ec9bb30",
+      "key": "title.locked",
+      "description": "App locked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-21d0766b2ae5",
+      "key": "title.pin",
+      "description": "Choose a new PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00fdde83ac03",
+      "key": "access.pin-rules",
+      "description": "Do not use your birth date or a row of digits."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b60bc165dd24",
+      "key": "access.pin-present",
+      "description": "Enter your present PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a9f7d3576ef5",
+      "key": "access.pin-new",
+      "description": "Enter the new PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3706da31d478",
+      "key": "access.pin-again",
+      "description": "Enter the new PIN again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-782046f7d0e0",
+      "key": "title.proof",
+      "description": "One more step"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-082276d1fa48",
+      "key": "access.ask-phone",
+      "description": "Ask my other phone (about 2 minutes)"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3658747bd8fa",
+      "key": "access.face",
+      "description": "Check my face (about 1 minute)"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a441c6fedfcd",
+      "key": "access.in-person",
+      "description": "Show a code to staff (at a branch)"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cc547cebe7d8",
+      "key": "title.waiting",
+      "description": "Waiting for your other phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-703c46035201",
+      "key": "access.answer-there",
+      "description": "Answer the question on your other phone."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d8432787a21b",
+      "key": "common.refresh",
+      "description": "Check again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a58e3a4e3bbd",
+      "key": "title.face",
+      "description": "Face check"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b3976622dd5d",
+      "key": "access.face-guide",
+      "description": "Hold the phone at eye level in good light."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c4ae94cbf15d",
+      "key": "access.face-start",
+      "description": "Start the camera"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-80fe91b77572",
+      "key": "title.person",
+      "description": "Show this to staff"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5856912302cb",
+      "key": "access.qr",
+      "description": "Code for staff to scan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53aeade43804",
+      "key": "access.bring",
+      "description": "Bring your identity document."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0b9d4f7c1f0d",
+      "key": "title.ready",
+      "description": "This phone is ready"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-889ccf1ebb5e",
+      "key": "access.offer-biometric",
+      "description": "Turn on finger or face"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8d94fd4da8be",
+      "key": "title.second",
+      "description": "Second confirmation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-703967feec18",
+      "key": "access.ask-second",
+      "description": "Ask my other phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-196a3e27a80f",
+      "key": "access.question",
+      "description": "Somebody asks you to confirm something. Read it before you answer."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fb7976dab9e2",
+      "key": "access.this-is-me",
+      "description": "This is me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1135d5dc19e7",
+      "key": "common.no",
+      "description": "No"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c20ac409e548",
+      "key": "access.not-me",
+      "description": "This was not me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b97e9b86f5bd",
+      "key": "title.request",
+      "description": "A question for you"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ad862f2e04fd",
+      "key": "title.web",
+      "description": "Sign in on a computer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-645b52d76c33",
+      "key": "access.scan",
+      "description": "Scan the code on the screen"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c60890925e8e",
+      "key": "access.number-pick",
+      "description": "Choose the number that the computer shows."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4ecb7f474e94",
+      "key": "title.payer",
+      "description": "Code to pay or take cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b267653e1ada",
+      "key": "access.ceiling",
+      "description": "Highest amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0172c905ae60",
+      "key": "access.make-code",
+      "description": "Make a code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e118a60f7a0a",
+      "key": "access.qr-payer",
+      "description": "Code for the cashier to scan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a3b28e2e2cca",
+      "key": "access.cancel-code",
+      "description": "End this code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6b65bb0c7e3d",
+      "key": "title.change-phone",
+      "description": "Change your number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-550e5e778e7d",
+      "key": "access.new-phone",
+      "description": "New phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d784d0bd124b",
+      "key": "access.send-code",
+      "description": "Send a code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1fc8aacf5b9e",
+      "key": "access.change",
+      "description": "Change the number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c061a21bbfd2",
+      "key": "title.role",
+      "description": "Choose how to continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-070788985c66",
+      "key": "access.own",
+      "description": "My own account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1ecc20ad49d8",
+      "key": "title.recovery",
+      "description": "Get your access back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a02d96a3cf0",
+      "key": "access.case-pin",
+      "description": "I forgot my PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f8e732eb14b7",
+      "key": "access.case-phone",
+      "description": "I lost my phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4c04641d5971",
+      "key": "access.case-both",
+      "description": "I lost my phone and my number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c4ba2ca673fd",
+      "key": "access.case-blocked",
+      "description": "My access is blocked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-78dad12d386d",
+      "key": "title.recovery-state",
+      "description": "Your request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f4f52346db0b",
+      "key": "access.stop",
+      "description": "Stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63ff10bbb1c9",
+      "key": "access.finish",
+      "description": "Set a new PIN and finish"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8cb4d80fe02a",
+      "key": "title.ended",
+      "description": "You are signed out"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0e762b5b546c",
+      "key": "access.ended-why",
+      "description": "For your safety the session ended. Sign in again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-263b3006c642",
+      "key": "title.blocked",
+      "description": "Access is blocked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b833a61a890f",
+      "key": "access.blocked-why",
+      "description": "Nothing can be paid from this access. Ask staff to open it again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6a32192e11e1",
+      "key": "title.not-safe",
+      "description": "This phone is not safe enough"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c6cb27b86965",
+      "key": "access.not-safe-why",
+      "description": "The app cannot run here. Use another phone or visit a branch."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c6350ed7dff2",
+      "key": "security.sign-out-others",
+      "description": "Sign out on other phones"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-62add6e3d035",
+      "key": "title.devices",
+      "description": "Phones and sessions"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b033ddee4ced",
+      "key": "security.remove",
+      "description": "Remove"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0f3764429aec",
+      "key": "security.history",
+      "description": "Sign-in history"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c6cdb6bb9c50",
+      "key": "title.methods",
+      "description": "Ways to sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ed1182bb6e4b",
+      "key": "security.change-pin",
+      "description": "Change PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a6dd57a0a089",
+      "key": "security.remove-passkey",
+      "description": "Remove passkey"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f06399c04d9e",
+      "key": "title.limits",
+      "description": "Limits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fe5306215363",
+      "key": "common.not-offered",
+      "description": "The cell does not offer this yet."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0cd8fd455ae8",
+      "key": "title.safety",
+      "description": "Protection after changes"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6926664bc9a6",
+      "key": "security.quiet",
+      "description": "After a new phone, key or PIN, payments are limited for a short time. A visit to a branch can shorten it."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1220f744254e",
+      "key": "security.report-a-fraud",
+      "description": "Report a fraud"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-25d937104b3f",
+      "key": "security.nothing-needs-your-attention",
+      "description": "Nothing needs your attention"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d5024c92845",
+      "key": "security.some-points-could-not-be-checked",
+      "description": "Some points could not be checked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63343a4ba323",
+      "key": "security.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-483afd513327",
+      "key": "security.phones-and-sessions",
+      "description": "Phones and sessions"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c15c79f3b3af",
+      "key": "security.sign-in-methods",
+      "description": "Sign-in methods"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5adb33aad319",
+      "key": "security.limits",
+      "description": "Limits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9f6d538fdb87",
+      "key": "security.protections",
+      "description": "Protections"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-68d66e41b3d8",
+      "key": "security.cards",
+      "description": "Cards"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6ce40d0c9a68",
+      "key": "security.consents-and-partners",
+      "description": "Consents and partners"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-be7b48a0864d",
+      "key": "security.my-data",
+      "description": "My data"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8f97ceb08b7a",
+      "key": "security.is-the-bank-calling",
+      "description": "Is the bank calling?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7da4f3e19cdc",
+      "key": "security.the-bank-never-asks-for-a-pin-a-code-or-a-payment",
+      "description": "The bank never asks for a PIN, a code or a payment."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2e39ff0e9df6",
+      "key": "security.stop-everything",
+      "description": "Stop everything"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8e5c8df135a2",
+      "key": "title.security.overview",
+      "description": "Security"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cdce6d8cb8c7",
+      "key": "security.stops-payments-cash-and-new-sign-ins",
+      "description": "Stops: payments, cash and new sign-ins."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6de50d7c1103",
+      "key": "security.goes-on-money-coming-in-and-help-from-the-bank",
+      "description": "Goes on: money coming in and help from the bank."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0544fe668851",
+      "key": "security.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5cbee5d7a595",
+      "key": "security.since",
+      "description": "Since"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-be39b3908105",
+      "key": "security.confirmed-by-the-safety-service",
+      "description": "Confirmed by the safety service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-449b3fdc745d",
+      "key": "security.ends-at",
+      "description": "Ends at"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-249292246b4a",
+      "key": "security.this-was-not-me",
+      "description": "This was not me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c76c3b7b11bb",
+      "key": "common.done",
+      "description": "Done."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-205977c696bf",
+      "key": "security.keep-the-stop",
+      "description": "Keep the stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3171b084d54",
+      "key": "confirm.undo",
+      "description": "Undo the stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c4963d332671",
+      "key": "confirm.change.trust-stop-undo.code",
+      "description": "Keep the stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53881cc58f5f",
+      "key": "security.end-the-stop",
+      "description": "End the stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-36cc34e7c3a7",
+      "key": "confirm.change.trust-stop-lift.code",
+      "description": "End the stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b04696e60d07",
+      "key": "security.stop-now",
+      "description": "Stop now"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cc664c5b8c6a",
+      "key": "security.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-982e354cc5d6",
+      "key": "title.security.stop",
+      "description": "Stop everything"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cb2b961cc8c7",
+      "key": "security.a-looser-setting-needs-your-approval-and-may-wait-you-can-ca",
+      "description": "A looser setting needs your approval and may wait. You can cancel a waiting change."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-30b0e85b6fab",
+      "key": "security.first-payment-to-a-new-person",
+      "description": "First payment to a new person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9c9de115a6c2",
+      "key": "security.wait-before-first-payments",
+      "description": "Wait before first payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4cf4b481dfdb",
+      "key": "security.trusted-person",
+      "description": "Trusted person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3584d4c9c27",
+      "key": "security.save",
+      "description": "Save"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ae0ef98a13e6",
+      "key": "confirm.first-payment-wait",
+      "description": "Wait before first payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a97add22d077",
+      "key": "confirm.change.trust-protection.code",
+      "description": "Change a protection"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-75ae11903ecc",
+      "key": "title.security.protections",
+      "description": "Protections"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6c37bcd21249",
+      "key": "security.example-your-daughter-must-agree-before-you-pay-more-than-an",
+      "description": "Example: your daughter must agree before you pay more than an amount you choose."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cea89d59b38a",
+      "key": "security.person-or-phone-number",
+      "description": "Person or phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ea2c43482b32",
+      "key": "security.above-this-amount",
+      "description": "Above this amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-70ba442c8fee",
+      "key": "security.invitation-or-request",
+      "description": "Invitation or request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8fbbda130877",
+      "key": "security.accept-invitation",
+      "description": "Accept invitation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-18a10faa0999",
+      "key": "confirm.accept",
+      "description": "I accept"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cfa1a712ced0",
+      "key": "confirm.change.trust-invitation.code",
+      "description": "Answer an invitation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2f69973c8897",
+      "key": "security.decline-invitation",
+      "description": "Decline invitation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-af472d4f67f1",
+      "key": "confirm.change.trust-trusted-removal.code",
+      "description": "Remove a trusted person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb8bf7b7d005",
+      "key": "security.resign",
+      "description": "Resign"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-afeec12205b6",
+      "key": "security.invite",
+      "description": "Invite"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53423c2f813e",
+      "key": "confirm.trusted-party-id",
+      "description": "Trusted person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c9617b406c53",
+      "key": "confirm.above",
+      "description": "Above this amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6e859012b9c1",
+      "key": "confirm.change.trust-trusted-person.code",
+      "description": "Invite a trusted person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-344e94056bf6",
+      "key": "title.security.trusted-person",
+      "description": "Trusted person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-103b461979d6",
+      "key": "security.someone-may-be-tricking-you",
+      "description": "Someone may be tricking you."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-793b695f1b7f",
+      "key": "security.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eeba8d965938",
+      "key": "security.to",
+      "description": "To"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8db0a7709ec4",
+      "key": "security.wait-a-moment-before-you-choose",
+      "description": "Wait a moment before you choose."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f17ffe62630e",
+      "key": "security.read-aloud",
+      "description": "Read aloud"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff1502bc0550",
+      "key": "security.somebody-told-me-to",
+      "description": "Somebody told me to"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d252282595b",
+      "key": "security.nobody-told-me",
+      "description": "Nobody told me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a5231e6c1ed5",
+      "key": "security.did-somebody-tell-you-to-do-this",
+      "description": "Did somebody tell you to do this?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3781ec21a1f9",
+      "key": "security.hang-up-now-the-bank-the-police-and-authorities-never-do-thi",
+      "description": "Hang up now. The bank, the police and authorities never do this."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b88bda22c078",
+      "key": "security.call-the-bank",
+      "description": "Call the bank"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-05555cdd2403",
+      "key": "security.go-on-anyway",
+      "description": "Go on anyway"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81fc00a35282",
+      "key": "security.stop-this-payment",
+      "description": "Stop this payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f8df9f5d7b87",
+      "key": "title.security.warning",
+      "description": "Stop and check"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bf57cda3923c",
+      "key": "security.getting-the-money-back-is-not-certain",
+      "description": "Getting the money back is not certain."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-482d904c27b9",
+      "key": "security.what-happened",
+      "description": "What happened?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d54fad3e4b1",
+      "key": "security.payment",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-581bd6c88399",
+      "key": "security.add-a-file",
+      "description": "Add a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-11db26c9049e",
+      "key": "security.my-reports",
+      "description": "My reports"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-978525e0002b",
+      "key": "security.add-to-my-report",
+      "description": "Add to my report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6a4d00f6c739",
+      "key": "confirm.movement-ids",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2d1676866841",
+      "key": "confirm.note",
+      "description": "Your note"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bcf443d2d29f",
+      "key": "confirm.change.trust-report-addition.code",
+      "description": "Add to a report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-31d347eb024f",
+      "key": "security.send-report",
+      "description": "Send report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a9efe4519bf7",
+      "key": "confirm.change.trust-report-keep.code",
+      "description": "Send a fraud report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c12103a10d24",
+      "key": "title.security.report",
+      "description": "Report a fraud"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ab6ef235c242",
+      "key": "security.number",
+      "description": "Number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b5da8a7ea50a",
+      "key": "security.answer-by",
+      "description": "Answer by"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7769afc5f603",
+      "key": "security.result",
+      "description": "Result"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a72291cedc63",
+      "key": "security.withdraw-report",
+      "description": "Withdraw report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-abe689d0c780",
+      "key": "confirm.change.trust-report-withdrawal.code",
+      "description": "Withdraw a report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-99693f177695",
+      "key": "security.add-facts",
+      "description": "Add facts"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-77dc5a759f64",
+      "key": "title.security.report-state",
+      "description": "Your report"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eaadae406c47",
+      "key": "security.every-switch-is-off-until-you-turn-it-on-terms-that-wait-for",
+      "description": "Every switch is off until you turn it on. Terms that wait for you stand on top with their date. Ending a consent stops that use."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f7c2e17cfa3c",
+      "key": "security.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f6e331d9a3d",
+      "key": "security.purpose",
+      "description": "Purpose"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ffff0c6b28e7",
+      "key": "security.text",
+      "description": "Text"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-689834cbadcf",
+      "key": "security.text-version",
+      "description": "Text version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a3f8abc504d",
+      "key": "security.i-agree-to-this-text",
+      "description": "I agree to this text."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-457474eb7718",
+      "key": "security.partners-with-access",
+      "description": "Partners with access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2e872e2832c7",
+      "key": "security.withdraw",
+      "description": "Withdraw"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6717d6ae7265",
+      "key": "security.give-consent",
+      "description": "Give consent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6a916d457084",
+      "key": "confirm.document",
+      "description": "Accept a document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4633e7e567b0",
+      "key": "title.security.data-consents",
+      "description": "Data and consents"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0e7c2bb20cda",
+      "key": "security.if-nothing-is-listed-no-partner-has-access-removing-access-s",
+      "description": "If nothing is listed, no partner has access. Removing access stops it."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9c0de01edde6",
+      "key": "security.remove-access",
+      "description": "Remove access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-219fcf0f6f4d",
+      "key": "title.security.partner-access",
+      "description": "Partners with access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-355340080bed",
+      "key": "security.a-finished-copy-arrives-in-the-inbox-some-data-is-kept-by-la",
+      "description": "A finished copy arrives in the inbox. Some data is kept by law."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bf67b55d747a",
+      "key": "security.a-copy",
+      "description": "A copy"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0e7a55c3baaf",
+      "key": "security.a-correction",
+      "description": "A correction"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-38e90b4c3e43",
+      "key": "security.delete-my-account",
+      "description": "Delete my account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-211cbebd5d7a",
+      "key": "security.what-do-you-ask-for",
+      "description": "What do you ask for?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9054f1957a50",
+      "key": "security.details",
+      "description": "Details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a314d19390b7",
+      "key": "security.cancel-request",
+      "description": "Cancel request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7fe17abe8651",
+      "key": "security.send-request",
+      "description": "Send request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-94acb208efde",
+      "key": "confirm.type",
+      "description": "Kind of request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ac7c0b34509",
+      "key": "confirm.details",
+      "description": "Details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a9d90eae99f8",
+      "key": "confirm.change.consent-account-deletion.code",
+      "description": "Send a privacy request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ef929f320655",
+      "key": "title.security.my-data",
+      "description": "My data"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-01c85da1e64e",
+      "key": "security.pay-what-you-owe-and-empty-your-wallets-first-there-is-a-wai",
+      "description": "Pay what you owe and empty your wallets first. There is a waiting time in which you can cancel."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9dcc609baeb2",
+      "key": "security.price",
+      "description": "Price"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9cd500f77f71",
+      "key": "security.service",
+      "description": "Service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ced4b4616175",
+      "key": "security.other",
+      "description": "Other"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fc0a2a8d8672",
+      "key": "security.why",
+      "description": "Why?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4fb39644b3a0",
+      "key": "security.closes-on",
+      "description": "Closes on"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-27f9bd946d21",
+      "key": "security.version",
+      "description": "Version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a6487d127047",
+      "key": "security.keep-my-account",
+      "description": "Keep my account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3dad22e37f4f",
+      "key": "security.close-account",
+      "description": "Close account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4def69497095",
+      "key": "confirm.reason-class",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-438f0236e886",
+      "key": "confirm.change.onboarding-closure.code",
+      "description": "Close the account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bc9d3b6e04b9",
+      "key": "title.security.close",
+      "description": "Close my account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a5607231702",
+      "key": "security.confirm-or-correct-your-data-if-it-is-overdue-some-services",
+      "description": "Confirm or correct your data. If it is overdue, some services stop until you do."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a3101e8ecdd9",
+      "key": "security.name",
+      "description": "Name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00ef0ae4c598",
+      "key": "security.phone",
+      "description": "Phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-464c20a632e6",
+      "key": "security.email",
+      "description": "Email"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6e3483ebbd3a",
+      "key": "security.name-you-prefer",
+      "description": "Name you prefer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-71cf0687a301",
+      "key": "title.security.data-review",
+      "description": "Check your data"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d48e5207d033",
+      "key": "security.mode",
+      "description": "Mode"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-18f5b445e7ea",
+      "key": "security.calendar",
+      "description": "Calendar"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1a877a4adcee",
+      "key": "security.automatic",
+      "description": "Automatic"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dc165cf9d18b",
+      "key": "security.on",
+      "description": "On"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ca608ee10d69",
+      "key": "security.off",
+      "description": "Off"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-090dec7bc7e3",
+      "key": "security.light-mode",
+      "description": "Light mode"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-68edc26a993d",
+      "key": "security.reading-aloud",
+      "description": "Reading aloud"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ba01e6678e2",
+      "key": "security.light-mode-may-switch-on-by-itself-when-data-is-low-use-head",
+      "description": "Light mode may switch on by itself when data is low. Use headphones to hear private amounts."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-49e08125ea47",
+      "key": "security.language",
+      "description": "Language"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7fb26017a667",
+      "key": "security.practice-a-payment",
+      "description": "Practice a payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-853e5c36e874",
+      "key": "title.security.access",
+      "description": "Easier use"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2c5781e3d6ea",
+      "key": "security.each-line-is-a-time-at-which-staff-opened-your-data-no-line",
+      "description": "Each line is a time at which staff opened your data. No line means that nobody did."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ce8516917207",
+      "key": "security.this-looks-wrong",
+      "description": "This looks wrong"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-70b285b7fbb3",
+      "key": "title.security.staff-views",
+      "description": "Who looked at my data"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a0733a817794",
+      "key": "title.fees",
+      "description": "Fees and rates"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-52d4f1362b0d",
+      "key": "starter.what-do-you-need",
+      "description": "What do you need?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-715cd687271f",
+      "key": "starter.without-a-connection-the-articles-kept-on-the-phone-are-show",
+      "description": "Without a connection the articles kept on the phone are shown."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-86a99fc7ce53",
+      "key": "starter.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2ecfe6d99367",
+      "key": "starter.find-help",
+      "description": "Find help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-55a03110ace2",
+      "key": "starter.service-state",
+      "description": "Service state"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0dae4d08fbf6",
+      "key": "title.starter.help",
+      "description": "Help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ae433f5dbba3",
+      "key": "starter.if-nothing-is-listed-all-services-work",
+      "description": "If nothing is listed, all services work."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bbf2df13eaf5",
+      "key": "title.starter.service-state",
+      "description": "Service state"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-97ccd6447e57",
+      "key": "starter.without-a-connection-the-languages-kept-on-the-phone-are-sho",
+      "description": "Without a connection the languages kept on the phone are shown."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d6a9a2d6fe11",
+      "key": "starter.read-aloud",
+      "description": "Read aloud"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c085e5c1684d",
+      "key": "title.starter.language",
+      "description": "Language"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0304133bc06e",
+      "key": "home.send",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-21478f6565e2",
+      "key": "home.pay",
+      "description": "Pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-637d14a2dc51",
+      "key": "home.cash",
+      "description": "Cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2dd2ba129ea5",
+      "key": "home.balance",
+      "description": "Balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-34986ffb0001",
+      "key": "title.home",
+      "description": "Home"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-59fc846851bb",
+      "key": "home.service-cards",
+      "description": "Cards"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-08d69879af95",
+      "key": "home.service-loans",
+      "description": "Loans"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e06bf041a442",
+      "key": "home.service-save",
+      "description": "Savings"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-72ff9bd24979",
+      "key": "home.service-insights",
+      "description": "Insights"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c8e5327c16ab",
+      "key": "home.service-inbox",
+      "description": "Inbox"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ec275aa00f85",
+      "key": "home.service-security",
+      "description": "Security"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-86eaf21b108f",
+      "key": "home.service-migration",
+      "description": "What was moved"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9bbde7e2213e",
+      "key": "home.service-window",
+      "description": "Islamic window"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a45e5d78ef0",
+      "key": "home.simple",
+      "description": "Simple view"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f99e2651f0a1",
+      "key": "home.latest",
+      "description": "Latest movements"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e5d31102e950",
+      "key": "title.simple",
+      "description": "Simple view"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c561d179bc1b",
+      "key": "home.standard",
+      "description": "Back to the full view"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ac7e65eb94a2",
+      "key": "home.practice",
+      "description": "Practice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a5a76ed7d352",
+      "key": "home.practice-no-money-moves-and-nothing-is-recorded",
+      "description": "Practice: no money moves and nothing is recorded."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0da0ac90eec5",
+      "key": "home.practice-choose-a-person-type-an-amount-check-the-name-then",
+      "description": "Practice: choose a person, type an amount, check the name, then confirm."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c25e693b5319",
+      "key": "home.finish-practice",
+      "description": "Finish practice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-80b4af5e7c75",
+      "key": "title.home.practice",
+      "description": "Practice payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-54eb784844b1",
+      "key": "home.contract-types-in-plain-words-safekeeping-partnership-and-sa",
+      "description": "Contract types in plain words: safekeeping, partnership and sale at a stated profit. Open products can block the switch."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f9a6b8e03c48",
+      "key": "home.window",
+      "description": "Window"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-298761db3082",
+      "key": "home.document-version",
+      "description": "Document version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-62fa5a07f6dc",
+      "key": "home.i-accept-the-approval-document",
+      "description": "I accept the approval document."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-58c74a1f0c08",
+      "key": "home.switch",
+      "description": "Switch"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f1210e2d6c0a",
+      "key": "confirm.window-code",
+      "description": "Window"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6203d578179a",
+      "key": "confirm.change.reach-window-join.code",
+      "description": "Switch the window"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a41816309a8",
+      "key": "home.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e8a965a71288",
+      "key": "title.home.window",
+      "description": "Islamic window"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d863ca8a08dc",
+      "key": "home.check-payees-schedules-and-billers-old-history-is-marked-fro",
+      "description": "Check payees, schedules and billers. Old history is marked \"from the old app\"."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb707af12f8c",
+      "key": "home.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-42698535606b",
+      "key": "home.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-92c92c676b6a",
+      "key": "home.you-can-go-back-until-the-last-date-shown-in-your-notice-aft",
+      "description": "You can go back until the last date shown in your notice. After that the button does not work."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-478dddc5f507",
+      "key": "home.go-back-to-the-old-app",
+      "description": "Go back to the old app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d9c94e5863f7",
+      "key": "confirm.change.migration-go-back.code",
+      "description": "Go back to the old app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d2c907514534",
+      "key": "title.home.moved",
+      "description": "What was moved"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8f5cd0e51d9e",
+      "key": "home.search",
+      "description": "Search"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6df0b597a32a",
+      "key": "home.search-my-movements",
+      "description": "Search my movements"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fded90d87013",
+      "key": "home.no-result-try-another-word",
+      "description": "No result? Try another word."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8fbd9a4cfa1f",
+      "key": "home.search-people",
+      "description": "Search people"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-34b05d969aef",
+      "key": "home.search-services",
+      "description": "Search services"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9c2337d52c43",
+      "key": "home.search-help",
+      "description": "Search help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8f710da3e45a",
+      "key": "title.home.search",
+      "description": "Search"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81ff6257a5dc",
+      "key": "home.when-amounts-are-hidden-every-page-and-every-message-shows-d",
+      "description": "When amounts are hidden, every page and every message shows dots until you show them again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f2564197f65d",
+      "key": "home.hide-amounts",
+      "description": "Hide amounts"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4aa3e8ad25fa",
+      "key": "home.show-amounts-outside-the-app",
+      "description": "Show amounts outside the app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1bca91b00b0d",
+      "key": "home.save",
+      "description": "Save"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dbdb7c1e3adc",
+      "key": "title.home.customise",
+      "description": "My start page"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d9e723b03d1",
+      "key": "confirm.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e75e33d6fcbf",
+      "key": "confirm.view",
+      "description": "Open the app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bd63239a1c6f",
+      "key": "confirm.payer-code",
+      "description": "Make a payment code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7e382eab2824",
+      "key": "confirm.phone-add",
+      "description": "Add a phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a0eae67470d",
+      "key": "confirm.change.identity-recovery.code",
+      "description": "Recover access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-33320ea0bbb7",
+      "key": "confirm.change.identity-phone.phone",
+      "description": "Change your phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e1d9ec8bc45a",
+      "key": "cards.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04a3251fa5ef",
+      "key": "cards.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4d9e73c13d59",
+      "key": "cards.request-a-card",
+      "description": "Request a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb7fee354845",
+      "key": "title.cards.list",
+      "description": "Cards"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d9d12226fc31",
+      "key": "cards.last-four-digits",
+      "description": "Last four digits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d15b309eace6",
+      "key": "cards.delivery",
+      "description": "Delivery"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-66ae264cc8cd",
+      "key": "cards.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9bde92f0fc41",
+      "key": "cards.active",
+      "description": "Active"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-754e51691355",
+      "key": "cards.frozen",
+      "description": "Frozen"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-390ddee25716",
+      "key": "cards.blocked",
+      "description": "Blocked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-21ca0af80266",
+      "key": "cards.waiting-for-activation",
+      "description": "Waiting for activation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-39c6aa0f5d00",
+      "key": "cards.unfreeze",
+      "description": "Unfreeze"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2ed661e32418",
+      "key": "confirm.change.card-unfreeze.code",
+      "description": "Unfreeze a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7e486bedab4d",
+      "key": "cards.details",
+      "description": "Details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-95b5949cdff8",
+      "key": "cards.limits-and-switches",
+      "description": "Limits and switches"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-361b7f11bdde",
+      "key": "cards.activate",
+      "description": "Activate"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e52b7ed59668",
+      "key": "cards.add-to-phone-wallet",
+      "description": "Add to phone wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8101a7a74894",
+      "key": "cards.replace",
+      "description": "Replace"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-481391276963",
+      "key": "confirm.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-905031ed03cf",
+      "key": "confirm.change.card-replace.code",
+      "description": "Replace a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c6af579492c8",
+      "key": "cards.lost",
+      "description": "Lost"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-76d699baa026",
+      "key": "cards.stolen",
+      "description": "Stolen"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-df38dd93d237",
+      "key": "cards.why-replace-it",
+      "description": "Why replace it?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0d6039b7a1c7",
+      "key": "cards.cancel-card",
+      "description": "Cancel card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-529b3b11b4a0",
+      "key": "confirm.change.card-cancel.code",
+      "description": "Cancel a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-32e409014520",
+      "key": "cards.freeze",
+      "description": "Freeze"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-af6979a19822",
+      "key": "cards.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e8c2700749a3",
+      "key": "title.cards.card",
+      "description": "Card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-afcf6d27a7dc",
+      "key": "cards.turning-something-on-may-need-your-approval-and-may-wait-if",
+      "description": "Turning something on may need your approval and may wait. If the card service cannot be reached, nothing changes."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d9d159058473",
+      "key": "cards.online-payments",
+      "description": "Online payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-59364ceb039f",
+      "key": "cards.abroad",
+      "description": "Abroad"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6de3400d4fb8",
+      "key": "cards.contactless",
+      "description": "Contactless"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a5b5002e2acc",
+      "key": "cards.cash-machines",
+      "description": "Cash machines"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ae3c0a38ece0",
+      "key": "cards.magnetic-stripe",
+      "description": "Magnetic stripe"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f798ab735f6c",
+      "key": "cards.save-limits",
+      "description": "Save limits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-80e807f62d4c",
+      "key": "confirm.limit-payment",
+      "description": "One payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81ccfe8f9a52",
+      "key": "confirm.limit-day",
+      "description": "One day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b6fade882c18",
+      "key": "confirm.limit-month",
+      "description": "One month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7fac9181777b",
+      "key": "confirm.change.card-limits.amount",
+      "description": "Change card limits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-340d83cd3157",
+      "key": "cards.one-payment",
+      "description": "One payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f8e6e3ba4020",
+      "key": "cards.one-day",
+      "description": "One day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d79ca09e270f",
+      "key": "cards.one-month",
+      "description": "One month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bb2c51e955f2",
+      "key": "cards.save-switches",
+      "description": "Save switches"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0aaa3a32e5a5",
+      "key": "confirm.online",
+      "description": "Online payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-36902cdf48fd",
+      "key": "confirm.abroad",
+      "description": "Abroad"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-098051f62367",
+      "key": "confirm.contactless",
+      "description": "Contactless"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b93a95c37f17",
+      "key": "confirm.cash-machine",
+      "description": "Cash machines"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4ff394b35820",
+      "key": "confirm.magnetic-stripe",
+      "description": "Magnetic stripe"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8552649b907e",
+      "key": "confirm.change.card-controls.text",
+      "description": "Change card switches"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-329a5ec609b1",
+      "key": "title.cards.controls",
+      "description": "Limits and switches"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5733e9436817",
+      "key": "cards.on-the-phone-only",
+      "description": "On the phone only"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8c78cbafbc03",
+      "key": "cards.plastic-card",
+      "description": "Plastic card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7957edc141f5",
+      "key": "cards.kind-of-card",
+      "description": "Kind of card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f5e3cf2cf0f7",
+      "key": "cards.design",
+      "description": "Design"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7bfe1ed7ed94",
+      "key": "cards.name-on-the-card",
+      "description": "Name on the card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fb015baf2271",
+      "key": "cards.branch-for-pickup",
+      "description": "Branch for pickup"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5187da6503eb",
+      "key": "cards.the-fee-is-shown-before-you-approve-a-card-that-is-not-offer",
+      "description": "The fee is shown before you approve. A card that is not offered is refused."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-125685a4bd6d",
+      "key": "cards.request",
+      "description": "Request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-891048954f09",
+      "key": "confirm.form",
+      "description": "Kind of card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9bf6d78465ed",
+      "key": "confirm.design-code",
+      "description": "Design"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f11070fa43a6",
+      "key": "confirm.name-form",
+      "description": "Name on the card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-61d8ffdd9f67",
+      "key": "confirm.delivery-branch-code",
+      "description": "Branch for pickup"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b08e9ae712d4",
+      "key": "confirm.change.card-request.text",
+      "description": "Request a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c982e7a2be53",
+      "key": "title.cards.request",
+      "description": "Request a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d93759fc39f6",
+      "key": "cards.type-the-last-four-digits-of-the-new-card-after-too-many-wro",
+      "description": "Type the last four digits of the new card. After too many wrong tries, ask for help."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d542678fd837",
+      "key": "confirm.last-four",
+      "description": "Last four digits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a2f5a81ac757",
+      "key": "confirm.change.card-activation.code",
+      "description": "Activate a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a98cf67bbcca",
+      "key": "title.cards.activate",
+      "description": "Activate card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e38465589796",
+      "key": "cards.the-card-number-and-pin-open-in-the-sealed-view-of-the-card",
+      "description": "The card number and PIN open in the sealed view of the card service. If the session ends, start again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-363f000a1295",
+      "key": "cards.change-pin",
+      "description": "Change PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a20980f49939",
+      "key": "confirm.change.card-pin.code",
+      "description": "Change the card PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d76fb55c28bb",
+      "key": "cards.show-details",
+      "description": "Show details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ad06fb1c0e93",
+      "key": "confirm.change.card-details.code",
+      "description": "Show card details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b179a88fdd94",
+      "key": "title.cards.details",
+      "description": "Details and PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e2a92c5f5603",
+      "key": "cards.if-you-approve-you-pay-if-it-expired-or-was-answered-nothing",
+      "description": "If you approve, you pay. If it expired or was answered, nothing happens."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4a71f3d08b3f",
+      "key": "cards.shop",
+      "description": "Shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c9f5a560cc7c",
+      "key": "cards.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e955698bbc91",
+      "key": "cards.decline",
+      "description": "Decline"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5a4a08d5a417",
+      "key": "confirm.merchant-ref",
+      "description": "Shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1141c909e9eb",
+      "key": "confirm.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7dba4dc65e5e",
+      "key": "confirm.decision",
+      "description": "Your answer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c71afa89cafc",
+      "key": "confirm.card-online",
+      "description": "Approve an online payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4b5ad1844ef4",
+      "key": "cards.this-was-not-me",
+      "description": "This was not me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-23f3ee0da7bb",
+      "key": "cards.approve-and-pay",
+      "description": "Approve and pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d924e9cc4051",
+      "key": "title.cards.online-approval",
+      "description": "Approve a payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-555fbd6eda54",
+      "key": "cards.choose-what-happened-if-the-time-to-object-has-passed-the-re",
+      "description": "Choose what happened. If the time to object has passed, the request is refused; ask for help."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f919e493f36f",
+      "key": "cards.i-did-not-receive-it",
+      "description": "I did not receive it"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7979dd0e6be1",
+      "key": "cards.charged-twice",
+      "description": "Charged twice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-10ddfbee189b",
+      "key": "cards.what-happened",
+      "description": "What happened?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b593cec94d9e",
+      "key": "cards.add-a-file",
+      "description": "Add a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0eb6bb4451e5",
+      "key": "cards.send",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1b2e7a088470",
+      "key": "title.cards.dispute",
+      "description": "Question a payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-876170eca8cc",
+      "key": "cards.the-fee-is-shown-before-you-pay-a-refused-card-changes-nothi",
+      "description": "The fee is shown before you pay. A refused card changes nothing."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ae6084158e7",
+      "key": "cards.continue",
+      "description": "Continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a146bc0486ff",
+      "key": "title.cards.topup",
+      "description": "Top up from a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1850259cfb2d",
+      "key": "loans.if-a-payment-is-late-ask-for-help-here-it-costs-nothing-to-a",
+      "description": "If a payment is late, ask for help here. It costs nothing to ask."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2ab64b45d826",
+      "key": "loans.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-261197c14ec7",
+      "key": "loans.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7515f3cdbf5a",
+      "key": "loans.see-loan-products",
+      "description": "See loan products"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ed527f9c687",
+      "key": "title.loans.home",
+      "description": "My loans"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6bacae0aedcc",
+      "key": "loans.the-bank-works-out-the-instalment-and-the-cost-a-product-not",
+      "description": "The bank works out the instalment and the cost. A product not offered here cannot be chosen."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8dcdde5ae4d9",
+      "key": "title.loans.product",
+      "description": "Loan products"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f02e1f5fa55",
+      "key": "loans.data-we-use-and-why",
+      "description": "Data we use and why"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f5be3659fa3c",
+      "key": "loans.the-bank-reads-your-credit-record-and-account-history-to-dec",
+      "description": "The bank reads your credit record and account history to decide. Without your agreement nothing is sent."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a96b384fa85c",
+      "key": "loans.application",
+      "description": "Application"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f8c0bb6c3d6d",
+      "key": "loans.version",
+      "description": "Version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-47dcce3c3013",
+      "key": "loans.start-the-application",
+      "description": "Start the application"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7c1b94d562da",
+      "key": "loans.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4ef981fca712",
+      "key": "loans.term",
+      "description": "Term"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-401c93bf5905",
+      "key": "loans.save",
+      "description": "Save"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-68966e25eb58",
+      "key": "loans.add-a-document",
+      "description": "Add a document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b617c4639f25",
+      "key": "loans.i-agree-that-the-bank-uses-this-data",
+      "description": "I agree that the bank uses this data."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-06f1cd6d4ff2",
+      "key": "loans.send-application",
+      "description": "Send application"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a8ddf3109172",
+      "key": "loans.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ab8e69cdb690",
+      "key": "title.loans.apply",
+      "description": "Apply for a loan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cc1308be8274",
+      "key": "loans.you-receive",
+      "description": "You receive"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5998bf301480",
+      "key": "loans.total-cost",
+      "description": "Total cost"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dcaa3c238297",
+      "key": "loans.yearly-cost-in-percent",
+      "description": "Yearly cost in percent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3acf8053d0ea",
+      "key": "loans.if-you-pay-late",
+      "description": "If you pay late"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b0b595a9b859",
+      "key": "loans.days-to-cancel",
+      "description": "Days to cancel"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3584db55bd0e",
+      "key": "loans.contract",
+      "description": "Contract"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-01af9b94a47c",
+      "key": "loans.contract-mark",
+      "description": "Contract mark"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0ab64b1adf4a",
+      "key": "loans.approve-the-loan",
+      "description": "Approve the loan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f86da3d1bec0",
+      "key": "confirm.change.loan-contract.amount",
+      "description": "Accept a loan contract"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8da089b21386",
+      "key": "title.loans.offer",
+      "description": "Your offer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f078c3c2333",
+      "key": "loans.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5fef22246a9a",
+      "key": "loans.see-the-offer",
+      "description": "See the offer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f055bade96c4",
+      "key": "loans.withdraw",
+      "description": "Withdraw"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-07e124e66862",
+      "key": "loans.ask-for-a-review",
+      "description": "Ask for a review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-38ae77fd8e2e",
+      "key": "title.loans.status",
+      "description": "Application progress"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fb4650b55e96",
+      "key": "loans.product",
+      "description": "Product"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-72a51c60bb2f",
+      "key": "loans.still-to-pay",
+      "description": "Still to pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d7ef17c1e6d0",
+      "key": "loans.days-late",
+      "description": "Days late"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-168b6c44f833",
+      "key": "loans.other-amount",
+      "description": "Other amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-31932fe950ea",
+      "key": "loans.show-what-paying-costs",
+      "description": "Show what paying costs"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9fe26f49c2fc",
+      "key": "loans.pay-from",
+      "description": "Pay from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-522cd98dd7a0",
+      "key": "loans.automatic-repayment",
+      "description": "Automatic repayment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1dc58f000874",
+      "key": "loans.save-automatic-repayment",
+      "description": "Save automatic repayment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c449f569b26a",
+      "key": "confirm.enabled",
+      "description": "Automatic repayment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c574fc937f21",
+      "key": "confirm.source-ref",
+      "description": "Pay from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-602b55a97ce4",
+      "key": "confirm.change.loan-auto-repayment.code",
+      "description": "Set automatic repayment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-701c774f6dcc",
+      "key": "loans.cancel-the-loan",
+      "description": "Cancel the loan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d89e367dc56",
+      "key": "loans.get-help",
+      "description": "Get help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e1b6bee0cdc1",
+      "key": "title.loans.loan",
+      "description": "Loan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8fb5267fabce",
+      "key": "loans.tell-us-what-happened-the-bank-answers-with-options-and-a-da",
+      "description": "Tell us what happened. The bank answers with options and a date."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d1694686e76",
+      "key": "loans.what-happened",
+      "description": "What happened?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bfde22ada8fd",
+      "key": "loans.request-number",
+      "description": "Request number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e6acc9b7aa01",
+      "key": "loans.option",
+      "description": "Option"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-29a6a28cb005",
+      "key": "loans.accept-the-option",
+      "description": "Accept the option"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-afeb6a11cdc4",
+      "key": "confirm.schedule-version",
+      "description": "Option"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b67785ae7977",
+      "key": "confirm.change.loan-restructure.number",
+      "description": "Change the loan plan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f3b73aea9509",
+      "key": "loans.ask-for-help",
+      "description": "Ask for help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0f46544b2ccf",
+      "key": "title.loans.help",
+      "description": "Help with a loan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7643fa42e1bc",
+      "key": "loans.if-the-borrower-does-not-pay-you-may-have-to-you-can-say-no",
+      "description": "If the borrower does not pay, you may have to. You can say no. An old invitation cannot be answered."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a15c758850c1",
+      "key": "loans.who-asks",
+      "description": "Who asks"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bc0e654fbccb",
+      "key": "loans.loan",
+      "description": "Loan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f14c3db512ab",
+      "key": "loans.total-to-pay",
+      "description": "Total to pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c4b4c45977da",
+      "key": "loans.the-most-you-may-owe",
+      "description": "The most you may owe"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4720e96cfd99",
+      "key": "loans.decline",
+      "description": "Decline"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-29bb206ee005",
+      "key": "confirm.change.loan-guarantee.code",
+      "description": "Answer a guarantee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4ff3b459311d",
+      "key": "loans.accept-as-guarantor",
+      "description": "Accept as guarantor"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0346b387014a",
+      "key": "title.loans.guarantee",
+      "description": "Stand as guarantor"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-30572e5c0466",
+      "key": "save.nothing-saved-yet-start-with-a-goal",
+      "description": "Nothing saved yet? Start with a goal."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-241b5b019c50",
+      "key": "save.goals",
+      "description": "Goals"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8c43fa2c360e",
+      "key": "save.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5a5cb2fd3163",
+      "key": "save.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a32e7b9bbb84",
+      "key": "save.deposits",
+      "description": "Deposits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-77e2f6239105",
+      "key": "save.groups",
+      "description": "Groups"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-24a93ba51fc4",
+      "key": "save.new-group",
+      "description": "New group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aa796be354ed",
+      "key": "save.insurance",
+      "description": "Insurance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-987200c0890a",
+      "key": "save.investments",
+      "description": "Investments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-84cadbc8b6c5",
+      "key": "save.open-a-deposit",
+      "description": "Open a deposit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-702b2382d0b5",
+      "key": "title.save.home",
+      "description": "Savings"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-26b16c9a7588",
+      "key": "save.name",
+      "description": "Name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d908c10a3716",
+      "key": "save.saved",
+      "description": "Saved"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd96d96d84f8",
+      "key": "save.target",
+      "description": "Target"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-94573dc2d8b4",
+      "key": "save.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ddce42e684ef",
+      "key": "save.locked-until",
+      "description": "Locked until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1af164589cf2",
+      "key": "save.you-can-take-it-out-from",
+      "description": "You can take it out from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f41ff0a7516d",
+      "key": "save.your-deposit-protection-text-is-in-the-terms-of-the-product",
+      "description": "Your deposit protection text is in the terms of the product."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3a639a799bbb",
+      "key": "save.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8c57c8de0a97",
+      "key": "save.wallet",
+      "description": "Wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88d2ad189f21",
+      "key": "save.lock-until",
+      "description": "Lock until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-36c559170739",
+      "key": "save.take-out",
+      "description": "Take out"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cbde1b78a1b3",
+      "key": "save.take-out-early",
+      "description": "Take out early"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f359ca397956",
+      "key": "confirm.change.emergency-exit.code",
+      "description": "Take savings out early"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b89ece33666f",
+      "key": "save.put-in",
+      "description": "Put in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9aa3bde03d9a",
+      "key": "save.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-253aec3618fa",
+      "key": "title.save.goal",
+      "description": "Goal"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-18bea491f3fd",
+      "key": "save.ends-on",
+      "description": "Ends on"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e7a51c0a9578",
+      "key": "save.check-code",
+      "description": "Check code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-10acfbf86ae2",
+      "key": "save.certificate",
+      "description": "Certificate"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-74e4d13a0b83",
+      "key": "save.at-the-end",
+      "description": "At the end"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-370d3e30fa64",
+      "key": "save.new-deposit",
+      "description": "New deposit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-019500f1d9c0",
+      "key": "save.term-in-days",
+      "description": "Term in days"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c26c9b811a75",
+      "key": "save.rate-interest-tax-end-date-the-loss-if-you-close-early-and-t",
+      "description": "Rate, interest, tax, end date, the loss if you close early and the protection are shown before you approve."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-134430defabf",
+      "key": "save.product",
+      "description": "Product"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a0c24f21ed84",
+      "key": "save.terms-version",
+      "description": "Terms version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-67ca56df9b36",
+      "key": "save.pay-it-out",
+      "description": "Pay it out"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-121b2754e93e",
+      "key": "save.start-again",
+      "description": "Start again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-47bde3b65019",
+      "key": "save.i-have-read-the-terms",
+      "description": "I have read the terms."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aecbd9df4f43",
+      "key": "save.close-early",
+      "description": "Close early"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5544e9d5f00f",
+      "key": "confirm.savings-take-out",
+      "description": "Take money out of savings"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a904305efc48",
+      "key": "save.open-deposit",
+      "description": "Open deposit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1a03f047ec6c",
+      "key": "confirm.product-code",
+      "description": "Product"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-18136edc51e8",
+      "key": "confirm.term-days",
+      "description": "Term in days"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85e27a3764cb",
+      "key": "confirm.maturity-choice",
+      "description": "At the end"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b4a4ecfba35a",
+      "key": "confirm.savings-put-in",
+      "description": "Put money into savings"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-750661107c98",
+      "key": "title.save.deposit",
+      "description": "Deposit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4c043b265a0b",
+      "key": "save.balance",
+      "description": "Balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-808fe3bebc5c",
+      "key": "save.start",
+      "description": "Start"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c1ff510a50b4",
+      "key": "save.period",
+      "description": "Period"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aafb3bf10f38",
+      "key": "save.waiting-request",
+      "description": "Waiting request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cdaf6adbefbf",
+      "key": "save.approve-request",
+      "description": "Approve request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-09c23d0e1856",
+      "key": "confirm.approve",
+      "description": "I approve"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3542a45dcc90",
+      "key": "confirm.change.group-decision.code",
+      "description": "Decide a group request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b18a76c2d573",
+      "key": "save.decline-request",
+      "description": "Decline request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7e56a8ec0bef",
+      "key": "save.vote-number",
+      "description": "Vote number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bf540ed62cb3",
+      "key": "save.my-answer-is-yes",
+      "description": "My answer is yes"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3c0f3b6fb404",
+      "key": "save.vote",
+      "description": "Vote"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a586a9d15d1e",
+      "key": "confirm.yes",
+      "description": "My answer is yes"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-58c97cc21642",
+      "key": "confirm.change.group-vote.code",
+      "description": "Vote in a group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-21d44ebf5bea",
+      "key": "save.contribute",
+      "description": "Contribute"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-76b1ed1f3b9d",
+      "key": "title.save.group",
+      "description": "Group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-784af024952f",
+      "key": "save.group-name",
+      "description": "Group name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0f05ef375ec7",
+      "key": "save.currency",
+      "description": "Currency"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5a9548df8143",
+      "key": "save.each-pays",
+      "description": "Each pays"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81b041b038ec",
+      "key": "save.group",
+      "description": "Group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5a6d6e27c71b",
+      "key": "save.person-to-invite",
+      "description": "Person to invite"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-56ada8ec6a35",
+      "key": "save.set-the-rules",
+      "description": "Set the rules"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fed439d86898",
+      "key": "save.invite",
+      "description": "Invite"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b74d70fd0304",
+      "key": "confirm.party-id",
+      "description": "Person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-691bfe2480b0",
+      "key": "confirm.change.group-invite.code",
+      "description": "Invite to a group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-34481fa0c37b",
+      "key": "save.create-group",
+      "description": "Create group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6962b7149b43",
+      "key": "title.save.group-setup",
+      "description": "New group"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60b0604d0451",
+      "key": "save.the-insurer-covers-the-risk-the-bank-only-arranges-it-read-w",
+      "description": "The insurer covers the risk. The bank only arranges it. Read what is not covered before the price."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-836af8f4f462",
+      "key": "save.my-policies",
+      "description": "My policies"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d1337d48744b",
+      "key": "save.quote",
+      "description": "Quote"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d066f8f907fb",
+      "key": "save.policy",
+      "description": "Policy"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1d075f5e0b5b",
+      "key": "save.day-it-happened",
+      "description": "Day it happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8be4a72755a3",
+      "key": "save.what-happened",
+      "description": "What happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b489446d21cf",
+      "key": "save.add-a-photo",
+      "description": "Add a photo"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4ab4843e1a75",
+      "key": "save.send-a-claim",
+      "description": "Send a claim"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b02765a7da46",
+      "key": "save.buy",
+      "description": "Buy"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b1b8d5a3b12a",
+      "key": "confirm.disclosure-version",
+      "description": "Terms version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6daa5158027e",
+      "key": "confirm.payment-partner",
+      "description": "Pay a partner"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f3b962dc3815",
+      "key": "title.save.insurance",
+      "description": "Insurance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-94c1a7396977",
+      "key": "save.values-come-from-the-provider-and-can-be-old-the-date-is-sho",
+      "description": "Values come from the provider and can be old. The date is shown for each."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fb6551a91ad8",
+      "key": "title.save.investments",
+      "description": "Investments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e11386dde8e9",
+      "key": "insights.without-your-agreement-no-figures-are-made-you-can-give-or-e",
+      "description": "Without your agreement no figures are made. You can give or end it under your consents."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb5ea5b8519a",
+      "key": "insights.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b7be1a0fd295",
+      "key": "insights.as-of",
+      "description": "As of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6a4eb3a48b39",
+      "key": "insights.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1b98e8e1189e",
+      "key": "insights.spending",
+      "description": "Spending"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a1df456e5d03",
+      "key": "insights.forecast",
+      "description": "Forecast"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-824e404f1ac5",
+      "key": "insights.credit-score",
+      "description": "Credit score"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b953bb485203",
+      "key": "insights.year-in-review",
+      "description": "Year in review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-219bea28dda0",
+      "key": "insights.consents",
+      "description": "Consents"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63fb570a9bd4",
+      "key": "insights.budgets",
+      "description": "Budgets"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-25cf6b3a98b6",
+      "key": "title.insights.home",
+      "description": "This month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-35a351d306cb",
+      "key": "insights.with-little-history-the-figures-say-less",
+      "description": "With little history the figures say less."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-255458af86e8",
+      "key": "insights.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-803d7d4c97d7",
+      "key": "insights.entry",
+      "description": "Entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e215c279e28d",
+      "key": "insights.new-category",
+      "description": "New category"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9472f4955091",
+      "key": "insights.all-of-this-receiver",
+      "description": "All of this receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-96e1d61ee1e2",
+      "key": "insights.export",
+      "description": "Export"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-06b63da1cc79",
+      "key": "insights.change-category",
+      "description": "Change category"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f44e5df77251",
+      "key": "insights.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a4b41c37b93",
+      "key": "title.insights.spending",
+      "description": "Spending"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ba77cdbc78bd",
+      "key": "insights.category",
+      "description": "Category"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1e5159b84810",
+      "key": "insights.limit",
+      "description": "Limit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dafafc97f6e4",
+      "key": "insights.budget",
+      "description": "Budget"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-477a5da62b25",
+      "key": "insights.paused",
+      "description": "Paused"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-758a3b7e3d87",
+      "key": "insights.delete",
+      "description": "Delete"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a257246dca2e",
+      "key": "insights.save-budget",
+      "description": "Save budget"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1d5f5a6520f9",
+      "key": "title.insights.budgets",
+      "description": "Budgets"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-368a20c469d5",
+      "key": "insights.this-is-an-estimate-it-can-be-incomplete",
+      "description": "This is an estimate. It can be incomplete."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2b1e3fd29083",
+      "key": "insights.incomplete",
+      "description": "Incomplete"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a58f7544498f",
+      "key": "insights.available-from",
+      "description": "Available from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cf1c17299b30",
+      "key": "insights.repeating-payment",
+      "description": "Repeating payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-863c71570bf4",
+      "key": "insights.dismiss",
+      "description": "Dismiss"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cfccd0415e09",
+      "key": "insights.confirm",
+      "description": "Confirm"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd01bd6ea2ba",
+      "key": "title.insights.forecast",
+      "description": "Next 30 days"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fc63dbf858c6",
+      "key": "insights.the-score-comes-from-a-credit-bureau-if-it-cannot-be-reached",
+      "description": "The score comes from a credit bureau. If it cannot be reached, try later."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7199d93d2d9e",
+      "key": "insights.score",
+      "description": "Score"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cee4d7f9dfe9",
+      "key": "insights.out-of",
+      "description": "Out of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d17337a910e",
+      "key": "insights.ask-again",
+      "description": "Ask again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-387a7f8849e7",
+      "key": "title.insights.score",
+      "description": "Credit score"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6708cc49331d",
+      "key": "insights.year",
+      "description": "Year"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-369197db16b6",
+      "key": "insights.saved-in-tenths-of-months",
+      "description": "Saved, in tenths of months"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-486a5feb5fb3",
+      "key": "insights.total",
+      "description": "Total"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a41fb7c09b35",
+      "key": "insights.show",
+      "description": "Show"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-67da3266d501",
+      "key": "insights.tip",
+      "description": "Tip"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d0f500b44967",
+      "key": "insights.hide-this-tip",
+      "description": "Hide this tip"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-780643395b06",
+      "key": "title.insights.year",
+      "description": "Year in review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c84d62257730",
+      "key": "inbox.search",
+      "description": "Search"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5b4baaf3708a",
+      "key": "inbox.without-a-connection-the-last-list-is-shown",
+      "description": "Without a connection the last list is shown."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-506f4775aa7b",
+      "key": "inbox.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4476845f6024",
+      "key": "inbox.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d329d674e000",
+      "key": "inbox.settings",
+      "description": "Settings"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-728fd2b675fb",
+      "key": "inbox.help",
+      "description": "Help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6ab9459e0eb8",
+      "key": "inbox.a-question-for-you",
+      "description": "A question for you"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5da7598cffa0",
+      "key": "inbox.message",
+      "description": "Message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-93b42699a6e9",
+      "key": "inbox.mark-as-read",
+      "description": "Mark as read"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6080c54e00f7",
+      "key": "inbox.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53a1472eb383",
+      "key": "title.inbox.list",
+      "description": "Inbox"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-653bce8cfaa1",
+      "key": "inbox.topic",
+      "description": "Topic"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f6df5a66f3aa",
+      "key": "inbox.sent",
+      "description": "Sent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ebb7b0c4d3ce",
+      "key": "inbox.document",
+      "description": "Document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bf86992554f8",
+      "key": "inbox.confirmed",
+      "description": "Confirmed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-70fd77bb5b80",
+      "key": "inbox.open-document",
+      "description": "Open document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-371d43d54d12",
+      "key": "inbox.i-have-read-this-letter",
+      "description": "I have read this letter."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d0fb2df84774",
+      "key": "inbox.confirm-reading",
+      "description": "Confirm reading"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7a6c1c90d424",
+      "key": "title.inbox.message",
+      "description": "Message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b6ab9ded08a9",
+      "key": "inbox.valid-from",
+      "description": "Valid from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6f572f51c20a",
+      "key": "inbox.valid-until",
+      "description": "Valid until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6ef9ef4f63c1",
+      "key": "inbox.a-document-that-cannot-be-opened-is-not-shown-ask-for-help",
+      "description": "A document that cannot be opened is not shown. Ask for help."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3e9ff203f9c4",
+      "key": "inbox.save-or-share",
+      "description": "Save or share"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-444f232b3014",
+      "key": "title.inbox.document",
+      "description": "Document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd142aeae76e",
+      "key": "inbox.email",
+      "description": "Email"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0b49e9eec14f",
+      "key": "inbox.version",
+      "description": "Version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d7d5360dedd7",
+      "key": "inbox.some-channels-cannot-be-turned-off-if-push-is-blocked-allow",
+      "description": "Some channels cannot be turned off. If push is blocked, allow it in the phone settings."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6c6463fcff08",
+      "key": "inbox.confirm-my-email",
+      "description": "Confirm my email"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dfa78427a2e4",
+      "key": "title.inbox.preferences",
+      "description": "Message settings"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0720e0c79107",
+      "key": "inbox.what-do-you-need",
+      "description": "What do you need?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aca5ae2ace2e",
+      "key": "inbox.find-help",
+      "description": "Find help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-54f848c3db24",
+      "key": "inbox.article",
+      "description": "Article"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4005f440a886",
+      "key": "inbox.it-helped",
+      "description": "It helped"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f7495bf7ff01",
+      "key": "inbox.it-did-not-help",
+      "description": "It did not help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-83d859aead3a",
+      "key": "inbox.call",
+      "description": "Call"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d5a9d350ef11",
+      "key": "inbox.complain",
+      "description": "Complain"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5bf2a6ab0e77",
+      "key": "inbox.my-cases",
+      "description": "My cases"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-46d8b0be5452",
+      "key": "inbox.talk-to-us",
+      "description": "Talk to us"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d68642eed6a7",
+      "key": "title.inbox.help",
+      "description": "Help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-148ab791c327",
+      "key": "inbox.automatic-answers-are-marked-you-can-always-ask-for-a-person",
+      "description": "Automatic answers are marked. You can always ask for a person."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5357c23a1cef",
+      "key": "inbox.never-send-a-pin-or-a-code-nobody-here-asks-for-one",
+      "description": "Never send a PIN or a code. Nobody here asks for one."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-75c159676334",
+      "key": "inbox.conversation",
+      "description": "Conversation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e14686cd1929",
+      "key": "inbox.open-now",
+      "description": "Open now"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6ce98e8d05cc",
+      "key": "inbox.expected-wait",
+      "description": "Expected wait"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-718271b8c4e6",
+      "key": "inbox.start-a-conversation",
+      "description": "Start a conversation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-48f8abacbc65",
+      "key": "inbox.your-message",
+      "description": "Your message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-05350be386e5",
+      "key": "inbox.attach-what-i-was-doing",
+      "description": "Attach what I was doing"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bffebf848f0f",
+      "key": "inbox.add-a-file-or-voice",
+      "description": "Add a file or voice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f4e0a6457b2",
+      "key": "inbox.speak-with-a-person",
+      "description": "Speak with a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81f4d252c021",
+      "key": "inbox.send",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8cbe6fe11658",
+      "key": "title.inbox.conversation",
+      "description": "Conversation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-07f5f59c771b",
+      "key": "inbox.the-bank-is-calling-you-now",
+      "description": "The bank is calling you now"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-edd8455bdd9b",
+      "key": "inbox.call-to-confirm",
+      "description": "Call to confirm"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2e31046ab1cd",
+      "key": "inbox.a-call-code-expires-if-no-call-is-open-the-caller-is-not-us",
+      "description": "A call code expires. If no call is open, the caller is not us."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b4696f22035e",
+      "key": "inbox.call-me-back",
+      "description": "Call me back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8b6e6eb2d4f6",
+      "key": "inbox.about-what",
+      "description": "About what"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8c90b32d0171",
+      "key": "inbox.confirm-it-is-me",
+      "description": "Confirm it is me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-df5ead9c9e94",
+      "key": "confirm.confirmed",
+      "description": "It is me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-de61a8d7248a",
+      "key": "confirm.change.caller-identification.code",
+      "description": "Confirm a call"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a30ae872dd6d",
+      "key": "inbox.this-is-not-me",
+      "description": "This is not me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d8d41825007",
+      "key": "inbox.call-now",
+      "description": "Call now"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a92e26a66cf3",
+      "key": "title.inbox.call",
+      "description": "Call us"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a3dbf964170a",
+      "key": "inbox.new-complaint",
+      "description": "New complaint"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-77a39b23d578",
+      "key": "title.inbox.cases",
+      "description": "My cases"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-42102afcc8ae",
+      "key": "inbox.number",
+      "description": "Number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-06b8c5942b0d",
+      "key": "inbox.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-360c3efd851c",
+      "key": "inbox.answer-by",
+      "description": "Answer by"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f7aff1fa09c1",
+      "key": "inbox.outcome",
+      "description": "Outcome"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1d0eac13a05d",
+      "key": "inbox.if-you-disagree-you-may-also-go-to-the-outside-body-named-in",
+      "description": "If you disagree, you may also go to the outside body named in the answer."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d7b70ed11fd9",
+      "key": "inbox.a-payment",
+      "description": "A payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c39ef97396fc",
+      "key": "inbox.a-card",
+      "description": "A card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2f8765b5635a",
+      "key": "inbox.service",
+      "description": "Service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-567a7d02b1e6",
+      "key": "inbox.what-happened",
+      "description": "What happened?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ae8194105e56",
+      "key": "inbox.add-a-file",
+      "description": "Add a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3613263ef68f",
+      "key": "inbox.disagree-and-reopen",
+      "description": "Disagree and reopen"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a639a76fe74",
+      "key": "inbox.withdraw",
+      "description": "Withdraw"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ed8d8b20704a",
+      "key": "inbox.send-complaint",
+      "description": "Send complaint"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-730155c77745",
+      "key": "title.inbox.complaint",
+      "description": "Complaint"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c38a158a8a40",
+      "key": "inbox.credit-not-final",
+      "description": "Credit, not final"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c1439c43bcef",
+      "key": "inbox.result",
+      "description": "Result"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5851613cb1f6",
+      "key": "inbox.if-the-time-to-object-has-passed-the-request-is-refused-bloc",
+      "description": "If the time to object has passed, the request is refused. Block your card if you think it was stolen."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-abf5888713d1",
+      "key": "inbox.what-is-wrong",
+      "description": "What is wrong?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d8eef59dff8",
+      "key": "inbox.your-words",
+      "description": "Your words"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d4089e9923b4",
+      "key": "inbox.block-a-card",
+      "description": "Block a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-74b794bf0e8b",
+      "key": "inbox.appeal",
+      "description": "Appeal"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3e126462a882",
+      "key": "inbox.answer-the-other-side",
+      "description": "Answer the other side"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4c35f9934628",
+      "key": "inbox.open-dispute",
+      "description": "Open dispute"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b3878440e6ae",
+      "key": "title.inbox.dispute",
+      "description": "Dispute"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-97b7e93619c8",
+      "key": "inbox.the-bank-needs-this-to-finish-the-request",
+      "description": "The bank needs this to finish the request."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d9e60dfb7429",
+      "key": "inbox.request",
+      "description": "Request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-203f3eb158ab",
+      "key": "inbox.payment",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fe4af5c80e7a",
+      "key": "inbox.your-explanation",
+      "description": "Your explanation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9d9c21fa4daf",
+      "key": "inbox.add-a-document",
+      "description": "Add a document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-96d5ab88b88a",
+      "key": "title.inbox.information-request",
+      "description": "A request from the bank"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6392d582e9a3",
+      "key": "onboarding.resume",
+      "description": "Resume"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c42173341286",
+      "key": "onboarding.i-am-already-a-customer",
+      "description": "I am already a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d2d651d3d7c3",
+      "key": "onboarding.language",
+      "description": "Language"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9dcba8503dcf",
+      "key": "onboarding.i-am-new",
+      "description": "I am new"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6ac3c31b53d2",
+      "key": "title.onboarding.welcome",
+      "description": "Welcome"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7c36baa2fb69",
+      "key": "onboarding.phone-number",
+      "description": "Phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3f8a62dd3d5a",
+      "key": "onboarding.enter-a-valid-phone-number",
+      "description": "Enter a valid phone number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-047ea2b3bb21",
+      "key": "onboarding.we-send-a-code-wait-before-you-ask-again-after-too-many-trie",
+      "description": "We send a code. Wait before you ask again. After too many tries, come back later."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a1fd9d955f90",
+      "key": "onboarding.send-code",
+      "description": "Send code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bf347da077a5",
+      "key": "onboarding.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8738a6fb813a",
+      "key": "title.onboarding.phone",
+      "description": "Your number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1aff64f2ec61",
+      "key": "onboarding.next-step",
+      "description": "Next step"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-df0f4b27df62",
+      "key": "onboarding.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cf3405566a3c",
+      "key": "onboarding.we-ask-only-what-the-law-and-your-account-need-if-a-service",
+      "description": "We ask only what the law and your account need. If a service does not answer, you get a message."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2d5b4e8db608",
+      "key": "onboarding.code-from-the-message",
+      "description": "Code from the message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a964dbae0bac",
+      "key": "onboarding.i-accept-the-terms",
+      "description": "I accept the terms."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5cc3fb6e168d",
+      "key": "onboarding.document-and-face",
+      "description": "Document and face"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1e6ff38ef162",
+      "key": "onboarding.pin-and-biometrics",
+      "description": "PIN and biometrics"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9b9ac9694dc2",
+      "key": "onboarding.save-and-leave",
+      "description": "Save and leave"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-54ac45e5a81b",
+      "key": "onboarding.continue",
+      "description": "Continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ac97dc318769",
+      "key": "title.onboarding.steps",
+      "description": "Join"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2915dd12f832",
+      "key": "onboarding.lay-the-document-flat-in-good-light-front-back-then-your-fac",
+      "description": "Lay the document flat in good light: front, back, then your face. Check each photo and retake it if it is not clear."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-482e1c40ac6c",
+      "key": "onboarding.if-it-fails-try-again-after-several-tries-visit-a-branch",
+      "description": "If it fails, try again. After several tries, visit a branch."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-19e8f5ff0df6",
+      "key": "onboarding.start-the-camera",
+      "description": "Start the camera"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c1bed2b29af7",
+      "key": "title.onboarding.capture",
+      "description": "Photo of your document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b22b695b4943",
+      "key": "onboarding.last-change",
+      "description": "Last change"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1aa6f89a56d6",
+      "key": "onboarding.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ea43e2f6dbde",
+      "key": "onboarding.find-a-branch",
+      "description": "Find a branch"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81922c651a75",
+      "key": "title.onboarding.status",
+      "description": "Your application"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2a4f45bdac86",
+      "key": "onboarding.higher-limits-need-more-proof-these-are-the-missing-steps",
+      "description": "Higher limits need more proof. These are the missing steps."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-239ba671e5e4",
+      "key": "onboarding.why",
+      "description": "Why"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fd990f09c350",
+      "key": "onboarding.start",
+      "description": "Start"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-32c528c2354e",
+      "key": "title.onboarding.upgrade",
+      "description": "More checks"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3f1cdd0e435c",
+      "key": "onboarding.a-true-notice-of-the-bank-never-asks-for-a-pin-a-code-or-mon",
+      "description": "A true notice of the bank never asks for a PIN, a code or money. It names no link to open."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-55db469b39da",
+      "key": "onboarding.if-you-already-moved-sign-in-if-the-old-system-cannot-be-rea",
+      "description": "If you already moved, sign in. If the old system cannot be reached, try later."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6aa3e927ca7e",
+      "key": "onboarding.pin-and-phone",
+      "description": "PIN and phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2ff9595fad98",
+      "key": "onboarding.start-the-switch",
+      "description": "Start the switch"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-789c40b19740",
+      "key": "confirm.change.migration-switch.code",
+      "description": "Move to the new app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8494339268a1",
+      "key": "title.onboarding.move",
+      "description": "Move to the new app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d16ac6a37bfa",
+      "key": "agent-tools.after-sending-hand-the-phone-to-the-customer-you-will-see-on",
+      "description": "After sending, hand the phone to the customer. You will see only the state. Your daily limit applies."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7af8b76b1e0d",
+      "key": "agent-tools.customer-phone",
+      "description": "Customer phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5f4041f11015",
+      "key": "agent-tools.enter-a-valid-phone-number",
+      "description": "Enter a valid phone number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9bddc0815334",
+      "key": "agent-tools.take-photos",
+      "description": "Take photos"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-46e1dc1d184f",
+      "key": "agent-tools.signature",
+      "description": "Signature"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b587c0ee146c",
+      "key": "agent-tools.send",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2aa0aeee52f5",
+      "key": "agent-tools.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f35c625f988d",
+      "key": "title.agent-tools.register",
+      "description": "Register a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-25d25f055cc5",
+      "key": "agent-tools.outlet",
+      "description": "Outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-98e47992e6a1",
+      "key": "agent-tools.float-balance",
+      "description": "Float balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e4a203e729db",
+      "key": "agent-tools.low-below",
+      "description": "Low below"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-918d6b85bc83",
+      "key": "agent-tools.as-of",
+      "description": "As of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-13671de2b4ac",
+      "key": "agent-tools.show-float",
+      "description": "Show float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5e5f62be7299",
+      "key": "agent-tools.take-cash",
+      "description": "Take cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d8b82dcdd0fa",
+      "key": "agent-tools.pay-out-cash",
+      "description": "Pay out cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7edacb2e22bd",
+      "key": "agent-tools.help-a-customer",
+      "description": "Help a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d8df6228334e",
+      "key": "agent-tools.float",
+      "description": "Float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-44a0790b86ba",
+      "key": "agent-tools.commission",
+      "description": "Commission"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cb2192573aa8",
+      "key": "agent-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d760b9e70888",
+      "key": "agent-tools.become-an-agent",
+      "description": "Become an agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-909c9f585e35",
+      "key": "agent-tools.shift",
+      "description": "Shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-75b1beafbaa3",
+      "key": "title.agent-tools.home",
+      "description": "Agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c57fdab22799",
+      "key": "agent-tools.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88be212ca49a",
+      "key": "agent-tools.do-not-give-or-take-cash-before-the-phone-says-the-payment-i",
+      "description": "Do not give or take cash before the phone says the payment is done."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63cd1f1bd588",
+      "key": "agent-tools.the-position-of-the-phone-is-needed-without-it-this-is-refus",
+      "description": "The position of the phone is needed. Without it this is refused."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0379179f05aa",
+      "key": "agent-tools.check-the-deposit",
+      "description": "Check the deposit"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5f6df78e90d5",
+      "key": "title.agent-tools.cash-in",
+      "description": "Take cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-73b1aa2eb465",
+      "key": "agent-tools.code-of-the-customer",
+      "description": "Code of the customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aadfc3f60dec",
+      "key": "agent-tools.wait-for-the-customer-if-the-result-is-unknown-or-disputed-k",
+      "description": "Wait for the customer. If the result is unknown or disputed, keep the cash."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-08270094018a",
+      "key": "agent-tools.payment",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-755219522b9b",
+      "key": "agent-tools.i-compared-the-identity",
+      "description": "I compared the identity"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c07e81dec3e5",
+      "key": "agent-tools.confirm-hand-over",
+      "description": "Confirm hand-over"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ca2ccd044a39",
+      "key": "agent-tools.check-the-withdrawal",
+      "description": "Check the withdrawal"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e9809b1c136d",
+      "key": "title.agent-tools.cash-out",
+      "description": "Pay out cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ddcdadaa0fb5",
+      "key": "agent-tools.envelope-number",
+      "description": "Envelope number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e4dd8a8207a0",
+      "key": "agent-tools.hand-out-a-card",
+      "description": "Hand out a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-170546695df8",
+      "key": "confirm.outlet-id",
+      "description": "Outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4da28f5502b8",
+      "key": "confirm.envelope-number",
+      "description": "Envelope number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-82edd82189d3",
+      "key": "confirm.customer-phone",
+      "description": "Customer phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-932581a6ecbb",
+      "key": "confirm.change.agent-card-handout.code",
+      "description": "Hand out a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d569856bdbed",
+      "key": "agent-tools.register-a-customer",
+      "description": "Register a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5a24b1141301",
+      "key": "agent-tools.without-internet-the-customer-dials-the-short-number-of-the",
+      "description": "Without internet the customer dials the short number of the service and picks a line of the menu."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5891b205974d",
+      "key": "agent-tools.send-balance-to-customer",
+      "description": "Send balance to customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-69f6a9d58573",
+      "key": "confirm.change.agent-balance-print.phone",
+      "description": "Send a balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60cec28f31f6",
+      "key": "title.agent-tools.assist",
+      "description": "Help a customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1d67af32ebb2",
+      "key": "agent-tools.kind-of-request",
+      "description": "Kind of request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-20f579443082",
+      "key": "agent-tools.other-outlet",
+      "description": "Other outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fcb4c88f26cf",
+      "key": "agent-tools.request",
+      "description": "Request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e79201978784",
+      "key": "agent-tools.move-float",
+      "description": "Move float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1e8f13f225bc",
+      "key": "agent-tools.take-float-out",
+      "description": "Take float out"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b709bc459c5e",
+      "key": "agent-tools.accept-request",
+      "description": "Accept request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ea9ebbbda4aa",
+      "key": "agent-tools.cash-received",
+      "description": "Cash received"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-91fd4ae25084",
+      "key": "agent-tools.cancel-request",
+      "description": "Cancel request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d554410996ae",
+      "key": "agent-tools.ask-for-float",
+      "description": "Ask for float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f90ef4c0012",
+      "key": "title.agent-tools.float",
+      "description": "Float"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c2cd6e2a19c4",
+      "key": "agent-tools.agent",
+      "description": "Agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-37af186a34b1",
+      "key": "agent-tools.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-34fcd1e6df76",
+      "key": "agent-tools.show",
+      "description": "Show"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04a50cc990fe",
+      "key": "agent-tools.month",
+      "description": "Month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6073b01c5af7",
+      "key": "agent-tools.get-statement",
+      "description": "Get statement"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-395ca25d9429",
+      "key": "title.agent-tools.commission",
+      "description": "Commission"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a105bbf5fc95",
+      "key": "agent-tools.cash-at-the-start",
+      "description": "Cash at the start"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1507f034fcab",
+      "key": "agent-tools.cash-at-the-end",
+      "description": "Cash at the end"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-836655fd2576",
+      "key": "agent-tools.day",
+      "description": "Day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5e90f2e0c309",
+      "key": "agent-tools.close-shift",
+      "description": "Close shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60c304ccbea4",
+      "key": "agent-tools.close-the-day",
+      "description": "Close the day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d2d84ee2ac38",
+      "key": "agent-tools.open-shift",
+      "description": "Open shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0cb1aa078d3e",
+      "key": "title.agent-tools.shift",
+      "description": "Shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7669e7d3a886",
+      "key": "agent-tools.person",
+      "description": "Person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-39dc62d7d389",
+      "key": "agent-tools.limit-per-service",
+      "description": "Limit per service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0078040e372e",
+      "key": "agent-tools.limit-per-day",
+      "description": "Limit per day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-984bd9942a52",
+      "key": "agent-tools.remove-helper",
+      "description": "Remove helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd33e8cadcc9",
+      "key": "confirm.change.agent-assistant-end.code",
+      "description": "Remove a helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5b80865491c6",
+      "key": "agent-tools.add-helper",
+      "description": "Add helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c921660687c3",
+      "key": "confirm.limit-per-service",
+      "description": "Limit per service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cf6fd8fc75cd",
+      "key": "confirm.limit-per-day",
+      "description": "Limit per day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-752e07eea970",
+      "key": "confirm.change.agent-assistant.code",
+      "description": "Set a helper"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dc308a50d7e1",
+      "key": "title.agent-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd868dabc02c",
+      "key": "agent-tools.kind-of-agent",
+      "description": "Kind of agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-90fec138b523",
+      "key": "agent-tools.i-also-serve-another-institution",
+      "description": "I also serve another institution"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e5fc05a7284b",
+      "key": "agent-tools.your-application-is-checked-the-training-must-be-passed-befo",
+      "description": "Your application is checked. The training must be passed before you work."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1795facf3071",
+      "key": "agent-tools.course",
+      "description": "Course"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e9441fb15bd0",
+      "key": "agent-tools.passed",
+      "description": "Passed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b327d90d9055",
+      "key": "agent-tools.show-training",
+      "description": "Show training"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-625e2d0cb131",
+      "key": "agent-tools.apply",
+      "description": "Apply"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ba3f15114ba",
+      "key": "title.agent-tools.apply",
+      "description": "Become an agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fba2b595ab89",
+      "key": "home.outlet-number",
+      "description": "Outlet number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3eda558b5b6c",
+      "key": "home.code-on-the-sign",
+      "description": "Code on the sign"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eaae19a935bd",
+      "key": "home.what-is-wrong",
+      "description": "What is wrong?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0f5d39174b07",
+      "key": "home.name",
+      "description": "Name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb905a822c6e",
+      "key": "home.address",
+      "description": "Address"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-83d4bfd0e666",
+      "key": "home.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53a933970580",
+      "key": "home.check-this-outlet",
+      "description": "Check this outlet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-740c6092de08",
+      "key": "home.report-a-problem",
+      "description": "Report a problem"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a8f98a66f29c",
+      "key": "title.home.agents",
+      "description": "Find an agent"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-83f9c6c3257e",
+      "key": "home.show-your-payment-code-to-the-agent-take-the-cash-before-you",
+      "description": "Show your payment code to the agent. Take the cash before you leave."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-45969ecb12c6",
+      "key": "home.payment",
+      "description": "Payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a35e794bad2a",
+      "key": "home.let-other-people-pay-in-for-me",
+      "description": "Let other people pay in for me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-995776104720",
+      "key": "home.i-got-no-cash",
+      "description": "I got no cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3dc3ee7f472",
+      "key": "home.make-a-payment-code",
+      "description": "Make a payment code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04072198d63b",
+      "key": "title.home.cash-out",
+      "description": "Take out cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fa7d88038ed1",
+      "key": "starter.look-for-the-sign-with-the-code-you-can-check-an-outlet-afte",
+      "description": "Look for the sign with the code. You can check an outlet after you sign in."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c7039419e429",
+      "key": "starter.the-list-of-agents-near-you-needs-the-position-of-the-phone",
+      "description": "The list of agents near you needs the position of the phone, which this page cannot read yet."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d7a5bbb85402",
+      "key": "starter.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3315f4c3f359",
+      "key": "title.starter.agents",
+      "description": "Agents near you"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7456043cc636",
+      "key": "send.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9509f43cd104",
+      "key": "send.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f22daafaba11",
+      "key": "send.no-payee-yet-send-to-a-phone-number-a-wallet-or-a-bank-accou",
+      "description": "No payee yet? Send to a phone number, a wallet or a bank account."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8e229e0c1ddd",
+      "key": "send.requests",
+      "description": "Requests"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-98e51d41efb6",
+      "key": "send.schedules",
+      "description": "Schedules"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-82d880507c45",
+      "key": "send.send-abroad",
+      "description": "Send abroad"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c24a4550ed2e",
+      "key": "send.ask-for-money-back",
+      "description": "Ask for money back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-102a93438d7a",
+      "key": "send.new-receiver",
+      "description": "New receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0607a2b21ccf",
+      "key": "title.send.home",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-722632060cd2",
+      "key": "send.phone-number",
+      "description": "Phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f282b2b6e5f8",
+      "key": "send.enter-a-valid-phone-number",
+      "description": "Enter a valid phone number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b2b5cd6151f1",
+      "key": "send.find-by-phone",
+      "description": "Find by phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-24dda861ffef",
+      "key": "send.wallet-number",
+      "description": "Wallet number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-936a0e4ecdd8",
+      "key": "send.find-a-wallet",
+      "description": "Find a wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6618bf1ec3f3",
+      "key": "send.bank",
+      "description": "Bank"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7e871894203b",
+      "key": "send.account-number",
+      "description": "Account number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8baa3dc0e7a4",
+      "key": "send.find-an-account",
+      "description": "Find an account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-81be2048e7d2",
+      "key": "send.scan-the-code-of-the-receiver",
+      "description": "Scan the code of the receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d55fe59dd4e",
+      "key": "send.use-the-scanned-code",
+      "description": "Use the scanned code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5f4c5da7b031",
+      "key": "send.receiver",
+      "description": "Receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6ea5e8fb1046",
+      "key": "send.if-the-number-cannot-be-reached-send-a-link-with-which-the-m",
+      "description": "If the number cannot be reached, send a link with which the money can be claimed."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff27d5fe37db",
+      "key": "send.to-pick-from-your-contacts-allow-it-under-consents-first-wit",
+      "description": "To pick from your contacts, allow it under consents first. Without it nothing of your contacts is read."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-59ce3b6d42de",
+      "key": "send.consents",
+      "description": "Consents"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c369e5d1f0c2",
+      "key": "send.continue",
+      "description": "Continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-971f844da7c0",
+      "key": "send.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-45ba16e0dccb",
+      "key": "title.send.receiver",
+      "description": "Find a receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c16120a3b06d",
+      "key": "send.to",
+      "description": "To"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3b89c77005ed",
+      "key": "send.pay-from",
+      "description": "Pay from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0c0f9d211048",
+      "key": "send.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6bc3e65b2ed9",
+      "key": "send.note",
+      "description": "Note"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2e59a56e8bca",
+      "key": "send.if-the-balance-or-a-limit-is-too-low-the-next-page-says-what",
+      "description": "If the balance or a limit is too low, the next page says what is still possible."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ce405446b982",
+      "key": "send.later-or-again-and-again",
+      "description": "Later or again and again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c327c0dba5ff",
+      "key": "send.review",
+      "description": "Review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-da57d60acdaf",
+      "key": "title.send.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cbdc49aae4a0",
+      "key": "send.name-of-the-receiver",
+      "description": "Name of the receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d555a9c05f2",
+      "key": "send.the-right-name",
+      "description": "The right name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-16c02d449ef2",
+      "key": "send.you-send",
+      "description": "You send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5b16ab287056",
+      "key": "send.you-pay-in-total",
+      "description": "You pay in total"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b2cc651bd5c7",
+      "key": "send.the-receiver-gets",
+      "description": "The receiver gets"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-70d2f8454753",
+      "key": "send.rate",
+      "description": "Rate"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f2fe3144092b",
+      "key": "send.way",
+      "description": "Way"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4e15ee942b96",
+      "key": "send.arrives-by",
+      "description": "Arrives by"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bc2a495582be",
+      "key": "send.price-holds-until",
+      "description": "Price holds until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2994272e6ce4",
+      "key": "send.check-a-saved-payee",
+      "description": "Check a saved payee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f16c4e736f0",
+      "key": "send.check-the-phone-number",
+      "description": "Check the phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5aa221b88d54",
+      "key": "send.check-the-wallet",
+      "description": "Check the wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f9f22c386769",
+      "key": "send.check-the-bank-account",
+      "description": "Check the bank account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ad5a209a92dd",
+      "key": "send.check-the-scanned-code",
+      "description": "Check the scanned code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-648280d87885",
+      "key": "send.the-name-matches",
+      "description": "The name matches."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6a2589753426",
+      "key": "send.the-name-is-close-but-not-the-same",
+      "description": "The name is close but not the same."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0b993bbb867d",
+      "key": "send.the-name-does-not-match",
+      "description": "The name does not match."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9d82d0586d6e",
+      "key": "send.the-name-cannot-be-checked-at-this-bank",
+      "description": "The name cannot be checked at this bank."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b9170820f5ea",
+      "key": "send.the-name-could-not-be-checked-now",
+      "description": "The name could not be checked now."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-807c5004d561",
+      "key": "send.if-money-in-another-currency-returns-the-rate-of-that-day-ap",
+      "description": "If money in another currency returns, the rate of that day applies."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fac81bd4ea58",
+      "key": "send.i-have-checked-the-receiver-and-accept-the-difference",
+      "description": "I have checked the receiver and accept the difference."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d6f04cd238e",
+      "key": "send.if-the-price-runs-out-check-again-nothing-you-entered-is-los",
+      "description": "If the price runs out, check again. Nothing you entered is lost."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-382ad552fb1e",
+      "key": "send.send",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9178a4c1bde9",
+      "key": "confirm.payment",
+      "description": "Make a payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d8efce49da0",
+      "key": "title.send.review",
+      "description": "Review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a4773a02f7fa",
+      "key": "send.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-977131f4ca92",
+      "key": "send.reference",
+      "description": "Reference"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0d2e80da6d8e",
+      "key": "send.a-payment-that-is-waiting-will-be-sent-shortly-if-it-is-refu",
+      "description": "A payment that is waiting will be sent shortly. If it is refused, ask support and do not send it again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cfa774806012",
+      "key": "send.contact-support",
+      "description": "Contact support"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d17906899356",
+      "key": "send.home",
+      "description": "Home"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6367e6b9199e",
+      "key": "title.send.result",
+      "description": "Result"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0114ff22614a",
+      "key": "send.a-country-that-is-not-in-the-list-is-closed-at-the-moment",
+      "description": "A country that is not in the list is closed at the moment."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4d07643e7c63",
+      "key": "send.country",
+      "description": "Country"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-457b489c3b92",
+      "key": "send.way-to-receive",
+      "description": "Way to receive"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4f5208cecc5e",
+      "key": "send.saved-receiver",
+      "description": "Saved receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-73b41b53f04e",
+      "key": "send.purpose",
+      "description": "Purpose"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2bc57fa10bbd",
+      "key": "send.your-relation",
+      "description": "Your relation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60e85f333a86",
+      "key": "send.show-price-and-rate",
+      "description": "Show price and rate"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d26b3f7e0e97",
+      "key": "title.send.abroad",
+      "description": "Send abroad"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aff643ada114",
+      "key": "send.why-it-is-paused",
+      "description": "Why it is paused"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2242e65917ac",
+      "key": "send.pause",
+      "description": "Pause"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c3e7a2020bef",
+      "key": "send.resume",
+      "description": "Resume"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0ff371d56475",
+      "key": "send.end-schedule",
+      "description": "End schedule"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9a769c5b1158",
+      "key": "send.new-schedule",
+      "description": "New schedule"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bdb6f49b1194",
+      "key": "send.once",
+      "description": "Once"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-63eceac4cab6",
+      "key": "send.every-week",
+      "description": "Every week"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0c59ea77c99b",
+      "key": "send.every-month",
+      "description": "Every month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-33a6a6ccd31e",
+      "key": "send.every-year",
+      "description": "Every year"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-67223f99e463",
+      "key": "send.how-often",
+      "description": "How often?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9680a4578e41",
+      "key": "send.first-day",
+      "description": "First day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cde460d8a6d3",
+      "key": "send.last-day",
+      "description": "Last day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3b1c067685a4",
+      "key": "send.the-day-before",
+      "description": "The day before"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ed03e17b7b9e",
+      "key": "send.the-day-after",
+      "description": "The day after"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dc9dd62b4fe7",
+      "key": "send.if-the-bank-is-closed-that-day",
+      "description": "If the bank is closed that day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8aec0760a65f",
+      "key": "send.create-schedule",
+      "description": "Create schedule"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6b47e311c5fc",
+      "key": "confirm.payee-id",
+      "description": "Receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d01c639c71a",
+      "key": "confirm.frequency",
+      "description": "How often"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ad82df8cab74",
+      "key": "confirm.start-date",
+      "description": "First day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-386fea2cfd75",
+      "key": "confirm.end-date",
+      "description": "Last day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6977f07a6bf3",
+      "key": "confirm.non-business-day",
+      "description": "If the bank is closed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d137b58b33d",
+      "key": "confirm.mandate",
+      "description": "Allow repeated payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-caf664d7ee46",
+      "key": "title.send.schedules",
+      "description": "Schedules"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fb248ca17b04",
+      "key": "send.due",
+      "description": "Due"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b454c454f3c4",
+      "key": "send.links-and-numbers-in-a-note-are-only-text-here-do-not-follow",
+      "description": "Links and numbers in a note are only text here. Do not follow them if you do not know the sender."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-13a637c49f24",
+      "key": "send.look-at-the-payment",
+      "description": "Look at the payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e73af7a27e25",
+      "key": "send.decline",
+      "description": "Decline"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8f2b186bf1a4",
+      "key": "send.decline-and-block-sender",
+      "description": "Decline and block sender"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9d1a12631db6",
+      "key": "send.remind",
+      "description": "Remind"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8b0e2467d304",
+      "key": "send.take-back-my-request",
+      "description": "Take back my request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1bd0754ed343",
+      "key": "send.ask-for-money",
+      "description": "Ask for money"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4fb458bc7689",
+      "key": "send.pay-by",
+      "description": "Pay by"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3d915fe45855",
+      "key": "send.send-request",
+      "description": "Send request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ac80f510ee4e",
+      "key": "send.pay",
+      "description": "Pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-073f7f325b1e",
+      "key": "title.send.requests",
+      "description": "Requests"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-451f7a80639b",
+      "key": "send.only-the-receiver-or-the-other-bank-can-agree-if-they-refuse",
+      "description": "Only the receiver or the other bank can agree. If they refuse or do not answer, open a case."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ef4230c9536e",
+      "key": "send.wrong-receiver",
+      "description": "Wrong receiver"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f56e528ce1cc",
+      "key": "send.wrong-amount",
+      "description": "Wrong amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-340b7b5e5ecc",
+      "key": "send.i-was-tricked",
+      "description": "I was tricked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-765e683fb3d3",
+      "key": "send.what-happened",
+      "description": "What happened?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-75deac7e31a9",
+      "key": "send.open-a-case",
+      "description": "Open a case"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd54b138c5c5",
+      "key": "send.ask-for-it-back",
+      "description": "Ask for it back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b27622fa5bf8",
+      "key": "title.send.recall",
+      "description": "Ask for money back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1c0d2230c741",
+      "key": "pay.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-383578901bc2",
+      "key": "pay.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3698d88e2c9c",
+      "key": "pay.bills",
+      "description": "Bills"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2ccabe1fc151",
+      "key": "pay.saved-billers",
+      "description": "Saved billers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-613590f83e48",
+      "key": "pay.airtime-and-data",
+      "description": "Airtime and data"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-14d27d1ea00b",
+      "key": "pay.automatic-debits",
+      "description": "Automatic debits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2700e0d5d5b2",
+      "key": "pay.show-my-code",
+      "description": "Show my code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ff7ef42feae",
+      "key": "pay.pay-with-a-card",
+      "description": "Pay with a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1b80afc9ee4b",
+      "key": "pay.scan",
+      "description": "Scan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bea42598d25c",
+      "key": "title.pay.home",
+      "description": "Pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f96747ffcb5a",
+      "key": "pay.if-a-biller-has-a-disturbance-a-payment-can-take-longer",
+      "description": "If a biller has a disturbance, a payment can take longer."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bc3f080d9cb6",
+      "key": "pay.search",
+      "description": "Search"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ef43ea85ee2a",
+      "key": "pay.category",
+      "description": "Category"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f9b1df59338",
+      "key": "title.pay.billers",
+      "description": "Billers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c4d867ae907c",
+      "key": "pay.name",
+      "description": "Name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-41cc5b50084d",
+      "key": "pay.amount-due",
+      "description": "Amount due"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c46fcbf4c127",
+      "key": "pay.due",
+      "description": "Due"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f6a997909964",
+      "key": "pay.valid-until",
+      "description": "Valid until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5ec8040d6647",
+      "key": "pay.check",
+      "description": "Check"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f6eab80901d9",
+      "key": "pay.customer-number",
+      "description": "Customer number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c2e3543c476d",
+      "key": "pay.bill-number",
+      "description": "Bill number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b41173886c8a",
+      "key": "pay.student-number",
+      "description": "Student number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-71145b6c380a",
+      "key": "pay.what-do-you-have",
+      "description": "What do you have?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-abd12f74bd70",
+      "key": "pay.number",
+      "description": "Number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88be457354b9",
+      "key": "pay.if-the-number-is-not-known-or-nothing-is-due-nothing-is-paid",
+      "description": "If the number is not known or nothing is due, nothing is paid. If the biller does not answer, try later."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0ff46c46f42a",
+      "key": "pay.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-59c8ab8669b5",
+      "key": "pay.this-is-not-my-bill",
+      "description": "This is not my bill"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cc8d337a20d0",
+      "key": "pay.review",
+      "description": "Review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00a8ad606295",
+      "key": "pay.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eab7636d85ff",
+      "key": "title.pay.bill",
+      "description": "Bill"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-aa3a7b438185",
+      "key": "pay.pay-from",
+      "description": "Pay from"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d2adabdc862",
+      "key": "pay.the-name-on-the-bill-is-right",
+      "description": "The name on the bill is right."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d222520c132e",
+      "key": "pay.you-pay-in-total",
+      "description": "You pay in total"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9b2c05961d8a",
+      "key": "pay.price-holds-until",
+      "description": "Price holds until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff2acb78c6f1",
+      "key": "pay.show-price",
+      "description": "Show price"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-568790b1698b",
+      "key": "pay.if-this-bill-is-already-being-paid-you-see-that-payment-and",
+      "description": "If this bill is already being paid, you see that payment and pay nothing twice."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c93aa09e7cbb",
+      "key": "pay.pay",
+      "description": "Pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e5b9cd786289",
+      "key": "title.pay.review",
+      "description": "Review"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a15814b8f269",
+      "key": "pay.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0d969737d180",
+      "key": "pay.reference",
+      "description": "Reference"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-781b7fc422c2",
+      "key": "pay.a-payment-that-is-waiting-will-be-sent-shortly-if-it-is-refu",
+      "description": "A payment that is waiting will be sent shortly. If it is refused, ask support and do not send it again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd6916405400",
+      "key": "pay.while-it-says-pending-nothing-must-be-paid-a-second-time-the",
+      "description": "While it says pending, nothing must be paid a second time. The answer can take a few minutes."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eb8e08543d68",
+      "key": "pay.meter-code",
+      "description": "Meter code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f59501601b10",
+      "key": "pay.your-code",
+      "description": "Your code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1759cb340561",
+      "key": "pay.units",
+      "description": "Units"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-39d86c2ff630",
+      "key": "pay.show-the-meter-code",
+      "description": "Show the meter code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4d79866525b8",
+      "key": "pay.send-the-code-as-a-message",
+      "description": "Send the code as a message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cfde87c77260",
+      "key": "pay.contact-support",
+      "description": "Contact support"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd75ca841e88",
+      "key": "pay.home",
+      "description": "Home"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-540a08a6fc93",
+      "key": "title.pay.result",
+      "description": "Result"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3d61336f6681",
+      "key": "pay.automatic-payment",
+      "description": "Automatic payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cd3ca6574679",
+      "key": "pay.next-payment",
+      "description": "Next payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e898994dd60f",
+      "key": "pay.skip-the-next-payment",
+      "description": "Skip the next payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4e27146dcd80",
+      "key": "pay.pause",
+      "description": "Pause"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fb65f2897c32",
+      "key": "pay.resume",
+      "description": "Resume"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-51f83ffbbc3f",
+      "key": "pay.end-automatic-payment",
+      "description": "End automatic payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-96e02ac38fbe",
+      "key": "pay.remove-biller",
+      "description": "Remove biller"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c83840c3a2a9",
+      "key": "pay.pay-at-most",
+      "description": "Pay at most"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bfcae0091e89",
+      "key": "pay.pay-automatically",
+      "description": "Pay automatically"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-474b8f3c9133",
+      "key": "confirm.saved-id",
+      "description": "Biller"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-99e70e03c0cc",
+      "key": "confirm.amount-limit",
+      "description": "Pay at most"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2baf5682afb8",
+      "key": "title.pay.saved",
+      "description": "Saved billers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1f284226f3b1",
+      "key": "pay.phone-number",
+      "description": "Phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ac2b302e6f8",
+      "key": "pay.enter-a-valid-phone-number",
+      "description": "Enter a valid phone number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8e364e6113d0",
+      "key": "pay.bundle",
+      "description": "Bundle"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ad206137c74f",
+      "key": "pay.airtime-sent-to-a-wrong-number-cannot-be-taken-back",
+      "description": "Airtime sent to a wrong number cannot be taken back."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0cca54fb9454",
+      "key": "pay.operator",
+      "description": "Operator"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8ba03b805baf",
+      "key": "pay.if-no-operator-is-found-check-the-number",
+      "description": "If no operator is found, check the number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9306011ad50e",
+      "key": "title.pay.airtime",
+      "description": "Airtime and data"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5eff8cdd893c",
+      "key": "pay.scan-the-code-of-the-shop",
+      "description": "Scan the code of the shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b0324d62345e",
+      "key": "pay.or-type-the-number-of-the-till",
+      "description": "Or type the number of the till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ca37ad583b65",
+      "key": "pay.tip",
+      "description": "Tip"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2e8f87c3f4ae",
+      "key": "pay.note",
+      "description": "Note"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4bfce44769ae",
+      "key": "pay.shop",
+      "description": "Shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9cc26d0d2d01",
+      "key": "pay.branch",
+      "description": "Branch"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6cc7db83b0fa",
+      "key": "pay.checked-by-the-bank",
+      "description": "Checked by the bank"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-18a6ca8bfc07",
+      "key": "pay.use-the-scanned-code",
+      "description": "Use the scanned code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-208490478a42",
+      "key": "pay.use-the-number-of-the-till",
+      "description": "Use the number of the till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4a68c473a9dd",
+      "key": "pay.this-is-the-shop-i-want-to-pay",
+      "description": "This is the shop I want to pay."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b658b8ced40a",
+      "key": "pay.a-code-with-a-web-address-is-never-opened-the-code-of-a-pers",
+      "description": "A code with a web address is never opened. The code of a person belongs to Send."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-197e370a658f",
+      "key": "pay.send-to-a-person",
+      "description": "Send to a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ef1e52f159e5",
+      "key": "title.pay.scan",
+      "description": "Pay a shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fd7c61801927",
+      "key": "pay.only-payees-that-you-allow-can-charge-your-account-if-this-i",
+      "description": "Only payees that you allow can charge your account. If this is off, all are refused."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bd5d2e4387b9",
+      "key": "pay.block-this-payee",
+      "description": "Block this payee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c914d68804e0",
+      "key": "pay.refuse-the-new-payee",
+      "description": "Refuse the new payee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6c8ac7aced68",
+      "key": "confirm.mandate-id",
+      "description": "Payee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c879fd671293",
+      "key": "pay.accept-the-new-payee",
+      "description": "Accept the new payee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d99f802f4d14",
+      "key": "pay.take-this-debit-back",
+      "description": "Take this debit back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-11bfc9ac948d",
+      "key": "pay.allow-this-payee",
+      "description": "Allow this payee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-84cac21430cb",
+      "key": "confirm.mode",
+      "description": "Allowed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-24459f3f0809",
+      "key": "confirm.change.payment-debit-allow.code",
+      "description": "Allow automatic debits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-154d3c074144",
+      "key": "title.pay.debits",
+      "description": "Automatic debits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f5b5fb301f82",
+      "key": "pay.the-code-is-made-online-for-one-amount-and-is-never-kept-it",
+      "description": "The code is made online for one amount and is never kept. It disappears when its time is over or the phone is locked."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-01ceebfbb5f5",
+      "key": "pay.make-a-code",
+      "description": "Make a code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88475cdcca32",
+      "key": "title.pay.mycode",
+      "description": "My code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1a9e0b8b81df",
+      "key": "business-tools.warn-below",
+      "description": "Warn below"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a6e1301c817",
+      "key": "business-tools.as-of",
+      "description": "As of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2175047ccc3c",
+      "key": "business-tools.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85760b54a2fc",
+      "key": "business-tools.new-warning-amount",
+      "description": "New warning amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1e73db147ebf",
+      "key": "business-tools.save",
+      "description": "Save"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b0c6bafcfed7",
+      "key": "business-tools.files",
+      "description": "Files"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5f3734f137c6",
+      "key": "business-tools.invoices",
+      "description": "Invoices"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3a4fd1a2726f",
+      "key": "business-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b15a21296f0a",
+      "key": "business-tools.approvals",
+      "description": "Approvals"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b642e359eedf",
+      "key": "business-tools.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-da441bd90557",
+      "key": "title.business-tools.home",
+      "description": "Business"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ac82e3c115d2",
+      "key": "business-tools.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-15af7e13f835",
+      "key": "title.business-tools.approvals",
+      "description": "Waiting for you"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a6b6d8684bf3",
+      "key": "business-tools.kind",
+      "description": "Kind"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85dfe62700b5",
+      "key": "business-tools.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9d5e4b3d847e",
+      "key": "business-tools.version",
+      "description": "Version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-648809b7892f",
+      "key": "business-tools.content-mark",
+      "description": "Content mark"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e650fe04ccf6",
+      "key": "business-tools.refuse",
+      "description": "Refuse"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3f39b6a466fe",
+      "key": "confirm.payment-file",
+      "description": "Send a payment file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-185c6ed9ae49",
+      "key": "business-tools.withdraw",
+      "description": "Withdraw"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-754396adfa5b",
+      "key": "business-tools.approve",
+      "description": "Approve"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f6975e144b4f",
+      "key": "title.business-tools.order",
+      "description": "Order"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-03c06f42b508",
+      "key": "business-tools.account",
+      "description": "Account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0055ef1ee55a",
+      "key": "business-tools.show-files",
+      "description": "Show files"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-488072243c0f",
+      "key": "business-tools.file",
+      "description": "File"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-17bd9eee7a18",
+      "key": "business-tools.add-a-file",
+      "description": "Add a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-984cc00c52a5",
+      "key": "business-tools.stop-file",
+      "description": "Stop file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0261c9c52273",
+      "key": "business-tools.repeat-failed-lines",
+      "description": "Repeat failed lines"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f00acff46331",
+      "key": "business-tools.send-file",
+      "description": "Send file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4b7513a8eb8e",
+      "key": "confirm.file-id",
+      "description": "File"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff2853b3b0af",
+      "key": "title.business-tools.files",
+      "description": "Payment files"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-73dd7e3d1ad4",
+      "key": "business-tools.invoice",
+      "description": "Invoice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a99c140596b4",
+      "key": "business-tools.send-as-a-message",
+      "description": "Send as a message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-17f22c6c436c",
+      "key": "business-tools.cancel-invoice",
+      "description": "Cancel invoice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7b1edda9b39e",
+      "key": "business-tools.send-invoice",
+      "description": "Send invoice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f3645071785a",
+      "key": "title.business-tools.invoices",
+      "description": "Invoices"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6b2075738bcb",
+      "key": "business-tools.show-team",
+      "description": "Show team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a4ba3dead960",
+      "key": "business-tools.person",
+      "description": "Person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dec2275e4336",
+      "key": "business-tools.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e8c0ec0143bf",
+      "key": "business-tools.suspend",
+      "description": "Suspend"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-769a0c07ff8f",
+      "key": "confirm.change.business-suspend-user.code",
+      "description": "Suspend a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-848931bc5a7a",
+      "key": "business-tools.remove-person",
+      "description": "Remove person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-de673654a879",
+      "key": "confirm.change.business-remove-user.code",
+      "description": "Remove a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-933bb570542b",
+      "key": "title.business-tools.team",
+      "description": "Team"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2a1de8b0987b",
+      "key": "market.paid-places-are-marked-a-service-of-a-partner-is-not-a-servi",
+      "description": "Paid places are marked. A service of a partner is not a service of the bank."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-febe8a28342c",
+      "key": "market.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a9ac06a7443f",
+      "key": "market.paid-place",
+      "description": "Paid place"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-daaede26b3d1",
+      "key": "market.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-779a4450643b",
+      "key": "market.offers",
+      "description": "Offers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2c3e5d2826e0",
+      "key": "market.points",
+      "description": "Points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4a788cc1eb18",
+      "key": "market.partner-access",
+      "description": "Partner access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c3903b9863d1",
+      "key": "market.invite-a-friend",
+      "description": "Invite a friend"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d4607c4c81db",
+      "key": "title.market.home",
+      "description": "Market"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6b62d9d97fb8",
+      "key": "market.partner",
+      "description": "Partner"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d969609ad8dc",
+      "key": "market.this-service-cannot-run-here-yet-never-give-a-partner-your-p",
+      "description": "This service cannot run here yet. Never give a partner your PIN or a code."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-975e9f69f5bf",
+      "key": "market.see-partner-access",
+      "description": "See partner access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a2ab94596ba6",
+      "key": "title.market.mini-app",
+      "description": "Partner service"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4aeec876dba3",
+      "key": "title.market.offers",
+      "description": "Offers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b3db4a89b64a",
+      "key": "market.your-points",
+      "description": "Your points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7b40045d94cb",
+      "key": "market.waiting",
+      "description": "Waiting"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7ae0a9daf4ed",
+      "key": "market.points-to-use",
+      "description": "Points to use"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a3d34f11d00e",
+      "key": "market.my-wallet",
+      "description": "My wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-729d80555c28",
+      "key": "market.use-them-for",
+      "description": "Use them for"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4e538c61dc13",
+      "key": "market.use-points",
+      "description": "Use points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e3f54c937240",
+      "key": "confirm.points",
+      "description": "Points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2524d5134dfc",
+      "key": "confirm.target",
+      "description": "Use for"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f06f5b710c5b",
+      "key": "confirm.points-redeem",
+      "description": "Use points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0417bd750ed8",
+      "key": "market.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-449109cb9f41",
+      "key": "title.market.points",
+      "description": "Points"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4517cc39a4a8",
+      "key": "market.permission-to-charge",
+      "description": "Permission to charge"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-725d86118c0e",
+      "key": "market.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ff9c3666fe8",
+      "key": "market.stop-the-permission",
+      "description": "Stop the permission"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-cc18d6e943f2",
+      "key": "title.market.partner-access",
+      "description": "Partner access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7abde07358c1",
+      "key": "market.a-reward-comes-only-after-the-friend-meets-the-rules-it-is-n",
+      "description": "A reward comes only after the friend meets the rules. It is not certain."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-333685ad6bcb",
+      "key": "market.make-a-link",
+      "description": "Make a link"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6db1dd2576fd",
+      "key": "title.market.refer",
+      "description": "Invite a friend"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ed3fe0f56833",
+      "key": "accounts.if-a-source-is-down-the-last-known-values-stay-with-their-ti",
+      "description": "If a source is down, the last known values stay with their time."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4b02c14692ac",
+      "key": "accounts.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2f1791eb091c",
+      "key": "accounts.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5244d832c88a",
+      "key": "accounts.link-a-bank-account",
+      "description": "Link a bank account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-05fff42acb94",
+      "key": "title.accounts.list",
+      "description": "Accounts"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-caf7f431d4eb",
+      "key": "accounts.account-number",
+      "description": "Account number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5367e04c88bb",
+      "key": "accounts.active",
+      "description": "Active"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8b100902de86",
+      "key": "accounts.limited",
+      "description": "Limited"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f85b9bbede26",
+      "key": "accounts.removed",
+      "description": "Removed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9c6552f19b3e",
+      "key": "accounts.available",
+      "description": "Available"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-95831247c72d",
+      "key": "accounts.booked",
+      "description": "Booked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c2f29f1b5ea7",
+      "key": "accounts.as-of",
+      "description": "As of"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-69d9dcb4befd",
+      "key": "accounts.why-it-cannot-pay",
+      "description": "Why it cannot pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b4be4d7d3a9c",
+      "key": "accounts.a-hold-keeps-an-amount-for-a-payment-that-is-not-finished-it",
+      "description": "A hold keeps an amount for a payment that is not finished. It ends by itself."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-459ae84d4f20",
+      "key": "accounts.statements",
+      "description": "Statements"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fdbd30a7360b",
+      "key": "accounts.share-details",
+      "description": "Share details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d2e7048cf512",
+      "key": "title.accounts.detail",
+      "description": "Account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-586fc4f4cf43",
+      "key": "accounts.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1b20752e70d8",
+      "key": "accounts.fee",
+      "description": "Fee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-54fb94e64e83",
+      "key": "accounts.tax",
+      "description": "Tax"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7db771224940",
+      "key": "accounts.with",
+      "description": "With"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0e9ad934ae2d",
+      "key": "accounts.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-df6a43094a9e",
+      "key": "accounts.booked-at",
+      "description": "Booked at"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a85f73bd55b2",
+      "key": "accounts.reference",
+      "description": "Reference"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bc5df21e0c3c",
+      "key": "accounts.a-payment-that-is-in-progress-is-neither-done-nor-lost-do-no",
+      "description": "A payment that is in progress is neither done nor lost. Do not send it again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d28e52eb887b",
+      "key": "accounts.your-note",
+      "description": "Your note"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ba70f9003eb",
+      "key": "accounts.save-note",
+      "description": "Save note"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-71dddee71a22",
+      "key": "accounts.something-is-wrong",
+      "description": "Something is wrong"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4fcb8b0645d7",
+      "key": "accounts.get-the-receipt",
+      "description": "Get the receipt"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-809beed8b8cf",
+      "key": "accounts.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ca1bb7fd3d89",
+      "key": "title.accounts.entry",
+      "description": "Movement"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c37c07769d02",
+      "key": "accounts.a-large-statement-takes-a-while-you-get-a-message-when-it-is",
+      "description": "A large statement takes a while. You get a message when it is ready."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7d301a5aad7d",
+      "key": "accounts.from",
+      "description": "From"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9d9680e0bf9a",
+      "key": "accounts.to",
+      "description": "To"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-160fbab2a647",
+      "key": "accounts.document",
+      "description": "Document"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7b5222b20b44",
+      "key": "accounts.table",
+      "description": "Table"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff41853d9b6f",
+      "key": "accounts.form",
+      "description": "Form"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-78c5bea48c95",
+      "key": "accounts.price-holds-until",
+      "description": "Price holds until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9ffb51a8ead6",
+      "key": "accounts.price-of-a-certificate",
+      "description": "Price of a certificate"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-756fa5615b74",
+      "key": "accounts.pay-the-fee",
+      "description": "Pay the fee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4d894a23fde2",
+      "key": "accounts.request",
+      "description": "Request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-555ce2c76d97",
+      "key": "title.accounts.statements",
+      "description": "Statements"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2333c03fa9bc",
+      "key": "accounts.only-an-account-in-your-own-name-can-be-linked",
+      "description": "Only an account in your own name can be linked."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7fc84d7bb43c",
+      "key": "accounts.link",
+      "description": "Link"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1065733e3f52",
+      "key": "confirm.account-number",
+      "description": "Account number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2e47229d4547",
+      "key": "confirm.change.account-bank-link.account",
+      "description": "Link a bank account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a09812a53e9",
+      "key": "title.accounts.link",
+      "description": "Link a bank account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0f934055cbc0",
+      "key": "accounts.share-this-only-with-people-who-want-to-pay-you-nobody-can-t",
+      "description": "Share this only with people who want to pay you. Nobody can take money with it."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-46384680fcb4",
+      "key": "accounts.amount-if-you-want-one",
+      "description": "Amount, if you want one"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2c905c5f4ed7",
+      "key": "accounts.code-to-receive-money",
+      "description": "Code to receive money"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ff2c0f3d2646",
+      "key": "accounts.name",
+      "description": "Name"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c21fe0d46cda",
+      "key": "accounts.number",
+      "description": "Number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e2b209a742da",
+      "key": "accounts.show-details",
+      "description": "Show details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bacee6843334",
+      "key": "title.accounts.share",
+      "description": "Share details"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f3c03b4c8779",
+      "key": "merchant-tools.amount",
+      "description": "Amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-05bfe6a9bbf1",
+      "key": "merchant-tools.code-for-the-customer-to-scan",
+      "description": "Code for the customer to scan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d77dc2effe94",
+      "key": "merchant-tools.reference",
+      "description": "Reference"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d4d4e2bb612a",
+      "key": "merchant-tools.valid-until",
+      "description": "Valid until"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-43472b994c5e",
+      "key": "merchant-tools.show-a-code",
+      "description": "Show a code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1027575e7577",
+      "key": "merchant-tools.code-of-the-customer",
+      "description": "Code of the customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6c3a43fae41e",
+      "key": "merchant-tools.take-the-code-of-the-customer",
+      "description": "Take the code of the customer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f149492662b4",
+      "key": "merchant-tools.take-a-card",
+      "description": "Take a card"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1718a3d91040",
+      "key": "merchant-tools.not-yet-received-hand-over-the-goods-only-when-the-payment-s",
+      "description": "Not yet received. Hand over the goods only when the payment shows as received."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c48c6868ef64",
+      "key": "merchant-tools.open-the-shift",
+      "description": "Open the shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ab206b02adab",
+      "key": "merchant-tools.cash-in-the-till",
+      "description": "Cash in the till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4d0a75c05de5",
+      "key": "merchant-tools.close-the-shift",
+      "description": "Close the shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7304548dcecb",
+      "key": "merchant-tools.payments",
+      "description": "Payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3ef952db0876",
+      "key": "merchant-tools.check-what-happened",
+      "description": "Check what happened"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b73633a64294",
+      "key": "title.merchant-tools.accept",
+      "description": "Take a payment"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c5d2f7c8066e",
+      "key": "merchant-tools.open-this-entry",
+      "description": "Open this entry"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-37ed6500c797",
+      "key": "merchant-tools.more",
+      "description": "More"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6271d08b1987",
+      "key": "merchant-tools.state",
+      "description": "State"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-01c909bf87dc",
+      "key": "merchant-tools.fee",
+      "description": "Fee"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b2b4ef9c4be8",
+      "key": "merchant-tools.you-receive",
+      "description": "You receive"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-128740d5bbed",
+      "key": "merchant-tools.given-back",
+      "description": "Given back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e1b8c88941f5",
+      "key": "merchant-tools.paid-at",
+      "description": "Paid at"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bdfa78f309f0",
+      "key": "merchant-tools.code-on-the-receipt",
+      "description": "Code on the receipt"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-864042e3ddc5",
+      "key": "merchant-tools.check-a-receipt",
+      "description": "Check a receipt"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e1c6cf7f8757",
+      "key": "merchant-tools.the-receipt-says",
+      "description": "The receipt says"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c05c7187cbae",
+      "key": "merchant-tools.refund",
+      "description": "Refund"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-049f7a4b4f83",
+      "key": "title.merchant-tools.payments",
+      "description": "Payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-27df20916ea4",
+      "key": "merchant-tools.amount-to-give-back",
+      "description": "Amount to give back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9e22163ff1df",
+      "key": "merchant-tools.goods-came-back",
+      "description": "Goods came back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-740bb57ff529",
+      "key": "merchant-tools.wrong-amount",
+      "description": "Wrong amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04330f32d96d",
+      "key": "merchant-tools.paid-twice",
+      "description": "Paid twice"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c13db3932df1",
+      "key": "merchant-tools.why",
+      "description": "Why?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-93e933e95d28",
+      "key": "merchant-tools.can-still-be-given-back",
+      "description": "Can still be given back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-97bd38f21736",
+      "key": "merchant-tools.from-open-payments",
+      "description": "From open payments"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3579775115cc",
+      "key": "merchant-tools.from-the-wallet",
+      "description": "From the wallet"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4c2fb77b0920",
+      "key": "merchant-tools.check-the-refund",
+      "description": "Check the refund"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7c7a211498c6",
+      "key": "merchant-tools.if-there-is-not-enough-money-for-the-refund-nothing-is-given",
+      "description": "If there is not enough money for the refund, nothing is given back."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04692273a80b",
+      "key": "merchant-tools.give-back",
+      "description": "Give back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-888891767eff",
+      "key": "title.merchant-tools.refund",
+      "description": "Refund"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-13967ce5b97b",
+      "key": "merchant-tools.end-this-link",
+      "description": "End this link"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6dde8f6f1af6",
+      "key": "merchant-tools.what-is-it-for",
+      "description": "What is it for?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5b829fcf1794",
+      "key": "merchant-tools.how-often-can-it-be-paid",
+      "description": "How often can it be paid?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b7015f770549",
+      "key": "merchant-tools.new-link",
+      "description": "New link"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-75a6fbd3395e",
+      "key": "merchant-tools.address-to-share",
+      "description": "Address to share"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fa1f2c003fdb",
+      "key": "title.merchant-tools.links",
+      "description": "Payment links"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e5ead47d3175",
+      "key": "merchant-tools.add-a-till",
+      "description": "Add a till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f69f297b8ace",
+      "key": "confirm.shop-id",
+      "description": "Shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3030f56d4460",
+      "key": "confirm.change.merchant-till.code",
+      "description": "Add a till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5893d5fd264d",
+      "key": "merchant-tools.get-the-poster",
+      "description": "Get the poster"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0cc49d10b9b2",
+      "key": "merchant-tools.replace-the-code",
+      "description": "Replace the code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5c6410af7206",
+      "key": "merchant-tools.close-the-till",
+      "description": "Close the till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4fefc43bf43b",
+      "key": "confirm.till-id",
+      "description": "Till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-22694f508266",
+      "key": "confirm.active",
+      "description": "In use"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c3f69351a98d",
+      "key": "confirm.change.merchant-till-change.code",
+      "description": "Change a till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f6dcc34dec0a",
+      "key": "merchant-tools.new-shop",
+      "description": "New shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0d9c45a3f1d5",
+      "key": "merchant-tools.name-of-the-shop",
+      "description": "Name of the shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-74327c741cc6",
+      "key": "merchant-tools.address",
+      "description": "Address"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7264131ce9cb",
+      "key": "merchant-tools.add-a-shop",
+      "description": "Add a shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dcbfafe73283",
+      "key": "confirm.address-text",
+      "description": "Address"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-170d7bfebb77",
+      "key": "confirm.change.merchant-shop.text",
+      "description": "Add a shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e5ebde53df08",
+      "key": "merchant-tools.cashiers",
+      "description": "Cashiers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-04c100474f35",
+      "key": "merchant-tools.person",
+      "description": "Person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-671df6d575bd",
+      "key": "merchant-tools.refund-at-most",
+      "description": "Refund at most"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-670f9eccc4b3",
+      "key": "merchant-tools.refund-at-most-in-a-day",
+      "description": "Refund at most in a day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e79bf30263d5",
+      "key": "merchant-tools.remove-this-person",
+      "description": "Remove this person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f4d41f662b2",
+      "key": "confirm.change.merchant-access-end.text",
+      "description": "Remove a person"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f9028f6458a9",
+      "key": "merchant-tools.add-a-cashier",
+      "description": "Add a cashier"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-992100563e06",
+      "key": "confirm.role",
+      "description": "Role"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60231cc2644e",
+      "key": "confirm.refund-limit",
+      "description": "Refund at most"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-12fdc6615629",
+      "key": "confirm.refund-day-limit",
+      "description": "Refund at most in a day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8ab782584f34",
+      "key": "confirm.change.merchant-access.text",
+      "description": "Add a cashier"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ae63ea63ce96",
+      "key": "title.merchant-tools.tills",
+      "description": "Shops and tills"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-17e4d5ed545a",
+      "key": "merchant-tools.kept-as-a-reserve",
+      "description": "Kept as a reserve"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-207f66d0bfcb",
+      "key": "merchant-tools.held-back",
+      "description": "Held back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-c5027308b41a",
+      "key": "merchant-tools.show-the-payments-of-this-day",
+      "description": "Show the payments of this day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e6d4b6dd8f2c",
+      "key": "merchant-tools.if-a-payout-is-held-a-message-says-why-and-what-to-do",
+      "description": "If a payout is held, a message says why and what to do."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-eaa5412cf0a0",
+      "key": "title.merchant-tools.settlement",
+      "description": "Payouts"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a04570b36598",
+      "key": "merchant-tools.day",
+      "description": "Day"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b277193cea2b",
+      "key": "merchant-tools.shift",
+      "description": "Shift"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a17b0e93c442",
+      "key": "merchant-tools.month",
+      "description": "Month"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-16ebb8570673",
+      "key": "merchant-tools.till",
+      "description": "Till"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-d1ff8ca1223d",
+      "key": "merchant-tools.show-by",
+      "description": "Show by"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9accbe9b723b",
+      "key": "merchant-tools.from",
+      "description": "From"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b2995dc8d45f",
+      "key": "merchant-tools.to",
+      "description": "To"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b5f8533df04a",
+      "key": "merchant-tools.sold",
+      "description": "Sold"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a90140863720",
+      "key": "merchant-tools.fees",
+      "description": "Fees"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-60ab346f9ca5",
+      "key": "merchant-tools.show",
+      "description": "Show"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-535ea568819f",
+      "key": "merchant-tools.make-a-file",
+      "description": "Make a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-e65e7b186ce2",
+      "key": "title.merchant-tools.reports",
+      "description": "Reports"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-fa402ffcf11f",
+      "key": "merchant-tools.answer-before-the-date-after-it-the-money-goes-back-to-the-c",
+      "description": "Answer before the date. After it the money goes back to the customer."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-126707b0d0bb",
+      "key": "merchant-tools.reason",
+      "description": "Reason"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-02a2b69d16bd",
+      "key": "merchant-tools.add-a-file",
+      "description": "Add a file"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-1857850b94c8",
+      "key": "merchant-tools.file",
+      "description": "File"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-09068d04a307",
+      "key": "merchant-tools.the-customer-is-right",
+      "description": "The customer is right"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-241b71db8d47",
+      "key": "merchant-tools.send-my-proof",
+      "description": "Send my proof"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0e92614af3bc",
+      "key": "title.merchant-tools.disputes",
+      "description": "Disputes"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-54fe97bd4634",
+      "key": "merchant-tools.name-for-customers",
+      "description": "Name for customers"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a0ea2b742412",
+      "key": "merchant-tools.a-small-stall-or-shop",
+      "description": "A small stall or shop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5abd5ee4f7cc",
+      "key": "merchant-tools.a-trader-with-a-licence",
+      "description": "A trader with a licence"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-24a373bbba27",
+      "key": "merchant-tools.a-company",
+      "description": "A company"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a03efa8460ec",
+      "key": "merchant-tools.what-are-you",
+      "description": "What are you?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8a2ca7341a5e",
+      "key": "merchant-tools.what-do-you-sell",
+      "description": "What do you sell?"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f14d8aafef4c",
+      "key": "merchant-tools.read-the-contract-before-you-accept-it-it-shows-every-fee",
+      "description": "Read the contract before you accept it. It shows every fee."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7aee65a242bb",
+      "key": "merchant-tools.i-have-read-the-contract-and-accept-it",
+      "description": "I have read the contract and accept it."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-107d4163cfc3",
+      "key": "merchant-tools.accept-the-contract",
+      "description": "Accept the contract"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-71f173374786",
+      "key": "confirm.document-ref",
+      "description": "Contract"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-12b9d3948589",
+      "key": "confirm.version",
+      "description": "Version"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-720e0c5d6a6a",
+      "key": "confirm.change.merchant-contract.code",
+      "description": "Accept the merchant contract"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5ed60a5e0c60",
+      "key": "merchant-tools.apply",
+      "description": "Apply"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-f8f2a1307fca",
+      "key": "title.merchant-tools.apply",
+      "description": "Become a merchant"
+    }
+  ]
+}

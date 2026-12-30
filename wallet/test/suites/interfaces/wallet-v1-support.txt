@@ -1,0 +1,583 @@
+enum wallet.v1.SupportAttachmentKind
+enum wallet.v1.SupportAuthor
+enum wallet.v1.SupportCallbackState
+enum wallet.v1.SupportCaseKind
+enum wallet.v1.SupportChannel
+enum wallet.v1.SupportComplaintState
+enum wallet.v1.SupportConfirmationState
+enum wallet.v1.SupportConversationState
+enum wallet.v1.SupportDisputeState
+enum wallet.v1.SupportMediaType
+enum wallet.v1.SupportNoticeState
+enum wallet.v1.SupportOutcome
+enum wallet.v1.SupportResult
+enum wallet.v1.SupportScan
+enum wallet.v1.SupportSource
+enum wallet.v1.SupportUnit
+message wallet.v1.SupportArticle
+message wallet.v1.SupportAttachment
+message wallet.v1.SupportCase
+message wallet.v1.SupportClaim
+message wallet.v1.SupportComplaint
+message wallet.v1.SupportContext
+message wallet.v1.SupportConversation
+message wallet.v1.SupportDispute
+message wallet.v1.SupportDisputeAnswer
+message wallet.v1.SupportEvidence
+message wallet.v1.SupportHours
+message wallet.v1.SupportMessage
+message wallet.v1.SupportNotice
+message wallet.v1.SupportNoticeText
+message wallet.v1.SupportServiceAnswerCallConfirmationRequest
+message wallet.v1.SupportServiceAnswerCallConfirmationResponse
+message wallet.v1.SupportServiceAnswerComplaintRequest
+message wallet.v1.SupportServiceAnswerComplaintResponse
+message wallet.v1.SupportServiceAnswerDisputeRequest
+message wallet.v1.SupportServiceAnswerDisputeResponse
+message wallet.v1.SupportServiceAnswerQuestionRequest
+message wallet.v1.SupportServiceAnswerQuestionResponse
+message wallet.v1.SupportServiceAppealDisputeRequest
+message wallet.v1.SupportServiceAppealDisputeResponse
+message wallet.v1.SupportServiceAskCallConfirmationRequest
+message wallet.v1.SupportServiceAskCallConfirmationResponse
+message wallet.v1.SupportServiceAskComplaintQuestionRequest
+message wallet.v1.SupportServiceAskComplaintQuestionResponse
+message wallet.v1.SupportServiceBookProvisionalCreditRequest
+message wallet.v1.SupportServiceBookProvisionalCreditResponse
+message wallet.v1.SupportServiceCheckCallCodeRequest
+message wallet.v1.SupportServiceCheckCallCodeResponse
+message wallet.v1.SupportServiceClaimComplaintRequest
+message wallet.v1.SupportServiceClaimComplaintResponse
+message wallet.v1.SupportServiceCompensateRequest
+message wallet.v1.SupportServiceCompensateResponse
+message wallet.v1.SupportServiceDecideClaimRequest
+message wallet.v1.SupportServiceDecideClaimResponse
+message wallet.v1.SupportServiceDecideDisputeRequest
+message wallet.v1.SupportServiceDecideDisputeResponse
+message wallet.v1.SupportServiceEndNoticeRequest
+message wallet.v1.SupportServiceEndNoticeResponse
+message wallet.v1.SupportServiceEscalateRequest
+message wallet.v1.SupportServiceEscalateResponse
+message wallet.v1.SupportServiceGetArticleRequest
+message wallet.v1.SupportServiceGetArticleResponse
+message wallet.v1.SupportServiceGetCallStateRequest
+message wallet.v1.SupportServiceGetCallStateResponse
+message wallet.v1.SupportServiceGetComplaintRequest
+message wallet.v1.SupportServiceGetComplaintResponse
+message wallet.v1.SupportServiceGetConversationRequest
+message wallet.v1.SupportServiceGetConversationResponse
+message wallet.v1.SupportServiceGetDisputeEvidenceRequest
+message wallet.v1.SupportServiceGetDisputeEvidenceResponse
+message wallet.v1.SupportServiceGetDisputeRequest
+message wallet.v1.SupportServiceGetDisputeResponse
+message wallet.v1.SupportServiceGetMeasuresRequest
+message wallet.v1.SupportServiceGetMeasuresResponse
+message wallet.v1.SupportServiceGetServiceStateRequest
+message wallet.v1.SupportServiceGetServiceStateResponse
+message wallet.v1.SupportServiceHandOverRequest
+message wallet.v1.SupportServiceHandOverResponse
+message wallet.v1.SupportServiceListCasesRequest
+message wallet.v1.SupportServiceListCasesResponse
+message wallet.v1.SupportServiceListConversationsRequest
+message wallet.v1.SupportServiceListConversationsResponse
+message wallet.v1.SupportServiceListOwnCasesRequest
+message wallet.v1.SupportServiceListOwnCasesResponse
+message wallet.v1.SupportServiceMarkQualityRequest
+message wallet.v1.SupportServiceMarkQualityResponse
+message wallet.v1.SupportServiceNameConcernedStaffRequest
+message wallet.v1.SupportServiceNameConcernedStaffResponse
+message wallet.v1.SupportServiceOpenComplaintForRequest
+message wallet.v1.SupportServiceOpenComplaintForResponse
+message wallet.v1.SupportServiceOpenComplaintRequest
+message wallet.v1.SupportServiceOpenComplaintResponse
+message wallet.v1.SupportServiceOpenDisputeRequest
+message wallet.v1.SupportServiceOpenDisputeResponse
+message wallet.v1.SupportServicePublishNoticeRequest
+message wallet.v1.SupportServicePublishNoticeResponse
+message wallet.v1.SupportServiceRateArticleRequest
+message wallet.v1.SupportServiceRateArticleResponse
+message wallet.v1.SupportServiceRecordRootCauseRequest
+message wallet.v1.SupportServiceRecordRootCauseResponse
+message wallet.v1.SupportServiceRegisterClaimRequest
+message wallet.v1.SupportServiceRegisterClaimResponse
+message wallet.v1.SupportServiceRegisterComplaintRequest
+message wallet.v1.SupportServiceRegisterComplaintResponse
+message wallet.v1.SupportServiceReleaseCallCheckRequest
+message wallet.v1.SupportServiceReleaseCallCheckResponse
+message wallet.v1.SupportServiceReleaseFileRequest
+message wallet.v1.SupportServiceReleaseFileResponse
+message wallet.v1.SupportServiceReopenComplaintRequest
+message wallet.v1.SupportServiceReopenComplaintResponse
+message wallet.v1.SupportServiceReplyConversationRequest
+message wallet.v1.SupportServiceReplyConversationResponse
+message wallet.v1.SupportServiceRequestCallbackRequest
+message wallet.v1.SupportServiceRequestCallbackResponse
+message wallet.v1.SupportServiceSearchHelpRequest
+message wallet.v1.SupportServiceSearchHelpResponse
+message wallet.v1.SupportServiceSendMessageRequest
+message wallet.v1.SupportServiceSendMessageResponse
+message wallet.v1.SupportServiceSolveConversationRequest
+message wallet.v1.SupportServiceSolveConversationResponse
+message wallet.v1.SupportServiceStartCallRequest
+message wallet.v1.SupportServiceStartCallResponse
+message wallet.v1.SupportServiceStartConversationRequest
+message wallet.v1.SupportServiceStartConversationResponse
+message wallet.v1.SupportServiceUploadFileRequest
+message wallet.v1.SupportServiceUploadFileResponse
+message wallet.v1.SupportServiceVerifyCallerRequest
+message wallet.v1.SupportServiceVerifyCallerResponse
+message wallet.v1.SupportServiceWatchNoticeRequest
+message wallet.v1.SupportServiceWatchNoticeResponse
+message wallet.v1.SupportServiceWithdrawComplaintRequest
+message wallet.v1.SupportServiceWithdrawComplaintResponse
+message wallet.v1.SupportServiceWithdrawDisputeRequest
+message wallet.v1.SupportServiceWithdrawDisputeResponse
+message wallet.v1.SupportStatement
+message wallet.v1.SupportVolume
+service wallet.v1.SupportService
+wallet.v1.SupportArticle.audio 6 optional string
+wallet.v1.SupportArticle.body 5 optional string
+wallet.v1.SupportArticle.code 1 string
+wallet.v1.SupportArticle.language 3 string
+wallet.v1.SupportArticle.links 7 repeated string
+wallet.v1.SupportArticle.offline_rank 8 optional uint32
+wallet.v1.SupportArticle.title 4 string
+wallet.v1.SupportArticle.version 2 uint32
+wallet.v1.SupportAttachment.attachment_id 1 string
+wallet.v1.SupportAttachment.kind 2 SupportAttachmentKind
+wallet.v1.SupportAttachment.media_type 3 SupportMediaType
+wallet.v1.SupportAttachment.scan 5 SupportScan
+wallet.v1.SupportAttachment.size_bytes 4 uint64
+wallet.v1.SupportAttachmentKind.SUPPORT_ATTACHMENT_KIND_FILE 1
+wallet.v1.SupportAttachmentKind.SUPPORT_ATTACHMENT_KIND_UNSPECIFIED 0
+wallet.v1.SupportAttachmentKind.SUPPORT_ATTACHMENT_KIND_VOICE 2
+wallet.v1.SupportAuthor.SUPPORT_AUTHOR_ASSISTANT 3
+wallet.v1.SupportAuthor.SUPPORT_AUTHOR_CUSTOMER 1
+wallet.v1.SupportAuthor.SUPPORT_AUTHOR_STAFF 2
+wallet.v1.SupportAuthor.SUPPORT_AUTHOR_SYSTEM 4
+wallet.v1.SupportAuthor.SUPPORT_AUTHOR_UNSPECIFIED 0
+wallet.v1.SupportCallbackState.SUPPORT_CALLBACK_STATE_CANCELLED 4
+wallet.v1.SupportCallbackState.SUPPORT_CALLBACK_STATE_DONE 2
+wallet.v1.SupportCallbackState.SUPPORT_CALLBACK_STATE_MISSED 3
+wallet.v1.SupportCallbackState.SUPPORT_CALLBACK_STATE_REQUESTED 1
+wallet.v1.SupportCallbackState.SUPPORT_CALLBACK_STATE_UNSPECIFIED 0
+wallet.v1.SupportCase.case_id 2 string
+wallet.v1.SupportCase.due_at 5 string
+wallet.v1.SupportCase.kind 1 SupportCaseKind
+wallet.v1.SupportCase.level 6 uint32
+wallet.v1.SupportCase.number 3 string
+wallet.v1.SupportCase.opened_by 8 optional string
+wallet.v1.SupportCase.state 4 string
+wallet.v1.SupportCase.team 7 optional string
+wallet.v1.SupportCaseKind.SUPPORT_CASE_KIND_COMPLAINT 1
+wallet.v1.SupportCaseKind.SUPPORT_CASE_KIND_DISPUTE 2
+wallet.v1.SupportCaseKind.SUPPORT_CASE_KIND_UNSPECIFIED 0
+wallet.v1.SupportChannel.SUPPORT_CHANNEL_APP 1
+wallet.v1.SupportChannel.SUPPORT_CHANNEL_BUSINESS 3
+wallet.v1.SupportChannel.SUPPORT_CHANNEL_UNSPECIFIED 0
+wallet.v1.SupportChannel.SUPPORT_CHANNEL_USSD 2
+wallet.v1.SupportClaim.claim_id 1 string
+wallet.v1.SupportClaim.claimant 3 string
+wallet.v1.SupportClaim.claimed 7 Money
+wallet.v1.SupportClaim.due_at 9 string
+wallet.v1.SupportClaim.granted 10 optional Money
+wallet.v1.SupportClaim.most 8 Money
+wallet.v1.SupportClaim.movement_id 5 string
+wallet.v1.SupportClaim.number 2 string
+wallet.v1.SupportClaim.reason_code 11 optional string
+wallet.v1.SupportClaim.received 6 Money
+wallet.v1.SupportClaim.reference 4 string
+wallet.v1.SupportComplaint.answers 13 repeated SupportStatement
+wallet.v1.SupportComplaint.category 5 string
+wallet.v1.SupportComplaint.complaint_id 1 string
+wallet.v1.SupportComplaint.due_at 10 string
+wallet.v1.SupportComplaint.level 8 uint32
+wallet.v1.SupportComplaint.movement_id 6 optional string
+wallet.v1.SupportComplaint.number 2 string
+wallet.v1.SupportComplaint.outcome 12 optional SupportOutcome
+wallet.v1.SupportComplaint.party_id 3 string
+wallet.v1.SupportComplaint.received_at 9 string
+wallet.v1.SupportComplaint.source 4 SupportSource
+wallet.v1.SupportComplaint.state 7 SupportComplaintState
+wallet.v1.SupportComplaint.unit 11 SupportUnit
+wallet.v1.SupportComplaintState.SUPPORT_COMPLAINT_STATE_ANSWERED 4
+wallet.v1.SupportComplaintState.SUPPORT_COMPLAINT_STATE_CLOSED 5
+wallet.v1.SupportComplaintState.SUPPORT_COMPLAINT_STATE_IN_PROGRESS 2
+wallet.v1.SupportComplaintState.SUPPORT_COMPLAINT_STATE_RECEIVED 1
+wallet.v1.SupportComplaintState.SUPPORT_COMPLAINT_STATE_UNSPECIFIED 0
+wallet.v1.SupportComplaintState.SUPPORT_COMPLAINT_STATE_WAITING_CUSTOMER 3
+wallet.v1.SupportConfirmationState.SUPPORT_CONFIRMATION_STATE_ASKED 2
+wallet.v1.SupportConfirmationState.SUPPORT_CONFIRMATION_STATE_CONFIRMED 3
+wallet.v1.SupportConfirmationState.SUPPORT_CONFIRMATION_STATE_DECLINED 4
+wallet.v1.SupportConfirmationState.SUPPORT_CONFIRMATION_STATE_EXPIRED 5
+wallet.v1.SupportConfirmationState.SUPPORT_CONFIRMATION_STATE_NONE 1
+wallet.v1.SupportConfirmationState.SUPPORT_CONFIRMATION_STATE_UNSPECIFIED 0
+wallet.v1.SupportContext.card_id 3 optional string
+wallet.v1.SupportContext.error_code 4 optional string
+wallet.v1.SupportContext.movement_id 2 optional string
+wallet.v1.SupportContext.page 1 optional string
+wallet.v1.SupportConversation.assignee 7 optional string
+wallet.v1.SupportConversation.channel 4 SupportChannel
+wallet.v1.SupportConversation.context 8 optional SupportContext
+wallet.v1.SupportConversation.conversation_id 1 string
+wallet.v1.SupportConversation.created_at 9 string
+wallet.v1.SupportConversation.etag 10 string
+wallet.v1.SupportConversation.language 5 string
+wallet.v1.SupportConversation.party_id 2 string
+wallet.v1.SupportConversation.state 3 SupportConversationState
+wallet.v1.SupportConversation.team 6 optional string
+wallet.v1.SupportConversationState.SUPPORT_CONVERSATION_STATE_CLOSED 5
+wallet.v1.SupportConversationState.SUPPORT_CONVERSATION_STATE_OPEN 1
+wallet.v1.SupportConversationState.SUPPORT_CONVERSATION_STATE_SOLVED 4
+wallet.v1.SupportConversationState.SUPPORT_CONVERSATION_STATE_UNSPECIFIED 0
+wallet.v1.SupportConversationState.SUPPORT_CONVERSATION_STATE_WAITING_CUSTOMER 3
+wallet.v1.SupportConversationState.SUPPORT_CONVERSATION_STATE_WAITING_STAFF 2
+wallet.v1.SupportDispute.amount 8 Money
+wallet.v1.SupportDispute.dispute_id 1 string
+wallet.v1.SupportDispute.due_at 7 string
+wallet.v1.SupportDispute.kind 5 string
+wallet.v1.SupportDispute.movement_id 3 string
+wallet.v1.SupportDispute.number 2 string
+wallet.v1.SupportDispute.party_id 4 string
+wallet.v1.SupportDispute.reason_code 11 optional string
+wallet.v1.SupportDispute.result 9 optional SupportResult
+wallet.v1.SupportDispute.result_amount 10 optional Money
+wallet.v1.SupportDispute.state 6 SupportDisputeState
+wallet.v1.SupportDispute.statements 12 repeated SupportStatement
+wallet.v1.SupportDisputeAnswer.amount 3 optional Money
+wallet.v1.SupportDisputeAnswer.choice 2 optional string
+wallet.v1.SupportDisputeAnswer.question 1 string
+wallet.v1.SupportDisputeState.SUPPORT_DISPUTE_STATE_CLOSED 5
+wallet.v1.SupportDisputeState.SUPPORT_DISPUTE_STATE_DECIDED 4
+wallet.v1.SupportDisputeState.SUPPORT_DISPUTE_STATE_DECIDING 3
+wallet.v1.SupportDisputeState.SUPPORT_DISPUTE_STATE_OPEN 1
+wallet.v1.SupportDisputeState.SUPPORT_DISPUTE_STATE_UNSPECIFIED 0
+wallet.v1.SupportDisputeState.SUPPORT_DISPUTE_STATE_WAITING_OTHER 2
+wallet.v1.SupportEvidence.at 3 string
+wallet.v1.SupportEvidence.kind 1 string
+wallet.v1.SupportEvidence.reference 4 string
+wallet.v1.SupportEvidence.source 2 string
+wallet.v1.SupportHours.expected_wait 4 optional string
+wallet.v1.SupportHours.hours 2 string
+wallet.v1.SupportHours.next_opening 3 optional string
+wallet.v1.SupportHours.open_now 1 bool
+wallet.v1.SupportMediaType.SUPPORT_MEDIA_TYPE_JPEG 1
+wallet.v1.SupportMediaType.SUPPORT_MEDIA_TYPE_OGG 4
+wallet.v1.SupportMediaType.SUPPORT_MEDIA_TYPE_PDF 3
+wallet.v1.SupportMediaType.SUPPORT_MEDIA_TYPE_PNG 2
+wallet.v1.SupportMediaType.SUPPORT_MEDIA_TYPE_UNSPECIFIED 0
+wallet.v1.SupportMessage.attachments 4 repeated SupportAttachment
+wallet.v1.SupportMessage.author 2 SupportAuthor
+wallet.v1.SupportMessage.created_at 5 string
+wallet.v1.SupportMessage.seq 1 uint32
+wallet.v1.SupportMessage.text 3 optional string
+wallet.v1.SupportNotice.channels 3 repeated string
+wallet.v1.SupportNotice.expected_until 6 string
+wallet.v1.SupportNotice.from 5 string
+wallet.v1.SupportNotice.notice_id 1 string
+wallet.v1.SupportNotice.services 2 repeated string
+wallet.v1.SupportNotice.state 7 SupportNoticeState
+wallet.v1.SupportNotice.text 4 string
+wallet.v1.SupportNoticeState.SUPPORT_NOTICE_STATE_OVER 2
+wallet.v1.SupportNoticeState.SUPPORT_NOTICE_STATE_PUBLISHED 1
+wallet.v1.SupportNoticeState.SUPPORT_NOTICE_STATE_UNSPECIFIED 0
+wallet.v1.SupportNoticeText.language 1 string
+wallet.v1.SupportNoticeText.text 2 string
+wallet.v1.SupportOutcome.SUPPORT_OUTCOME_PARTLY 2
+wallet.v1.SupportOutcome.SUPPORT_OUTCOME_REJECTED 3
+wallet.v1.SupportOutcome.SUPPORT_OUTCOME_UNSPECIFIED 0
+wallet.v1.SupportOutcome.SUPPORT_OUTCOME_UPHELD 1
+wallet.v1.SupportOutcome.SUPPORT_OUTCOME_WITHDRAWN 4
+wallet.v1.SupportResult.SUPPORT_RESULT_ADJUSTMENT 5
+wallet.v1.SupportResult.SUPPORT_RESULT_CHARGEBACK 4
+wallet.v1.SupportResult.SUPPORT_RESULT_DELIVERED 6
+wallet.v1.SupportResult.SUPPORT_RESULT_REFUND 2
+wallet.v1.SupportResult.SUPPORT_RESULT_REFUSED 7
+wallet.v1.SupportResult.SUPPORT_RESULT_RETURN 3
+wallet.v1.SupportResult.SUPPORT_RESULT_REVERSAL 1
+wallet.v1.SupportResult.SUPPORT_RESULT_UNSPECIFIED 0
+wallet.v1.SupportResult.SUPPORT_RESULT_WITHDRAWN 8
+wallet.v1.SupportScan.SUPPORT_SCAN_CHECKING 1
+wallet.v1.SupportScan.SUPPORT_SCAN_CLEAN 2
+wallet.v1.SupportScan.SUPPORT_SCAN_REJECTED 3
+wallet.v1.SupportScan.SUPPORT_SCAN_UNSPECIFIED 0
+wallet.v1.SupportService rpc AnswerCallConfirmation ( SupportServiceAnswerCallConfirmationRequest ) returns ( SupportServiceAnswerCallConfirmationResponse )
+wallet.v1.SupportService rpc AnswerComplaint ( SupportServiceAnswerComplaintRequest ) returns ( SupportServiceAnswerComplaintResponse )
+wallet.v1.SupportService rpc AnswerDispute ( SupportServiceAnswerDisputeRequest ) returns ( SupportServiceAnswerDisputeResponse )
+wallet.v1.SupportService rpc AnswerQuestion ( SupportServiceAnswerQuestionRequest ) returns ( SupportServiceAnswerQuestionResponse )
+wallet.v1.SupportService rpc AppealDispute ( SupportServiceAppealDisputeRequest ) returns ( SupportServiceAppealDisputeResponse )
+wallet.v1.SupportService rpc AskCallConfirmation ( SupportServiceAskCallConfirmationRequest ) returns ( SupportServiceAskCallConfirmationResponse )
+wallet.v1.SupportService rpc AskComplaintQuestion ( SupportServiceAskComplaintQuestionRequest ) returns ( SupportServiceAskComplaintQuestionResponse )
+wallet.v1.SupportService rpc BookProvisionalCredit ( SupportServiceBookProvisionalCreditRequest ) returns ( SupportServiceBookProvisionalCreditResponse )
+wallet.v1.SupportService rpc CheckCallCode ( SupportServiceCheckCallCodeRequest ) returns ( SupportServiceCheckCallCodeResponse )
+wallet.v1.SupportService rpc ClaimComplaint ( SupportServiceClaimComplaintRequest ) returns ( SupportServiceClaimComplaintResponse )
+wallet.v1.SupportService rpc Compensate ( SupportServiceCompensateRequest ) returns ( SupportServiceCompensateResponse )
+wallet.v1.SupportService rpc DecideClaim ( SupportServiceDecideClaimRequest ) returns ( SupportServiceDecideClaimResponse )
+wallet.v1.SupportService rpc DecideDispute ( SupportServiceDecideDisputeRequest ) returns ( SupportServiceDecideDisputeResponse )
+wallet.v1.SupportService rpc EndNotice ( SupportServiceEndNoticeRequest ) returns ( SupportServiceEndNoticeResponse )
+wallet.v1.SupportService rpc Escalate ( SupportServiceEscalateRequest ) returns ( SupportServiceEscalateResponse )
+wallet.v1.SupportService rpc GetArticle ( SupportServiceGetArticleRequest ) returns ( SupportServiceGetArticleResponse )
+wallet.v1.SupportService rpc GetCallState ( SupportServiceGetCallStateRequest ) returns ( SupportServiceGetCallStateResponse )
+wallet.v1.SupportService rpc GetComplaint ( SupportServiceGetComplaintRequest ) returns ( SupportServiceGetComplaintResponse )
+wallet.v1.SupportService rpc GetConversation ( SupportServiceGetConversationRequest ) returns ( SupportServiceGetConversationResponse )
+wallet.v1.SupportService rpc GetDispute ( SupportServiceGetDisputeRequest ) returns ( SupportServiceGetDisputeResponse )
+wallet.v1.SupportService rpc GetDisputeEvidence ( SupportServiceGetDisputeEvidenceRequest ) returns ( SupportServiceGetDisputeEvidenceResponse )
+wallet.v1.SupportService rpc GetMeasures ( SupportServiceGetMeasuresRequest ) returns ( SupportServiceGetMeasuresResponse )
+wallet.v1.SupportService rpc GetServiceState ( SupportServiceGetServiceStateRequest ) returns ( SupportServiceGetServiceStateResponse )
+wallet.v1.SupportService rpc HandOver ( SupportServiceHandOverRequest ) returns ( SupportServiceHandOverResponse )
+wallet.v1.SupportService rpc ListCases ( SupportServiceListCasesRequest ) returns ( SupportServiceListCasesResponse )
+wallet.v1.SupportService rpc ListConversations ( SupportServiceListConversationsRequest ) returns ( SupportServiceListConversationsResponse )
+wallet.v1.SupportService rpc ListOwnCases ( SupportServiceListOwnCasesRequest ) returns ( SupportServiceListOwnCasesResponse )
+wallet.v1.SupportService rpc MarkQuality ( SupportServiceMarkQualityRequest ) returns ( SupportServiceMarkQualityResponse )
+wallet.v1.SupportService rpc NameConcernedStaff ( SupportServiceNameConcernedStaffRequest ) returns ( SupportServiceNameConcernedStaffResponse )
+wallet.v1.SupportService rpc OpenComplaint ( SupportServiceOpenComplaintRequest ) returns ( SupportServiceOpenComplaintResponse )
+wallet.v1.SupportService rpc OpenComplaintFor ( SupportServiceOpenComplaintForRequest ) returns ( SupportServiceOpenComplaintForResponse )
+wallet.v1.SupportService rpc OpenDispute ( SupportServiceOpenDisputeRequest ) returns ( SupportServiceOpenDisputeResponse )
+wallet.v1.SupportService rpc PublishNotice ( SupportServicePublishNoticeRequest ) returns ( SupportServicePublishNoticeResponse )
+wallet.v1.SupportService rpc RateArticle ( SupportServiceRateArticleRequest ) returns ( SupportServiceRateArticleResponse )
+wallet.v1.SupportService rpc RecordRootCause ( SupportServiceRecordRootCauseRequest ) returns ( SupportServiceRecordRootCauseResponse )
+wallet.v1.SupportService rpc RegisterClaim ( SupportServiceRegisterClaimRequest ) returns ( SupportServiceRegisterClaimResponse )
+wallet.v1.SupportService rpc RegisterComplaint ( SupportServiceRegisterComplaintRequest ) returns ( SupportServiceRegisterComplaintResponse )
+wallet.v1.SupportService rpc ReleaseCallCheck ( SupportServiceReleaseCallCheckRequest ) returns ( SupportServiceReleaseCallCheckResponse )
+wallet.v1.SupportService rpc ReleaseFile ( SupportServiceReleaseFileRequest ) returns ( SupportServiceReleaseFileResponse )
+wallet.v1.SupportService rpc ReopenComplaint ( SupportServiceReopenComplaintRequest ) returns ( SupportServiceReopenComplaintResponse )
+wallet.v1.SupportService rpc ReplyConversation ( SupportServiceReplyConversationRequest ) returns ( SupportServiceReplyConversationResponse )
+wallet.v1.SupportService rpc RequestCallback ( SupportServiceRequestCallbackRequest ) returns ( SupportServiceRequestCallbackResponse )
+wallet.v1.SupportService rpc SearchHelp ( SupportServiceSearchHelpRequest ) returns ( SupportServiceSearchHelpResponse )
+wallet.v1.SupportService rpc SendMessage ( SupportServiceSendMessageRequest ) returns ( SupportServiceSendMessageResponse )
+wallet.v1.SupportService rpc SolveConversation ( SupportServiceSolveConversationRequest ) returns ( SupportServiceSolveConversationResponse )
+wallet.v1.SupportService rpc StartCall ( SupportServiceStartCallRequest ) returns ( SupportServiceStartCallResponse )
+wallet.v1.SupportService rpc StartConversation ( SupportServiceStartConversationRequest ) returns ( SupportServiceStartConversationResponse )
+wallet.v1.SupportService rpc UploadFile ( SupportServiceUploadFileRequest ) returns ( SupportServiceUploadFileResponse )
+wallet.v1.SupportService rpc VerifyCaller ( SupportServiceVerifyCallerRequest ) returns ( SupportServiceVerifyCallerResponse )
+wallet.v1.SupportService rpc WatchNotice ( SupportServiceWatchNoticeRequest ) returns ( SupportServiceWatchNoticeResponse )
+wallet.v1.SupportService rpc WithdrawComplaint ( SupportServiceWithdrawComplaintRequest ) returns ( SupportServiceWithdrawComplaintResponse )
+wallet.v1.SupportService rpc WithdrawDispute ( SupportServiceWithdrawDisputeRequest ) returns ( SupportServiceWithdrawDisputeResponse )
+wallet.v1.SupportServiceAnswerCallConfirmationRequest.confirmation_id 1 string
+wallet.v1.SupportServiceAnswerCallConfirmationRequest.confirmed 2 bool
+wallet.v1.SupportServiceAnswerCallConfirmationResponse.state 1 SupportConfirmationState
+wallet.v1.SupportServiceAnswerComplaintRequest.answer 3 string
+wallet.v1.SupportServiceAnswerComplaintRequest.complaint_id 1 string
+wallet.v1.SupportServiceAnswerComplaintRequest.outcome 2 SupportOutcome
+wallet.v1.SupportServiceAnswerComplaintRequest.reason_code 4 string
+wallet.v1.SupportServiceAnswerComplaintRequest.root_cause 5 string
+wallet.v1.SupportServiceAnswerComplaintResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceAnswerDisputeRequest.accept 3 bool
+wallet.v1.SupportServiceAnswerDisputeRequest.dispute_id 1 string
+wallet.v1.SupportServiceAnswerDisputeRequest.statement 2 string
+wallet.v1.SupportServiceAnswerDisputeResponse.dispute 1 SupportDispute
+wallet.v1.SupportServiceAnswerQuestionRequest.complaint_id 1 string
+wallet.v1.SupportServiceAnswerQuestionRequest.text 2 string
+wallet.v1.SupportServiceAnswerQuestionResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceAppealDisputeRequest.dispute_id 1 string
+wallet.v1.SupportServiceAppealDisputeRequest.reason 2 string
+wallet.v1.SupportServiceAppealDisputeResponse.dispute 1 SupportDispute
+wallet.v1.SupportServiceAskCallConfirmationRequest.call_id 1 string
+wallet.v1.SupportServiceAskCallConfirmationResponse.confirmation_id 1 string
+wallet.v1.SupportServiceAskCallConfirmationResponse.expires_at 2 string
+wallet.v1.SupportServiceAskComplaintQuestionRequest.complaint_id 1 string
+wallet.v1.SupportServiceAskComplaintQuestionRequest.question 2 string
+wallet.v1.SupportServiceAskComplaintQuestionResponse.state 1 SupportComplaintState
+wallet.v1.SupportServiceBookProvisionalCreditRequest.amount 2 Money
+wallet.v1.SupportServiceBookProvisionalCreditRequest.dispute_id 1 string
+wallet.v1.SupportServiceBookProvisionalCreditResponse.movement_id 2 optional string
+wallet.v1.SupportServiceBookProvisionalCreditResponse.state 1 string
+wallet.v1.SupportServiceCheckCallCodeRequest.call_code 1 string
+wallet.v1.SupportServiceCheckCallCodeResponse.call_id 1 string
+wallet.v1.SupportServiceCheckCallCodeResponse.party_id 2 string
+wallet.v1.SupportServiceClaimComplaintRequest.complaint_id 1 string
+wallet.v1.SupportServiceClaimComplaintResponse.state 1 SupportComplaintState
+wallet.v1.SupportServiceCompensateRequest.amount 2 Money
+wallet.v1.SupportServiceCompensateRequest.complaint_id 1 string
+wallet.v1.SupportServiceCompensateResponse.movement_id 2 optional string
+wallet.v1.SupportServiceCompensateResponse.state 1 string
+wallet.v1.SupportServiceDecideClaimRequest.amount 2 Money
+wallet.v1.SupportServiceDecideClaimRequest.claim_id 1 string
+wallet.v1.SupportServiceDecideClaimRequest.reason_code 3 string
+wallet.v1.SupportServiceDecideClaimRequest.text 4 string
+wallet.v1.SupportServiceDecideClaimResponse.claim 1 SupportClaim
+wallet.v1.SupportServiceDecideDisputeRequest.amount 3 Money
+wallet.v1.SupportServiceDecideDisputeRequest.dispute_id 1 string
+wallet.v1.SupportServiceDecideDisputeRequest.reason_code 4 string
+wallet.v1.SupportServiceDecideDisputeRequest.result 2 SupportResult
+wallet.v1.SupportServiceDecideDisputeRequest.text 5 string
+wallet.v1.SupportServiceDecideDisputeResponse.dispute 1 SupportDispute
+wallet.v1.SupportServiceEndNoticeRequest.notice_id 1 string
+wallet.v1.SupportServiceEndNoticeResponse.state 1 SupportNoticeState
+wallet.v1.SupportServiceEscalateRequest.complaint_id 1 string
+wallet.v1.SupportServiceEscalateRequest.reason_code 2 string
+wallet.v1.SupportServiceEscalateResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceGetArticleRequest.code 1 string
+wallet.v1.SupportServiceGetArticleRequest.language 2 string
+wallet.v1.SupportServiceGetArticleResponse.article 1 SupportArticle
+wallet.v1.SupportServiceGetCallStateResponse.calling_until 2 optional string
+wallet.v1.SupportServiceGetCallStateResponse.confirmation 4 SupportConfirmationState
+wallet.v1.SupportServiceGetCallStateResponse.confirmation_id 3 optional string
+wallet.v1.SupportServiceGetCallStateResponse.institution_calling 1 bool
+wallet.v1.SupportServiceGetComplaintRequest.complaint_id 1 string
+wallet.v1.SupportServiceGetComplaintResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceGetConversationRequest.after_seq 2 uint32
+wallet.v1.SupportServiceGetConversationRequest.conversation_id 1 string
+wallet.v1.SupportServiceGetConversationResponse.conversation 1 SupportConversation
+wallet.v1.SupportServiceGetConversationResponse.hours 3 SupportHours
+wallet.v1.SupportServiceGetConversationResponse.messages 2 repeated SupportMessage
+wallet.v1.SupportServiceGetConversationResponse.notes 4 repeated SupportStatement
+wallet.v1.SupportServiceGetDisputeEvidenceRequest.dispute_id 1 string
+wallet.v1.SupportServiceGetDisputeEvidenceResponse.evidence 1 repeated SupportEvidence
+wallet.v1.SupportServiceGetDisputeRequest.dispute_id 1 string
+wallet.v1.SupportServiceGetDisputeResponse.dispute 1 SupportDispute
+wallet.v1.SupportServiceGetMeasuresRequest.from 1 string
+wallet.v1.SupportServiceGetMeasuresRequest.to 2 string
+wallet.v1.SupportServiceGetMeasuresResponse.first_answer 1 string
+wallet.v1.SupportServiceGetMeasuresResponse.reopened 3 Ppm
+wallet.v1.SupportServiceGetMeasuresResponse.solve 2 string
+wallet.v1.SupportServiceGetMeasuresResponse.volumes 4 repeated SupportVolume
+wallet.v1.SupportServiceGetServiceStateRequest.language 1 string
+wallet.v1.SupportServiceGetServiceStateResponse.notices 1 repeated SupportNotice
+wallet.v1.SupportServiceHandOverRequest.conversation_id 1 string
+wallet.v1.SupportServiceHandOverRequest.etag 2 string
+wallet.v1.SupportServiceHandOverRequest.note 4 string
+wallet.v1.SupportServiceHandOverRequest.team 3 string
+wallet.v1.SupportServiceHandOverResponse.conversation 1 SupportConversation
+wallet.v1.SupportServiceListCasesRequest.due_before 4 optional string
+wallet.v1.SupportServiceListCasesRequest.level 2 optional uint32
+wallet.v1.SupportServiceListCasesRequest.page_token 5 optional string
+wallet.v1.SupportServiceListCasesRequest.state 1 optional string
+wallet.v1.SupportServiceListCasesRequest.team 3 optional string
+wallet.v1.SupportServiceListCasesResponse.cases 1 repeated SupportCase
+wallet.v1.SupportServiceListCasesResponse.next_page_token 2 optional string
+wallet.v1.SupportServiceListConversationsRequest.page_token 3 optional string
+wallet.v1.SupportServiceListConversationsRequest.party_id 1 optional string
+wallet.v1.SupportServiceListConversationsRequest.state 2 optional SupportConversationState
+wallet.v1.SupportServiceListConversationsResponse.conversations 1 repeated SupportConversation
+wallet.v1.SupportServiceListConversationsResponse.next_page_token 2 optional string
+wallet.v1.SupportServiceListOwnCasesRequest.page_token 1 optional string
+wallet.v1.SupportServiceListOwnCasesResponse.cases 1 repeated SupportCase
+wallet.v1.SupportServiceListOwnCasesResponse.next_page_token 2 optional string
+wallet.v1.SupportServiceMarkQualityRequest.conversation_id 1 string
+wallet.v1.SupportServiceMarkQualityRequest.quality 2 uint32
+wallet.v1.SupportServiceMarkQualityRequest.reason_code 3 string
+wallet.v1.SupportServiceMarkQualityResponse.conversation 1 SupportConversation
+wallet.v1.SupportServiceNameConcernedStaffRequest.complaint_id 1 string
+wallet.v1.SupportServiceNameConcernedStaffRequest.staff_id 2 string
+wallet.v1.SupportServiceNameConcernedStaffResponse.state 1 SupportComplaintState
+wallet.v1.SupportServiceOpenComplaintForRequest.category 2 string
+wallet.v1.SupportServiceOpenComplaintForRequest.confirmation_id 4 string
+wallet.v1.SupportServiceOpenComplaintForRequest.description 3 string
+wallet.v1.SupportServiceOpenComplaintForRequest.party_id 1 string
+wallet.v1.SupportServiceOpenComplaintForResponse.number 1 string
+wallet.v1.SupportServiceOpenComplaintRequest.category 1 string
+wallet.v1.SupportServiceOpenComplaintRequest.description 3 string
+wallet.v1.SupportServiceOpenComplaintRequest.language 4 string
+wallet.v1.SupportServiceOpenComplaintRequest.movement_id 2 optional string
+wallet.v1.SupportServiceOpenComplaintResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceOpenDisputeRequest.answers 3 repeated SupportDisputeAnswer
+wallet.v1.SupportServiceOpenDisputeRequest.kind 2 string
+wallet.v1.SupportServiceOpenDisputeRequest.movement_id 1 string
+wallet.v1.SupportServiceOpenDisputeRequest.note 4 optional string
+wallet.v1.SupportServiceOpenDisputeRequest.party_id 5 optional string
+wallet.v1.SupportServiceOpenDisputeRequest.related_movement_ids 6 repeated string
+wallet.v1.SupportServiceOpenDisputeResponse.dispute 1 SupportDispute
+wallet.v1.SupportServicePublishNoticeRequest.channels 3 repeated string
+wallet.v1.SupportServicePublishNoticeRequest.expected_until 6 string
+wallet.v1.SupportServicePublishNoticeRequest.from 5 string
+wallet.v1.SupportServicePublishNoticeRequest.notice_id 1 optional string
+wallet.v1.SupportServicePublishNoticeRequest.services 2 repeated string
+wallet.v1.SupportServicePublishNoticeRequest.texts 4 repeated SupportNoticeText
+wallet.v1.SupportServicePublishNoticeResponse.notice_id 1 string
+wallet.v1.SupportServiceRateArticleRequest.code 1 string
+wallet.v1.SupportServiceRateArticleRequest.helped 4 bool
+wallet.v1.SupportServiceRateArticleRequest.language 3 string
+wallet.v1.SupportServiceRateArticleRequest.version 2 uint32
+wallet.v1.SupportServiceRecordRootCauseRequest.complaint_id 1 string
+wallet.v1.SupportServiceRecordRootCauseRequest.root_cause 2 string
+wallet.v1.SupportServiceRecordRootCauseResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceRegisterClaimRequest.amount 4 Money
+wallet.v1.SupportServiceRegisterClaimRequest.claimant 1 string
+wallet.v1.SupportServiceRegisterClaimRequest.movement_id 3 string
+wallet.v1.SupportServiceRegisterClaimRequest.reference 2 string
+wallet.v1.SupportServiceRegisterClaimResponse.claim 1 SupportClaim
+wallet.v1.SupportServiceRegisterComplaintRequest.category 3 string
+wallet.v1.SupportServiceRegisterComplaintRequest.description 4 string
+wallet.v1.SupportServiceRegisterComplaintRequest.movement_id 6 optional string
+wallet.v1.SupportServiceRegisterComplaintRequest.party_id 1 string
+wallet.v1.SupportServiceRegisterComplaintRequest.received_at 5 string
+wallet.v1.SupportServiceRegisterComplaintRequest.source 2 SupportSource
+wallet.v1.SupportServiceRegisterComplaintResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceReleaseCallCheckRequest.reason_code 2 string
+wallet.v1.SupportServiceReleaseCallCheckRequest.staff_id 1 string
+wallet.v1.SupportServiceReleaseCallCheckResponse.staff_id 1 string
+wallet.v1.SupportServiceReleaseFileRequest.attachment_id 1 string
+wallet.v1.SupportServiceReleaseFileRequest.position 2 uint32
+wallet.v1.SupportServiceReleaseFileResponse.media_type 3 SupportMediaType
+wallet.v1.SupportServiceReleaseFileResponse.part 1 FilePart
+wallet.v1.SupportServiceReleaseFileResponse.parts 2 uint32
+wallet.v1.SupportServiceReopenComplaintRequest.complaint_id 1 string
+wallet.v1.SupportServiceReopenComplaintRequest.reason 2 string
+wallet.v1.SupportServiceReopenComplaintResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceReplyConversationRequest.conversation_id 1 string
+wallet.v1.SupportServiceReplyConversationRequest.etag 2 string
+wallet.v1.SupportServiceReplyConversationRequest.text 3 optional string
+wallet.v1.SupportServiceReplyConversationResponse.conversation 1 SupportConversation
+wallet.v1.SupportServiceReplyConversationResponse.message 2 optional SupportMessage
+wallet.v1.SupportServiceRequestCallbackRequest.topic 3 string
+wallet.v1.SupportServiceRequestCallbackRequest.wanted_from 1 string
+wallet.v1.SupportServiceRequestCallbackRequest.wanted_to 2 string
+wallet.v1.SupportServiceRequestCallbackResponse.request_id 1 string
+wallet.v1.SupportServiceRequestCallbackResponse.state 2 SupportCallbackState
+wallet.v1.SupportServiceSearchHelpRequest.error_code 3 optional string
+wallet.v1.SupportServiceSearchHelpRequest.language 2 string
+wallet.v1.SupportServiceSearchHelpRequest.query 1 optional string
+wallet.v1.SupportServiceSearchHelpResponse.articles 1 repeated SupportArticle
+wallet.v1.SupportServiceSearchHelpResponse.notices 2 repeated SupportNotice
+wallet.v1.SupportServiceSendMessageRequest.ask_person 3 bool
+wallet.v1.SupportServiceSendMessageRequest.conversation_id 1 string
+wallet.v1.SupportServiceSendMessageRequest.not_helped 4 bool
+wallet.v1.SupportServiceSendMessageRequest.text 2 string
+wallet.v1.SupportServiceSendMessageResponse.message 1 SupportMessage
+wallet.v1.SupportServiceSendMessageResponse.state 2 SupportConversationState
+wallet.v1.SupportServiceSolveConversationRequest.conversation_id 1 string
+wallet.v1.SupportServiceSolveConversationResponse.conversation 1 SupportConversation
+wallet.v1.SupportServiceStartCallRequest.topic 1 string
+wallet.v1.SupportServiceStartCallResponse.call_code 3 string
+wallet.v1.SupportServiceStartCallResponse.call_id 1 string
+wallet.v1.SupportServiceStartCallResponse.expires_at 4 string
+wallet.v1.SupportServiceStartCallResponse.number 2 string
+wallet.v1.SupportServiceStartConversationRequest.attach_context 5 bool
+wallet.v1.SupportServiceStartConversationRequest.channel 2 SupportChannel
+wallet.v1.SupportServiceStartConversationRequest.context 4 optional SupportContext
+wallet.v1.SupportServiceStartConversationRequest.language 1 string
+wallet.v1.SupportServiceStartConversationRequest.text 3 string
+wallet.v1.SupportServiceStartConversationResponse.conversation 1 SupportConversation
+wallet.v1.SupportServiceStartConversationResponse.hours 2 SupportHours
+wallet.v1.SupportServiceStartConversationResponse.notices 3 repeated SupportNotice
+wallet.v1.SupportServiceUploadFileRequest.conversation_id 1 string
+wallet.v1.SupportServiceUploadFileRequest.part 2 FilePart
+wallet.v1.SupportServiceUploadFileResponse.attachment 2 optional SupportAttachment
+wallet.v1.SupportServiceUploadFileResponse.complete 1 bool
+wallet.v1.SupportServiceVerifyCallerRequest.party_id 1 string
+wallet.v1.SupportServiceVerifyCallerRequest.reason_code 2 string
+wallet.v1.SupportServiceVerifyCallerResponse.call_id 1 string
+wallet.v1.SupportServiceVerifyCallerResponse.expires_at 2 string
+wallet.v1.SupportServiceWatchNoticeRequest.notice_id 1 string
+wallet.v1.SupportServiceWithdrawComplaintRequest.complaint_id 1 string
+wallet.v1.SupportServiceWithdrawComplaintResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceWithdrawDisputeRequest.dispute_id 1 string
+wallet.v1.SupportServiceWithdrawDisputeResponse.dispute 1 SupportDispute
+wallet.v1.SupportSource.SUPPORT_SOURCE_AGENT 4
+wallet.v1.SupportSource.SUPPORT_SOURCE_APP 1
+wallet.v1.SupportSource.SUPPORT_SOURCE_BRANCH 5
+wallet.v1.SupportSource.SUPPORT_SOURCE_BUSINESS 7
+wallet.v1.SupportSource.SUPPORT_SOURCE_LETTER 6
+wallet.v1.SupportSource.SUPPORT_SOURCE_OPS 3
+wallet.v1.SupportSource.SUPPORT_SOURCE_UNSPECIFIED 0
+wallet.v1.SupportSource.SUPPORT_SOURCE_USSD 2
+wallet.v1.SupportStatement.created_at 3 string
+wallet.v1.SupportStatement.side 1 string
+wallet.v1.SupportStatement.text 2 string
+wallet.v1.SupportUnit.SUPPORT_UNIT_BUSINESS_DAYS 1
+wallet.v1.SupportUnit.SUPPORT_UNIT_CALENDAR_DAYS 2
+wallet.v1.SupportUnit.SUPPORT_UNIT_UNSPECIFIED 0
+wallet.v1.SupportVolume.complaints 2 uint64
+wallet.v1.SupportVolume.disputes 3 uint64
+wallet.v1.SupportVolume.movement_type 1 string

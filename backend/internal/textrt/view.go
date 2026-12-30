@@ -626,7 +626,7 @@ func (s *Session) givePIN(ctx context.Context, now *viewed, r screen.Reply) {
 		if err != nil {
 			s.report(err)
 		}
-		s.view.Error = s.text(textPINRefused)
+		s.view.Error = s.pinRefused(err)
 		return
 	}
 	s.accept()

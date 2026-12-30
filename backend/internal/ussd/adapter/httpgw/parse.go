@@ -142,12 +142,12 @@ type xmlState struct {
 // parseXML reads XML without a document type: a directive, which is where
 // entities are declared, is refused, and only predefined entities resolve.
 func parseXML(data []byte) (fields, error) {
-	dec := xml.NewDecoder(bytes.NewReader(data))
+	dec := xml.NewDecoder(bytes.NewReader(data)) //nolint:gosec // G709: declarations are refused below, and the body is bounded
 	dec.Strict = true
 	s := &xmlState{out: fields{}, seen: map[string]bool{}}
 	for {
 		t, err := dec.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -166,7 +166,7 @@ func parseXML(data []byte) (fields, error) {
 			}
 		case xml.CharData:
 			if n := len(s.text); n > 0 {
-				s.text[n-1].Write(v)
+				_, _ = s.text[n-1].Write(v) // it never fails
 			}
 		case xml.EndElement:
 			s.end()

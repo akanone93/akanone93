@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# merchant.Apply: ports.rs Outside::open_wallet
+merchant.Apply	wallet.Open
+# merchant.Apply: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+merchant.Apply	ledger.OpenAccount
+# merchant.ApproveContract: ports.rs Outside::open_wallet
+merchant.ApproveContract	wallet.Open
+# merchant.ApproveContract: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+merchant.ApproveContract	ledger.OpenAccount
+# merchant.DecideApplication: ports.rs Outside::open_wallet
+merchant.DecideApplication	wallet.Open
+# merchant.DecideApplication: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+merchant.DecideApplication	ledger.OpenAccount

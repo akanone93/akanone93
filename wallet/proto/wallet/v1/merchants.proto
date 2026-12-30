@@ -1,0 +1,2513 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Merchants: application, shops, tills and persons, codes and links, confirmation,
+// refunds, reports, disputes and the interface for online shops. Money moves only
+// through movement. Every text field ends its comment with "Type:" and a word of
+// interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Merchants, their shops, tills and payments.
+service MerchantService {
+  // Starts a merchant.
+  rpc Apply(MerchantServiceApplyRequest) returns (MerchantServiceApplyResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["apply"]
+    };
+  }
+  // Asks for a larger kind; the old one holds until approval.
+  rpc Upgrade(MerchantServiceUpgradeRequest) returns (MerchantServiceUpgradeResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["upgrade"]
+    };
+  }
+  // The record with shops, tills and persons.
+  rpc GetMerchant(MerchantServiceGetMerchantRequest) returns (MerchantServiceGetMerchantResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.user",
+        "wallet.merchant.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The merchant of whoever asks: the one acted for, or the own one.
+  rpc GetOwnMerchant(MerchantServiceGetOwnMerchantRequest) returns (MerchantServiceGetOwnMerchantResponse) {
+    option (declaration) = {
+      permission: ["shop.user"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Merchants by state, category, place and reason, in pages.
+  rpc ListMerchants(MerchantServiceListMerchantsRequest) returns (MerchantServiceListMerchantsResponse) {
+    option (declaration) = {
+      permission: ["wallet.merchant.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The owner accepts the contract.
+  rpc AcceptContract(MerchantServiceAcceptContractRequest) returns (MerchantServiceAcceptContractResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_contract:code"]
+      steps: ["accept_contract"]
+    };
+  }
+  // Staff decide an application, an upgrade or a new category.
+  rpc DecideApplication(MerchantServiceDecideApplicationRequest) returns (MerchantServiceDecideApplicationResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.merchant.approve",
+        "wallet.merchant.review"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["decide_application"]
+    };
+  }
+  // Staff approve the accepted contract.
+  rpc ApproveContract(MerchantServiceApproveContractRequest) returns (MerchantServiceApproveContractResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.merchant.approve",
+        "wallet.merchant.review"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_contract"]
+    };
+  }
+  // Staff approve or refuse a public name and logo.
+  rpc ApproveName(MerchantServiceApproveNameRequest) returns (MerchantServiceApproveNameResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.merchant.approve",
+        "wallet.merchant.review"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_name"]
+    };
+  }
+  // Adds a shop.
+  rpc AddShop(MerchantServiceAddShopRequest) returns (MerchantServiceAddShopResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_shop:text"]
+      steps: ["add_shop"]
+    };
+  }
+  // Adds a till with its number and static code.
+  rpc AddTill(MerchantServiceAddTillRequest) returns (MerchantServiceAddTillResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_till:code"]
+      steps: ["add_till"]
+    };
+  }
+  // Changes a shop.
+  rpc UpdateShop(MerchantServiceUpdateShopRequest) returns (MerchantServiceUpdateShopResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_shop_change:code"]
+      steps: ["update_shop"]
+    };
+  }
+  // Changes a till or its device.
+  rpc UpdateTill(MerchantServiceUpdateTillRequest) returns (MerchantServiceUpdateTillResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_till_change:code"]
+      steps: ["update_till"]
+    };
+  }
+  // Gives a person rights in one shop.
+  rpc AddCashier(MerchantServiceAddCashierRequest) returns (MerchantServiceAddCashierResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_access:text"]
+      steps: ["add_cashier"]
+    };
+  }
+  // Changes the rights of a person.
+  rpc UpdateAccess(MerchantServiceUpdateAccessRequest) returns (MerchantServiceUpdateAccessResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_access_change:text"]
+      steps: ["update_access"]
+    };
+  }
+  // Ends the rights of a person at once.
+  rpc RemoveAccess(MerchantServiceRemoveAccessRequest) returns (MerchantServiceRemoveAccessResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_access_end:text"]
+      steps: ["remove_access"]
+    };
+  }
+  // Proposes a public name or logo; the old one stays in use.
+  rpc ChangeName(MerchantServiceChangeNameRequest) returns (MerchantServiceChangeNameResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_name:text"]
+      steps: ["change_name"]
+    };
+  }
+  // Proposes a category; the old one stays in force.
+  rpc ChangeCategory(MerchantServiceChangeCategoryRequest) returns (MerchantServiceChangeCategoryResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_category:code"]
+      steps: ["change_category"]
+    };
+  }
+  // Opens the shift of the caller at a till.
+  rpc OpenShift(MerchantServiceOpenShiftRequest) returns (MerchantServiceOpenShiftResponse) {
+    option (declaration) = {
+      permission: ["shop.sell"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["open_shift"]
+    };
+  }
+  // Closes a shift with the cash typed in.
+  rpc CloseShift(MerchantServiceCloseShiftRequest) returns (MerchantServiceCloseShiftResponse) {
+    option (declaration) = {
+      permission: ["shop.sell"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["close_shift"]
+    };
+  }
+  // A code for one amount, paid at most once.
+  rpc CreateDynamicCode(MerchantServiceCreateDynamicCodeRequest) returns (MerchantServiceCreateDynamicCodeResponse) {
+    option (declaration) = {
+      permission: ["shop.sell"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["create_dynamic_code"]
+    };
+  }
+  // A payment link.
+  rpc CreateLink(MerchantServiceCreateLinkRequest) returns (MerchantServiceCreateLinkResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["create_link"]
+    };
+  }
+  // Cancels a link or dynamic code that nobody is paying.
+  rpc CancelLink(MerchantServiceCancelLinkRequest) returns (MerchantServiceCancelLinkResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["cancel_link"]
+    };
+  }
+  // A new static code for a till; the old one is void.
+  rpc ReplaceCode(MerchantServiceReplaceCodeRequest) returns (MerchantServiceReplaceCodeResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["replace_code"]
+    };
+  }
+  // Every link with use, sum paid and state, in pages.
+  rpc ListLinks(MerchantServiceListLinksRequest) returns (MerchantServiceListLinksResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The poster of a till for its code in force.
+  rpc GetPoster(MerchantServiceGetPosterRequest) returns (MerchantServiceGetPosterResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks for a payment with the scanned code of a customer.
+  rpc RequestByCustomerCode(MerchantServiceRequestByCustomerCodeRequest) returns (MerchantServiceRequestByCustomerCodeResponse) {
+    option (declaration) = {
+      permission: ["shop.sell"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["request_by_customer_code"]
+    };
+  }
+  // Who is paid by a code, link or till number, and how much.
+  rpc ResolveCode(MerchantServiceResolveCodeRequest) returns (MerchantServiceResolveCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts a card payment on phone or terminal.
+  rpc StartCardPayment(MerchantServiceStartCardPaymentRequest) returns (MerchantServiceStartCardPaymentResponse) {
+    option (declaration) = {
+      permission: ["shop.sell"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["start_card_payment"]
+    };
+  }
+  // Payments that the caller may see, in pages.
+  rpc ListPayments(MerchantServiceListPaymentsRequest) returns (MerchantServiceListPaymentsResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.report",
+        "shop.sell"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One payment with its fee, tax, net and refunds.
+  rpc GetPayment(MerchantServiceGetPaymentRequest) returns (MerchantServiceGetPaymentResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.refund",
+        "shop.report",
+        "shop.sell"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether a receipt code belongs to a payment of this merchant.
+  rpc CheckReceipt(MerchantServiceCheckReceiptRequest) returns (MerchantServiceCheckReceiptResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.refund",
+        "shop.sell"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The quote of a refund.
+  rpc PrepareRefund(MerchantServicePrepareRefundRequest) returns (MerchantServicePrepareRefundResponse) {
+    option (declaration) = {
+      permission: ["shop.refund"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_refund"]
+    };
+  }
+  // Batches with reserve and held amounts, and one batch with its lines.
+  rpc GetSettlement(MerchantServiceGetSettlementRequest) returns (MerchantServiceGetSettlementResponse) {
+    option (declaration) = {
+      permission: ["shop.report"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The price list.
+  rpc GetPriceList(MerchantServiceGetPriceListRequest) returns (MerchantServiceGetPriceListResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.manage",
+        "shop.sell"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Replaces the price list.
+  rpc PutPriceList(MerchantServicePutPriceListRequest) returns (MerchantServicePutPriceListResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["put_price_list"]
+    };
+  }
+  // Totals by shop, till, shift, person, method, hour, day or month.
+  rpc GetReport(MerchantServiceGetReportRequest) returns (MerchantServiceGetReportResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.report",
+        "wallet.merchant.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Notices of disputes, in pages.
+  rpc ListDisputes(MerchantServiceListDisputesRequest) returns (MerchantServiceListDisputesResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.manage",
+        "shop.report",
+        "wallet.merchant.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Hands in evidence before the deadline.
+  rpc SubmitEvidence(MerchantServiceSubmitEvidenceRequest) returns (MerchantServiceSubmitEvidenceResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["submit_evidence"]
+    };
+  }
+  // Accepts the claim of the payer.
+  rpc AcceptDispute(MerchantServiceAcceptDisputeRequest) returns (MerchantServiceAcceptDisputeResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["accept_dispute"]
+    };
+  }
+  // Registers the public key of an online shop.
+  rpc CreateKey(MerchantServiceCreateKeyRequest) returns (MerchantServiceCreateKeyResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_key:text"]
+      steps: ["create_key"]
+    };
+  }
+  // Sets the web address for notices.
+  rpc PutWebhook(MerchantServicePutWebhookRequest) returns (MerchantServicePutWebhookResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_webhook:text"]
+      steps: ["put_webhook"]
+    };
+  }
+  // Ends a key at once.
+  rpc RevokeKey(MerchantServiceRevokeKeyRequest) returns (MerchantServiceRevokeKeyResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_key_end:code"]
+      steps: ["revoke_key"]
+    };
+  }
+  // Sends the failed notices of a web address again.
+  rpc RepeatNotices(MerchantServiceRepeatNoticesRequest) returns (MerchantServiceRepeatNoticesResponse) {
+    option (declaration) = {
+      permission: ["shop.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["repeat_notices"]
+    };
+  }
+  // Keys by name and fingerprint with their last use. Never a secret.
+  rpc ListKeys(MerchantServiceListKeysRequest) returns (MerchantServiceListKeysResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.manage",
+        "wallet.merchant.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Web addresses with the state of their deliveries.
+  rpc ListWebhooks(MerchantServiceListWebhooksRequest) returns (MerchantServiceListWebhooksResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.manage",
+        "wallet.merchant.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // What the page of a link or online payment shows.
+  rpc OpenCheckout(MerchantServiceOpenCheckoutRequest) returns (MerchantServiceOpenCheckoutResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts an online payment.
+  rpc CreateOnlinePayment(MerchantServiceCreateOnlinePaymentRequest) returns (MerchantServiceCreateOnlinePaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["create_online_payment"]
+    };
+  }
+  // The state of an online payment, by ID or order reference.
+  rpc GetOnlinePayment(MerchantServiceGetOnlinePaymentRequest) returns (MerchantServiceGetOnlinePaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Cancels an online payment that nobody is paying.
+  rpc CancelOnlinePayment(MerchantServiceCancelOnlinePaymentRequest) returns (MerchantServiceCancelOnlinePaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["cancel_online_payment"]
+    };
+  }
+  // Refunds an online payment.
+  rpc RefundOnlinePayment(MerchantServiceRefundOnlinePaymentRequest) returns (MerchantServiceRefundOnlinePaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["refund_online_payment"]
+    };
+  }
+  // Restricts or suspends a merchant at once, or lifts it.
+  rpc SetStatus(MerchantServiceSetStatusRequest) returns (MerchantServiceSetStatusResponse) {
+    option (declaration) = {
+      permission: ["wallet.merchant.restrict"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["set_status"]
+    };
+  }
+  // Ends the merchant when nothing is open.
+  rpc Close(MerchantServiceCloseRequest) returns (MerchantServiceCloseResponse) {
+    option (declaration) = {
+      permission: [
+        "shop.owner",
+        "wallet.merchant.restrict"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:merchant_close:code"]
+      steps: ["close"]
+    };
+  }
+  // Ends the payout account.
+  rpc EndPayoutAccount(MerchantServiceEndPayoutAccountRequest) returns (MerchantServiceEndPayoutAccountResponse) {
+    option (declaration) = {
+      permission: ["shop.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["end_payout_account"]
+    };
+  }
+}
+
+// Kind.
+enum MerchantKind {
+  // Not declared.
+  MERCHANT_KIND_UNSPECIFIED = 0;
+  // Micro.
+  MERCHANT_KIND_MICRO = 1;
+  // Sole trader.
+  MERCHANT_KIND_SOLE_TRADER = 2;
+  // Company.
+  MERCHANT_KIND_COMPANY = 3;
+}
+
+// State.
+enum MerchantState {
+  // Not declared.
+  MERCHANT_STATE_UNSPECIFIED = 0;
+  // Applied.
+  MERCHANT_STATE_APPLIED = 1;
+  // Checking.
+  MERCHANT_STATE_CHECKING = 2;
+  // Approved.
+  MERCHANT_STATE_APPROVED = 3;
+  // Active.
+  MERCHANT_STATE_ACTIVE = 4;
+  // Restricted.
+  MERCHANT_STATE_RESTRICTED = 5;
+  // Suspended.
+  MERCHANT_STATE_SUSPENDED = 6;
+  // Closed.
+  MERCHANT_STATE_CLOSED = 7;
+}
+
+// Category class.
+enum MerchantCategoryClass {
+  // Not declared.
+  MERCHANT_CATEGORY_CLASS_UNSPECIFIED = 0;
+  // Allowed.
+  MERCHANT_CATEGORY_CLASS_ALLOWED = 1;
+  // Restricted.
+  MERCHANT_CATEGORY_CLASS_RESTRICTED = 2;
+  // Forbidden.
+  MERCHANT_CATEGORY_CLASS_FORBIDDEN = 3;
+}
+
+// Name state.
+enum MerchantNameState {
+  // Not declared.
+  MERCHANT_NAME_STATE_UNSPECIFIED = 0;
+  // Approved.
+  MERCHANT_NAME_STATE_APPROVED = 1;
+  // Pending.
+  MERCHANT_NAME_STATE_PENDING = 2;
+}
+
+// Timing.
+enum MerchantTiming {
+  // Not declared.
+  MERCHANT_TIMING_UNSPECIFIED = 0;
+  // Standard.
+  MERCHANT_TIMING_STANDARD = 1;
+  // Immediate.
+  MERCHANT_TIMING_IMMEDIATE = 2;
+  // Delayed.
+  MERCHANT_TIMING_DELAYED = 3;
+}
+
+// Decision.
+enum MerchantDecision {
+  // Not declared.
+  MERCHANT_DECISION_UNSPECIFIED = 0;
+  // Approve.
+  MERCHANT_DECISION_APPROVE = 1;
+  // Refuse.
+  MERCHANT_DECISION_REFUSE = 2;
+}
+
+// Role.
+enum MerchantRole {
+  // Not declared.
+  MERCHANT_ROLE_UNSPECIFIED = 0;
+  // Owner.
+  MERCHANT_ROLE_OWNER = 1;
+  // Manager.
+  MERCHANT_ROLE_MANAGER = 2;
+  // Cashier.
+  MERCHANT_ROLE_CASHIER = 3;
+}
+
+// Right.
+enum MerchantRight {
+  // Not declared.
+  MERCHANT_RIGHT_UNSPECIFIED = 0;
+  // Sell.
+  MERCHANT_RIGHT_SELL = 1;
+  // Refund.
+  MERCHANT_RIGHT_REFUND = 2;
+  // Report.
+  MERCHANT_RIGHT_REPORT = 3;
+  // Manage.
+  MERCHANT_RIGHT_MANAGE = 4;
+}
+
+// Code kind.
+enum MerchantCodeKind {
+  // Not declared.
+  MERCHANT_CODE_KIND_UNSPECIFIED = 0;
+  // Static.
+  MERCHANT_CODE_KIND_STATIC = 1;
+  // Dynamic.
+  MERCHANT_CODE_KIND_DYNAMIC = 2;
+}
+
+// Code state.
+enum MerchantCodeState {
+  // Not declared.
+  MERCHANT_CODE_STATE_UNSPECIFIED = 0;
+  // Open.
+  MERCHANT_CODE_STATE_OPEN = 1;
+  // Paid.
+  MERCHANT_CODE_STATE_PAID = 2;
+  // Expired.
+  MERCHANT_CODE_STATE_EXPIRED = 3;
+  // Cancelled.
+  MERCHANT_CODE_STATE_CANCELLED = 4;
+  // Void.
+  MERCHANT_CODE_STATE_VOID = 5;
+}
+
+// Link kind.
+enum MerchantLinkKind {
+  // Not declared.
+  MERCHANT_LINK_KIND_UNSPECIFIED = 0;
+  // Manual.
+  MERCHANT_LINK_KIND_MANUAL = 1;
+  // Invoice.
+  MERCHANT_LINK_KIND_INVOICE = 2;
+  // Online.
+  MERCHANT_LINK_KIND_ONLINE = 3;
+}
+
+// Method.
+enum MerchantMethod {
+  // Not declared.
+  MERCHANT_METHOD_UNSPECIFIED = 0;
+  // Qr static.
+  MERCHANT_METHOD_QR_STATIC = 1;
+  // Qr dynamic.
+  MERCHANT_METHOD_QR_DYNAMIC = 2;
+  // Till number.
+  MERCHANT_METHOD_TILL_NUMBER = 3;
+  // Link.
+  MERCHANT_METHOD_LINK = 4;
+  // Online.
+  MERCHANT_METHOD_ONLINE = 5;
+  // Scan customer.
+  MERCHANT_METHOD_SCAN_CUSTOMER = 6;
+  // Card.
+  MERCHANT_METHOD_CARD = 7;
+  // Network qr.
+  MERCHANT_METHOD_NETWORK_QR = 8;
+}
+
+// Shown state.
+enum MerchantShownState {
+  // Not declared.
+  MERCHANT_SHOWN_STATE_UNSPECIFIED = 0;
+  // Not yet received.
+  MERCHANT_SHOWN_STATE_NOT_YET_RECEIVED = 1;
+  // Received.
+  MERCHANT_SHOWN_STATE_RECEIVED = 2;
+  // Not paid.
+  MERCHANT_SHOWN_STATE_NOT_PAID = 3;
+  // Refunded part.
+  MERCHANT_SHOWN_STATE_REFUNDED_PART = 4;
+  // Refunded.
+  MERCHANT_SHOWN_STATE_REFUNDED = 5;
+}
+
+// Refund state.
+enum MerchantRefundState {
+  // Not declared.
+  MERCHANT_REFUND_STATE_UNSPECIFIED = 0;
+  // Open.
+  MERCHANT_REFUND_STATE_OPEN = 1;
+  // Done.
+  MERCHANT_REFUND_STATE_DONE = 2;
+  // Refused.
+  MERCHANT_REFUND_STATE_REFUSED = 3;
+}
+
+// Notice state.
+enum MerchantNoticeState {
+  // Not declared.
+  MERCHANT_NOTICE_STATE_UNSPECIFIED = 0;
+  // Notified.
+  MERCHANT_NOTICE_STATE_NOTIFIED = 1;
+  // Evidence submitted.
+  MERCHANT_NOTICE_STATE_EVIDENCE_SUBMITTED = 2;
+  // Accepted.
+  MERCHANT_NOTICE_STATE_ACCEPTED = 3;
+  // Expired.
+  MERCHANT_NOTICE_STATE_EXPIRED = 4;
+  // Won.
+  MERCHANT_NOTICE_STATE_WON = 5;
+  // Lost.
+  MERCHANT_NOTICE_STATE_LOST = 6;
+}
+
+// Environment.
+enum MerchantEnvironment {
+  // Not declared.
+  MERCHANT_ENVIRONMENT_UNSPECIFIED = 0;
+  // Test.
+  MERCHANT_ENVIRONMENT_TEST = 1;
+  // Live.
+  MERCHANT_ENVIRONMENT_LIVE = 2;
+}
+
+// Scope.
+enum MerchantScope {
+  // Not declared.
+  MERCHANT_SCOPE_UNSPECIFIED = 0;
+  // Create.
+  MERCHANT_SCOPE_CREATE = 1;
+  // Read.
+  MERCHANT_SCOPE_READ = 2;
+  // Cancel.
+  MERCHANT_SCOPE_CANCEL = 3;
+  // Refund.
+  MERCHANT_SCOPE_REFUND = 4;
+  // Report.
+  MERCHANT_SCOPE_REPORT = 5;
+}
+
+// Key state.
+enum MerchantKeyState {
+  // Not declared.
+  MERCHANT_KEY_STATE_UNSPECIFIED = 0;
+  // Active.
+  MERCHANT_KEY_STATE_ACTIVE = 1;
+  // Revoked.
+  MERCHANT_KEY_STATE_REVOKED = 2;
+  // Expired.
+  MERCHANT_KEY_STATE_EXPIRED = 3;
+}
+
+// Report group.
+enum MerchantReportGroup {
+  // Not declared.
+  MERCHANT_REPORT_GROUP_UNSPECIFIED = 0;
+  // Shop.
+  MERCHANT_REPORT_GROUP_SHOP = 1;
+  // Till.
+  MERCHANT_REPORT_GROUP_TILL = 2;
+  // Shift.
+  MERCHANT_REPORT_GROUP_SHIFT = 3;
+  // Person.
+  MERCHANT_REPORT_GROUP_PERSON = 4;
+  // Method.
+  MERCHANT_REPORT_GROUP_METHOD = 5;
+  // Hour.
+  MERCHANT_REPORT_GROUP_HOUR = 6;
+  // Day.
+  MERCHANT_REPORT_GROUP_DAY = 7;
+  // Month.
+  MERCHANT_REPORT_GROUP_MONTH = 8;
+}
+
+// Open item kind.
+enum MerchantOpenItemKind {
+  // Not declared.
+  MERCHANT_OPEN_ITEM_KIND_UNSPECIFIED = 0;
+  // Unsettled.
+  MERCHANT_OPEN_ITEM_KIND_UNSETTLED = 1;
+  // Wallet.
+  MERCHANT_OPEN_ITEM_KIND_WALLET = 2;
+  // Reserve.
+  MERCHANT_OPEN_ITEM_KIND_RESERVE = 3;
+  // Dispute.
+  MERCHANT_OPEN_ITEM_KIND_DISPUTE = 4;
+  // Payment.
+  MERCHANT_OPEN_ITEM_KIND_PAYMENT = 5;
+  // Link.
+  MERCHANT_OPEN_ITEM_KIND_LINK = 6;
+  // Key.
+  MERCHANT_OPEN_ITEM_KIND_KEY = 7;
+  // Refund.
+  MERCHANT_OPEN_ITEM_KIND_REFUND = 8;
+}
+
+// A place on the map.
+message MerchantLocation {
+  // Latitude. Type: decimal.
+  string latitude = 1;
+  // Longitude. Type: decimal.
+  string longitude = 2;
+}
+
+// A merchant.
+message MerchantRecord {
+  // Id. Type: mer_.
+  string id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Application id. Type: app_.
+  optional string application_id = 3;
+  // Kind.
+  MerchantKind kind = 4;
+  // Asked kind.
+  optional MerchantKind asked_kind = 5;
+  // Category. Type: code.
+  string category = 6;
+  // Category class.
+  MerchantCategoryClass category_class = 7;
+  // Asked category. Type: code.
+  optional string asked_category = 8;
+  // Public name. Type: personal.
+  optional string public_name = 9;
+  // Logo ref. Type: uuid.
+  optional string logo_ref = 10;
+  // Proposed name. Type: personal.
+  optional string proposed_name = 11;
+  // Proposed logo ref. Type: uuid.
+  optional string proposed_logo_ref = 12;
+  // Name state.
+  MerchantNameState name_state = 13;
+  // Flagged.
+  bool flagged = 14;
+  // Fee plan. Type: code.
+  string fee_plan = 15;
+  // Contract ref. Type: uuid.
+  optional string contract_ref = 16;
+  // Contract version. Type: code.
+  optional string contract_version = 17;
+  // Contract accepted at. Type: instant.
+  optional string contract_accepted_at = 18;
+  // Settlement timing.
+  MerchantTiming settlement_timing = 19;
+  // Wallet id. Type: wal_.
+  optional string wallet_id = 20;
+  // Currency. Type: currency.
+  string currency = 21;
+  // State.
+  MerchantState state = 22;
+  // Reason code. Type: code.
+  optional string reason_code = 23;
+  // First payment at. Type: instant.
+  optional string first_payment_at = 24;
+  // Etag.
+  uint64 etag = 25;
+}
+
+// A shop.
+message MerchantShop {
+  // Id. Type: sto_.
+  string id = 1;
+  // Merchant id. Type: mer_.
+  string merchant_id = 2;
+  // Name. Type: personal.
+  string name = 3;
+  // Address text. Type: personal.
+  string address_text = 4;
+  // Location.
+  optional MerchantLocation location = 5;
+  // Language. Type: language.
+  string language = 6;
+  // Active.
+  bool active = 7;
+}
+
+// A till.
+message MerchantTill {
+  // Id. Type: til_.
+  string id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Number. Type: token.
+  string number = 3;
+  // Active.
+  bool active = 4;
+  // Device id. Type: dev_.
+  optional string device_id = 5;
+  // Sound.
+  bool sound = 6;
+  // Spoken.
+  bool spoken = 7;
+}
+
+// What a person may do in a shop.
+message MerchantAccess {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Merchant id. Type: mer_.
+  string merchant_id = 2;
+  // Shop id. Type: sto_.
+  string shop_id = 3;
+  // Role.
+  MerchantRole role = 4;
+  // Rights.
+  repeated MerchantRight rights = 5;
+  // Refund limit.
+  Money refund_limit = 6;
+  // Refund day limit.
+  Money refund_day_limit = 7;
+  // Active.
+  bool active = 8;
+}
+
+// Totals of payments.
+message MerchantTotals {
+  // Count.
+  uint32 count = 1;
+  // Qr.
+  Money qr = 2;
+  // Card.
+  Money card = 3;
+  // Refunds.
+  Money refunds = 4;
+  // Tips.
+  Money tips = 5;
+}
+
+// A shift of a person at a till.
+message MerchantShift {
+  // Id. Type: uuid.
+  string id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Party id. Type: pty_.
+  string party_id = 3;
+  // Opened at. Type: instant.
+  string opened_at = 4;
+  // Closed at. Type: instant.
+  optional string closed_at = 5;
+  // Counted.
+  bool counted = 6;
+  // Cash entered.
+  optional Money cash_entered = 7;
+  // Totals.
+  MerchantTotals totals = 8;
+}
+
+// A QR code.
+message MerchantCode {
+  // Id. Type: qrc_.
+  string id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Kind.
+  MerchantCodeKind kind = 3;
+  // Content. Type: personal.
+  string content = 4;
+  // Amount.
+  optional Money amount = 5;
+  // Reference. Type: code.
+  optional string reference = 6;
+  // Expires at. Type: instant.
+  optional string expires_at = 7;
+  // State.
+  MerchantCodeState state = 8;
+}
+
+// A payment link.
+message MerchantLink {
+  // Id. Type: lnk_.
+  string id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Kind.
+  MerchantLinkKind kind = 3;
+  // Address. Type: token.
+  string address = 4;
+  // Uses.
+  uint32 uses = 5;
+  // Used count.
+  uint32 used_count = 6;
+  // Paid total.
+  Money paid_total = 7;
+  // Amount.
+  optional Money amount = 8;
+  // Min amount.
+  optional Money min_amount = 9;
+  // Max amount.
+  optional Money max_amount = 10;
+  // Expires at. Type: instant.
+  string expires_at = 11;
+  // Order reference. Type: token.
+  optional string order_reference = 12;
+  // Invoice ref. Type: inv_.
+  optional string invoice_ref = 13;
+  // Description. Type: personal.
+  optional string description = 14;
+  // State.
+  MerchantCodeState state = 15;
+}
+
+// Who is paid. Nothing about a person.
+message MerchantTarget {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Till id. Type: til_.
+  optional string till_id = 3;
+  // Code id. Type: qrc_.
+  optional string code_id = 4;
+  // Link id. Type: lnk_.
+  optional string link_id = 5;
+  // Public name. Type: personal.
+  optional string public_name = 6;
+  // Logo ref. Type: uuid.
+  optional string logo_ref = 7;
+  // Shop name. Type: personal.
+  string shop_name = 8;
+  // Till number. Type: token.
+  optional string till_number = 9;
+  // Category. Type: code.
+  string category = 10;
+  // Wallet id. Type: wal_.
+  string wallet_id = 11;
+  // At once.
+  bool at_once = 12;
+  // Amount.
+  optional Money amount = 13;
+  // Min amount.
+  optional Money min_amount = 14;
+  // Max amount.
+  optional Money max_amount = 15;
+  // Reference. Type: code.
+  optional string reference = 16;
+  // Method.
+  MerchantMethod method = 17;
+  // Expires at. Type: instant.
+  optional string expires_at = 18;
+  // Environment.
+  MerchantEnvironment environment = 19;
+  // Currency. Type: currency.
+  string currency = 20;
+  // Single use.
+  bool single_use = 21;
+  // Verified.
+  bool verified = 22;
+  // Registered days.
+  uint32 registered_days = 23;
+  // Kind.
+  MerchantKind kind = 24;
+  // Restricted.
+  bool restricted = 25;
+}
+
+// A payment as the merchant sees it. Nothing about the payer.
+message MerchantPayment {
+  // Id. Type: uuid.
+  string id = 1;
+  // Movement id. Type: mov_.
+  optional string movement_id = 2;
+  // Reference. Type: movement reference.
+  optional string reference = 3;
+  // Shop id. Type: sto_.
+  string shop_id = 4;
+  // Till id. Type: til_.
+  optional string till_id = 5;
+  // Shift id. Type: uuid.
+  optional string shift_id = 6;
+  // Code id. Type: qrc_.
+  optional string code_id = 7;
+  // Link id. Type: lnk_.
+  optional string link_id = 8;
+  // Method.
+  MerchantMethod method = 9;
+  // Amount.
+  Money amount = 10;
+  // Tip.
+  Money tip = 11;
+  // Fee.
+  Money fee = 12;
+  // Tax.
+  Money tax = 13;
+  // Net.
+  Money net = 14;
+  // Receipt code. Type: token.
+  optional string receipt_code = 15;
+  // State.
+  MerchantShownState state = 16;
+  // Refunded total.
+  Money refunded_total = 17;
+  // Order reference. Type: token.
+  optional string order_reference = 18;
+  // Started at. Type: instant.
+  string started_at = 19;
+  // Final at. Type: instant.
+  optional string final_at = 20;
+}
+
+// A refund that was prepared.
+message MerchantRefund {
+  // Id. Type: uuid.
+  string id = 1;
+  // Payment id. Type: uuid.
+  string payment_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Left.
+  Money left = 4;
+  // From unsettled.
+  Money from_unsettled = 5;
+  // From wallet.
+  Money from_wallet = 6;
+  // State.
+  MerchantRefundState state = 7;
+}
+
+// A settlement batch.
+message MerchantBatch {
+  // Batch id. Type: stb_.
+  string batch_id = 1;
+  // Business date. Type: business date.
+  optional string business_date = 2;
+  // Gross.
+  Money gross = 3;
+  // Fees.
+  Money fees = 4;
+  // Taxes.
+  Money taxes = 5;
+  // Refunds.
+  Money refunds = 6;
+  // Payout.
+  Money payout = 7;
+  // State. Type: code.
+  string state = 8;
+}
+
+// One line of a batch.
+message MerchantBatchLine {
+  // Movement id. Type: mov_.
+  optional string movement_id = 1;
+  // Reference. Type: movement reference.
+  optional string reference = 2;
+  // Order reference. Type: token.
+  optional string order_reference = 3;
+  // Gross.
+  Money gross = 4;
+  // Fee.
+  Money fee = 5;
+  // Tax.
+  Money tax = 6;
+  // Net.
+  Money net = 7;
+}
+
+// An item to add up an amount.
+message MerchantPriceItem {
+  // Name. Type: personal.
+  string name = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// Totals of one group.
+message MerchantReportRow {
+  // Key. Type: token.
+  string key = 1;
+  // Payments.
+  uint32 payments = 2;
+  // Gross.
+  Money gross = 3;
+  // Tips.
+  Money tips = 4;
+  // Fees.
+  Money fees = 5;
+  // Taxes.
+  Money taxes = 6;
+  // Net.
+  Money net = 7;
+  // Refunds.
+  Money refunds = 8;
+  // Cash entered.
+  Money cash_entered = 9;
+}
+
+// A notice of a dispute.
+message MerchantDispute {
+  // Id. Type: uuid.
+  string id = 1;
+  // Merchant id. Type: mer_.
+  string merchant_id = 2;
+  // Payment id. Type: uuid.
+  string payment_id = 3;
+  // Dispute id. Type: dsp_.
+  optional string dispute_id = 4;
+  // Reason code. Type: code.
+  string reason_code = 5;
+  // Amount.
+  Money amount = 6;
+  // Deadline at. Type: instant.
+  string deadline_at = 7;
+  // Evidence. At most 100. Type: uuid.
+  repeated string evidence = 8;
+  // State.
+  MerchantNoticeState state = 9;
+  // Reserve effect.
+  optional Money reserve_effect = 10;
+}
+
+// A key of an online shop, without any secret.
+message MerchantKey {
+  // Id. Type: uuid.
+  string id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Environment.
+  MerchantEnvironment environment = 3;
+  // Name. Type: personal.
+  string name = 4;
+  // Fingerprint. Type: hash.
+  string fingerprint = 5;
+  // Scopes.
+  repeated MerchantScope scopes = 6;
+  // Addresses. At most 50. Type: personal.
+  repeated string addresses = 7;
+  // Requests per minute.
+  uint32 requests_per_minute = 8;
+  // Payment limit.
+  Money payment_limit = 9;
+  // Day limit.
+  Money day_limit = 10;
+  // Valid from. Type: instant.
+  string valid_from = 11;
+  // Valid to. Type: instant.
+  string valid_to = 12;
+  // Last used at. Type: instant.
+  optional string last_used_at = 13;
+  // State.
+  MerchantKeyState state = 14;
+}
+
+// A web address for notices.
+message MerchantWebhook {
+  // Id. Type: uuid.
+  string id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Environment.
+  MerchantEnvironment environment = 3;
+  // Address. Type: web address.
+  string address = 4;
+  // Events. At most 20. Type: code.
+  repeated string events = 5;
+  // Active.
+  bool active = 6;
+  // Pending.
+  uint32 pending = 7;
+  // Delivered.
+  uint32 delivered = 8;
+  // Failed.
+  uint32 failed = 9;
+}
+
+// What the page behind an address shows.
+message MerchantCheckout {
+  // Public name. Type: personal.
+  optional string public_name = 1;
+  // Logo ref. Type: uuid.
+  optional string logo_ref = 2;
+  // Shop name. Type: personal.
+  string shop_name = 3;
+  // Amount.
+  optional Money amount = 4;
+  // Min amount.
+  optional Money min_amount = 5;
+  // Max amount.
+  optional Money max_amount = 6;
+  // Description. Type: personal.
+  optional string description = 7;
+  // State.
+  MerchantCodeState state = 8;
+  // Expires at. Type: instant.
+  string expires_at = 9;
+  // Content. Type: personal.
+  optional string content = 10;
+  // Return address. Type: web address.
+  optional string return_address = 11;
+  // Order reference. Type: token.
+  optional string order_reference = 12;
+  // Language. Type: language.
+  string language = 13;
+  // Environment.
+  MerchantEnvironment environment = 14;
+}
+
+// An online payment.
+message MerchantOnlinePayment {
+  // Payment id. Type: lnk_.
+  string payment_id = 1;
+  // Order reference. Type: token.
+  string order_reference = 2;
+  // State.
+  MerchantCodeState state = 3;
+  // Amount.
+  Money amount = 4;
+  // Reference. Type: movement reference.
+  optional string reference = 5;
+  // Paid at. Type: instant.
+  optional string paid_at = 6;
+  // Fee.
+  optional Money fee = 7;
+  // Net.
+  optional Money net = 8;
+  // Refunded total.
+  Money refunded_total = 9;
+}
+
+// What must be settled before the end.
+message MerchantOpenItem {
+  // Kind.
+  MerchantOpenItemKind kind = 1;
+  // Count.
+  uint32 count = 2;
+  // Amount.
+  optional Money amount = 3;
+}
+
+// Request of Apply.
+message MerchantServiceApplyRequest {
+  // Kind.
+  MerchantKind kind = 1;
+  // Category. Type: code.
+  string category = 2;
+  // Public name. Type: personal.
+  string public_name = 3;
+  // Logo ref. Type: uuid.
+  optional string logo_ref = 4;
+  // Application id. Type: app_.
+  optional string application_id = 5;
+  // Currency. Type: currency.
+  string currency = 6;
+  // Shop name. Type: personal.
+  string shop_name = 7;
+  // Address text. Type: personal.
+  string address_text = 8;
+  // Location.
+  optional MerchantLocation location = 9;
+  // Language. Type: language.
+  string language = 10;
+}
+
+// Answer of Apply.
+message MerchantServiceApplyResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of Upgrade.
+message MerchantServiceUpgradeRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Kind.
+  MerchantKind kind = 3;
+  // Application id. Type: app_.
+  string application_id = 4;
+}
+
+// Answer of Upgrade.
+message MerchantServiceUpgradeResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of GetMerchant.
+message MerchantServiceGetMerchantRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // With open items.
+  bool with_open_items = 2;
+}
+
+// Answer of GetMerchant.
+message MerchantServiceGetMerchantResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+  // Shops.
+  repeated MerchantShop shops = 2;
+  // Tills. At most 10000.
+  repeated MerchantTill tills = 3;
+  // Persons.
+  repeated MerchantAccess persons = 4;
+  // Open items.
+  repeated MerchantOpenItem open_items = 5;
+}
+
+// Request of GetOwnMerchant.
+message MerchantServiceGetOwnMerchantRequest {}
+
+// Answer of GetOwnMerchant.
+message MerchantServiceGetOwnMerchantResponse {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+}
+
+// Request of ListMerchants.
+message MerchantServiceListMerchantsRequest {
+  // State.
+  optional MerchantState state = 1;
+  // Category. Type: code.
+  optional string category = 2;
+  // Language. Type: language.
+  optional string language = 3;
+  // Reason code. Type: code.
+  optional string reason_code = 4;
+  // Page token. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListMerchants.
+message MerchantServiceListMerchantsResponse {
+  // Merchants.
+  repeated MerchantRecord merchants = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of AcceptContract.
+message MerchantServiceAcceptContractRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Document ref. Type: uuid.
+  string document_ref = 3;
+  // Version. Type: code.
+  string version = 4;
+}
+
+// Answer of AcceptContract.
+message MerchantServiceAcceptContractResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of DecideApplication.
+message MerchantServiceDecideApplicationRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Decision.
+  MerchantDecision decision = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+  // Evidence. At most 20. Type: uuid.
+  repeated string evidence = 5;
+}
+
+// Answer of DecideApplication.
+message MerchantServiceDecideApplicationResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of ApproveContract.
+message MerchantServiceApproveContractRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ApproveContract.
+message MerchantServiceApproveContractResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of ApproveName.
+message MerchantServiceApproveNameRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Decision.
+  MerchantDecision decision = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of ApproveName.
+message MerchantServiceApproveNameResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of AddShop.
+message MerchantServiceAddShopRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Name. Type: personal.
+  string name = 2;
+  // Address text. Type: personal.
+  string address_text = 3;
+  // Location.
+  optional MerchantLocation location = 4;
+  // Language. Type: language.
+  string language = 5;
+}
+
+// Answer of AddShop.
+message MerchantServiceAddShopResponse {
+  // Shop.
+  MerchantShop shop = 1;
+}
+
+// Request of AddTill.
+message MerchantServiceAddTillRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Sound.
+  bool sound = 3;
+  // Spoken.
+  bool spoken = 4;
+}
+
+// Answer of AddTill.
+message MerchantServiceAddTillResponse {
+  // Till.
+  MerchantTill till = 1;
+  // Code.
+  MerchantCode code = 2;
+}
+
+// Request of UpdateShop.
+message MerchantServiceUpdateShopRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Name. Type: personal.
+  optional string name = 3;
+  // Address text. Type: personal.
+  optional string address_text = 4;
+  // Language. Type: language.
+  optional string language = 5;
+  // Active.
+  optional bool active = 6;
+}
+
+// Answer of UpdateShop.
+message MerchantServiceUpdateShopResponse {
+  // Shop.
+  MerchantShop shop = 1;
+}
+
+// Request of UpdateTill.
+message MerchantServiceUpdateTillRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Active.
+  optional bool active = 3;
+  // Device id. Type: dev_.
+  optional string device_id = 4;
+  // Unbind device.
+  bool unbind_device = 5;
+  // Sound.
+  optional bool sound = 6;
+  // Spoken.
+  optional bool spoken = 7;
+}
+
+// Answer of UpdateTill.
+message MerchantServiceUpdateTillResponse {
+  // Till.
+  MerchantTill till = 1;
+}
+
+// Request of AddCashier.
+message MerchantServiceAddCashierRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Party id. Type: pty_.
+  string party_id = 3;
+  // Role.
+  MerchantRole role = 4;
+  // Rights.
+  repeated MerchantRight rights = 5;
+  // Refund limit.
+  Money refund_limit = 6;
+  // Refund day limit.
+  Money refund_day_limit = 7;
+}
+
+// Answer of AddCashier.
+message MerchantServiceAddCashierResponse {
+  // Access.
+  MerchantAccess access = 1;
+}
+
+// Request of UpdateAccess.
+message MerchantServiceUpdateAccessRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Party id. Type: pty_.
+  string party_id = 3;
+  // Role.
+  MerchantRole role = 4;
+  // Rights.
+  repeated MerchantRight rights = 5;
+  // Refund limit.
+  Money refund_limit = 6;
+  // Refund day limit.
+  Money refund_day_limit = 7;
+}
+
+// Answer of UpdateAccess.
+message MerchantServiceUpdateAccessResponse {
+  // Access.
+  MerchantAccess access = 1;
+}
+
+// Request of RemoveAccess.
+message MerchantServiceRemoveAccessRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Party id. Type: pty_.
+  string party_id = 3;
+}
+
+// Answer of RemoveAccess.
+message MerchantServiceRemoveAccessResponse {
+  // Access.
+  MerchantAccess access = 1;
+}
+
+// Request of ChangeName.
+message MerchantServiceChangeNameRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Public name. Type: personal.
+  string public_name = 3;
+  // Logo ref. Type: uuid.
+  optional string logo_ref = 4;
+}
+
+// Answer of ChangeName.
+message MerchantServiceChangeNameResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of ChangeCategory.
+message MerchantServiceChangeCategoryRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Category. Type: code.
+  string category = 3;
+  // Evidence. At most 20. Type: uuid.
+  repeated string evidence = 4;
+}
+
+// Answer of ChangeCategory.
+message MerchantServiceChangeCategoryResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of OpenShift.
+message MerchantServiceOpenShiftRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+}
+
+// Answer of OpenShift.
+message MerchantServiceOpenShiftResponse {
+  // Shift.
+  MerchantShift shift = 1;
+}
+
+// Request of CloseShift.
+message MerchantServiceCloseShiftRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shift id. Type: uuid.
+  string shift_id = 2;
+  // Cash entered.
+  Money cash_entered = 3;
+}
+
+// Answer of CloseShift.
+message MerchantServiceCloseShiftResponse {
+  // Shift.
+  MerchantShift shift = 1;
+}
+
+// Request of CreateDynamicCode.
+message MerchantServiceCreateDynamicCodeRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Reference. Type: code.
+  optional string reference = 4;
+}
+
+// Answer of CreateDynamicCode.
+message MerchantServiceCreateDynamicCodeResponse {
+  // Code.
+  MerchantCode code = 1;
+}
+
+// Request of CreateLink.
+message MerchantServiceCreateLinkRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Kind.
+  MerchantLinkKind kind = 3;
+  // Uses.
+  uint32 uses = 4;
+  // Amount.
+  optional Money amount = 5;
+  // Min amount.
+  optional Money min_amount = 6;
+  // Max amount.
+  optional Money max_amount = 7;
+  // Expires at. Type: instant.
+  string expires_at = 8;
+  // Order reference. Type: token.
+  optional string order_reference = 9;
+  // Invoice ref. Type: inv_.
+  optional string invoice_ref = 10;
+  // Description. Type: personal.
+  optional string description = 11;
+}
+
+// Answer of CreateLink.
+message MerchantServiceCreateLinkResponse {
+  // Link.
+  MerchantLink link = 1;
+}
+
+// Request of CancelLink.
+message MerchantServiceCancelLinkRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Link id. Type: lnk_.
+  optional string link_id = 2;
+  // Code id. Type: qrc_.
+  optional string code_id = 3;
+}
+
+// Answer of CancelLink.
+message MerchantServiceCancelLinkResponse {
+  // State.
+  MerchantCodeState state = 1;
+}
+
+// Request of ReplaceCode.
+message MerchantServiceReplaceCodeRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+}
+
+// Answer of ReplaceCode.
+message MerchantServiceReplaceCodeResponse {
+  // Code.
+  MerchantCode code = 1;
+}
+
+// Request of ListLinks.
+message MerchantServiceListLinksRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  optional string shop_id = 2;
+  // State.
+  optional MerchantCodeState state = 3;
+  // Page token. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListLinks.
+message MerchantServiceListLinksResponse {
+  // Links.
+  repeated MerchantLink links = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of GetPoster.
+message MerchantServiceGetPosterRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Position.
+  uint32 position = 3;
+}
+
+// Answer of GetPoster.
+message MerchantServiceGetPosterResponse {
+  // Code.
+  MerchantCode code = 1;
+  // Part.
+  optional FilePart part = 2;
+  // Last.
+  bool last = 3;
+}
+
+// Request of RequestByCustomerCode.
+message MerchantServiceRequestByCustomerCodeRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Payer code. Type: token.
+  string payer_code = 3;
+  // Amount.
+  Money amount = 4;
+  // Reference. Type: code.
+  optional string reference = 5;
+}
+
+// Answer of RequestByCustomerCode.
+message MerchantServiceRequestByCustomerCodeResponse {
+  // Payment.
+  MerchantPayment payment = 1;
+  // Needs approval.
+  bool needs_approval = 2;
+}
+
+// Request of ResolveCode.
+message MerchantServiceResolveCodeRequest {
+  // Code. Type: token.
+  string code = 1;
+}
+
+// Answer of ResolveCode.
+message MerchantServiceResolveCodeResponse {
+  // Target.
+  MerchantTarget target = 1;
+}
+
+// Request of StartCardPayment.
+message MerchantServiceStartCardPaymentRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Till id. Type: til_.
+  string till_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Tip.
+  optional Money tip = 4;
+}
+
+// Answer of StartCardPayment.
+message MerchantServiceStartCardPaymentResponse {
+  // Payment.
+  MerchantPayment payment = 1;
+}
+
+// Request of ListPayments.
+message MerchantServiceListPaymentsRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  optional string shop_id = 2;
+  // Till id. Type: til_.
+  optional string till_id = 3;
+  // Shift id. Type: uuid.
+  optional string shift_id = 4;
+  // From. Type: instant.
+  optional string from = 5;
+  // To. Type: instant.
+  optional string to = 6;
+  // State.
+  optional MerchantShownState state = 7;
+  // Page size.
+  uint32 page_size = 8;
+  // Page token. Type: token.
+  optional string page_token = 9;
+}
+
+// Answer of ListPayments.
+message MerchantServiceListPaymentsResponse {
+  // Payments.
+  repeated MerchantPayment payments = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+  // As of. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetPayment.
+message MerchantServiceGetPaymentRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Payment id. Type: uuid.
+  optional string payment_id = 2;
+  // Reference. Type: movement reference.
+  optional string reference = 3;
+}
+
+// Answer of GetPayment.
+message MerchantServiceGetPaymentResponse {
+  // Payment.
+  MerchantPayment payment = 1;
+}
+
+// Request of CheckReceipt.
+message MerchantServiceCheckReceiptRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Receipt code. Type: token.
+  string receipt_code = 2;
+}
+
+// Answer of CheckReceipt.
+message MerchantServiceCheckReceiptResponse {
+  // Amount.
+  Money amount = 1;
+  // Paid at. Type: instant.
+  string paid_at = 2;
+  // State.
+  MerchantShownState state = 3;
+}
+
+// Request of PrepareRefund.
+message MerchantServicePrepareRefundRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Payment id. Type: uuid.
+  string payment_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of PrepareRefund.
+message MerchantServicePrepareRefundResponse {
+  // Refund.
+  MerchantRefund refund = 1;
+  // Quote id. Type: qte_.
+  optional string quote_id = 2;
+}
+
+// Request of GetSettlement.
+message MerchantServiceGetSettlementRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Batch id. Type: stb_.
+  optional string batch_id = 2;
+  // From date. Type: business date.
+  optional string from_date = 3;
+  // To date. Type: business date.
+  optional string to_date = 4;
+  // Page token. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of GetSettlement.
+message MerchantServiceGetSettlementResponse {
+  // Batches.
+  repeated MerchantBatch batches = 1;
+  // Lines.
+  repeated MerchantBatchLine lines = 2;
+  // Reserve.
+  Money reserve = 3;
+  // Held.
+  Money held = 4;
+  // Next page token. Type: token.
+  optional string next_page_token = 5;
+}
+
+// Request of GetPriceList.
+message MerchantServiceGetPriceListRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+}
+
+// Answer of GetPriceList.
+message MerchantServiceGetPriceListResponse {
+  // Items. At most 200.
+  repeated MerchantPriceItem items = 1;
+  // Etag.
+  uint64 etag = 2;
+}
+
+// Request of PutPriceList.
+message MerchantServicePutPriceListRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Items. At most 200.
+  repeated MerchantPriceItem items = 3;
+}
+
+// Answer of PutPriceList.
+message MerchantServicePutPriceListResponse {
+  // Items. At most 200.
+  repeated MerchantPriceItem items = 1;
+  // Etag.
+  uint64 etag = 2;
+}
+
+// Request of GetReport.
+message MerchantServiceGetReportRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Group.
+  MerchantReportGroup group = 2;
+  // From date. Type: business date.
+  string from_date = 3;
+  // To date. Type: business date.
+  string to_date = 4;
+  // Shop id. Type: sto_.
+  optional string shop_id = 5;
+  // Till id. Type: til_.
+  optional string till_id = 6;
+  // As file.
+  bool as_file = 7;
+  // Page token. Type: token.
+  optional string page_token = 8;
+}
+
+// Answer of GetReport.
+message MerchantServiceGetReportResponse {
+  // Rows.
+  repeated MerchantReportRow rows = 1;
+  // Total.
+  MerchantReportRow total = 2;
+  // Returning payers.
+  uint32 returning_payers = 3;
+  // Best hour.
+  optional uint32 best_hour = 4;
+  // File.
+  optional FilePart file = 5;
+  // Next page token. Type: token.
+  optional string next_page_token = 6;
+}
+
+// Request of ListDisputes.
+message MerchantServiceListDisputesRequest {
+  // Merchant id. Type: mer_.
+  optional string merchant_id = 1;
+  // State.
+  optional MerchantNoticeState state = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListDisputes.
+message MerchantServiceListDisputesResponse {
+  // Disputes.
+  repeated MerchantDispute disputes = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of SubmitEvidence.
+message MerchantServiceSubmitEvidenceRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Notice id. Type: uuid.
+  string notice_id = 2;
+  // Evidence. At most 20. Type: uuid.
+  repeated string evidence = 3;
+}
+
+// Answer of SubmitEvidence.
+message MerchantServiceSubmitEvidenceResponse {
+  // Dispute.
+  MerchantDispute dispute = 1;
+}
+
+// Request of AcceptDispute.
+message MerchantServiceAcceptDisputeRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Notice id. Type: uuid.
+  string notice_id = 2;
+}
+
+// Answer of AcceptDispute.
+message MerchantServiceAcceptDisputeResponse {
+  // Dispute.
+  MerchantDispute dispute = 1;
+}
+
+// Request of CreateKey.
+message MerchantServiceCreateKeyRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Environment.
+  MerchantEnvironment environment = 3;
+  // Name. Type: personal.
+  string name = 4;
+  // Public key. Type: base64.
+  string public_key = 5;
+  // Scopes.
+  repeated MerchantScope scopes = 6;
+  // Addresses. At most 50. Type: personal.
+  repeated string addresses = 7;
+  // Return addresses. At most 10. Type: web address.
+  repeated string return_addresses = 8;
+  // Requests per minute.
+  uint32 requests_per_minute = 9;
+  // Payment limit.
+  Money payment_limit = 10;
+  // Day limit.
+  Money day_limit = 11;
+  // Valid from. Type: instant.
+  optional string valid_from = 12;
+  // Valid to. Type: instant.
+  string valid_to = 13;
+}
+
+// Answer of CreateKey.
+message MerchantServiceCreateKeyResponse {
+  // Key.
+  MerchantKey key = 1;
+}
+
+// Request of PutWebhook.
+message MerchantServicePutWebhookRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  string shop_id = 2;
+  // Environment.
+  MerchantEnvironment environment = 3;
+  // Address. Type: web address.
+  string address = 4;
+  // Events. At most 20. Type: code.
+  repeated string events = 5;
+  // Active.
+  bool active = 6;
+}
+
+// Answer of PutWebhook.
+message MerchantServicePutWebhookResponse {
+  // Webhook.
+  MerchantWebhook webhook = 1;
+}
+
+// Request of RevokeKey.
+message MerchantServiceRevokeKeyRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Key id. Type: uuid.
+  string key_id = 2;
+}
+
+// Answer of RevokeKey.
+message MerchantServiceRevokeKeyResponse {
+  // Key.
+  MerchantKey key = 1;
+}
+
+// Request of RepeatNotices.
+message MerchantServiceRepeatNoticesRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Webhook id. Type: uuid.
+  string webhook_id = 2;
+}
+
+// Answer of RepeatNotices.
+message MerchantServiceRepeatNoticesResponse {
+  // Repeated.
+  uint32 repeated = 1;
+}
+
+// Request of ListKeys.
+message MerchantServiceListKeysRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  optional string shop_id = 2;
+}
+
+// Answer of ListKeys.
+message MerchantServiceListKeysResponse {
+  // Keys.
+  repeated MerchantKey keys = 1;
+}
+
+// Request of ListWebhooks.
+message MerchantServiceListWebhooksRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Shop id. Type: sto_.
+  optional string shop_id = 2;
+}
+
+// Answer of ListWebhooks.
+message MerchantServiceListWebhooksResponse {
+  // Webhooks.
+  repeated MerchantWebhook webhooks = 1;
+}
+
+// Request of OpenCheckout.
+message MerchantServiceOpenCheckoutRequest {
+  // Address. Type: token.
+  string address = 1;
+}
+
+// Answer of OpenCheckout.
+message MerchantServiceOpenCheckoutResponse {
+  // Checkout.
+  MerchantCheckout checkout = 1;
+}
+
+// Request of CreateOnlinePayment.
+message MerchantServiceCreateOnlinePaymentRequest {
+  // Order reference. Type: token.
+  string order_reference = 1;
+  // Amount.
+  Money amount = 2;
+  // Description. Type: personal.
+  optional string description = 3;
+  // Return address. Type: web address.
+  string return_address = 4;
+  // Expires in.
+  uint32 expires_in = 5;
+  // Language. Type: language.
+  string language = 6;
+}
+
+// Answer of CreateOnlinePayment.
+message MerchantServiceCreateOnlinePaymentResponse {
+  // Payment id. Type: lnk_.
+  string payment_id = 1;
+  // Checkout address. Type: web address.
+  string checkout_address = 2;
+  // State.
+  MerchantCodeState state = 3;
+  // Expires at. Type: instant.
+  string expires_at = 4;
+}
+
+// Request of GetOnlinePayment.
+message MerchantServiceGetOnlinePaymentRequest {
+  // Payment id. Type: lnk_.
+  optional string payment_id = 1;
+  // Order reference. Type: token.
+  optional string order_reference = 2;
+}
+
+// Answer of GetOnlinePayment.
+message MerchantServiceGetOnlinePaymentResponse {
+  // Payment.
+  MerchantOnlinePayment payment = 1;
+}
+
+// Request of CancelOnlinePayment.
+message MerchantServiceCancelOnlinePaymentRequest {
+  // Payment id. Type: lnk_.
+  string payment_id = 1;
+}
+
+// Answer of CancelOnlinePayment.
+message MerchantServiceCancelOnlinePaymentResponse {
+  // State.
+  MerchantCodeState state = 1;
+}
+
+// Request of RefundOnlinePayment.
+message MerchantServiceRefundOnlinePaymentRequest {
+  // Payment id. Type: lnk_.
+  string payment_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Refund reference. Type: token.
+  string refund_reference = 3;
+}
+
+// Answer of RefundOnlinePayment.
+message MerchantServiceRefundOnlinePaymentResponse {
+  // Refund movement id. Type: mov_.
+  optional string refund_movement_id = 1;
+  // State.
+  MerchantRefundState state = 2;
+  // Refunded total.
+  Money refunded_total = 3;
+}
+
+// Request of SetStatus.
+message MerchantServiceSetStatusRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Status.
+  MerchantState status = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of SetStatus.
+message MerchantServiceSetStatusResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of Close.
+message MerchantServiceCloseRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Etag.
+  uint64 etag = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of Close.
+message MerchantServiceCloseResponse {
+  // Merchant.
+  MerchantRecord merchant = 1;
+}
+
+// Request of EndPayoutAccount.
+message MerchantServiceEndPayoutAccountRequest {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
+  // Destination id. Type: code.
+  string destination_id = 2;
+}
+
+// Answer of EndPayoutAccount.
+message MerchantServiceEndPayoutAccountResponse {
+  // Ended.
+  bool ended = 1;
+}

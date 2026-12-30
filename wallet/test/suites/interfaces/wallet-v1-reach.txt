@@ -1,0 +1,135 @@
+enum wallet.v1.ReachCalendar
+enum wallet.v1.ReachContractType
+enum wallet.v1.ReachDirection
+enum wallet.v1.ReachLight
+enum wallet.v1.ReachMode
+enum wallet.v1.ReachUssd
+enum wallet.v1.ReachWindowState
+message wallet.v1.ReachAccessMeasure
+message wallet.v1.ReachLanguage
+message wallet.v1.ReachPreference
+message wallet.v1.ReachProfitLine
+message wallet.v1.ReachServiceCheckMerchantCategoryRequest
+message wallet.v1.ReachServiceCheckMerchantCategoryResponse
+message wallet.v1.ReachServiceCheckUssdAccessRequest
+message wallet.v1.ReachServiceCheckUssdAccessResponse
+message wallet.v1.ReachServiceGetAccessMeasuresRequest
+message wallet.v1.ReachServiceGetAccessMeasuresResponse
+message wallet.v1.ReachServiceGetBoardReportRequest
+message wallet.v1.ReachServiceGetBoardReportResponse
+message wallet.v1.ReachServiceGetLanguagesRequest
+message wallet.v1.ReachServiceGetLanguagesResponse
+message wallet.v1.ReachServiceGetPreferencesRequest
+message wallet.v1.ReachServiceGetPreferencesResponse
+message wallet.v1.ReachServiceGetWindowOfferRequest
+message wallet.v1.ReachServiceGetWindowOfferResponse
+message wallet.v1.ReachServiceLeaveWindowRequest
+message wallet.v1.ReachServiceLeaveWindowResponse
+message wallet.v1.ReachServiceSetPreferencesRequest
+message wallet.v1.ReachServiceSetPreferencesResponse
+message wallet.v1.ReachServiceSwitchWindowRequest
+message wallet.v1.ReachServiceSwitchWindowResponse
+message wallet.v1.ReachWindowProduct
+service wallet.v1.ReachService
+wallet.v1.ReachAccessMeasure.abandoned 8 uint32
+wallet.v1.ReachAccessMeasure.channel_code 3 string
+wallet.v1.ReachAccessMeasure.language 1 string
+wallet.v1.ReachAccessMeasure.mode_code 2 string
+wallet.v1.ReachAccessMeasure.screen_reader 4 bool
+wallet.v1.ReachAccessMeasure.started 6 uint32
+wallet.v1.ReachAccessMeasure.succeeded 7 uint32
+wallet.v1.ReachAccessMeasure.task_code 5 string
+wallet.v1.ReachCalendar.REACH_CALENDAR_GREGORIAN 2
+wallet.v1.ReachCalendar.REACH_CALENDAR_LOCAL 1
+wallet.v1.ReachCalendar.REACH_CALENDAR_UNSPECIFIED 0
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_INTEREST_FREE_LOAN 2
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_LEASE 5
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_MUTUAL_INSURANCE 6
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_PROFIT_SHARING 3
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_SAFEKEEPING 1
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_SALE_WITH_MARKUP 4
+wallet.v1.ReachContractType.REACH_CONTRACT_TYPE_UNSPECIFIED 0
+wallet.v1.ReachDirection.REACH_DIRECTION_LEFT_TO_RIGHT 1
+wallet.v1.ReachDirection.REACH_DIRECTION_RIGHT_TO_LEFT 2
+wallet.v1.ReachDirection.REACH_DIRECTION_UNSPECIFIED 0
+wallet.v1.ReachLanguage.binding 6 bool
+wallet.v1.ReachLanguage.calendar 4 ReachCalendar
+wallet.v1.ReachLanguage.code 1 string
+wallet.v1.ReachLanguage.direction 3 ReachDirection
+wallet.v1.ReachLanguage.parent 5 optional string
+wallet.v1.ReachLanguage.script 2 string
+wallet.v1.ReachLight.REACH_LIGHT_AUTO 1
+wallet.v1.ReachLight.REACH_LIGHT_OFF 3
+wallet.v1.ReachLight.REACH_LIGHT_ON 2
+wallet.v1.ReachLight.REACH_LIGHT_UNSPECIFIED 0
+wallet.v1.ReachMode.REACH_MODE_SIMPLE 2
+wallet.v1.ReachMode.REACH_MODE_STANDARD 1
+wallet.v1.ReachMode.REACH_MODE_UNSPECIFIED 0
+wallet.v1.ReachPreference.calendar 3 ReachCalendar
+wallet.v1.ReachPreference.etag 8 string
+wallet.v1.ReachPreference.light 2 ReachLight
+wallet.v1.ReachPreference.mode 1 ReachMode
+wallet.v1.ReachPreference.read_aloud 4 bool
+wallet.v1.ReachPreference.speak_pin_digits 5 bool
+wallet.v1.ReachPreference.ussd 6 optional ReachUssd
+wallet.v1.ReachPreference.window 7 optional string
+wallet.v1.ReachProfitLine.actual 5 optional Money
+wallet.v1.ReachProfitLine.expected 4 Money
+wallet.v1.ReachProfitLine.from 2 string
+wallet.v1.ReachProfitLine.product_code 1 string
+wallet.v1.ReachProfitLine.to 3 string
+wallet.v1.ReachService rpc CheckMerchantCategory ( ReachServiceCheckMerchantCategoryRequest ) returns ( ReachServiceCheckMerchantCategoryResponse )
+wallet.v1.ReachService rpc CheckUssdAccess ( ReachServiceCheckUssdAccessRequest ) returns ( ReachServiceCheckUssdAccessResponse )
+wallet.v1.ReachService rpc GetAccessMeasures ( ReachServiceGetAccessMeasuresRequest ) returns ( ReachServiceGetAccessMeasuresResponse )
+wallet.v1.ReachService rpc GetBoardReport ( ReachServiceGetBoardReportRequest ) returns ( ReachServiceGetBoardReportResponse )
+wallet.v1.ReachService rpc GetLanguages ( ReachServiceGetLanguagesRequest ) returns ( ReachServiceGetLanguagesResponse )
+wallet.v1.ReachService rpc GetPreferences ( ReachServiceGetPreferencesRequest ) returns ( ReachServiceGetPreferencesResponse )
+wallet.v1.ReachService rpc GetWindowOffer ( ReachServiceGetWindowOfferRequest ) returns ( ReachServiceGetWindowOfferResponse )
+wallet.v1.ReachService rpc LeaveWindow ( ReachServiceLeaveWindowRequest ) returns ( ReachServiceLeaveWindowResponse )
+wallet.v1.ReachService rpc SetPreferences ( ReachServiceSetPreferencesRequest ) returns ( ReachServiceSetPreferencesResponse )
+wallet.v1.ReachService rpc SwitchWindow ( ReachServiceSwitchWindowRequest ) returns ( ReachServiceSwitchWindowResponse )
+wallet.v1.ReachServiceCheckMerchantCategoryRequest.category_code 2 string
+wallet.v1.ReachServiceCheckMerchantCategoryRequest.party_id 1 string
+wallet.v1.ReachServiceCheckUssdAccessRequest.party_id 1 string
+wallet.v1.ReachServiceCheckUssdAccessResponse.session_limit_seconds 1 uint32
+wallet.v1.ReachServiceGetAccessMeasuresRequest.from 1 string
+wallet.v1.ReachServiceGetAccessMeasuresRequest.to 2 string
+wallet.v1.ReachServiceGetAccessMeasuresResponse.measures 1 repeated ReachAccessMeasure
+wallet.v1.ReachServiceGetBoardReportRequest.from 2 string
+wallet.v1.ReachServiceGetBoardReportRequest.to 3 string
+wallet.v1.ReachServiceGetBoardReportRequest.window_code 1 string
+wallet.v1.ReachServiceGetBoardReportResponse.balances 6 repeated Money
+wallet.v1.ReachServiceGetBoardReportResponse.balances_known 7 bool
+wallet.v1.ReachServiceGetBoardReportResponse.blocked_attempts 3 uint32
+wallet.v1.ReachServiceGetBoardReportResponse.charity 4 repeated Money
+wallet.v1.ReachServiceGetBoardReportResponse.products 1 uint32
+wallet.v1.ReachServiceGetBoardReportResponse.profit 5 repeated ReachProfitLine
+wallet.v1.ReachServiceGetBoardReportResponse.refused_sales 2 uint32
+wallet.v1.ReachServiceGetLanguagesResponse.languages 1 repeated ReachLanguage
+wallet.v1.ReachServiceGetPreferencesResponse.preference 1 ReachPreference
+wallet.v1.ReachServiceGetWindowOfferResponse.products 1 repeated ReachWindowProduct
+wallet.v1.ReachServiceLeaveWindowRequest.window_code 1 string
+wallet.v1.ReachServiceLeaveWindowResponse.state 1 ReachWindowState
+wallet.v1.ReachServiceSetPreferencesRequest.calendar 4 optional ReachCalendar
+wallet.v1.ReachServiceSetPreferencesRequest.etag 1 string
+wallet.v1.ReachServiceSetPreferencesRequest.light 3 optional ReachLight
+wallet.v1.ReachServiceSetPreferencesRequest.mode 2 optional ReachMode
+wallet.v1.ReachServiceSetPreferencesRequest.read_aloud 5 optional bool
+wallet.v1.ReachServiceSetPreferencesRequest.speak_pin_digits 6 optional bool
+wallet.v1.ReachServiceSetPreferencesRequest.ussd 7 optional ReachUssd
+wallet.v1.ReachServiceSetPreferencesResponse.preference 1 ReachPreference
+wallet.v1.ReachServiceSwitchWindowRequest.terms 2 string
+wallet.v1.ReachServiceSwitchWindowRequest.window_code 1 string
+wallet.v1.ReachServiceSwitchWindowResponse.state 1 ReachWindowState
+wallet.v1.ReachUssd.REACH_USSD_OFF 2
+wallet.v1.ReachUssd.REACH_USSD_ON 1
+wallet.v1.ReachUssd.REACH_USSD_UNSPECIFIED 0
+wallet.v1.ReachWindowProduct.approval_ref 3 string
+wallet.v1.ReachWindowProduct.contract_type 2 ReachContractType
+wallet.v1.ReachWindowProduct.product_code 1 string
+wallet.v1.ReachWindowProduct.terms 5 string
+wallet.v1.ReachWindowProduct.window_code 4 string
+wallet.v1.ReachWindowState.REACH_WINDOW_STATE_LEAVING 3
+wallet.v1.ReachWindowState.REACH_WINDOW_STATE_MEMBER 2
+wallet.v1.ReachWindowState.REACH_WINDOW_STATE_NONE 1
+wallet.v1.ReachWindowState.REACH_WINDOW_STATE_UNSPECIFIED 0

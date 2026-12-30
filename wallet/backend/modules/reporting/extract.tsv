@@ -1,0 +1,4 @@
+# The columns of the warehouse extract, one line for each change (RPT-057). Lines are only added.
+# version	columns
+1	record,person,business_date,category,currency,amount
+1	record,person,business_date,category,currency,amount,entry

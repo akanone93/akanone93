@@ -1,0 +1,83 @@
+{
+  "module": "payments",
+  "permissions": [
+    {
+      "allows": "Read purchases, automatic payments and billers, masked",
+      "name": "wallet.payment.view",
+      "operations": [
+        "payment.ListBillers",
+        "payment.ListProducts",
+        "payment.ListPurchases",
+        "payment.ListDebits"
+      ],
+      "text": "`payment.ListBillers`, `ListProducts`, `ListPurchases`, `ListDebits`"
+    },
+    {
+      "allows": "Read and resend a token, manage a customer's automatic payment, with a reason",
+      "name": "wallet.payment.support",
+      "operations": [
+        "payment.GetToken",
+        "payment.SendToken",
+        "payment.SkipAutoPay",
+        "payment.PauseAutoPay",
+        "payment.ResumeAutoPay",
+        "payment.CancelAutoPay"
+      ],
+      "text": "`payment.GetToken`, `SendToken`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`"
+    },
+    {
+      "allows": "Set the state of a biller and read service levels",
+      "name": "wallet.payment.biller",
+      "operations": [
+        "payment.SetBillerState",
+        "payment.GetBillerStatistics"
+      ],
+      "text": "`payment.SetBillerState`, `GetBillerStatistics`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "Accounts, entries, orders, standing orders, payees, limits",
+      "name": "company.payments.view",
+      "operations": [
+        "payment.ListBillers",
+        "payment.ListProducts",
+        "payment.ListSavedBillers"
+      ],
+      "text": "`account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits`"
+    },
+    {
+      "allows": "See who may charge the account; confirm, block, allow, take back",
+      "name": "company.debits",
+      "operations": [
+        "payment.ListDebits",
+        "payment.AnswerDebitMandate",
+        "payment.BlockDebits",
+        "payment.AllowDebits",
+        "payment.ReclaimDebit"
+      ],
+      "text": "`payment.ListDebits`, `AnswerDebitMandate`, `BlockDebits`, `AllowDebits`, `ReclaimDebit`"
+    },
+    {
+      "allows": "Prepare payments, standing orders, bills and requests for money; withdraw the own ones",
+      "name": "company.payments.create",
+      "operations": [
+        "payment.GetBill",
+        "payment.ReportBillMismatch",
+        "payment.PrepareBill",
+        "payment.PrepareAirtime",
+        "payment.PrepareMerchant",
+        "payment.SaveBiller",
+        "payment.RemoveBiller",
+        "payment.SaveFavourite",
+        "payment.RemoveFavourite",
+        "payment.SetAutoPay",
+        "payment.SkipAutoPay",
+        "payment.PauseAutoPay",
+        "payment.ResumeAutoPay",
+        "payment.CancelAutoPay"
+      ],
+      "text": "`business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel`"
+    }
+  ]
+}

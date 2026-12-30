@@ -1,0 +1,239 @@
+{
+  "module": "payments",
+  "range": [
+    1850,
+    1899
+  ],
+  "errors": [
+    {
+      "code": "WLT-1850",
+      "reason": "BILLER_NOT_AVAILABLE",
+      "when": "Stopped or unknown biller",
+      "customer": "This biller cannot be paid at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1851",
+      "reason": "REFERENCE_FORMAT",
+      "when": "Field rule broken",
+      "customer": "The field is marked with its rule",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1852",
+      "reason": "REFERENCE_UNKNOWN",
+      "when": "Biller does not know it",
+      "customer": "This number was not found",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1853",
+      "reason": "NOTHING_TO_PAY",
+      "when": "No open bill",
+      "customer": "There is nothing to pay",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1854",
+      "reason": "BILLER_NO_ANSWER",
+      "when": "Check timed out",
+      "customer": "The biller does not answer. Nothing was charged",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1855",
+      "reason": "BILL_CHECK_EXPIRED",
+      "when": "Result too old or of another party",
+      "customer": "The bill is read again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1856",
+      "reason": "TOO_MANY_CHECKS",
+      "when": "Check limit reached",
+      "customer": "Too many attempts. Try again later",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1857",
+      "reason": "AMOUNT_NOT_ALLOWED",
+      "when": "Breaks the amount rule or the code",
+      "customer": "The allowed amount",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1858",
+      "reason": "ALREADY_BEING_PAID",
+      "when": "Same bill in progress",
+      "customer": "This bill is already being paid. Do not pay again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1859",
+      "reason": "RESEND_LIMIT",
+      "when": "Too many resends",
+      "customer": "The token is in the app. It can be sent again tomorrow",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1860",
+      "reason": "TOKEN_NOT_READY",
+      "when": "Not yet received",
+      "customer": "The token is coming and will be sent",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1861",
+      "reason": "CONFIRMATION_NEEDED",
+      "when": "Name of shop or meter not confirmed",
+      "customer": "Please check the name and confirm",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1862",
+      "reason": "AUTOPAY_NOT_POSSIBLE",
+      "when": "Biller cannot read bills",
+      "customer": "Automatic payment is not offered for this biller",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1863",
+      "reason": "AUTOPAY_APPROVAL_NEEDED",
+      "when": "Missing approval or outside it",
+      "customer": "Please approve the automatic payment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1864",
+      "reason": "RUN_ALREADY_SENT",
+      "when": "Skip after submission",
+      "customer": "This payment has already been sent",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1865",
+      "reason": "OPERATOR_NOT_FOUND",
+      "when": "No operator for the number",
+      "customer": "This number cannot be topped up",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1866",
+      "reason": "PRODUCT_CHANGED",
+      "when": "Bundle withdrawn or price changed",
+      "customer": "The current offer",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1867",
+      "reason": "IRREVERSIBLE_CONFIRMATION",
+      "when": "Other number not confirmed",
+      "customer": "This cannot be undone. Check the number",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1868",
+      "reason": "PERSONAL_CODE",
+      "when": "Code of a person",
+      "customer": "This code belongs to a person, not a shop",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1869",
+      "reason": "CODE_NOT_PAYABLE",
+      "when": "Expired, paid, unknown or inactive",
+      "customer": "This code cannot be paid",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1870",
+      "reason": "CODE_NOT_SUPPORTED",
+      "when": "Other scheme or web address",
+      "customer": "This code cannot be used here",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1871",
+      "reason": "TIP_NOT_ALLOWED",
+      "when": "Not accepted or too high",
+      "customer": "The largest tip, or that tips are not accepted",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1872",
+      "reason": "DEBIT_NOT_RECLAIMABLE",
+      "when": "The period to take a debit back has passed, or it was given back already",
+      "customer": "The last day on which it was possible, and the way to a dispute",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

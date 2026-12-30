@@ -113,7 +113,7 @@ func (s Subject) session(r R, open Open) {
 	}
 }
 
-func (s Subject) ending(kind adapter.EventKind) func(R, Open) {
+func (Subject) ending(kind adapter.EventKind) func(R, Open) {
 	return func(r R, open Open) {
 		r.Helper()
 		h := &Handler{}
@@ -141,15 +141,15 @@ func (s Subject) capabilities(r R, open Open) {
 	}{
 		{adapter.CapabilityPush, func() error {
 			_, err := a.Push(ctx, adapter.Push{MSISDN: s.MSISDN, Text: "hello"})
-			return err
+			return err //nolint:wrapcheck // the case reports it
 		}},
 		{adapter.CapabilitySMS, func() error {
 			_, err := a.SendSMS(ctx, adapter.SMS{ID: "1", MSISDN: s.MSISDN, Text: "hello"})
-			return err
+			return err //nolint:wrapcheck // the case reports it
 		}},
 		{adapter.CapabilitySIMSwap, func() error {
 			_, err := a.SIMSwap(ctx, s.MSISDN)
-			return err
+			return err //nolint:wrapcheck // the case reports it
 		}},
 	} {
 		declared := have.Has(c.capability)

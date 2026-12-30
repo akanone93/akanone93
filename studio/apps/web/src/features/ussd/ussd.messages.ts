@@ -1083,7 +1083,8 @@ export function ussdMessages(i18n: I18n) {
     ruleLimit: (count: string) =>
       i18n._({
         id: "ussd.ruleLimit",
-        message: "One number receives at most {count} pushes a day from an app (the installation's default).",
+        message:
+          "One number receives at most {count, plural, one {# push} other {# pushes}} a day from an app (the installation's default).",
         values: { count },
         comment: "Rule.",
       }),

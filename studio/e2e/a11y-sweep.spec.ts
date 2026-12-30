@@ -3,12 +3,14 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { AiModelTest, AiTask } from "@plux/api";
 import { orgA } from "../apps/web/src/test-upstream.ts";
 import { mockUpstream } from "./upstream.ts";
 
 const axeTags = ["wcag2a", "wcag2aa", "wcag21aa"];
 
 const permissions = [
+  "ai.manage",
   "app.read",
   "audit.read",
   "compliance.report",
@@ -26,6 +28,14 @@ const permissions = [
   "sso.manage",
   "teams.manage",
   "tokens.manage",
+  "ussd.adapters.manage",
+  "ussd.debug",
+  "ussd.exceptions.request",
+  "ussd.manage",
+  "ussd.push.manage",
+  "ussd.runtimes.manage",
+  "ussd.shortcodes.manage",
+  "ussd.view",
 ];
 
 const org = `/o/${orgA}`;
@@ -98,6 +108,7 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
     "/restrictions",
     "/access",
     "/sso",
+    "/ai",
     "/tokens",
     "/sessions",
     "/audit",
@@ -106,10 +117,25 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
     "/license",
     "/limits",
   ].map((suffix) => ({ name: `admin${suffix}`, path: `${org}/admin${suffix}` })),
-  ...["", "/organisations", "/storage", "/jobs", "/backups", "/issuers", "/audit"].map((suffix) => ({
+  ...["", "/organisations", "/storage", "/jobs", "/backups", "/issuers", "/ai", "/audit"].map((suffix) => ({
     name: `installation${suffix}`,
     path: `/installation${suffix}`,
   })),
+  // The text channel pages (STU-139 to STU-147), and the app's channel settings on its settings page.
+  ...[
+    "",
+    "/codes/sc1",
+    "/connections",
+    "/settings",
+    "/exceptions",
+    "/delegates",
+    "/user-data",
+    "/sessions",
+    "/push",
+    "/runtimes",
+  ].map((suffix) => ({ name: `ussd${suffix}`, path: `${org}/ussd${suffix}` })),
+  { name: "installation/ussd", path: "/installation/ussd" },
+  { name: "app settings", path: `${app}/settings` },
   { name: "library", path: `${org}/library` },
   { name: "library component", path: `${org}/library/components/c1` },
   { name: "library template", path: `${org}/library/templates/t1` },
@@ -134,14 +160,70 @@ const pluginDoc = {
   json: { kind: "plugin", id: "pl", key: "pl", name: "pl", pages: ["home"], entryPage: "home" },
 };
 
+/** A provider with a model in each state, a choice and some use, so that the AI pages show what they can show. */
+const ai = {
+  aiAdmin: {
+    providers: [
+      {
+        id: "p1",
+        name: "Example AI",
+        baseUrl: "https://api.example.com/v1",
+        credentialHint: "…x9Qa",
+        enabled: true,
+        installation: true,
+        models: [
+          {
+            id: "m1",
+            model: "large",
+            name: "Large",
+            contextTokens: 128000,
+            test: AiModelTest.PASSED,
+            format: "strict",
+          },
+          { id: "m2", model: "small", name: "Small", test: AiModelTest.UNTESTED },
+          { id: "m3", model: "old", name: "Old", test: AiModelTest.FAILED, testCode: "PLX-9003", testMessage: "no" },
+        ],
+      },
+      { id: "p2", name: "Ours", baseUrl: "https://ai.example.net/v1", enabled: false, models: [] },
+    ],
+    tasks: [{ modelId: "m1", fallbackModelId: "m2", installation: true }],
+  },
+  ai: {
+    usage: {
+      rows: [
+        {
+          actor: { id: "u1", display: "Ada" },
+          task: AiTask.PAGE,
+          provider: "Example AI",
+          model: "Large",
+          usage: { requests: 3n, calls: 7n, inputTokens: 9000n, outputTokens: 800n },
+        },
+      ],
+      total: { requests: 3n, calls: 7n, inputTokens: 9000n, outputTokens: 800n },
+      limits: [{ key: "ai.tokensPerMonthPerOrganization", value: 9800n, effective: 100000000n }],
+    },
+  },
+};
+
 /** Visits one area route and asserts zero axe violations; a failure lists the rule ids with the nodes. */
 async function check(p: Page, route: (typeof routes)[number]): Promise<void> {
   await p.setViewportSize({ width: 1280, height: 800 });
   await mockUpstream(p, {
     permissions,
     installationAdmin: true,
+    ...structuredClone(ai),
     summaries: [{ id: "pl", key: "pl", name: "Loans" }],
     documents: [pluginDoc, pageOf("home", "home")],
+    ussd: {
+      codes: [{ id: "sc1", code: "*804#", orgId: orgA }],
+      routes: { version: 1, menu: [{ appId: "app1", environment: "production", label: "Wallet" }] },
+      connections: [{ id: "c1", name: "Operator", outside: true, problem: "not reachable" }],
+      runtimes: [{ id: "r1", name: "Core banking" }],
+      exceptions: [{ id: "x1", state: "active", factors: ["sim"], approval: "apr1" }],
+      delegates: [{ purpose: "auth", outside: true }],
+      usage: [{ day: "2026-01-01", sessions: 3 }],
+      testNumbers: [{ id: "t1", label: "Tester" }],
+    },
   });
   await p.goto(route.path);
   await expect(p.locator("main")).toBeVisible({ timeout: 30_000 });

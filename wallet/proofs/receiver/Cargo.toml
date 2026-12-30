@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# What every part does towards the watch: keep its records until the watch has them, and obey
+# stop orders. No network, no storage and no clock: they stand behind traits and arguments.
+
+[package]
+name = "wallet-receiver"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "LicenseRef-Wallet-Proprietary"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+proofs = { path = ".." }
+wallet-verify = { path = "../../watch/verify" }

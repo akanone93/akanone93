@@ -59,13 +59,13 @@ func (c *conn) write(b []byte) error {
 	defer c.mu.Unlock()
 	_ = c.SetWriteDeadline(time.Now().Add(wait))
 	_, err := c.Write(b)
-	return err
+	return err //nolint:wrapcheck // a test helper
 }
 
 func (c *conn) send(p *smpp.PDU) error {
 	b, err := p.Marshal()
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // a test helper
 	}
 	return c.write(b)
 }
@@ -73,7 +73,7 @@ func (c *conn) send(p *smpp.PDU) error {
 // Start listens on a local port and accepts the given credentials. A non-nil
 // TLS configuration makes it serve TLS.
 func Start(systemID, password string, secure *tls.Config) (*Server, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := net.Listen("tcp", "127.0.0.1:0") //nolint:noctx // a test server on loopback
 	if err != nil {
 		return nil, fmt.Errorf("smpptest: %w", err)
 	}

@@ -50,10 +50,14 @@ type naming struct {
 	etag string
 }
 
-// opening is a release by its bundles.
+// opening is a release by its bundles and by the limits it is opened under.
 type opening struct {
-	id      releaseID
+	id releaseID
+	// content is the hash of the bundles. The same release has other ones after
+	// the environment began to seal them.
 	content [sha256.Size]byte
+	// lowered are the limits it is opened under (bounds.lowered).
+	lowered string
 }
 
 // incompatible is the refusal of a genuine release this runtime cannot run.
@@ -155,7 +159,7 @@ func (r *Releases) question(ctx context.Context, ch *channel, caller Caller, epo
 }
 
 func (r *Releases) questionOnce(ctx context.Context, ch *channel, caller Caller, epoch uint64) (answer, error) {
-	held := ch.holding(r.cache)
+	held := ch.holding(r.cache, r.bounds(ch.at))
 	req := &runtimepb.GetManifestRequest{
 		AppId: ch.at.app, EnvironmentId: ch.at.environment, Channel: ch.name, Held: slices.Sorted(maps.Keys(held)),
 	}
@@ -195,11 +199,12 @@ func (r *Releases) accept(ctx context.Context, ch *channel, res *runtimepb.GetMa
 	if err != nil {
 		return nil, err
 	}
-	a := &accepted{etag: res.GetEtag(), manifest: m}
+	within := r.bounds(ch.at)
+	a := &accepted{etag: res.GetEtag(), manifest: m, lowered: within.lowered}
 	if a.settings, err = readSettings(m.Config, res.GetConfig()); err != nil {
 		return nil, err
 	}
-	a.opened, err = r.open(ctx, ch, m, res.GetContentKey(), epoch)
+	a.opened, err = r.open(ctx, ch, m, res.GetContentKey(), within, epoch)
 	var cannot *incompatible
 	switch {
 	case errors.As(err, &cannot):
@@ -216,8 +221,8 @@ func (r *Releases) accept(ctx context.Context, ch *channel, res *runtimepb.GetMa
 }
 
 // open returns the release a verified manifest names, from memory when it has
-// the same bundles there.
-func (r *Releases) open(ctx context.Context, ch *channel, m manifest, wrapped *runtimepb.WrappedKey, epoch uint64) (*opened, error) {
+// the same bundles there, opened under the same limits.
+func (r *Releases) open(ctx context.Context, ch *channel, m manifest, wrapped *runtimepb.WrappedKey, within bounds, epoch uint64) (*opened, error) {
 	for _, b := range m.bundles() {
 		for _, f := range b.RequiredFeatures {
 			if f != bundle.FeatureConfidential && !r.features[f] {
@@ -225,8 +230,8 @@ func (r *Releases) open(ctx context.Context, ch *channel, m manifest, wrapped *r
 			}
 		}
 	}
-	what := opening{id: releaseID{app: ch.at.app, environment: ch.at.environment, sequence: m.ReleaseSequence}, content: m.content()}
-	if o, ok := r.cache.get(what.id, what.content); ok {
+	what := opening{id: releaseID{app: ch.at.app, environment: ch.at.environment, sequence: m.ReleaseSequence}, content: m.content(), lowered: within.lowered}
+	if o, ok := r.cache.get(what); ok {
 		return o, nil
 	}
 	o, _, err := r.opening.do(ctx, what, updateTimeout, func(ctx context.Context) (*opened, error) {
@@ -234,12 +239,13 @@ func (r *Releases) open(ctx context.Context, ch *channel, m manifest, wrapped *r
 		if err != nil {
 			return nil, err
 		}
-		rel, err := textrt.Open(src, textrt.Options{Limits: r.limits, Features: func(f string) bool { return r.features[f] }})
+		rel, err := textrt.Open(src, textrt.Options{Limits: within.set, Features: func(f string) bool { return r.features[f] }})
 		if err != nil {
-			// The bundles are what was signed, so this does not change.
+			// The bundles are what was signed, so this does not change before
+			// the limits do.
 			return nil, &incompatible{fmt.Errorf("release: %w", err)}
 		}
-		o := &opened{id: what.id, content: what.content, release: rel}
+		o := &opened{opening: what, release: rel}
 		r.cache.use(o, func() bool { return r.client.holds(epoch) })
 		r.metrics.updates.WithLabelValues(outcomeOpened).Inc()
 		r.log.InfoContext(ctx, "a release is ready to run", slog.String("app", ch.at.app), slog.String("environment", ch.at.key),

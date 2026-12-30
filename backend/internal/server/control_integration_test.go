@@ -29,10 +29,10 @@ type controlView struct {
 	Rollback      *struct{ ReleaseSequence int64 } `json:"forcedRollback"`
 }
 
-// delegateControl stores a root for the app's environment that lists the
-// environment's online keys, the control key among them, as an offline
+// delegateControl stores a root for the app's staging environment that lists
+// the environment's online keys, the control key among them, as an offline
 // ceremony would (SEC-051, ADR-0004 Revision).
-func delegateControl(t *testing.T, st *stack, environment string) {
+func delegateControl(t *testing.T, st *stack) {
 	t.Helper()
 	ctx := t.Context()
 	envs, err := st.svc.Tenancy.ListEnvironments(ctx, st.owner, st.app.ID, tenancy.Page{Size: 100})
@@ -41,7 +41,7 @@ func delegateControl(t *testing.T, st *stack, environment string) {
 	}
 	var envID string
 	for _, e := range envs {
-		if e.Key == environment {
+		if e.Key == "staging" {
 			envID = e.ID
 		}
 	}
@@ -128,7 +128,7 @@ func TestControlDocumentOverTheWire_SYN_060(t *testing.T) {
 	}
 	st := startStackWith(t, "127.0.0.1:0", stackOptions{extraYAML: "push:\n  enabled: true\n"})
 	project := st.project(t, "loan-calculator")
-	delegateControl(t, st, "staging")
+	delegateControl(t, st)
 	st.run(t, 0, "publish", "-C", project, "--promote", "staging", "--json")
 
 	st.run(t, 0, "control", "kill", "-C", project, "--env", "staging", "--json", "plugin", "loans")

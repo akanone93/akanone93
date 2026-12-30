@@ -1,0 +1,29 @@
+message wallet.v1.AccountBalanceStale
+message wallet.v1.AccountEntryAdded
+message wallet.v1.AccountLinked
+message wallet.v1.AccountMiniStatementRequested
+message wallet.v1.AccountStatementReady
+message wallet.v1.AccountUnlinked
+wallet.v1.AccountBalanceStale.link_kind 1 AccountKind
+wallet.v1.AccountBalanceStale.source_code 2 string
+wallet.v1.AccountEntryAdded.amount 5 Money
+wallet.v1.AccountEntryAdded.direction 4 AccountDirection
+wallet.v1.AccountEntryAdded.entry_id 2 string
+wallet.v1.AccountEntryAdded.link_id 1 string
+wallet.v1.AccountEntryAdded.movement_id 3 optional string
+wallet.v1.AccountEntryAdded.state 7 AccountEntryState
+wallet.v1.AccountEntryAdded.type 6 string
+wallet.v1.AccountLinked.kind 3 AccountKind
+wallet.v1.AccountLinked.link_id 2 string
+wallet.v1.AccountLinked.party_id 1 string
+wallet.v1.AccountLinked.right 4 AccountRight
+wallet.v1.AccountMiniStatementRequested.document_id 3 string
+wallet.v1.AccountMiniStatementRequested.link_id 2 string
+wallet.v1.AccountMiniStatementRequested.party_id 1 string
+wallet.v1.AccountStatementReady.document_id 2 string
+wallet.v1.AccountStatementReady.kind 3 AccountDocumentKind
+wallet.v1.AccountStatementReady.party_id 1 string
+wallet.v1.AccountUnlinked.kind 3 AccountKind
+wallet.v1.AccountUnlinked.link_id 2 string
+wallet.v1.AccountUnlinked.party_id 1 string
+wallet.v1.AccountUnlinked.reason_code 4 string

@@ -36,7 +36,7 @@ func (e env) noEcho() (func(), error) {
 		return func() {}, nil
 	}
 	stty := func(arg string) error {
-		c := exec.Command("stty", arg) //nolint:gosec // G204: a constant argument.
+		c := exec.Command("stty", arg) //nolint:gosec,noctx // G204: a constant argument; it answers at once
 		c.Stdin = f
 		return c.Run()
 	}

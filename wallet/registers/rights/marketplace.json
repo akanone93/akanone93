@@ -1,0 +1,107 @@
+{
+  "module": "marketplace",
+  "permissions": [
+    {
+      "allows": "Read partners, versions, payments, health, campaigns",
+      "name": "wallet.market.view",
+      "operations": [
+        "market.ListPartners",
+        "market.GetPartner",
+        "market.ListVersions",
+        "market.GetVersion",
+        "market.ListAccess",
+        "market.ListPayments",
+        "market.ListDataRequests",
+        "market.ListAllOffers",
+        "market.GetOfferReport",
+        "market.GetHealth",
+        "market.GetStatement"
+      ],
+      "text": "`market.ListPartners`, `GetPartner`, `ListVersions`, `GetVersion`, `ListAccess`, `ListPayments`, `ListDataRequests`, `ListAllOffers`, `GetOfferReport`, `GetHealth`, `GetStatement`"
+    },
+    {
+      "allows": "Prepare or approve a partner decision",
+      "name": "wallet.market.partner",
+      "operations": [
+        "market.DecidePartner",
+        "market.RotateKey",
+        "market.EndMandate",
+        "market.PutPaidPlace"
+      ],
+      "text": "`market.DecidePartner`, `RotateKey`, `EndMandate`, `PutPaidPlace`"
+    },
+    {
+      "allows": "Prepare or approve the review of a version",
+      "name": "wallet.market.review",
+      "operations": [
+        "market.ReviewVersion"
+      ],
+      "text": "`market.ReviewVersion`"
+    },
+    {
+      "allows": "Stop a mini app or partner at once",
+      "name": "wallet.market.stop",
+      "operations": [
+        "market.StopMiniApp",
+        "market.ResumeMiniApp"
+      ],
+      "text": "`market.StopMiniApp`, `ResumeMiniApp`"
+    },
+    {
+      "allows": "Prepare or approve offers",
+      "name": "wallet.market.offer",
+      "operations": [
+        "market.PutOffer",
+        "market.PauseOffer"
+      ],
+      "text": "`market.PutOffer`, `PauseOffer`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "Versions, payments, data requests, health, statement of the partner",
+      "name": "company.partner.view",
+      "operations": [
+        "market.GetPartner",
+        "market.ListVersions",
+        "market.GetVersion",
+        "market.ListPayments",
+        "market.ListDataRequests",
+        "market.GetHealth",
+        "market.GetStatement",
+        "market.GetTestArea"
+      ],
+      "text": "`market.GetPartner`, `ListVersions`, `GetVersion`, `ListPayments`, `ListDataRequests`, `GetHealth`, `GetStatement`, `GetTestArea`"
+    },
+    {
+      "allows": "Put up versions, work in the test area, keep contacts",
+      "name": "company.partner.create",
+      "operations": [
+        "market.PutMiniApp",
+        "market.SubmitVersion",
+        "market.ResetTestArea",
+        "market.PutContacts"
+      ],
+      "text": "`market.PutMiniApp`, `SubmitVersion`, `ResetTestArea`, `PutContacts`"
+    },
+    {
+      "allows": "Start a rollout, stop a version, change keys",
+      "name": "company.partner.approve",
+      "operations": [
+        "market.StartRollout",
+        "market.StopMiniApp",
+        "market.RotateKey",
+        "market.EndMandate"
+      ],
+      "text": "`market.StartRollout`, `StopMiniApp`, `RotateKey`, `EndMandate`"
+    },
+    {
+      "allows": "Contracts and the end of the company account",
+      "name": "company.owner",
+      "operations": [
+        "market.ApplyAsPartner"
+      ],
+      "text": "`business.RequestClosure`, `market.ApplyAsPartner`, `merchant.Apply`, `Upgrade`, `AcceptContract`, `lending.AcceptOffer`, `CancelLoan`, `SetAutoRepayment`, `AcceptHardshipOption`, `risk.GetInformationRequest`, `AnswerInformationRequest`"
+    }
+  ]
+}

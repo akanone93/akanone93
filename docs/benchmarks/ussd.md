@@ -31,13 +31,13 @@ codes, so that no limit per number or per code turns one away.
 
 ## Figures so far
 
-Taken on 2026-12-24 in a development container with 4 CPUs **that other builds
-and tests were loading at the same time** (load average 5 to 25). They show
-that the harness works; they are not a baseline and nothing is compared with
-them.
+Taken in a development container with 4 CPUs: on 2026-12-24 **while other builds
+and tests were loading it** (load average 5 to 25), and on 2026-12-30 with
+nothing else running. They are not a baseline and nothing is compared with them.
 
 | Run | Served per second | p50 | p95 | p99 |
 |---|---|---|---|---|
+| 1,000 offered, nothing else running, the role's handler | 1,003 | 1.2 ms | 4.2 ms | 11.6 ms |
 | 1,000 offered, load 5, the role's handler | 1,001 | 5.3 ms | 54 ms | 90 ms |
 | 1,000 offered, load 5–6, the role's handler | 963 | 1.5 ms | 172 ms | 288 ms |
 | 1,000 offered, load 16–25, a stand-in for the handler | 780 | 6.4 ms | 697 ms | 1,109 ms |
@@ -45,19 +45,19 @@ them.
 
 | Executor, per action step | p50 | p95 | p99 |
 |---|---|---|---|
+| nothing else running | 3.4 µs | 10.4 µs | 15.7 µs |
 | load 16–25 | 3.9 µs | 65 µs | 124 µs |
 | load 8–9 | 3.9 µs | 33 µs | 70 µs |
 | load 5 | 5.0 µs | 18 µs | 42 µs |
 | load 5–6 | 5.3 µs | 50 µs | 99 µs |
 
 Mean from the Go benchmark: 10.7 µs per step, 303 kB and 2,585 allocations per
-press of 100 steps. **The 20 µs p95 of `NFR-053` was met in one run of four, and
-the 150 ms p95 of `NFR-052` was missed in one of the two runs with the role's
-handler.** The medians are well within both. In a mutex profile of the role's
+press of 100 steps. **With nothing else running, `NFR-050`, `NFR-052` and `NFR-053` are met.** On
+the loaded machine the 20 µs p95 of `NFR-053` was met in one run of four, and the
+150 ms p95 of `NFR-052` missed in one of the two runs with the role's handler. In a mutex profile of the role's
 handler nearly all the waiting is for the lock of the cache in memory, which
 removes expired entries while it holds it; Valkey does not work that way.
-Whether the rest of the tail is the machine's load or the garbage collection is
-for the reference run to show.
+The run without load says that the rest of the tail was the machine's load.
 
 ## Loss of an instance (`NFR-054`)
 

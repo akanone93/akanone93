@@ -1,0 +1,437 @@
+enum wallet.v1.WalletClaimDecision
+enum wallet.v1.WalletEntrySide
+enum wallet.v1.WalletEstateState
+enum wallet.v1.WalletHoldReason
+enum wallet.v1.WalletHolderRight
+enum wallet.v1.WalletHolderState
+enum wallet.v1.WalletInvitationAnswer
+enum wallet.v1.WalletKind
+enum wallet.v1.WalletProofKind
+enum wallet.v1.WalletProofResult
+enum wallet.v1.WalletProofSide
+enum wallet.v1.WalletPurpose
+enum wallet.v1.WalletRestrictionSide
+enum wallet.v1.WalletRestrictionSource
+enum wallet.v1.WalletRestrictionState
+enum wallet.v1.WalletShareState
+enum wallet.v1.WalletSides
+enum wallet.v1.WalletSigning
+enum wallet.v1.WalletState
+enum wallet.v1.WalletUnclaimedCause
+enum wallet.v1.WalletUnclaimedState
+message wallet.v1.Wallet
+message wallet.v1.WalletBalance
+message wallet.v1.WalletEntry
+message wallet.v1.WalletEstate
+message wallet.v1.WalletHold
+message wallet.v1.WalletHolder
+message wallet.v1.WalletHolderProposal
+message wallet.v1.WalletObstacle
+message wallet.v1.WalletRestriction
+message wallet.v1.WalletSafeguardAccount
+message wallet.v1.WalletSafeguardProof
+message wallet.v1.WalletServiceAnswerInvitationRequest
+message wallet.v1.WalletServiceAnswerInvitationResponse
+message wallet.v1.WalletServiceClaimRequest
+message wallet.v1.WalletServiceClaimResponse
+message wallet.v1.WalletServiceCloseRequest
+message wallet.v1.WalletServiceCloseResponse
+message wallet.v1.WalletServiceDecideClaimRequest
+message wallet.v1.WalletServiceDecideClaimResponse
+message wallet.v1.WalletServiceGetBalanceRequest
+message wallet.v1.WalletServiceGetBalanceResponse
+message wallet.v1.WalletServiceGetEstateRequest
+message wallet.v1.WalletServiceGetEstateResponse
+message wallet.v1.WalletServiceGetRequest
+message wallet.v1.WalletServiceGetResponse
+message wallet.v1.WalletServiceGetSafeguardingRequest
+message wallet.v1.WalletServiceGetSafeguardingResponse
+message wallet.v1.WalletServiceGetUnclaimedRequest
+message wallet.v1.WalletServiceGetUnclaimedResponse
+message wallet.v1.WalletServiceLiftRestrictionRequest
+message wallet.v1.WalletServiceLiftRestrictionResponse
+message wallet.v1.WalletServiceListEntriesRequest
+message wallet.v1.WalletServiceListEntriesResponse
+message wallet.v1.WalletServiceListRequest
+message wallet.v1.WalletServiceListResponse
+message wallet.v1.WalletServiceListUnclaimedRequest
+message wallet.v1.WalletServiceListUnclaimedResponse
+message wallet.v1.WalletServiceOpenRequest
+message wallet.v1.WalletServiceOpenResponse
+message wallet.v1.WalletServicePutStatementRequest
+message wallet.v1.WalletServicePutStatementResponse
+message wallet.v1.WalletServiceReactivateRequest
+message wallet.v1.WalletServiceReactivateResponse
+message wallet.v1.WalletServiceReleaseEstateRequest
+message wallet.v1.WalletServiceReleaseEstateResponse
+message wallet.v1.WalletServiceReleaseHandOverRequest
+message wallet.v1.WalletServiceReleaseHandOverResponse
+message wallet.v1.WalletServiceRunSafeguardingRequest
+message wallet.v1.WalletServiceRunSafeguardingResponse
+message wallet.v1.WalletServiceSetHoldersRequest
+message wallet.v1.WalletServiceSetHoldersResponse
+message wallet.v1.WalletServiceSetRestrictionRequest
+message wallet.v1.WalletServiceSetRestrictionResponse
+message wallet.v1.WalletShare
+message wallet.v1.WalletShareProposal
+message wallet.v1.WalletStatement
+message wallet.v1.WalletStatementItem
+message wallet.v1.WalletUnclaimedItem
+service wallet.v1.WalletService
+wallet.v1.Wallet.activated_at 15 optional string
+wallet.v1.Wallet.blocked_sides 9 WalletSides
+wallet.v1.Wallet.closed_at 16 optional string
+wallet.v1.Wallet.currency 6 string
+wallet.v1.Wallet.dormant_on 12 optional string
+wallet.v1.Wallet.etag 17 string
+wallet.v1.Wallet.id 1 string
+wallet.v1.Wallet.is_default 11 bool
+wallet.v1.Wallet.kind 2 WalletKind
+wallet.v1.Wallet.number 7 string
+wallet.v1.Wallet.opened_at 14 string
+wallet.v1.Wallet.owner_ref 4 optional string
+wallet.v1.Wallet.party_id 5 optional string
+wallet.v1.Wallet.purpose 3 WalletPurpose
+wallet.v1.Wallet.signing 10 WalletSigning
+wallet.v1.Wallet.state 8 WalletState
+wallet.v1.Wallet.unclaimed_on 13 optional string
+wallet.v1.WalletBalance.as_of 6 string
+wallet.v1.WalletBalance.available 4 Money
+wallet.v1.WalletBalance.blocked_sides 5 WalletSides
+wallet.v1.WalletBalance.booked 2 Money
+wallet.v1.WalletBalance.held 3 Money
+wallet.v1.WalletBalance.holds 8 repeated WalletHold
+wallet.v1.WalletBalance.stale 7 bool
+wallet.v1.WalletBalance.wallet_id 1 string
+wallet.v1.WalletClaimDecision.WALLET_CLAIM_DECISION_ACCEPT 1
+wallet.v1.WalletClaimDecision.WALLET_CLAIM_DECISION_REJECT 2
+wallet.v1.WalletClaimDecision.WALLET_CLAIM_DECISION_UNSPECIFIED 0
+wallet.v1.WalletEntry.amount 5 Money
+wallet.v1.WalletEntry.booked_after 6 Money
+wallet.v1.WalletEntry.business_date 7 string
+wallet.v1.WalletEntry.entry_id 1 string
+wallet.v1.WalletEntry.movement_id 2 optional string
+wallet.v1.WalletEntry.origin 9 string
+wallet.v1.WalletEntry.side 4 WalletEntrySide
+wallet.v1.WalletEntry.type 3 string
+wallet.v1.WalletEntry.value_date 8 string
+wallet.v1.WalletEntrySide.WALLET_ENTRY_SIDE_INCOMING 2
+wallet.v1.WalletEntrySide.WALLET_ENTRY_SIDE_OUTGOING 1
+wallet.v1.WalletEntrySide.WALLET_ENTRY_SIDE_UNSPECIFIED 0
+wallet.v1.WalletEstate.approved_by 6 optional string
+wallet.v1.WalletEstate.change_id 7 optional string
+wallet.v1.WalletEstate.documents 4 repeated string
+wallet.v1.WalletEstate.id 1 string
+wallet.v1.WalletEstate.party_id 2 string
+wallet.v1.WalletEstate.prepared_by 5 string
+wallet.v1.WalletEstate.shares 3 repeated WalletShare
+wallet.v1.WalletEstate.state 8 WalletEstateState
+wallet.v1.WalletEstateState.WALLET_ESTATE_STATE_PAID 4
+wallet.v1.WalletEstateState.WALLET_ESTATE_STATE_PREPARED 1
+wallet.v1.WalletEstateState.WALLET_ESTATE_STATE_REJECTED 2
+wallet.v1.WalletEstateState.WALLET_ESTATE_STATE_RELEASED 3
+wallet.v1.WalletEstateState.WALLET_ESTATE_STATE_UNSPECIFIED 0
+wallet.v1.WalletHold.amount 2 Money
+wallet.v1.WalletHold.expires_at 4 optional string
+wallet.v1.WalletHold.hold_id 1 string
+wallet.v1.WalletHold.reason 3 WalletHoldReason
+wallet.v1.WalletHold.review_on 5 optional string
+wallet.v1.WalletHoldReason.WALLET_HOLD_REASON_CARD 2
+wallet.v1.WalletHoldReason.WALLET_HOLD_REASON_CLOSING 5
+wallet.v1.WalletHoldReason.WALLET_HOLD_REASON_ORDER 4
+wallet.v1.WalletHoldReason.WALLET_HOLD_REASON_PAYMENT 1
+wallet.v1.WalletHoldReason.WALLET_HOLD_REASON_REVIEW 3
+wallet.v1.WalletHoldReason.WALLET_HOLD_REASON_UNSPECIFIED 0
+wallet.v1.WalletHolder.accepted_at 5 optional string
+wallet.v1.WalletHolder.ended_at 6 optional string
+wallet.v1.WalletHolder.party_id 1 string
+wallet.v1.WalletHolder.relation_id 3 optional string
+wallet.v1.WalletHolder.right 2 WalletHolderRight
+wallet.v1.WalletHolder.state 4 WalletHolderState
+wallet.v1.WalletHolderProposal.party_id 1 string
+wallet.v1.WalletHolderProposal.relation_id 3 optional string
+wallet.v1.WalletHolderProposal.right 2 WalletHolderRight
+wallet.v1.WalletHolderRight.WALLET_HOLDER_RIGHT_GUARDIAN 3
+wallet.v1.WalletHolderRight.WALLET_HOLDER_RIGHT_JOINT_HOLDER 2
+wallet.v1.WalletHolderRight.WALLET_HOLDER_RIGHT_OWNER 1
+wallet.v1.WalletHolderRight.WALLET_HOLDER_RIGHT_UNSPECIFIED 0
+wallet.v1.WalletHolderState.WALLET_HOLDER_STATE_ACTIVE 2
+wallet.v1.WalletHolderState.WALLET_HOLDER_STATE_ASKED 1
+wallet.v1.WalletHolderState.WALLET_HOLDER_STATE_DECLINED 3
+wallet.v1.WalletHolderState.WALLET_HOLDER_STATE_ENDED 4
+wallet.v1.WalletHolderState.WALLET_HOLDER_STATE_UNSPECIFIED 0
+wallet.v1.WalletInvitationAnswer.WALLET_INVITATION_ANSWER_ACCEPT 1
+wallet.v1.WalletInvitationAnswer.WALLET_INVITATION_ANSWER_DECLINE 2
+wallet.v1.WalletInvitationAnswer.WALLET_INVITATION_ANSWER_UNSPECIFIED 0
+wallet.v1.WalletKind.WALLET_KIND_AGENT_FLOAT 4
+wallet.v1.WalletKind.WALLET_KIND_COMPANY 6
+wallet.v1.WalletKind.WALLET_KIND_CUSTOMER 1
+wallet.v1.WalletKind.WALLET_KIND_GROUP 3
+wallet.v1.WalletKind.WALLET_KIND_MERCHANT 5
+wallet.v1.WalletKind.WALLET_KIND_POINTS 7
+wallet.v1.WalletKind.WALLET_KIND_POT 2
+wallet.v1.WalletKind.WALLET_KIND_TECHNICAL 8
+wallet.v1.WalletKind.WALLET_KIND_UNSPECIFIED 0
+wallet.v1.WalletObstacle.kind 1 string
+wallet.v1.WalletObstacle.next_step 3 string
+wallet.v1.WalletObstacle.reference 2 optional string
+wallet.v1.WalletProofKind.WALLET_PROOF_KIND_DAILY 1
+wallet.v1.WalletProofKind.WALLET_PROOF_KIND_ON_DEMAND 3
+wallet.v1.WalletProofKind.WALLET_PROOF_KIND_START_OF_DAY 2
+wallet.v1.WalletProofKind.WALLET_PROOF_KIND_UNSPECIFIED 0
+wallet.v1.WalletProofResult.WALLET_PROOF_RESULT_COVERED 1
+wallet.v1.WalletProofResult.WALLET_PROOF_RESULT_DIFFERS 3
+wallet.v1.WalletProofResult.WALLET_PROOF_RESULT_INCOMPLETE 4
+wallet.v1.WalletProofResult.WALLET_PROOF_RESULT_SHORT 2
+wallet.v1.WalletProofResult.WALLET_PROOF_RESULT_UNSPECIFIED 0
+wallet.v1.WalletProofSide.WALLET_PROOF_SIDE_LEDGER 2
+wallet.v1.WalletProofSide.WALLET_PROOF_SIDE_STATEMENT 1
+wallet.v1.WalletProofSide.WALLET_PROOF_SIDE_UNSPECIFIED 0
+wallet.v1.WalletPurpose.WALLET_PURPOSE_CHILD 4
+wallet.v1.WalletPurpose.WALLET_PURPOSE_DEPOSIT 8
+wallet.v1.WalletPurpose.WALLET_PURPOSE_EXTRA 2
+wallet.v1.WalletPurpose.WALLET_PURPOSE_FLOAT 7
+wallet.v1.WalletPurpose.WALLET_PURPOSE_GOAL 5
+wallet.v1.WalletPurpose.WALLET_PURPOSE_GROUP 6
+wallet.v1.WalletPurpose.WALLET_PURPOSE_JOINT 3
+wallet.v1.WalletPurpose.WALLET_PURPOSE_MAIN 1
+wallet.v1.WalletPurpose.WALLET_PURPOSE_PROBE 9
+wallet.v1.WalletPurpose.WALLET_PURPOSE_UNSPECIFIED 0
+wallet.v1.WalletRestriction.amount 5 optional Money
+wallet.v1.WalletRestriction.collected 6 optional Money
+wallet.v1.WalletRestriction.ends_at 11 optional string
+wallet.v1.WalletRestriction.id 1 string
+wallet.v1.WalletRestriction.order_ref 9 optional string
+wallet.v1.WalletRestriction.reason_class 8 string
+wallet.v1.WalletRestriction.reason_code 7 optional string
+wallet.v1.WalletRestriction.review_on 12 optional string
+wallet.v1.WalletRestriction.side 4 WalletRestrictionSide
+wallet.v1.WalletRestriction.source 3 optional WalletRestrictionSource
+wallet.v1.WalletRestriction.starts_at 10 string
+wallet.v1.WalletRestriction.state 13 WalletRestrictionState
+wallet.v1.WalletRestriction.wallet_id 2 string
+wallet.v1.WalletRestrictionSide.WALLET_RESTRICTION_SIDE_AMOUNT 4
+wallet.v1.WalletRestrictionSide.WALLET_RESTRICTION_SIDE_BOTH 3
+wallet.v1.WalletRestrictionSide.WALLET_RESTRICTION_SIDE_INCOMING 2
+wallet.v1.WalletRestrictionSide.WALLET_RESTRICTION_SIDE_OUTGOING 1
+wallet.v1.WalletRestrictionSide.WALLET_RESTRICTION_SIDE_UNSPECIFIED 0
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_CLOSING 7
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_DORMANCY 6
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_GUARDIAN 5
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_ORDER 3
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_PARTY 4
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_PROVIDER 9
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_RISK 2
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_SERVICE 8
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_STAFF 1
+wallet.v1.WalletRestrictionSource.WALLET_RESTRICTION_SOURCE_UNSPECIFIED 0
+wallet.v1.WalletRestrictionState.WALLET_RESTRICTION_STATE_ACTIVE 1
+wallet.v1.WalletRestrictionState.WALLET_RESTRICTION_STATE_ENDED 3
+wallet.v1.WalletRestrictionState.WALLET_RESTRICTION_STATE_LIFTED 2
+wallet.v1.WalletRestrictionState.WALLET_RESTRICTION_STATE_UNSPECIFIED 0
+wallet.v1.WalletSafeguardAccount.account_id 1 string
+wallet.v1.WalletSafeguardAccount.ledger_balance 5 Money
+wallet.v1.WalletSafeguardAccount.statement_balance 4 Money
+wallet.v1.WalletSafeguardAccount.statement_number 2 string
+wallet.v1.WalletSafeguardAccount.statement_version 3 uint32
+wallet.v1.WalletSafeguardAccount.unexplained 6 Money
+wallet.v1.WalletSafeguardProof.accounts 5 repeated WalletSafeguardAccount
+wallet.v1.WalletSafeguardProof.business_date 1 string
+wallet.v1.WalletSafeguardProof.cover 9 Money
+wallet.v1.WalletSafeguardProof.currency 2 string
+wallet.v1.WalletSafeguardProof.interest_owed 10 Money
+wallet.v1.WalletSafeguardProof.items 6 repeated WalletStatementItem
+wallet.v1.WalletSafeguardProof.kind 4 WalletProofKind
+wallet.v1.WalletSafeguardProof.made_at 15 string
+wallet.v1.WalletSafeguardProof.missing 14 repeated string
+wallet.v1.WalletSafeguardProof.on_its_way_in 7 Money
+wallet.v1.WalletSafeguardProof.on_its_way_out 8 Money
+wallet.v1.WalletSafeguardProof.own_money 12 Money
+wallet.v1.WalletSafeguardProof.required 11 Money
+wallet.v1.WalletSafeguardProof.result 13 WalletProofResult
+wallet.v1.WalletSafeguardProof.version 3 uint32
+wallet.v1.WalletService rpc AnswerInvitation ( WalletServiceAnswerInvitationRequest ) returns ( WalletServiceAnswerInvitationResponse )
+wallet.v1.WalletService rpc Claim ( WalletServiceClaimRequest ) returns ( WalletServiceClaimResponse )
+wallet.v1.WalletService rpc Close ( WalletServiceCloseRequest ) returns ( WalletServiceCloseResponse )
+wallet.v1.WalletService rpc DecideClaim ( WalletServiceDecideClaimRequest ) returns ( WalletServiceDecideClaimResponse )
+wallet.v1.WalletService rpc Get ( WalletServiceGetRequest ) returns ( WalletServiceGetResponse )
+wallet.v1.WalletService rpc GetBalance ( WalletServiceGetBalanceRequest ) returns ( WalletServiceGetBalanceResponse )
+wallet.v1.WalletService rpc GetEstate ( WalletServiceGetEstateRequest ) returns ( WalletServiceGetEstateResponse )
+wallet.v1.WalletService rpc GetSafeguarding ( WalletServiceGetSafeguardingRequest ) returns ( WalletServiceGetSafeguardingResponse )
+wallet.v1.WalletService rpc GetUnclaimed ( WalletServiceGetUnclaimedRequest ) returns ( WalletServiceGetUnclaimedResponse )
+wallet.v1.WalletService rpc LiftRestriction ( WalletServiceLiftRestrictionRequest ) returns ( WalletServiceLiftRestrictionResponse )
+wallet.v1.WalletService rpc List ( WalletServiceListRequest ) returns ( WalletServiceListResponse )
+wallet.v1.WalletService rpc ListEntries ( WalletServiceListEntriesRequest ) returns ( WalletServiceListEntriesResponse )
+wallet.v1.WalletService rpc ListUnclaimed ( WalletServiceListUnclaimedRequest ) returns ( WalletServiceListUnclaimedResponse )
+wallet.v1.WalletService rpc Open ( WalletServiceOpenRequest ) returns ( WalletServiceOpenResponse )
+wallet.v1.WalletService rpc PutStatement ( WalletServicePutStatementRequest ) returns ( WalletServicePutStatementResponse )
+wallet.v1.WalletService rpc Reactivate ( WalletServiceReactivateRequest ) returns ( WalletServiceReactivateResponse )
+wallet.v1.WalletService rpc ReleaseEstate ( WalletServiceReleaseEstateRequest ) returns ( WalletServiceReleaseEstateResponse )
+wallet.v1.WalletService rpc ReleaseHandOver ( WalletServiceReleaseHandOverRequest ) returns ( WalletServiceReleaseHandOverResponse )
+wallet.v1.WalletService rpc RunSafeguarding ( WalletServiceRunSafeguardingRequest ) returns ( WalletServiceRunSafeguardingResponse )
+wallet.v1.WalletService rpc SetHolders ( WalletServiceSetHoldersRequest ) returns ( WalletServiceSetHoldersResponse )
+wallet.v1.WalletService rpc SetRestriction ( WalletServiceSetRestrictionRequest ) returns ( WalletServiceSetRestrictionResponse )
+wallet.v1.WalletServiceAnswerInvitationRequest.answer 2 WalletInvitationAnswer
+wallet.v1.WalletServiceAnswerInvitationRequest.wallet_id 1 string
+wallet.v1.WalletServiceAnswerInvitationResponse.wallet 1 Wallet
+wallet.v1.WalletServiceClaimRequest.item_id 1 string
+wallet.v1.WalletServiceClaimRequest.receiver_id 2 string
+wallet.v1.WalletServiceClaimResponse.item 1 WalletUnclaimedItem
+wallet.v1.WalletServiceCloseRequest.etag 2 string
+wallet.v1.WalletServiceCloseRequest.reason_code 3 string
+wallet.v1.WalletServiceCloseRequest.wallet_id 1 string
+wallet.v1.WalletServiceCloseResponse.wallet 1 Wallet
+wallet.v1.WalletServiceDecideClaimRequest.claimant_id 3 string
+wallet.v1.WalletServiceDecideClaimRequest.decision 2 WalletClaimDecision
+wallet.v1.WalletServiceDecideClaimRequest.documents 5 repeated string
+wallet.v1.WalletServiceDecideClaimRequest.item_id 1 string
+wallet.v1.WalletServiceDecideClaimRequest.receiver_ref 4 string
+wallet.v1.WalletServiceDecideClaimResponse.item 1 WalletUnclaimedItem
+wallet.v1.WalletServiceGetBalanceRequest.wallet_id 1 string
+wallet.v1.WalletServiceGetBalanceResponse.balance 1 WalletBalance
+wallet.v1.WalletServiceGetEstateRequest.estate_id 1 string
+wallet.v1.WalletServiceGetEstateResponse.estate 1 WalletEstate
+wallet.v1.WalletServiceGetRequest.wallet_id 1 string
+wallet.v1.WalletServiceGetResponse.holders 2 repeated WalletHolder
+wallet.v1.WalletServiceGetResponse.restrictions 3 repeated WalletRestriction
+wallet.v1.WalletServiceGetResponse.wallet 1 Wallet
+wallet.v1.WalletServiceGetSafeguardingRequest.business_date 2 optional string
+wallet.v1.WalletServiceGetSafeguardingRequest.currency 1 string
+wallet.v1.WalletServiceGetSafeguardingRequest.version 3 optional uint32
+wallet.v1.WalletServiceGetSafeguardingResponse.proof 1 WalletSafeguardProof
+wallet.v1.WalletServiceGetUnclaimedRequest.item_id 1 string
+wallet.v1.WalletServiceGetUnclaimedResponse.item 1 WalletUnclaimedItem
+wallet.v1.WalletServiceLiftRestrictionRequest.reason_code 2 string
+wallet.v1.WalletServiceLiftRestrictionRequest.restriction_id 1 string
+wallet.v1.WalletServiceLiftRestrictionResponse.restriction 1 WalletRestriction
+wallet.v1.WalletServiceLiftRestrictionResponse.wallet 2 Wallet
+wallet.v1.WalletServiceListEntriesRequest.from_date 2 optional string
+wallet.v1.WalletServiceListEntriesRequest.page_size 4 optional uint32
+wallet.v1.WalletServiceListEntriesRequest.page_token 5 optional string
+wallet.v1.WalletServiceListEntriesRequest.to_date 3 optional string
+wallet.v1.WalletServiceListEntriesRequest.wallet_id 1 string
+wallet.v1.WalletServiceListEntriesResponse.as_of 3 string
+wallet.v1.WalletServiceListEntriesResponse.entries 1 repeated WalletEntry
+wallet.v1.WalletServiceListEntriesResponse.next_page_token 2 optional string
+wallet.v1.WalletServiceListRequest.currency 4 optional string
+wallet.v1.WalletServiceListRequest.kind 3 optional WalletKind
+wallet.v1.WalletServiceListRequest.owner_ref 2 optional string
+wallet.v1.WalletServiceListRequest.page_size 6 optional uint32
+wallet.v1.WalletServiceListRequest.page_token 7 optional string
+wallet.v1.WalletServiceListRequest.party_id 1 optional string
+wallet.v1.WalletServiceListRequest.state 5 optional WalletState
+wallet.v1.WalletServiceListResponse.as_of 3 string
+wallet.v1.WalletServiceListResponse.next_page_token 2 optional string
+wallet.v1.WalletServiceListResponse.wallets 1 repeated Wallet
+wallet.v1.WalletServiceListUnclaimedRequest.page_size 4 optional uint32
+wallet.v1.WalletServiceListUnclaimedRequest.page_token 5 optional string
+wallet.v1.WalletServiceListUnclaimedRequest.party_id 1 optional string
+wallet.v1.WalletServiceListUnclaimedRequest.state 3 optional WalletUnclaimedState
+wallet.v1.WalletServiceListUnclaimedRequest.wallet_id 2 optional string
+wallet.v1.WalletServiceListUnclaimedResponse.as_of 3 string
+wallet.v1.WalletServiceListUnclaimedResponse.items 1 repeated WalletUnclaimedItem
+wallet.v1.WalletServiceListUnclaimedResponse.next_page_token 2 optional string
+wallet.v1.WalletServiceOpenRequest.currency 3 string
+wallet.v1.WalletServiceOpenRequest.evidence 10 repeated string
+wallet.v1.WalletServiceOpenRequest.holders 9 repeated WalletHolderProposal
+wallet.v1.WalletServiceOpenRequest.kind 1 WalletKind
+wallet.v1.WalletServiceOpenRequest.level 7 string
+wallet.v1.WalletServiceOpenRequest.owner_kind 6 string
+wallet.v1.WalletServiceOpenRequest.owner_ref 4 optional string
+wallet.v1.WalletServiceOpenRequest.party_id 5 optional string
+wallet.v1.WalletServiceOpenRequest.purpose 2 WalletPurpose
+wallet.v1.WalletServiceOpenRequest.signing 8 optional WalletSigning
+wallet.v1.WalletServiceOpenResponse.wallet 1 Wallet
+wallet.v1.WalletServicePutStatementRequest.statement 1 WalletStatement
+wallet.v1.WalletServicePutStatementResponse.account_id 1 string
+wallet.v1.WalletServicePutStatementResponse.version 2 uint32
+wallet.v1.WalletServiceReactivateRequest.wallet_id 1 string
+wallet.v1.WalletServiceReactivateResponse.wallet 1 Wallet
+wallet.v1.WalletServiceReleaseEstateRequest.documents 3 repeated string
+wallet.v1.WalletServiceReleaseEstateRequest.party_id 1 string
+wallet.v1.WalletServiceReleaseEstateRequest.shares 2 repeated WalletShareProposal
+wallet.v1.WalletServiceReleaseEstateResponse.estate 1 WalletEstate
+wallet.v1.WalletServiceReleaseHandOverRequest.authority_ref 2 string
+wallet.v1.WalletServiceReleaseHandOverRequest.item_ids 1 repeated string
+wallet.v1.WalletServiceReleaseHandOverResponse.amounts 2 repeated Money
+wallet.v1.WalletServiceReleaseHandOverResponse.list_id 1 string
+wallet.v1.WalletServiceRunSafeguardingRequest.currency 1 string
+wallet.v1.WalletServiceRunSafeguardingResponse.proof 1 WalletSafeguardProof
+wallet.v1.WalletServiceSetHoldersRequest.etag 2 string
+wallet.v1.WalletServiceSetHoldersRequest.holders 3 repeated WalletHolderProposal
+wallet.v1.WalletServiceSetHoldersRequest.no_other_holder 5 optional bool
+wallet.v1.WalletServiceSetHoldersRequest.signing 4 WalletSigning
+wallet.v1.WalletServiceSetHoldersRequest.wallet_id 1 string
+wallet.v1.WalletServiceSetHoldersResponse.holders 2 repeated WalletHolder
+wallet.v1.WalletServiceSetHoldersResponse.waiting_for 3 repeated string
+wallet.v1.WalletServiceSetHoldersResponse.wallet 1 Wallet
+wallet.v1.WalletServiceSetRestrictionRequest.amount 4 optional Money
+wallet.v1.WalletServiceSetRestrictionRequest.ends_at 9 optional string
+wallet.v1.WalletServiceSetRestrictionRequest.order_ref 7 optional string
+wallet.v1.WalletServiceSetRestrictionRequest.reason_class 6 string
+wallet.v1.WalletServiceSetRestrictionRequest.reason_code 5 string
+wallet.v1.WalletServiceSetRestrictionRequest.review_on 10 optional string
+wallet.v1.WalletServiceSetRestrictionRequest.side 3 WalletRestrictionSide
+wallet.v1.WalletServiceSetRestrictionRequest.source 2 WalletRestrictionSource
+wallet.v1.WalletServiceSetRestrictionRequest.starts_at 8 optional string
+wallet.v1.WalletServiceSetRestrictionRequest.wallet_id 1 string
+wallet.v1.WalletServiceSetRestrictionResponse.restriction 1 WalletRestriction
+wallet.v1.WalletServiceSetRestrictionResponse.wallet 2 Wallet
+wallet.v1.WalletShare.amounts 3 repeated Money
+wallet.v1.WalletShare.movement_ids 4 repeated string
+wallet.v1.WalletShare.receiver_ref 1 string
+wallet.v1.WalletShare.share 2 Ppm
+wallet.v1.WalletShare.state 5 WalletShareState
+wallet.v1.WalletShareProposal.receiver_ref 1 string
+wallet.v1.WalletShareProposal.share 2 Ppm
+wallet.v1.WalletShareState.WALLET_SHARE_STATE_FAILED 3
+wallet.v1.WalletShareState.WALLET_SHARE_STATE_PAID 2
+wallet.v1.WalletShareState.WALLET_SHARE_STATE_UNSPECIFIED 0
+wallet.v1.WalletShareState.WALLET_SHARE_STATE_WAITING 1
+wallet.v1.WalletSides.WALLET_SIDES_BOTH 4
+wallet.v1.WalletSides.WALLET_SIDES_INCOMING 3
+wallet.v1.WalletSides.WALLET_SIDES_NONE 1
+wallet.v1.WalletSides.WALLET_SIDES_OUTGOING 2
+wallet.v1.WalletSides.WALLET_SIDES_UNSPECIFIED 0
+wallet.v1.WalletSigning.WALLET_SIGNING_ALL 3
+wallet.v1.WalletSigning.WALLET_SIGNING_ANY_ONE 2
+wallet.v1.WalletSigning.WALLET_SIGNING_SINGLE 1
+wallet.v1.WalletSigning.WALLET_SIGNING_UNSPECIFIED 0
+wallet.v1.WalletState.WALLET_STATE_ACTIVE 2
+wallet.v1.WalletState.WALLET_STATE_CLOSED 5
+wallet.v1.WalletState.WALLET_STATE_DORMANT 4
+wallet.v1.WalletState.WALLET_STATE_PENDING 1
+wallet.v1.WalletState.WALLET_STATE_RESTRICTED 3
+wallet.v1.WalletState.WALLET_STATE_UNSPECIFIED 0
+wallet.v1.WalletStatement.account_id 1 string
+wallet.v1.WalletStatement.business_date 4 string
+wallet.v1.WalletStatement.closing 6 Money
+wallet.v1.WalletStatement.items 7 repeated WalletStatementItem
+wallet.v1.WalletStatement.number 2 string
+wallet.v1.WalletStatement.opening 5 Money
+wallet.v1.WalletStatement.version 3 uint32
+wallet.v1.WalletStatementItem.amount 2 Money
+wallet.v1.WalletStatementItem.code 4 string
+wallet.v1.WalletStatementItem.item_date 3 string
+wallet.v1.WalletStatementItem.reference 5 optional string
+wallet.v1.WalletStatementItem.side 1 WalletProofSide
+wallet.v1.WalletUnclaimedCause.WALLET_UNCLAIMED_CAUSE_DORMANCY 1
+wallet.v1.WalletUnclaimedCause.WALLET_UNCLAIMED_CAUSE_RETURN_TO_CLOSED_WALLET 2
+wallet.v1.WalletUnclaimedCause.WALLET_UNCLAIMED_CAUSE_UNSPECIFIED 0
+wallet.v1.WalletUnclaimedItem.amount 4 Money
+wallet.v1.WalletUnclaimedItem.authority_ref 11 optional string
+wallet.v1.WalletUnclaimedItem.cause 5 WalletUnclaimedCause
+wallet.v1.WalletUnclaimedItem.claimed_at 9 optional string
+wallet.v1.WalletUnclaimedItem.handed_over_on 10 optional string
+wallet.v1.WalletUnclaimedItem.id 1 string
+wallet.v1.WalletUnclaimedItem.movement_in 6 optional string
+wallet.v1.WalletUnclaimedItem.movement_out 7 optional string
+wallet.v1.WalletUnclaimedItem.party_id 3 string
+wallet.v1.WalletUnclaimedItem.receiver_ref 8 optional string
+wallet.v1.WalletUnclaimedItem.state 12 WalletUnclaimedState
+wallet.v1.WalletUnclaimedItem.wallet_id 2 string
+wallet.v1.WalletUnclaimedState.WALLET_UNCLAIMED_STATE_CLAIMED 2
+wallet.v1.WalletUnclaimedState.WALLET_UNCLAIMED_STATE_HANDED_OVER 4
+wallet.v1.WalletUnclaimedState.WALLET_UNCLAIMED_STATE_KEPT 1
+wallet.v1.WalletUnclaimedState.WALLET_UNCLAIMED_STATE_PAID 3
+wallet.v1.WalletUnclaimedState.WALLET_UNCLAIMED_STATE_UNSPECIFIED 0

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "app",
+  "id": "01d0c450-6c00-7000-9000-c0e7c74a7d8b",
+  "key": "wallet",
+  "name": "Wallet",
+  "icon": {
+    "monogram": {
+      "text": "W",
+      "background": "#1F3A5F"
+    }
+  },
+  "defaultLocale": "en",
+  "supportedLocales": [
+    "en",
+    "ar"
+  ],
+  "theme": "01d0c450-6c00-7000-9000-160c735a986c",
+  "entryRoute": "start",
+  "plugins": [
+    "access",
+    "security",
+    "starter",
+    "home",
+    "cards",
+    "loans",
+    "save",
+    "insights",
+    "inbox",
+    "onboarding",
+    "agent-tools",
+    "send",
+    "pay",
+    "business-tools",
+    "market",
+    "accounts",
+    "merchant-tools"
+  ],
+  "securityProfile": "maximum",
+  "minRuntimeVersion": "0.6.0",
+  "requiredFeatures": "raise",
+  "sync": {
+    "activation": "atSafePoint",
+    "startup": {
+      "mode": "useCacheThenSync"
+    }
+  },
+  "capabilities": {
+    "deviceApis": [
+      "camera"
+    ],
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  },
+  "security": {
+    "settings": {
+      "allowDirectDataSources": false,
+      "raspRootHookingResponse": "block"
+    }
+  },
+  "variables": [
+    {
+      "name": "cellUrl",
+      "type": "string"
+    }
+  ],
+  "environments": [
+    {
+      "key": "test",
+      "name": "Test",
+      "values": {
+        "cellUrl": "https://cell.invalid"
+      }
+    },
+    {
+      "key": "live",
+      "name": "Live",
+      "values": {
+        "cellUrl": "https://cell.invalid"
+      }
+    }
+  ]
+}

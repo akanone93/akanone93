@@ -1,0 +1,227 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module `reporting`. No books, cases, staff, files or receivers are there yet: every
+//! port says that it is not available, and nothing is delivered.
+
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
+use kit_contract::Module;
+use kit_db::Database;
+use kit_ids::{BusinessDate, PartyId, Random, ReportId, StaffId, SystemClock};
+use kit_jobs::Step;
+use kit_money::{Currency, Money};
+use kit_program::jobs::done;
+use kit_program::part::{Common, ModuleKeys, Offer};
+use kit_program::run::StartFault;
+use standing::{Chosen, Live};
+
+use crate::around::Around;
+use reporting::{
+    Alert, Alerts, Answer, Books, Cases, CashReport, Configuration, DayExport, Delivery, Fact,
+    FileKey, Files, Outside, PseudonymKey, ReportModule, Residence, Sent, Settings, Staff,
+    Statements, Suspicion, Total, Unavailable, WarehouseMode, YearlyStatement,
+};
+
+struct Absent;
+
+fn no<'a, T: Send + 'a>() -> Answer<'a, T> {
+    Box::pin(async { Err(Unavailable) })
+}
+
+impl Books for Absent {
+    fn closed(&self, _: BusinessDate, _: BusinessDate) -> Answer<'_, bool> {
+        no()
+    }
+    fn totals<'a>(
+        &'a self,
+        _: &'a str,
+        _: BusinessDate,
+        _: BusinessDate,
+    ) -> Answer<'a, Vec<Total>> {
+        no()
+    }
+    fn rows<'a>(&'a self, _: &'a str, _: BusinessDate) -> Answer<'a, Vec<Fact>> {
+        no()
+    }
+    fn closed_after(&self, _: Option<BusinessDate>) -> Answer<'_, Vec<BusinessDate>> {
+        no()
+    }
+    fn day_export(&self, _: BusinessDate) -> Answer<'_, DayExport> {
+        no()
+    }
+    fn residence(&self, _: BusinessDate) -> Answer<'_, Vec<Residence>> {
+        no()
+    }
+}
+
+impl Cases for Absent {
+    fn suspicion<'a>(&'a self, _: &'a str) -> Answer<'a, Option<Suspicion>> {
+        no()
+    }
+    fn taken<'a>(&'a self, _: &'a str, _: ReportId) -> Answer<'a, ()> {
+        no()
+    }
+}
+
+impl Staff for Absent {
+    fn areas(&self, _: StaffId) -> Answer<'_, Vec<String>> {
+        no()
+    }
+    fn concerns<'a>(&'a self, _: StaffId, _: &'a [PartyId]) -> Answer<'a, bool> {
+        no()
+    }
+    fn holds<'a>(&'a self, _: StaffId, _: &'a str) -> Answer<'a, bool> {
+        no()
+    }
+    fn export_personal(&self, _: StaffId, _: Option<StaffId>, _: u64) -> Answer<'_, bool> {
+        no()
+    }
+}
+
+impl Files for Absent {
+    fn put<'a>(&'a self, _: &'a str, _: u32, _: Vec<u8>) -> Answer<'a, ()> {
+        no()
+    }
+    fn get<'a>(&'a self, _: &'a str, _: u32) -> Answer<'a, Vec<u8>> {
+        no()
+    }
+    fn remove<'a>(&'a self, _: &'a str, _: u32) -> Answer<'a, ()> {
+        no()
+    }
+}
+
+impl Delivery for Absent {
+    fn send<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        _: &'a [u8],
+    ) -> Pin<Box<dyn Future<Output = Sent> + Send + 'a>> {
+        Box::pin(async { Sent::NotSent })
+    }
+}
+
+impl Statements for Absent {
+    fn send<'a>(&'a self, _: &'a YearlyStatement) -> Answer<'a, ()> {
+        no()
+    }
+}
+
+impl Alerts for Absent {
+    fn raise(&self, _: Alert) -> Answer<'_, ()> {
+        no()
+    }
+}
+
+/// The settings for the release in force, asked for with every run.
+struct Told(Arc<Live<Settings>>);
+
+impl Configuration for Told {
+    fn current(&self) -> Arc<Settings> {
+        self.0.now()
+    }
+}
+
+/// How many days of cash count together: a week, as for the rule of `risk` on amounts that are
+/// kept below the same threshold (`splitting_week`).
+const CASH_DAYS: u16 = 7;
+
+/// The report of cash, where the pack states a time for it. A threshold that it does not state
+/// is zero: then all cash is reported.
+fn cash(chosen: &Chosen, home: Currency) -> Option<CashReport> {
+    let report_days = chosen.law_number("aml.cashReportDays")?;
+    let above = |key| Money::new(home, chosen.law_amount(key).unwrap_or(0));
+    let person = above("aml.cashReportThresholdPerson");
+    let business = above("aml.cashReportThresholdBusiness");
+    Some(CashReport {
+        thresholds: vec![(person, business)],
+        window_days: CASH_DAYS,
+        report_days: u16::try_from(report_days).unwrap_or(0),
+    })
+}
+
+fn settings(chosen: &Chosen, home: Currency) -> Result<Settings, StartFault> {
+    let word = |key| chosen.word(key);
+    Ok(Settings {
+        cash: cash(chosen, home),
+        yearly_statement: chosen.law_flag("fees.yearlyStatement") == Some(true),
+        residence_reports: chosen.law_words("taxes.residenceReports"),
+        freshness: chosen.span("report.freshness")?,
+        file_lifetime: chosen.span("report.fileLifetime")?,
+        min_group_size: chosen.count("report.minGroupSize")?,
+        warehouse_mode: match word("report.warehouseMode")? {
+            "daily_files" => WarehouseMode::DailyFiles,
+            "stream" => WarehouseMode::Stream,
+            _ => WarehouseMode::Off,
+        },
+        // Reports on money are kept as long as what they tell of; without a law, for ever.
+        retention: chosen
+            .law_number("retention.transactions")
+            .map(|years| Duration::from_secs(u64::from(years).saturating_mul(366 * 86_400))),
+        send_alert_after: chosen.span("report.sendAlertAfter")?,
+        max_attempts: chosen.count("report.maxAttempts")?,
+        concurrent_runs: chosen.count("report.concurrentRuns")?,
+        ..Settings::default()
+    })
+}
+
+pub(crate) async fn serve(
+    mut common: Common,
+    database: Database,
+    around: Around,
+    keys: &ModuleKeys,
+    random: Arc<dyn Random>,
+) -> Result<(), StartFault> {
+    common
+        .check(
+            reporting::Storage,
+            &database,
+            random.as_ref(),
+            reporting::QUERIES,
+        )
+        .await?;
+    let fault = || StartFault::Keys("the keys of the module");
+    let absent = Arc::new(Absent);
+    let register = include_str!("../../../../registers/settings/reporting.json");
+    let told = around.live(register, |_, chosen, house| {
+        settings(chosen, house.currency)
+    })?;
+    let module = Arc::new(ReportModule::new(Outside {
+        clock: Arc::new(SystemClock),
+        random: random.clone(),
+        configuration: Arc::new(Told(told)),
+        books: absent.clone(),
+        cases: absent.clone(),
+        staff: absent.clone(),
+        files: absent.clone(),
+        delivery: absent.clone(),
+        general_ledger: absent.clone(),
+        warehouse: absent.clone(),
+        pseudonyms: PseudonymKey::new(&keys.mark).ok_or_else(fault)?,
+        statements: absent.clone(),
+        alerts: absent,
+        key: FileKey::new(&keys.seal).ok_or_else(fault)?,
+    }));
+    let alerts = around.alerts;
+    common.delivers::<reporting::ReportEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Reporting, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, module;
+        run_due => |ctx| {
+            let pass = module.run_due(&mut ctx).await.ok()?;
+            // A step that failed did not stop the others, and the job was not well.
+            pass.faults.is_empty().then_some(Step::Idle)
+        };
+        expire => |ctx| done(module.expire(&mut ctx).await);
+    );
+    let offer = Offer {
+        database,
+        module: reporting::Storage,
+        service: "wallet.v1.ReportService",
+        operations: reporting::OPERATIONS,
+        door: move |host| reporting::DbDoor(module.clone(), host),
+    };
+    Box::pin(common.serve(offer, random, work)).await
+}

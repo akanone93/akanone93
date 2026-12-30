@@ -220,6 +220,40 @@
                     "type": "SizedBox"
                   },
                   {
+                    "channels": {
+                      "ussd": {
+                        "alternative": {
+                          "events": {
+                            "onChanged": {
+                              "steps": [
+                                {
+                                  "action": "setState",
+                                  "id": "write",
+                                  "input": {
+                                    "path": "page.transfer.values.amount",
+                                    "value": {
+                                      "$expr": "event"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "id": "01d0c450-6c00-7000-8000-00000000a001",
+                          "props": {
+                            "decoration": {
+                              "labelText": {
+                                "$t": "01d0c450-6c00-7000-8000-00000000028d"
+                              }
+                            },
+                            "value": {
+                              "$expr": "page.transfer.values.amount"
+                            }
+                          },
+                          "type": "TextFormField"
+                        }
+                      }
+                    },
                     "events": {
                       "onChanged": {
                         "steps": [
@@ -276,6 +310,11 @@
                     "type": "SizedBox"
                   },
                   {
+                    "channels": {
+                      "ussd": {
+                        "hide": true
+                      }
+                    },
                     "events": {
                       "onPressed": {
                         "steps": [
@@ -393,6 +432,11 @@
                     "type": "SizedBox"
                   },
                   {
+                    "channels": {
+                      "ussd": {
+                        "hide": true
+                      }
+                    },
                     "events": {
                       "onChanged": {
                         "steps": [
@@ -449,6 +493,11 @@
                     }
                   },
                   {
+                    "channels": {
+                      "ussd": {
+                        "hide": true
+                      }
+                    },
                     "id": "01d0c450-6c00-7000-8000-000000007004",
                     "props": {
                       "data": {
@@ -458,6 +507,11 @@
                     "type": "Text"
                   },
                   {
+                    "channels": {
+                      "ussd": {
+                        "hide": true
+                      }
+                    },
                     "events": {
                       "onChanged": {
                         "steps": [

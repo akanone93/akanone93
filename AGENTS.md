@@ -81,6 +81,7 @@ The maintainer decides. The chosen document change lands in the **same pull requ
 | If the task touches… | Read first |
 |---|---|
 | Anything at all | This file, `docs/WORKLOG.md`, the current phase in spec §5 |
+| The choice of the next task, or what is left until pre-production | [readiness plan](docs/plans/readiness/README.md); `make readiness` |
 | Go code (`backend/`, `tools/`) | `backend/AGENTS.md` or `tools/AGENTS.md`, [go-standards.md](docs/engineering/go-standards.md) |
 | Dart or Flutter code (`packages/`, `apps/`) | `packages/AGENTS.md`, [dart-standards.md](docs/engineering/dart-standards.md) |
 | Studio (`studio/`) | `studio/AGENTS.md`, [typescript-standards.md](docs/engineering/typescript-standards.md), spec §21 |

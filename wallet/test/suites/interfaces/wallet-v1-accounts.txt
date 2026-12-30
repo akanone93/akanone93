@@ -1,0 +1,349 @@
+enum wallet.v1.AccountDirection
+enum wallet.v1.AccountDocumentKind
+enum wallet.v1.AccountDocumentState
+enum wallet.v1.AccountEntryState
+enum wallet.v1.AccountFormat
+enum wallet.v1.AccountKind
+enum wallet.v1.AccountRight
+enum wallet.v1.AccountStatus
+enum wallet.v1.AccountTopUpDirection
+enum wallet.v1.AccountVerdict
+message wallet.v1.Account
+message wallet.v1.AccountBankAccount
+message wallet.v1.AccountDocument
+message wallet.v1.AccountEntry
+message wallet.v1.AccountEstimate
+message wallet.v1.AccountFilePart
+message wallet.v1.AccountHold
+message wallet.v1.AccountImportedEntry
+message wallet.v1.AccountPreferences
+message wallet.v1.AccountReading
+message wallet.v1.AccountServiceGetEntryRequest
+message wallet.v1.AccountServiceGetEntryResponse
+message wallet.v1.AccountServiceGetPreferencesRequest
+message wallet.v1.AccountServiceGetPreferencesResponse
+message wallet.v1.AccountServiceGetReceiptRequest
+message wallet.v1.AccountServiceGetReceiptResponse
+message wallet.v1.AccountServiceGetRequest
+message wallet.v1.AccountServiceGetResponse
+message wallet.v1.AccountServiceGetStatementRequest
+message wallet.v1.AccountServiceGetStatementResponse
+message wallet.v1.AccountServiceImportEntriesRequest
+message wallet.v1.AccountServiceImportEntriesResponse
+message wallet.v1.AccountServiceLinkBankAccountRequest
+message wallet.v1.AccountServiceLinkBankAccountResponse
+message wallet.v1.AccountServiceListBankAccountsRequest
+message wallet.v1.AccountServiceListBankAccountsResponse
+message wallet.v1.AccountServiceListDocumentsRequest
+message wallet.v1.AccountServiceListDocumentsResponse
+message wallet.v1.AccountServiceListEntriesRequest
+message wallet.v1.AccountServiceListEntriesResponse
+message wallet.v1.AccountServiceListRequest
+message wallet.v1.AccountServiceListResponse
+message wallet.v1.AccountServicePrepareDocumentRequest
+message wallet.v1.AccountServicePrepareDocumentResponse
+message wallet.v1.AccountServicePrepareTopUpRequest
+message wallet.v1.AccountServicePrepareTopUpResponse
+message wallet.v1.AccountServiceRebuildIndexRequest
+message wallet.v1.AccountServiceRebuildIndexResponse
+message wallet.v1.AccountServiceRequestMiniStatementRequest
+message wallet.v1.AccountServiceRequestMiniStatementResponse
+message wallet.v1.AccountServiceRequestStatementRequest
+message wallet.v1.AccountServiceRequestStatementResponse
+message wallet.v1.AccountServiceSearchRequest
+message wallet.v1.AccountServiceSearchResponse
+message wallet.v1.AccountServiceSetHiddenRequest
+message wallet.v1.AccountServiceSetHiddenResponse
+message wallet.v1.AccountServiceSetNicknameRequest
+message wallet.v1.AccountServiceSetNicknameResponse
+message wallet.v1.AccountServiceSetNoteRequest
+message wallet.v1.AccountServiceSetNoteResponse
+message wallet.v1.AccountServiceSetOrderRequest
+message wallet.v1.AccountServiceSetOrderResponse
+message wallet.v1.AccountServiceSetPreferencesRequest
+message wallet.v1.AccountServiceSetPreferencesResponse
+message wallet.v1.AccountServiceShareRequest
+message wallet.v1.AccountServiceShareResponse
+message wallet.v1.AccountServiceUnlinkBankAccountRequest
+message wallet.v1.AccountServiceUnlinkBankAccountResponse
+message wallet.v1.AccountServiceVerifyDocumentRequest
+message wallet.v1.AccountServiceVerifyDocumentResponse
+message wallet.v1.AccountTimelineStep
+service wallet.v1.AccountService
+wallet.v1.Account.currency 4 string
+wallet.v1.Account.hidden 10 bool
+wallet.v1.Account.id 1 string
+wallet.v1.Account.kind 2 AccountKind
+wallet.v1.Account.masked_number 7 optional string
+wallet.v1.Account.next_step 9 optional string
+wallet.v1.Account.nickname 6 optional string
+wallet.v1.Account.not_payable_reason 15 optional string
+wallet.v1.Account.on_start 11 bool
+wallet.v1.Account.payable 14 bool
+wallet.v1.Account.position 12 uint32
+wallet.v1.Account.reading 13 optional AccountReading
+wallet.v1.Account.reason_class 8 optional string
+wallet.v1.Account.right 3 AccountRight
+wallet.v1.Account.status 5 AccountStatus
+wallet.v1.AccountBankAccount.currency 2 string
+wallet.v1.AccountBankAccount.linked 3 bool
+wallet.v1.AccountBankAccount.masked_number 1 string
+wallet.v1.AccountDirection.ACCOUNT_DIRECTION_IN 1
+wallet.v1.AccountDirection.ACCOUNT_DIRECTION_OUT 2
+wallet.v1.AccountDirection.ACCOUNT_DIRECTION_UNSPECIFIED 0
+wallet.v1.AccountDocument.account_id 4 optional string
+wallet.v1.AccountDocument.expires_at 11 optional string
+wallet.v1.AccountDocument.format 9 AccountFormat
+wallet.v1.AccountDocument.from_date 6 optional string
+wallet.v1.AccountDocument.id 1 string
+wallet.v1.AccountDocument.kind 2 AccountDocumentKind
+wallet.v1.AccountDocument.language 8 string
+wallet.v1.AccountDocument.movement_id 5 optional string
+wallet.v1.AccountDocument.short_code 10 optional string
+wallet.v1.AccountDocument.state 3 AccountDocumentState
+wallet.v1.AccountDocument.to_date 7 optional string
+wallet.v1.AccountDocumentKind.ACCOUNT_DOCUMENT_KIND_ACCOUNT_PROOF 3
+wallet.v1.AccountDocumentKind.ACCOUNT_DOCUMENT_KIND_BALANCE_CERTIFICATE 4
+wallet.v1.AccountDocumentKind.ACCOUNT_DOCUMENT_KIND_RECEIPT 2
+wallet.v1.AccountDocumentKind.ACCOUNT_DOCUMENT_KIND_STATEMENT 1
+wallet.v1.AccountDocumentKind.ACCOUNT_DOCUMENT_KIND_UNSPECIFIED 0
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_AWAITING_PAYMENT 1
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_CANCELLED 5
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_EXPIRED 6
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_FAILED 4
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_PRODUCING 2
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_READY 3
+wallet.v1.AccountDocumentState.ACCOUNT_DOCUMENT_STATE_UNSPECIFIED 0
+wallet.v1.AccountEntry.account_id 2 string
+wallet.v1.AccountEntry.amount 5 Money
+wallet.v1.AccountEntry.booked_at 15 optional string
+wallet.v1.AccountEntry.category 10 string
+wallet.v1.AccountEntry.counterparty_name 12 optional string
+wallet.v1.AccountEntry.counterparty_ref 11 optional string
+wallet.v1.AccountEntry.created_at 16 string
+wallet.v1.AccountEntry.direction 4 AccountDirection
+wallet.v1.AccountEntry.fee 6 optional Money
+wallet.v1.AccountEntry.id 1 string
+wallet.v1.AccountEntry.movement_id 3 optional string
+wallet.v1.AccountEntry.state 8 AccountEntryState
+wallet.v1.AccountEntry.taken_over 13 bool
+wallet.v1.AccountEntry.taken_over_from 14 optional string
+wallet.v1.AccountEntry.tax 7 optional Money
+wallet.v1.AccountEntry.type 9 string
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_COMPLETED 2
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_FAILED 3
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_PENDING 1
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_REFUNDED 6
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_RETURNED 4
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_REVERSED 5
+wallet.v1.AccountEntryState.ACCOUNT_ENTRY_STATE_UNSPECIFIED 0
+wallet.v1.AccountEstimate.as_of 3 string
+wallet.v1.AccountEstimate.rates 2 repeated Rate
+wallet.v1.AccountEstimate.total 1 Money
+wallet.v1.AccountFilePart.content 2 string
+wallet.v1.AccountFilePart.format 3 optional AccountFormat
+wallet.v1.AccountFilePart.position 1 uint32
+wallet.v1.AccountFilePart.sha256 5 optional string
+wallet.v1.AccountFilePart.size 4 optional uint64
+wallet.v1.AccountFormat.ACCOUNT_FORMAT_CSV 2
+wallet.v1.AccountFormat.ACCOUNT_FORMAT_PDF 1
+wallet.v1.AccountFormat.ACCOUNT_FORMAT_PICTURE 3
+wallet.v1.AccountFormat.ACCOUNT_FORMAT_UNSPECIFIED 0
+wallet.v1.AccountHold.amount 1 Money
+wallet.v1.AccountHold.ends_at 3 optional string
+wallet.v1.AccountHold.reason_code 2 string
+wallet.v1.AccountImportedEntry.amount 3 Money
+wallet.v1.AccountImportedEntry.booked_at 8 string
+wallet.v1.AccountImportedEntry.counterparty_ref 9 optional string
+wallet.v1.AccountImportedEntry.direction 2 AccountDirection
+wallet.v1.AccountImportedEntry.fee 4 optional Money
+wallet.v1.AccountImportedEntry.source_ref 1 string
+wallet.v1.AccountImportedEntry.state 6 AccountEntryState
+wallet.v1.AccountImportedEntry.tax 5 optional Money
+wallet.v1.AccountImportedEntry.type 7 string
+wallet.v1.AccountKind.ACCOUNT_KIND_BANK_ACCOUNT 2
+wallet.v1.AccountKind.ACCOUNT_KIND_CARD 3
+wallet.v1.AccountKind.ACCOUNT_KIND_GROUP 6
+wallet.v1.AccountKind.ACCOUNT_KIND_LOAN 4
+wallet.v1.AccountKind.ACCOUNT_KIND_SAVINGS 5
+wallet.v1.AccountKind.ACCOUNT_KIND_UNSPECIFIED 0
+wallet.v1.AccountKind.ACCOUNT_KIND_WALLET 1
+wallet.v1.AccountPreferences.amounts_hidden 1 bool
+wallet.v1.AccountPreferences.quick_actions 3 repeated string
+wallet.v1.AccountPreferences.start_sections 2 repeated string
+wallet.v1.AccountPreferences.widget_amounts 4 bool
+wallet.v1.AccountReading.as_of 3 optional string
+wallet.v1.AccountReading.available 1 optional Money
+wallet.v1.AccountReading.booked 2 optional Money
+wallet.v1.AccountReading.stale 4 bool
+wallet.v1.AccountRight.ACCOUNT_RIGHT_GUARDIAN 3
+wallet.v1.AccountRight.ACCOUNT_RIGHT_JOINT_HOLDER 2
+wallet.v1.AccountRight.ACCOUNT_RIGHT_OWNER 1
+wallet.v1.AccountRight.ACCOUNT_RIGHT_UNSPECIFIED 0
+wallet.v1.AccountRight.ACCOUNT_RIGHT_VIEWER 4
+wallet.v1.AccountService rpc Get ( AccountServiceGetRequest ) returns ( AccountServiceGetResponse )
+wallet.v1.AccountService rpc GetEntry ( AccountServiceGetEntryRequest ) returns ( AccountServiceGetEntryResponse )
+wallet.v1.AccountService rpc GetPreferences ( AccountServiceGetPreferencesRequest ) returns ( AccountServiceGetPreferencesResponse )
+wallet.v1.AccountService rpc GetReceipt ( AccountServiceGetReceiptRequest ) returns ( AccountServiceGetReceiptResponse )
+wallet.v1.AccountService rpc GetStatement ( AccountServiceGetStatementRequest ) returns ( AccountServiceGetStatementResponse )
+wallet.v1.AccountService rpc ImportEntries ( AccountServiceImportEntriesRequest ) returns ( AccountServiceImportEntriesResponse )
+wallet.v1.AccountService rpc LinkBankAccount ( AccountServiceLinkBankAccountRequest ) returns ( AccountServiceLinkBankAccountResponse )
+wallet.v1.AccountService rpc List ( AccountServiceListRequest ) returns ( AccountServiceListResponse )
+wallet.v1.AccountService rpc ListBankAccounts ( AccountServiceListBankAccountsRequest ) returns ( AccountServiceListBankAccountsResponse )
+wallet.v1.AccountService rpc ListDocuments ( AccountServiceListDocumentsRequest ) returns ( AccountServiceListDocumentsResponse )
+wallet.v1.AccountService rpc ListEntries ( AccountServiceListEntriesRequest ) returns ( AccountServiceListEntriesResponse )
+wallet.v1.AccountService rpc PrepareDocument ( AccountServicePrepareDocumentRequest ) returns ( AccountServicePrepareDocumentResponse )
+wallet.v1.AccountService rpc PrepareTopUp ( AccountServicePrepareTopUpRequest ) returns ( AccountServicePrepareTopUpResponse )
+wallet.v1.AccountService rpc RebuildIndex ( AccountServiceRebuildIndexRequest ) returns ( AccountServiceRebuildIndexResponse )
+wallet.v1.AccountService rpc RequestMiniStatement ( AccountServiceRequestMiniStatementRequest ) returns ( AccountServiceRequestMiniStatementResponse )
+wallet.v1.AccountService rpc RequestStatement ( AccountServiceRequestStatementRequest ) returns ( AccountServiceRequestStatementResponse )
+wallet.v1.AccountService rpc Search ( AccountServiceSearchRequest ) returns ( AccountServiceSearchResponse )
+wallet.v1.AccountService rpc SetHidden ( AccountServiceSetHiddenRequest ) returns ( AccountServiceSetHiddenResponse )
+wallet.v1.AccountService rpc SetNickname ( AccountServiceSetNicknameRequest ) returns ( AccountServiceSetNicknameResponse )
+wallet.v1.AccountService rpc SetNote ( AccountServiceSetNoteRequest ) returns ( AccountServiceSetNoteResponse )
+wallet.v1.AccountService rpc SetOrder ( AccountServiceSetOrderRequest ) returns ( AccountServiceSetOrderResponse )
+wallet.v1.AccountService rpc SetPreferences ( AccountServiceSetPreferencesRequest ) returns ( AccountServiceSetPreferencesResponse )
+wallet.v1.AccountService rpc Share ( AccountServiceShareRequest ) returns ( AccountServiceShareResponse )
+wallet.v1.AccountService rpc UnlinkBankAccount ( AccountServiceUnlinkBankAccountRequest ) returns ( AccountServiceUnlinkBankAccountResponse )
+wallet.v1.AccountService rpc VerifyDocument ( AccountServiceVerifyDocumentRequest ) returns ( AccountServiceVerifyDocumentResponse )
+wallet.v1.AccountServiceGetEntryRequest.entry_id 1 string
+wallet.v1.AccountServiceGetEntryResponse.entry 1 AccountEntry
+wallet.v1.AccountServiceGetEntryResponse.movement_reference 3 optional string
+wallet.v1.AccountServiceGetEntryResponse.note 5 optional string
+wallet.v1.AccountServiceGetEntryResponse.related_movement_id 4 optional string
+wallet.v1.AccountServiceGetEntryResponse.timeline 2 repeated AccountTimelineStep
+wallet.v1.AccountServiceGetPreferencesResponse.preferences 1 AccountPreferences
+wallet.v1.AccountServiceGetReceiptRequest.format 2 AccountFormat
+wallet.v1.AccountServiceGetReceiptRequest.language 3 optional string
+wallet.v1.AccountServiceGetReceiptRequest.movement_id 1 string
+wallet.v1.AccountServiceGetReceiptRequest.position 4 uint32
+wallet.v1.AccountServiceGetReceiptResponse.document 1 AccountDocument
+wallet.v1.AccountServiceGetReceiptResponse.part 2 AccountFilePart
+wallet.v1.AccountServiceGetRequest.account_id 1 string
+wallet.v1.AccountServiceGetResponse.account 1 Account
+wallet.v1.AccountServiceGetResponse.holds 2 repeated AccountHold
+wallet.v1.AccountServiceGetStatementRequest.document_id 1 string
+wallet.v1.AccountServiceGetStatementRequest.position 2 optional uint32
+wallet.v1.AccountServiceGetStatementRequest.reason_code 3 optional string
+wallet.v1.AccountServiceGetStatementResponse.document 1 AccountDocument
+wallet.v1.AccountServiceGetStatementResponse.part 2 optional AccountFilePart
+wallet.v1.AccountServiceImportEntriesRequest.account_id 1 string
+wallet.v1.AccountServiceImportEntriesRequest.entries 3 repeated AccountImportedEntry
+wallet.v1.AccountServiceImportEntriesRequest.source_system 2 string
+wallet.v1.AccountServiceImportEntriesResponse.repeated_entries 2 uint32
+wallet.v1.AccountServiceImportEntriesResponse.stored 1 uint32
+wallet.v1.AccountServiceLinkBankAccountRequest.account_number 1 string
+wallet.v1.AccountServiceLinkBankAccountResponse.account 1 Account
+wallet.v1.AccountServiceListBankAccountsResponse.accounts 1 repeated AccountBankAccount
+wallet.v1.AccountServiceListDocumentsRequest.account_id 1 string
+wallet.v1.AccountServiceListDocumentsRequest.page_size 2 optional uint32
+wallet.v1.AccountServiceListDocumentsRequest.page_token 3 optional string
+wallet.v1.AccountServiceListDocumentsResponse.documents 1 repeated AccountDocument
+wallet.v1.AccountServiceListDocumentsResponse.next_page_token 2 optional string
+wallet.v1.AccountServiceListEntriesRequest.account_id 1 string
+wallet.v1.AccountServiceListEntriesRequest.category 10 optional string
+wallet.v1.AccountServiceListEntriesRequest.counterparty_ref 3 optional string
+wallet.v1.AccountServiceListEntriesRequest.direction 8 optional AccountDirection
+wallet.v1.AccountServiceListEntriesRequest.from_date 6 optional string
+wallet.v1.AccountServiceListEntriesRequest.max_amount 5 optional Money
+wallet.v1.AccountServiceListEntriesRequest.min_amount 4 optional Money
+wallet.v1.AccountServiceListEntriesRequest.page_size 11 optional uint32
+wallet.v1.AccountServiceListEntriesRequest.page_token 12 optional string
+wallet.v1.AccountServiceListEntriesRequest.state 9 optional AccountEntryState
+wallet.v1.AccountServiceListEntriesRequest.to_date 7 optional string
+wallet.v1.AccountServiceListEntriesRequest.type 2 optional string
+wallet.v1.AccountServiceListEntriesResponse.as_of 3 string
+wallet.v1.AccountServiceListEntriesResponse.entries 1 repeated AccountEntry
+wallet.v1.AccountServiceListEntriesResponse.next_page_token 2 optional string
+wallet.v1.AccountServiceListRequest.include_hidden 1 bool
+wallet.v1.AccountServiceListRequest.page_size 2 optional uint32
+wallet.v1.AccountServiceListRequest.page_token 3 optional string
+wallet.v1.AccountServiceListResponse.accounts 1 repeated Account
+wallet.v1.AccountServiceListResponse.as_of 5 string
+wallet.v1.AccountServiceListResponse.estimate 3 optional AccountEstimate
+wallet.v1.AccountServiceListResponse.next_page_token 4 optional string
+wallet.v1.AccountServiceListResponse.totals 2 repeated Money
+wallet.v1.AccountServicePrepareDocumentRequest.account_id 1 string
+wallet.v1.AccountServicePrepareDocumentRequest.kind 2 AccountDocumentKind
+wallet.v1.AccountServicePrepareDocumentRequest.language 3 string
+wallet.v1.AccountServicePrepareDocumentResponse.document 1 AccountDocument
+wallet.v1.AccountServicePrepareDocumentResponse.fee 3 optional Money
+wallet.v1.AccountServicePrepareDocumentResponse.quote_expires_at 4 optional string
+wallet.v1.AccountServicePrepareDocumentResponse.quote_id 2 optional string
+wallet.v1.AccountServicePrepareTopUpRequest.amount 4 Money
+wallet.v1.AccountServicePrepareTopUpRequest.bank_account_id 2 string
+wallet.v1.AccountServicePrepareTopUpRequest.direction 3 AccountTopUpDirection
+wallet.v1.AccountServicePrepareTopUpRequest.wallet_id 1 string
+wallet.v1.AccountServicePrepareTopUpResponse.amount 2 Money
+wallet.v1.AccountServicePrepareTopUpResponse.expires_at 5 string
+wallet.v1.AccountServicePrepareTopUpResponse.fee 3 Money
+wallet.v1.AccountServicePrepareTopUpResponse.quote_id 1 string
+wallet.v1.AccountServicePrepareTopUpResponse.total 4 Money
+wallet.v1.AccountServiceRebuildIndexRequest.account_id 1 string
+wallet.v1.AccountServiceRebuildIndexRequest.reason_code 2 optional string
+wallet.v1.AccountServiceRebuildIndexResponse.account_id 1 string
+wallet.v1.AccountServiceRebuildIndexResponse.as_of 2 string
+wallet.v1.AccountServiceRequestMiniStatementRequest.account_id 1 string
+wallet.v1.AccountServiceRequestMiniStatementResponse.document_id 1 string
+wallet.v1.AccountServiceRequestStatementRequest.account_id 1 string
+wallet.v1.AccountServiceRequestStatementRequest.format 5 AccountFormat
+wallet.v1.AccountServiceRequestStatementRequest.from_date 2 string
+wallet.v1.AccountServiceRequestStatementRequest.language 4 string
+wallet.v1.AccountServiceRequestStatementRequest.password 6 optional string
+wallet.v1.AccountServiceRequestStatementRequest.reason_code 7 optional string
+wallet.v1.AccountServiceRequestStatementRequest.to_date 3 string
+wallet.v1.AccountServiceRequestStatementResponse.document 1 AccountDocument
+wallet.v1.AccountServiceSearchRequest.page_size 2 optional uint32
+wallet.v1.AccountServiceSearchRequest.page_token 3 optional string
+wallet.v1.AccountServiceSearchRequest.query 1 string
+wallet.v1.AccountServiceSearchResponse.as_of 3 string
+wallet.v1.AccountServiceSearchResponse.entries 1 repeated AccountEntry
+wallet.v1.AccountServiceSearchResponse.next_page_token 2 optional string
+wallet.v1.AccountServiceSetHiddenRequest.account_id 1 string
+wallet.v1.AccountServiceSetHiddenRequest.hidden 2 bool
+wallet.v1.AccountServiceSetHiddenResponse.account 1 Account
+wallet.v1.AccountServiceSetNicknameRequest.account_id 1 string
+wallet.v1.AccountServiceSetNicknameRequest.nickname 2 optional string
+wallet.v1.AccountServiceSetNicknameResponse.account 1 Account
+wallet.v1.AccountServiceSetNoteRequest.entry_id 1 string
+wallet.v1.AccountServiceSetNoteRequest.note 2 optional string
+wallet.v1.AccountServiceSetNoteResponse.entry_id 1 string
+wallet.v1.AccountServiceSetOrderRequest.account_ids 1 repeated string
+wallet.v1.AccountServiceSetOrderRequest.on_start_ids 2 repeated string
+wallet.v1.AccountServiceSetOrderResponse.account_ids 1 repeated string
+wallet.v1.AccountServiceSetPreferencesRequest.preferences 1 AccountPreferences
+wallet.v1.AccountServiceSetPreferencesResponse.preferences 1 AccountPreferences
+wallet.v1.AccountServiceShareRequest.account_id 1 string
+wallet.v1.AccountServiceShareRequest.amount 2 optional Money
+wallet.v1.AccountServiceShareResponse.holder_name 2 string
+wallet.v1.AccountServiceShareResponse.number 1 string
+wallet.v1.AccountServiceShareResponse.receive_code 3 string
+wallet.v1.AccountServiceUnlinkBankAccountRequest.account_id 1 string
+wallet.v1.AccountServiceUnlinkBankAccountResponse.account 1 Account
+wallet.v1.AccountServiceVerifyDocumentRequest.short_code 2 optional string
+wallet.v1.AccountServiceVerifyDocumentRequest.token 1 optional string
+wallet.v1.AccountServiceVerifyDocumentResponse.amount 5 optional Money
+wallet.v1.AccountServiceVerifyDocumentResponse.balance 13 optional Money
+wallet.v1.AccountServiceVerifyDocumentResponse.booked_at 8 optional string
+wallet.v1.AccountServiceVerifyDocumentResponse.fee 6 optional Money
+wallet.v1.AccountServiceVerifyDocumentResponse.from_date 11 optional string
+wallet.v1.AccountServiceVerifyDocumentResponse.kind 2 optional AccountDocumentKind
+wallet.v1.AccountServiceVerifyDocumentResponse.masked_number 10 optional string
+wallet.v1.AccountServiceVerifyDocumentResponse.masked_parties 9 repeated string
+wallet.v1.AccountServiceVerifyDocumentResponse.movement_reference 4 optional string
+wallet.v1.AccountServiceVerifyDocumentResponse.state 3 optional AccountEntryState
+wallet.v1.AccountServiceVerifyDocumentResponse.tax 7 optional Money
+wallet.v1.AccountServiceVerifyDocumentResponse.to_date 12 optional string
+wallet.v1.AccountServiceVerifyDocumentResponse.verdict 1 AccountVerdict
+wallet.v1.AccountStatus.ACCOUNT_STATUS_ACTIVE 1
+wallet.v1.AccountStatus.ACCOUNT_STATUS_LIMITED 2
+wallet.v1.AccountStatus.ACCOUNT_STATUS_REMOVED 3
+wallet.v1.AccountStatus.ACCOUNT_STATUS_UNSPECIFIED 0
+wallet.v1.AccountTimelineStep.reached_at 2 string
+wallet.v1.AccountTimelineStep.state 1 string
+wallet.v1.AccountTopUpDirection.ACCOUNT_TOP_UP_DIRECTION_TO_BANK 2
+wallet.v1.AccountTopUpDirection.ACCOUNT_TOP_UP_DIRECTION_TO_WALLET 1
+wallet.v1.AccountTopUpDirection.ACCOUNT_TOP_UP_DIRECTION_UNSPECIFIED 0
+wallet.v1.AccountVerdict.ACCOUNT_VERDICT_GENUINE 1
+wallet.v1.AccountVerdict.ACCOUNT_VERDICT_UNKNOWN 2
+wallet.v1.AccountVerdict.ACCOUNT_VERDICT_UNSPECIFIED 0

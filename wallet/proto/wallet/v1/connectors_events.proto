@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of `connector`. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/connectors.proto";
+import "wallet/v1/types.proto";
+
+// connector.healthChanged: the state changed.
+message ConnectorHealthChanged {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // State before.
+  ConnectorHealthState old_state = 2;
+  // State now.
+  ConnectorHealthState new_state = 3;
+  // Why.
+  optional ConnectorHealthReason reason = 4;
+}
+
+// connector.activated: a connector became active.
+message ConnectorActivated {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Connector types. Type: code.
+  repeated string types = 2;
+  // Version. Type: code.
+  string version = 3;
+  // Conformance report. Type: uuid.
+  optional string report_id = 4;
+  // Connector it replaces. Type: code.
+  optional string replaced_connector_id = 5;
+}
+
+// connector.retired: a connector was retired.
+message ConnectorRetired {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Connector types. Type: code.
+  repeated string types = 2;
+  // Version. Type: code.
+  string version = 3;
+  // Conformance report. Type: uuid.
+  optional string report_id = 4;
+  // Connector it replaces. Type: code.
+  optional string replaced_connector_id = 5;
+}
+
+// connector.permitRefused: program or gate refused a permit.
+message ConnectorPermitRefused {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Call. Type: uuid.
+  string call_id = 2;
+  // Movement. Type: mov_.
+  optional string movement_id = 3;
+  // Piece that refused.
+  ConnectorPiece piece = 4;
+}
+
+// connector.callbackRefused: messages failed a check.
+message ConnectorCallbackRefused {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Why.
+  ConnectorRefusalReason reason = 2;
+  // Number of messages.
+  uint32 number = 3;
+}
+
+// connector.outcomeUnknown: a call without a movement stays open too long.
+message ConnectorOutcomeUnknown {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Call. Type: uuid.
+  string call_id = 2;
+  // Operation. Type: code.
+  string operation = 3;
+  // Age. Type: duration.
+  string age = 4;
+}
+
+// connector.itemOpened: an item needs a decision.
+message ConnectorItemOpened {
+  // Item. Type: uuid.
+  string item_id = 1;
+  // Kind.
+  ConnectorItemKind kind = 2;
+  // Connector. Type: code.
+  string connector_id = 3;
+}
+
+// connector.fileProcessed: the owner has stored all lines.
+message ConnectorFileProcessed {
+  // File. Type: uuid.
+  string file_id = 1;
+  // Connector. Type: code.
+  string connector_id = 2;
+  // Kind of file. Type: code.
+  string kind = 3;
+  // Number of the file.
+  int64 file_number = 4;
+  // Number of lines.
+  int64 count = 5;
+  // Total of the debits per currency.
+  repeated Money total_debit = 6;
+  // Total of the credits per currency.
+  repeated Money total_credit = 7;
+}
+
+// connector.fileMissing: a file is late.
+message ConnectorFileMissing {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Kind of file. Type: code.
+  string kind = 2;
+  // Number of the file.
+  int64 file_number = 3;
+  // When it was expected. Type: instant.
+  string expected_at = 4;
+}
+
+// connector.fileRefused: a file failed a check.
+message ConnectorFileRefused {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Kind of file. Type: code.
+  string kind = 2;
+  // Number of the file.
+  int64 file_number = 3;
+  // At most 100 faults with line numbers.
+  repeated ConnectorLineFault faults = 4;
+}
+
+// connector.credentialExpiring: a credential ends soon, or no second one is prepared.
+message ConnectorCredentialExpiring {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Name of the credential. Type: code.
+  string name = 2;
+  // Days left.
+  uint32 days_left = 3;
+}
+
+// connector.codeUnmapped: an external code has no translation.
+message ConnectorCodeUnmapped {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Operation. Type: code.
+  string operation = 2;
+  // External code. Type: code.
+  string code = 3;
+}

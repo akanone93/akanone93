@@ -6,14 +6,9 @@ enrol it, and where to keep its data. Operator contracts are in the
 
 ## What this build does not do yet
 
-- An auth delegate or a storage delegate must be an HTTPS service. One that is a Plux Function is
-  not called (`PLX-6311`, `PLX-5600`).
 - No session can ask for an approval in the registered app. A transaction that needs one is refused.
 - A push names a person by their number. Plux keeps only a hash of it, so a push cannot name an
   end-user ID.
-- A plugin has no action that pushes, so no session asks for a confirmation by itself.
-- Inside the role, the limits are those of the installation. An organisation's or an app's own
-  lower value is applied by the `api` role only.
 
 ## Switching it on
 
@@ -74,7 +69,9 @@ Secret: `ussd.database.existingSecret`.
 
 **Outbound.** The network policy lets the role reach PostgreSQL, Valkey, the `api` role and the
 function runner. List each operator's SMPP host in `ussd.smpp` (address range and port). Any
-other destination, such as your auth delegate, goes into `networkPolicy.extraEgress.ussd`.
+other destination, such as your auth delegate, goes into `networkPolicy.extraEgress.ussd`. An auth
+or storage delegate that is a Plux Function needs no entry: the role asks the `api` role, which
+runs it. That role then has to reach a function runner.
 
 ## Settings
 
@@ -95,9 +92,13 @@ checks a file without starting.
 | `allowSimulator` | Never in production |
 | `drainTimeout` | Time to finish running requests on stop |
 
-Pin the roots in production. `sha256sum 1.root.json` prints the value for `trustedRoots`.
+An environment needs its signing root on the server before a runtime can serve it (`plux-server metadata upload-root`, see the [key-compromise runbook](../runbooks/key-compromise.md)); until then callers hear that the service is not available. Pin the roots in production. `sha256sum 1.root.json` prints the value for `trustedRoots`.
 
 Sizes, rates and time budgets are limits of the registry (`ussd.*`, `sms.*`), not settings.
+A lower value that an administrator sets for an organisation or an app is in force on USSD within
+two minutes. Two kinds stay the installation's: the rate per short code
+(`ussd.requestsPerSecondPerCode`), and the sizes of a bundle (`bundle.*`), which are checked when a
+release is made; a published release goes on being served.
 
 ## Keys
 
@@ -180,6 +181,20 @@ Push is off until a sub-feature is switched on. It respects quiet hours and has 
 number. It reaches only people who agreed on the channel to the use of their data, so the app must
 ask (`channels.ussd.consent`), and it does not end a session the person is in. A push asks for a
 PIN only shortly after the person did something in a session they dialled.
+
+A push is asked for by a server of the institution, which calls
+`UssdPushService.SendUssdPrompt` with a workload identity that has `ussd.push.manage`. The field
+`use` says what it is for:
+
+- `USSD_PUSH_USE_SERVER_PROMPT`, or no use: the server starts something, such as a payment request.
+- `USSD_PUSH_USE_CONFIRMATION`: the person confirms what they have just started, such as a transfer
+  that the bank's core system has checked in the meantime. The `ussd` role must have seen the person
+  act in a session they dialled, in the same app and environment, in the last five minutes. Otherwise
+  the call is refused with `PLX-6308` and the reason `noRecentAction`. The caller cannot claim an
+  action. This does not depend on `ussdPushPinWindowSeconds`, which is only about the PIN.
+
+Both name a page of the live release and its parameters. A push that is queued in time leaves within
+five minutes or expires.
 
 SMS uses declared templates and has limits per number and per app. A SIM-swap query goes to the
 adapter before a sensitive action.

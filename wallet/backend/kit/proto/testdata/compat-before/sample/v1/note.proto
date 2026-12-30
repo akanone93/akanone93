@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+package sample.v1;
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_PLAIN = 1;
+}
+
+message Note {
+  string text = 1;
+  int64 minor_units = 2;
+  Kind kind = 3;
+}

@@ -69,7 +69,7 @@ func TestManifestDialling_USSD_036(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.run(t)
+		f.run(t) //nolint:contextcheck // the harness takes the context of the test
 	}
 	const code = "01a0c450-6c00-7010-8000-000000000847"
 	change(`INSERT INTO short_codes (id, organization_id, code, country, state, proof, proven_at, created_by)

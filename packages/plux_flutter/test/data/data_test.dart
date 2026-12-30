@@ -495,31 +495,28 @@ void main() {
     );
   });
 
-  test(
-    'a delegate signed in without a token, as the Dev app\'s stand-in user, '
-    'still fails a source that needs the token with PLX-5107 and sends '
-    'nothing [DEV-005] [HST-010]',
-    () async {
-      final standIn = _SignedInWithoutToken();
-      services = make(auth: standIn);
-      await expectLater(
-        services.client.load(
-          tasks(path: '/secure', auth: true),
-          caller,
-          const {},
+  test('a delegate signed in without a token, as the Dev app\'s stand-in user, '
+      'still fails a source that needs the token with PLX-5107 and sends '
+      'nothing [DEV-005] [HST-010]', () async {
+    final standIn = _SignedInWithoutToken();
+    services = make(auth: standIn);
+    await expectLater(
+      services.client.load(
+        tasks(path: '/secure', auth: true),
+        caller,
+        const {},
+      ),
+      throwsA(
+        isA<DataFailure>().having(
+          (f) => f.code,
+          'code',
+          PluxErrorCode.dataUnauthorised,
         ),
-        throwsA(
-          isA<DataFailure>().having(
-            (f) => f.code,
-            'code',
-            PluxErrorCode.dataUnauthorised,
-          ),
-        ),
-      );
-      expect(standIn.isAuthenticated, isTrue);
-      expect(api.requests, isEmpty);
-    },
-  );
+      ),
+    );
+    expect(standIn.isAuthenticated, isTrue);
+    expect(api.requests, isEmpty);
+  });
 
   test(
     'GraphQL queries return data; errors fail without their messages [DAT-001]',

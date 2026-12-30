@@ -162,7 +162,7 @@ func (e env) ussdRuntimesList(ctx context.Context, svc pluxv1connect.ServerRunti
 	err := eachPage(func(token string) (string, error) {
 		res, err := svc.ListServerRuntimes(ctx, connect.NewRequest(&pluxv1.ListServerRuntimesRequest{Page: &pluxv1.Page{PageToken: token}}))
 		if err != nil {
-			return "", err
+			return "", err //nolint:wrapcheck // reported as is
 		}
 		all = append(all, res.Msg.GetServerRuntimes()...)
 		return res.Msg.GetPage().GetNextPageToken(), nil

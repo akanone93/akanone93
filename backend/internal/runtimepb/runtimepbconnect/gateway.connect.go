@@ -51,6 +51,9 @@ const (
 	// RuntimeGatewayServiceRequestApprovalProcedure is the fully-qualified name of the
 	// RuntimeGatewayService's RequestApproval RPC.
 	RuntimeGatewayServiceRequestApprovalProcedure = "/plux.internal.runtime.v1.RuntimeGatewayService/RequestApproval"
+	// RuntimeGatewayServiceCallDelegateProcedure is the fully-qualified name of the
+	// RuntimeGatewayService's CallDelegate RPC.
+	RuntimeGatewayServiceCallDelegateProcedure = "/plux.internal.runtime.v1.RuntimeGatewayService/CallDelegate"
 )
 
 // RuntimeGatewayServiceClient is a client for the plux.internal.runtime.v1.RuntimeGatewayService
@@ -73,6 +76,12 @@ type RuntimeGatewayServiceClient interface {
 	// registered app, and uses the approval up. When they have not, the transaction
 	// waits for them there from now on (USSD-028). Only the api role answers it.
 	RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error)
+	// CallDelegate calls the auth delegate or the storage delegate of the app
+	// where that is a Plux Function (USSD-020, CHN-017). The server looks the
+	// function up itself: a runtime cannot name one. A delegate that is an
+	// endpoint is not called here; the runtime reaches it directly. A failure is
+	// PLX-6311 or PLX-5600 and says nothing of what the function answered.
+	CallDelegate(context.Context, *connect.Request[runtimepb.CallDelegateRequest]) (*connect.Response[runtimepb.CallDelegateResponse], error)
 }
 
 // NewRuntimeGatewayServiceClient constructs a client for the
@@ -117,6 +126,12 @@ func NewRuntimeGatewayServiceClient(httpClient connect.HTTPClient, baseURL strin
 			connect.WithSchema(runtimeGatewayServiceMethods.ByName("RequestApproval")),
 			connect.WithClientOptions(opts...),
 		),
+		callDelegate: connect.NewClient[runtimepb.CallDelegateRequest, runtimepb.CallDelegateResponse](
+			httpClient,
+			baseURL+RuntimeGatewayServiceCallDelegateProcedure,
+			connect.WithSchema(runtimeGatewayServiceMethods.ByName("CallDelegate")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -127,6 +142,7 @@ type runtimeGatewayServiceClient struct {
 	invoke          *connect.Client[runtimepb.InvokeRequest, runtimepb.InvokeResponse]
 	readConfig      *connect.Client[runtimepb.ReadConfigRequest, runtimepb.ReadConfigResponse]
 	requestApproval *connect.Client[runtimepb.RequestApprovalRequest, runtimepb.RequestApprovalResponse]
+	callDelegate    *connect.Client[runtimepb.CallDelegateRequest, runtimepb.CallDelegateResponse]
 }
 
 // Call calls plux.internal.runtime.v1.RuntimeGatewayService.Call.
@@ -154,6 +170,11 @@ func (c *runtimeGatewayServiceClient) RequestApproval(ctx context.Context, req *
 	return c.requestApproval.CallUnary(ctx, req)
 }
 
+// CallDelegate calls plux.internal.runtime.v1.RuntimeGatewayService.CallDelegate.
+func (c *runtimeGatewayServiceClient) CallDelegate(ctx context.Context, req *connect.Request[runtimepb.CallDelegateRequest]) (*connect.Response[runtimepb.CallDelegateResponse], error) {
+	return c.callDelegate.CallUnary(ctx, req)
+}
+
 // RuntimeGatewayServiceHandler is an implementation of the
 // plux.internal.runtime.v1.RuntimeGatewayService service.
 type RuntimeGatewayServiceHandler interface {
@@ -174,6 +195,12 @@ type RuntimeGatewayServiceHandler interface {
 	// registered app, and uses the approval up. When they have not, the transaction
 	// waits for them there from now on (USSD-028). Only the api role answers it.
 	RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error)
+	// CallDelegate calls the auth delegate or the storage delegate of the app
+	// where that is a Plux Function (USSD-020, CHN-017). The server looks the
+	// function up itself: a runtime cannot name one. A delegate that is an
+	// endpoint is not called here; the runtime reaches it directly. A failure is
+	// PLX-6311 or PLX-5600 and says nothing of what the function answered.
+	CallDelegate(context.Context, *connect.Request[runtimepb.CallDelegateRequest]) (*connect.Response[runtimepb.CallDelegateResponse], error)
 }
 
 // NewRuntimeGatewayServiceHandler builds an HTTP handler from the service implementation. It
@@ -213,6 +240,12 @@ func NewRuntimeGatewayServiceHandler(svc RuntimeGatewayServiceHandler, opts ...c
 		connect.WithSchema(runtimeGatewayServiceMethods.ByName("RequestApproval")),
 		connect.WithHandlerOptions(opts...),
 	)
+	runtimeGatewayServiceCallDelegateHandler := connect.NewUnaryHandler(
+		RuntimeGatewayServiceCallDelegateProcedure,
+		svc.CallDelegate,
+		connect.WithSchema(runtimeGatewayServiceMethods.ByName("CallDelegate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.internal.runtime.v1.RuntimeGatewayService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RuntimeGatewayServiceCallProcedure:
@@ -225,6 +258,8 @@ func NewRuntimeGatewayServiceHandler(svc RuntimeGatewayServiceHandler, opts ...c
 			runtimeGatewayServiceReadConfigHandler.ServeHTTP(w, r)
 		case RuntimeGatewayServiceRequestApprovalProcedure:
 			runtimeGatewayServiceRequestApprovalHandler.ServeHTTP(w, r)
+		case RuntimeGatewayServiceCallDelegateProcedure:
+			runtimeGatewayServiceCallDelegateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -252,4 +287,8 @@ func (UnimplementedRuntimeGatewayServiceHandler) ReadConfig(context.Context, *co
 
 func (UnimplementedRuntimeGatewayServiceHandler) RequestApproval(context.Context, *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeGatewayService.RequestApproval is not implemented"))
+}
+
+func (UnimplementedRuntimeGatewayServiceHandler) CallDelegate(context.Context, *connect.Request[runtimepb.CallDelegateRequest]) (*connect.Response[runtimepb.CallDelegateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeGatewayService.CallDelegate is not implemented"))
 }

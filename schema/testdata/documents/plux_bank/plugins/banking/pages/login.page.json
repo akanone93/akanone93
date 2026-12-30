@@ -1,4 +1,9 @@
 {
+  "channels": {
+    "ussd": {
+      "exclude": true
+    }
+  },
   "forms": [
     {
       "fields": [

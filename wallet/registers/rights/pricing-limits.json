@@ -1,0 +1,66 @@
+{
+  "module": "pricing-limits",
+  "permissions": [
+    {
+      "allows": "Read rules, versions, trial results, counters",
+      "name": "wallet.pricing.view",
+      "operations": [
+        "pricing.GetRemainingLimits",
+        "pricing.ListRates"
+      ],
+      "text": "`pricing.GetRemainingLimits`, `ListRates`"
+    },
+    {
+      "allows": "Prepare drafts of these kinds and trial runs",
+      "name": "wallet.pricing.edit",
+      "operations": [
+        "pricing.TrialRules"
+      ],
+      "text": "`pricing.TrialRules`; drafts of `limits`, `fees`, `commission`, `rates`"
+    },
+    {
+      "allows": "Approve versions of these kinds",
+      "name": "wallet.pricing.approve",
+      "operations": [
+        "pricing.EnterRate",
+        "pricing.ConfirmRate"
+      ],
+      "text": "Signs `pricing.EnterRate`, `ConfirmRate`; signs `config.Submit` and `config.Activate` for the kinds `limits`, `fees`, `commission`, `rates`"
+    },
+    {
+      "allows": "Confirm or enter rates",
+      "name": "wallet.pricing.rates",
+      "operations": [
+        "pricing.EnterRate",
+        "pricing.ConfirmRate"
+      ],
+      "text": "`pricing.EnterRate`, `ConfirmRate`"
+    },
+    {
+      "allows": "Prepare or approve a temporary limit",
+      "name": "wallet.pricing.exception",
+      "operations": [
+        "pricing.GrantTemporaryLimit"
+      ],
+      "text": "`pricing.GrantTemporaryLimit`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "pricing.GetRemainingLimits"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Accounts, entries, orders, standing orders, payees, limits",
+      "name": "company.payments.view",
+      "operations": [
+        "pricing.GetRemainingLimits"
+      ],
+      "text": "`account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits`"
+    }
+  ]
+}

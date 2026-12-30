@@ -1,0 +1,8 @@
+# Every place that asks `consent.Check` (CNS-005). A new place is added here with the purpose and the service that needs it, or the one thing a no does instead of refusing.
+# file	calls	purpose	what a no does
+insights/src/gate.rs	1	insights	refuses: the results are made only from the consented analysis (INS-001)
+insights/src/score.rs	1	bureau_request	refuses: the score is the answer of the bureau (INS-050)
+lending/src/bureau.rs	1	bureau_reporting	keeps the report back; no service is refused
+lending/src/submit.rs	3	bureau_request, credit_assessment	without bureau_request refuses (LND-013); without credit_assessment a person of staff decides
+marketplace/src/sweep.rs	1	marketing	sends no marketing; no service is refused
+marketplace/src/data.rs	1	scopes of a partner	gives the partner nothing (MKT-034)

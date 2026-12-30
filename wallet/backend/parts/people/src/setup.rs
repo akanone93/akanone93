@@ -1,0 +1,240 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The steps of the start of this program.
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use kit_contract::Module;
+use kit_ids::{Random, SystemClock, SystemRandom};
+use kit_program::alerts::Alerts;
+use kit_program::config::{ConfigFault, Settings};
+use kit_program::jobs::done;
+use kit_program::part::{COMMON, Common, Offer, module_keys};
+use kit_program::run::{Program, StartFault};
+use kit_request::Part;
+use kit_sandbox::Rules;
+use parties::keys::LocalKeys;
+
+use standing::{Chosen, KEYS, Live, Place, Release, Standing};
+
+use crate::absent::Absent;
+use crate::chosen::{Known, persons};
+use crate::keys::masters;
+
+/// The settings of this program alone: where `consent` serves.
+const OWN: [&str; 2] = ["consent.listen", "consent.health"];
+/// Data keys of one kind that are opened in a minute, the lowest value of
+/// `party.protectedRate`; the rates of an institution do not reach the program yet.
+const OPENINGS: u32 = 60;
+
+pub(crate) struct People {
+    parties: Served,
+    consent: Served,
+}
+
+/// One of the two modules, with the release that it follows.
+struct Served {
+    common: Common,
+    standing: Option<Standing>,
+}
+
+impl Served {
+    fn read(settings: &Settings, common: Common) -> Result<Self, StartFault> {
+        let standing = Standing::given(settings, &common)?;
+        Ok(Self { common, standing })
+    }
+
+    /// Follows the release and makes the values of the module of it.
+    async fn live<T>(
+        &mut self,
+        module: Module,
+        (alerts, register): (&Alerts, &'static str),
+        without: impl FnOnce() -> T,
+        make: impl Fn(&Chosen, &Place) -> Result<T, StartFault> + Send + Sync + 'static,
+    ) -> Result<Arc<Live<T>>, StartFault> {
+        let Some(standing) = self.standing.take() else {
+            return Ok(Arc::new(Live::fixed(without())));
+        };
+        let standing = Arc::new(standing);
+        standing.begin(&mut self.common, module, alerts).await?;
+        let make = move |chosen: &Chosen, release: &Release| make(chosen, &Place::of(release)?);
+        Live::new(standing, register, alerts.clone(), make).map(Arc::new)
+    }
+}
+
+fn serving(
+    settings: &Settings,
+    module: Module,
+    user: &str,
+    at: Option<(SocketAddr, SocketAddr)>,
+) -> Result<Common, ConfigFault> {
+    let invalid = ConfigFault::Invalid("server", "the part of people");
+    let part = Part::home(module).ok_or(invalid)?;
+    let mut common = Common::read(settings, part, user)?;
+    if let Some((listen, health)) = at {
+        (common.listen, common.health) = (listen, health);
+    }
+    Ok(common)
+}
+
+fn configured(settings: &Settings) -> Result<People, StartFault> {
+    // Each module signs in as itself, so one user for both is refused.
+    if settings.text("database.user").is_ok() {
+        return Err(ConfigFault::Invalid("database.user", "no value").into());
+    }
+    let at = (
+        settings.address("consent.listen")?,
+        settings.local_address("consent.health")?,
+    );
+    Ok(People {
+        parties: Served::read(
+            settings,
+            serving(settings, Module::Parties, "people", None)?,
+        )?,
+        consent: Served::read(
+            settings,
+            serving(settings, Module::Consent, "consent", Some(at))?,
+        )?,
+    })
+}
+
+async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), StartFault> {
+    let common = &mut served.common;
+    let keys = module_keys(&common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
+    let masters = masters(&common.keys).ok_or(StartFault::Keys("the master keys of persons"))?;
+    let database = common.database(random.as_ref())?;
+    common
+        .check(
+            parties::Storage,
+            &database,
+            random.as_ref(),
+            parties::QUERIES,
+        )
+        .await?;
+    let alerts = common.alerts(Module::Parties, &random)?;
+    let service = Arc::new(LocalKeys::new(
+        masters,
+        Arc::new(SystemClock),
+        random.clone(),
+        OPENINGS,
+        OPENINGS,
+    ));
+    let institution = common
+        .institution
+        .map(|institution| institution.to_string());
+    let register = include_str!("../../../../registers/settings/parties.json");
+    let made = {
+        let random = random.clone();
+        move |settings| {
+            parties::Parties::new(
+                Arc::new(SystemClock),
+                random.clone(),
+                service.clone(),
+                &keys.mark,
+                settings,
+                Arc::new(parties::EventOutbox),
+            )
+        }
+    };
+    let first = made.clone();
+    let without = move || first(parties::Settings::default());
+    let told_of = move |chosen: &Chosen, place: &Place| {
+        let institution = institution.as_deref();
+        let institution = institution.ok_or(ConfigFault::Missing("institution"))?;
+        Ok(made(persons(chosen, place, institution)?))
+    };
+    let told = (&alerts, register);
+    let module = served.live(Module::Parties, told, without, told_of).await?;
+    let mut common = served.common;
+    common.delivers::<parties::PartyEvent>(&database, &alerts)?;
+    let offer = Offer {
+        database,
+        module: parties::Storage,
+        service: "wallet.v1.PartyService",
+        operations: parties::OPERATIONS,
+        door: move |host| parties::DbDoor(module.now(), host),
+    };
+    Box::pin(common.serve(offer, random, std::future::pending())).await
+}
+
+async fn consent(mut served: Served, random: Arc<dyn Random>) -> Result<(), StartFault> {
+    let common = &mut served.common;
+    let keys = module_keys(&common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
+    let database = common.database(random.as_ref())?;
+    common
+        .check(
+            consent::Storage,
+            &database,
+            random.as_ref(),
+            consent::QUERIES,
+        )
+        .await?;
+    let secrets = consent::Secrets::new(&keys.mark, &keys.seal)
+        .ok_or(StartFault::Keys("the keys of the module"))?;
+    let alerts = common.alerts(Module::Consent, &random)?;
+    let register = include_str!("../../../../registers/settings/consent.json");
+    let make = |chosen: &Chosen, place: &Place| Ok(Known::of(chosen, place)?);
+    let told = (&alerts, register);
+    let known = served.live(Module::Consent, told, Known::nothing, make);
+    let absent = Absent(known.await?);
+    let mut common = served.common;
+    let module = Arc::new(consent::ConsentModule::new(
+        Arc::new(SystemClock),
+        random.clone(),
+        Arc::new(absent.clone()),
+        secrets,
+    ));
+    common.delivers::<consent::ConsentEvent>(&database, &alerts)?;
+    let swept = Arc::new((module.clone(), absent));
+    let jobs = common.jobs(Module::Consent, &database, &alerts, &random);
+    let work = kit_program::jobs!(jobs, swept;
+        sweep => |ctx| done(swept.0.sweep(&mut ctx, &swept.1).await);
+    );
+    let offer = Offer {
+        database,
+        module: consent::Storage,
+        service: "wallet.v1.ConsentService",
+        operations: consent::OPERATIONS,
+        door: move |host| consent::DbDoor(module.clone(), host),
+    };
+    Box::pin(common.serve(offer, random, work)).await
+}
+
+impl Program for People {
+    fn configure() -> Result<Self, StartFault> {
+        let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
+        let known: Vec<&'static str> = COMMON.iter().copied().chain(OWN).chain(KEYS).collect();
+        let settings = Settings::load(&path, &known)?;
+        configured(&settings)
+    }
+
+    fn rules(&self) -> Rules {
+        let files = self
+            .parties
+            .standing
+            .as_ref()
+            .map_or(&[][..], Standing::files);
+        let mut rules = self.parties.common.rules(files);
+        if let Some(network) = rules.network.as_mut() {
+            let consent = &self.consent.common;
+            network
+                .listen
+                .extend([consent.listen.port(), consent.health.port()]);
+            let followed = self.parties.standing.iter().map(Standing::port);
+            network.connect.extend(followed);
+        }
+        rules
+    }
+
+    async fn serve(self) -> Result<(), StartFault> {
+        let random: Arc<dyn Random> = Arc::new(SystemRandom);
+        tokio::try_join!(
+            Box::pin(parties(self.parties, random.clone())),
+            Box::pin(consent(self.consent, random)),
+        )?;
+        Ok(())
+    }
+}

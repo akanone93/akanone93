@@ -178,6 +178,11 @@ Each follows from the documents or closes a gap they left. The maintainer may ch
 | A run whose page is gone | It is cancelled when the page is disposed, on the server as on the device (`ACT-004`). |
 | CR-0007 of the wallet | Not part of P17: its author rewrites it after two decisions of the maintainer (`coordination/README.md`, 2026-12-23), and nothing may be built from its present text. The delegate contracts stay additive, so that it can follow. |
 | Order of migrations | The loader refuses a gap, so a migration takes its number when its slice is merged; the numbers of §2.4 are only the order in which the tables were planned. 0079 is the user data. |
+| Function delegates | A delegate that is a Plux Function runs in `fnrunner` through the `api` role: the runtime says which kind of delegate it needs and never names a function, and a PIN stays sealed to the institution. Such a call is not repeated. |
+| Limits in the role | An organisation's or an app's lower limit reaches the role with the release. A lower size of a bundle never takes a release off the air that is published already. |
+| Confirmation by push | A server of the institution asks for it (`SendUssdPrompt`, `use`). It is refused unless the role saw the person act in the same app in the last five minutes. |
+| Requests of a data subject | A request that names a person by the institution's identity also reaches what is stored under their number, through the profile that links the two; the profile is erased last. |
+| Consent | The answer to the consent question of `CHN-021` also decides whether the person may get a push (`USSD-029`). |
 
 ---
 
@@ -781,3 +786,27 @@ the render splitter; ASVS checks for the new endpoints recorded in `docs/securit
   CI. Agents never reformat generated files.
 - The lead runs `make check`, `make trace`, the CI run and the benchmarks at U16, sets the
   statuses in the spec, updates `docs/WORKLOG.md`, and writes the pull request.
+
+## 14. Exit report
+
+State of the branch on 2026-12-30. "Open" says what a criterion still lacks.
+
+| # | Proven by | Open |
+|---|---|---|
+| X1 | `TestPluxBankOnUSSD_X1`: the published Plux Bank release is enrolled, dialled and played by the scripts of `test/ussd/plux_bank`, screen by screen; the same documents run in the Flutter tests of `apps/plux_bank` | — |
+| X2 | `make gen` and the compiler's channel tests (`CHN-002` to `CHN-008`), the coverage table, the golden corpus of the Blocked report | — |
+| X3 | The action vectors on the Dart engine and on the Go executor; the render vectors on the Go renderer | — |
+| X4 | The threat model, the P17 section of [asvs-server.md](../security/asvs-server.md) and the tests it names | — |
+| X5 | One contract suite for the HTTP profiles, SMPP, Africa's Talking and the profiles of Ethio Telecom and Safaricom Ethiopia; the [operator guide](../guides/ussd-operators.md); a nightly job for the Africa's Talking sandbox | The profiles of the two operators are proven only against the simulator and the SMPP test server, because no operator has given access yet. The nightly job runs nothing until its secret exists |
+| X6 | `make bench-ussd`; [ussd.md](../benchmarks/ussd.md) | The reference run on the reference node; `NFR-050` to `NFR-053` stay `WIP` until then. In the development container, with nothing else running, `NFR-050`, `NFR-052` and `NFR-053` are met |
+| X7 | Studio's unit tests and the browser tests of the USSD pages, with the accessibility sweep and the design gate | — |
+| X8 | Helm chart and Compose stack with the `ussd` role (`make helm-lint`), eight runbooks, the guides | The kind test installs the chart without the role |
+
+Two requirements are not finished:
+
+- `USSD-028` (**SHOULD**): the approval of a transaction in the registered app is built on a branch and not merged. It
+  needs a new audience of the token exchange, which is a security control (AGENTS §7). Until then a transaction that needs
+  such an approval is refused.
+- `CHN-027`: `sendSms` works on text channels. From a phone it is refused, for the same reason.
+
+The Amharic texts need the review of a native speaker.

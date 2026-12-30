@@ -33,6 +33,9 @@ func (s *Server) registerRuntimeGateway(svc *Services) error {
 	if svc.InApp != nil {
 		o.Approvals = svc.InApp
 	}
+	if svc.Registered != nil {
+		o.Delegates = svc.Registered
+	}
 	if svc.Gateway.Resolver != nil {
 		o.Configs = svc.Gateway.Resolver
 	}

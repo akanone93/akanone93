@@ -165,15 +165,7 @@ func (s *Service) testClient(ctx context.Context, p auth.Principal, app AppTarge
 	}); err != nil {
 		return nil, "", err
 	}
-	id := storage.ID(row.ID)
-	if Transport(row.Transport) != TransportHTTPS {
-		return nil, "", plxerr.New(plxerr.PreconditionFailed, "the delegate is a function and has no endpoint to call; run the tests of the function")
-	}
-	secrets, err := s.open(ctx, sealed)
-	if err != nil {
-		return nil, "", err
-	}
-	transport, err := Dial(row.Endpoint, row.ServerRoots, row.ClientCertificate, secrets[SecretClientKey], s.o.Policy, set)
+	transport, err := s.testTransport(ctx, row, sealed, set)
 	if err != nil {
 		return nil, "", err
 	}
@@ -183,5 +175,29 @@ func (s *Service) testClient(ctx context.Context, p auth.Principal, app AppTarge
 	if err != nil {
 		return nil, "", fmt.Errorf("registry: %w", err)
 	}
-	return client, id, nil
+	return client, storage.ID(row.ID), nil
+}
+
+// testTransport reaches a delegate with the time a session gives it, whichever
+// kind it is.
+func (s *Service) testTransport(ctx context.Context, row dbgen.UssdDelegate, sealed []dbgen.UssdDelegateSecret, set limits.Set) (delegate.Transport, error) {
+	if Transport(row.Transport) == TransportFunction {
+		if s.o.Functions == nil {
+			return nil, plxerr.New(plxerr.PreconditionFailed, "the delegate is a function, and this server runs none")
+		}
+		to := s.o.Functions(DelegateFunction{
+			Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Environment: storage.ID(row.EnvironmentID), Name: row.FunctionName,
+		})
+		budget := time.Duration(set.Get(limits.UssdAPIBudget)) * time.Millisecond
+		return delegate.TransportFunc(func(ctx context.Context, op string, request []byte) ([]byte, error) {
+			ctx, cancel := context.WithTimeout(ctx, budget)
+			defer cancel()
+			return to.Do(ctx, op, request) //nolint:wrapcheck // the client adds what it asked
+		}), nil
+	}
+	secrets, err := s.open(ctx, sealed)
+	if err != nil {
+		return nil, err
+	}
+	return Dial(row.Endpoint, row.ServerRoots, row.ClientCertificate, secrets[SecretClientKey], s.o.Policy, set)
 }

@@ -1,0 +1,847 @@
+{
+  "operations": [
+    {
+      "acts": [
+        "change:account_bank_link:account"
+      ],
+      "operation": "account.LinkBankAccount"
+    },
+    {
+      "acts": [
+        "change:agent_contract:code"
+      ],
+      "operation": "agent.AcceptContract"
+    },
+    {
+      "acts": [
+        "change:agent_assistant:code"
+      ],
+      "operation": "agent.AddAssistant"
+    },
+    {
+      "acts": [
+        "change:agent_outlet:text"
+      ],
+      "operation": "agent.AddOutlet"
+    },
+    {
+      "acts": [
+        "change:agent_device:code"
+      ],
+      "operation": "agent.BindDevice"
+    },
+    {
+      "acts": [
+        "change:agent_balance_print:phone"
+      ],
+      "operation": "agent.PrintBalance"
+    },
+    {
+      "acts": [
+        "change:agent_card_handout:code"
+      ],
+      "operation": "agent.RecordCardHandout"
+    },
+    {
+      "acts": [
+        "change:agent_assistant_end:code"
+      ],
+      "operation": "agent.RemoveAssistant"
+    },
+    {
+      "acts": [
+        "change:agent_outlet_code:code"
+      ],
+      "operation": "agent.ReplaceOutletCode"
+    },
+    {
+      "acts": [
+        "change:agent_outlet_move:text"
+      ],
+      "operation": "agent.RequestOutletMove"
+    },
+    {
+      "acts": [
+        "change:agent_termination:code"
+      ],
+      "operation": "agent.Terminate"
+    },
+    {
+      "acts": [
+        "change:agent_assistant_change:code"
+      ],
+      "operation": "agent.UpdateAssistant"
+    },
+    {
+      "acts": [
+        "change:agent_outlet_change:code"
+      ],
+      "operation": "agent.UpdateOutlet"
+    },
+    {
+      "acts": [
+        "change:business_accept_invitation:code"
+      ],
+      "operation": "business.AcceptInvitation"
+    },
+    {
+      "acts": [
+        "change:business_add_mandate:account"
+      ],
+      "operation": "business.AddMandate"
+    },
+    {
+      "acts": [
+        "change:business_add_supplier:account"
+      ],
+      "operation": "business.AddSupplier"
+    },
+    {
+      "acts": [
+        "change:business_add_user:text"
+      ],
+      "operation": "business.AddUser"
+    },
+    {
+      "acts": [
+        "change:business_change_supplier:account"
+      ],
+      "operation": "business.ChangeSupplier"
+    },
+    {
+      "acts": [
+        "change:business_change_user:text"
+      ],
+      "operation": "business.ChangeUser"
+    },
+    {
+      "acts": [
+        "change:business_confirm_mandate:account"
+      ],
+      "operation": "business.ConfirmMandate"
+    },
+    {
+      "acts": [
+        "change:business_confirm_supplier:account"
+      ],
+      "operation": "business.ConfirmSupplier"
+    },
+    {
+      "acts": [
+        "change:business_confirm_users:text"
+      ],
+      "operation": "business.ConfirmUsers"
+    },
+    {
+      "acts": [
+        "change:business_technical_user:code"
+      ],
+      "operation": "business.CreateTechnicalUser"
+    },
+    {
+      "acts": [
+        "payment",
+        "payment_file"
+      ],
+      "operation": "business.DecideApproval"
+    },
+    {
+      "acts": [
+        "change:business_decide_change:code"
+      ],
+      "operation": "business.DecideChange"
+    },
+    {
+      "acts": [
+        "change:business_remove_supplier:code"
+      ],
+      "operation": "business.RemoveSupplier"
+    },
+    {
+      "acts": [
+        "change:business_remove_user:code"
+      ],
+      "operation": "business.RemoveUser"
+    },
+    {
+      "acts": [
+        "change:business_closure:code"
+      ],
+      "operation": "business.RequestClosure"
+    },
+    {
+      "acts": [
+        "change:business_revoke_technical_user:code"
+      ],
+      "operation": "business.RevokeTechnicalUser"
+    },
+    {
+      "acts": [
+        "change:business_delivery:code"
+      ],
+      "operation": "business.SetDelivery"
+    },
+    {
+      "acts": [
+        "change:business_options:text"
+      ],
+      "operation": "business.SetOptions"
+    },
+    {
+      "acts": [
+        "change:business_rules:text"
+      ],
+      "operation": "business.SetRules"
+    },
+    {
+      "acts": [
+        "change:business_substitute:date"
+      ],
+      "operation": "business.SetSubstitute"
+    },
+    {
+      "acts": [
+        "payment_file"
+      ],
+      "operation": "business.SubmitFile"
+    },
+    {
+      "acts": [
+        "change:business_suspend_user:code"
+      ],
+      "operation": "business.SuspendUser"
+    },
+    {
+      "acts": [
+        "change:card_activation:code"
+      ],
+      "operation": "card.Activate"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "card.AnswerOnlineApproval"
+    },
+    {
+      "acts": [
+        "change:card_cancel:code"
+      ],
+      "operation": "card.Cancel"
+    },
+    {
+      "acts": [
+        "change:card_replace:code"
+      ],
+      "operation": "card.Replace"
+    },
+    {
+      "acts": [
+        "change:card_request:text"
+      ],
+      "operation": "card.Request"
+    },
+    {
+      "acts": [
+        "change:card_controls:text"
+      ],
+      "operation": "card.SetControls"
+    },
+    {
+      "acts": [
+        "change:card_limits:amount"
+      ],
+      "operation": "card.SetLimits"
+    },
+    {
+      "acts": [
+        "change:card_details:code"
+      ],
+      "operation": "card.StartDetailsView"
+    },
+    {
+      "acts": [
+        "change:card_pin:code"
+      ],
+      "operation": "card.StartPinChange"
+    },
+    {
+      "acts": [
+        "change:card_phone_wallet:code"
+      ],
+      "operation": "card.StartWalletProvisioning"
+    },
+    {
+      "acts": [
+        "change:card_unfreeze:code"
+      ],
+      "operation": "card.Unfreeze"
+    },
+    {
+      "acts": [
+        "document"
+      ],
+      "operation": "consent.Give"
+    },
+    {
+      "acts": [
+        "change:consent_account_deletion:code"
+      ],
+      "operation": "consent.StartPrivacyRequest"
+    },
+    {
+      "acts": [
+        "change:identity_passkey:text"
+      ],
+      "operation": "identity.AddPasskey"
+    },
+    {
+      "acts": [
+        "phone_add",
+        "sign_in",
+        "change:identity_recovery:code"
+      ],
+      "operation": "identity.AnswerApproval"
+    },
+    {
+      "acts": [
+        "change:identity_phone:phone"
+      ],
+      "operation": "identity.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:identity_person:code"
+      ],
+      "operation": "identity.ConfirmPerson"
+    },
+    {
+      "acts": [
+        "payer_code"
+      ],
+      "operation": "identity.CreatePayerCode"
+    },
+    {
+      "acts": [
+        "phone_add"
+      ],
+      "operation": "identity.ReplaceKey"
+    },
+    {
+      "acts": [
+        "change:loan_restructure:number"
+      ],
+      "operation": "lending.AcceptHardshipOption"
+    },
+    {
+      "acts": [
+        "change:loan_contract:amount"
+      ],
+      "operation": "lending.AcceptOffer"
+    },
+    {
+      "acts": [
+        "change:loan_guarantee:code"
+      ],
+      "operation": "lending.AnswerGuarantee"
+    },
+    {
+      "acts": [
+        "change:loan_auto_repayment:code"
+      ],
+      "operation": "lending.SetAutoRepayment"
+    },
+    {
+      "acts": [
+        "change:partner_application:code"
+      ],
+      "operation": "market.ApplyAsPartner"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "market.ApproveMandate"
+    },
+    {
+      "acts": [
+        "change:partner_contacts:text"
+      ],
+      "operation": "market.PutContacts"
+    },
+    {
+      "acts": [
+        "points_redeem"
+      ],
+      "operation": "market.RedeemPoints"
+    },
+    {
+      "acts": [
+        "change:partner_key:code"
+      ],
+      "operation": "market.RotateKey"
+    },
+    {
+      "acts": [
+        "change:mini_app_stop:code"
+      ],
+      "operation": "market.StopMiniApp"
+    },
+    {
+      "acts": [
+        "change:merchant_contract:code"
+      ],
+      "operation": "merchant.AcceptContract"
+    },
+    {
+      "acts": [
+        "change:merchant_access:text"
+      ],
+      "operation": "merchant.AddCashier"
+    },
+    {
+      "acts": [
+        "change:merchant_shop:text"
+      ],
+      "operation": "merchant.AddShop"
+    },
+    {
+      "acts": [
+        "change:merchant_till:code"
+      ],
+      "operation": "merchant.AddTill"
+    },
+    {
+      "acts": [
+        "change:merchant_category:code"
+      ],
+      "operation": "merchant.ChangeCategory"
+    },
+    {
+      "acts": [
+        "change:merchant_name:text"
+      ],
+      "operation": "merchant.ChangeName"
+    },
+    {
+      "acts": [
+        "change:merchant_close:code"
+      ],
+      "operation": "merchant.Close"
+    },
+    {
+      "acts": [
+        "change:merchant_key:text"
+      ],
+      "operation": "merchant.CreateKey"
+    },
+    {
+      "acts": [
+        "change:merchant_webhook:text"
+      ],
+      "operation": "merchant.PutWebhook"
+    },
+    {
+      "acts": [
+        "change:merchant_access_end:text"
+      ],
+      "operation": "merchant.RemoveAccess"
+    },
+    {
+      "acts": [
+        "change:merchant_key_end:code"
+      ],
+      "operation": "merchant.RevokeKey"
+    },
+    {
+      "acts": [
+        "change:merchant_access_change:text"
+      ],
+      "operation": "merchant.UpdateAccess"
+    },
+    {
+      "acts": [
+        "change:merchant_shop_change:code"
+      ],
+      "operation": "merchant.UpdateShop"
+    },
+    {
+      "acts": [
+        "change:merchant_till_change:code"
+      ],
+      "operation": "merchant.UpdateTill"
+    },
+    {
+      "acts": [
+        "change:migration_go_back:code"
+      ],
+      "operation": "migration.GoBack"
+    },
+    {
+      "acts": [
+        "change:migration_switch:code"
+      ],
+      "operation": "migration.StartSwitch"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "movement.ApproveOnlineCard"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.ApproveWithPin"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.DecideApproval"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "movement.PutMandate"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.Submit"
+    },
+    {
+      "acts": [
+        "payment_file"
+      ],
+      "operation": "movement.SubmitContainer"
+    },
+    {
+      "acts": [
+        "change:onboarding_closure:code"
+      ],
+      "operation": "onboarding.RequestClosure"
+    },
+    {
+      "acts": [
+        "change:party_relation_accept:code"
+      ],
+      "operation": "party.AcceptRelation"
+    },
+    {
+      "acts": [
+        "change:party_relation:text"
+      ],
+      "operation": "party.AddRelation"
+    },
+    {
+      "acts": [
+        "change:party_phone_cancel:phone"
+      ],
+      "operation": "party.CancelPhoneChange"
+    },
+    {
+      "acts": [
+        "change:party_phone:phone"
+      ],
+      "operation": "party.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:party_relation_end:code"
+      ],
+      "operation": "party.EndRelation"
+    },
+    {
+      "acts": [
+        "change:party_nominee:text"
+      ],
+      "operation": "party.PutNominee"
+    },
+    {
+      "acts": [
+        "change:party_ownership:text"
+      ],
+      "operation": "party.SetOwnership"
+    },
+    {
+      "acts": [
+        "change:payment_debit_allow:code"
+      ],
+      "operation": "payment.AllowDebits"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "payment.AnswerDebitMandate"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "payment.SetAutoPay"
+    },
+    {
+      "acts": [
+        "change:own_limit_raise:code"
+      ],
+      "operation": "pricing.CancelLimitRaise"
+    },
+    {
+      "acts": [
+        "change:own_limit:amount"
+      ],
+      "operation": "pricing.SetOwnLimit"
+    },
+    {
+      "acts": [
+        "change:reach_window_leave:code"
+      ],
+      "operation": "reach.LeaveWindow"
+    },
+    {
+      "acts": [
+        "change:reach_window_join:code"
+      ],
+      "operation": "reach.SwitchWindow"
+    },
+    {
+      "acts": [
+        "change:group_rules:number"
+      ],
+      "operation": "savings.AcceptInvitation"
+    },
+    {
+      "acts": [
+        "payment_partner"
+      ],
+      "operation": "savings.BuyPolicy"
+    },
+    {
+      "acts": [
+        "change:group_cancel:code"
+      ],
+      "operation": "savings.CancelGroup"
+    },
+    {
+      "acts": [
+        "change:policy_cancel:code"
+      ],
+      "operation": "savings.CancelPolicy"
+    },
+    {
+      "acts": [
+        "change:group_vote:code"
+      ],
+      "operation": "savings.CastVote"
+    },
+    {
+      "acts": [
+        "savings_take_out"
+      ],
+      "operation": "savings.CloseDeposit"
+    },
+    {
+      "acts": [
+        "change:group_decision:code"
+      ],
+      "operation": "savings.DecideGroupRequest"
+    },
+    {
+      "acts": [
+        "change:rule_end:code"
+      ],
+      "operation": "savings.EndRule"
+    },
+    {
+      "acts": [
+        "change:group_invite:code"
+      ],
+      "operation": "savings.InviteMember"
+    },
+    {
+      "acts": [
+        "change:group_leave:code"
+      ],
+      "operation": "savings.LeaveGroup"
+    },
+    {
+      "acts": [
+        "savings_put_in"
+      ],
+      "operation": "savings.OpenDeposit"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "savings.PutRule"
+    },
+    {
+      "acts": [
+        "change:emergency_exit:code"
+      ],
+      "operation": "savings.RequestEmergencyExit"
+    },
+    {
+      "acts": [
+        "change:group_payout:amount"
+      ],
+      "operation": "savings.RequestGroupPayout"
+    },
+    {
+      "acts": [
+        "change:auto_renew:code"
+      ],
+      "operation": "savings.SetAutoRenew"
+    },
+    {
+      "acts": [
+        "change:maturity_choice:code"
+      ],
+      "operation": "savings.SetMaturityChoice"
+    },
+    {
+      "acts": [
+        "change:nominee:name"
+      ],
+      "operation": "savings.SetNominee"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_now:amount"
+      ],
+      "operation": "settlement.PayOutNow"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_account:account"
+      ],
+      "operation": "settlement.SetPayoutAccount"
+    },
+    {
+      "acts": [
+        "change:caller_identification:code"
+      ],
+      "operation": "support.AnswerCallConfirmation"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "transfer.ChangeSchedule"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "transfer.CreateSchedule"
+    },
+    {
+      "acts": [
+        "change:transfer_instant_payments:code"
+      ],
+      "operation": "transfer.SetInstantPayments"
+    },
+    {
+      "acts": [
+        "change:trust_report_addition:code"
+      ],
+      "operation": "trust.AddToReport"
+    },
+    {
+      "acts": [
+        "change:trust_invitation:code"
+      ],
+      "operation": "trust.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:trust_stop_code:code"
+      ],
+      "operation": "trust.CreateStopCode"
+    },
+    {
+      "acts": [
+        "change:trust_trusted_person:code"
+      ],
+      "operation": "trust.InviteTrustedPerson"
+    },
+    {
+      "acts": [
+        "change:trust_stop_undo:code"
+      ],
+      "operation": "trust.KeepStop"
+    },
+    {
+      "acts": [
+        "change:trust_stop_lift:code"
+      ],
+      "operation": "trust.LiftEmergencyStop"
+    },
+    {
+      "acts": [
+        "change:trust_trusted_removal:code"
+      ],
+      "operation": "trust.RemoveTrustedPerson"
+    },
+    {
+      "acts": [
+        "change:trust_report_keep:code"
+      ],
+      "operation": "trust.ReportFraud"
+    },
+    {
+      "acts": [
+        "change:trust_protection:code"
+      ],
+      "operation": "trust.SetProtection"
+    },
+    {
+      "acts": [
+        "change:trust_report_withdrawal:code"
+      ],
+      "operation": "trust.WithdrawReport"
+    },
+    {
+      "acts": [
+        "change:wallet_invitation:code"
+      ],
+      "operation": "wallet.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:wallet_claim:amount"
+      ],
+      "operation": "wallet.Claim"
+    },
+    {
+      "acts": [
+        "change:wallet_close:account"
+      ],
+      "operation": "wallet.Close"
+    },
+    {
+      "acts": [
+        "change:wallet_open:code"
+      ],
+      "operation": "wallet.Open"
+    },
+    {
+      "acts": [
+        "change:wallet_reactivate:account"
+      ],
+      "operation": "wallet.Reactivate"
+    },
+    {
+      "acts": [
+        "change:wallet_holders:text"
+      ],
+      "operation": "wallet.SetHolders"
+    }
+  ]
+}

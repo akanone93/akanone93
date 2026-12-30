@@ -1,0 +1,217 @@
+{
+  "module": "support",
+  "permissions": [
+    {
+      "allows": "Read cases, conversations and measures",
+      "name": "wallet.support.view",
+      "operations": [
+        "support.ListCases",
+        "support.GetComplaint",
+        "support.GetDispute",
+        "support.ListConversations",
+        "support.GetConversation",
+        "support.GetMeasures"
+      ],
+      "text": "`support.ListCases`, `GetComplaint`, `GetDispute`, `ListConversations`, `GetConversation`, `GetMeasures`"
+    },
+    {
+      "allows": "Claim, answer and hand over conversations; calls",
+      "name": "wallet.support.reply",
+      "operations": [
+        "support.ReplyConversation",
+        "support.HandOver",
+        "support.VerifyCaller",
+        "support.CheckCallCode",
+        "support.AskCallConfirmation"
+      ],
+      "text": "`support.ReplyConversation`, `HandOver`, `VerifyCaller`, `CheckCallCode`, `AskCallConfirmation`"
+    },
+    {
+      "allows": "Register, work and answer complaints",
+      "name": "wallet.support.complaints",
+      "operations": [
+        "support.RegisterComplaint",
+        "support.AnswerComplaint",
+        "support.RecordRootCause"
+      ],
+      "text": "`support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause`"
+    },
+    {
+      "allows": "Work disputes and prepare results",
+      "name": "wallet.support.disputes",
+      "operations": [
+        "support.DecideDispute",
+        "support.RegisterClaim",
+        "support.DecideClaim"
+      ],
+      "text": "`support.DecideDispute`, `RegisterClaim`, `DecideClaim`"
+    },
+    {
+      "allows": "Approve results as second person",
+      "name": "wallet.support.approve",
+      "operations": [
+        "support.DecideDispute",
+        "support.DecideClaim"
+      ],
+      "text": "Signs `support.DecideDispute`, `DecideClaim`"
+    },
+    {
+      "allows": "Assign, escalate, quality marks",
+      "name": "wallet.support.lead",
+      "operations": [
+        "support.Escalate",
+        "support.MarkQuality",
+        "support.ReleaseCallCheck"
+      ],
+      "text": "`support.Escalate`, `MarkQuality`, `ReleaseCallCheck`"
+    },
+    {
+      "allows": "Sign a provisional credit",
+      "name": "wallet.support.credit",
+      "operations": [
+        "support.BookProvisionalCredit"
+      ],
+      "text": "`support.BookProvisionalCredit`"
+    },
+    {
+      "allows": "Sign a compensation",
+      "name": "wallet.support.compensate",
+      "operations": [
+        "support.Compensate"
+      ],
+      "text": "`support.Compensate`"
+    },
+    {
+      "allows": "See evidence of a dispute",
+      "name": "wallet.support.evidence",
+      "operations": [
+        "support.GetDisputeEvidence"
+      ],
+      "text": "`support.GetDisputeEvidence`"
+    },
+    {
+      "allows": "Claim complaints",
+      "name": "wallet.support.claim",
+      "operations": [
+        "support.ClaimComplaint"
+      ],
+      "text": "`support.ClaimComplaint`"
+    },
+    {
+      "allows": "Ask the customer about a complaint",
+      "name": "wallet.support.question",
+      "operations": [
+        "support.AskComplaintQuestion"
+      ],
+      "text": "`support.AskComplaintQuestion`"
+    },
+    {
+      "allows": "Name the staff a complaint concerns",
+      "name": "wallet.support.concerned",
+      "operations": [
+        "support.NameConcernedStaff"
+      ],
+      "text": "`support.NameConcernedStaff`"
+    },
+    {
+      "allows": "Give out checked files",
+      "name": "wallet.support.files",
+      "operations": [
+        "support.ReleaseFile"
+      ],
+      "text": "`support.ReleaseFile`"
+    },
+    {
+      "allows": "Edit articles, templates, categories",
+      "name": "wallet.support.content",
+      "operations": [],
+      "text": "Drafts of `help`"
+    },
+    {
+      "allows": "Publish service notices",
+      "name": "wallet.support.notices",
+      "operations": [
+        "support.PublishNotice",
+        "support.EndNotice"
+      ],
+      "text": "`support.PublishNotice`, `EndNotice`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "See the merchant, messages, help; report fraud",
+      "name": "shop.user",
+      "operations": [
+        "support.StartConversation",
+        "support.SendMessage",
+        "support.UploadFile",
+        "support.SolveConversation",
+        "support.ListConversations",
+        "support.GetConversation",
+        "support.StartCall",
+        "support.RequestCallback",
+        "support.GetCallState"
+      ],
+      "text": "`merchant.GetMerchant`, `GetOwnMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+    },
+    {
+      "allows": "Sales, settlement, disputes",
+      "name": "shop.report",
+      "operations": [
+        "support.GetDispute"
+      ],
+      "text": "`merchant.GetReport`, `GetSettlement`, `ListPayments`, `GetPayment`, `ListDisputes`, `settlement.ListBatches`, `GetBatch`, `ExportBatch`, `support.GetDispute`"
+    },
+    {
+      "allows": "Shop, tills, persons, links, price list, evidence, online shop",
+      "name": "shop.manage",
+      "operations": [
+        "support.GetDispute",
+        "support.AnswerDispute"
+      ],
+      "text": "`merchant.UpdateShop`, `AddTill`, `UpdateTill`, `AddCashier`, `UpdateAccess`, `RemoveAccess`, `CreateLink`, `CancelLink`, `ListLinks`, `ReplaceCode`, `GetPoster`, `GetPriceList`, `PutPriceList`, `ListDisputes`, `SubmitEvidence`, `ListKeys`, `ListWebhooks`, `RepeatNotices`, `support.GetDispute`, `AnswerDispute`"
+    },
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "support.ListOwnCases",
+        "support.OpenComplaint",
+        "support.ReopenComplaint",
+        "support.WithdrawComplaint",
+        "support.AnswerQuestion",
+        "support.GetComplaint",
+        "support.OpenDispute",
+        "support.AppealDispute",
+        "support.WithdrawDispute"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "See the company, what waits for the own person, messages, help; report fraud",
+      "name": "company.user",
+      "operations": [
+        "support.StartConversation",
+        "support.SendMessage",
+        "support.UploadFile",
+        "support.SolveConversation",
+        "support.ListConversations",
+        "support.GetConversation",
+        "support.StartCall",
+        "support.RequestCallback",
+        "support.GetCallState",
+        "support.ListOwnCases",
+        "support.OpenComplaint",
+        "support.ReopenComplaint",
+        "support.WithdrawComplaint",
+        "support.AnswerQuestion",
+        "support.GetComplaint",
+        "support.OpenDispute",
+        "support.AppealDispute",
+        "support.WithdrawDispute",
+        "support.GetDispute"
+      ],
+      "text": "`business.GetAccount`, `ListWaiting`, `AddComment`, `RemoveUser`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `support.UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop`"
+    }
+  ]
+}

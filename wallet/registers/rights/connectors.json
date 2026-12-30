@@ -1,0 +1,69 @@
+{
+  "module": "connectors",
+  "permissions": [
+    {
+      "allows": "Read connectors, calls without content, files, items, reports",
+      "name": "wallet.connector.view",
+      "operations": [
+        "connector.ListConnectors",
+        "connector.GetHealth",
+        "connector.ListCalls",
+        "connector.GetCall",
+        "connector.ListFiles",
+        "connector.GetFile",
+        "connector.ListOpenItems",
+        "connector.ListReports",
+        "connector.GetReport"
+      ],
+      "text": "`connector.ListConnectors`, `GetHealth`, `ListCalls`, `GetCall`, `ListFiles`, `GetFile`, `ListOpenItems`, `ListReports`, `GetReport`"
+    },
+    {
+      "allows": "Pause, ask for a resume, repeat a hand-over, decide items, add a file",
+      "name": "wallet.connector.operate",
+      "operations": [
+        "connector.Pause",
+        "connector.Resume",
+        "connector.RepeatHandOver",
+        "connector.AddFile",
+        "connector.DecideOpenItem"
+      ],
+      "text": "`connector.Pause`, `Resume`, `RepeatHandOver`, `AddFile`, `DecideOpenItem`"
+    },
+    {
+      "allows": "Ask for the change of a credential",
+      "name": "wallet.connector.credential",
+      "operations": [
+        "connector.RotateCredential"
+      ],
+      "text": "`connector.RotateCredential`"
+    },
+    {
+      "allows": "Open a masked message",
+      "name": "wallet.connector.message",
+      "operations": [
+        "connector.OpenMessage"
+      ],
+      "text": "`connector.OpenMessage`"
+    },
+    {
+      "allows": "Run the suite, export and import reports",
+      "name": "wallet.connector.test",
+      "operations": [
+        "connector.StartConformance",
+        "connector.ImportReport"
+      ],
+      "text": "`connector.StartConformance`, `ImportReport`"
+    },
+    {
+      "allows": "Sign as second person",
+      "name": "wallet.connector.approve",
+      "operations": [
+        "connector.Resume",
+        "connector.RotateCredential",
+        "connector.DecideOpenItem"
+      ],
+      "text": "Signs `connector.Resume`, `RotateCredential`, `DecideOpenItem`"
+    }
+  ],
+  "rights": []
+}

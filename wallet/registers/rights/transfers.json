@@ -1,0 +1,88 @@
+{
+  "module": "transfers",
+  "permissions": [
+    {
+      "allows": "Read schedules, requests, transfers abroad and recalls of a customer, masked",
+      "name": "wallet.transfer.view",
+      "operations": [
+        "transfer.ListPayees",
+        "transfer.GetRemittance",
+        "transfer.ListSchedules",
+        "transfer.ListRecalls"
+      ],
+      "text": "`transfer.ListPayees`, `GetRemittance`, `ListSchedules`, `ListRecalls`"
+    },
+    {
+      "allows": "Read name checks and the choices of the sender",
+      "name": "wallet.transfer.evidence",
+      "operations": [
+        "transfer.ListEvidence"
+      ],
+      "text": "`transfer.ListEvidence`"
+    },
+    {
+      "allows": "Pause or cancel a schedule, ask a partner to cancel, with a reason",
+      "name": "wallet.transfer.manage",
+      "operations": [
+        "transfer.PauseSchedule",
+        "transfer.ResumeSchedule",
+        "transfer.CancelSchedule",
+        "transfer.CancelRemittance"
+      ],
+      "text": "`transfer.PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CancelRemittance`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "Take payments at a till",
+      "name": "shop.sell",
+      "operations": [
+        "transfer.ResolveReceiver"
+      ],
+      "text": "`merchant.OpenShift`, `CloseShift`, `CreateDynamicCode`, `RequestByCustomerCode`, `StartCardPayment`, `ListPayments`, `GetPayment`, `CheckReceipt`, `GetPriceList`, `transfer.ResolveReceiver`"
+    },
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "transfer.Prepare"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Accounts, entries, orders, standing orders, payees, limits",
+      "name": "company.payments.view",
+      "operations": [
+        "transfer.ListPayees",
+        "transfer.ListSchedules",
+        "transfer.ListRequests",
+        "transfer.ListRecalls"
+      ],
+      "text": "`account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits`"
+    },
+    {
+      "allows": "Prepare payments, standing orders, bills and requests for money; withdraw the own ones",
+      "name": "company.payments.create",
+      "operations": [
+        "transfer.ResolveReceiver",
+        "transfer.CheckPayee",
+        "transfer.Prepare",
+        "transfer.AddPayee",
+        "transfer.RemovePayee",
+        "transfer.CreateSchedule",
+        "transfer.ChangeSchedule",
+        "transfer.PauseSchedule",
+        "transfer.ResumeSchedule",
+        "transfer.CancelSchedule",
+        "transfer.CreateRequest",
+        "transfer.AnswerRequest",
+        "transfer.RemindRequest",
+        "transfer.CancelRequest",
+        "transfer.RequestRecall",
+        "transfer.AnswerRecall",
+        "transfer.EscalateRecall"
+      ],
+      "text": "`business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel`"
+    }
+  ]
+}

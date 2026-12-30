@@ -23,7 +23,7 @@ type guard struct {
 	index index
 	now   func() time.Time
 
-	perSecond, perHour int64
+	perSecond int64
 
 	most    int64
 	running atomic.Int64
@@ -32,7 +32,7 @@ type guard struct {
 func newGuard(o Options, x index) *guard {
 	g := &guard{
 		cache: o.Cache, index: x, now: o.Now, most: int64(o.MaxRunning),
-		perSecond: o.Limits.Get(limits.UssdRequestsPerSecondPerCode), perHour: o.Limits.Get(limits.UssdSessionsPerNumberPerHour),
+		perSecond: o.Limits.Get(limits.UssdRequestsPerSecondPerCode),
 	}
 	if g.most <= 0 {
 		// As many as one code may bring in the time Plux has for an answer.
@@ -52,9 +52,9 @@ func (g *guard) request(ctx context.Context, adapterID, code string) (bool, erro
 }
 
 // session counts a session of a person, by their pseudonym in the app, and
-// says whether they may have it.
-func (g *guard) session(ctx context.Context, person string) (bool, error) {
-	return g.count(ctx, "sessions", g.perHour, time.Hour, person)
+// says whether they may have it when the app allows so many an hour.
+func (g *guard) session(ctx context.Context, person string, perHour int64) (bool, error) {
+	return g.count(ctx, "sessions", perHour, time.Hour, person)
 }
 
 // count adds one to what the parts name in the current span of time.

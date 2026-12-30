@@ -1,0 +1,444 @@
+enum wallet.v1.SettlementBatchDecision
+enum wallet.v1.SettlementBatchKind
+enum wallet.v1.SettlementBatchState
+enum wallet.v1.SettlementDestinationState
+enum wallet.v1.SettlementExceptionKind
+enum wallet.v1.SettlementExceptionState
+enum wallet.v1.SettlementFileFormat
+enum wallet.v1.SettlementLineKind
+enum wallet.v1.SettlementLineResult
+enum wallet.v1.SettlementLineSide
+enum wallet.v1.SettlementPayTo
+enum wallet.v1.SettlementPaymentPurpose
+enum wallet.v1.SettlementPositionState
+enum wallet.v1.SettlementRunState
+enum wallet.v1.SettlementStatementKind
+enum wallet.v1.SettlementStatementOrigin
+enum wallet.v1.SettlementStatementState
+message wallet.v1.SettlementBatch
+message wallet.v1.SettlementBatchLine
+message wallet.v1.SettlementBooking
+message wallet.v1.SettlementDestination
+message wallet.v1.SettlementException
+message wallet.v1.SettlementHandStatement
+message wallet.v1.SettlementPayOutPlan
+message wallet.v1.SettlementPosition
+message wallet.v1.SettlementProposal
+message wallet.v1.SettlementReserveItem
+message wallet.v1.SettlementRun
+message wallet.v1.SettlementServiceApproveBatchRequest
+message wallet.v1.SettlementServiceApproveBatchResponse
+message wallet.v1.SettlementServiceEndPayoutAccountRequest
+message wallet.v1.SettlementServiceEndPayoutAccountResponse
+message wallet.v1.SettlementServiceExportBatchRequest
+message wallet.v1.SettlementServiceExportBatchResponse
+message wallet.v1.SettlementServiceGetBatchRequest
+message wallet.v1.SettlementServiceGetBatchResponse
+message wallet.v1.SettlementServiceGetExceptionRequest
+message wallet.v1.SettlementServiceGetExceptionResponse
+message wallet.v1.SettlementServiceGetPositionRequest
+message wallet.v1.SettlementServiceGetPositionResponse
+message wallet.v1.SettlementServiceGetReconciliationRequest
+message wallet.v1.SettlementServiceGetReconciliationResponse
+message wallet.v1.SettlementServiceGetStatementRequest
+message wallet.v1.SettlementServiceGetStatementResponse
+message wallet.v1.SettlementServiceHoldBatchRequest
+message wallet.v1.SettlementServiceHoldBatchResponse
+message wallet.v1.SettlementServiceImportStatementRequest
+message wallet.v1.SettlementServiceImportStatementResponse
+message wallet.v1.SettlementServiceListBatchesRequest
+message wallet.v1.SettlementServiceListBatchesResponse
+message wallet.v1.SettlementServiceListExceptionsRequest
+message wallet.v1.SettlementServiceListExceptionsResponse
+message wallet.v1.SettlementServiceListPositionsRequest
+message wallet.v1.SettlementServiceListPositionsResponse
+message wallet.v1.SettlementServiceListStatementsRequest
+message wallet.v1.SettlementServiceListStatementsResponse
+message wallet.v1.SettlementServicePayCounterpartyRequest
+message wallet.v1.SettlementServicePayCounterpartyResponse
+message wallet.v1.SettlementServicePayOutNowRequest
+message wallet.v1.SettlementServicePayOutNowResponse
+message wallet.v1.SettlementServicePreparePayOutNowRequest
+message wallet.v1.SettlementServicePreparePayOutNowResponse
+message wallet.v1.SettlementServiceResolveExceptionRequest
+message wallet.v1.SettlementServiceResolveExceptionResponse
+message wallet.v1.SettlementServiceSetPayoutAccountRequest
+message wallet.v1.SettlementServiceSetPayoutAccountResponse
+message wallet.v1.SettlementServiceStartReconciliationRequest
+message wallet.v1.SettlementServiceStartReconciliationResponse
+message wallet.v1.SettlementStatement
+message wallet.v1.SettlementStatementLine
+message wallet.v1.SettlementSum
+service wallet.v1.SettlementService
+wallet.v1.SettlementBatch.account_id 8 string
+wallet.v1.SettlementBatch.agreement_id 2 string
+wallet.v1.SettlementBatch.agreement_version 3 uint32
+wallet.v1.SettlementBatch.attempt 30 uint32
+wallet.v1.SettlementBatch.business_date 12 optional string
+wallet.v1.SettlementBatch.carried_in 19 Money
+wallet.v1.SettlementBatch.carried_out 25 Money
+wallet.v1.SettlementBatch.change_id 29 optional string
+wallet.v1.SettlementBatch.charge 23 Money
+wallet.v1.SettlementBatch.chargebacks 17 Money
+wallet.v1.SettlementBatch.closed_at 33 optional string
+wallet.v1.SettlementBatch.corrections 18 Money
+wallet.v1.SettlementBatch.counterparty 4 string
+wallet.v1.SettlementBatch.currency 6 string
+wallet.v1.SettlementBatch.cut_at 11 optional string
+wallet.v1.SettlementBatch.debt_recovered 21 Money
+wallet.v1.SettlementBatch.fees 14 Money
+wallet.v1.SettlementBatch.gross 13 Money
+wallet.v1.SettlementBatch.id 1 string
+wallet.v1.SettlementBatch.kind 7 SettlementBatchKind
+wallet.v1.SettlementBatch.line_count 26 uint32
+wallet.v1.SettlementBatch.lines_hash 27 optional string
+wallet.v1.SettlementBatch.movement_id 31 optional string
+wallet.v1.SettlementBatch.paid_at 34 optional string
+wallet.v1.SettlementBatch.party_id 5 optional string
+wallet.v1.SettlementBatch.payout 24 Money
+wallet.v1.SettlementBatch.refunds 16 Money
+wallet.v1.SettlementBatch.reserve_kept 22 Money
+wallet.v1.SettlementBatch.reserve_released 20 Money
+wallet.v1.SettlementBatch.seq_from 9 uint64
+wallet.v1.SettlementBatch.seq_to 10 uint64
+wallet.v1.SettlementBatch.state 32 SettlementBatchState
+wallet.v1.SettlementBatch.taxes 15 Money
+wallet.v1.SettlementBatch.warnings 28 repeated string
+wallet.v1.SettlementBatchDecision.SETTLEMENT_BATCH_DECISION_CARRY 2
+wallet.v1.SettlementBatchDecision.SETTLEMENT_BATCH_DECISION_RELEASE 1
+wallet.v1.SettlementBatchDecision.SETTLEMENT_BATCH_DECISION_UNSPECIFIED 0
+wallet.v1.SettlementBatchKind.SETTLEMENT_BATCH_KIND_CLOSING 3
+wallet.v1.SettlementBatchKind.SETTLEMENT_BATCH_KIND_INSTANT 2
+wallet.v1.SettlementBatchKind.SETTLEMENT_BATCH_KIND_REGULAR 1
+wallet.v1.SettlementBatchKind.SETTLEMENT_BATCH_KIND_UNSPECIFIED 0
+wallet.v1.SettlementBatchLine.account_seq 1 uint64
+wallet.v1.SettlementBatchLine.commission 12 optional Money
+wallet.v1.SettlementBatchLine.fee 9 Money
+wallet.v1.SettlementBatchLine.gross 8 Money
+wallet.v1.SettlementBatchLine.kind 4 SettlementLineKind
+wallet.v1.SettlementBatchLine.movement_id 2 string
+wallet.v1.SettlementBatchLine.net 11 Money
+wallet.v1.SettlementBatchLine.order_reference 6 optional string
+wallet.v1.SettlementBatchLine.reference 5 string
+wallet.v1.SettlementBatchLine.relates_to 3 optional string
+wallet.v1.SettlementBatchLine.shop_id 7 optional string
+wallet.v1.SettlementBatchLine.tax 10 Money
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_APPROVED 3
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_CARRIED 5
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_CLOSED 2
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_FAILED 8
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_HELD 4
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_OPEN 1
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_PAID 7
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_PAYING 6
+wallet.v1.SettlementBatchState.SETTLEMENT_BATCH_STATE_UNSPECIFIED 0
+wallet.v1.SettlementBooking.account_id 1 string
+wallet.v1.SettlementBooking.amount 3 Money
+wallet.v1.SettlementBooking.side 2 SettlementLineSide
+wallet.v1.SettlementDestination.counterparty 2 string
+wallet.v1.SettlementDestination.destination_id 1 string
+wallet.v1.SettlementDestination.party_id 3 string
+wallet.v1.SettlementDestination.state 4 SettlementDestinationState
+wallet.v1.SettlementDestination.usable_from 5 optional string
+wallet.v1.SettlementDestinationState.SETTLEMENT_DESTINATION_STATE_ACTIVE 2
+wallet.v1.SettlementDestinationState.SETTLEMENT_DESTINATION_STATE_ENDED 3
+wallet.v1.SettlementDestinationState.SETTLEMENT_DESTINATION_STATE_UNSPECIFIED 0
+wallet.v1.SettlementDestinationState.SETTLEMENT_DESTINATION_STATE_WAITING 1
+wallet.v1.SettlementException.amount 5 Money
+wallet.v1.SettlementException.batch_id 9 optional string
+wallet.v1.SettlementException.business_date 4 string
+wallet.v1.SettlementException.change_id 16 optional string
+wallet.v1.SettlementException.counterparty 10 optional string
+wallet.v1.SettlementException.customer_charged 11 bool
+wallet.v1.SettlementException.due_at 13 string
+wallet.v1.SettlementException.id 1 string
+wallet.v1.SettlementException.kind 2 SettlementExceptionKind
+wallet.v1.SettlementException.line_position 8 optional uint32
+wallet.v1.SettlementException.movement_id 6 optional string
+wallet.v1.SettlementException.opened_at 12 string
+wallet.v1.SettlementException.resolution 14 optional string
+wallet.v1.SettlementException.resolved_by 15 repeated string
+wallet.v1.SettlementException.source 3 string
+wallet.v1.SettlementException.state 17 SettlementExceptionState
+wallet.v1.SettlementException.statement_id 7 optional string
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_AMOUNT_DIFFERS 4
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_BALANCE_BREAK 9
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_BATCH_DIFFERS 12
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_CONTRADICTS_FINAL 5
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_CURRENCY_DIFFERS 7
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_DATE_DIFFERS 8
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_EXECUTED_TWICE 6
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_MIRROR_DIFFERS 13
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_MISSING_INSIDE 2
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_MISSING_OUTSIDE 1
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_STATEMENT_CHANGED 11
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_STATEMENT_MISSING 10
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_TRANSIT_DIFFERS 14
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_UNKNOWN_CREDIT 3
+wallet.v1.SettlementExceptionKind.SETTLEMENT_EXCEPTION_KIND_UNSPECIFIED 0
+wallet.v1.SettlementExceptionState.SETTLEMENT_EXCEPTION_STATE_OPEN 1
+wallet.v1.SettlementExceptionState.SETTLEMENT_EXCEPTION_STATE_PROPOSED 2
+wallet.v1.SettlementExceptionState.SETTLEMENT_EXCEPTION_STATE_RESOLVED 3
+wallet.v1.SettlementExceptionState.SETTLEMENT_EXCEPTION_STATE_UNSPECIFIED 0
+wallet.v1.SettlementFileFormat.SETTLEMENT_FILE_FORMAT_CSV 1
+wallet.v1.SettlementFileFormat.SETTLEMENT_FILE_FORMAT_PDF 2
+wallet.v1.SettlementFileFormat.SETTLEMENT_FILE_FORMAT_UNSPECIFIED 0
+wallet.v1.SettlementHandStatement.file_ref 1 string
+wallet.v1.SettlementHandStatement.raw_hash 2 string
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_CHARGEBACK 3
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_COMMISSION 6
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_CORRECTION 7
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_FEE 5
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_OWN 8
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_PAYMENT 1
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_REFUND 2
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_RETURN 4
+wallet.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_UNSPECIFIED 0
+wallet.v1.SettlementLineResult.SETTLEMENT_LINE_RESULT_CANCELLED_OUT 3
+wallet.v1.SettlementLineResult.SETTLEMENT_LINE_RESULT_EXCEPTION 4
+wallet.v1.SettlementLineResult.SETTLEMENT_LINE_RESULT_MATCHED 2
+wallet.v1.SettlementLineResult.SETTLEMENT_LINE_RESULT_OPEN 1
+wallet.v1.SettlementLineResult.SETTLEMENT_LINE_RESULT_UNSPECIFIED 0
+wallet.v1.SettlementLineSide.SETTLEMENT_LINE_SIDE_CREDIT 2
+wallet.v1.SettlementLineSide.SETTLEMENT_LINE_SIDE_DEBIT 1
+wallet.v1.SettlementLineSide.SETTLEMENT_LINE_SIDE_UNSPECIFIED 0
+wallet.v1.SettlementPayOutPlan.amount 2 Money
+wallet.v1.SettlementPayOutPlan.arrival 6 string
+wallet.v1.SettlementPayOutPlan.charge 3 Money
+wallet.v1.SettlementPayOutPlan.counterparty 1 string
+wallet.v1.SettlementPayOutPlan.destination_id 5 optional string
+wallet.v1.SettlementPayOutPlan.pay_to 4 SettlementPayTo
+wallet.v1.SettlementPayTo.SETTLEMENT_PAY_TO_ACCOUNT 2
+wallet.v1.SettlementPayTo.SETTLEMENT_PAY_TO_UNSPECIFIED 0
+wallet.v1.SettlementPayTo.SETTLEMENT_PAY_TO_WALLET 1
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_BOOKING_OF_THE_DAY 6
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_COST 4
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_INCOME_WITHDRAWAL 5
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_IN_ADVANCE 3
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_NET_PAYMENT 1
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_SUPPLY 2
+wallet.v1.SettlementPaymentPurpose.SETTLEMENT_PAYMENT_PURPOSE_UNSPECIFIED 0
+wallet.v1.SettlementPosition.cap 7 Money
+wallet.v1.SettlementPosition.changed_at 9 string
+wallet.v1.SettlementPosition.counterparty 1 string
+wallet.v1.SettlementPosition.currency 2 string
+wallet.v1.SettlementPosition.exposure 6 Money
+wallet.v1.SettlementPosition.in_flight 5 Money
+wallet.v1.SettlementPosition.owed_by_us 4 Money
+wallet.v1.SettlementPosition.owed_to_us 3 Money
+wallet.v1.SettlementPosition.state 8 SettlementPositionState
+wallet.v1.SettlementPositionState.SETTLEMENT_POSITION_STATE_CUT_OFF 3
+wallet.v1.SettlementPositionState.SETTLEMENT_POSITION_STATE_NORMAL 1
+wallet.v1.SettlementPositionState.SETTLEMENT_POSITION_STATE_UNSPECIFIED 0
+wallet.v1.SettlementPositionState.SETTLEMENT_POSITION_STATE_WARNED 2
+wallet.v1.SettlementProposal.account_id 4 string
+wallet.v1.SettlementProposal.amount 3 Money
+wallet.v1.SettlementProposal.counterparty 2 string
+wallet.v1.SettlementProposal.destination_id 5 optional string
+wallet.v1.SettlementProposal.purpose 1 SettlementPaymentPurpose
+wallet.v1.SettlementReserveItem.amount 2 Money
+wallet.v1.SettlementReserveItem.batch_id 1 string
+wallet.v1.SettlementReserveItem.release_on 4 string
+wallet.v1.SettlementReserveItem.released_in 5 optional string
+wallet.v1.SettlementReserveItem.used 3 Money
+wallet.v1.SettlementRun.business_date 3 string
+wallet.v1.SettlementRun.exceptions 7 repeated SettlementSum
+wallet.v1.SettlementRun.id 1 string
+wallet.v1.SettlementRun.matched 5 repeated SettlementSum
+wallet.v1.SettlementRun.open 6 repeated SettlementSum
+wallet.v1.SettlementRun.source 2 string
+wallet.v1.SettlementRun.state 4 SettlementRunState
+wallet.v1.SettlementRunState.SETTLEMENT_RUN_STATE_FINISHED 3
+wallet.v1.SettlementRunState.SETTLEMENT_RUN_STATE_RUNNING 2
+wallet.v1.SettlementRunState.SETTLEMENT_RUN_STATE_UNSPECIFIED 0
+wallet.v1.SettlementRunState.SETTLEMENT_RUN_STATE_WAITING 1
+wallet.v1.SettlementService rpc ApproveBatch ( SettlementServiceApproveBatchRequest ) returns ( SettlementServiceApproveBatchResponse )
+wallet.v1.SettlementService rpc EndPayoutAccount ( SettlementServiceEndPayoutAccountRequest ) returns ( SettlementServiceEndPayoutAccountResponse )
+wallet.v1.SettlementService rpc ExportBatch ( SettlementServiceExportBatchRequest ) returns ( SettlementServiceExportBatchResponse )
+wallet.v1.SettlementService rpc GetBatch ( SettlementServiceGetBatchRequest ) returns ( SettlementServiceGetBatchResponse )
+wallet.v1.SettlementService rpc GetException ( SettlementServiceGetExceptionRequest ) returns ( SettlementServiceGetExceptionResponse )
+wallet.v1.SettlementService rpc GetPosition ( SettlementServiceGetPositionRequest ) returns ( SettlementServiceGetPositionResponse )
+wallet.v1.SettlementService rpc GetReconciliation ( SettlementServiceGetReconciliationRequest ) returns ( SettlementServiceGetReconciliationResponse )
+wallet.v1.SettlementService rpc GetStatement ( SettlementServiceGetStatementRequest ) returns ( SettlementServiceGetStatementResponse )
+wallet.v1.SettlementService rpc HoldBatch ( SettlementServiceHoldBatchRequest ) returns ( SettlementServiceHoldBatchResponse )
+wallet.v1.SettlementService rpc ImportStatement ( SettlementServiceImportStatementRequest ) returns ( SettlementServiceImportStatementResponse )
+wallet.v1.SettlementService rpc ListBatches ( SettlementServiceListBatchesRequest ) returns ( SettlementServiceListBatchesResponse )
+wallet.v1.SettlementService rpc ListExceptions ( SettlementServiceListExceptionsRequest ) returns ( SettlementServiceListExceptionsResponse )
+wallet.v1.SettlementService rpc ListPositions ( SettlementServiceListPositionsRequest ) returns ( SettlementServiceListPositionsResponse )
+wallet.v1.SettlementService rpc ListStatements ( SettlementServiceListStatementsRequest ) returns ( SettlementServiceListStatementsResponse )
+wallet.v1.SettlementService rpc PayCounterparty ( SettlementServicePayCounterpartyRequest ) returns ( SettlementServicePayCounterpartyResponse )
+wallet.v1.SettlementService rpc PayOutNow ( SettlementServicePayOutNowRequest ) returns ( SettlementServicePayOutNowResponse )
+wallet.v1.SettlementService rpc PreparePayOutNow ( SettlementServicePreparePayOutNowRequest ) returns ( SettlementServicePreparePayOutNowResponse )
+wallet.v1.SettlementService rpc ResolveException ( SettlementServiceResolveExceptionRequest ) returns ( SettlementServiceResolveExceptionResponse )
+wallet.v1.SettlementService rpc SetPayoutAccount ( SettlementServiceSetPayoutAccountRequest ) returns ( SettlementServiceSetPayoutAccountResponse )
+wallet.v1.SettlementService rpc StartReconciliation ( SettlementServiceStartReconciliationRequest ) returns ( SettlementServiceStartReconciliationResponse )
+wallet.v1.SettlementServiceApproveBatchRequest.batch_ids 1 repeated string
+wallet.v1.SettlementServiceApproveBatchRequest.decision 2 SettlementBatchDecision
+wallet.v1.SettlementServiceApproveBatchRequest.reason_code 3 string
+wallet.v1.SettlementServiceApproveBatchResponse.batches 1 repeated SettlementBatch
+wallet.v1.SettlementServiceEndPayoutAccountRequest.counterparty 1 string
+wallet.v1.SettlementServiceEndPayoutAccountRequest.destination_id 2 string
+wallet.v1.SettlementServiceEndPayoutAccountResponse.destination 1 SettlementDestination
+wallet.v1.SettlementServiceExportBatchRequest.batch_id 1 string
+wallet.v1.SettlementServiceExportBatchRequest.format 2 SettlementFileFormat
+wallet.v1.SettlementServiceExportBatchRequest.part 3 optional uint32
+wallet.v1.SettlementServiceExportBatchResponse.content 4 string
+wallet.v1.SettlementServiceExportBatchResponse.file_hash 5 string
+wallet.v1.SettlementServiceExportBatchResponse.format 1 SettlementFileFormat
+wallet.v1.SettlementServiceExportBatchResponse.part 2 uint32
+wallet.v1.SettlementServiceExportBatchResponse.parts 3 uint32
+wallet.v1.SettlementServiceGetBatchRequest.batch_id 1 string
+wallet.v1.SettlementServiceGetBatchRequest.page_size 2 optional uint32
+wallet.v1.SettlementServiceGetBatchRequest.page_token 3 optional string
+wallet.v1.SettlementServiceGetBatchResponse.as_of 5 string
+wallet.v1.SettlementServiceGetBatchResponse.batch 1 SettlementBatch
+wallet.v1.SettlementServiceGetBatchResponse.lines 3 repeated SettlementBatchLine
+wallet.v1.SettlementServiceGetBatchResponse.next_page_token 4 optional string
+wallet.v1.SettlementServiceGetBatchResponse.reserve 2 repeated SettlementReserveItem
+wallet.v1.SettlementServiceGetExceptionRequest.exception_id 1 string
+wallet.v1.SettlementServiceGetExceptionResponse.exception 1 SettlementException
+wallet.v1.SettlementServiceGetPositionRequest.counterparty 1 string
+wallet.v1.SettlementServiceGetPositionRequest.currency 2 string
+wallet.v1.SettlementServiceGetPositionResponse.position 1 SettlementPosition
+wallet.v1.SettlementServiceGetPositionResponse.proposals 2 repeated SettlementProposal
+wallet.v1.SettlementServiceGetReconciliationRequest.run_id 1 string
+wallet.v1.SettlementServiceGetReconciliationResponse.bookings 2 repeated SettlementBooking
+wallet.v1.SettlementServiceGetReconciliationResponse.run 1 SettlementRun
+wallet.v1.SettlementServiceGetStatementRequest.page_size 3 optional uint32
+wallet.v1.SettlementServiceGetStatementRequest.page_token 4 optional string
+wallet.v1.SettlementServiceGetStatementRequest.result 2 optional SettlementLineResult
+wallet.v1.SettlementServiceGetStatementRequest.statement_id 1 string
+wallet.v1.SettlementServiceGetStatementResponse.as_of 4 string
+wallet.v1.SettlementServiceGetStatementResponse.lines 2 repeated SettlementStatementLine
+wallet.v1.SettlementServiceGetStatementResponse.next_page_token 3 optional string
+wallet.v1.SettlementServiceGetStatementResponse.statement 1 SettlementStatement
+wallet.v1.SettlementServiceHoldBatchRequest.batch_id 1 string
+wallet.v1.SettlementServiceHoldBatchRequest.reason_code 2 string
+wallet.v1.SettlementServiceHoldBatchResponse.batch 1 SettlementBatch
+wallet.v1.SettlementServiceImportStatementRequest.account_id 2 string
+wallet.v1.SettlementServiceImportStatementRequest.business_date 4 string
+wallet.v1.SettlementServiceImportStatementRequest.by_hand 5 optional SettlementHandStatement
+wallet.v1.SettlementServiceImportStatementRequest.kind 3 SettlementStatementKind
+wallet.v1.SettlementServiceImportStatementRequest.reason_code 6 optional string
+wallet.v1.SettlementServiceImportStatementRequest.source 1 string
+wallet.v1.SettlementServiceImportStatementResponse.statement 1 SettlementStatement
+wallet.v1.SettlementServiceListBatchesRequest.counterparty 1 optional string
+wallet.v1.SettlementServiceListBatchesRequest.from_date 5 optional string
+wallet.v1.SettlementServiceListBatchesRequest.kind 4 optional SettlementBatchKind
+wallet.v1.SettlementServiceListBatchesRequest.page_size 7 optional uint32
+wallet.v1.SettlementServiceListBatchesRequest.page_token 8 optional string
+wallet.v1.SettlementServiceListBatchesRequest.party_id 2 optional string
+wallet.v1.SettlementServiceListBatchesRequest.state 3 optional SettlementBatchState
+wallet.v1.SettlementServiceListBatchesRequest.to_date 6 optional string
+wallet.v1.SettlementServiceListBatchesResponse.as_of 3 string
+wallet.v1.SettlementServiceListBatchesResponse.batches 1 repeated SettlementBatch
+wallet.v1.SettlementServiceListBatchesResponse.next_page_token 2 optional string
+wallet.v1.SettlementServiceListExceptionsRequest.counterparty 4 optional string
+wallet.v1.SettlementServiceListExceptionsRequest.kind 1 optional SettlementExceptionKind
+wallet.v1.SettlementServiceListExceptionsRequest.movement_id 5 optional string
+wallet.v1.SettlementServiceListExceptionsRequest.opened_before 3 optional string
+wallet.v1.SettlementServiceListExceptionsRequest.page_size 6 optional uint32
+wallet.v1.SettlementServiceListExceptionsRequest.page_token 7 optional string
+wallet.v1.SettlementServiceListExceptionsRequest.state 2 optional SettlementExceptionState
+wallet.v1.SettlementServiceListExceptionsResponse.as_of 3 string
+wallet.v1.SettlementServiceListExceptionsResponse.exceptions 1 repeated SettlementException
+wallet.v1.SettlementServiceListExceptionsResponse.next_page_token 2 optional string
+wallet.v1.SettlementServiceListPositionsRequest.currency 1 optional string
+wallet.v1.SettlementServiceListPositionsRequest.page_size 3 optional uint32
+wallet.v1.SettlementServiceListPositionsRequest.page_token 4 optional string
+wallet.v1.SettlementServiceListPositionsRequest.state 2 optional SettlementPositionState
+wallet.v1.SettlementServiceListPositionsResponse.as_of 3 string
+wallet.v1.SettlementServiceListPositionsResponse.next_page_token 2 optional string
+wallet.v1.SettlementServiceListPositionsResponse.positions 1 repeated SettlementPosition
+wallet.v1.SettlementServiceListStatementsRequest.account_id 2 optional string
+wallet.v1.SettlementServiceListStatementsRequest.from_date 4 optional string
+wallet.v1.SettlementServiceListStatementsRequest.page_size 6 optional uint32
+wallet.v1.SettlementServiceListStatementsRequest.page_token 7 optional string
+wallet.v1.SettlementServiceListStatementsRequest.source 1 optional string
+wallet.v1.SettlementServiceListStatementsRequest.state 3 optional SettlementStatementState
+wallet.v1.SettlementServiceListStatementsRequest.to_date 5 optional string
+wallet.v1.SettlementServiceListStatementsResponse.as_of 3 string
+wallet.v1.SettlementServiceListStatementsResponse.next_page_token 2 optional string
+wallet.v1.SettlementServiceListStatementsResponse.statements 1 repeated SettlementStatement
+wallet.v1.SettlementServicePayCounterpartyRequest.account_id 4 optional string
+wallet.v1.SettlementServicePayCounterpartyRequest.amount 3 optional Money
+wallet.v1.SettlementServicePayCounterpartyRequest.counterparty 2 optional string
+wallet.v1.SettlementServicePayCounterpartyRequest.destination_id 5 optional string
+wallet.v1.SettlementServicePayCounterpartyRequest.purpose 1 SettlementPaymentPurpose
+wallet.v1.SettlementServicePayCounterpartyRequest.reason_code 7 string
+wallet.v1.SettlementServicePayCounterpartyRequest.run_id 6 optional string
+wallet.v1.SettlementServicePayCounterpartyResponse.movement_ids 1 repeated string
+wallet.v1.SettlementServicePayOutNowRequest.amount 2 Money
+wallet.v1.SettlementServicePayOutNowRequest.charge 3 Money
+wallet.v1.SettlementServicePayOutNowRequest.counterparty 1 string
+wallet.v1.SettlementServicePayOutNowRequest.destination_id 5 optional string
+wallet.v1.SettlementServicePayOutNowRequest.pay_to 4 SettlementPayTo
+wallet.v1.SettlementServicePayOutNowRequest.reason_code 6 optional string
+wallet.v1.SettlementServicePayOutNowResponse.batch 1 SettlementBatch
+wallet.v1.SettlementServicePreparePayOutNowRequest.counterparty 1 string
+wallet.v1.SettlementServicePreparePayOutNowRequest.currency 2 string
+wallet.v1.SettlementServicePreparePayOutNowRequest.pay_to 3 SettlementPayTo
+wallet.v1.SettlementServicePreparePayOutNowResponse.plan 1 SettlementPayOutPlan
+wallet.v1.SettlementServiceResolveExceptionRequest.amount 4 optional Money
+wallet.v1.SettlementServiceResolveExceptionRequest.evidence 3 repeated string
+wallet.v1.SettlementServiceResolveExceptionRequest.exception_id 1 string
+wallet.v1.SettlementServiceResolveExceptionRequest.line_position 6 optional uint32
+wallet.v1.SettlementServiceResolveExceptionRequest.line_statement_id 5 optional string
+wallet.v1.SettlementServiceResolveExceptionRequest.movement_id 7 optional string
+wallet.v1.SettlementServiceResolveExceptionRequest.reason_code 8 string
+wallet.v1.SettlementServiceResolveExceptionRequest.resolution 2 string
+wallet.v1.SettlementServiceResolveExceptionResponse.exception 1 SettlementException
+wallet.v1.SettlementServiceSetPayoutAccountRequest.account_id 3 string
+wallet.v1.SettlementServiceSetPayoutAccountRequest.confirmation 4 Confirmation
+wallet.v1.SettlementServiceSetPayoutAccountRequest.counterparty 1 string
+wallet.v1.SettlementServiceSetPayoutAccountRequest.party_id 2 string
+wallet.v1.SettlementServiceSetPayoutAccountResponse.destination 1 SettlementDestination
+wallet.v1.SettlementServiceStartReconciliationRequest.business_date 2 string
+wallet.v1.SettlementServiceStartReconciliationRequest.source 1 string
+wallet.v1.SettlementServiceStartReconciliationResponse.run 1 SettlementRun
+wallet.v1.SettlementStatement.account_id 3 string
+wallet.v1.SettlementStatement.business_date 7 string
+wallet.v1.SettlementStatement.calculated 13 repeated string
+wallet.v1.SettlementStatement.closing_balance 9 Money
+wallet.v1.SettlementStatement.delivered_to_watch 17 bool
+wallet.v1.SettlementStatement.id 1 string
+wallet.v1.SettlementStatement.kind 4 SettlementStatementKind
+wallet.v1.SettlementStatement.line_count 12 uint32
+wallet.v1.SettlementStatement.number 5 string
+wallet.v1.SettlementStatement.opening_balance 8 Money
+wallet.v1.SettlementStatement.origin 14 SettlementStatementOrigin
+wallet.v1.SettlementStatement.raw_hash 15 string
+wallet.v1.SettlementStatement.source 2 string
+wallet.v1.SettlementStatement.state 16 SettlementStatementState
+wallet.v1.SettlementStatement.total_credit 11 Money
+wallet.v1.SettlementStatement.total_debit 10 Money
+wallet.v1.SettlementStatement.version 6 uint32
+wallet.v1.SettlementStatementKind.SETTLEMENT_STATEMENT_KIND_ACCOUNT_STATEMENT 1
+wallet.v1.SettlementStatementKind.SETTLEMENT_STATEMENT_KIND_CARD_CLEARING 3
+wallet.v1.SettlementStatementKind.SETTLEMENT_STATEMENT_KIND_PROVIDER_ENTRIES 4
+wallet.v1.SettlementStatementKind.SETTLEMENT_STATEMENT_KIND_SETTLEMENT_REPORT 2
+wallet.v1.SettlementStatementKind.SETTLEMENT_STATEMENT_KIND_UNSPECIFIED 0
+wallet.v1.SettlementStatementLine.amount 7 Money
+wallet.v1.SettlementStatementLine.booked_at 9 string
+wallet.v1.SettlementStatementLine.entry_code 11 optional string
+wallet.v1.SettlementStatementLine.external_ref 2 string
+wallet.v1.SettlementStatementLine.fee 8 optional Money
+wallet.v1.SettlementStatementLine.match_id 14 optional string
+wallet.v1.SettlementStatementLine.movement_reference 4 optional string
+wallet.v1.SettlementStatementLine.position 1 uint32
+wallet.v1.SettlementStatementLine.request_key 3 optional string
+wallet.v1.SettlementStatementLine.result 13 SettlementLineResult
+wallet.v1.SettlementStatementLine.reverses_entry_ref 12 optional string
+wallet.v1.SettlementStatementLine.side 6 SettlementLineSide
+wallet.v1.SettlementStatementLine.structured_reference 5 optional string
+wallet.v1.SettlementStatementLine.value_date 10 string
+wallet.v1.SettlementStatementOrigin.SETTLEMENT_STATEMENT_ORIGIN_CALL 2
+wallet.v1.SettlementStatementOrigin.SETTLEMENT_STATEMENT_ORIGIN_FILE 1
+wallet.v1.SettlementStatementOrigin.SETTLEMENT_STATEMENT_ORIGIN_HAND 3
+wallet.v1.SettlementStatementOrigin.SETTLEMENT_STATEMENT_ORIGIN_UNSPECIFIED 0
+wallet.v1.SettlementStatementState.SETTLEMENT_STATEMENT_STATE_COMPARED 2
+wallet.v1.SettlementStatementState.SETTLEMENT_STATEMENT_STATE_RECEIVED 1
+wallet.v1.SettlementStatementState.SETTLEMENT_STATEMENT_STATE_REPLACED 3
+wallet.v1.SettlementStatementState.SETTLEMENT_STATEMENT_STATE_UNSPECIFIED 0
+wallet.v1.SettlementSum.amount 2 Money
+wallet.v1.SettlementSum.count 1 uint64

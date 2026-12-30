@@ -3,6 +3,7 @@
 
 import { enablePatches, type Patch, produceWithPatches } from "immer";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { mergeInto } from "../json-editor/merge.ts";
 import { emptySelection, type Selection } from "../plugin-canvas/select/selection.ts";
 import { applyPatch, changedPaths, diffPaths, type JsonPatchOp, type JsonValue, toJsonPatch } from "./json-patch.ts";
 
@@ -362,6 +363,25 @@ export class EditSession {
   adopt(doc: ServerDocument, step: string): void {
     this.open(doc);
     this.options.onCreated?.({ path: doc.path, content: doc.content, step });
+  }
+
+  /**
+   * Takes the version of a document the server wrote on the person's behalf (an accepted proposal of the assistant) as
+   * part of undo `step`. `before` is what the document said when the write was asked for: the change from it to `doc`
+   * is recorded as an edit is, so undoing the step reverts it, and nothing is saved again.
+   */
+  receive(before: JsonValue, doc: ServerDocument, step: string): void {
+    this.open(doc);
+    const after = doc.content;
+    if (!(isObject(before) && isObject(after))) {
+      return;
+    }
+    const [, patches, inversePatches] = produceWithPatches<DocumentDraft>(before, (draft) =>
+      mergeInto(draft, after as Record<string, unknown>),
+    );
+    if (patches.length > 0) {
+      this.options.onEdit?.({ path: doc.path, patches, inversePatches, group: undefined, step });
+    }
   }
 
   /**

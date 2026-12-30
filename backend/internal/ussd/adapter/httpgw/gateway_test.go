@@ -63,7 +63,7 @@ func sign(r *http.Request, at time.Time, secret, data string) {
 }
 
 func request(path, body string) *http.Request {
-	r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, path, strings.NewReader(body))
 	sign(r, now, key, body)
 	return r
 }
@@ -165,7 +165,7 @@ func TestFormats_USSD_004(t *testing.T) {
 				h := &adaptertest.Handler{}
 				r := request("/gw", c.request)
 				if c.format == "query" {
-					r = httptest.NewRequest(http.MethodGet, "/gw?"+c.request, nil)
+					r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/gw?"+c.request, nil)
 					sign(r, now, key, c.request)
 				}
 				w := serve(g.HTTPHandler(h), r)
@@ -443,7 +443,7 @@ func TestBounds(t *testing.T) {
 	}
 	q := gateway(t, "ethio-telecom-http", config(operator("query", "text"))).HTTPHandler(&adaptertest.Handler{})
 	long := "/gw?" + url.Values{"input": {strings.Repeat("1", 1<<15)}}.Encode()
-	if w := serve(q, httptest.NewRequest(http.MethodGet, long, nil)); w.Code != http.StatusRequestEntityTooLarge {
+	if w := serve(q, httptest.NewRequestWithContext(t.Context(), http.MethodGet, long, nil)); w.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("huge query: %d", w.Code)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -478,6 +478,20 @@ func FuzzRequest(f *testing.F) {
 // Verifies: USSD-007.
 func TestContract_EthioTelecomHTTP_USSD_007(t *testing.T) {
 	t.Parallel()
+	operatorContract(t, "ethio-telecom-http")
+}
+
+// The Safaricom Ethiopia profile does so as well; its SMPP half is in the smpp
+// package.
+//
+// Verifies: USSD-008.
+func TestContract_SafaricomHTTP_USSD_008(t *testing.T) {
+	t.Parallel()
+	operatorContract(t, "safaricom-et-http")
+}
+
+func operatorContract(t *testing.T, id string) {
+	t.Helper()
 	values := map[string]string{
 		"requestFormat": "json", "sessionField": "sessionId", "msisdnField": "msisdn", "codeField": "serviceCode",
 		"textField": "text", "textMode": "last", "typeField": "type",
@@ -486,7 +500,7 @@ func TestContract_EthioTelecomHTTP_USSD_007(t *testing.T) {
 		"continueValue": "continue", "endValue": "end",
 	}
 	adaptertest.Run(t, func(t *testing.T, h adapter.Handler) (adapter.Adapter, adaptertest.Client) {
-		g := gateway(t, "ethio-telecom-http", config(values))
+		g := gateway(t, id, config(values))
 		return g, client{g.HTTPHandler(h)}
 	})
 }

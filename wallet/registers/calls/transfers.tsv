@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# transfer.AddPayee: ports.rs Outside::put_external_account
+transfer.AddPayee	party.PutExternalAccount
+# transfer.AddPayee: ports.rs Outside::put_note
+transfer.AddPayee	party.PutNote
+# transfer.AnswerRecall: ports.rs Outside::put_external_account
+transfer.AnswerRecall	party.PutExternalAccount
+# transfer.AnswerRecall: ports.rs Outside::put_note
+transfer.AnswerRecall	party.PutNote
+# transfer.AnswerRecall: ports.rs Outside::quote_return
+transfer.AnswerRecall	movement.Quote
+# transfer.AnswerRequest: ports.rs Outside::put_external_account
+transfer.AnswerRequest	party.PutExternalAccount
+# transfer.AnswerRequest: ports.rs Outside::put_note
+transfer.AnswerRequest	party.PutNote
+# transfer.AnswerRequest: ports.rs Outside::quote_answer
+transfer.AnswerRequest	movement.Quote
+# transfer.CancelSchedule: run_ports.rs Mandates::end_mandate
+transfer.CancelSchedule	movement.EndMandate
+# transfer.CancelSchedule: through movement.EndMandate: ports.rs MandateGuard::end
+transfer.CancelSchedule	guard.EndMandate
+# transfer.ChangeSchedule: ports.rs Outside::check_payee
+transfer.ChangeSchedule	connector.CallDirect
+# transfer.ChangeSchedule: run_ports.rs Mandates::end_mandate, for the mandate that was replaced
+transfer.ChangeSchedule	movement.EndMandate
+# transfer.ChangeSchedule: through movement.EndMandate: ports.rs MandateGuard::end
+transfer.ChangeSchedule	guard.EndMandate
+# transfer.ChangeSchedule: run_ports.rs Mandates::put_mandate
+transfer.ChangeSchedule	movement.PutMandate
+# transfer.ChangeSchedule: through movement.PutMandate: ports.rs MandateGuard::register
+transfer.ChangeSchedule	guard.RegisterMandate
+# transfer.ChangeSchedule: ports.rs Outside::put_note
+transfer.ChangeSchedule	party.PutNote
+# transfer.CheckPayee: ports.rs Outside::check_payee
+transfer.CheckPayee	connector.CallDirect
+# transfer.CheckPayee: ports.rs Outside::put_external_account
+transfer.CheckPayee	party.PutExternalAccount
+# transfer.CheckPayee: ports.rs Outside::put_note
+transfer.CheckPayee	party.PutNote
+# transfer.CreateRequest: ports.rs Outside::put_note
+transfer.CreateRequest	party.PutNote
+# transfer.CreateSchedule: ports.rs Outside::check_payee
+transfer.CreateSchedule	connector.CallDirect
+# transfer.CreateSchedule: run_ports.rs Mandates::put_mandate
+transfer.CreateSchedule	movement.PutMandate
+# transfer.CreateSchedule: through movement.PutMandate: ports.rs MandateGuard::register
+transfer.CreateSchedule	guard.RegisterMandate
+# transfer.CreateSchedule: ports.rs Outside::put_note
+transfer.CreateSchedule	party.PutNote
+# transfer.Prepare: ports.rs Outside::check_payee
+transfer.Prepare	connector.CallDirect
+# transfer.Prepare: ports.rs Outside::quote
+transfer.Prepare	movement.Quote
+# transfer.Prepare: ports.rs Outside::put_external_account
+transfer.Prepare	party.PutExternalAccount
+# transfer.Prepare: ports.rs Outside::put_note
+transfer.Prepare	party.PutNote
+# transfer.ResolveReceiver: ports.rs Outside::resolve_alias
+transfer.ResolveReceiver	connector.CallDirect

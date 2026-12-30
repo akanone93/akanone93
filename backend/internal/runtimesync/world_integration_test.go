@@ -155,14 +155,21 @@ func newWorld(t *testing.T) *world {
 		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: engine, Drafts: w.docs, ResidencyRegion: "ET", Now: w.Clock,
 		Policy: httpx.Policy{AllowLoopback: true},
 		Limits: func(ctx context.Context, tx pgx.Tx, org, _ string) (limits.Set, error) {
-			return w.World.Limits(ctx, tx, org)
+			return w.Limits(ctx, tx, org)
 		},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	delegates := runtimesync.Delegates{Registry: w.identities}
 	if w.handler, err = runtimesync.New(runtimesync.Options{
-		Runtimes: w.runtimes, Releases: w.releases,
+		Runtimes: w.runtimes, Releases: w.releases, Installation: limits.Defaults(),
+		Limits: func(ctx context.Context, organization, app string) (set limits.Set, err error) {
+			err = w.DB.InTx(ctx, storage.Tenant{OrganizationID: organization}, func(ctx context.Context, tx pgx.Tx) error {
+				set, err = w.Tenancy.Effective(ctx, tx, organization, app, "")
+				return err
+			})
+			return set, err
+		},
 		Secrets: map[runtimepb.ConnectionKind]runtimesync.Secrets{
 			runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER:       w.connections,
 			runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE: delegates, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE: delegates,

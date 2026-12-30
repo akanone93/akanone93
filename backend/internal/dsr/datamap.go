@@ -208,13 +208,13 @@ func endUserStores() []Store {
 			Name: "text_channel_profiles", Description: "The language a person chose on a text channel and their answer about the use of their data (USSD-018, CHN-021).",
 			EndUserKey: "person_hash", Personal: []string{"person_hash", "user_hash", "locale", "consent"},
 			Retention: "userData.retentionDays, 365 by default, after the person last used the app over the channel; the sweep deletes older ones.", Erase: EraseDelete,
-			Note: "Found by the number like sms_messages, and by the institution's identity of the person once a session had it. After an erasure the next session asks for both again.",
+			Note: "Found by the number like sms_messages, and by the institution's identity of the person once a session had it. An erasure removes it last, because it leads from that identity to the number. After an erasure the next session asks for both again.",
 		},
 		{
 			Name: "sms_messages", Description: "The SMS that apps send: what waits to be sent and a record of what was (CHN-027, USSD-030).",
 			EndUserKey: "number_hash", Personal: []string{"number_hash", "sealed"},
 			Retention: "userData.retentionDays, 365 by default, after the message was made; the text and the number are gone as soon as it is sent, fails or expires.", Erase: EraseDelete,
-			Note: "The number is a hash under a key of the app, and the text is sealed while the message waits (SEC-106). A request reaches the messages when it names the person by their number in the international form, such as +251911000000; one that names the institution's identity of the person does not. An export leaves the sealed text out. A waiting message that is erased is not sent, unless a server runtime has already begun to.",
+			Note: "The number is a hash under a key of the app, and the text is sealed while the message waits (SEC-106). A request reaches the messages when it names the person by their number in the international form, such as +251911000000; one that names the institution's identity of the person reaches them once a session on a text channel has linked the two in text_channel_profiles, and as long as that link is kept. An export leaves the sealed text out. A waiting message that is erased is not sent, unless a server runtime has already begun to.",
 		},
 		{
 			Name: "ussd_pushes", Description: "The USSD pushes of apps: what waits to be sent and a record of what was (USSD-029).",
@@ -223,9 +223,9 @@ func endUserStores() []Store {
 			Note: "Found by the number like sms_messages. An export leaves the sealed part out.",
 		},
 		{
-			Name: "ussd_push_actions", Description: "When a person last did something in an app over USSD, which decides whether a push may ask for the PIN (USSD-029).",
+			Name: "ussd_push_actions", Description: "When a person last did something in an app over USSD, which decides whether a push may confirm it or ask for the PIN (USSD-029).",
 			EndUserKey: "number_hash", Personal: []string{"number_hash", "acted_at"},
-			Retention: "Until no push could ask for a PIN because of it (`ussdPushPinWindowSeconds`); the sweep deletes older ones.", Erase: EraseDelete,
+			Retention: "24 hours, which is longer than a push may look back: five minutes for a confirmation and `ussdPushPinWindowSeconds` for a PIN; the sweep deletes older ones.", Erase: EraseDelete,
 			Note: "Found by the number like sms_messages.",
 		},
 		{

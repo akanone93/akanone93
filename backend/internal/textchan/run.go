@@ -47,7 +47,7 @@ func (p *panicError) Error() string { return "textchan: the executor panicked wi
 // start runs the step of a job. The run ends with its own time, not with the
 // request or its budget (CHN-020).
 func (e *Engine) start(base context.Context, j *job) *running {
-	ctx, stop := context.WithTimeout(base, e.runTimeout)
+	ctx, stop := context.WithTimeout(base, j.place.bounds.runTimeout)
 	r := &running{done: make(chan outcome, 1), stop: stop, timeout: ctx.Done()}
 	e.busy.goes(func() { r.done <- e.perform(ctx, j, r) })
 	return r
@@ -233,9 +233,10 @@ func (p place) recipient(person string) Result {
 	return Result{Organization: p.organization, App: p.app, Environment: p.environment, Person: person}
 }
 
-// send hands a result over. The sender owns its delivery from there.
+// send hands a result over. The sender owns its delivery from there. Nobody
+// waits on the line, so it takes the engine's time and not the app's.
 func (e *Engine) send(base context.Context, r Result) {
-	ctx, cancel := context.WithTimeout(base, e.responseBudget+e.apiBudget)
+	ctx, cancel := context.WithTimeout(base, e.bounds.responseBudget+e.bounds.apiBudget)
 	defer cancel()
 	if err := e.results.Send(ctx, r); err != nil {
 		e.logFailure(ctx, "the result of a text session could not be sent", r.App, err)

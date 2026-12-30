@@ -1,0 +1,9 @@
+{
+  "extends": "../../portal/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["../../portal/node_modules/@types"],
+    "types": ["bun"]
+  },
+  "include": ["*.ts", "../gen/*.ts"],
+  "exclude": []
+}

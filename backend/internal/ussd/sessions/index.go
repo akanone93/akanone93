@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
@@ -87,13 +88,17 @@ func (e entry) GoString() string { return e.String() }
 type index struct {
 	cache textchan.Cache
 	// key names the sessions and seal closes their entries.
-	key      []byte
-	seal     cipher.AEAD
-	lifetime time.Duration
+	key  []byte
+	seal cipher.AEAD
+}
+
+// lifetimeOf is how long an entry is kept after the last event of its session.
+func lifetimeOf(set limits.Set) time.Duration {
+	return time.Duration(set.Get(limits.UssdSessionLifetime)) * time.Millisecond
 }
 
 // newIndex returns the index under a key.
-func newIndex(cache textchan.Cache, key []byte, lifetime time.Duration) (index, error) {
+func newIndex(cache textchan.Cache, key []byte) (index, error) {
 	name, err := hkdf.Key(sha256.New, key, nil, nameInfo, indexKeySize)
 	if err != nil {
 		return index{}, fmt.Errorf("sessions: derive the key of the index: %w", err)
@@ -110,7 +115,7 @@ func newIndex(cache textchan.Cache, key []byte, lifetime time.Duration) (index, 
 	if err != nil {
 		return index{}, fmt.Errorf("sessions: %w", err)
 	}
-	return index{cache: cache, key: name, seal: seal, lifetime: lifetime}, nil
+	return index{cache: cache, key: name, seal: seal}, nil
 }
 
 // mac is a keyed hash of the parts, each behind its length, so that no two
@@ -161,12 +166,12 @@ func (x index) load(ctx context.Context, name string) (*entry, error) {
 }
 
 // save stores an entry for another lifetime of the session.
-func (x index) save(ctx context.Context, name string, e *entry) error {
+func (x index) save(ctx context.Context, name string, e *entry, lifetime time.Duration) error {
 	sealed, err := x.sealed(name, e)
 	if err != nil {
 		return err
 	}
-	if err := x.cache.Set(ctx, name, sealed, x.lifetime); err != nil {
+	if err := x.cache.Set(ctx, name, sealed, lifetime); err != nil {
 		return unavailable(err, "the app of the session could not be kept")
 	}
 	return nil
@@ -174,12 +179,12 @@ func (x index) save(ctx context.Context, name string, e *entry) error {
 
 // create stores the entry of a new session. It is false when there is one:
 // the same dial is being answered elsewhere.
-func (x index) create(ctx context.Context, name string, e *entry) (bool, error) {
+func (x index) create(ctx context.Context, name string, e *entry, lifetime time.Duration) (bool, error) {
 	sealed, err := x.sealed(name, e)
 	if err != nil {
 		return false, err
 	}
-	ok, err := x.cache.CompareAndSwap(ctx, name, nil, sealed, x.lifetime)
+	ok, err := x.cache.CompareAndSwap(ctx, name, nil, sealed, lifetime)
 	if err != nil {
 		return false, unavailable(err, "the app of the session could not be kept")
 	}

@@ -37,14 +37,19 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.arg(at), $13, $1
 -- name: ClaimSmsMessages :many
 -- Takes due messages for one sender. The lease ends at next_attempt_at: a
 -- message that is still being sent then belongs to a sender that died.
-UPDATE sms_messages m
-   SET state = 'sending', attempts = m.attempts + 1, next_attempt_at = sqlc.arg(lease_until), updated_at = sqlc.arg(at)
- WHERE m.id IN (
+-- The due ones are chosen once: a plan that runs a locking subquery again for
+-- each row would take more than the batch.
+WITH due AS MATERIALIZED (
     SELECT s.id FROM sms_messages s
      WHERE s.state = 'queued' AND s.next_attempt_at <= sqlc.arg(at) AND s.expires_at > sqlc.arg(at)
      ORDER BY s.next_attempt_at, s.id
      LIMIT sqlc.arg(batch_size)
-     FOR UPDATE SKIP LOCKED)
+     FOR UPDATE SKIP LOCKED
+)
+UPDATE sms_messages m
+   SET state = 'sending', attempts = m.attempts + 1, next_attempt_at = sqlc.arg(lease_until), updated_at = sqlc.arg(at)
+  FROM due
+ WHERE m.id = due.id
 RETURNING m.*;
 
 -- name: MarkSmsSent :execrows

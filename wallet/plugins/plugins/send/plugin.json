@@ -1,0 +1,1111 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-0a089474aafe",
+  "key": "send",
+  "name": "Send",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "SE",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-20dc73968ae7",
+  "pages": [
+    "01d0c450-6c00-7000-9000-20dc73968ae7",
+    "01d0c450-6c00-7000-9000-145d8eebb1a3",
+    "01d0c450-6c00-7000-9000-ddc31f2e3aaa",
+    "01d0c450-6c00-7000-9000-46df6484d852",
+    "01d0c450-6c00-7000-9000-a6a3b40bddd5",
+    "01d0c450-6c00-7000-9000-f3057812fb66",
+    "01d0c450-6c00-7000-9000-4464599c5f5c",
+    "01d0c450-6c00-7000-9000-74dd9ef318d0",
+    "01d0c450-6c00-7000-9000-8dcbd9cd461c"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-23328d6fee6f",
+      "name": "transferListPayees",
+      "kind": "rest",
+      "type": "list<SendTransferListPayees>",
+      "mock": [
+        {
+          "nickname": "mock",
+          "masked": "mock",
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TransferService/ListPayees",
+        "select": "payees",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-20b5e34974aa",
+      "name": "transferListCorridors",
+      "kind": "rest",
+      "type": "list<SendTransferListCorridors>",
+      "mock": [
+        {
+          "country": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TransferService/ListCorridors",
+        "select": "corridors",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8182e2824d2a",
+      "name": "transferListSchedules",
+      "kind": "rest",
+      "type": "list<SendTransferListSchedules>",
+      "mock": [
+        {
+          "nextDate": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock",
+          "payeeId": "mock",
+          "pauseReason": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TransferService/ListSchedules",
+        "select": "schedules",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b2221f52072e",
+      "name": "transferListRequests",
+      "kind": "rest",
+      "type": "list<SendTransferListRequests>",
+      "mock": [
+        {
+          "note": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock",
+          "dueDate": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TransferService/ListRequests",
+        "select": "requests",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-256cffca2d81",
+      "name": "transferListRecalls",
+      "kind": "rest",
+      "type": "list<SendTransferListRecalls>",
+      "mock": [
+        {
+          "answerDueAt": "2026-01-01T00:00:00Z",
+          "state": "mock",
+          "id": "mock",
+          "movementId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TransferService/ListRecalls",
+        "select": "recalls",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-be659e33ed04",
+      "name": "movement",
+      "kind": "rest",
+      "type": "SendMovementGetOut",
+      "mock": {
+        "details": {
+          "movement": {
+            "state": "mock",
+            "reference": "mock"
+          }
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/Get",
+        "operations": {
+          "get": {
+            "auth": true,
+            "input": "SendMovementGetIn",
+            "output": "SendMovementGetOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Get"
+          },
+          "submit": {
+            "auth": true,
+            "input": "SendMovementSubmitIn",
+            "output": "SendMovementSubmitOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Submit"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b5904ec486e1",
+      "name": "transfer",
+      "kind": "rest",
+      "type": "SendTransferAnswerRequestOut",
+      "mock": {
+        "quote": {
+          "total": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "expiresAt": "2026-01-01T00:00:00Z",
+          "quoteId": "mock",
+          "warnings": [
+            "mock"
+          ]
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TransferService/AnswerRequest",
+        "operations": {
+          "answerRequest": {
+            "auth": true,
+            "input": "SendTransferAnswerRequestIn",
+            "output": "SendTransferAnswerRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/AnswerRequest"
+          },
+          "cancelRequest": {
+            "auth": true,
+            "input": "SendTransferCancelRequestIn",
+            "output": "SendTransferCancelRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/CancelRequest"
+          },
+          "cancelSchedule": {
+            "auth": true,
+            "input": "SendTransferCancelScheduleIn",
+            "output": "SendTransferCancelScheduleOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/CancelSchedule"
+          },
+          "createRequest": {
+            "auth": true,
+            "input": "SendTransferCreateRequestIn",
+            "output": "SendTransferCreateRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/CreateRequest"
+          },
+          "createSchedule": {
+            "auth": true,
+            "input": "SendTransferCreateScheduleIn",
+            "output": "SendTransferCreateScheduleOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/CreateSchedule"
+          },
+          "escalateRecall": {
+            "auth": true,
+            "input": "SendTransferEscalateRecallIn",
+            "output": "SendTransferEscalateRecallOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/EscalateRecall"
+          },
+          "pauseSchedule": {
+            "auth": true,
+            "input": "SendTransferPauseScheduleIn",
+            "output": "SendTransferPauseScheduleOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/PauseSchedule"
+          },
+          "prepare": {
+            "auth": true,
+            "input": "SendTransferPrepareIn",
+            "output": "SendTransferPrepareOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/Prepare"
+          },
+          "remindRequest": {
+            "auth": true,
+            "input": "SendTransferRemindRequestIn",
+            "output": "SendTransferRemindRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/RemindRequest"
+          },
+          "requestRecall": {
+            "auth": true,
+            "input": "SendTransferRequestRecallIn",
+            "output": "SendTransferRequestRecallOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/RequestRecall"
+          },
+          "resolveReceiver": {
+            "auth": true,
+            "input": "SendTransferResolveReceiverIn",
+            "output": "SendTransferResolveReceiverOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/ResolveReceiver"
+          },
+          "resumeSchedule": {
+            "auth": true,
+            "input": "SendTransferResumeScheduleIn",
+            "output": "SendTransferResumeScheduleOut",
+            "method": "POST",
+            "path": "/wallet.v1.TransferService/ResumeSchedule"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "SendTransferListPayees",
+      "fields": [
+        {
+          "name": "nickname",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "masked",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferListCorridors",
+      "fields": [
+        {
+          "name": "country",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferListSchedules",
+      "fields": [
+        {
+          "name": "nextDate",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "payeeId",
+          "type": "string"
+        },
+        {
+          "name": "pauseReason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferListRequests",
+      "fields": [
+        {
+          "name": "note",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "dueDate",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferListRecalls",
+      "fields": [
+        {
+          "name": "answerDueAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetIn",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetOutDetailsMovement",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetOutDetails",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "SendMovementGetOutDetailsMovement"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetOut",
+      "fields": [
+        {
+          "name": "details",
+          "type": "SendMovementGetOutDetails"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementSubmitIn",
+      "fields": [
+        {
+          "name": "quoteId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementSubmitOutMovement",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementSubmitOut",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "SendMovementSubmitOutMovement"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferAnswerRequestInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferAnswerRequestIn",
+      "fields": [
+        {
+          "name": "answer",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "requestId",
+          "type": "string?"
+        },
+        {
+          "name": "source",
+          "type": "SendTransferAnswerRequestInSource?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferAnswerRequestOutQuote",
+      "fields": [
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        },
+        {
+          "name": "warnings",
+          "type": "list<string>"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferAnswerRequestOut",
+      "fields": [
+        {
+          "name": "quote",
+          "type": "SendTransferAnswerRequestOutQuote"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCancelRequestIn",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCancelRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCancelScheduleIn",
+      "fields": [
+        {
+          "name": "scheduleId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCancelScheduleOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCreateRequestInPayer",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCreateRequestIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "dueDate",
+          "type": "string?"
+        },
+        {
+          "name": "payer",
+          "type": "SendTransferCreateRequestInPayer?"
+        },
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCreateRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCreateScheduleInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCreateScheduleIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "endDate",
+          "type": "string?"
+        },
+        {
+          "name": "frequency",
+          "type": "string?"
+        },
+        {
+          "name": "nonBusinessDay",
+          "type": "string?"
+        },
+        {
+          "name": "payeeId",
+          "type": "string?"
+        },
+        {
+          "name": "source",
+          "type": "SendTransferCreateScheduleInSource?"
+        },
+        {
+          "name": "startDate",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferCreateScheduleOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferEscalateRecallIn",
+      "fields": [
+        {
+          "name": "recallId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferEscalateRecallOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPauseScheduleIn",
+      "fields": [
+        {
+          "name": "scheduleId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPauseScheduleOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareInAbroad",
+      "fields": [
+        {
+          "name": "country",
+          "type": "string?"
+        },
+        {
+          "name": "method",
+          "type": "string?"
+        },
+        {
+          "name": "purposeCode",
+          "type": "string?"
+        },
+        {
+          "name": "relationCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareInReceiverBankAccount",
+      "fields": [
+        {
+          "name": "bankCode",
+          "type": "string?"
+        },
+        {
+          "name": "number",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareInReceiver",
+      "fields": [
+        {
+          "name": "bankAccount",
+          "type": "SendTransferPrepareInReceiverBankAccount?"
+        },
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "payeeId",
+          "type": "string?"
+        },
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "walletNumber",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareIn",
+      "fields": [
+        {
+          "name": "abroad",
+          "type": "SendTransferPrepareInAbroad?"
+        },
+        {
+          "name": "acceptedCheckId",
+          "type": "string?"
+        },
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "name",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "receiver",
+          "type": "SendTransferPrepareInReceiver?"
+        },
+        {
+          "name": "source",
+          "type": "SendTransferPrepareInSource?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareOutCheck",
+      "fields": [
+        {
+          "name": "correctName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "checkId",
+          "type": "string"
+        },
+        {
+          "name": "result",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareOutQuoteRate",
+      "fields": [
+        {
+          "name": "value",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareOutQuoteCharges",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "payer",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareOutQuote",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "received",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "rate",
+          "type": "SendTransferPrepareOutQuoteRate"
+        },
+        {
+          "name": "route",
+          "type": "string"
+        },
+        {
+          "name": "arrivesTo",
+          "type": "dateTime"
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        },
+        {
+          "name": "warnings",
+          "type": "list<string>"
+        },
+        {
+          "name": "charges",
+          "type": "list<SendTransferPrepareOutQuoteCharges>"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferPrepareOut",
+      "fields": [
+        {
+          "name": "check",
+          "type": "SendTransferPrepareOutCheck"
+        },
+        {
+          "name": "quote",
+          "type": "SendTransferPrepareOutQuote"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferRemindRequestIn",
+      "fields": [
+        {
+          "name": "requestId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferRemindRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferRequestRecallIn",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string?"
+        },
+        {
+          "name": "reason",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferRequestRecallOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferResolveReceiverInReceiverBankAccount",
+      "fields": [
+        {
+          "name": "bankCode",
+          "type": "string?"
+        },
+        {
+          "name": "number",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferResolveReceiverInReceiver",
+      "fields": [
+        {
+          "name": "bankAccount",
+          "type": "SendTransferResolveReceiverInReceiverBankAccount?"
+        },
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "walletNumber",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferResolveReceiverIn",
+      "fields": [
+        {
+          "name": "receiver",
+          "type": "SendTransferResolveReceiverInReceiver?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferResolveReceiverOut",
+      "fields": [
+        {
+          "name": "masked",
+          "type": "string"
+        },
+        {
+          "name": "nameMasked",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendTransferResumeScheduleIn",
+      "fields": [
+        {
+          "name": "scheduleId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendTransferResumeScheduleOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ],
+    "deviceApis": [
+      "camera"
+    ]
+  }
+}

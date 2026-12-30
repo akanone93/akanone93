@@ -3,7 +3,7 @@
 
 import { useLingui } from "@lingui/react";
 import type { Document } from "@plux/api";
-import { AlertDialog, Button, Dialog, Field, Input, Select } from "@plux/ui";
+import { AlertDialog, Button, Dialog, Field, Icon, Input, Select } from "@plux/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -11,6 +11,7 @@ import { withReason } from "../../components/refusal.tsx";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
 import { useHandler, WhileOpen } from "../../lib/steady.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { aiMessages, useShowsChanges } from "../ai/index.ts";
 import { useEditSession, useLock } from "../editor/editor-provider.tsx";
 import { instantiateScreen, TemplateStartField } from "../library/canvas/template-start.tsx";
 import {
@@ -124,6 +125,8 @@ export interface ScreensControllerProps {
   readonly onBadges?: (on: boolean) => void;
   /** Arrange by flow in the top bar (#241). */
   readonly onArrange?: () => void;
+  /** Opens the assistant to make a new screen from a description (AI-010). */
+  readonly onAskAi?: () => void;
 }
 
 /**
@@ -221,7 +224,9 @@ function useBarActions(
  * another plugin as one change set (D23).
  */
 function Controller(props: ScreensControllerProps): ReactNode {
-  const m = pluginCanvasMessages(useLingui().i18n);
+  const { i18n } = useLingui();
+  const m = pluginCanvasMessages(i18n);
+  const ai = aiMessages(i18n);
   const { session: app } = useApp();
   const transport = app.transport;
   const session = useEditSession();
@@ -241,6 +246,8 @@ function Controller(props: ScreensControllerProps): ReactNode {
   const [templateId, setTemplateId] = useState("");
   const [newKind, setNewKind] = useState<NewPageKind>("screen");
   const [message, setMessage] = useState<string | null>(null);
+  // What the canvas shows of a proposal is not in the draft: copied or moved from there it would get in unasked (AI-005).
+  const held = useShowsChanges() ? ai.decideFirst : undefined;
   const current = currentScreen(props, picked);
   const currentTitle = props.screens.find((s) => s.id === current)?.title ?? "";
   const ctx: ScreenContext = useMemo(
@@ -288,13 +295,16 @@ function Controller(props: ScreensControllerProps): ReactNode {
 
   const open = useCallback(
     (kind: "new" | "rename" | "delete" | "move", screen?: string) => {
-      setMessage(null);
+      setMessage(held ?? null);
+      if (held !== undefined) {
+        return;
+      }
       setTemplateId("");
       const named = screen === undefined ? currentTitle : (props.screens.find((x) => x.id === screen)?.title ?? "");
       setTitle(kind === "new" ? m.untitled : kind === "rename" ? named : "");
       setDialogue({ kind });
     },
-    [m.untitled, currentTitle, props.screens],
+    [held, m.untitled, currentTitle, props.screens],
   );
   const request = props.request;
   /** Runs a request: a duplicate or a new entry at once, a rename in place unless its route changes, else a dialogue. */
@@ -319,7 +329,9 @@ function Controller(props: ScreensControllerProps): ReactNode {
   // Only a new request acts; the screens changing under an open dialogue must not reopen it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the request alone
   useEffect(() => {
-    if (request !== undefined && props.screens.some((x) => x.id === request.screen)) {
+    if (request !== undefined && held !== undefined) {
+      setMessage(held);
+    } else if (request !== undefined && props.screens.some((x) => x.id === request.screen)) {
       setPicked(request.screen);
       run(request);
     }
@@ -331,28 +343,23 @@ function Controller(props: ScreensControllerProps): ReactNode {
     }
   }, [session, ctx, current, finish, m.copySuffix]);
 
-  const commands = useMemo<readonly Command[]>(
-    () => [
-      { id: "screen.new", title: m.newScreen, group: "screens", permission: "plugin.edit", run: () => open("new") },
-      { id: "screen.duplicate", title: m.duplicateScreen, group: "screens", permission: "plugin.edit", run: duplicate },
-      {
-        id: "screen.rename",
-        title: m.renameScreen,
-        group: "screens",
-        permission: "plugin.edit",
-        run: () => open("rename"),
-      },
-      { id: "screen.move", title: m.moveScreen, group: "screens", permission: "plugin.edit", run: () => open("move") },
-      {
-        id: "screen.delete",
-        title: m.deleteScreen,
-        group: "screens",
-        permission: "plugin.edit",
-        run: () => open("delete"),
-      },
-    ],
-    [m.newScreen, m.duplicateScreen, m.renameScreen, m.moveScreen, m.deleteScreen, open, duplicate],
-  );
+  const commands = useMemo<readonly Command[]>(() => {
+    const command = (id: string, title: string, run: () => void): Command => ({
+      id: `screen.${id}`,
+      title,
+      group: "screens",
+      permission: "plugin.edit",
+      ...(held === undefined ? {} : { disabledReason: held }),
+      run,
+    });
+    return [
+      command("new", m.newScreen, () => open("new")),
+      command("duplicate", m.duplicateScreen, duplicate),
+      command("rename", m.renameScreen, () => open("rename")),
+      command("move", m.moveScreen, () => open("move")),
+      command("delete", m.deleteScreen, () => open("delete")),
+    ];
+  }, [m.newScreen, m.duplicateScreen, m.renameScreen, m.moveScreen, m.deleteScreen, held, open, duplicate]);
   useScopedCommands("screens", commands);
 
   const submit = async () => {
@@ -431,6 +438,18 @@ function Controller(props: ScreensControllerProps): ReactNode {
       )}
       <RenameWarning effects={effects} />
       <Button type="submit">{dialogue?.kind === "new" ? m.create : m.rename}</Button>
+      {dialogue?.kind === "new" && props.onAskAi !== undefined && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setDialogue(null);
+            props.onAskAi?.();
+          }}
+        >
+          <Icon name="sparkle" />
+          {ai.fromPrompt}
+        </Button>
+      )}
     </form>
   );
 
@@ -468,7 +487,7 @@ function Controller(props: ScreensControllerProps): ReactNode {
         canPublish={props.canPublish}
         onPublish={props.onPublish}
       />
-      {message !== null && (
+      {message !== null && (held !== undefined || message !== ai.decideFirst) && (
         <p role="alert" className="absolute inset-x-0 bottom-20 text-center text-body">
           {message}
         </p>

@@ -114,7 +114,7 @@ A network that moves money between institutions: instant, batch or high value. U
 | Must offer | `SendPayment`, and `GetPayment` or `statement_only`; the file `settlement_report` or an account statement of the settlement account |
 | Main operations | `SendPayment` |
 | Time-outs | `ResolveAlias`, `CheckPayee` 4 s; `SendPayment` 20 s; others 10 s |
-| Features | `services`: `instant`/`batch`/`high_value`; `alias_kinds`; `name_check`: `compares`/`returns_name`/`none`; `recall`: `yes`/`no`; `payment_requests`: `yes`/`no`; `answers_name_checks`: `yes`/`no` |
+| Features | `services`: `instant`/`batch`/`high_value`; `debits`: `none`/`incoming`/`outgoing`/`both`; `alias_kinds`; `name_check`: `compares`/`returns_name`/`none`; `recall`: `yes`/`no`; `payment_requests`: `yes`/`no`; `answers_name_checks`: `yes`/`no` |
 | Selector | The number in `payee_account`; the number in `account` for `CheckPayee`; `alias` |
 
 | Operation | Request | Answer | Repeat | Enquiry |
@@ -126,13 +126,16 @@ A network that moves money between institutions: instant, batch or high value. U
 | `GetPayment` | `enquiry` Enquiry | `state`: `received`/`settled`/`refused`/`returned`; `amount` Money; `settled_at` instant?; `settlement_date` date?; `recall_state`: `none`/`asked`/`accepted`/`refused` | `free` | — |
 | `RequestReturn` | `payment_ref` text(64); `payment_key` UUID; `amount` Money; `reason`: `duplicate`/`wrong_payee`/`wrong_amount`/`fraud`/`other`; `text` text(140)? | `recall_ref` text(64); `answer_by` instant? | `first answer` | `GetPayment` |
 | `RequestPayment` | `payee` PartyDetails; `payee_account` Account; `payer_alias` text(140) or `payer_account` Account; `amount` Money; `amount_changeable` boolean; `text` text(140)?; `structured_reference` text(35)?; `expires_at` instant | `request_ref` text(64) | `first answer` | `GetOutcome` |
-| `DeclineRequest` | `kind`: `recall`/`payment_request`; `ref` text(64); `reason` code | — | `first answer` | `GetOutcome` |
+| `CollectDebit` | `payee` PartyDetails; `payee_account` Account; `payee_id`, `mandate_ref` text(35); `mandate_signed_on` date; `first` boolean; `payer` PartyDetails; `payer_account` Account; `amount` Money; `day` date; `text` text(140)?; `structured_reference` text(35)? | `settlement_date` date? | `first answer`, **value** | `GetPayment` |
+| `DeclineRequest` | `kind`: `recall`/`payment_request`/`debit`; `ref` text(64); `reason` code | — | `first answer` | `GetOutcome` |
 
 | Callback | Fields | Goes to | Answer |
 |---|---|---|---|
 | `PaymentReceived` | `external_ref` text(64); `payer`, `payee` PartyDetails; `payer_account`, `payee_account` Account; `merchant_number`, `till_number` text(35)? (from the national QR code); `amount` Money; `purpose` code?; `text` text(140)?; `structured_reference` text(35)?; `settlement_date` date; `finality`: `final`/`on_accept`/`on_confirmation`; `status_only` boolean; `request_ref` text(64)?; `returns_ref` text(64)?, `return_reason` code? | `movement.ReceivePayment` | With `on_accept` and `on_confirmation`: `accepted`, `rejected` with `reason`, or `not_known`. When no decision is made in time: `rejected` |
 | `PaymentStatusChanged` | `request_key` UUID?; `external_ref` text(64); `state`: `settled`/`refused`/`confirmed`/`withdrawn`; `external_code` text(35)?; `amount` Money; `settled_at` instant?; `recall_ref` text(64)?, `recall_state`? | `movement.ReportResult`; a recall to `transfers` | — |
-| `RecallReceived` | `recall_ref`, `payment_ref` text(64); `amount` Money; `reason` code; `text` text(140)?; `answer_by` instant | `transfers` | Later: `SendPayment` with `returns_ref`, or `DeclineRequest` |
+| `RecallReceived` | `recall_ref`, `payment_ref` text(64); `amount` Money; `reason` code; `hold` boolean; `text` text(140)?; `answer_by` instant | `transfers` | Later: `SendPayment` with `returns_ref`, or `DeclineRequest` |
+| `DebitReceived` | `external_ref` text(64); `payee` PartyDetails; `payee_id`, `mandate_ref` text(35); `payer_account` Account; `amount` Money; `day` date; `first` boolean; `announced_only` boolean; `text` text(140)?; `structured_reference` text(35)? | `payments` | With `announced_only` none; otherwise `accepted`, or `rejected` with `reason`. When no decision is made in time: `rejected` |
+| `DebitReturned` | `payment_key` UUID; `reason` code; `external_code` text(35)?; `amount` Money; `returned_at` instant | `movement.ReportResult`, then `business` | — |
 | `PaymentRequestReceived` | `request_ref` text(64); `payee` PartyDetails; `payee_account` Account; `payer_account` Account or `payer_alias` text(140); `amount` Money; `amount_changeable` boolean; `text` text(140)?; `structured_reference` text(35)?; `expires_at` instant | `transfers` | Later: `SendPayment` with `request_ref`, or `DeclineRequest` |
 | `PayeeCheckRequested` | `account` Account; `name` Name?; `asking_participant` text(35) | `transfers` | `result` and `suggested_name` as in `CheckPayee`. When no decision is made in time: `not_possible` |
 
@@ -275,24 +278,28 @@ An official register of persons or businesses. Used by `onboarding`, also for ag
 
 | | |
 |---|---|
-| Must offer | `LookUpPerson` or `LookUpBusiness` |
-| Main operations | `LookUpPerson`; for a register of businesses `LookUpBusiness` |
+| Must offer | `LookUpPerson`, `LookUpBusiness` or `LookUpReported` |
+| Main operations | `LookUpPerson`; for a register of businesses `LookUpBusiness`; for a register of reported numbers `LookUpReported` |
 | Time-outs | 15 s |
-| Features | `proofs`: `none`/`one_time_code`/`sign_in`/`face`; `gives`: list of fields returned; `identity_kinds`: codes |
-| Selector | `identity_number`, `registration_number` |
+| Features | `proofs`: `none`/`one_time_code`/`sign_in`/`face`; `gives`: list of fields returned; `identity_kinds`: codes; `fraud_entries`: the register takes and gives entries of accounts and phone numbers reported as fraud |
+| Selector | `identity_number`, `registration_number`, `number` |
 
 | Operation | Request | Answer | Repeat | Enquiry |
 |---|---|---|---|---|
 | `LookUpPerson` | `consent_id` `cns_` ID; `purpose`: `registration`/`upgrade`/`review`/`recovery`; `identity_kind` code; `identity_number` text(50)?; `birth_date` date?; `name` Name?; `phone` phone?; `proof` code; `session_ref` text(64)?; `proof_value` text(2000)?, *secret*; `face` Upload?; `return_url` text(500)?; `subject` `pty_` ID?, `content_hash` bytes(32)? | `next_step`: `none`/`enter_code`/`sign_in`; `session_ref` text(64)?; `sign_in_url` text(2000)?; `expires_at` instant?; `found` boolean; `number_state`: `valid`/`expired`/`blocked`/`deceased`; `matches` list of field, `equal`/`similar`/`different`/`not_checked`; `person` PartyDetails?; `face` ObjectInfo? | `new session` | — |
 | `LookUpBusiness` | `country` country; `registration_number`, `tax_number` text(50)?; `name` text(140)? | `found` boolean; `legal_name` text(140); `trading_name` text(140)?; `legal_form` code; `state`: `active`/`suspended`/`dissolved`; `registered_on` date; `activity_codes` text(10)[]; `address` Address; `directors` PartyDetails[]; `owners` list of PartyDetails, `share` Ppm?; `licence_expires_on` date?; `documents` ObjectInfo[] | `free` | — |
+| `LookUpReported` | `institution` text(35), `number` text(35) | `state`: `none`/`suspected`/`confirmed`; `reason` code?; `entered_on` date? | `free` | — |
+| `EnterReported` | `institution` text(35), `number` text(35), `reason` code, `reference` text(30) | `entry_ref` text(64) | `first answer` | `LookUpReported` |
+| `WithdrawReported` | `institution` text(35), `number` text(35), `reason` code, `reference` text(30) | — | `first answer` | `LookUpReported` |
 
 - A look-up with a proof takes two calls. The first answers `accepted` with `next_step` and `session_ref`. The second carries the same `session_ref` and `proof_value`: the code that the register sent to the person, or the authorisation code of the sign-in at the register.
 - A look-up with a proof of the person ends with the signed statement `person`, for which `subject` and `content_hash` are given as in §6.
-- For a sign-in the program makes state, nonce and code verifier itself and binds them to `session_ref`; the gate adds the credential of the client. The page is opened by the host package of the app, never inside a plugin.
+- For a sign-in the program makes state, nonce and code verifier itself and binds them to `session_ref`; the gate adds the credential of the client. The page is opened by the platform's runtime in the browser of the system, never inside a plugin.
 - The connector returns only the fields that the consent and `gives` cover. `found: false` is an answer, not a refusal.
+- The three operations of `fraud_entries` carry the members named above and nothing else: `reference` is the ID of the record in the wallet system, never a name or a story. The module `connectors` refuses every other content before it leaves (`CNX-113`). `state: none` says only that the register has no entry.
 - A look-up can cost money and leaves a trace in the register. The wallet system does not repeat it by itself.
 
-**Special values:** `9921` not found · `9922` date of birth differs · `9923` deceased · `9924` name similar · `9925` code or sign-in refused · `9926` business dissolved · `9927` business with four owners of 25%.
+**Special values:** `9921` not found · `9922` date of birth differs · `9923` deceased · `9924` name similar · `9925` code or sign-in refused · `9926` business dissolved · `9927` business with four owners of 25% · `9928` number with a confirmed entry · `9929` number with a suspected entry.
 
 ## 8. `credit_bureau`
 
@@ -812,3 +819,25 @@ The asking module and the program know a target only by `target_ref`. Address, p
 - Files of the receiver other than the one delivered are never read, listed or deleted.
 
 **Special values:** `SIM-9921` the target has no space and refuses · `SIM-9922` the host key has changed · `SIM-9923` the file has arrived, the answer is lost and the receiver has already fetched it, so that it arrives twice · `SIM-9924` the webhook target answers with a redirect · `SIM-9925` the target is away for 10 min.
+
+## 27. `tax_documents`
+
+Registration of invoices, receipts and credit notes with the authority that taxes the sale. Used by `business` and `merchants`.
+
+| | |
+|---|---|
+| Must offer | `RegisterDocument`, `GetDocumentState` |
+| Main operations | None. A failure never stops a payment |
+| Time-outs | `RegisterDocument` 10 s; others 10 s |
+| Features | `kinds`: `invoice`/`receipt`/`credit_note`; `when`: `before`/`after`; `code`: `qr`/`text`/`none` |
+| Selector | `seller.tax_number` |
+
+| Operation | Request | Answer | Repeat | Enquiry |
+|---|---|---|---|---|
+| `RegisterDocument` | `kind` code; `number` text(35); `issued_at` instant; `seller`, `buyer` PartyDetails with `tax_number` text(35)?; `lines` list of `text` text(140), `quantity` decimal, `amount` Money, `tax` Ppm, `tax_code` code; `total`, `tax_total` Money; `corrects` text(64)? | `authority_number` text(64); `signature` text(1000)?; `code` text(1000)?; `registered_at` instant | `first answer` | `GetDocumentState` |
+| `GetDocumentState` | `enquiry` Enquiry | `state`: `registered`/`refused`/`not_known`; `authority_number` text(64)?; `external_code` text(35)? | `free` | — |
+
+- The authority sees seller, buyer and lines as the law asks, nothing about the wallet or the payment.
+- A document that was refused is corrected and registered under a new number; the first number is never used again.
+
+**Special values:** `SIM-9921` refused, tax number unknown · `SIM-9922` registered, the answer is lost · `SIM-9923` the authority is away for 10 min · `SIM-9924` registered without a code.

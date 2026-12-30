@@ -1,0 +1,61 @@
+message wallet.v1.ConnectorActivated
+message wallet.v1.ConnectorCallbackRefused
+message wallet.v1.ConnectorCodeUnmapped
+message wallet.v1.ConnectorCredentialExpiring
+message wallet.v1.ConnectorFileMissing
+message wallet.v1.ConnectorFileProcessed
+message wallet.v1.ConnectorFileRefused
+message wallet.v1.ConnectorHealthChanged
+message wallet.v1.ConnectorItemOpened
+message wallet.v1.ConnectorOutcomeUnknown
+message wallet.v1.ConnectorPermitRefused
+message wallet.v1.ConnectorRetired
+wallet.v1.ConnectorActivated.connector_id 1 string
+wallet.v1.ConnectorActivated.replaced_connector_id 5 optional string
+wallet.v1.ConnectorActivated.report_id 4 optional string
+wallet.v1.ConnectorActivated.types 2 repeated string
+wallet.v1.ConnectorActivated.version 3 string
+wallet.v1.ConnectorCallbackRefused.connector_id 1 string
+wallet.v1.ConnectorCallbackRefused.number 3 uint32
+wallet.v1.ConnectorCallbackRefused.reason 2 ConnectorRefusalReason
+wallet.v1.ConnectorCodeUnmapped.code 3 string
+wallet.v1.ConnectorCodeUnmapped.connector_id 1 string
+wallet.v1.ConnectorCodeUnmapped.operation 2 string
+wallet.v1.ConnectorCredentialExpiring.connector_id 1 string
+wallet.v1.ConnectorCredentialExpiring.days_left 3 uint32
+wallet.v1.ConnectorCredentialExpiring.name 2 string
+wallet.v1.ConnectorFileMissing.connector_id 1 string
+wallet.v1.ConnectorFileMissing.expected_at 4 string
+wallet.v1.ConnectorFileMissing.file_number 3 int64
+wallet.v1.ConnectorFileMissing.kind 2 string
+wallet.v1.ConnectorFileProcessed.connector_id 2 string
+wallet.v1.ConnectorFileProcessed.count 5 int64
+wallet.v1.ConnectorFileProcessed.file_id 1 string
+wallet.v1.ConnectorFileProcessed.file_number 4 int64
+wallet.v1.ConnectorFileProcessed.kind 3 string
+wallet.v1.ConnectorFileProcessed.total_credit 7 repeated Money
+wallet.v1.ConnectorFileProcessed.total_debit 6 repeated Money
+wallet.v1.ConnectorFileRefused.connector_id 1 string
+wallet.v1.ConnectorFileRefused.faults 4 repeated ConnectorLineFault
+wallet.v1.ConnectorFileRefused.file_number 3 int64
+wallet.v1.ConnectorFileRefused.kind 2 string
+wallet.v1.ConnectorHealthChanged.connector_id 1 string
+wallet.v1.ConnectorHealthChanged.new_state 3 ConnectorHealthState
+wallet.v1.ConnectorHealthChanged.old_state 2 ConnectorHealthState
+wallet.v1.ConnectorHealthChanged.reason 4 optional ConnectorHealthReason
+wallet.v1.ConnectorItemOpened.connector_id 3 string
+wallet.v1.ConnectorItemOpened.item_id 1 string
+wallet.v1.ConnectorItemOpened.kind 2 ConnectorItemKind
+wallet.v1.ConnectorOutcomeUnknown.age 4 string
+wallet.v1.ConnectorOutcomeUnknown.call_id 2 string
+wallet.v1.ConnectorOutcomeUnknown.connector_id 1 string
+wallet.v1.ConnectorOutcomeUnknown.operation 3 string
+wallet.v1.ConnectorPermitRefused.call_id 2 string
+wallet.v1.ConnectorPermitRefused.connector_id 1 string
+wallet.v1.ConnectorPermitRefused.movement_id 3 optional string
+wallet.v1.ConnectorPermitRefused.piece 4 ConnectorPiece
+wallet.v1.ConnectorRetired.connector_id 1 string
+wallet.v1.ConnectorRetired.replaced_connector_id 5 optional string
+wallet.v1.ConnectorRetired.report_id 4 optional string
+wallet.v1.ConnectorRetired.types 2 repeated string
+wallet.v1.ConnectorRetired.version 3 string

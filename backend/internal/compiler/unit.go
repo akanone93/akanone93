@@ -33,6 +33,8 @@ type unit struct {
 	a11y a11yState
 	// channelReports are the text-channel reports (CHN-005).
 	channelReports []ChannelReport
+	// flowDiags is the range of diags that channelFlow reported.
+	flowDiags struct{ from, to int }
 	// smsTemplates describe the declared SMS templates (CLI-014).
 	smsTemplates []SMSTemplate
 	// l10n collects the localisation report's findings (I18N-008).

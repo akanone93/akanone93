@@ -46,7 +46,7 @@ func randomScreen(r *rand.Rand) screen.Screen {
 		s.Error = randomText(r, 4)
 	}
 	for range r.IntN(5) {
-		s.Body = append(s.Body, screen.Block{Kind: screen.BlockKind(r.IntN(4)), Text: randomText(r, 30)})
+		s.Body = append(s.Body, screen.Block{Kind: screen.BlockKind(r.IntN(4)), Text: randomText(r, 30)}) //nolint:gosec // G115: under 4
 	}
 	switch r.IntN(4) {
 	case 0:
@@ -81,7 +81,7 @@ func TestRenderProperties_USSD_016(t *testing.T) {
 	for seed := range uint64(4) {
 		t.Run(strconv.FormatUint(seed, 10), func(t *testing.T) {
 			t.Parallel()
-			checkScreens(t, rand.New(rand.NewPCG(seed, 2)), 500)
+			checkScreens(t, rand.New(rand.NewPCG(seed, 2)), 500) //nolint:gosec // G404: a repeatable test
 		})
 	}
 }

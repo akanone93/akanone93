@@ -2,6 +2,34 @@
   "id": "01d0c450-6c00-7000-8000-000000000213",
   "key": "result",
   "kind": "page",
+  "lifecycle": {
+    "onDispose": {
+      "steps": [
+        {
+          "action": "delay",
+          "channels": {
+            "ussd": {
+              "alternative": {
+                "action": "refreshData",
+                "input": {
+                  "source": "accounts"
+                }
+              }
+            }
+          },
+          "id": "accounts",
+          "input": {
+            "duration": 0
+          },
+          "onError": "end"
+        },
+        {
+          "action": "stop",
+          "id": "end"
+        }
+      ]
+    }
+  },
   "pageKind": "screen",
   "params": [
     {

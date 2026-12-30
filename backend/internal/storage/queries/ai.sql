@@ -165,20 +165,28 @@ SELECT id FROM ai_proposals
 -- name: SetAIProposalDraft :exec
 UPDATE ai_proposals SET draft = $2 WHERE id = $1;
 
--- name: FinishAIProposal :execrows
+-- name: AddAIProposalCall :exec
+-- Counts a call while the request runs, so that a request that is cancelled
+-- or changes its process still says who answered and what it took.
 UPDATE ai_proposals
-   SET status = $3, lease_until = NULL, finished_at = now(),
-       provider = $4, model = $5, local = $6, prompt_version = $7, calls = $8, repairs = $9,
-       input_tokens = $10, output_tokens = $11, cached_tokens = $12, estimated = $13,
-       summary = $14, changes = $15, warnings = $16, error_code = $17, error_message = $18, diagnostics = $19
- WHERE id = $1 AND status = 'running' AND attempts = $2;
+   SET provider = $2, model = $3, local = $4, calls = calls + 1, input_tokens = input_tokens + $5,
+       output_tokens = output_tokens + $6, cached_tokens = cached_tokens + $7, estimated = estimated OR sqlc.arg(guessed)::boolean
+ WHERE id = $1;
 
--- name: CancelAIProposal :execrows
+-- name: FinishAIProposal :one
+UPDATE ai_proposals
+   SET status = $3, lease_until = NULL, finished_at = now(), prompt_version = $4, repairs = $5,
+       summary = $6, changes = $7, warnings = $8, error_code = $9, error_message = $10, diagnostics = $11
+ WHERE id = $1 AND status = 'running' AND attempts = $2
+RETURNING *;
+
+-- name: CancelAIProposal :one
 UPDATE ai_proposals SET status = 'cancelled', lease_until = NULL, finished_at = now()
- WHERE id = $1 AND status IN ('queued', 'running');
+ WHERE id = $1 AND status IN ('queued', 'running')
+RETURNING *;
 
--- name: DecideAIProposal :exec
-UPDATE ai_proposals SET status = $2, accepted = $3, decided_at = now() WHERE id = $1;
+-- name: DecideAIProposal :one
+UPDATE ai_proposals SET status = $2, accepted = $3, decided_at = now() WHERE id = $1 RETURNING *;
 
 -- name: DeleteExpiredAIProposals :execrows
 DELETE FROM ai_proposals WHERE id IN (
@@ -213,6 +221,15 @@ SELECT COALESCE(sum(input_tokens + output_tokens) FILTER (WHERE user_id = sqlc.a
  WHERE organization_id = sqlc.arg(organization_id)
    AND day >= date_trunc('month', sqlc.arg(today)::date)::date AND day <= sqlc.arg(today);
 
+-- name: TotalAIUsage :one
+-- What was used between two days, of one person or of everybody.
+SELECT COALESCE(sum(requests), 0)::bigint AS requests, COALESCE(sum(calls), 0)::bigint AS calls,
+       COALESCE(sum(input_tokens), 0)::bigint AS input_tokens, COALESCE(sum(output_tokens), 0)::bigint AS output_tokens,
+       COALESCE(sum(cached_tokens), 0)::bigint AS cached_tokens
+  FROM ai_usage
+ WHERE organization_id = $1 AND day >= sqlc.arg(from_day) AND day <= sqlc.arg(to_day)
+   AND (sqlc.narg(user_id)::uuid IS NULL OR user_id = sqlc.narg(user_id));
+
 -- name: ListAIUsage :many
 -- What was used between two days, by person, task and model.
 SELECT u.user_id, p.display_name, u.task, u.provider, u.model,
@@ -225,3 +242,8 @@ SELECT u.user_id, p.display_name, u.task, u.provider, u.model,
  GROUP BY u.user_id, p.display_name, u.task, u.provider, u.model
  ORDER BY sum(u.input_tokens + u.output_tokens) DESC, u.user_id, u.task, u.provider, u.model
  LIMIT sqlc.arg(page_size);
+
+-- name: IsUserActive :one
+-- A request runs after its person has gone: a disabled account asks for
+-- nothing any more.
+SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL)::boolean;

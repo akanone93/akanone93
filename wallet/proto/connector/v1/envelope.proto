@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The envelope of every request and answer (contracts/connectors.md §3, §4). A
+// receiver ignores a field it does not know; an unknown value of an enumeration
+// counts as not given.
+package connector.v1;
+
+// The environment of a cell.
+enum Env {
+  // Not given; refused.
+  ENV_UNSPECIFIED = 0;
+  // Test.
+  ENV_TEST = 1;
+  // Live.
+  ENV_LIVE = 2;
+}
+
+// Begins every request.
+message RequestContext {
+  // Cell; a program refuses every other.
+  string cell = 1;
+  // Environment; a program refuses every other.
+  Env env = 2;
+  // Registered connector.
+  string connector_id = 3;
+  // Version of the configuration to use.
+  string config_version = 4;
+  // One per intention, equal on every repeat, unique per connector.
+  string request_key = 5;
+  // Given once per request key, for systems that take short numeric references.
+  int64 request_number = 6;
+  // Rises by 1 with each attempt, from 1.
+  uint32 attempt = 7;
+  // Instant by which the answer must have arrived.
+  string deadline = 8;
+  // Signed instruction of the engine; required with money, absent without.
+  optional string instruction = 9;
+  // Signed permit of the guard; required with money, absent without.
+  optional string permit = 10;
+  // Registered purpose; required without money, absent with it.
+  optional string purpose = 11;
+  // Movement reference for the text that people read.
+  optional string movement_reference = 12;
+  // Entity where there is no movement.
+  optional string subject = 13;
+  // Business date of the institution.
+  string business_date = 14;
+  // Language of texts shown to a person, a BCP 47 tag.
+  optional string language = 15;
+  // W3C trace context.
+  string traceparent = 16;
+}
+
+// What is certain about a request (§4).
+enum AnswerClass {
+  // Not given; counts as unknown.
+  ANSWER_CLASS_UNSPECIFIED = 0;
+  // Carried out for good.
+  ANSWER_CLASS_DONE = 1;
+  // Declined for good; nothing was carried out.
+  ANSWER_CLASS_REFUSED = 2;
+  // The external system will finish later.
+  ANSWER_CLASS_ACCEPTED = 3;
+  // Certain that nothing left the gate or nothing was executed.
+  ANSWER_CLASS_NOT_SENT = 4;
+  // Nobody can say whether it was executed; never sent again.
+  ANSWER_CLASS_UNKNOWN = 5;
+  // Declined for the moment; nothing was carried out.
+  ANSWER_CLASS_BUSY = 6;
+}
+
+// The common errors of §5.
+enum Detail {
+  // Not given.
+  DETAIL_UNSPECIFIED = 0;
+  // Name, connection or TLS failed before the first byte.
+  DETAIL_CONNECT_FAILED = 1;
+  // The gate cannot be reached.
+  DETAIL_GATE_UNAVAILABLE = 2;
+  // The external system refused the credential.
+  DETAIL_AUTHENTICATION_FAILED = 3;
+  // Program or gate refused instruction or permit.
+  DETAIL_PERMIT_INVALID = 4;
+  // Address, method, path, message type or purpose is not registered.
+  DETAIL_NOT_REGISTERED = 5;
+  // Highest number or amount for a minute.
+  DETAIL_RATE_REACHED = 6;
+  // A stop order applies.
+  DETAIL_STOPPED = 7;
+  // The program does not hold the configuration version.
+  DETAIL_CONFIG_UNKNOWN = 8;
+  // The program does not serve this connector, cell or environment.
+  DETAIL_WRONG_CONNECTOR = 9;
+  // A field is missing or cannot be carried.
+  DETAIL_REQUEST_INVALID = 10;
+  // The operation needs a consent.
+  DETAIL_CONSENT_MISSING = 11;
+  // Outside the manifest.
+  DETAIL_NOT_SUPPORTED = 12;
+  // Closed by calendar.
+  DETAIL_OUTSIDE_HOURS = 13;
+  // Less time is left than the operation needs.
+  DETAIL_DEADLINE_TOO_SHORT = 14;
+  // Answer to an enquiry: never received.
+  DETAIL_NOT_KNOWN = 15;
+  // The external system asks to try later.
+  DETAIL_EXTERNAL_BUSY = 16;
+  // No answer until the deadline.
+  DETAIL_TIMEOUT = 17;
+  // The connection broke after the first byte.
+  DETAIL_CONNECTION_LOST = 18;
+  // Fault reported by the external system.
+  DETAIL_SERVER_ERROR = 19;
+  // The answer cannot be read or lacks a required value.
+  DETAIL_ANSWER_UNREADABLE = 20;
+  // Another amount, currency, account or checksum than requested.
+  DETAIL_ANSWER_DIFFERS = 21;
+  // Answer to an enquiry: not known, which proves nothing.
+  DETAIL_NOT_KNOWN_YET = 22;
+}
+
+// The direction of an exchanged message.
+enum MessageDirection {
+  // Not given.
+  MESSAGE_DIRECTION_UNSPECIFIED = 0;
+  // To the external system.
+  MESSAGE_DIRECTION_SENT = 1;
+  // From the external system.
+  MESSAGE_DIRECTION_RECEIVED = 2;
+}
+
+// What was exchanged with the external system, masked and without secret fields.
+message ExchangedMessage {
+  // Direction.
+  MessageDirection direction = 1;
+  // Instant.
+  string at = 2;
+  // SHA-256 of the original, which only the gate gives to the watch.
+  bytes sha256 = 3;
+  // Body with names, numbers and addresses replaced by dots.
+  string masked_body = 4;
+}
+
+// Begins every answer.
+message Outcome {
+  // What is certain; required.
+  AnswerClass class = 1;
+  // Reference of the external system, at most 64 characters.
+  optional string external_ref = 2;
+  // Code exactly as received, at most 35 characters; required with refused.
+  optional string external_code = 3;
+  // Required with not sent, unknown and busy.
+  optional Detail detail = 4;
+  // Field at fault, with an invalid request.
+  optional string field = 5;
+  // With not sent: false if the same request would fail again.
+  bool repeat_useful = 6;
+  // Earliest instant of the next attempt; required with busy.
+  optional string retry_after = 7;
+  // With accepted: instant of the final result.
+  optional string expected_by = 8;
+  // Signed statement of the program (§4.2).
+  optional string statement = 9;
+  // Exchanged messages.
+  repeated ExchangedMessage messages = 10;
+}

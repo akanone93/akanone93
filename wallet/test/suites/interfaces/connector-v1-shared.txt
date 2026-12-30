@@ -1,0 +1,118 @@
+connector.v1.Account.currency 4 optional string
+connector.v1.Account.kind 1 AccountKind
+connector.v1.Account.number 3 string
+connector.v1.Account.participant 2 optional string
+connector.v1.AccountKind.ACCOUNT_KIND_BANK_ACCOUNT 1
+connector.v1.AccountKind.ACCOUNT_KIND_CARD 3
+connector.v1.AccountKind.ACCOUNT_KIND_CASH 4
+connector.v1.AccountKind.ACCOUNT_KIND_UNSPECIFIED 0
+connector.v1.AccountKind.ACCOUNT_KIND_WALLET 2
+connector.v1.Address.city 2 optional string
+connector.v1.Address.country 5 string
+connector.v1.Address.lines 1 repeated string
+connector.v1.Address.postal_code 4 optional string
+connector.v1.Address.region 3 optional string
+connector.v1.ComponentSession.component_url 1 string
+connector.v1.ComponentSession.expires_at 3 string
+connector.v1.ComponentSession.session_token 2 string
+connector.v1.Enquiry.enquired_key 1 string
+connector.v1.Enquiry.enquired_number 2 int64
+connector.v1.Enquiry.external_ref 3 optional string
+connector.v1.Enquiry.first_sent_at 4 string
+connector.v1.Enquiry.last_sent_at 5 string
+connector.v1.Enquiry.was_accepted 6 bool
+connector.v1.Entry.amount 6 wallet.v1.Money
+connector.v1.Entry.balance_after 7 optional wallet.v1.Money
+connector.v1.Entry.booked_at 3 string
+connector.v1.Entry.counterparty 10 optional PartyDetails
+connector.v1.Entry.counterparty_account 11 optional Account
+connector.v1.Entry.entry_code 8 optional string
+connector.v1.Entry.entry_ref 1 string
+connector.v1.Entry.external_ref 15 optional string
+connector.v1.Entry.movement_reference 13 optional string
+connector.v1.Entry.position 2 int64
+connector.v1.Entry.request_key 12 optional string
+connector.v1.Entry.reverses_entry_ref 16 optional string
+connector.v1.Entry.side 5 Side
+connector.v1.Entry.structured_reference 14 optional string
+connector.v1.Entry.text 9 optional string
+connector.v1.Entry.value_date 4 string
+connector.v1.HolidayRule.HOLIDAY_RULE_DATES 3
+connector.v1.HolidayRule.HOLIDAY_RULE_INSTITUTION 2
+connector.v1.HolidayRule.HOLIDAY_RULE_NONE 1
+connector.v1.HolidayRule.HOLIDAY_RULE_UNSPECIFIED 0
+connector.v1.Hours.holiday_dates 5 repeated string
+connector.v1.Hours.holidays 4 HolidayRule
+connector.v1.Hours.open 2 repeated HoursPeriod
+connector.v1.Hours.read_only 3 repeated HoursPeriod
+connector.v1.Hours.time_zone 1 string
+connector.v1.HoursPeriod.from 2 string
+connector.v1.HoursPeriod.to 3 string
+connector.v1.HoursPeriod.weekday 1 uint32
+connector.v1.IdentityDocument.country 3 string
+connector.v1.IdentityDocument.expires_on 5 optional string
+connector.v1.IdentityDocument.issued_on 4 optional string
+connector.v1.IdentityDocument.kind 1 string
+connector.v1.IdentityDocument.number 2 string
+connector.v1.Merchant.category 3 string
+connector.v1.Merchant.country 4 string
+connector.v1.Merchant.label 2 string
+connector.v1.Merchant.merchant_ref 1 string
+connector.v1.Name.display 1 string
+connector.v1.Name.family 5 optional string
+connector.v1.Name.fathers 3 optional string
+connector.v1.Name.given 2 optional string
+connector.v1.Name.grandfathers 4 optional string
+connector.v1.NamedValue.decimal 3 string oneof
+connector.v1.NamedValue.name 1 string
+connector.v1.NamedValue.whole 2 int64 oneof
+connector.v1.NamedValue.word 5 string oneof
+connector.v1.NamedValue.yes 4 bool oneof
+connector.v1.ObjectInfo.available_until 6 string
+connector.v1.ObjectInfo.kind 2 string
+connector.v1.ObjectInfo.media_type 3 string
+connector.v1.ObjectInfo.object_ref 1 string
+connector.v1.ObjectInfo.sha256 5 bytes
+connector.v1.ObjectInfo.size 4 int64
+connector.v1.PageAnswer.as_of 2 string
+connector.v1.PageAnswer.next_page_token 1 optional string
+connector.v1.PageRequest.page_size 1 uint32
+connector.v1.PageRequest.page_token 2 optional string
+connector.v1.PartyDetails.address 6 optional Address
+connector.v1.PartyDetails.birth_date 3 optional string
+connector.v1.PartyDetails.document 7 optional IdentityDocument
+connector.v1.PartyDetails.kind 1 PartyKind
+connector.v1.PartyDetails.name 2 Name
+connector.v1.PartyDetails.nationality 4 optional string
+connector.v1.PartyDetails.phone 5 optional string
+connector.v1.PartyKind.PARTY_KIND_ORGANISATION 2
+connector.v1.PartyKind.PARTY_KIND_PERSON 1
+connector.v1.PartyKind.PARTY_KIND_UNSPECIFIED 0
+connector.v1.Side.SIDE_CREDIT 1
+connector.v1.Side.SIDE_DEBIT 2
+connector.v1.Side.SIDE_UNSPECIFIED 0
+connector.v1.Upload.kind 1 string
+connector.v1.Upload.media_type 3 string
+connector.v1.Upload.name 2 optional string
+connector.v1.Upload.sha256 5 bytes
+connector.v1.Upload.size 4 int64
+enum connector.v1.AccountKind
+enum connector.v1.HolidayRule
+enum connector.v1.PartyKind
+enum connector.v1.Side
+message connector.v1.Account
+message connector.v1.Address
+message connector.v1.ComponentSession
+message connector.v1.Enquiry
+message connector.v1.Entry
+message connector.v1.Hours
+message connector.v1.HoursPeriod
+message connector.v1.IdentityDocument
+message connector.v1.Merchant
+message connector.v1.Name
+message connector.v1.NamedValue
+message connector.v1.ObjectInfo
+message connector.v1.PageAnswer
+message connector.v1.PageRequest
+message connector.v1.PartyDetails
+message connector.v1.Upload

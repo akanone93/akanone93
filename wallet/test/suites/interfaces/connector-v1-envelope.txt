@@ -1,0 +1,73 @@
+connector.v1.AnswerClass.ANSWER_CLASS_ACCEPTED 3
+connector.v1.AnswerClass.ANSWER_CLASS_BUSY 6
+connector.v1.AnswerClass.ANSWER_CLASS_DONE 1
+connector.v1.AnswerClass.ANSWER_CLASS_NOT_SENT 4
+connector.v1.AnswerClass.ANSWER_CLASS_REFUSED 2
+connector.v1.AnswerClass.ANSWER_CLASS_UNKNOWN 5
+connector.v1.AnswerClass.ANSWER_CLASS_UNSPECIFIED 0
+connector.v1.Detail.DETAIL_ANSWER_DIFFERS 21
+connector.v1.Detail.DETAIL_ANSWER_UNREADABLE 20
+connector.v1.Detail.DETAIL_AUTHENTICATION_FAILED 3
+connector.v1.Detail.DETAIL_CONFIG_UNKNOWN 8
+connector.v1.Detail.DETAIL_CONNECTION_LOST 18
+connector.v1.Detail.DETAIL_CONNECT_FAILED 1
+connector.v1.Detail.DETAIL_CONSENT_MISSING 11
+connector.v1.Detail.DETAIL_DEADLINE_TOO_SHORT 14
+connector.v1.Detail.DETAIL_EXTERNAL_BUSY 16
+connector.v1.Detail.DETAIL_GATE_UNAVAILABLE 2
+connector.v1.Detail.DETAIL_NOT_KNOWN 15
+connector.v1.Detail.DETAIL_NOT_KNOWN_YET 22
+connector.v1.Detail.DETAIL_NOT_REGISTERED 5
+connector.v1.Detail.DETAIL_NOT_SUPPORTED 12
+connector.v1.Detail.DETAIL_OUTSIDE_HOURS 13
+connector.v1.Detail.DETAIL_PERMIT_INVALID 4
+connector.v1.Detail.DETAIL_RATE_REACHED 6
+connector.v1.Detail.DETAIL_REQUEST_INVALID 10
+connector.v1.Detail.DETAIL_SERVER_ERROR 19
+connector.v1.Detail.DETAIL_STOPPED 7
+connector.v1.Detail.DETAIL_TIMEOUT 17
+connector.v1.Detail.DETAIL_UNSPECIFIED 0
+connector.v1.Detail.DETAIL_WRONG_CONNECTOR 9
+connector.v1.Env.ENV_LIVE 2
+connector.v1.Env.ENV_TEST 1
+connector.v1.Env.ENV_UNSPECIFIED 0
+connector.v1.ExchangedMessage.at 2 string
+connector.v1.ExchangedMessage.direction 1 MessageDirection
+connector.v1.ExchangedMessage.masked_body 4 string
+connector.v1.ExchangedMessage.sha256 3 bytes
+connector.v1.MessageDirection.MESSAGE_DIRECTION_RECEIVED 2
+connector.v1.MessageDirection.MESSAGE_DIRECTION_SENT 1
+connector.v1.MessageDirection.MESSAGE_DIRECTION_UNSPECIFIED 0
+connector.v1.Outcome.class 1 AnswerClass
+connector.v1.Outcome.detail 4 optional Detail
+connector.v1.Outcome.expected_by 8 optional string
+connector.v1.Outcome.external_code 3 optional string
+connector.v1.Outcome.external_ref 2 optional string
+connector.v1.Outcome.field 5 optional string
+connector.v1.Outcome.messages 10 repeated ExchangedMessage
+connector.v1.Outcome.repeat_useful 6 bool
+connector.v1.Outcome.retry_after 7 optional string
+connector.v1.Outcome.statement 9 optional string
+connector.v1.RequestContext.attempt 7 uint32
+connector.v1.RequestContext.business_date 14 string
+connector.v1.RequestContext.cell 1 string
+connector.v1.RequestContext.config_version 4 string
+connector.v1.RequestContext.connector_id 3 string
+connector.v1.RequestContext.deadline 8 string
+connector.v1.RequestContext.env 2 Env
+connector.v1.RequestContext.instruction 9 optional string
+connector.v1.RequestContext.language 15 optional string
+connector.v1.RequestContext.movement_reference 12 optional string
+connector.v1.RequestContext.permit 10 optional string
+connector.v1.RequestContext.purpose 11 optional string
+connector.v1.RequestContext.request_key 5 string
+connector.v1.RequestContext.request_number 6 int64
+connector.v1.RequestContext.subject 13 optional string
+connector.v1.RequestContext.traceparent 16 string
+enum connector.v1.AnswerClass
+enum connector.v1.Detail
+enum connector.v1.Env
+enum connector.v1.MessageDirection
+message connector.v1.ExchangedMessage
+message connector.v1.Outcome
+message connector.v1.RequestContext

@@ -1,0 +1,7 @@
+/* SPDX-FileCopyrightText: 2026 Plux contributors */
+/* SPDX-License-Identifier: LicenseRef-Wallet-Proprietary */
+@import "./index.css";
+@import "./extensions.css";
+
+/* The parts of the kit lie outside the folder of an application; their classes are read from here. */
+@source "../";

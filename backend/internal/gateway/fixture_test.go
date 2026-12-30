@@ -230,7 +230,7 @@ func (f *fixture) none() {
 
 // claims verifies a compact JWT of the given typ with the signer's keys
 // and returns its payload.
-func (f *fixture) claims(token, typ string) map[string]any {
+func (f *fixture) claims(token, typ string) map[string]any { //nolint:unparam // the type says what the test expects
 	f.t.Helper()
 	jws, err := jose.ParseSignedCompact(token, []jose.SignatureAlgorithm{jose.ES256})
 	if err != nil {

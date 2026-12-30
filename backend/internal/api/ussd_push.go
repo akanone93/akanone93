@@ -71,7 +71,7 @@ func (s UssdPush) SendUssdPrompt(ctx context.Context, req *connect.Request[pluxv
 		}
 		m := req.Msg
 		id, err := s.h.UssdPushes.Prompt(ctx, p, ussdpush.Prompt{
-			App: m.GetAppId(), Environment: m.GetEnvironment(), To: m.GetNumber(), EndUser: m.GetEndUserId(),
+			App: m.GetAppId(), Environment: m.GetEnvironment(), Use: ussdPushUse(m.GetUse()), To: m.GetNumber(), EndUser: m.GetEndUserId(),
 			Plugin: m.GetPlugin(), Page: m.GetPage(), Params: m.GetParams(), PIN: m.GetAsksPin(), IdempotencyKey: m.GetIdempotencyKey(),
 		})
 		if err != nil {
@@ -143,6 +143,19 @@ func ussdPushProto(r ussdpush.Record) *pluxv1.UssdPush {
 		out.Use = pluxv1.UssdPushUse_USSD_PUSH_USE_SERVER_PROMPT
 	}
 	return out
+}
+
+// ussdPushUse converts the use a caller names. The service refuses one that
+// this version does not know.
+func ussdPushUse(use pluxv1.UssdPushUse) ussdpush.Use {
+	switch use {
+	case pluxv1.UssdPushUse_USSD_PUSH_USE_UNSPECIFIED, pluxv1.UssdPushUse_USSD_PUSH_USE_SERVER_PROMPT:
+		return ussdpush.UseServerPrompt
+	case pluxv1.UssdPushUse_USSD_PUSH_USE_CONFIRMATION:
+		return ussdpush.UseConfirmation
+	default:
+		return ussdpush.Use(use.String())
+	}
 }
 
 // ussdPushStateProto converts a state. A push that is being sent still waits

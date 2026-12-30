@@ -158,16 +158,54 @@ func (q *Queries) ListTextChannelProfileApps(ctx context.Context, organizationID
 	return items, nil
 }
 
+const listTextChannelProfileNumbers = `-- name: ListTextChannelProfileNumbers :many
+SELECT DISTINCT person_hash
+  FROM text_channel_profiles
+ WHERE organization_id = $1 AND app_id = $2 AND user_hash = ANY ($3::bytea[])
+ ORDER BY person_hash
+`
+
+type ListTextChannelProfileNumbersParams struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	UserHashes     [][]byte
+}
+
+// The hashes of the numbers a person was seen with, by the hashes of the
+// institution's identity for them.
+func (q *Queries) ListTextChannelProfileNumbers(ctx context.Context, arg ListTextChannelProfileNumbersParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTextChannelProfileNumbers, arg.OrganizationID, arg.AppID, arg.UserHashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var person_hash string
+		if err := rows.Scan(&person_hash); err != nil {
+			return nil, err
+		}
+		items = append(items, person_hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const purgeTextChannelProfiles = `-- name: PurgeTextChannelProfiles :execrows
+WITH due AS MATERIALIZED (
+    SELECT d.environment_id, d.channel, d.person_hash
+      FROM text_channel_profiles d
+     WHERE d.organization_id = $1 AND d.app_id = $2 AND d.updated_at < $3
+     ORDER BY d.updated_at
+     LIMIT $4
+       FOR UPDATE SKIP LOCKED
+)
 DELETE FROM text_channel_profiles p
+ USING due
  WHERE p.organization_id = $1 AND p.app_id = $2
-   AND (p.environment_id, p.channel, p.person_hash) IN (
-       SELECT d.environment_id, d.channel, d.person_hash
-         FROM text_channel_profiles d
-        WHERE d.organization_id = $1 AND d.app_id = $2 AND d.updated_at < $3
-        ORDER BY d.updated_at
-        LIMIT $4
-          FOR UPDATE SKIP LOCKED)
+   AND p.environment_id = due.environment_id AND p.channel = due.channel AND p.person_hash = due.person_hash
 `
 
 type PurgeTextChannelProfilesParams struct {
@@ -177,6 +215,8 @@ type PurgeTextChannelProfilesParams struct {
 	Batch          int32
 }
 
+// The due rows are chosen once: a plan that runs a locking subquery again for
+// each row would take more than the batch.
 func (q *Queries) PurgeTextChannelProfiles(ctx context.Context, arg PurgeTextChannelProfilesParams) (int64, error) {
 	result, err := q.db.Exec(ctx, purgeTextChannelProfiles,
 		arg.OrganizationID,

@@ -5,7 +5,7 @@ n2 banking "Banking"; deviceApis: camera; functions: bank.transferFee; networkDo
 ## pages — opened by their route
 p1 banking/dashboard: route dashboard(), screen "Dashboard"
 p2 banking/kyc: route kyc(), screen "Identity check"
-p3 banking/login: route login(), screen "Sign in"
+p3 banking/login: route login(), entry page, screen "Sign in"
 p4 banking/result: route result(ok: bool, amountCents: int, balanceCents: int, message: string), screen "Result"
 p5 banking/transfer: route transfer(balanceCents: int), screen "Transfer"
 p6 banking/unavailable: route transfer-unavailable(), screen "Transfers are paused"
@@ -83,7 +83,7 @@ t46 transfer.error.reference "Use at most 40 characters"
 t47 transfer.unavailable.title "Transfers are paused"
 t48 transfer.unavailable.message "Transfers are unavailable for now. Your money is safe; please try again later."
 # The document to edit: page p3 banking/login
-{"kind":"page","id":"p3","key":"login","forms":[
+{"kind":"page","id":"p3","key":"login","channels":{"ussd":{"exclude":true}},"forms":[
  {"id":"n3","name":"login","fields":[
   {"name":"username","type":"string","initial":"","validators":[
    {"kind":"required","message":{"$t":"t1"}}]},

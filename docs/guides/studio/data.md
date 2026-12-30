@@ -87,6 +87,9 @@ keep its result in the state.
 data is available, and the **Data state** switch (*Success*, *Loading*, *Empty*, *Error*) previews
 the others. **Use this mock** keeps your edit; invalid JSON is refused.
 
+**Mock data with AI**, under **Data** › **Data sources** of the plugin canvas, fills the mocks from a
+description such as "eight products of a tea shop" ([working with AI](../ai.md)).
+
 ## Design collections
 
 **Collections** lists the on-device database collections of the plugin. Open one to edit its

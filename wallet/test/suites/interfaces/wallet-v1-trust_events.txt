@@ -1,0 +1,48 @@
+message wallet.v1.TrustAmountKept
+message wallet.v1.TrustAmountReleased
+message wallet.v1.TrustEmergencyStopLifted
+message wallet.v1.TrustEmergencyStopSet
+message wallet.v1.TrustFraudReportDecided
+message wallet.v1.TrustFraudReported
+message wallet.v1.TrustProtectionChanged
+message wallet.v1.TrustStopLiftRequested
+message wallet.v1.TrustTrustedPersonChanged
+message wallet.v1.TrustWarningShown
+wallet.v1.TrustAmountKept.amount 3 Money
+wallet.v1.TrustAmountKept.ends_at 4 string
+wallet.v1.TrustAmountKept.receiver_party_id 2 string
+wallet.v1.TrustAmountKept.report_id 1 string
+wallet.v1.TrustAmountReleased.amount 3 Money
+wallet.v1.TrustAmountReleased.ends_at 4 string
+wallet.v1.TrustAmountReleased.receiver_party_id 2 string
+wallet.v1.TrustAmountReleased.report_id 1 string
+wallet.v1.TrustEmergencyStopLifted.party_id 1 string
+wallet.v1.TrustEmergencyStopLifted.way 2 TrustLiftWay
+wallet.v1.TrustEmergencyStopSet.channel 3 string
+wallet.v1.TrustEmergencyStopSet.order_id 5 optional string
+wallet.v1.TrustEmergencyStopSet.party_id 1 string
+wallet.v1.TrustEmergencyStopSet.reason 4 TrustStopReason
+wallet.v1.TrustEmergencyStopSet.stop_by 2 TrustStopBy
+wallet.v1.TrustFraudReportDecided.party_id 2 string
+wallet.v1.TrustFraudReportDecided.report_id 1 string
+wallet.v1.TrustFraudReportDecided.result 3 TrustReportResult
+wallet.v1.TrustFraudReported.kind 3 TrustReportKind
+wallet.v1.TrustFraudReported.movement_ids 4 repeated string
+wallet.v1.TrustFraudReported.party_id 2 string
+wallet.v1.TrustFraudReported.payee_party_id 5 optional string
+wallet.v1.TrustFraudReported.report_id 1 string
+wallet.v1.TrustProtectionChanged.kind 2 string
+wallet.v1.TrustProtectionChanged.party_id 1 string
+wallet.v1.TrustProtectionChanged.start 4 string
+wallet.v1.TrustProtectionChanged.stricter 3 bool
+wallet.v1.TrustStopLiftRequested.acts_at 3 string
+wallet.v1.TrustStopLiftRequested.device_id 2 optional string
+wallet.v1.TrustStopLiftRequested.party_id 1 string
+wallet.v1.TrustTrustedPersonChanged.party_id 2 string
+wallet.v1.TrustTrustedPersonChanged.relation_id 1 string
+wallet.v1.TrustTrustedPersonChanged.state 4 TrustRelationState
+wallet.v1.TrustTrustedPersonChanged.trusted_party_id 3 string
+wallet.v1.TrustWarningShown.answer 4 optional TrustWarningAnswer
+wallet.v1.TrustWarningShown.party_id 2 string
+wallet.v1.TrustWarningShown.quote_id 1 string
+wallet.v1.TrustWarningShown.warning 3 TrustWarningCode

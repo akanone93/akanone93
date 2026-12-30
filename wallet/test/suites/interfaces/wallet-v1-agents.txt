@@ -1,0 +1,690 @@
+enum wallet.v1.AgentCashClass
+enum wallet.v1.AgentCashEntryKind
+enum wallet.v1.AgentDecision
+enum wallet.v1.AgentDeviceAction
+enum wallet.v1.AgentFloatLevel
+enum wallet.v1.AgentFloatWay
+enum wallet.v1.AgentHandoverState
+enum wallet.v1.AgentLocationSource
+enum wallet.v1.AgentOutletAction
+enum wallet.v1.AgentOutletState
+enum wallet.v1.AgentPayer
+enum wallet.v1.AgentPayoutRhythm
+enum wallet.v1.AgentRequestKind
+enum wallet.v1.AgentRequestState
+enum wallet.v1.AgentRequestStep
+enum wallet.v1.AgentRight
+enum wallet.v1.AgentServiceKind
+enum wallet.v1.AgentState
+enum wallet.v1.AgentStatusAction
+enum wallet.v1.AgentVisitKind
+enum wallet.v1.AgentVisitResult
+message wallet.v1.AgentAnswer
+message wallet.v1.AgentAssistant
+message wallet.v1.AgentBinding
+message wallet.v1.AgentCheck
+message wallet.v1.AgentCommissionItem
+message wallet.v1.AgentFix
+message wallet.v1.AgentHours
+message wallet.v1.AgentLocation
+message wallet.v1.AgentOutlet
+message wallet.v1.AgentPublicOutlet
+message wallet.v1.AgentQuote
+message wallet.v1.AgentRebalance
+message wallet.v1.AgentRecord
+message wallet.v1.AgentServiceAcceptContractRequest
+message wallet.v1.AgentServiceAcceptContractResponse
+message wallet.v1.AgentServiceAcceptRequestRequest
+message wallet.v1.AgentServiceAcceptRequestResponse
+message wallet.v1.AgentServiceAddAssistantRequest
+message wallet.v1.AgentServiceAddAssistantResponse
+message wallet.v1.AgentServiceAddOutletRequest
+message wallet.v1.AgentServiceAddOutletResponse
+message wallet.v1.AgentServiceApplyRequest
+message wallet.v1.AgentServiceApplyResponse
+message wallet.v1.AgentServiceApproveContractRequest
+message wallet.v1.AgentServiceApproveContractResponse
+message wallet.v1.AgentServiceBindDeviceRequest
+message wallet.v1.AgentServiceBindDeviceResponse
+message wallet.v1.AgentServiceCancelRequestRequest
+message wallet.v1.AgentServiceCancelRequestResponse
+message wallet.v1.AgentServiceCheckOutletRequest
+message wallet.v1.AgentServiceCheckOutletResponse
+message wallet.v1.AgentServiceCloseDayRequest
+message wallet.v1.AgentServiceCloseDayResponse
+message wallet.v1.AgentServiceCloseShiftRequest
+message wallet.v1.AgentServiceCloseShiftResponse
+message wallet.v1.AgentServiceConfirmCashRequest
+message wallet.v1.AgentServiceConfirmCashResponse
+message wallet.v1.AgentServiceConfirmHandoverRequest
+message wallet.v1.AgentServiceConfirmHandoverResponse
+message wallet.v1.AgentServiceDecideApplicationRequest
+message wallet.v1.AgentServiceDecideApplicationResponse
+message wallet.v1.AgentServiceDecideHandOverRequest
+message wallet.v1.AgentServiceDecideHandOverResponse
+message wallet.v1.AgentServiceDecideOutletMoveRequest
+message wallet.v1.AgentServiceDecideOutletMoveResponse
+message wallet.v1.AgentServiceEndPayoutAccountRequest
+message wallet.v1.AgentServiceEndPayoutAccountResponse
+message wallet.v1.AgentServiceFindOutletsRequest
+message wallet.v1.AgentServiceFindOutletsResponse
+message wallet.v1.AgentServiceGetAgentRequest
+message wallet.v1.AgentServiceGetAgentResponse
+message wallet.v1.AgentServiceGetCashBookRequest
+message wallet.v1.AgentServiceGetCashBookResponse
+message wallet.v1.AgentServiceGetCommissionRequest
+message wallet.v1.AgentServiceGetCommissionResponse
+message wallet.v1.AgentServiceGetFloatRequest
+message wallet.v1.AgentServiceGetFloatResponse
+message wallet.v1.AgentServiceGetHandOverRequest
+message wallet.v1.AgentServiceGetHandOverResponse
+message wallet.v1.AgentServiceGetStatementRequest
+message wallet.v1.AgentServiceGetStatementResponse
+message wallet.v1.AgentServiceGetTrainingRequest
+message wallet.v1.AgentServiceGetTrainingResponse
+message wallet.v1.AgentServiceListAgentsRequest
+message wallet.v1.AgentServiceListAgentsResponse
+message wallet.v1.AgentServiceListOutletsRequest
+message wallet.v1.AgentServiceListOutletsResponse
+message wallet.v1.AgentServiceListVisitsRequest
+message wallet.v1.AgentServiceListVisitsResponse
+message wallet.v1.AgentServiceOpenShiftRequest
+message wallet.v1.AgentServiceOpenShiftResponse
+message wallet.v1.AgentServicePrepareCashInRequest
+message wallet.v1.AgentServicePrepareCashInResponse
+message wallet.v1.AgentServicePrepareCashOutRequest
+message wallet.v1.AgentServicePrepareCashOutResponse
+message wallet.v1.AgentServicePrepareFloatTransferRequest
+message wallet.v1.AgentServicePrepareFloatTransferResponse
+message wallet.v1.AgentServicePrepareFloatWithdrawalRequest
+message wallet.v1.AgentServicePrepareFloatWithdrawalResponse
+message wallet.v1.AgentServicePrintBalanceRequest
+message wallet.v1.AgentServicePrintBalanceResponse
+message wallet.v1.AgentServiceRecordCardHandoutRequest
+message wallet.v1.AgentServiceRecordCardHandoutResponse
+message wallet.v1.AgentServiceRecordCashEntryRequest
+message wallet.v1.AgentServiceRecordCashEntryResponse
+message wallet.v1.AgentServiceRecordVisitRequest
+message wallet.v1.AgentServiceRecordVisitResponse
+message wallet.v1.AgentServiceRemoveAssistantRequest
+message wallet.v1.AgentServiceRemoveAssistantResponse
+message wallet.v1.AgentServiceReplaceOutletCodeRequest
+message wallet.v1.AgentServiceReplaceOutletCodeResponse
+message wallet.v1.AgentServiceReportNoCashRequest
+message wallet.v1.AgentServiceReportNoCashResponse
+message wallet.v1.AgentServiceReportOutletRequest
+message wallet.v1.AgentServiceReportOutletResponse
+message wallet.v1.AgentServiceRequestFloatRequest
+message wallet.v1.AgentServiceRequestFloatResponse
+message wallet.v1.AgentServiceRequestOutletMoveRequest
+message wallet.v1.AgentServiceRequestOutletMoveResponse
+message wallet.v1.AgentServiceSetAgentStatusRequest
+message wallet.v1.AgentServiceSetAgentStatusResponse
+message wallet.v1.AgentServiceSetOutletStatusRequest
+message wallet.v1.AgentServiceSetOutletStatusResponse
+message wallet.v1.AgentServiceSetStrangerDepositsRequest
+message wallet.v1.AgentServiceSetStrangerDepositsResponse
+message wallet.v1.AgentServiceSubmitTestRequest
+message wallet.v1.AgentServiceSubmitTestResponse
+message wallet.v1.AgentServiceTerminateRequest
+message wallet.v1.AgentServiceTerminateResponse
+message wallet.v1.AgentServiceUpdateAssistantRequest
+message wallet.v1.AgentServiceUpdateAssistantResponse
+message wallet.v1.AgentServiceUpdateOutletRequest
+message wallet.v1.AgentServiceUpdateOutletResponse
+message wallet.v1.AgentServiceUpdateRequestRequest
+message wallet.v1.AgentServiceUpdateRequestResponse
+message wallet.v1.AgentShift
+message wallet.v1.AgentSupervised
+message wallet.v1.AgentSupervisedOutlet
+message wallet.v1.AgentTotal
+message wallet.v1.AgentVisit
+message wallet.v1.AgentWishedOutlet
+service wallet.v1.AgentService
+wallet.v1.AgentAnswer.answer_code 2 string
+wallet.v1.AgentAnswer.question_code 1 string
+wallet.v1.AgentAssistant.active 7 bool
+wallet.v1.AgentAssistant.limit_per_day 5 Money
+wallet.v1.AgentAssistant.limit_per_service 4 Money
+wallet.v1.AgentAssistant.outlet_id 2 string
+wallet.v1.AgentAssistant.party_id 1 string
+wallet.v1.AgentAssistant.rights 3 repeated AgentRight
+wallet.v1.AgentAssistant.working_hours 6 repeated AgentHours
+wallet.v1.AgentBinding.bound_at 3 string
+wallet.v1.AgentBinding.device_id 1 string
+wallet.v1.AgentBinding.outlet_id 2 string
+wallet.v1.AgentBinding.unbound_at 4 optional string
+wallet.v1.AgentCashClass.AGENT_CASH_CLASS_LIMITED 2
+wallet.v1.AgentCashClass.AGENT_CASH_CLASS_NO 3
+wallet.v1.AgentCashClass.AGENT_CASH_CLASS_UNSPECIFIED 0
+wallet.v1.AgentCashClass.AGENT_CASH_CLASS_YES 1
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_BANK_DEPOSIT 5
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_BANK_WITHDRAWAL 6
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_CORRECTION 9
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_FLOAT_IN 3
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_FLOAT_OUT 4
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_OWNER_ADD 7
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_OWNER_TAKE 8
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_SERVICE_IN 1
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_SERVICE_OUT 2
+wallet.v1.AgentCashEntryKind.AGENT_CASH_ENTRY_KIND_UNSPECIFIED 0
+wallet.v1.AgentCheck.check_code 1 string
+wallet.v1.AgentCheck.passed 2 bool
+wallet.v1.AgentCommissionItem.gross 3 Money
+wallet.v1.AgentCommissionItem.item_id 1 string
+wallet.v1.AgentCommissionItem.net 5 Money
+wallet.v1.AgentCommissionItem.outlet_id 2 string
+wallet.v1.AgentCommissionItem.payout_movement_id 7 optional string
+wallet.v1.AgentCommissionItem.state 6 string
+wallet.v1.AgentCommissionItem.tax 4 Money
+wallet.v1.AgentDecision.AGENT_DECISION_APPROVE 1
+wallet.v1.AgentDecision.AGENT_DECISION_REFUSE 2
+wallet.v1.AgentDecision.AGENT_DECISION_UNSPECIFIED 0
+wallet.v1.AgentDeviceAction.AGENT_DEVICE_ACTION_BIND 1
+wallet.v1.AgentDeviceAction.AGENT_DEVICE_ACTION_UNBIND 2
+wallet.v1.AgentDeviceAction.AGENT_DEVICE_ACTION_UNSPECIFIED 0
+wallet.v1.AgentFix.accuracy_metres 3 uint32
+wallet.v1.AgentFix.latitude 1 string
+wallet.v1.AgentFix.longitude 2 string
+wallet.v1.AgentFix.measured_at 4 string
+wallet.v1.AgentFix.source 5 AgentLocationSource
+wallet.v1.AgentFloatLevel.AGENT_FLOAT_LEVEL_LOW 2
+wallet.v1.AgentFloatLevel.AGENT_FLOAT_LEVEL_OK 1
+wallet.v1.AgentFloatLevel.AGENT_FLOAT_LEVEL_UNKNOWN 3
+wallet.v1.AgentFloatLevel.AGENT_FLOAT_LEVEL_UNSPECIFIED 0
+wallet.v1.AgentFloatWay.AGENT_FLOAT_WAY_AGENT_TRANSFER 2
+wallet.v1.AgentFloatWay.AGENT_FLOAT_WAY_BANK_TRANSFER 1
+wallet.v1.AgentFloatWay.AGENT_FLOAT_WAY_LOAN 3
+wallet.v1.AgentFloatWay.AGENT_FLOAT_WAY_UNSPECIFIED 0
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_AWAITING 2
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_DISPUTED 4
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_HANDED_OVER 3
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_NOT_DUE 1
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_RESOLVED 6
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_UNCONFIRMED 5
+wallet.v1.AgentHandoverState.AGENT_HANDOVER_STATE_UNSPECIFIED 0
+wallet.v1.AgentHours.from_time 2 string
+wallet.v1.AgentHours.to_time 3 string
+wallet.v1.AgentHours.weekday 1 uint32
+wallet.v1.AgentLocation.accuracy_metres 3 uint32
+wallet.v1.AgentLocation.latitude 1 string
+wallet.v1.AgentLocation.longitude 2 string
+wallet.v1.AgentLocation.measured_at 4 string
+wallet.v1.AgentLocationSource.AGENT_LOCATION_SOURCE_DEVICE 1
+wallet.v1.AgentLocationSource.AGENT_LOCATION_SOURCE_SIMULATED 2
+wallet.v1.AgentLocationSource.AGENT_LOCATION_SOURCE_UNSPECIFIED 0
+wallet.v1.AgentOutlet.accessible 9 bool
+wallet.v1.AgentOutlet.address_text 5 string
+wallet.v1.AgentOutlet.agent_id 2 string
+wallet.v1.AgentOutlet.cash_class 15 AgentCashClass
+wallet.v1.AgentOutlet.float_wallet_id 16 optional string
+wallet.v1.AgentOutlet.hours 8 repeated AgentHours
+wallet.v1.AgentOutlet.languages 10 repeated string
+wallet.v1.AgentOutlet.location 6 AgentLocation
+wallet.v1.AgentOutlet.move_requested 17 bool
+wallet.v1.AgentOutlet.number 3 string
+wallet.v1.AgentOutlet.outlet_id 1 string
+wallet.v1.AgentOutlet.public_name 4 string
+wallet.v1.AgentOutlet.reason_code 13 optional string
+wallet.v1.AgentOutlet.services 7 repeated AgentServiceKind
+wallet.v1.AgentOutlet.state 12 AgentOutletState
+wallet.v1.AgentOutlet.state_until 14 optional string
+wallet.v1.AgentOutlet.ussd_phone_ref 11 optional string
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_CLOSE 5
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_CLOSE_TEMPORARILY 3
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_LIFT 7
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_PAUSE 1
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_REOPEN 4
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_RESUME 2
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_SUSPEND 6
+wallet.v1.AgentOutletAction.AGENT_OUTLET_ACTION_UNSPECIFIED 0
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_CLOSED 6
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_CLOSED_TEMPORARILY 4
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_OPEN 2
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_PAUSED 3
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_SETUP 1
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_SUSPENDED 5
+wallet.v1.AgentOutletState.AGENT_OUTLET_STATE_UNSPECIFIED 0
+wallet.v1.AgentPayer.AGENT_PAYER_CUSTOMER 1
+wallet.v1.AgentPayer.AGENT_PAYER_OTHER 2
+wallet.v1.AgentPayer.AGENT_PAYER_UNSPECIFIED 0
+wallet.v1.AgentPayoutRhythm.AGENT_PAYOUT_RHYTHM_DAILY 2
+wallet.v1.AgentPayoutRhythm.AGENT_PAYOUT_RHYTHM_INSTANT 1
+wallet.v1.AgentPayoutRhythm.AGENT_PAYOUT_RHYTHM_MONTHLY 3
+wallet.v1.AgentPayoutRhythm.AGENT_PAYOUT_RHYTHM_UNSPECIFIED 0
+wallet.v1.AgentPublicOutlet.accessible 8 bool
+wallet.v1.AgentPublicOutlet.address_text 3 string
+wallet.v1.AgentPublicOutlet.cash_class 10 AgentCashClass
+wallet.v1.AgentPublicOutlet.hours 7 repeated AgentHours
+wallet.v1.AgentPublicOutlet.languages 9 repeated string
+wallet.v1.AgentPublicOutlet.location 4 AgentLocation
+wallet.v1.AgentPublicOutlet.number 1 string
+wallet.v1.AgentPublicOutlet.public_name 2 string
+wallet.v1.AgentPublicOutlet.services 6 repeated AgentServiceKind
+wallet.v1.AgentPublicOutlet.state 5 AgentOutletState
+wallet.v1.AgentQuote.amount 2 Money
+wallet.v1.AgentQuote.commission 6 optional Money
+wallet.v1.AgentQuote.fee 3 Money
+wallet.v1.AgentQuote.quote_id 1 string
+wallet.v1.AgentQuote.tax 4 Money
+wallet.v1.AgentQuote.total 5 Money
+wallet.v1.AgentRebalance.amount 4 Money
+wallet.v1.AgentRebalance.helper_id 7 optional string
+wallet.v1.AgentRebalance.kind 3 AgentRequestKind
+wallet.v1.AgentRebalance.movement_id 8 optional string
+wallet.v1.AgentRebalance.needed_by 5 string
+wallet.v1.AgentRebalance.outlet_id 2 string
+wallet.v1.AgentRebalance.request_id 1 string
+wallet.v1.AgentRebalance.state 6 AgentRequestState
+wallet.v1.AgentRecord.agent_id 1 string
+wallet.v1.AgentRecord.application_id 2 string
+wallet.v1.AgentRecord.class_code 3 string
+wallet.v1.AgentRecord.contract_accepted_at 9 optional string
+wallet.v1.AgentRecord.contract_approved_by 10 repeated string
+wallet.v1.AgentRecord.contract_version 8 optional string
+wallet.v1.AgentRecord.deposit_required 12 optional Money
+wallet.v1.AgentRecord.deposit_wallet_id 11 optional string
+wallet.v1.AgentRecord.etag 18 uint64
+wallet.v1.AgentRecord.exclusive 7 bool
+wallet.v1.AgentRecord.outlet_ids 17 repeated string
+wallet.v1.AgentRecord.payout_account_ref 16 optional string
+wallet.v1.AgentRecord.payout_rhythm 15 AgentPayoutRhythm
+wallet.v1.AgentRecord.reason_code 6 optional string
+wallet.v1.AgentRecord.state 5 AgentState
+wallet.v1.AgentRecord.super_agent_id 4 optional string
+wallet.v1.AgentRecord.training_due_at 14 optional string
+wallet.v1.AgentRecord.training_passed_at 13 optional string
+wallet.v1.AgentRequestKind.AGENT_REQUEST_KIND_EXCESS_CASH 2
+wallet.v1.AgentRequestKind.AGENT_REQUEST_KIND_NEED_CASH 3
+wallet.v1.AgentRequestKind.AGENT_REQUEST_KIND_NEED_FLOAT 1
+wallet.v1.AgentRequestKind.AGENT_REQUEST_KIND_UNSPECIFIED 0
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_ACCEPTED 2
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_CANCELLED 5
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_DONE 4
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_EXPIRED 6
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_ON_THE_WAY 3
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_OPEN 1
+wallet.v1.AgentRequestState.AGENT_REQUEST_STATE_UNSPECIFIED 0
+wallet.v1.AgentRequestStep.AGENT_REQUEST_STEP_ON_THE_WAY 1
+wallet.v1.AgentRequestStep.AGENT_REQUEST_STEP_UNSPECIFIED 0
+wallet.v1.AgentRequestStep.AGENT_REQUEST_STEP_WITHDRAW 2
+wallet.v1.AgentRight.AGENT_RIGHT_ASSIST 2
+wallet.v1.AgentRight.AGENT_RIGHT_CASH 1
+wallet.v1.AgentRight.AGENT_RIGHT_FLOAT 3
+wallet.v1.AgentRight.AGENT_RIGHT_MANAGE 5
+wallet.v1.AgentRight.AGENT_RIGHT_UNSPECIFIED 0
+wallet.v1.AgentRight.AGENT_RIGHT_VIEW 4
+wallet.v1.AgentService rpc AcceptContract ( AgentServiceAcceptContractRequest ) returns ( AgentServiceAcceptContractResponse )
+wallet.v1.AgentService rpc AcceptRequest ( AgentServiceAcceptRequestRequest ) returns ( AgentServiceAcceptRequestResponse )
+wallet.v1.AgentService rpc AddAssistant ( AgentServiceAddAssistantRequest ) returns ( AgentServiceAddAssistantResponse )
+wallet.v1.AgentService rpc AddOutlet ( AgentServiceAddOutletRequest ) returns ( AgentServiceAddOutletResponse )
+wallet.v1.AgentService rpc Apply ( AgentServiceApplyRequest ) returns ( AgentServiceApplyResponse )
+wallet.v1.AgentService rpc ApproveContract ( AgentServiceApproveContractRequest ) returns ( AgentServiceApproveContractResponse )
+wallet.v1.AgentService rpc BindDevice ( AgentServiceBindDeviceRequest ) returns ( AgentServiceBindDeviceResponse )
+wallet.v1.AgentService rpc CancelRequest ( AgentServiceCancelRequestRequest ) returns ( AgentServiceCancelRequestResponse )
+wallet.v1.AgentService rpc CheckOutlet ( AgentServiceCheckOutletRequest ) returns ( AgentServiceCheckOutletResponse )
+wallet.v1.AgentService rpc CloseDay ( AgentServiceCloseDayRequest ) returns ( AgentServiceCloseDayResponse )
+wallet.v1.AgentService rpc CloseShift ( AgentServiceCloseShiftRequest ) returns ( AgentServiceCloseShiftResponse )
+wallet.v1.AgentService rpc ConfirmCash ( AgentServiceConfirmCashRequest ) returns ( AgentServiceConfirmCashResponse )
+wallet.v1.AgentService rpc ConfirmHandover ( AgentServiceConfirmHandoverRequest ) returns ( AgentServiceConfirmHandoverResponse )
+wallet.v1.AgentService rpc DecideApplication ( AgentServiceDecideApplicationRequest ) returns ( AgentServiceDecideApplicationResponse )
+wallet.v1.AgentService rpc DecideHandOver ( AgentServiceDecideHandOverRequest ) returns ( AgentServiceDecideHandOverResponse )
+wallet.v1.AgentService rpc DecideOutletMove ( AgentServiceDecideOutletMoveRequest ) returns ( AgentServiceDecideOutletMoveResponse )
+wallet.v1.AgentService rpc EndPayoutAccount ( AgentServiceEndPayoutAccountRequest ) returns ( AgentServiceEndPayoutAccountResponse )
+wallet.v1.AgentService rpc FindOutlets ( AgentServiceFindOutletsRequest ) returns ( AgentServiceFindOutletsResponse )
+wallet.v1.AgentService rpc GetAgent ( AgentServiceGetAgentRequest ) returns ( AgentServiceGetAgentResponse )
+wallet.v1.AgentService rpc GetCashBook ( AgentServiceGetCashBookRequest ) returns ( AgentServiceGetCashBookResponse )
+wallet.v1.AgentService rpc GetCommission ( AgentServiceGetCommissionRequest ) returns ( AgentServiceGetCommissionResponse )
+wallet.v1.AgentService rpc GetFloat ( AgentServiceGetFloatRequest ) returns ( AgentServiceGetFloatResponse )
+wallet.v1.AgentService rpc GetHandOver ( AgentServiceGetHandOverRequest ) returns ( AgentServiceGetHandOverResponse )
+wallet.v1.AgentService rpc GetStatement ( AgentServiceGetStatementRequest ) returns ( AgentServiceGetStatementResponse )
+wallet.v1.AgentService rpc GetTraining ( AgentServiceGetTrainingRequest ) returns ( AgentServiceGetTrainingResponse )
+wallet.v1.AgentService rpc ListAgents ( AgentServiceListAgentsRequest ) returns ( AgentServiceListAgentsResponse )
+wallet.v1.AgentService rpc ListOutlets ( AgentServiceListOutletsRequest ) returns ( AgentServiceListOutletsResponse )
+wallet.v1.AgentService rpc ListVisits ( AgentServiceListVisitsRequest ) returns ( AgentServiceListVisitsResponse )
+wallet.v1.AgentService rpc OpenShift ( AgentServiceOpenShiftRequest ) returns ( AgentServiceOpenShiftResponse )
+wallet.v1.AgentService rpc PrepareCashIn ( AgentServicePrepareCashInRequest ) returns ( AgentServicePrepareCashInResponse )
+wallet.v1.AgentService rpc PrepareCashOut ( AgentServicePrepareCashOutRequest ) returns ( AgentServicePrepareCashOutResponse )
+wallet.v1.AgentService rpc PrepareFloatTransfer ( AgentServicePrepareFloatTransferRequest ) returns ( AgentServicePrepareFloatTransferResponse )
+wallet.v1.AgentService rpc PrepareFloatWithdrawal ( AgentServicePrepareFloatWithdrawalRequest ) returns ( AgentServicePrepareFloatWithdrawalResponse )
+wallet.v1.AgentService rpc PrintBalance ( AgentServicePrintBalanceRequest ) returns ( AgentServicePrintBalanceResponse )
+wallet.v1.AgentService rpc RecordCardHandout ( AgentServiceRecordCardHandoutRequest ) returns ( AgentServiceRecordCardHandoutResponse )
+wallet.v1.AgentService rpc RecordCashEntry ( AgentServiceRecordCashEntryRequest ) returns ( AgentServiceRecordCashEntryResponse )
+wallet.v1.AgentService rpc RecordVisit ( AgentServiceRecordVisitRequest ) returns ( AgentServiceRecordVisitResponse )
+wallet.v1.AgentService rpc RemoveAssistant ( AgentServiceRemoveAssistantRequest ) returns ( AgentServiceRemoveAssistantResponse )
+wallet.v1.AgentService rpc ReplaceOutletCode ( AgentServiceReplaceOutletCodeRequest ) returns ( AgentServiceReplaceOutletCodeResponse )
+wallet.v1.AgentService rpc ReportNoCash ( AgentServiceReportNoCashRequest ) returns ( AgentServiceReportNoCashResponse )
+wallet.v1.AgentService rpc ReportOutlet ( AgentServiceReportOutletRequest ) returns ( AgentServiceReportOutletResponse )
+wallet.v1.AgentService rpc RequestFloat ( AgentServiceRequestFloatRequest ) returns ( AgentServiceRequestFloatResponse )
+wallet.v1.AgentService rpc RequestOutletMove ( AgentServiceRequestOutletMoveRequest ) returns ( AgentServiceRequestOutletMoveResponse )
+wallet.v1.AgentService rpc SetAgentStatus ( AgentServiceSetAgentStatusRequest ) returns ( AgentServiceSetAgentStatusResponse )
+wallet.v1.AgentService rpc SetOutletStatus ( AgentServiceSetOutletStatusRequest ) returns ( AgentServiceSetOutletStatusResponse )
+wallet.v1.AgentService rpc SetStrangerDeposits ( AgentServiceSetStrangerDepositsRequest ) returns ( AgentServiceSetStrangerDepositsResponse )
+wallet.v1.AgentService rpc SubmitTest ( AgentServiceSubmitTestRequest ) returns ( AgentServiceSubmitTestResponse )
+wallet.v1.AgentService rpc Terminate ( AgentServiceTerminateRequest ) returns ( AgentServiceTerminateResponse )
+wallet.v1.AgentService rpc UpdateAssistant ( AgentServiceUpdateAssistantRequest ) returns ( AgentServiceUpdateAssistantResponse )
+wallet.v1.AgentService rpc UpdateOutlet ( AgentServiceUpdateOutletRequest ) returns ( AgentServiceUpdateOutletResponse )
+wallet.v1.AgentService rpc UpdateRequest ( AgentServiceUpdateRequestRequest ) returns ( AgentServiceUpdateRequestResponse )
+wallet.v1.AgentServiceAcceptContractRequest.contract_version 1 string
+wallet.v1.AgentServiceAcceptContractResponse.agent 1 AgentRecord
+wallet.v1.AgentServiceAcceptRequestRequest.outlet_id 2 string
+wallet.v1.AgentServiceAcceptRequestRequest.request_id 1 string
+wallet.v1.AgentServiceAcceptRequestResponse.request 1 AgentRebalance
+wallet.v1.AgentServiceAddAssistantRequest.limit_per_day 5 Money
+wallet.v1.AgentServiceAddAssistantRequest.limit_per_service 4 Money
+wallet.v1.AgentServiceAddAssistantRequest.outlet_id 1 string
+wallet.v1.AgentServiceAddAssistantRequest.party_id 2 string
+wallet.v1.AgentServiceAddAssistantRequest.rights 3 repeated AgentRight
+wallet.v1.AgentServiceAddAssistantRequest.working_hours 6 repeated AgentHours
+wallet.v1.AgentServiceAddAssistantResponse.assistant 1 AgentAssistant
+wallet.v1.AgentServiceAddOutletRequest.accessible 7 bool
+wallet.v1.AgentServiceAddOutletRequest.address_text 3 string
+wallet.v1.AgentServiceAddOutletRequest.agent_id 1 optional string
+wallet.v1.AgentServiceAddOutletRequest.hours 6 repeated AgentHours
+wallet.v1.AgentServiceAddOutletRequest.languages 8 repeated string
+wallet.v1.AgentServiceAddOutletRequest.location 4 AgentLocation
+wallet.v1.AgentServiceAddOutletRequest.public_name 2 string
+wallet.v1.AgentServiceAddOutletRequest.reason_code 10 optional string
+wallet.v1.AgentServiceAddOutletRequest.services 5 repeated AgentServiceKind
+wallet.v1.AgentServiceAddOutletRequest.ussd_phone_ref 9 optional string
+wallet.v1.AgentServiceAddOutletResponse.outlet 1 AgentOutlet
+wallet.v1.AgentServiceApplyRequest.application_id 1 string
+wallet.v1.AgentServiceApplyRequest.class_code 3 string
+wallet.v1.AgentServiceApplyRequest.party_id 2 optional string
+wallet.v1.AgentServiceApplyRequest.payout_account_ref 5 string
+wallet.v1.AgentServiceApplyRequest.serves_another_institution 6 bool
+wallet.v1.AgentServiceApplyRequest.super_agent_id 7 optional string
+wallet.v1.AgentServiceApplyRequest.wished_outlets 4 repeated AgentWishedOutlet
+wallet.v1.AgentServiceApplyResponse.agent 1 AgentRecord
+wallet.v1.AgentServiceApproveContractRequest.agent_id 1 string
+wallet.v1.AgentServiceApproveContractRequest.contract_version 2 string
+wallet.v1.AgentServiceApproveContractRequest.reason_code 3 string
+wallet.v1.AgentServiceApproveContractResponse.agent 1 AgentRecord
+wallet.v1.AgentServiceBindDeviceRequest.action 3 AgentDeviceAction
+wallet.v1.AgentServiceBindDeviceRequest.device_id 2 string
+wallet.v1.AgentServiceBindDeviceRequest.outlet_id 1 string
+wallet.v1.AgentServiceBindDeviceRequest.reason_code 4 optional string
+wallet.v1.AgentServiceBindDeviceResponse.binding 1 AgentBinding
+wallet.v1.AgentServiceCancelRequestRequest.request_id 1 string
+wallet.v1.AgentServiceCancelRequestResponse.request 1 AgentRebalance
+wallet.v1.AgentServiceCheckOutletRequest.code_id 2 optional string
+wallet.v1.AgentServiceCheckOutletRequest.outlet_number 1 optional string
+wallet.v1.AgentServiceCheckOutletResponse.outlet 1 AgentPublicOutlet
+wallet.v1.AgentServiceCloseDayRequest.business_date 2 string
+wallet.v1.AgentServiceCloseDayRequest.outlet_id 1 string
+wallet.v1.AgentServiceCloseDayResponse.business_date 2 string
+wallet.v1.AgentServiceCloseDayResponse.commission 4 repeated Money
+wallet.v1.AgentServiceCloseDayResponse.differences 5 repeated Money
+wallet.v1.AgentServiceCloseDayResponse.outlet_id 1 string
+wallet.v1.AgentServiceCloseDayResponse.totals 3 repeated AgentTotal
+wallet.v1.AgentServiceCloseShiftRequest.closing_count 2 repeated Money
+wallet.v1.AgentServiceCloseShiftRequest.note_ref 3 optional string
+wallet.v1.AgentServiceCloseShiftRequest.shift_id 1 string
+wallet.v1.AgentServiceCloseShiftResponse.shift 1 AgentShift
+wallet.v1.AgentServiceConfirmCashRequest.request_id 1 string
+wallet.v1.AgentServiceConfirmCashResponse.request 1 AgentRebalance
+wallet.v1.AgentServiceConfirmHandoverRequest.identity_compared 3 bool
+wallet.v1.AgentServiceConfirmHandoverRequest.movement_id 1 string
+wallet.v1.AgentServiceConfirmHandoverRequest.outlet_id 2 string
+wallet.v1.AgentServiceConfirmHandoverResponse.state 1 AgentHandoverState
+wallet.v1.AgentServiceDecideApplicationRequest.agent_id 1 string
+wallet.v1.AgentServiceDecideApplicationRequest.checks 3 repeated AgentCheck
+wallet.v1.AgentServiceDecideApplicationRequest.decision 2 AgentDecision
+wallet.v1.AgentServiceDecideApplicationRequest.reason_code 4 string
+wallet.v1.AgentServiceDecideApplicationResponse.agent 1 AgentRecord
+wallet.v1.AgentServiceDecideHandOverRequest.cash_given 2 bool
+wallet.v1.AgentServiceDecideHandOverRequest.movement_id 1 string
+wallet.v1.AgentServiceDecideHandOverRequest.reason_code 3 string
+wallet.v1.AgentServiceDecideHandOverResponse.state 1 AgentHandoverState
+wallet.v1.AgentServiceDecideOutletMoveRequest.decision 2 AgentDecision
+wallet.v1.AgentServiceDecideOutletMoveRequest.evidence 4 repeated string
+wallet.v1.AgentServiceDecideOutletMoveRequest.outlet_id 1 string
+wallet.v1.AgentServiceDecideOutletMoveRequest.reason_code 5 string
+wallet.v1.AgentServiceDecideOutletMoveRequest.visit_id 3 optional string
+wallet.v1.AgentServiceDecideOutletMoveResponse.outlet 1 AgentOutlet
+wallet.v1.AgentServiceEndPayoutAccountRequest.destination_id 1 string
+wallet.v1.AgentServiceEndPayoutAccountResponse.ended_at 1 string
+wallet.v1.AgentServiceFindOutletsRequest.latitude 1 string
+wallet.v1.AgentServiceFindOutletsRequest.longitude 2 string
+wallet.v1.AgentServiceFindOutletsRequest.service 3 optional AgentServiceKind
+wallet.v1.AgentServiceFindOutletsResponse.outlets 1 repeated AgentPublicOutlet
+wallet.v1.AgentServiceGetAgentRequest.agent_id 1 optional string
+wallet.v1.AgentServiceGetAgentResponse.agent 1 optional AgentRecord
+wallet.v1.AgentServiceGetAgentResponse.supervised 2 optional AgentSupervised
+wallet.v1.AgentServiceGetCashBookRequest.from_date 2 optional string
+wallet.v1.AgentServiceGetCashBookRequest.outlet_id 1 string
+wallet.v1.AgentServiceGetCashBookRequest.page_token 4 optional string
+wallet.v1.AgentServiceGetCashBookRequest.to_date 3 optional string
+wallet.v1.AgentServiceGetCashBookResponse.next_page_token 2 optional string
+wallet.v1.AgentServiceGetCashBookResponse.shifts 1 repeated AgentShift
+wallet.v1.AgentServiceGetCommissionRequest.agent_id 1 optional string
+wallet.v1.AgentServiceGetCommissionRequest.page_token 2 optional string
+wallet.v1.AgentServiceGetCommissionResponse.items 1 repeated AgentCommissionItem
+wallet.v1.AgentServiceGetCommissionResponse.next_page_token 2 optional string
+wallet.v1.AgentServiceGetFloatRequest.outlet_id 1 string
+wallet.v1.AgentServiceGetFloatResponse.as_of 3 string
+wallet.v1.AgentServiceGetFloatResponse.balance 2 optional Money
+wallet.v1.AgentServiceGetFloatResponse.empty_at 6 optional string
+wallet.v1.AgentServiceGetFloatResponse.float_reference 10 string
+wallet.v1.AgentServiceGetFloatResponse.lasts_the_day 7 bool
+wallet.v1.AgentServiceGetFloatResponse.outlet_id 1 string
+wallet.v1.AgentServiceGetFloatResponse.prediction_known 8 bool
+wallet.v1.AgentServiceGetFloatResponse.stale 4 bool
+wallet.v1.AgentServiceGetFloatResponse.threshold 5 Money
+wallet.v1.AgentServiceGetFloatResponse.ways 9 repeated AgentFloatWay
+wallet.v1.AgentServiceGetHandOverRequest.movement_id 1 string
+wallet.v1.AgentServiceGetHandOverRequest.reason_code 2 string
+wallet.v1.AgentServiceGetHandOverResponse.due_at 5 string
+wallet.v1.AgentServiceGetHandOverResponse.handed_over_at 6 optional string
+wallet.v1.AgentServiceGetHandOverResponse.location 4 AgentLocation
+wallet.v1.AgentServiceGetHandOverResponse.movement_id 1 string
+wallet.v1.AgentServiceGetHandOverResponse.outlet_id 2 string
+wallet.v1.AgentServiceGetHandOverResponse.state 3 AgentHandoverState
+wallet.v1.AgentServiceGetStatementRequest.agent_id 1 optional string
+wallet.v1.AgentServiceGetStatementRequest.period 2 string
+wallet.v1.AgentServiceGetStatementResponse.document_id 1 string
+wallet.v1.AgentServiceGetTrainingRequest.language 1 string
+wallet.v1.AgentServiceGetTrainingResponse.course_version 1 string
+wallet.v1.AgentServiceGetTrainingResponse.due_at 5 optional string
+wallet.v1.AgentServiceGetTrainingResponse.failed_attempts 6 uint32
+wallet.v1.AgentServiceGetTrainingResponse.languages 2 repeated string
+wallet.v1.AgentServiceGetTrainingResponse.next_attempt_at 7 optional string
+wallet.v1.AgentServiceGetTrainingResponse.passed_at 4 optional string
+wallet.v1.AgentServiceGetTrainingResponse.question_codes 3 repeated string
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_AIRTIME 5
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_BALANCE_PRINT 8
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_BILLS 4
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_CARD_HANDOUT 7
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_CASH_IN 1
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_CASH_OUT 2
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_CLAIM_TRANSFER 6
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_REBALANCE_PROVIDER 9
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_REGISTRATION 3
+wallet.v1.AgentServiceKind.AGENT_SERVICE_KIND_UNSPECIFIED 0
+wallet.v1.AgentServiceListAgentsRequest.class_code 2 optional string
+wallet.v1.AgentServiceListAgentsRequest.page_token 4 optional string
+wallet.v1.AgentServiceListAgentsRequest.state 1 optional AgentState
+wallet.v1.AgentServiceListAgentsRequest.training_due_before 3 optional string
+wallet.v1.AgentServiceListAgentsResponse.agents 1 repeated AgentRecord
+wallet.v1.AgentServiceListAgentsResponse.next_page_token 2 optional string
+wallet.v1.AgentServiceListOutletsRequest.agent_id 2 optional string
+wallet.v1.AgentServiceListOutletsRequest.page_token 3 optional string
+wallet.v1.AgentServiceListOutletsRequest.state 1 optional AgentOutletState
+wallet.v1.AgentServiceListOutletsResponse.next_page_token 2 optional string
+wallet.v1.AgentServiceListOutletsResponse.outlets 1 repeated AgentOutlet
+wallet.v1.AgentServiceListVisitsRequest.from_date 2 optional string
+wallet.v1.AgentServiceListVisitsRequest.outlet_id 1 optional string
+wallet.v1.AgentServiceListVisitsRequest.page_token 3 optional string
+wallet.v1.AgentServiceListVisitsResponse.next_page_token 2 optional string
+wallet.v1.AgentServiceListVisitsResponse.visits 1 repeated AgentVisit
+wallet.v1.AgentServiceOpenShiftRequest.fix 3 AgentFix
+wallet.v1.AgentServiceOpenShiftRequest.opening_count 2 repeated Money
+wallet.v1.AgentServiceOpenShiftRequest.outlet_id 1 string
+wallet.v1.AgentServiceOpenShiftResponse.shift 1 AgentShift
+wallet.v1.AgentServicePrepareCashInRequest.amount 4 Money
+wallet.v1.AgentServicePrepareCashInRequest.customer_phone 2 optional string
+wallet.v1.AgentServicePrepareCashInRequest.fix 5 AgentFix
+wallet.v1.AgentServicePrepareCashInRequest.outlet_id 1 string
+wallet.v1.AgentServicePrepareCashInRequest.payer 9 AgentPayer
+wallet.v1.AgentServicePrepareCashInRequest.payer_document_number 8 optional string
+wallet.v1.AgentServicePrepareCashInRequest.payer_document_type 7 optional string
+wallet.v1.AgentServicePrepareCashInRequest.payer_name 6 optional string
+wallet.v1.AgentServicePrepareCashInRequest.receive_code 3 optional string
+wallet.v1.AgentServicePrepareCashInResponse.masked_name 2 string
+wallet.v1.AgentServicePrepareCashInResponse.quote 1 AgentQuote
+wallet.v1.AgentServicePrepareCashOutRequest.amount 5 Money
+wallet.v1.AgentServicePrepareCashOutRequest.customer_phone 3 optional string
+wallet.v1.AgentServicePrepareCashOutRequest.fix 6 optional AgentFix
+wallet.v1.AgentServicePrepareCashOutRequest.outlet_id 1 optional string
+wallet.v1.AgentServicePrepareCashOutRequest.outlet_number 2 optional string
+wallet.v1.AgentServicePrepareCashOutRequest.payer_code 4 optional string
+wallet.v1.AgentServicePrepareCashOutResponse.quote 1 AgentQuote
+wallet.v1.AgentServicePrepareFloatTransferRequest.amount 3 Money
+wallet.v1.AgentServicePrepareFloatTransferRequest.fix 4 AgentFix
+wallet.v1.AgentServicePrepareFloatTransferRequest.outlet_id 1 string
+wallet.v1.AgentServicePrepareFloatTransferRequest.request_id 5 optional string
+wallet.v1.AgentServicePrepareFloatTransferRequest.to_outlet_id 2 string
+wallet.v1.AgentServicePrepareFloatTransferResponse.quote 1 AgentQuote
+wallet.v1.AgentServicePrepareFloatWithdrawalRequest.amount 2 Money
+wallet.v1.AgentServicePrepareFloatWithdrawalRequest.fix 3 AgentFix
+wallet.v1.AgentServicePrepareFloatWithdrawalRequest.outlet_id 1 string
+wallet.v1.AgentServicePrepareFloatWithdrawalResponse.quote 1 AgentQuote
+wallet.v1.AgentServicePrintBalanceRequest.customer_phone 2 string
+wallet.v1.AgentServicePrintBalanceRequest.fix 4 AgentFix
+wallet.v1.AgentServicePrintBalanceRequest.outlet_id 1 string
+wallet.v1.AgentServicePrintBalanceRequest.payer_code 3 string
+wallet.v1.AgentServicePrintBalanceResponse.sent 1 bool
+wallet.v1.AgentServiceRecordCardHandoutRequest.customer_phone 3 string
+wallet.v1.AgentServiceRecordCardHandoutRequest.envelope_number 2 string
+wallet.v1.AgentServiceRecordCardHandoutRequest.fix 5 AgentFix
+wallet.v1.AgentServiceRecordCardHandoutRequest.outlet_id 1 string
+wallet.v1.AgentServiceRecordCardHandoutRequest.payer_code 4 string
+wallet.v1.AgentServiceRecordCardHandoutResponse.handed_out_at 1 string
+wallet.v1.AgentServiceRecordCashEntryRequest.amount 3 Money
+wallet.v1.AgentServiceRecordCashEntryRequest.kind 2 AgentCashEntryKind
+wallet.v1.AgentServiceRecordCashEntryRequest.movement_id 4 optional string
+wallet.v1.AgentServiceRecordCashEntryRequest.shift_id 1 string
+wallet.v1.AgentServiceRecordCashEntryResponse.entry_id 1 string
+wallet.v1.AgentServiceRecordVisitRequest.agent_id 1 string
+wallet.v1.AgentServiceRecordVisitRequest.kind 3 AgentVisitKind
+wallet.v1.AgentServiceRecordVisitRequest.location 7 optional AgentLocation
+wallet.v1.AgentServiceRecordVisitRequest.note_ref 8 optional string
+wallet.v1.AgentServiceRecordVisitRequest.outlet_id 2 optional string
+wallet.v1.AgentServiceRecordVisitRequest.photographs 6 repeated string
+wallet.v1.AgentServiceRecordVisitRequest.planned_date 5 string
+wallet.v1.AgentServiceRecordVisitRequest.reason_code 9 string
+wallet.v1.AgentServiceRecordVisitRequest.result 4 AgentVisitResult
+wallet.v1.AgentServiceRecordVisitResponse.visit 1 AgentVisit
+wallet.v1.AgentServiceRemoveAssistantRequest.outlet_id 1 string
+wallet.v1.AgentServiceRemoveAssistantRequest.party_id 2 string
+wallet.v1.AgentServiceRemoveAssistantResponse.assistant 1 AgentAssistant
+wallet.v1.AgentServiceReplaceOutletCodeRequest.outlet_id 1 string
+wallet.v1.AgentServiceReplaceOutletCodeRequest.reason_code 2 optional string
+wallet.v1.AgentServiceReplaceOutletCodeResponse.code_id 1 string
+wallet.v1.AgentServiceReplaceOutletCodeResponse.issued_at 2 string
+wallet.v1.AgentServiceReportNoCashRequest.movement_id 1 string
+wallet.v1.AgentServiceReportNoCashResponse.state 1 AgentHandoverState
+wallet.v1.AgentServiceReportOutletRequest.outlet_number 1 string
+wallet.v1.AgentServiceReportOutletRequest.reason_code 2 string
+wallet.v1.AgentServiceReportOutletResponse.counted 1 bool
+wallet.v1.AgentServiceRequestFloatRequest.amount 3 Money
+wallet.v1.AgentServiceRequestFloatRequest.kind 2 AgentRequestKind
+wallet.v1.AgentServiceRequestFloatRequest.needed_by 4 string
+wallet.v1.AgentServiceRequestFloatRequest.outlet_id 1 string
+wallet.v1.AgentServiceRequestFloatResponse.request 1 AgentRebalance
+wallet.v1.AgentServiceRequestOutletMoveRequest.address_text 2 string
+wallet.v1.AgentServiceRequestOutletMoveRequest.location 3 AgentLocation
+wallet.v1.AgentServiceRequestOutletMoveRequest.outlet_id 1 string
+wallet.v1.AgentServiceRequestOutletMoveRequest.reason_code 4 optional string
+wallet.v1.AgentServiceRequestOutletMoveResponse.outlet 1 AgentOutlet
+wallet.v1.AgentServiceSetAgentStatusRequest.action 2 AgentStatusAction
+wallet.v1.AgentServiceSetAgentStatusRequest.agent_id 1 string
+wallet.v1.AgentServiceSetAgentStatusRequest.reason_code 3 string
+wallet.v1.AgentServiceSetAgentStatusResponse.agent 1 AgentRecord
+wallet.v1.AgentServiceSetOutletStatusRequest.action 2 AgentOutletAction
+wallet.v1.AgentServiceSetOutletStatusRequest.outlet_id 1 string
+wallet.v1.AgentServiceSetOutletStatusRequest.reason_code 4 optional string
+wallet.v1.AgentServiceSetOutletStatusRequest.until 3 optional string
+wallet.v1.AgentServiceSetOutletStatusResponse.outlet 1 AgentOutlet
+wallet.v1.AgentServiceSetStrangerDepositsRequest.allowed 1 bool
+wallet.v1.AgentServiceSetStrangerDepositsResponse.allowed 1 bool
+wallet.v1.AgentServiceSubmitTestRequest.answers 2 repeated AgentAnswer
+wallet.v1.AgentServiceSubmitTestRequest.course_version 1 string
+wallet.v1.AgentServiceSubmitTestResponse.next_attempt_at 3 optional string
+wallet.v1.AgentServiceSubmitTestResponse.passed 1 bool
+wallet.v1.AgentServiceSubmitTestResponse.score_percent 2 uint32
+wallet.v1.AgentServiceTerminateRequest.agent_id 1 optional string
+wallet.v1.AgentServiceTerminateRequest.reason_code 2 string
+wallet.v1.AgentServiceTerminateResponse.agent 1 AgentRecord
+wallet.v1.AgentServiceUpdateAssistantRequest.active 7 bool
+wallet.v1.AgentServiceUpdateAssistantRequest.limit_per_day 5 Money
+wallet.v1.AgentServiceUpdateAssistantRequest.limit_per_service 4 Money
+wallet.v1.AgentServiceUpdateAssistantRequest.outlet_id 1 string
+wallet.v1.AgentServiceUpdateAssistantRequest.party_id 2 string
+wallet.v1.AgentServiceUpdateAssistantRequest.rights 3 repeated AgentRight
+wallet.v1.AgentServiceUpdateAssistantRequest.working_hours 6 repeated AgentHours
+wallet.v1.AgentServiceUpdateAssistantResponse.assistant 1 AgentAssistant
+wallet.v1.AgentServiceUpdateOutletRequest.accessible 5 optional bool
+wallet.v1.AgentServiceUpdateOutletRequest.cash_class 7 optional AgentCashClass
+wallet.v1.AgentServiceUpdateOutletRequest.hours 4 repeated AgentHours
+wallet.v1.AgentServiceUpdateOutletRequest.languages 6 repeated string
+wallet.v1.AgentServiceUpdateOutletRequest.outlet_id 1 string
+wallet.v1.AgentServiceUpdateOutletRequest.public_name 2 optional string
+wallet.v1.AgentServiceUpdateOutletRequest.reason_code 8 optional string
+wallet.v1.AgentServiceUpdateOutletRequest.services 3 repeated AgentServiceKind
+wallet.v1.AgentServiceUpdateOutletResponse.outlet 1 AgentOutlet
+wallet.v1.AgentServiceUpdateRequestRequest.request_id 1 string
+wallet.v1.AgentServiceUpdateRequestRequest.step 2 AgentRequestStep
+wallet.v1.AgentServiceUpdateRequestResponse.request 1 AgentRebalance
+wallet.v1.AgentShift.closed_at 6 optional string
+wallet.v1.AgentShift.closing_count 7 repeated Money
+wallet.v1.AgentShift.counted 10 bool
+wallet.v1.AgentShift.difference 9 repeated Money
+wallet.v1.AgentShift.expected 8 repeated Money
+wallet.v1.AgentShift.opened_at 4 string
+wallet.v1.AgentShift.opening_count 5 repeated Money
+wallet.v1.AgentShift.outlet_id 2 string
+wallet.v1.AgentShift.party_id 3 string
+wallet.v1.AgentShift.shift_id 1 string
+wallet.v1.AgentState.AGENT_STATE_ACTIVE 5
+wallet.v1.AgentState.AGENT_STATE_APPLIED 1
+wallet.v1.AgentState.AGENT_STATE_APPROVED 3
+wallet.v1.AgentState.AGENT_STATE_CHECKING 2
+wallet.v1.AgentState.AGENT_STATE_SUSPENDED 6
+wallet.v1.AgentState.AGENT_STATE_TERMINATED 8
+wallet.v1.AgentState.AGENT_STATE_TERMINATING 7
+wallet.v1.AgentState.AGENT_STATE_TRAINING 4
+wallet.v1.AgentState.AGENT_STATE_UNSPECIFIED 0
+wallet.v1.AgentStatusAction.AGENT_STATUS_ACTION_LIFT 2
+wallet.v1.AgentStatusAction.AGENT_STATUS_ACTION_SUSPEND 1
+wallet.v1.AgentStatusAction.AGENT_STATUS_ACTION_UNSPECIFIED 0
+wallet.v1.AgentSupervised.agent_id 1 string
+wallet.v1.AgentSupervised.class_code 2 string
+wallet.v1.AgentSupervised.outlets 4 repeated AgentSupervisedOutlet
+wallet.v1.AgentSupervised.state 3 AgentState
+wallet.v1.AgentSupervisedOutlet.day_in 4 optional Money
+wallet.v1.AgentSupervisedOutlet.day_out 5 optional Money
+wallet.v1.AgentSupervisedOutlet.float_level 3 AgentFloatLevel
+wallet.v1.AgentSupervisedOutlet.outlet_id 1 string
+wallet.v1.AgentSupervisedOutlet.state 2 AgentOutletState
+wallet.v1.AgentTotal.amount 3 Money
+wallet.v1.AgentTotal.entries 2 uint32
+wallet.v1.AgentTotal.kind 1 AgentCashEntryKind
+wallet.v1.AgentVisit.agent_id 2 string
+wallet.v1.AgentVisit.kind 4 AgentVisitKind
+wallet.v1.AgentVisit.outlet_id 3 optional string
+wallet.v1.AgentVisit.planned_date 6 string
+wallet.v1.AgentVisit.result 5 AgentVisitResult
+wallet.v1.AgentVisit.visit_id 1 string
+wallet.v1.AgentVisitKind.AGENT_VISIT_KIND_APPROVAL 1
+wallet.v1.AgentVisitKind.AGENT_VISIT_KIND_COMPLAINT 3
+wallet.v1.AgentVisitKind.AGENT_VISIT_KIND_MOVE 4
+wallet.v1.AgentVisitKind.AGENT_VISIT_KIND_ROUTINE 2
+wallet.v1.AgentVisitKind.AGENT_VISIT_KIND_UNSPECIFIED 0
+wallet.v1.AgentVisitResult.AGENT_VISIT_RESULT_FAILED 3
+wallet.v1.AgentVisitResult.AGENT_VISIT_RESULT_PASSED 2
+wallet.v1.AgentVisitResult.AGENT_VISIT_RESULT_PLANNED 1
+wallet.v1.AgentVisitResult.AGENT_VISIT_RESULT_UNSPECIFIED 0
+wallet.v1.AgentWishedOutlet.address_text 2 string
+wallet.v1.AgentWishedOutlet.location 3 AgentLocation
+wallet.v1.AgentWishedOutlet.public_name 1 string

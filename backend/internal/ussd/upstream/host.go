@@ -13,6 +13,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
@@ -66,6 +67,9 @@ func (h *Host) Call(ctx context.Context, c textrt.Call) (textrt.Response, error)
 	res, err := h.c.gateway.Call(h.proving(ctx, runtimepbconnect.RuntimeGatewayServiceCallProcedure), connect.NewRequest(m))
 	if err != nil {
 		return textrt.Response{}, failure(ctx, err)
+	}
+	if most := h.s.Limits.Get(limits.GatewayResponseBytes); int64(len(res.Msg.GetBody())) > most {
+		return textrt.Response{}, plxerr.New(plxerr.GatewayUpstreamFailed, "the response of upstream %s is larger than %s allows, which is %d", c.DataSource, limits.GatewayResponseBytes, most)
 	}
 	return textrt.Response{Status: int(res.Msg.GetStatus()), Header: res.Msg.GetHeaders(), Body: res.Msg.GetBody()}, nil
 }

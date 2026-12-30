@@ -1,0 +1,111 @@
+message wallet.v1.MovementAwaitingApproval
+message wallet.v1.MovementCancelled
+message wallet.v1.MovementCompleted
+message wallet.v1.MovementExpired
+message wallet.v1.MovementFailed
+message wallet.v1.MovementHeld
+message wallet.v1.MovementLinked
+message wallet.v1.MovementMandateChanged
+message wallet.v1.MovementPending
+message wallet.v1.MovementReceived
+message wallet.v1.MovementRefused
+wallet.v1.MovementAwaitingApproval.amount 7 Money
+wallet.v1.MovementAwaitingApproval.approver 8 string
+wallet.v1.MovementAwaitingApproval.approver_id 9 optional string
+wallet.v1.MovementAwaitingApproval.channel 5 string
+wallet.v1.MovementAwaitingApproval.deadline_at 10 string
+wallet.v1.MovementAwaitingApproval.movement_id 1 string
+wallet.v1.MovementAwaitingApproval.movement_type 3 string
+wallet.v1.MovementAwaitingApproval.quote_id 2 optional string
+wallet.v1.MovementAwaitingApproval.state 4 MovementState
+wallet.v1.MovementAwaitingApproval.structured_reference 6 optional string
+wallet.v1.MovementCancelled.amount 7 Money
+wallet.v1.MovementCancelled.channel 5 string
+wallet.v1.MovementCancelled.ended_by 8 string
+wallet.v1.MovementCancelled.movement_id 1 string
+wallet.v1.MovementCancelled.movement_type 3 string
+wallet.v1.MovementCancelled.quote_id 2 optional string
+wallet.v1.MovementCancelled.state 4 MovementState
+wallet.v1.MovementCancelled.structured_reference 6 optional string
+wallet.v1.MovementCompleted.amount 7 Money
+wallet.v1.MovementCompleted.channel 5 string
+wallet.v1.MovementCompleted.charges 12 repeated MovementCharge
+wallet.v1.MovementCompleted.destination_party_id 11 optional string
+wallet.v1.MovementCompleted.movement_id 1 string
+wallet.v1.MovementCompleted.movement_type 3 string
+wallet.v1.MovementCompleted.parent_id 14 optional string
+wallet.v1.MovementCompleted.quote_id 2 optional string
+wallet.v1.MovementCompleted.received 8 Money
+wallet.v1.MovementCompleted.relation 15 optional MovementRelation
+wallet.v1.MovementCompleted.route 13 optional string
+wallet.v1.MovementCompleted.shortfall 16 optional Money
+wallet.v1.MovementCompleted.source_party_id 10 optional string
+wallet.v1.MovementCompleted.state 4 MovementState
+wallet.v1.MovementCompleted.structured_reference 6 optional string
+wallet.v1.MovementCompleted.total 9 Money
+wallet.v1.MovementExpired.amount 7 Money
+wallet.v1.MovementExpired.channel 5 string
+wallet.v1.MovementExpired.movement_id 1 string
+wallet.v1.MovementExpired.movement_type 3 string
+wallet.v1.MovementExpired.quote_id 2 optional string
+wallet.v1.MovementExpired.state 4 MovementState
+wallet.v1.MovementExpired.structured_reference 6 optional string
+wallet.v1.MovementExpired.waited_for 8 optional string
+wallet.v1.MovementFailed.amount 7 Money
+wallet.v1.MovementFailed.channel 5 string
+wallet.v1.MovementFailed.movement_id 1 string
+wallet.v1.MovementFailed.movement_type 3 string
+wallet.v1.MovementFailed.quote_id 2 optional string
+wallet.v1.MovementFailed.reason 8 string
+wallet.v1.MovementFailed.state 4 MovementState
+wallet.v1.MovementFailed.structured_reference 6 optional string
+wallet.v1.MovementHeld.amount 7 Money
+wallet.v1.MovementHeld.channel 5 string
+wallet.v1.MovementHeld.movement_id 1 string
+wallet.v1.MovementHeld.movement_type 3 string
+wallet.v1.MovementHeld.quote_id 2 optional string
+wallet.v1.MovementHeld.reason_class 8 string
+wallet.v1.MovementHeld.state 4 MovementState
+wallet.v1.MovementHeld.structured_reference 6 optional string
+wallet.v1.MovementLinked.amount 7 Money
+wallet.v1.MovementLinked.channel 5 string
+wallet.v1.MovementLinked.movement_id 1 string
+wallet.v1.MovementLinked.movement_type 3 string
+wallet.v1.MovementLinked.parent_id 8 string
+wallet.v1.MovementLinked.quote_id 2 optional string
+wallet.v1.MovementLinked.relation 9 MovementRelation
+wallet.v1.MovementLinked.state 4 MovementState
+wallet.v1.MovementLinked.structured_reference 6 optional string
+wallet.v1.MovementMandateChanged.mandate_id 1 string
+wallet.v1.MovementMandateChanged.most 5 Money
+wallet.v1.MovementMandateChanged.owner 3 string
+wallet.v1.MovementMandateChanged.party_id 2 string
+wallet.v1.MovementMandateChanged.receiver 4 string
+wallet.v1.MovementMandateChanged.rhythm 6 MovementRhythm
+wallet.v1.MovementMandateChanged.state 7 MovementMandateState
+wallet.v1.MovementPending.channel 5 string
+wallet.v1.MovementPending.expected_at 8 optional string
+wallet.v1.MovementPending.movement_id 1 string
+wallet.v1.MovementPending.movement_type 3 string
+wallet.v1.MovementPending.notice_due 10 bool
+wallet.v1.MovementPending.quote_id 2 optional string
+wallet.v1.MovementPending.route 7 optional string
+wallet.v1.MovementPending.state 4 MovementState
+wallet.v1.MovementPending.structured_reference 6 optional string
+wallet.v1.MovementPending.unknown 9 bool
+wallet.v1.MovementReceived.amount 7 Money
+wallet.v1.MovementReceived.channel 5 string
+wallet.v1.MovementReceived.movement_id 1 string
+wallet.v1.MovementReceived.movement_type 3 string
+wallet.v1.MovementReceived.network 8 string
+wallet.v1.MovementReceived.quote_id 2 optional string
+wallet.v1.MovementReceived.state 4 MovementState
+wallet.v1.MovementReceived.structured_reference 6 optional string
+wallet.v1.MovementRefused.amount 7 Money
+wallet.v1.MovementRefused.channel 5 string
+wallet.v1.MovementRefused.movement_id 1 string
+wallet.v1.MovementRefused.movement_type 3 string
+wallet.v1.MovementRefused.quote_id 2 optional string
+wallet.v1.MovementRefused.reason 8 string
+wallet.v1.MovementRefused.state 4 MovementState
+wallet.v1.MovementRefused.structured_reference 6 optional string

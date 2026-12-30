@@ -87,9 +87,11 @@ type Progress struct {
 	Attempt  int
 	Findings int
 	// Applied counts the operations applied so far. Project is the project
-	// with them; it is only valid during the call.
+	// with them, and Touched the paths of the documents that changed since
+	// the last report; both are only valid during the call.
 	Applied int
 	Project *ops.Project
+	Touched []string
 }
 
 // Result is what a run came to.
@@ -144,6 +146,14 @@ func New(mint func() (string, error)) (*Runner, error) {
 		return nil, fmt.Errorf("loop: %w", err)
 	}
 	return &Runner{schemas: schemas, prompts: p, answers: schema.AnswerSchema(), mint: mint}, nil
+}
+
+// Version names exactly what a task tells a model.
+func (r *Runner) Version(task prompts.Task) string { return r.prompts.Version(task) }
+
+// Project parses the files of a draft, to apply a proposal to it.
+func (r *Runner) Project(files map[string][]byte, lim limits.Set) (*ops.Project, error) {
+	return ops.NewProject(r.schemas, files, lim) //nolint:wrapcheck // names its own failures
 }
 
 // AnswerSchema returns the JSON Schema every answer follows, for testing what

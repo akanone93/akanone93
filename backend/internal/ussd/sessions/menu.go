@@ -59,8 +59,8 @@ func (m *menu) screen() screen.Screen {
 }
 
 // answer moves in the menu and returns the app that was chosen, if one was.
-func (m *menu) answer(v *visit, sent string) *routing.AppRef {
-	in := v.handler.channel.Parse(m.screen(), m.Part, v.budget, sent)
+func (m *menu) answer(c textchan.Channel, budget textchan.Budget, sent string) *routing.AppRef {
+	in := c.Parse(m.screen(), m.Part, budget, sent)
 	m.Part, m.Refused = in.Part, in.Invalid
 	if in.Reply == nil {
 		return nil
@@ -80,10 +80,13 @@ func (v *visit) entered(target routing.Target) (*menu, routing.Target) {
 		return nil, target
 	}
 	m := &menu{Title: target.MenuTitle, Items: target.Menu}
+	// The menu belongs to no app, also when the dial is a repeated one and
+	// its app is known.
+	budget := budgetOf(v.handler.o.Limits, v.connection.Limits)
 	for rest := target.Rest; rest != "" && !m.Refused; {
 		var typed string
 		typed, rest, _ = strings.Cut(rest, "*")
-		if app := m.answer(v, typed); app != nil {
+		if app := m.answer(v.handler.channel, budget, typed); app != nil {
 			return nil, routing.Target{Kind: routing.KindApp, App: *app, Rest: rest}
 		}
 	}
@@ -97,11 +100,12 @@ func (v *visit) choose(ctx context.Context, known *entry) (textchan.Text, string
 	}
 	h, e := v.handler, v.event
 	known.Answered = &answered{Sequence: e.Sequence, Text: h.index.mac("answer", e.Text), At: h.o.Now()}
-	app := known.Menu.answer(v, e.Text)
+	app := known.Menu.answer(h.channel, v.budget, e.Text)
 	if app != nil {
 		known.App, known.Menu, v.fresh = *app, nil, true
+		v.within(known)
 	}
-	if err := h.index.save(ctx, v.name, known); err != nil {
+	if err := h.index.save(ctx, v.name, known, lifetimeOf(v.limits)); err != nil {
 		return v.fail(ctx, "", err)
 	}
 	if app == nil {

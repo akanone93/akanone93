@@ -42,7 +42,8 @@ type ClientOptions struct {
 	GatewayURL, APIURL string
 	RuntimeID          string
 	Prover             Prover
-	// Limits bounds what is read of an answer; the zero value is the
+	// Limits are those of the installation. They bound what is read of an
+	// answer, and hold for a session that brings none; the zero value is the
 	// registry's defaults.
 	Limits limits.Set
 }
@@ -51,6 +52,7 @@ type ClientOptions struct {
 // is safe for concurrent use.
 type Client struct {
 	gateway, functions runtimepbconnect.RuntimeGatewayServiceClient
+	limits             limits.Set
 }
 
 // NewClient returns a client. It makes no call.
@@ -66,10 +68,13 @@ func NewClient(o ClientOptions) (*Client, error) {
 	client := *o.HTTP
 	client.Transport = &transport{next: o.HTTP.Transport, runtimeID: o.RuntimeID, prover: o.Prover}
 	most := connect.WithReadMaxBytes(int(min(max(
-		o.Limits.Get(limits.GatewayResponseBytes), o.Limits.Get(limits.FunctionOutputSize))+envelopeBytes, 1<<31-1)))
+		o.Limits.Get(limits.GatewayResponseBytes), o.Limits.Get(limits.FunctionOutputSize),
+		o.Limits.Get(limits.UssdDelegateResponseBytes), o.Limits.Get(limits.UserDataDelegateResponseBytes),
+	)+envelopeBytes, 1<<31-1)))
 	return &Client{
 		gateway:   runtimepbconnect.NewRuntimeGatewayServiceClient(&client, o.GatewayURL, most),
 		functions: runtimepbconnect.NewRuntimeGatewayServiceClient(&client, o.APIURL, most),
+		limits:    o.Limits,
 	}, nil
 }
 
@@ -94,6 +99,9 @@ type Session struct {
 	AppID, EnvironmentID string
 	// Channel is the text channel, "ussd".
 	Channel string
+	// Limits are those in force for the app (LIM-002); the zero value is the
+	// client's.
+	Limits limits.Set
 	// Evidence is asked before each call; nil is a session that knows nothing
 	// of its person. Its error, such as that of an expired token, ends the
 	// call.
@@ -112,6 +120,9 @@ type Host struct {
 func (c *Client) Session(s Session) (*Host, error) {
 	if s.ID == "" || s.AppID == "" || s.EnvironmentID == "" || s.Channel == "" {
 		return nil, errors.New("upstream: a session has an identifier, an app, an environment and a channel")
+	}
+	if s.Limits.IsZero() {
+		s.Limits = c.limits
 	}
 	return &Host{c: c, s: s}, nil
 }

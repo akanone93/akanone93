@@ -6,32 +6,43 @@
  * semantic and policy checks — references, types, PXL, accessibility, budgets, expensive animations (ANI-008) — run
  * one page at a time, so each page is validated once the project is loaded and again, shortly after, whenever it
  * changes (a page whose document is unchanged keeps its findings). A page's own findings replace what the load found
- * in its file, so the counts, the Problems panel and the problems pinned to widgets all show them.
+ * in its file, so the counts, the Problems panel and the problems pinned to widgets all show them. What a text channel
+ * cannot run is the exception: only a check of the whole project sees the channel's flows (`useChannelCheck`), so its
+ * findings stay while their page is as it was checked, and a blocked element until it is fixed.
  */
 
 import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sameList } from "../../lib/steady.ts";
+import { stillBlocked } from "../channels/model.ts";
+import { type FlowProblems, isFlowProblem, type PageDoc, useChannelCheck } from "./use-channel-check.ts";
 import type { Validation } from "./use-validation.ts";
 
 /** How long the checks wait after an edit, so a burst of edits is checked once. */
 export const PAGE_CHECK_DELAY_MS = 300;
 
-interface PageDoc {
-  readonly path: string;
-  readonly kind: string;
-  readonly parsed: unknown;
-}
+const NO_PROBLEMS: readonly Problem[] = [];
 
 const keyOf = (p: Problem) => `${p.file}\u0000${p.path}\u0000${p.code}\u0000${p.message}`;
 
-/** The load's problems with each checked page's findings in place of its file's; each problem once. */
+/**
+ * The load's problems with each checked page's findings in place of its file's, and the last findings about a text
+ * channel (`flow`; the load's without it), save those of a page edited since that it may have resolved; each problem
+ * once.
+ */
 export function mergedProblems(
   loaded: readonly Problem[],
   pages: ReadonlyMap<string, readonly Problem[]>,
+  documents: readonly PageDoc[] = [],
+  flow?: FlowProblems,
 ): readonly Problem[] {
   const seen = new Set<string>();
-  return [...loaded.filter((p) => !pages.has(p.file)), ...[...pages.values()].flat()].filter((p) => {
+  const docs = new Map(documents.map((d) => [d.path, d.parsed]));
+  const own = loaded.filter((p) => !isFlowProblem(p) && !pages.has(p.file));
+  const flows = (flow?.problems ?? loaded.filter(isFlowProblem)).filter(
+    (p) => !pages.has(p.file) || flow?.current(p.file) === true || stillBlocked(p, docs.get(p.file)),
+  );
+  return [...own, ...flows, ...[...pages.values()].flat()].filter((p) => {
     const k = keyOf(p);
     if (seen.has(k)) {
       return false;
@@ -94,9 +105,19 @@ export function usePageChecks(validation: Validation, documents: readonly PageDo
       clearTimeout(timer);
     };
   }, [done, documents]);
+  const flow = useChannelCheck(done?.channels, done?.problems ?? NO_PROBLEMS, documents);
+  // The same list is handed on while it says the same, whatever was edited (STU-121).
+  const last = useRef<readonly Problem[]>([]);
+  const problems = useMemo(() => {
+    if (done === undefined || found.size === 0) {
+      return undefined;
+    }
+    const next = mergedProblems(done.problems, found, documents, flow);
+    last.current = sameList(last.current, next) ? last.current : next;
+    return last.current;
+  }, [done, found, documents, flow]);
   return useMemo(
-    () =>
-      done === undefined || found.size === 0 ? validation : { ...done, problems: mergedProblems(done.problems, found) },
-    [validation, done, found],
+    () => (done === undefined || problems === undefined ? validation : { ...done, problems }),
+    [validation, done, problems],
   );
 }

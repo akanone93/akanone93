@@ -301,13 +301,7 @@ func (s *Service) Generate(ctx context.Context, p auth.Principal, appID, environ
 		if err != nil {
 			return failure(err, "app")
 		}
-		if _, err := target(ctx, q, app, environment, channel); err != nil {
-			return err
-		}
-		if err := s.hasFlutter(ctx, tx, appID); err != nil {
-			return err
-		}
-		if err := patchPrecondition(ctx, q, app, format); err != nil {
+		if err := s.mayGenerate(ctx, tx, app, environment, channel, format); err != nil {
 			return err
 		}
 		if active, found, err := activeJob(ctx, q, app.ID, format); err != nil || found {
@@ -333,6 +327,18 @@ func (s *Service) Generate(ctx context.Context, p auth.Principal, appID, environ
 	return out, err
 }
 
+// mayGenerate reports why no project of an app can be made for a target.
+func (s *Service) mayGenerate(ctx context.Context, tx pgx.Tx, app dbgen.App, environment, channel, format string) error {
+	q := dbgen.New(tx)
+	if _, err := target(ctx, q, app, environment, channel); err != nil {
+		return err
+	}
+	if err := s.hasFlutter(ctx, tx, storage.ID(app.ID)); err != nil {
+		return err
+	}
+	return patchPrecondition(ctx, q, app, format)
+}
+
 // hasFlutter refuses an app that is only on a text channel: it has no
 // Flutter project until the Flutter channel is added (USSD-035). A draft
 // whose app document cannot be read is left to publishing to refuse.
@@ -351,7 +357,10 @@ func (s *Service) hasFlutter(ctx context.Context, tx pgx.Tx, appID string) error
 	var doc struct {
 		Channels *schema.AppChannels `json:"channels"`
 	}
-	if json.Unmarshal(data, &doc) != nil || doc.Channels == nil || doc.Channels.Ussd == nil {
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil //nolint:nilerr // the compiler has judged the document
+	}
+	if doc.Channels == nil || doc.Channels.Ussd == nil {
 		return nil
 	}
 	if flutter := doc.Channels.Ussd.Flutter; flutter != nil && !*flutter {

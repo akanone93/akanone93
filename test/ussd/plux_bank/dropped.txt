@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The network loses the session in the middle of a transfer. The next one starts
+# at the beginning and knows nobody.
+> *847#
+Plux Bank
+1. Your accounts
+2. Language
+3. Exit
+> 1
+Dashboard
+Accounts
+1. Sign in
+2. New transfer
+00 Main menu
+> 1
+Dashboard
+Enter your PIN
+What you type can be seen on the screen.
+PIN
+0 Back
+00 Main menu
+> {pin}
+Dashboard
+Accounts
+- Checking DE89370400440532013000: €2,500.00
+- Savings DE02120300000000202051: €12,000.00
+1. New transfer
+00 Main menu
+> 1
+Transfer
+Available: 2500.00 EUR
+Recipient IBAN
+0 Back
+00 Main menu
+> DE44500105175407324931
+Transfer
+Amount (EUR)
+0 Back
+00 Main menu
+!drop
+> *847#
+Plux Bank
+1. Your accounts
+2. Language
+3. Exit
+> 1
+Dashboard
+Accounts
+1. Sign in
+2. New transfer
+00 Main menu
+> 00
+Plux Bank
+1. Your accounts
+2. Language
+3. Exit
+> 3
+Plux Bank
+Goodbye.
+!end

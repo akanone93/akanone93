@@ -377,7 +377,7 @@ func (s *Service) Release(ctx context.Context, p auth.Principal, id string) erro
 	}
 	// The transaction starts without the person, so that it sees every
 	// environment the code routes to, also of apps barred to them.
-	return s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: p.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
+	return s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: p.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error { //nolint:wrapcheck // wrapped below
 		ids, err := environments(ctx, tx, uid)
 		if err != nil {
 			return err

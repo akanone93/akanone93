@@ -12,13 +12,16 @@ import (
 	"os"
 	"strings"
 
+	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
 	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
 )
 
-const ussdSimulateUsage = "Usage: plux ussd simulate [-C dir] [--profile id] [--locale tag] [--dial *847#] [--script file] [--json]\n\n" +
+const ussdSimulateUsage = "Usage: plux ussd simulate [-C dir | --app id [--environment key] [--release n]] [--profile id] [--locale tag] [--dial *847#] [--script file] [--json]\n\n" +
 	"Compiles the project and dials it on a simulated operator, with the documents' mocks as data: no API is called, every\n" +
-	"PIN is right and nothing is stored. The digits after the short code choose from the first screens. Without --script it\n" +
+	"PIN is right and nothing is stored. With --app it plays that app of the server in the same way: the release --release, or\n" +
+	"the draft without it. The digits after the short code choose from the first screens. Without --script it\n" +
 	"asks for each reply; a reply to a screen that asks for a secret is not echoed. A script is a JSON document\n" +
 	`{"dial":"*847#","expect":"first screen","steps":[{"reply":"1","expect":"next screen"}]}` + "\n" +
 	"in which an absent expect checks nothing. PLX-9502 and exit code 1 when a screen differs, PLX-9500 for an unknown profile."
@@ -50,18 +53,21 @@ func readScript(path string) (simulator.Script, error) {
 	return s, nil
 }
 
-// ussdSimulate runs a local project on the simulator (CLI-009).
+// ussdSimulate runs a local project, or an app of the server, on the simulator
+// (CLI-009).
 func (e env) ussdSimulate(args []string) int {
 	const cmd = "ussd simulate"
-	var dir, profileID, locale, dial, scriptPath string
-	var jsonOut bool
+	var c common
+	var environment, profileID, locale, dial, scriptPath string
+	var release int64
 	set := flag.NewFlagSet(cmd, flag.ContinueOnError)
-	set.StringVar(&dir, "C", ".", "the project `directory`")
+	c.register(set, true)
+	set.StringVar(&environment, "environment", "", "the `key` of the environment of --app (default development)")
+	set.Int64Var(&release, "release", 0, "the `number` of the release of --app to play (default the draft)")
 	set.StringVar(&profileID, "profile", "simulator", "the gateway profile `id`")
 	set.StringVar(&locale, "locale", "", "the person's language `tag`")
 	set.StringVar(&dial, "dial", "", "what to dial (asked for when empty)")
 	set.StringVar(&scriptPath, "script", "", "a `file` with the replies and expected screens")
-	set.BoolVar(&jsonOut, "json", false, "print the result as JSON on stdout")
 	if _, code, ok := parse(set, args, e.stderr, ussdSimulateUsage, 0); !ok {
 		return code
 	}
@@ -69,42 +75,34 @@ func (e env) ussdSimulate(args []string) int {
 	if err != nil {
 		return e.fail(cmd, err)
 	}
-	var script *simulator.Script
-	if scriptPath != "" {
-		s, err := readScript(scriptPath)
-		if err != nil {
-			return e.fail(cmd, err)
-		}
-		script = &s
-	}
-	if _, ok := project(cmd, dir, e.stderr); !ok {
-		return exitUsage
-	}
-	compiled, err := compileProject(dir, true, nil)
+	script, err := optionalScript(scriptPath)
 	if err != nil {
 		return e.fail(cmd, err)
 	}
-	if compiled.Diagnostics.HasErrors() {
-		return finish(compiled.Diagnostics, nil, jsonOut, e.stdout, e.stderr)
+	var driver simulator.Driver
+	if c.app != "" || environment != "" || release != 0 {
+		if err = c.resolve(); err == nil {
+			driver, err = e.simulatedApp(c, environment, &pluxv1.SimulateStartRequest{ReleaseSequence: release, Profile: p.ID, Locale: locale})
+		}
+	} else {
+		var code int
+		if driver, code, err = e.simulatedProject(cmd, c, p, locale); driver == nil && err == nil {
+			return code
+		}
 	}
-	driver, err := e.simulator(simulator.Project{Result: compiled, Environment: "development", Profile: p, Locale: locale, Limits: limits.Defaults()})
 	if err != nil {
 		return e.fail(cmd, err)
 	}
 	result := simResult{Profile: p.ID, Screens: []simulator.Shown{}}
-	if script == nil && dial == "" {
-		line, err := e.ask("Dial: ", false)
-		if err != nil {
-			return e.fail(cmd, usageError("nothing to dial"))
-		}
-		dial = strings.TrimSpace(line)
+	if dial, err = e.dialled(dial, script != nil); err != nil {
+		return e.fail(cmd, err)
 	}
 	err = simulator.NewPhone(driver).Play(context.Background(), simulator.PlayOptions{
 		Dial: dial, Script: script,
 		Ask: func(secret bool) (string, error) { return e.ask("Reply: ", secret) },
 		Show: func(s simulator.Shown) {
 			result.Screens = append(result.Screens, s)
-			if !jsonOut {
+			if !c.json {
 				e.showScreen(s)
 			}
 		},
@@ -113,7 +111,7 @@ func (e env) ussdSimulate(args []string) int {
 	if err != nil {
 		result.Error = err.Error()
 	}
-	if jsonOut {
+	if c.json {
 		if code := e.emit(true, result, ""); code != exitOK {
 			return code
 		}
@@ -122,6 +120,49 @@ func (e env) ussdSimulate(args []string) int {
 		return e.fail(cmd, err)
 	}
 	return exitOK
+}
+
+// dialled returns what to dial, which is asked for unless it was given or a
+// script says it.
+func (e env) dialled(given string, scripted bool) (string, error) {
+	if given != "" || scripted {
+		return given, nil
+	}
+	line, err := e.ask("Dial: ", false)
+	if err != nil {
+		return "", usageError("nothing to dial")
+	}
+	return strings.TrimSpace(line), nil
+}
+
+// optionalScript reads the script at path; without a path there is none.
+func optionalScript(path string) (*simulator.Script, error) {
+	if path == "" {
+		return nil, nil //nolint:nilnil // no script is no error
+	}
+	s, err := readScript(path)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+// simulatedProject plays the project of the working folder. A project that
+// does not compile has no driver; what is wrong is then shown, and the code is
+// that of the command.
+func (e env) simulatedProject(cmd string, c common, p profile.Profile, locale string) (driver simulator.Driver, code int, err error) {
+	if _, ok := project(cmd, c.dir, e.stderr); !ok {
+		return nil, exitUsage, nil
+	}
+	compiled, err := compileProject(c.dir, true, nil)
+	if err != nil {
+		return nil, exitOK, err
+	}
+	if compiled.Diagnostics.HasErrors() {
+		return nil, finish(compiled.Diagnostics, nil, c.json, e.stdout, e.stderr), nil
+	}
+	driver, err = e.simulator(simulator.Project{Result: compiled, Environment: "development", Profile: p, Locale: locale, Limits: limits.Defaults()})
+	return driver, exitOK, err
 }
 
 // showScreen prints a screen, after the reply that led to it, and the codes

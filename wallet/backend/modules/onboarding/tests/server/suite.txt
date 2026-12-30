@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# No answer is stored: a stored image would outlive its day of deletion, and every viewing is
+# recorded (ONB-027). The key is kept, so other content is refused (tests/server/review.rs
+# a_picture_is_sealed_shown_only_with_a_record_and_deleted_on_its_day).
+onboarding.OpenImage: a repeat is carried out again
+onboarding.OpenImage: two at the same time are both carried out
+
+# Refused with another code, on purpose: a customer who names another party is told nothing,
+# before the key is looked at. Other content of the own party is refused with WLT-0007
+# (tests/server/closing.rs a_key_of_a_closing_takes_no_other_content_and_no_other_party).
+onboarding.RequestClosure: the key with other content: WLT-0004 instead of WLT-0007
+
+# An answer where the sample refuses, with the refusal proven elsewhere: a certified service that
+# is down leaves the step waiting (ONB-028), a service that is not there is refused with WLT-1464
+# (tests/server/review.rs a_picture_is_taken_only_from_a_trusted_phone_and_only_if_it_is_one).
+the check is waiting: an answer instead of WLT-1464
+
+# Refused with another code: a level that is held is a target that cannot be asked for (WLT-0002),
+# not an application that has ended.
+an upgrade to the level held: refused with WLT-0002 instead of WLT-1451
+
+# The module names the broken rule as `first:phone` (tests/server/journeys.rs
+# only_a_journey_that_keeps_the_rules_is_taken); the sample says `phone_first`.
+a journey that breaks a country rule: the values of WLT-1450 differ
+
+# The answer is made; the sample shows values of another situation. An upgrade keeps no phone
+# number and names its party; a link answers before the terms of a new customer and the checks;
+# the measures of the sample are of a month of traffic (tests/server/periodic.rs).
+a bank customer is linked: the answer differs from the sample at level
+an upgrade asked again gives the open one: the answer differs from the sample at application.partyId
+an upgrade is started: the answer differs from the sample at application.maskedPhone
+the measures of a month: the answer differs from the sample at measures.0.abandoned

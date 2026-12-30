@@ -39,13 +39,13 @@ flowchart LR
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-076` | A part **MUST** accept an event only from the part of the module that defines its type. | S | High | SPEC |
-| `ARC-077` | A module **MUST NOT** move money, change a right or release personal data on the word of an event alone. | R, S | High | SPEC |
-| `ARC-070` | Every event type **MUST** have a schema, a defining module, and an example in the repository. A type or field **MUST NOT** be removed or change its meaning within a major version. | C | Medium | SPEC |
-| `ARC-071` | The build **MUST** reject an event schema that contains a field classified as personal or secret. | U | High | SPEC |
+| `ARC-076` | A part **MUST** accept an event only from the part of the module that defines its type. | S | High | WIP |
+| `ARC-077` | A module **MUST NOT** move money, change a right or release personal data on the word of an event alone. | R, S | High | WIP |
+| `ARC-070` | Every event type **MUST** have a schema, a defining module, and an example in the repository. A type or field **MUST NOT** be removed or change its meaning within a major version. | C | Medium | WIP |
+| `ARC-071` | The build **MUST** reject an event schema that contains a field classified as personal or secret. | U | High | WIP |
 | `ARC-072` | An event **MUST** reach modules within 1 s and the app stream within 2 s of its commit for 95% of events at peak load. | L | Medium | SPEC |
 | `ARC-073` | A webhook **MUST** carry an ID, a time and a signature over both and the body; receivers can reject messages older than 5 min. Secrets **MUST** be replaceable without a gap. | C, S | High | SPEC |
-| `ARC-074` | Failed deliveries **MUST** be visible to staff and **MUST** be repeatable individually and in bulk. | I | Medium | SPEC |
+| `ARC-074` | Failed deliveries **MUST** be visible to staff and **MUST** be repeatable individually and in bulk. | I | Medium | WIP |
 | `ARC-075` | The app stream **MUST** resume after an interruption from the last event received, for at least 24 h; after that the app reloads its data. | I, F | Medium | SPEC |
 
 ## 4. Settings

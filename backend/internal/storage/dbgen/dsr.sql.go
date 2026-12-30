@@ -320,17 +320,17 @@ func (q *Queries) DsrEraseSessionReplays(ctx context.Context, arg DsrEraseSessio
 }
 
 const dsrEraseSmsMessages = `-- name: DsrEraseSmsMessages :execrows
-DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::bytea[])
 `
 
 type DsrEraseSmsMessagesParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     []byte
+	NumberHashes   [][]byte
 }
 
 func (q *Queries) DsrEraseSmsMessages(ctx context.Context, arg DsrEraseSmsMessagesParams) (int64, error) {
-	result, err := q.db.Exec(ctx, dsrEraseSmsMessages, arg.OrganizationID, arg.AppID, arg.NumberHash)
+	result, err := q.db.Exec(ctx, dsrEraseSmsMessages, arg.OrganizationID, arg.AppID, arg.NumberHashes)
 	if err != nil {
 		return 0, err
 	}
@@ -355,17 +355,17 @@ func (q *Queries) DsrEraseTelemetryEvents(ctx context.Context, arg DsrEraseTelem
 }
 
 const dsrEraseTestNumbers = `-- name: DsrEraseTestNumbers :execrows
-DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::text[])
 `
 
 type DsrEraseTestNumbersParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     string
+	NumberHashes   []string
 }
 
 func (q *Queries) DsrEraseTestNumbers(ctx context.Context, arg DsrEraseTestNumbersParams) (int64, error) {
-	result, err := q.db.Exec(ctx, dsrEraseTestNumbers, arg.OrganizationID, arg.AppID, arg.NumberHash)
+	result, err := q.db.Exec(ctx, dsrEraseTestNumbers, arg.OrganizationID, arg.AppID, arg.NumberHashes)
 	if err != nil {
 		return 0, err
 	}
@@ -373,17 +373,17 @@ func (q *Queries) DsrEraseTestNumbers(ctx context.Context, arg DsrEraseTestNumbe
 }
 
 const dsrEraseTextEvents = `-- name: DsrEraseTextEvents :execrows
-DELETE FROM analytics_text_events WHERE organization_id = $1 AND app_id = $2 AND user_hash = $3
+DELETE FROM analytics_text_events WHERE organization_id = $1 AND app_id = $2 AND user_hash = ANY ($3::text[])
 `
 
 type DsrEraseTextEventsParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	UserHash       string
+	NumberHashes   []string
 }
 
 func (q *Queries) DsrEraseTextEvents(ctx context.Context, arg DsrEraseTextEventsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, dsrEraseTextEvents, arg.OrganizationID, arg.AppID, arg.UserHash)
+	result, err := q.db.Exec(ctx, dsrEraseTextEvents, arg.OrganizationID, arg.AppID, arg.NumberHashes)
 	if err != nil {
 		return 0, err
 	}
@@ -391,17 +391,17 @@ func (q *Queries) DsrEraseTextEvents(ctx context.Context, arg DsrEraseTextEvents
 }
 
 const dsrEraseUssdPushActions = `-- name: DsrEraseUssdPushActions :execrows
-DELETE FROM ussd_push_actions WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+DELETE FROM ussd_push_actions WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::bytea[])
 `
 
 type DsrEraseUssdPushActionsParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     []byte
+	NumberHashes   [][]byte
 }
 
 func (q *Queries) DsrEraseUssdPushActions(ctx context.Context, arg DsrEraseUssdPushActionsParams) (int64, error) {
-	result, err := q.db.Exec(ctx, dsrEraseUssdPushActions, arg.OrganizationID, arg.AppID, arg.NumberHash)
+	result, err := q.db.Exec(ctx, dsrEraseUssdPushActions, arg.OrganizationID, arg.AppID, arg.NumberHashes)
 	if err != nil {
 		return 0, err
 	}
@@ -409,17 +409,17 @@ func (q *Queries) DsrEraseUssdPushActions(ctx context.Context, arg DsrEraseUssdP
 }
 
 const dsrEraseUssdPushes = `-- name: DsrEraseUssdPushes :execrows
-DELETE FROM ussd_pushes WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+DELETE FROM ussd_pushes WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::bytea[])
 `
 
 type DsrEraseUssdPushesParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     []byte
+	NumberHashes   [][]byte
 }
 
 func (q *Queries) DsrEraseUssdPushes(ctx context.Context, arg DsrEraseUssdPushesParams) (int64, error) {
-	result, err := q.db.Exec(ctx, dsrEraseUssdPushes, arg.OrganizationID, arg.AppID, arg.NumberHash)
+	result, err := q.db.Exec(ctx, dsrEraseUssdPushes, arg.OrganizationID, arg.AppID, arg.NumberHashes)
 	if err != nil {
 		return 0, err
 	}
@@ -1021,7 +1021,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'plugin', p
                           'state', state, 'reason', reason, 'segments', segments, 'providerId', provider_id, 'attempts', attempts,
                           'createdAt', created_at, 'updatedAt', updated_at, 'expiresAt', expires_at)::jsonb AS document
   FROM sms_messages
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::bytea[])
  ORDER BY id
  LIMIT $4
 `
@@ -1029,7 +1029,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'plugin', p
 type DsrExportSmsMessagesParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     []byte
+	NumberHashes   [][]byte
 	RowLimit       int32
 }
 
@@ -1039,7 +1039,7 @@ func (q *Queries) DsrExportSmsMessages(ctx context.Context, arg DsrExportSmsMess
 	rows, err := q.db.Query(ctx, dsrExportSmsMessages,
 		arg.OrganizationID,
 		arg.AppID,
-		arg.NumberHash,
+		arg.NumberHashes,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -1100,7 +1100,7 @@ const dsrExportTestNumbers = `-- name: DsrExportTestNumbers :many
 SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'label', label, 'expiresAt', expires_at,
                           'createdAt', created_at)::jsonb AS document
   FROM ussd_test_numbers
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::text[])
  ORDER BY id
  LIMIT $4
 `
@@ -1108,7 +1108,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'label', la
 type DsrExportTestNumbersParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     string
+	NumberHashes   []string
 	RowLimit       int32
 }
 
@@ -1116,7 +1116,7 @@ func (q *Queries) DsrExportTestNumbers(ctx context.Context, arg DsrExportTestNum
 	rows, err := q.db.Query(ctx, dsrExportTestNumbers,
 		arg.OrganizationID,
 		arg.AppID,
-		arg.NumberHash,
+		arg.NumberHashes,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -1142,7 +1142,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'channel', 
                           'releaseSequence', release_sequence, 'pluginKey', plugin_key, 'route', route, 'fields', fields,
                           'receivedAt', received_at, 'locale', locale, 'category', category)::jsonb AS document
   FROM analytics_text_events
- WHERE organization_id = $1 AND app_id = $2 AND user_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND user_hash = ANY ($3::text[])
  ORDER BY time, id
  LIMIT $4
 `
@@ -1150,7 +1150,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'channel', 
 type DsrExportTextEventsParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	UserHash       string
+	NumberHashes   []string
 	RowLimit       int32
 }
 
@@ -1158,7 +1158,7 @@ func (q *Queries) DsrExportTextEvents(ctx context.Context, arg DsrExportTextEven
 	rows, err := q.db.Query(ctx, dsrExportTextEvents,
 		arg.OrganizationID,
 		arg.AppID,
-		arg.UserHash,
+		arg.NumberHashes,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -1182,7 +1182,7 @@ func (q *Queries) DsrExportTextEvents(ctx context.Context, arg DsrExportTextEven
 const dsrExportUssdPushActions = `-- name: DsrExportUssdPushActions :many
 SELECT jsonb_build_object('environmentId', environment_id, 'actedAt', acted_at)::jsonb AS document
   FROM ussd_push_actions
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::bytea[])
  ORDER BY environment_id
  LIMIT $4
 `
@@ -1190,7 +1190,7 @@ SELECT jsonb_build_object('environmentId', environment_id, 'actedAt', acted_at):
 type DsrExportUssdPushActionsParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     []byte
+	NumberHashes   [][]byte
 	RowLimit       int32
 }
 
@@ -1198,7 +1198,7 @@ func (q *Queries) DsrExportUssdPushActions(ctx context.Context, arg DsrExportUss
 	rows, err := q.db.Query(ctx, dsrExportUssdPushActions,
 		arg.OrganizationID,
 		arg.AppID,
-		arg.NumberHash,
+		arg.NumberHashes,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -1224,7 +1224,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'use', push
                           'shortCode', short_code, 'asksPin', pin_until IS NOT NULL, 'state', state, 'reason', reason,
                           'createdAt', created_at, 'updatedAt', updated_at)::jsonb AS document
   FROM ussd_pushes
- WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = ANY ($3::bytea[])
  ORDER BY id
  LIMIT $4
 `
@@ -1232,7 +1232,7 @@ SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'use', push
 type DsrExportUssdPushesParams struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
-	NumberHash     []byte
+	NumberHashes   [][]byte
 	RowLimit       int32
 }
 
@@ -1242,7 +1242,7 @@ func (q *Queries) DsrExportUssdPushes(ctx context.Context, arg DsrExportUssdPush
 	rows, err := q.db.Query(ctx, dsrExportUssdPushes,
 		arg.OrganizationID,
 		arg.AppID,
-		arg.NumberHash,
+		arg.NumberHashes,
 		arg.RowLimit,
 	)
 	if err != nil {

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# lending.AcceptOffer: ports.rs Movements::submit
+lending.AcceptOffer	movement.Submit
+# lending.SetAutoRepayment: ports.rs Movements::put_mandate and end_mandate
+lending.SetAutoRepayment	movement.EndMandate
+lending.SetAutoRepayment	movement.PutMandate
+# lending.SetAutoRepayment: through movement.PutMandate: ports.rs MandateGuard::register
+lending.SetAutoRepayment	guard.RegisterMandate
+# lending.SetAutoRepayment: through movement.EndMandate: ports.rs MandateGuard::end
+lending.SetAutoRepayment	guard.EndMandate

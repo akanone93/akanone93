@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# wallet.AnswerInvitation: a declined wallet closes its account (opening.rs)
+wallet.AnswerInvitation	ledger.CloseAccount
+# wallet.Close: the closed wallet closes its account (endings.rs)
+wallet.Close	ledger.CloseAccount
+# wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+wallet.LiftRestriction	ledger.ReleaseHold
+# wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+wallet.Open	ledger.OpenAccount
+# wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+wallet.SetRestriction	ledger.PlaceHold

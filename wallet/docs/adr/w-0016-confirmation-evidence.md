@@ -1,6 +1,6 @@
 # W-0016 The person's own signature travels to the exit
 
-**Status:** Accepted, 2026-12-22. Replaces [W-0006](w-0006-approval-methods.md).
+**Status:** Accepted, 2026-12-22. Replaces [W-0006](w-0006-approval-methods.md). Points 1 and 5 are changed by [W-0019](w-0019-functions-of-the-platform.md): the platform's runtime shows codes and values with the words of the plugin and takes the PIN.
 
 ## Context
 

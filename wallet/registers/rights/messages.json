@@ -1,0 +1,93 @@
+{
+  "module": "messages",
+  "permissions": [
+    {
+      "allows": "Deliveries, costs, reports",
+      "name": "wallet.message.view",
+      "operations": [
+        "message.GetReport",
+        "message.GetStatus",
+        "message.ListCampaigns",
+        "message.GetCampaign"
+      ],
+      "text": "`message.GetReport`, `GetStatus`, `ListCampaigns`, `GetCampaign`"
+    },
+    {
+      "allows": "Send a stored message again, with a reason",
+      "name": "wallet.message.resend",
+      "operations": [
+        "message.SendAgain"
+      ],
+      "text": "`message.SendAgain`"
+    },
+    {
+      "allows": "Open a document of a customer, with a reason",
+      "name": "wallet.message.document",
+      "operations": [
+        "message.GetDocument"
+      ],
+      "text": "`message.GetDocument`"
+    },
+    {
+      "allows": "Preview and test templates",
+      "name": "wallet.message.template",
+      "operations": [
+        "message.PreviewTemplate",
+        "message.TestTemplate"
+      ],
+      "text": "`message.PreviewTemplate`, `TestTemplate`; drafts of `message_rules`"
+    },
+    {
+      "allows": "Prepare, try and control campaigns",
+      "name": "wallet.message.campaign",
+      "operations": [
+        "message.PrepareCampaign",
+        "message.StartTrial",
+        "message.PauseCampaign",
+        "message.ResumeCampaign",
+        "message.StopCampaign"
+      ],
+      "text": "`message.PrepareCampaign`, `StartTrial`, `PauseCampaign`, `ResumeCampaign`, `StopCampaign`"
+    },
+    {
+      "allows": "Approve campaigns of others",
+      "name": "wallet.message.approve",
+      "operations": [
+        "message.ApproveCampaign"
+      ],
+      "text": "`message.ApproveCampaign`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "See the merchant, messages, help; report fraud",
+      "name": "shop.user",
+      "operations": [
+        "message.ListInbox",
+        "message.GetMessage",
+        "message.MarkRead",
+        "message.GetDocument",
+        "message.GetPreferences",
+        "message.SetPreferences",
+        "message.RegisterPushAddress",
+        "message.ReportShown"
+      ],
+      "text": "`merchant.GetMerchant`, `GetOwnMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+    },
+    {
+      "allows": "See the company, what waits for the own person, messages, help; report fraud",
+      "name": "company.user",
+      "operations": [
+        "message.ListInbox",
+        "message.GetMessage",
+        "message.MarkRead",
+        "message.GetDocument",
+        "message.GetPreferences",
+        "message.SetPreferences",
+        "message.RegisterPushAddress",
+        "message.ReportShown"
+      ],
+      "text": "`business.GetAccount`, `ListWaiting`, `AddComment`, `RemoveUser`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `support.UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop`"
+    }
+  ]
+}
