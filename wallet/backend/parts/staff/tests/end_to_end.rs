@@ -55,8 +55,7 @@ const SIGNERS: [(&str, u8); 2] = [
 const AT: &str = "2026-01-01T00:00:00.000Z";
 const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
-const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
- {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max"}]}}"#;
+const PACK: &str = include_str!("../../../../countries/xt/pack.json");
 const SERVER: Part = Part::Own("staff", Module::Configuration);
 const REPORTING: Part = Part::Own("staff", Module::Reporting);
 
@@ -186,13 +185,17 @@ impl Installation {
         let own = authority.issue(&[&home(SERVER).identity(SERVER)], NOW);
         authority.folder(&folder.join("certificates"), &own);
         std::fs::create_dir_all(folder.join("keys")).unwrap();
-        let mut trust = format!("release-line {}\nloosen-wait 60\n", hex(&[7; 32]));
+        let line = pair(7);
+        let of_line = hex(line.public_key().as_ref());
+        let mut trust = format!("release-line {of_line}\nloosen-wait 60\n");
         for (signer, seed) in SIGNERS {
             let key = hex(pair(seed).public_key().as_ref());
             let _ = writeln!(trust, "staff {signer} key1 {key}");
         }
         std::fs::write(folder.join("keys/trust"), trust).unwrap();
         std::fs::write(folder.join("pack.json"), PACK).unwrap();
+        let signature = hex(line.sign(PACK.as_bytes()).as_ref());
+        std::fs::write(folder.join("pack.json.sig"), signature).unwrap();
         let (listen, health) = (free_port(), free_port());
         let database = database_address();
         let name = db.ask("SELECT current_database()");
@@ -200,7 +203,7 @@ impl Installation {
         let file = format!(
             "cell.id = {CELL}\ncell.environment = test\ncell.institution = {INSTITUTION}\n\
              server.listen = {listen}\nserver.health = {health}\nserver.shutdownGrace = 5s\n\
-             database.address = {database}\ndatabase.name = {name}\n\
+             database.address = {database}\ndatabase.name = {name}\ninstitution = ins_01m8qedc00e008000000000001\n\
              certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n\
              pack.file = {at}/pack.json\n"
         );
@@ -342,6 +345,7 @@ async fn staff_serves_configuration_to_the_parts_of_the_table_only() {
     let ended = child.0.wait().unwrap();
     assert!(ended.success(), "{ended:?} {}", installation.log());
     refuses_a_wrong_configuration(&installation);
+    refuses_an_unsigned_pack(&installation);
     refuses_other_migrations(&db, &installation);
 }
 
@@ -360,6 +364,21 @@ fn refuses_other_migrations(db: &TestDb, installation: &Installation) {
     let said = String::from_utf8(out.stderr).unwrap();
     assert!(!out.status.success(), "{said}");
     assert!(said.contains("migrations: 999"), "{said}");
+}
+
+/// A pack that somebody has changed after the release line signed it: no start.
+fn refuses_an_unsigned_pack(installation: &Installation) {
+    let pack = installation.folder.join("pack.json");
+    std::fs::write(&pack, format!("{PACK} ")).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_staff-configuration"))
+        .arg(installation.folder.join("staff.conf"))
+        .env_clear()
+        .output()
+        .unwrap();
+    let said = String::from_utf8(out.stderr).unwrap();
+    assert!(!out.status.success(), "{said}");
+    assert!(said.contains("the country pack"), "{said}");
+    std::fs::write(&pack, PACK).unwrap();
 }
 
 fn refuses_a_wrong_configuration(installation: &Installation) {

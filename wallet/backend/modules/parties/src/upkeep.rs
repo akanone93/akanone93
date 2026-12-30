@@ -7,6 +7,7 @@
 use core::time::Duration;
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_jobs::{Step, Stopping, repeat_until};
 
 use crate::module::{party_of, row};
@@ -32,6 +33,8 @@ impl Parties {
         }
         let ids: Vec<_> = cached.into_iter().map(row).collect();
         let ids = &ids;
+        let boundary = Boundary::new("party.DropErasedKeys", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let erased = ctx
             .transaction_boxed(Cause::job("party.DropKeys"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.all::<ErasedAmong>((ids,)).await?) })
@@ -51,17 +54,22 @@ impl Parties {
     /// A fault of the database or of the key service.
     pub async fn upkeep(&self, ctx: &mut Context) -> Result<Step, Fault> {
         self.drop_erased_keys(ctx).await?;
+        let boundary = Boundary::new("party.Upkeep", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let wrapped = ctx
             .transaction_boxed(Cause::job("party.RewrapKeys"), |tx| {
                 Box::pin(async move { self.rewrap_keys(tx, BATCH).await })
             })
             .await?;
         let moved = self.advance_phones(ctx).await?;
+        let boundary = Boundary::new("party.Upkeep", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::job("party.Relations"), |tx| {
             Box::pin(async move {
                 self.advance_relations(tx).await?;
                 self.advance_documents(tx).await?;
-                self.drop_private(tx).await
+                self.drop_private(tx).await?;
+                self.drop_care(tx).await
             })
         })
         .await?;

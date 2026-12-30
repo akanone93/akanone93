@@ -8,6 +8,7 @@ use core::time::Duration;
 
 use kit_contract::{Code, Hash, Language, Token, Wire};
 use kit_db::{At, Cause, Context, Reason, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::Plan;
 
@@ -221,6 +222,8 @@ impl MessageModule {
     ) -> Result<Made, Fault> {
         let mut own = self.own(ctx, wish.party, rule.topic).await?;
         let draft = self.draft(rule, &wish, &mut own).await;
+        let boundary = Boundary::new("message.Make", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             let (draft, wish) = (&draft, &wish);
             Box::pin(async move {

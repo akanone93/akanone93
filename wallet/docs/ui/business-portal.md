@@ -112,6 +112,7 @@ These sentences stand in plain words on BP-07 as well. A page that breaks one of
 | Income | Invoices BP-26 | Without an invoice BP-29 |
 | Income | Collections BP-30 | — |
 | Income | Requests BP-32 | — |
+| Income | Debit mandates BP-33 | — |
 | Money | Accounts BP-36 | — |
 | Money | Cash position BP-39 | — |
 | Money | Statements BP-40 | Delivery BP-41 |
@@ -202,6 +203,7 @@ An ID whose page the person cannot open is plain text. A reference of another co
 | BP-30 | Collections | `/collections` | List |
 | BP-31 | Collection | `/collections/:id` | Record |
 | BP-32 | Requests for money | `/requests` | List |
+| BP-33 | Debit mandates of payers | `/mandates` | List |
 
 ### 5.4 Accounts, statements, loans: [pages/biz-money.md](pages/biz-money.md)
 
@@ -288,7 +290,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | `business.ApiCreatePayment`, `ApiUploadFile`, `ApiGetStatus` | Company software | Signed with the key of the software (`BUS-100`) |
 | `merchant.CreateOnlinePayment`, `GetOnlinePayment`, `CancelOnlinePayment`, `RefundOnlinePayment` | Server of an online shop | Signed with the key of the shop (`MER-090`) |
 | `market.ExchangeCode`, `GetProfile`, `ConfirmDeletion`, `RequestPayment`, `GetPaymentState`, `CancelPayment`, `RefundPayment`, `ChargeMandate` | Server of a partner | Signed with the key of the partner (`MKT-040`) |
-| `movement.Quote`, `SubmitContainer`, `GetContainer` | Modules | The page calls the operation of the module that owns the matter |
+| `movement.Quote`, `SubmitContainer`, `GetContainer`, `Get`, `GetByReference`, `List`, `Cancel`, `DecideApproval` | Modules | The page calls the operation of the module that owns the matter |
 | `party.AddRelation`, `AcceptRelation` | Module `business` | Users are invited and accept with operations of `business` |
 
 ## 7. How a page is built
@@ -308,7 +310,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-500` | The rules `PRT-001`, `PRT-003` to `PRT-005`, `PRT-010` to `PRT-015`, `PRT-020`, `PRT-021`, `PRT-023`, `PRT-030`, `PRT-033`, `PRT-042`, `PRT-044` to `PRT-046`, `PRT-060` and `PRT-062` of the [operations portal](operations-portal.md) **MUST** hold here too, with the differences of §2.1. | E, C | Medium | SPEC |
-| `PRT-501` | The register of pages **MUST** carry the marks of the cards. A mark that differs from the approval in the table of the module, and an operation of a company, merchant or partner that stands neither on a card nor in §6, **MUST** fail the check in CI. | C | High | SPEC |
+| `PRT-501` | The register of pages **MUST** carry the marks of the cards. A mark that differs from the approval in the table of the module, and an operation of a company, merchant or partner that stands neither on a card nor in §6, **MUST** fail the check in CI. | C | High | WIP |
 
 ### 8.2 For whom, and with which right
 
@@ -317,7 +319,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | `PRT-510` | The name of the organisation **MUST** stand in the header of every page, on every `PhoneSheet`, on every printed page and in every file that the portal hands out. | E | High | WIP |
 | `PRT-511` | The portal **MUST** show a page, part or action only if a right of the person opens the operation behind it (`BUS-019`, `MER-016`). The module **MUST** refuse the operation for everybody else, whatever the portal shows. | S, E | High | WIP |
 | `PRT-512` | When the organisation is changed or the session ends in one tab, all other tabs of the browser **MUST** stop within 2 s, empty themselves and name the organisation for which the browser now acts. A form that was open in such a tab **MUST NOT** be sent for the new one. | S, E | High | WIP |
-| `PRT-513` | Tab title, address, history of the browser, messages of the browser and the clipboard **MUST NOT** receive a name, an amount, an account number or a payment text from the portal, except a value that the person copies with a button. | S, E | High | SPEC |
+| `PRT-513` | Tab title, address, history of the browser, messages of the browser and the clipboard **MUST NOT** receive a name, an amount, an account number or a payment text from the portal, except a value that the person copies with a button. | S, E | High | WIP |
 | `PRT-514` | The page **MUST** show the time left from 2 min before the end of a session. At the end it **MUST** remove all values from the page and the memory of the browser. | S, E | Medium | WIP |
 | `PRT-515` | For a person with `company.manage` the emergency stop **MUST** be reachable from every page in at most two steps, also with the keyboard alone, and **MUST** work while other parts of the page fail. | E, F, A | High | WIP |
 
@@ -338,8 +340,8 @@ Operations that a company, a merchant or a partner may call and that stand on no
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-530` | A person without `company.salary.view` **MUST** see of a salary file only kind, number of lines, total, day and state, also in searches, in the record of actions, in messages and in the answer of the server. | S, E | High | WIP |
-| `PRT-531` | A text, name or amount that a person searches for **MUST** go to the server only inside the request, and **MUST NOT** be in an address. A list **MUST** be searched in the page only when it has been read to its end. | S, E | High | SPEC |
-| `PRT-532` | Files with rows **MUST** be made only by the server, through the operations named on the card. The portal **MUST NOT** make one in the browser. | S, E | High | SPEC |
+| `PRT-531` | A text, name or amount that a person searches for **MUST** go to the server only inside the request, and **MUST NOT** be in an address. A list **MUST** be searched in the page only when it has been read to its end. | S, E | High | WIP |
+| `PRT-532` | Files with rows **MUST** be made only by the server, through the operations named on the card. The portal **MUST NOT** make one in the browser. | S, E | High | WIP |
 | `PRT-533` | The full account number of a supplier or receiver **MUST** be visible only while the person who enters it has the form open. Afterwards every page **MUST** show name, bank and the last four digits. | S, E | High | SPEC |
 
 ### 8.5 Files

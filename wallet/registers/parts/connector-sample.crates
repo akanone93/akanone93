@@ -68,6 +68,7 @@ kit_class
 kit_contract
 kit_db
 kit_errors
+kit_events
 kit_flow
 kit_ids
 kit_jobs

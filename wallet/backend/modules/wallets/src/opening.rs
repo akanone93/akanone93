@@ -12,7 +12,9 @@ use kit_money::Currency;
 use ledger::{CloseAccountRequest, ModuleName, OpenAccountRequest};
 
 use crate::number::new_number;
-use crate::queries::{Answer, Gone, Open, SetAccount, SetHolders, SetSigning, SweepPending};
+use crate::queries::{
+    Answer, Gone, HoldersWaiting, Open, SetAccount, SetHolders, SetSigning, SweepPending,
+};
 use crate::{
     About, Fault, WalletClosed, WalletError, WalletEvent, WalletHolderRight, WalletKind,
     WalletOpened, WalletPurpose, WalletSigning, Wallets,
@@ -27,6 +29,15 @@ pub struct Evidence {
     pub hash: [u8; 32],
     /// The person who has confirmed; absent for an opening without a person.
     pub confirmed_by: Option<PartyId>,
+}
+
+/// Which holders a joint wallet has beside its owner after a change.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HolderChange {
+    /// These; an empty list leaves the holders as they are.
+    Listed(Vec<Proposed>),
+    /// None.
+    NoOther,
 }
 
 /// A person who is to hold the wallet beside its owner.
@@ -358,26 +369,28 @@ impl Wallets {
     }
 
     /// Changes the holders of a joint wallet beside its owner and who must approve, at the
-    /// state `etag` (`WAL-042`). An empty list leaves the holders as they are. A person who is
-    /// added holds nothing until this person has accepted.
+    /// state `etag` (`WAL-042`). An empty list leaves the holders as they are; `NoOther` ends
+    /// all of them. A person who is added holds nothing until this person has accepted.
+    ///
+    /// Answers the holders who still have to confirm the same change; until then only the
+    /// confirmation of `party` is kept, for `wallet.pendingMax`. Nobody is left to be waited
+    /// for once the change is made.
     ///
     /// # Errors
-    /// `NotFound` for who is no holder; `ChangedMeanwhile`; `HolderApprovalMissing`;
-    /// `InvalidRequest` for holders that this wallet cannot have.
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the fields of SetHolders and who"
-    )]
+    /// `NotFound` for who is no holder; `ChangedMeanwhile`; `InvalidRequest` for holders that this wallet cannot have.
     pub async fn set_holders(
         &self,
         tx: &mut Tx<'_>,
         wallet: WalletId,
         party: PartyId,
         etag: i64,
-        holders: &[Proposed],
+        change: &HolderChange,
         signing: WalletSigning,
-        approved_by: &[PartyId],
-    ) -> Result<(), Fault> {
+    ) -> Result<Vec<PartyId>, Fault> {
+        let holders = match change {
+            HolderChange::Listed(holders) => holders.as_slice(),
+            HolderChange::NoOther => &[],
+        };
         // Guardians are named by relations that this module cannot prove.
         if holders
             .iter()
@@ -394,21 +407,28 @@ impl Wallets {
         if tx.optional::<Gone>((&parties,)).await?.is_some() {
             return Err(Fault::invalid("holders"));
         }
-        let approvers: Vec<String> = approved_by.iter().map(ToString::to_string).collect();
+        let (id, name) = (RowId::new(wallet.to_bytes()), party.to_string());
+        let age = i64::from(self.settings.pending_max_seconds);
         let answer = tx
             .optional::<SetHolders>((
-                RowId::new(wallet.to_bytes()),
-                &party.to_string(),
+                id,
+                &name,
                 etag,
                 &parties,
                 &relations,
                 signing.code(),
-                &approvers,
+                matches!(change, HolderChange::NoOther),
+                age,
             ))
             .await?;
         match answer.as_ref().map(|(word,)| word.as_str()) {
-            Some("done") => Ok(()),
-            Some("approval") => Err(WalletError::HolderApprovalMissing.into()),
+            Some("done") => Ok(Vec::new()),
+            Some("waiting") => {
+                let left = tx.all::<HoldersWaiting>((id, &name, age)).await?;
+                let read = |(party,): &(String,)| PartyId::parse(party);
+                let left: Result<Vec<_>, _> = left.iter().map(read).collect();
+                left.map_err(|_| Fault::Damaged("party"))
+            }
             Some("changed") => Err(Fault::General(GeneralError::ChangedMeanwhile)),
             Some("holders") => Err(Fault::invalid("holders")),
             Some("not_found") => Err(Fault::not_found()),

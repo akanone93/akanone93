@@ -29,6 +29,10 @@ service MessageService {
   // The own inbox, newest first, in pages.
   rpc ListInbox(MessageServiceListInboxRequest) returns (MessageServiceListInboxResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -38,6 +42,10 @@ service MessageService {
   // One message of the own inbox.
   rpc GetMessage(MessageServiceGetMessageRequest) returns (MessageServiceGetMessageResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -47,6 +55,10 @@ service MessageService {
   // Marks messages of the own inbox as read.
   rpc MarkRead(MessageServiceMarkReadRequest) returns (MessageServiceMarkReadResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -67,7 +79,11 @@ service MessageService {
   // A signed document of a message.
   rpc GetDocument(MessageServiceGetDocumentRequest) returns (MessageServiceGetDocumentResponse) {
     option (declaration) = {
-      permission: "wallet.message.document"
+      permission: [
+        "company.user",
+        "shop.user",
+        "wallet.message.document"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -77,6 +93,10 @@ service MessageService {
   // The own channels per topic.
   rpc GetPreferences(MessageServiceGetPreferencesRequest) returns (MessageServiceGetPreferencesResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -86,6 +106,10 @@ service MessageService {
   // Changes the own channels and the lock screen detail.
   rpc SetPreferences(MessageServiceSetPreferencesRequest) returns (MessageServiceSetPreferencesResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -96,6 +120,10 @@ service MessageService {
   // Registers the push token of the device.
   rpc RegisterPushAddress(MessageServiceRegisterPushAddressRequest) returns (MessageServiceRegisterPushAddressResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -106,6 +134,10 @@ service MessageService {
   // Takes the report of the app that a push was shown.
   rpc ReportShown(MessageServiceReportShownRequest) returns (MessageServiceReportShownResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -136,7 +168,7 @@ service MessageService {
   // Deliveries of a person or of a message, in pages.
   rpc GetStatus(MessageServiceGetStatusRequest) returns (MessageServiceGetStatusResponse) {
     option (declaration) = {
-      permission: "wallet.message.view"
+      permission: ["wallet.message.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -146,7 +178,7 @@ service MessageService {
   // Sends a stored message again to the verified address of its owner.
   rpc SendAgain(MessageServiceSendAgainRequest) returns (MessageServiceSendAgainResponse) {
     option (declaration) = {
-      permission: "wallet.message.resend"
+      permission: ["wallet.message.resend"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -157,7 +189,7 @@ service MessageService {
   // Deliveries, failures and cost, in pages.
   rpc GetReport(MessageServiceGetReportRequest) returns (MessageServiceGetReportResponse) {
     option (declaration) = {
-      permission: "wallet.message.view"
+      permission: ["wallet.message.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -167,7 +199,7 @@ service MessageService {
   // Shows a text of a text pack with sample values.
   rpc PreviewTemplate(MessageServicePreviewTemplateRequest) returns (MessageServicePreviewTemplateResponse) {
     option (declaration) = {
-      permission: "wallet.message.template"
+      permission: ["wallet.message.template"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -177,7 +209,7 @@ service MessageService {
   // Sends a test to a phone of a staff member.
   rpc TestTemplate(MessageServiceTestTemplateRequest) returns (MessageServiceTestTemplateResponse) {
     option (declaration) = {
-      permission: "wallet.message.template"
+      permission: ["wallet.message.template"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -188,7 +220,7 @@ service MessageService {
   // Prepares a campaign with its audience and estimate.
   rpc PrepareCampaign(MessageServicePrepareCampaignRequest) returns (MessageServicePrepareCampaignResponse) {
     option (declaration) = {
-      permission: "wallet.message.campaign"
+      permission: ["wallet.message.campaign"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -199,7 +231,7 @@ service MessageService {
   // Starts the trial of a campaign.
   rpc StartTrial(MessageServiceStartTrialRequest) returns (MessageServiceStartTrialResponse) {
     option (declaration) = {
-      permission: "wallet.message.campaign"
+      permission: ["wallet.message.campaign"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -210,7 +242,7 @@ service MessageService {
   // Releases the rest of a campaign of another person.
   rpc ApproveCampaign(MessageServiceApproveCampaignRequest) returns (MessageServiceApproveCampaignResponse) {
     option (declaration) = {
-      permission: "wallet.message.approve"
+      permission: ["wallet.message.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -221,7 +253,7 @@ service MessageService {
   // Pauses a campaign.
   rpc PauseCampaign(MessageServicePauseCampaignRequest) returns (MessageServicePauseCampaignResponse) {
     option (declaration) = {
-      permission: "wallet.message.campaign"
+      permission: ["wallet.message.campaign"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -232,7 +264,7 @@ service MessageService {
   // Resumes a paused campaign.
   rpc ResumeCampaign(MessageServiceResumeCampaignRequest) returns (MessageServiceResumeCampaignResponse) {
     option (declaration) = {
-      permission: "wallet.message.campaign"
+      permission: ["wallet.message.campaign"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -243,7 +275,7 @@ service MessageService {
   // Stops a campaign for good.
   rpc StopCampaign(MessageServiceStopCampaignRequest) returns (MessageServiceStopCampaignResponse) {
     option (declaration) = {
-      permission: "wallet.message.campaign"
+      permission: ["wallet.message.campaign"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -254,7 +286,7 @@ service MessageService {
   // Campaigns, in pages.
   rpc ListCampaigns(MessageServiceListCampaignsRequest) returns (MessageServiceListCampaignsResponse) {
     option (declaration) = {
-      permission: "wallet.message.view"
+      permission: ["wallet.message.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -264,7 +296,7 @@ service MessageService {
   // One campaign with its trial result, cost and complaints.
   rpc GetCampaign(MessageServiceGetCampaignRequest) returns (MessageServiceGetCampaignResponse) {
     option (declaration) = {
-      permission: "wallet.message.view"
+      permission: ["wallet.message.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE

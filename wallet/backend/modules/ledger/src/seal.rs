@@ -4,6 +4,7 @@
 //! The seal: signed blocks over all journals, their verification and the root statements.
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::JournalId;
 
 use crate::chain::{block_root, journal_digest};
@@ -92,6 +93,8 @@ impl Ledger {
             .map(|(_, content)| journal_digest(content))
             .collect::<Result<Vec<_>, _>>()?;
         let root = block_root(number, &previous, &digests)?;
+        let boundary = Boundary::new("ledger.SealNext", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let signed = self.chain_key()?.sign(&root).await?;
         let ids: Vec<RowId> = waiting.iter().map(|(id, _)| *id).collect();
         let event = LedgerBlockSealed {
@@ -100,6 +103,8 @@ impl Ledger {
             hash: crate::values::hash(&root)?,
         };
         let block = (number, previous, root, signed, ids);
+        let boundary = Boundary::new("ledger.SealNext", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let added = ctx
             .transaction_boxed(Cause::job("ledger.Seal"), |tx| {
                 let (number, previous, root, signed, ids) = &block;
@@ -220,6 +225,8 @@ impl Ledger {
     /// # Errors
     /// `DependencyUnavailable` where the watch does not take one; it stays waiting.
     pub async fn hand_roots(&self, ctx: &mut Context, watch: &dyn Watch) -> Result<usize, Fault> {
+        let boundary = Boundary::new("ledger.HandRoots", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let waiting = ctx
             .transaction_boxed(Cause::job("ledger.Root"), |tx| {
                 Box::pin(async move {
@@ -243,6 +250,8 @@ impl Ledger {
                 previous: fixed(&previous)?,
             };
             watch.hand(&statement).await?;
+            let boundary = Boundary::new("ledger.HandRoots", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::job("ledger.Root"), |tx| {
                 Box::pin(async move {
                     tx.optional::<MarkHanded>((n,)).await?;
@@ -253,6 +262,21 @@ impl Ledger {
             handed = handed.saturating_add(1);
         }
         Ok(handed)
+    }
+
+    /// The number and the root of the last block, which name the state of the whole ledger.
+    ///
+    /// # Errors
+    /// Every `DbError` as `Database`.
+    pub async fn chain_head(&self, ctx: &mut Context) -> Result<Option<(u64, [u8; 32])>, Fault> {
+        let read = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.optional::<ChainHead>(()).await?) })
+        });
+        let head = read.await?.map(|(number, root)| {
+            let root = <[u8; 32]>::try_from(root).map_err(|_| Fault::Damaged("root"))?;
+            Ok((count(number)?, root))
+        });
+        head.transpose()
     }
 
     /// Whether the seal or the roots are late.

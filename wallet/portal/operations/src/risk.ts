@@ -56,9 +56,9 @@ export const RISK = [
   describe(
     'OP-91',
     'The module creates what stands here.',
-    'List Suspicion Reports risk.ListSuspicionReports;Get Suspicion Report risk.GetSuspicionReport;Get Submission report.GetSubmission+wallet.report.suspicious',
+    'List Suspicion Reports risk.ListSuspicionReports;Get Submission report.GetSubmission+wallet.report.suspicious',
     '',
-    'Prepare for sending report.PrepareSuspiciousReport;Approve risk.ApproveSuspicionReport',
+    'Open the report risk.GetSuspicionReport;Prepare for sending report.PrepareSuspiciousReport;Approve risk.ApproveSuspicionReport',
   ),
   describe(
     'OP-92',

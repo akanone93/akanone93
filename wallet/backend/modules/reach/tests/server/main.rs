@@ -21,6 +21,7 @@ mod gateway;
 mod languages;
 mod line;
 mod measures;
+mod menus;
 mod pages;
 mod platform;
 mod preferences;

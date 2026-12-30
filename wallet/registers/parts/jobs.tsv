@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# Every job (ARC-107): module, program, job, operation for which it asks others, pause after a
+# step that found nothing, longest time between two successes, what customers notice.
+accounts	service	make_papers	account.RequestStatement	10 s	15 min	statements and proofs are not made
+accounts	service	begin_monthly	account.RequestStatement	1 h	26 h	monthly statements are not begun
+accounts	service	expire_papers	account.RequestStatement	1 h	26 h	old papers stay open
+accounts	service	prepare_older	account.RequestStatement	1 min	1 h	older entries of linked accounts do not come
+transfers	service	run_schedules	transfer.CreateSchedule	1 min	1 h	scheduled transfers are not sent
+transfers	service	expire_requests	transfer.CreateRequest	10 min	6 h	old requests for money stay open
+transfers	service	lapse_recalls	transfer.RequestRecall	10 min	6 h	recalls without an answer stay open
+payments	service	run_auto_pays	payment.SetAutoPay	1 min	1 h	automatic payments of bills are not sent
+payments	service	run_debits	payment.ListDebits	1 min	1 h	debits of others are not announced or paid
+cards	service	run_due	card.Request	30 s	15 min	news of the card processor is not handled
+lending	service	day_end	lending.RunDayEnd	1 h	26 h	interest and arrears are not worked out
+lending	service	run_debits	lending.SetAutoRepayment	10 min	3 h	automatic repayments are not taken
+lending	service	tidy	lending.RunDayEnd	1 min	1 h	contracts are not sent and offers do not end
+savings	service	run_rules	savings.PutRule	1 min	1 h	savings rules save nothing
+savings	service	run_deposits	savings.OpenDeposit	10 min	26 h	term deposits are not paid out
+savings	service	run_groups	savings.CreateGroup	10 min	26 h	contributions of groups are not collected
+savings	service	run_insurance	savings.BuyPolicy	10 min	26 h	premiums are not paid
+agents	service	tend	agent.Apply	1 min	1 h	agents do not get their float wallets, places and payouts
+merchants	service	tend	merchant.Apply	10 s	15 min	shops get no wallets, notices and refunds
+merchants	service	watch_sales	merchant.GetReport	10 min	6 h	unusual sales are not noticed
+business	service	run_due	business.ListAccounts	10 s	1 h	rights of users and owners do not change
+business	service	run_orders	business.PreparePayment	10 s	15 min	approved orders of companies are not sent
+business	service	run_suppliers	business.AddSupplier	1 min	6 h	new suppliers stay in waiting
+business	service	run_mandates	business.AddMandate	1 min	6 h	mandates of companies do not begin
+business	service	run_debits	business.UploadFile	1 min	1 h	debits of companies are not collected
+business	service	remind_due	business.CreateInvoice	10 min	26 h	reminders of invoices are not sent
+business	service	register_due	business.CreateInvoice	1 min	1 h	invoices have no tax number
+business	service	warn_due	business.ListAccounts	1 h	26 h	companies get no warning of a low balance
+business	service	make_exports	business.RequestExport	1 min	1 h	exports of statements are not made
+business	service	deliver_due	business.SetDelivery	1 min	6 h	exports are not delivered
+marketplace	service	advance_rollouts	market.StartRollout	1 min	1 h	versions of mini apps do not reach more customers
+marketplace	service	deletions_due	market.ListAccess	1 h	26 h	partners are not asked whether data is deleted
+marketplace	service	expire_points	market.GetPoints	1 h	26 h	old points do not end
+marketplace	service	expire_requests	market.RequestPayment	1 min	1 h	old requests for payment stay open
+marketplace	service	forget_calls	market.RequestPayment	1 h	26 h	nothing; the list of used keys grows
+marketplace	service	pay_benefits	market.PutOffer	1 min	6 h	cashback and points do not come
+marketplace	service	report_points_value	market.GetPoints	1 h	26 h	nothing; the books miss the value of open points
+marketplace	service	send_marketing	market.PutOffer	1 min	26 h	offers are not announced
+marketplace	service	send_notices	market.RequestPayment	10 s	1 h	partners get no notices of payments
+marketplace	service	settle_referrals	market.PutOffer	10 min	26 h	rewards for referrals do not come
+marketplace	service	suspend_overdue	market.DecidePartner	1 h	26 h	partners without a review go on
+marketplace	service	wind_down	market.Close	1 h	26 h	ended partners keep open payments
+support	service	sweep	support.ListCases	10 s	15 min	answers and deadlines of complaints are missed
+insights	service	sync_due	insight.Recalculate	10 min	26 h	overviews of spending are old
+insights	service	sweep	insight.Recalculate	10 min	6 h	deleted analyses stay longer than promised
+operations	staff	tick	ops.GetSystemState	5 s	15 min	waiting changes of staff are not carried out
+reporting	staff	run_due	report.RequestReport	1 min	1 h	reports are not made or sent
+reporting	staff	expire	report.RequestReport	1 h	26 h	old files stay longer than allowed
+consent	people	sweep	consent.StartPrivacyRequest	1 min	6 h	expired consents and privacy requests stay open
+configuration	staff	activate_due	config.Activate	1 s	15 min	a planned release does not start

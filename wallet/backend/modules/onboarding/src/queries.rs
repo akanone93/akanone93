@@ -117,6 +117,8 @@ kit_db::queries! {
         (RowId, &'a str, bool, bool, bool, Option<i64>) -> ();
     write AskRestriction = "queries/ask_restriction.sql":
         (RowId) -> ();
+    write NoteSilent = "queries/note_silent.sql":
+        (RowId, &'a [String], i64) -> (Vec<String>);
     write TryClosure = "queries/try_closure.sql":
         (RowId) -> ();
     read DueClosures = "queries/due_closures.sql":

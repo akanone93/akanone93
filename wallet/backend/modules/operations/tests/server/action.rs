@@ -155,6 +155,28 @@ async fn an_approved_action_is_carried_out_once_and_a_stop_needs_no_risk() {
     );
 }
 
+// Verifies: OPS-036, CFG-012.
+#[tokio::test]
+async fn on_old_settings_only_what_stops_is_carried_out() {
+    let world = World::new().await;
+    let view = view_as(&world, "support_agent").await;
+    let (action, stop) = ("identity.StartRecovery", "identity.BlockAccess");
+    *world.others.outdated.lock().unwrap() = true;
+    let stopped = prepare(&world, stop, &view, 1).await.unwrap();
+    assert!(stopped.done);
+    let refused = prepare(&world, action, &view, 2).await.unwrap_err();
+    assert!(format!("{refused:?}").contains("WLT-0010"), "{refused:?}");
+    // Prepared before, it is not carried out either; nobody was asked for it.
+    *world.others.outdated.lock().unwrap() = false;
+    assert!(!prepare(&world, action, &view, 3).await.unwrap().done);
+    *world.others.outdated.lock().unwrap() = true;
+    let asked = world.others.asked.lock().unwrap().len();
+    prepare(&world, action, &view, 3).await.unwrap_err();
+    assert_eq!(world.others.asked.lock().unwrap().len(), asked);
+    *world.others.outdated.lock().unwrap() = false;
+    assert!(prepare(&world, action, &view, 3).await.unwrap().done);
+}
+
 // Verifies: RSK-100, OPS-036.
 #[tokio::test]
 async fn a_sensitive_action_runs_only_if_risk_allows_it_and_a_stop_asks_nothing() {

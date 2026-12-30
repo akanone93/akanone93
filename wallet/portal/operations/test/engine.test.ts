@@ -10,6 +10,7 @@ import {
   recheck,
   ruleFault,
   stepsOf,
+  supportNotice,
   Unsent,
   versionState,
   whoSigns,
@@ -26,6 +27,7 @@ import {
   sentence,
   toAddress,
 } from '../src/parts';
+import { SECURITY_UNTIL } from '../src/release';
 import { customerSees, Resume, timeLeft, Views } from '../src/view';
 
 const card = (id: string) => {
@@ -89,6 +91,8 @@ test('each state of a part has its own words and a lost source keeps the value w
   const ready = partOf(start, { ...none, value: { items: [1] } }, { filtered: false });
   const stale = partOf(ready, { kind: 'unknown', at: '' }, { filtered: false });
   expect(sentence(stale, 'x')).toBe('Not known, last value 14:02:11.');
+  // An empty list is current: the first entry can be made there.
+  expect(actionsAllowed(true, { state: 'empty', why: 'nothing' })).toBe(true);
   expect([actionsAllowed(true, ready), actionsAllowed(true, stale), actionsAllowed(false, ready)]).toEqual([
     true,
     false,
@@ -165,6 +169,18 @@ test('reasons, rules, unsent forms, versions and bulk limits', () => {
   expect(versionState('1', '2', now, now)).toBe('asks');
   expect(versionState('1', '2', now - 30 * 60_000, now)).toBe('refuses');
   expect([bulkAllowed(true, 50), bulkAllowed(true, 51), bulkAllowed(false, 2)]).toEqual([true, false, false]);
+});
+
+// Verifies: QLT-064 (U, R).
+test('every release names the end of its security corrections and staff hear of it 180 days before', () => {
+  const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
+  expect(supportNotice('2028-12-30', at('2028-07-02'))).toBeNull();
+  expect(supportNotice('2028-12-30', at('2028-07-03'))).toContain('until 2028-12-30');
+  expect(supportNotice('2028-12-30', at('2028-12-30'))).toContain('until 2028-12-30');
+  expect(supportNotice('2028-12-30', at('2028-12-31'))).toContain('since 2028-12-30');
+  for (const none of ['', 'soon', '2028-13-01', '2028']) expect(supportNotice(none, 0)).toContain('names no day');
+  // This release names one, and it is not over when the program is built.
+  expect(supportNotice(SECURITY_UNTIL, Date.now()) ?? '').not.toMatch(/names no day|since/);
 });
 
 // Verifies: PRT-004.

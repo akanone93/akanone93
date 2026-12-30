@@ -7,7 +7,7 @@
 use core::future::{Future, ready};
 use core::time::Duration;
 
-use kit_contract::Code;
+use kit_contract::{Code, UuidText};
 use kit_ids::{DisputeId, Instant, MovementId, PartyId, StaffId};
 use kit_money::Money;
 
@@ -34,6 +34,28 @@ pub struct DisputeSettings {
     /// `liability.customerMax`: the most the customer bears when the report came within the
     /// time after the payment.
     pub customer_max: Vec<(Duration, Money)>,
+    /// `tricked.*`: what the place gives back to a deceived customer.
+    pub tricked: TrickedRule,
+}
+
+/// What the law of the place says about a payment made because of a deception. Its default,
+/// for a place that says nothing: staff decide, no refund follows by itself.
+#[derive(Clone, Debug, Default)]
+pub struct TrickedRule {
+    /// `tricked.refund`.
+    pub refund: bool,
+    /// `tricked.reportDays`; nothing: every report is in time.
+    pub report_days: Option<u32>,
+    /// `tricked.refundHours`.
+    pub refund_hours: Option<u32>,
+    /// `tricked.refundMax`; nothing: no limit.
+    pub refund_max: Option<Money>,
+    /// `tricked.excessMax`; nothing: the customer bears no part.
+    pub excess_max: Option<Money>,
+    /// `tricked.receiverShare` in percent; without one nothing is claimed from others.
+    pub receiver_share: u8,
+    /// `tricked.refusalReasons`.
+    pub refusal_reasons: Vec<Code>,
 }
 
 /// The dates and limits of one kind.
@@ -70,6 +92,50 @@ pub struct DisputedMovement {
     pub at_agent: bool,
     /// When the person reported the loss of the phone or card, if before now.
     pub reported_at: Option<Instant>,
+    /// The money went to another institution.
+    pub outside: bool,
+}
+
+/// A payment from another institution that arrived here.
+#[derive(Clone, Debug)]
+pub struct ArrivedMovement {
+    /// Who received it.
+    pub party: PartyId,
+    /// How much arrived.
+    pub amount: Money,
+    /// The institution that sent it.
+    pub sender: Code,
+}
+
+/// An amount about one deception for the owner of the money. Dispute, movement and revision
+/// are its key; of a claim the highest revision holds, and its amount is the whole claim.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShareClaim {
+    /// The case.
+    pub dispute: DisputeId,
+    /// The payment; for a return that is set against the refund, the first one of the case.
+    pub movement: MovementId,
+    /// The customer.
+    pub party: PartyId,
+    /// Counts from 1.
+    pub revision: u32,
+    /// How much.
+    pub amount: Money,
+}
+
+/// What another institution is paid for its claim, once for each claim.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClaimPayment {
+    /// The claim; also the key of the payment.
+    pub claim: UuidText,
+    /// Who is paid.
+    pub claimant: Code,
+    /// Its own number of the case.
+    pub reference: String,
+    /// The payment that had arrived.
+    pub movement: MovementId,
+    /// How much.
+    pub amount: Money,
 }
 
 /// A movement that an event names, with whose it is.
@@ -263,6 +329,12 @@ pub trait DisputePorts: Send + Sync + 'static {
         ready(None)
     }
 
+    /// Whether the person has a mark in force that more care is needed (`party.GetCare`,
+    /// purpose `more_care`).
+    fn needs_care(&self, _party: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+
     /// Carries out a protective step.
     fn protect(&self, _step: Protection) -> impl Future<Output = Option<()>> + Send {
         ready(None)
@@ -283,6 +355,32 @@ pub trait DisputePorts: Send + Sync + 'static {
 
     /// Asks the owner of the money, or asks again what became of it.
     fn carry_out(&self, _remedy: Remedy) -> impl Future<Output = Option<RemedyAnswer>> + Send {
+        ready(None)
+    }
+
+    /// Lets the claim against the institution of the receiver stand in `settlement`.
+    fn claim_share(&self, _claim: ShareClaim) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+
+    /// Takes what came back above the loss for the institution, which has paid the refund.
+    fn set_against(&self, _claim: ShareClaim) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+
+    /// The payment of another institution that arrived here; `Some(None)` if there is none.
+    fn arrived_movement(
+        &self,
+        _movement: MovementId,
+    ) -> impl Future<Output = Option<Option<ArrivedMovement>>> + Send {
+        ready(None)
+    }
+
+    /// Pays another institution, or answers what became of it.
+    fn pay_claim(
+        &self,
+        _payment: ClaimPayment,
+    ) -> impl Future<Output = Option<RemedyAnswer>> + Send {
         ready(None)
     }
 }

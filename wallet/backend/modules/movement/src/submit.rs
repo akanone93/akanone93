@@ -15,7 +15,7 @@ use crate::engine::{Asker, Customer, Fault, row};
 use crate::exchange::act;
 use crate::queries::{FindQuote, Receive};
 use crate::stored::load;
-use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
+use crate::{Engine, Movement, MovementError, MovementProof, SubmitRequest, SubmitResponse, op};
 
 /// The approval as the database compares it.
 pub(crate) struct Proof {
@@ -112,6 +112,12 @@ impl Engine {
         request: SubmitRequest,
     ) -> Result<SubmitResponse, Fault> {
         if admitted.principal().calling_module().is_some() {
+            let owed = |one: &MovementProof| {
+                matches!(one, MovementProof::Rule(_) | MovementProof::Statement(_))
+            };
+            if request.proofs.iter().any(owed) {
+                return self.submit_owed(ctx, admitted, &request).await;
+            }
             return self.submit_mandate(ctx, admitted, &request).await;
         }
         let customer = Customer::of(admitted)?;
@@ -150,6 +156,8 @@ impl Engine {
         self.learn_ends(ctx).await?;
         let cause = Cause::operation(operation);
         let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
+        let boundary = Boundary::new("movement.Accept", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let received = ctx.transaction_boxed(cause, |tx| {
             let intent = (new, asker.principal.as_str(), key);
             Box::pin(self.receive(tx, asker, proof, intent, request))
@@ -200,7 +208,7 @@ impl Engine {
             .await
     }
 
-    async fn receive(
+    pub(crate) async fn receive(
         &self,
         tx: &mut Tx<'_>,
         asker: &Asker,
@@ -259,6 +267,8 @@ impl Engine {
         ctx: &mut Context,
         id: MovementId,
     ) -> Result<Movement, Fault> {
+        let boundary = Boundary::new("movement.Movement", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.Get"), |tx| {
             Box::pin(async move {
                 let found = load(tx, id).await?;

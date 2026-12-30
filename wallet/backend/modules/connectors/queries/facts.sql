@@ -3,7 +3,7 @@ SELECT jsonb_build_object('use', r.use, 'state', h.state, 'program', r.program,
     'kind', o.kind, 'main', o.main, 'enquiry', o.enquiry, 'consent', o.consent,
     'purposes', o.purposes, 'per_minute', o.per_minute, 'amounts', o.amounts,
     'timeout_ms', o.timeout_ms, 'not_found_after_ms', o.not_found_after_ms,
-    'kept_for_ms', o.kept_for_ms,
+    'kept_for_ms', o.kept_for_ms, 'model_checked_on', r.rules -> 'model' ->> 'checked_on',
     'recovered', (SELECT connector.ms(max(p.since)) FROM connector.breaker AS p
         WHERE p.connector_id = r.connector_id AND p.state = 'passing' AND NOT starts_with(p.operation, 'target:')),
     'stopped', EXISTS (SELECT 1 FROM connector.stop AS s

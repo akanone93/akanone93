@@ -31,7 +31,7 @@ impl CardModule {
         let once = Once::of(admitted, &clean(&request)?)?;
         let processor = connector(admitted);
         let (now, module) = (self.now_ms(), self.clone());
-        let answer = transaction(ctx, "card.HandleReversal", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.HandleReversal", move |tx| {
             let (once, processor, request) = (once.clone(), processor.clone(), request.clone());
             let alerts = Arc::clone(&module.parts.alerts);
             Box::pin(async move {
@@ -58,27 +58,32 @@ impl CardModule {
         let processor = authorisation.connector.clone();
         let reference = authorisation.processor_ref.clone();
         let now = self.now_ms();
-        transaction(ctx, "card.HandleAuthorisation", move |tx| {
-            let (processor, reference) = (processor.clone(), reference.clone());
-            Box::pin(async move {
-                let (_, mut a) = locked(tx, &processor, &reference).await?;
-                if a.state == "deciding" {
-                    give_up(tx, &mut a, "system").await?;
-                    return Ok(true);
-                }
-                if a.state != "held" || a.told {
-                    return Ok(["refused", "reversed"].contains(&a.state.as_str()));
-                }
-                "reversed".clone_into(&mut a.state);
-                a.reversed_minor = a.billing_minor;
-                a.reason = Some("system".to_owned());
-                a.void_unsent = true;
-                store(tx, &a).await?;
-                tell_refused(tx, &a).await?;
-                spend_single_use(tx, &a.card_id, now).await?;
-                Ok(true)
-            })
-        })
+        transaction(
+            &self.boundaries,
+            ctx,
+            "card.HandleAuthorisation",
+            move |tx| {
+                let (processor, reference) = (processor.clone(), reference.clone());
+                Box::pin(async move {
+                    let (_, mut a) = locked(tx, &processor, &reference).await?;
+                    if a.state == "deciding" {
+                        give_up(tx, &mut a, "system").await?;
+                        return Ok(true);
+                    }
+                    if a.state != "held" || a.told {
+                        return Ok(["refused", "reversed"].contains(&a.state.as_str()));
+                    }
+                    "reversed".clone_into(&mut a.state);
+                    a.reversed_minor = a.billing_minor;
+                    a.reason = Some("system".to_owned());
+                    a.void_unsent = true;
+                    store(tx, &a).await?;
+                    tell_refused(tx, &a).await?;
+                    spend_single_use(tx, &a.card_id, now).await?;
+                    Ok(true)
+                })
+            },
+        )
         .await
     }
 }

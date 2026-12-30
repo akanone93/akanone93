@@ -22,6 +22,7 @@ kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-jobs = { path = "../../kit/jobs" }
 kit-money = { path = "../../kit/money" }
@@ -29,6 +30,7 @@ serde_json = { version = "1.0.157", default-features = false, features = ["std"]
 
 
 [dev-dependencies]
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 operations = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }

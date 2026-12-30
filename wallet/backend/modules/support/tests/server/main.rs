@@ -26,6 +26,7 @@ mod editors;
 mod interface;
 mod notices;
 mod phone;
+mod received_claims;
 mod records;
 mod staff;
 mod stops;
@@ -33,6 +34,7 @@ mod stops_flows;
 mod system;
 mod tables;
 mod talk;
+mod tricked;
 mod world;
 
 use kit_db::{check_queries, unused_files};

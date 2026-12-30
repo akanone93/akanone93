@@ -98,6 +98,9 @@ pub struct CaseTimes {
     pub report: Option<u32>,
     /// `risk.fileMax`, in bytes.
     pub file_max: u64,
+    /// `aml.alertHours` of the country pack for a high, a medium and a low severity, in
+    /// seconds; nothing where the pack names none.
+    pub alert: Option<[u32; 3]>,
 }
 
 impl Default for CaseTimes {
@@ -113,6 +116,7 @@ impl Default for CaseTimes {
             information: 5 * 86_400,
             report: None,
             file_max: 10 * 1_048_576,
+            alert: None,
         }
     }
 }
@@ -129,6 +133,21 @@ impl CaseTimes {
             "rating" => self.rating,
             _ => self.review,
         })
+    }
+}
+
+impl CaseTimes {
+    /// The deadline of a case that an alert opens or joins (`RSK-113`): that of its kind, or the
+    /// longest handling time of its severity where this is shorter. Fraud, a rule on staff and
+    /// every person with a high rating are of high severity, and the rest is of medium severity.
+    #[must_use]
+    pub fn alert_deadline(&self, kind: &str, rated_high: bool) -> i64 {
+        let usual = self.deadline(kind);
+        let Some([high, medium, _]) = self.alert else {
+            return usual;
+        };
+        let severe = rated_high || kind != "aml";
+        usual.min(i64::from(if severe { high } else { medium }))
     }
 }
 

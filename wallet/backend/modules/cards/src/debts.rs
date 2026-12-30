@@ -64,13 +64,13 @@ impl CardModule {
 
     /// Asks `movement` for what the oldest open debt of each wallet still owes (`CRD-048`).
     pub(crate) async fn recover_debts(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<OldestDebts>(()).await?) })
         })
         .await?;
         for (debt, card, holder, funding, currency) in found {
             let (id, of) = (debt.clone(), card.clone());
-            let attempt = transaction(ctx, "card.Sweep", move |tx| {
+            let attempt = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                 let (id, of) = (id.clone(), of.clone());
                 Box::pin(async move {
                     lock(tx, &of).await?;
@@ -102,7 +102,7 @@ impl CardModule {
             }
             let taken = asked.saturating_sub(shortfall);
             let seq = i32::try_from(seq).map_err(|_| Fault::Damaged("attempt"))?;
-            transaction(ctx, "card.Sweep", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                 let (debt, card) = (debt.clone(), card.clone());
                 Box::pin(async move {
                     lock(tx, &card).await?;

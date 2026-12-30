@@ -166,6 +166,8 @@ kit_db::queries! {
     /// Writes the institution once.
     write NewInstitution = "queries/new_institution.sql":
         (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    /// Whether the cell has a release, in force or not.
+    read Begun = "queries/begun.sql": () -> (RowId);
     /// The institution of the cell.
     read Institution = "queries/institution.sql":
         () -> (RowId, String, String, String, String, String, Vec<String>, i64);

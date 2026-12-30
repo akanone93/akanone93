@@ -6,6 +6,7 @@
 
 use core::future::Future;
 use core::pin::Pin;
+use std::collections::BTreeMap;
 
 use kit_contract::Wire;
 use kit_db::{DbError, IdempotencyKey, RowId, Tx, Work};
@@ -60,6 +61,36 @@ pub trait Alarm: Send + Sync {
         currency: Currency,
         day: BusinessDate,
     ) -> Work<'t, Option<bool>, DbError>;
+    /// Tells finance that too much of the money of customers lies at one bank (`WAL-096`).
+    /// `Some(true)` only when the alert is certainly on its way.
+    fn bank_share<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: &'t BankShare,
+        _: BusinessDate,
+    ) -> Work<'t, Option<bool>, DbError> {
+        Box::pin(core::future::ready(Ok(None)))
+    }
+}
+
+/// How much of the money of customers lies at one bank.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BankShare {
+    /// The code of the bank; nothing for all accounts whose bank nobody has named.
+    pub bank: Option<String>,
+    /// What the accounts there hold.
+    pub held: Money,
+    /// Of this much at all banks.
+    pub of: Money,
+}
+
+impl BankShare {
+    /// Whether the share is above so many percent.
+    #[must_use]
+    pub fn above(&self, percent: u8) -> bool {
+        let part = i128::from(self.held.minor_units()).saturating_mul(100);
+        part > i128::from(self.of.minor_units()).saturating_mul(i128::from(percent))
+    }
 }
 
 /// Until an alarm is connected no alert leaves.
@@ -217,7 +248,44 @@ impl Wallets {
                 return Err(Fault::General(GeneralError::FeatureDisabled));
             }
         }
+        if let Some(most) = self.settings.bank_share_max {
+            for share in self.bank_shares(&proof)? {
+                if share.above(most)
+                    && self
+                        .alarm
+                        .bank_share(tx, &share, proof.business_date)
+                        .await?
+                        != Some(true)
+                {
+                    return Err(Fault::General(GeneralError::FeatureDisabled));
+                }
+            }
+        }
         Ok(proof)
+    }
+
+    /// The share of each bank in the balances of a proof (`WAL-096`). Accounts without a named
+    /// bank count together as one, and an account below zero holds nothing.
+    ///
+    /// # Errors
+    /// `Damaged` if the balances do not add up to an amount.
+    pub fn bank_shares(&self, proof: &WalletSafeguardProof) -> Result<Vec<BankShare>, Fault> {
+        let mut banks: BTreeMap<Option<String>, i64> = BTreeMap::new();
+        let mut all = 0_i64;
+        for account in &proof.accounts {
+            let named = self.settings.safeguard_banks.iter();
+            let bank = named.clone().find(|(id, _)| *id == account.account_id);
+            let held = account.statement_balance.minor_units().max(0);
+            let sum = banks.entry(bank.map(|(_, name)| name.clone())).or_default();
+            *sum = sum.checked_add(held).ok_or_else(damaged)?;
+            all = all.checked_add(held).ok_or_else(damaged)?;
+        }
+        let share = |(bank, held)| BankShare {
+            bank,
+            held: Money::new(proof.currency, held),
+            of: Money::new(proof.currency, all),
+        };
+        Ok(banks.into_iter().map(share).collect())
     }
 
     /// What of the institution's money the latest proofs report as free: nothing unless the

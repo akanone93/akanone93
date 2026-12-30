@@ -459,15 +459,29 @@ impl movement::Configuration for Reader {
         found.map(|(_, rules)| rules.clone())
     }
 
-    /// None yet: no document says which cut-off time of which network a type follows, and
-    /// without an answer nothing is quoted to outside.
+    /// From the document `calendar` in the time zone of the institution.
     fn execution_day(
         &self,
-        _: &str,
+        network: &str,
         _: Currency,
-        _: kit_ids::Instant,
+        now: kit_ids::Instant,
     ) -> Option<movement::ExecutionDay> {
-        None
+        let snapshot = self.snapshot();
+        let mut calendars = snapshot
+            .documents
+            .iter()
+            .filter(|((kind, _), _)| kind == "calendar");
+        // With two of them nobody can say which one counts.
+        let ((_, calendar), None) = (calendars.next()?, calendars.next()) else {
+            return None;
+        };
+        let day = now.to_string();
+        let zone = self.pack().on("calendar.timeZone", day.get(..10)?)?;
+        let crate::values::Setting::Code(zone) = &zone.value else {
+            return None;
+        };
+        let zone = kit_ids::BusinessZone::parse(zone).ok()?;
+        crate::calendar::execution_day(calendar, &zone, network, now)
     }
 
     fn submit_wait_ms(&self) -> u64 {

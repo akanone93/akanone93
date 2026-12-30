@@ -56,9 +56,9 @@
       "name": "shop.user",
       "operations": [
         "merchant.GetMerchant",
-        "merchant.GetReport"
+        "merchant.GetOwnMerchant"
       ],
-      "text": "`merchant.GetMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+      "text": "`merchant.GetMerchant`, `GetOwnMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
     },
     {
       "allows": "Take payments at a till",
@@ -141,6 +141,16 @@
         "merchant.EndPayoutAccount"
       ],
       "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Contracts and the end of the company account",
+      "name": "company.owner",
+      "operations": [
+        "merchant.Apply",
+        "merchant.Upgrade",
+        "merchant.AcceptContract"
+      ],
+      "text": "`business.RequestClosure`, `market.ApplyAsPartner`, `merchant.Apply`, `Upgrade`, `AcceptContract`, `lending.AcceptOffer`, `CancelLoan`, `SetAutoRepayment`, `AcceptHardshipOption`, `risk.GetInformationRequest`, `AnswerInformationRequest`"
     }
   ]
 }

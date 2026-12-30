@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Code, EntityRef, Principal, Refusal, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::StaffId;
 
 use crate::entry::{Entry, restriction};
@@ -157,11 +158,13 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, DECIDE).await?;
+        once.check(&self.boundaries, context, DECIDE).await?;
         let second = self.peers.needs_second(
             self.kind_of(context, &request.item_id).await?.as_str(),
             &request.decision,
         );
+        let boundary = Boundary::new("ops.Decide", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let next = context
             .transaction_boxed(Cause::operation(DECIDE), |tx| {
                 let (once, request) = (once.clone(), request.clone());
@@ -235,6 +238,8 @@ impl<P: Peers> OpsModule<P> {
             let item = crate::queue::read(&*self.peers, context, &carried.item.id).await?;
             return Ok(DecideItemResponse { item });
         }
+        let boundary = Boundary::new("ops.Decide", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(DECIDE), |tx| {
                 let carried = carried.clone();
@@ -266,6 +271,8 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        let boundary = Boundary::new("ops.ApproveProposal", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let next = context
             .transaction_boxed(Cause::operation(APPROVE), |tx| {
                 let (once, request) = (once.clone(), request.clone());
@@ -310,6 +317,8 @@ impl<P: Peers> OpsModule<P> {
             let item = crate::queue::read(&*self.peers, context, &carried.item.id).await?;
             return Ok(ApproveDecisionResponse { item });
         }
+        let boundary = Boundary::new("ops.ApproveProposal", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(APPROVE), |tx| {
                 let carried = carried.clone();
@@ -371,6 +380,8 @@ impl<P: Peers> OpsModule<P> {
         let idle = self.idle_seconds();
         let before = self.peers.escalate_before_seconds();
         let before = i64::from(before.clamp(BEFORE.0, BEFORE.1));
+        let boundary = Boundary::new("ops.Sweep", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::job("ops.SweepQueues"), |tx| {
                 Box::pin(async move {

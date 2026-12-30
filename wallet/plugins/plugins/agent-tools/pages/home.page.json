@@ -270,6 +270,9 @@
                     "props": {
                       "crossAxisAlignment": "stretch"
                     },
+                    "visible": {
+                      "$expr": "page.asOf > dateTime(\"2000-01-01T00:00:00Z\")"
+                    },
                     "children": [
                       {
                         "id": "01d0c450-6c00-7000-9000-8ac387ecfd54",

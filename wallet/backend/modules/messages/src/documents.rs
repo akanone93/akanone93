@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Token};
 use kit_db::{At, Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::fault::Fault;
 use crate::inbox::digest;
@@ -72,6 +73,8 @@ impl MessageModule {
         };
         let Some(address) = address else {
             let what = request.message_id.to_string();
+            let boundary = Boundary::new("message.Document", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
                 let what = &what;
                 Box::pin(async move {

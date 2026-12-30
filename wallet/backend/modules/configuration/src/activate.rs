@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Code, Halt, Refusal};
 use kit_db::{Cause, Context, DbError, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 
 use crate::life::Fault;
@@ -109,6 +110,8 @@ impl Configuration {
         let tag = etag_number(&request.etag).map_err(Halt::from)?;
         let start = request.effective_at;
         let (at, seen) = (start.to_string(), request.etag);
+        let boundary = Boundary::new("config.Schedule", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Activate"), move |tx| {
                 let (at, seen) = (at.clone(), seen.clone());
@@ -164,6 +167,8 @@ impl Configuration {
             .map_err(database)?;
         let mut active = 0_u32;
         for (release,) in due {
+            let boundary = Boundary::new("config.ActivateDue", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let done: Result<bool, Fault> = ctx
                 .transaction_boxed(Cause::operation("config.Activate"), move |tx| {
                     Box::pin(self.activate_one(tx, release))

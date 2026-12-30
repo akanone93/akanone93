@@ -117,7 +117,7 @@ async fn security_and_money_cannot_be_switched_off() {
         choice(MessageTopic::Money, &[Inbox, Email]),
     ] {
         let refused = choose(&world, vec![bad]).await;
-        assert!(refused.contains("2254"), "{refused}");
+        assert!(refused.contains("WLT-2254"), "{refused}");
     }
     assert_eq!(world.count("preference WHERE channels = '{sms}'"), "1");
     for topic in ["security", "money"] {
@@ -301,12 +301,17 @@ async fn an_email_code_is_void_after_its_tries_and_nothing_of_it_is_stored() {
         .book
         .text_of("email_code", Email, "en", "Your code: {code}");
     let party = me(&world).await;
-    *world.mail.domain.lock().unwrap() = Some(true);
     let mut context = world.context();
-    world.module.check_domains(&mut context).await.unwrap();
     let address = PersonalText::new("someone@example.test".into());
     let language = Language::parse("en").unwrap();
     let module = &world.module;
+    // Before the domain has passed its check nothing leaves.
+    let early = module
+        .send_email_code(&mut context, party, &address, &language)
+        .await;
+    assert!(format!("{early:?}").contains("WLT-2262"), "{early:?}");
+    *world.mail.domain.lock().unwrap() = Some(true);
+    world.module.check_domains(&mut context).await.unwrap();
     module
         .send_email_code(&mut context, party, &address, &language)
         .await
@@ -318,9 +323,9 @@ async fn an_email_code_is_void_after_its_tries_and_nothing_of_it_is_stored() {
     );
     let wrong = if code == "000000" { "111111" } else { "000000" };
     for _ in 0..5 {
-        assert!(enter(&world, wrong).await.contains("2256"));
+        assert!(enter(&world, wrong).await.contains("WLT-2256"));
     }
-    assert!(enter(&world, &code).await.contains("2256"), "used up");
+    assert!(enter(&world, &code).await.contains("WLT-2256"), "used up");
     module
         .send_email_code(&mut context, party, &address, &language)
         .await

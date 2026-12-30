@@ -1,0 +1,1033 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "page",
+  "id": "01d0c450-6c00-7000-9000-ed5f70b7bf50",
+  "key": "airtime",
+  "route": "pay-airtime",
+  "pageKind": "screen",
+  "title": {
+    "$t": "01d0c450-6c00-7000-9000-9306011ad50e"
+  },
+  "state": [
+    {
+      "id": "01d0c450-6c00-7000-9000-93c01f4f0105",
+      "name": "busy",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-dadaa772cc9d",
+      "name": "failureCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-03c210a12e95",
+      "name": "failureKind",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-a7937bf0c397",
+      "name": "walletId",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-df2216512cd7",
+      "name": "phone",
+      "type": "string",
+      "default": "",
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-85890a5d8adf",
+      "name": "amount",
+      "type": "money?",
+      "default": null,
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bb86de041578",
+      "name": "productId",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-974b673ab0f1",
+      "name": "confirmed",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-542e54199f68",
+      "name": "operatorCode",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-ae5ed88fb1f1",
+      "name": "amountShown",
+      "type": "money",
+      "default": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-581bf8e707c2",
+      "name": "amountShownKnown",
+      "type": "bool",
+      "default": false,
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d18c1c84daa",
+      "name": "total",
+      "type": "money",
+      "default": {
+        "amount": "0.00",
+        "currency": "EUR"
+      },
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0a0979682662",
+      "name": "totalKnown",
+      "type": "bool",
+      "default": false,
+      "sensitive": true
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-bf2b04caa2ce",
+      "name": "expiresAt",
+      "type": "dateTime",
+      "default": "2000-01-01T00:00:00Z"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-77f50c0df328",
+      "name": "quoteId",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-767b615bdc37",
+      "name": "purchaseId",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-9bcd01e38f94",
+      "name": "quoteWarnings",
+      "type": "list<string>",
+      "default": []
+    }
+  ],
+  "root": {
+    "id": "01d0c450-6c00-7000-9000-c9d7d433d941",
+    "type": "Scaffold",
+    "slots": {
+      "appBar": {
+        "id": "01d0c450-6c00-7000-9000-afa6067ba915",
+        "type": "AppBar",
+        "slots": {
+          "title": {
+            "id": "01d0c450-6c00-7000-9000-9fe1efc9cb50",
+            "type": "Text",
+            "props": {
+              "data": {
+                "$t": "01d0c450-6c00-7000-9000-9306011ad50e"
+              }
+            }
+          }
+        }
+      },
+      "body": {
+        "id": "01d0c450-6c00-7000-9000-0e0b63e96a3d",
+        "type": "SingleChildScrollView",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-b1edf476be21",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-55b6fca4d0c4",
+                "type": "Column",
+                "props": {
+                  "crossAxisAlignment": "stretch"
+                },
+                "children": [
+                  {
+                    "id": "01d0c450-6c00-7000-9000-a54ee2eb0fdf",
+                    "type": "OfflineBanner",
+                    "props": {
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-093ec4144a34"
+                      },
+                      "visible": {
+                        "$expr": "page.failureKind == \"unknown\""
+                      }
+                    },
+                    "testId": "state-offline"
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-c44447152f18",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-bbf734465fc0"
+                      }
+                    },
+                    "testId": "state-unknown",
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-e955ab78e19e",
+                    "type": "SkeletonLoader",
+                    "props": {
+                      "lines": 3
+                    },
+                    "testId": "state-loading",
+                    "visible": {
+                      "$expr": "page.busy"
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-dc1d601c16a0"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-ee3dd8316a75",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-99f44e010c4b"
+                      }
+                    },
+                    "testId": "state-empty",
+                    "visible": {
+                      "$expr": "false"
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-f2095349e4a3",
+                    "type": "ErrorState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-26ba07750015"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-07c9fa1151b3",
+                        "args": {
+                          "code": {
+                            "$expr": "page.failureCode"
+                          }
+                        }
+                      },
+                      "retryLabel": {
+                        "$t": "01d0c450-6c00-7000-9000-37aa5719dab3"
+                      }
+                    },
+                    "testId": "state-error",
+                    "visible": {
+                      "$expr": "page.failureKind == \"refused\""
+                    },
+                    "events": {
+                      "onRetry": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "again",
+                            "input": {
+                              "path": "page.failureKind",
+                              "value": ""
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-ad8b7e5b3136",
+                    "type": "EmptyState",
+                    "props": {
+                      "title": {
+                        "$t": "01d0c450-6c00-7000-9000-f9620d3a429b"
+                      },
+                      "message": {
+                        "$t": "01d0c450-6c00-7000-9000-d6560f00f28c"
+                      }
+                    },
+                    "testId": "state-denied",
+                    "visible": {
+                      "$expr": "page.failureKind == \"denied\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-1464c0148780",
+                    "type": "SizedBox",
+                    "props": {
+                      "height": 12.0
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-4904c292e936",
+                    "type": "OutlinedButton",
+                    "testId": "check",
+                    "events": {
+                      "onPressed": {
+                        "steps": [
+                          {
+                            "action": "navigate",
+                            "id": "go",
+                            "input": {
+                              "route": "pay-home"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "slots": {
+                      "child": {
+                        "id": "01d0c450-6c00-7000-9000-ca41979651e6",
+                        "type": "Text",
+                        "props": {
+                          "data": {
+                            "$t": "01d0c450-6c00-7000-9000-00a8ad606295"
+                          }
+                        }
+                      }
+                    },
+                    "visible": {
+                      "$expr": "page.failureKind == \"unknown\""
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-c84890a91399",
+                    "type": "TextField",
+                    "props": {
+                      "value": {
+                        "$expr": "page.walletId"
+                      },
+                      "decoration": {
+                        "labelText": {
+                          "$t": "01d0c450-6c00-7000-9000-aa3a7b438185"
+                        }
+                      }
+                    },
+                    "testId": "walletId",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.walletId",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-aa3a7b438185"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-7507858344d7",
+                    "type": "PhoneInput",
+                    "props": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-1f284226f3b1"
+                      },
+                      "value": {
+                        "$expr": "page.phone"
+                      },
+                      "invalidMessage": {
+                        "$t": "01d0c450-6c00-7000-9000-9ac2b302e6f8"
+                      }
+                    },
+                    "testId": "phone",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.phone",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-424ace92e1f3",
+                    "type": "AmountInput",
+                    "props": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-0ff46c46f42a"
+                      },
+                      "currency": "EUR"
+                    },
+                    "testId": "amount",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.amount",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-2be1d7cc0818",
+                    "type": "TextField",
+                    "props": {
+                      "value": {
+                        "$expr": "page.productId"
+                      },
+                      "decoration": {
+                        "labelText": {
+                          "$t": "01d0c450-6c00-7000-9000-8e364e6113d0"
+                        }
+                      }
+                    },
+                    "testId": "productId",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.productId",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "semantics": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-8e364e6113d0"
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-875359bae761",
+                    "type": "ConsentCheckbox",
+                    "props": {
+                      "label": {
+                        "$t": "01d0c450-6c00-7000-9000-ad206137c74f"
+                      },
+                      "documentVersion": "1",
+                      "value": {
+                        "$expr": "page.confirmed"
+                      }
+                    },
+                    "testId": "confirmed",
+                    "events": {
+                      "onChanged": {
+                        "steps": [
+                          {
+                            "action": "setState",
+                            "id": "write",
+                            "input": {
+                              "path": "page.confirmed",
+                              "value": {
+                                "$expr": "event"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-94567da9d67c",
+                    "type": "Column",
+                    "props": {
+                      "crossAxisAlignment": "stretch"
+                    },
+                    "visible": {
+                      "$expr": "page.expiresAt > dateTime(\"2000-01-01T00:00:00Z\")"
+                    },
+                    "children": [
+                      {
+                        "id": "01d0c450-6c00-7000-9000-d36aa3f01df6",
+                        "type": "OutlinedButton",
+                        "testId": "show",
+                        "events": {
+                          "onPressed": {
+                            "steps": [
+                              {
+                                "action": "setState",
+                                "id": "busy",
+                                "input": {
+                                  "path": "page.busy",
+                                  "value": true
+                                },
+                                "next": "clear"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "clear",
+                                "input": {
+                                  "path": "page.failureCode",
+                                  "value": ""
+                                },
+                                "next": "reset"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "reset",
+                                "input": {
+                                  "path": "page.failureKind",
+                                  "value": ""
+                                },
+                                "next": "call"
+                              },
+                              {
+                                "action": "apiCall",
+                                "id": "call",
+                                "input": {
+                                  "operation": "payment.prepareAirtime",
+                                  "input": {
+                                    "source": {
+                                      "walletId": {
+                                        "$expr": "page.walletId"
+                                      }
+                                    },
+                                    "number": {
+                                      "$expr": "page.phone"
+                                    },
+                                    "amount": {
+                                      "$expr": "page.amount"
+                                    },
+                                    "productId": {
+                                      "$expr": "page.productId"
+                                    },
+                                    "irreversibleConfirmed": {
+                                      "$expr": "page.confirmed"
+                                    }
+                                  }
+                                },
+                                "onSuccess": "done",
+                                "onError": "failed"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "done",
+                                "input": {
+                                  "path": "page.busy",
+                                  "value": false
+                                },
+                                "next": "s0"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s0",
+                                "input": {
+                                  "path": "page.operatorCode",
+                                  "value": {
+                                    "$expr": "steps.call.output?.operatorCode ?? page.operatorCode"
+                                  }
+                                },
+                                "next": "s1"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s1",
+                                "input": {
+                                  "path": "page.amountShown",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.amount ?? page.amountShown"
+                                  }
+                                },
+                                "next": "s2"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s2",
+                                "input": {
+                                  "path": "page.amountShownKnown",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.amount != null"
+                                  }
+                                },
+                                "next": "s3"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s3",
+                                "input": {
+                                  "path": "page.total",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.total ?? page.total"
+                                  }
+                                },
+                                "next": "s4"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s4",
+                                "input": {
+                                  "path": "page.totalKnown",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.total != null"
+                                  }
+                                },
+                                "next": "s5"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s5",
+                                "input": {
+                                  "path": "page.expiresAt",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.expiresAt ?? page.expiresAt"
+                                  }
+                                },
+                                "next": "s6"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s6",
+                                "input": {
+                                  "path": "page.quoteId",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.quoteId ?? \"\""
+                                  }
+                                },
+                                "next": "s7"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s7",
+                                "input": {
+                                  "path": "page.purchaseId",
+                                  "value": {
+                                    "$expr": "steps.call.output?.purchaseId ?? \"\""
+                                  }
+                                },
+                                "next": "s8"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "s8",
+                                "input": {
+                                  "path": "page.quoteWarnings",
+                                  "value": {
+                                    "$expr": "steps.call.output?.quote?.warnings ?? []"
+                                  }
+                                },
+                                "next": "finish"
+                              },
+                              {
+                                "action": "stop",
+                                "id": "finish"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "failed",
+                                "input": {
+                                  "path": "page.busy",
+                                  "value": false
+                                },
+                                "next": "code"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "code",
+                                "input": {
+                                  "path": "page.failureCode",
+                                  "value": {
+                                    "$expr": "steps.call.error?.code ?? \"\""
+                                  }
+                                },
+                                "next": "kind"
+                              },
+                              {
+                                "action": "setState",
+                                "id": "kind",
+                                "input": {
+                                  "path": "page.failureKind",
+                                  "value": {
+                                    "$expr": "steps.call.error?.status == 403 ? \"denied\" : \"refused\""
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "slots": {
+                          "child": {
+                            "id": "01d0c450-6c00-7000-9000-ea54bea6c024",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-ff2acb78c6f1"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-701d76b615d8",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-b95760cca0e5",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-0cca54fb9454"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-9798bf88c260",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "page.operatorCode"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-1ee3bf10637a",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "visible": {
+                          "$expr": "page.amountShownKnown"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-6cd91119a7a7",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-0ff46c46f42a"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-66f077405a09",
+                            "type": "MoneyText",
+                            "props": {
+                              "value": {
+                                "$expr": "page.amountShown"
+                              }
+                            },
+                            "visible": {
+                              "$expr": "page.amountShownKnown"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-f76058f9f1db",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "visible": {
+                          "$expr": "page.totalKnown"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-f78b40f5180a",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-d222520c132e"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-3d7b8c6b5d84",
+                            "type": "MoneyText",
+                            "props": {
+                              "value": {
+                                "$expr": "page.total"
+                              }
+                            },
+                            "visible": {
+                              "$expr": "page.totalKnown"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-9273decdb4fe",
+                        "type": "Column",
+                        "props": {
+                          "crossAxisAlignment": "stretch"
+                        },
+                        "children": [
+                          {
+                            "id": "01d0c450-6c00-7000-9000-b58415b3dbbb",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$t": "01d0c450-6c00-7000-9000-9b2c05961d8a"
+                              }
+                            },
+                            "semantics": {
+                              "header": true
+                            }
+                          },
+                          {
+                            "id": "01d0c450-6c00-7000-9000-552702f9e75d",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "string(page.expiresAt)"
+                              }
+                            },
+                            "visible": {
+                              "$expr": "page.expiresAt > dateTime(\"2000-01-01T00:00:00Z\")"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "01d0c450-6c00-7000-9000-d09e028d3c75",
+                        "type": "ForEach",
+                        "props": {
+                          "items": {
+                            "$expr": "page.quoteWarnings"
+                          }
+                        },
+                        "slots": {
+                          "item": {
+                            "id": "01d0c450-6c00-7000-9000-806b44390704",
+                            "type": "Text",
+                            "props": {
+                              "data": {
+                                "$expr": "item"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "01d0c450-6c00-7000-9000-625eb040bf50",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-8ba03b805baf"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "bottomNavigationBar": {
+        "id": "01d0c450-6c00-7000-9000-d20a5e1a7cd7",
+        "type": "SafeArea",
+        "slots": {
+          "child": {
+            "id": "01d0c450-6c00-7000-9000-b5cdea62004e",
+            "type": "Padding",
+            "props": {
+              "padding": {
+                "all": 16.0
+              }
+            },
+            "slots": {
+              "child": {
+                "id": "01d0c450-6c00-7000-9000-51a2e0bbc0ce",
+                "type": "FilledButton",
+                "props": {
+                  "enabled": {
+                    "$expr": "page.quoteId != \"\" && page.failureKind != \"unknown\""
+                  }
+                },
+                "testId": "submit",
+                "events": {
+                  "onPressed": {
+                    "steps": [
+                      {
+                        "action": "setState",
+                        "id": "busy",
+                        "input": {
+                          "path": "page.busy",
+                          "value": true
+                        },
+                        "next": "clear"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "clear",
+                        "input": {
+                          "path": "page.failureCode",
+                          "value": ""
+                        },
+                        "next": "reset"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "reset",
+                        "input": {
+                          "path": "page.failureKind",
+                          "value": ""
+                        },
+                        "next": "call"
+                      },
+                      {
+                        "action": "apiCall",
+                        "id": "call",
+                        "input": {
+                          "operation": "movement.submit",
+                          "input": {
+                            "quoteId": {
+                              "$expr": "page.quoteId"
+                            }
+                          }
+                        },
+                        "onSuccess": "done",
+                        "onError": "failed"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "done",
+                        "input": {
+                          "path": "page.busy",
+                          "value": false
+                        },
+                        "next": "go"
+                      },
+                      {
+                        "action": "navigate",
+                        "id": "go",
+                        "input": {
+                          "route": "pay-result",
+                          "params": {
+                            "movementId": {
+                              "$expr": "steps.call.output?.movement?.movementId ?? \"\""
+                            }
+                          }
+                        },
+                        "next": "finish"
+                      },
+                      {
+                        "action": "stop",
+                        "id": "finish"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "failed",
+                        "input": {
+                          "path": "page.busy",
+                          "value": false
+                        },
+                        "next": "code"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "code",
+                        "input": {
+                          "path": "page.failureCode",
+                          "value": {
+                            "$expr": "steps.call.error?.code ?? \"\""
+                          }
+                        },
+                        "next": "kind"
+                      },
+                      {
+                        "action": "setState",
+                        "id": "kind",
+                        "input": {
+                          "path": "page.failureKind",
+                          "value": {
+                            "$expr": "steps.call.error?.status == 403 ? \"denied\" : (steps.call.error?.kind == \"network\" || steps.call.error?.kind == \"timeout\" ? \"unknown\" : \"refused\")"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "slots": {
+                  "child": {
+                    "id": "01d0c450-6c00-7000-9000-75fc71d3703d",
+                    "type": "Text",
+                    "props": {
+                      "data": {
+                        "$t": "01d0c450-6c00-7000-9000-c93aa09e7cbb"
+                      }
+                    }
+                  }
+                },
+                "x-movesMoney": true,
+                "x-confirm": {
+                  "function": "confirmation",
+                  "acts": [
+                    "payment"
+                  ],
+                  "method": "either",
+                  "challenge": "application",
+                  "verify": "application",
+                  "rows": []
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": {
+    "secure": true
+  }
+}

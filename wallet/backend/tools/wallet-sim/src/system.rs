@@ -128,6 +128,31 @@ impl Instance {
         }
     }
 
+    /// The register of numbers reported as fraud. A repeat of an entry changes nothing.
+    fn register(&mut self, op: &str, key: &str, request: &Value) -> Reply {
+        let number = field(request, "number");
+        let place = format!("{}/{number}", field(request, "institution"));
+        match op {
+            "EnterReported" => {
+                self.reported.insert(place, field(request, "reason"));
+            }
+            "WithdrawReported" => {
+                self.reported.remove(&place);
+            }
+            _ => {
+                let special = match number.get(number.len().saturating_sub(4)..) {
+                    Some("9928") => Some("confirmed"),
+                    Some("9929") => Some("suspected"),
+                    _ => None,
+                };
+                let own = self.reported.contains_key(&place).then_some("confirmed");
+                let state = own.or(special).unwrap_or("none");
+                return answer(&json!({"status": "OK", "id": "REG-1", "state": state}));
+            }
+        }
+        answer(&json!({"status": "OK", "id": "REG-1", "entry_ref": key}))
+    }
+
     pub(crate) fn handle(&mut self, request: &Value) -> Reply {
         let credential = field(request, "authorization");
         if !self.credentials.is_empty() && !self.credentials.contains(&credential) {
@@ -151,6 +176,9 @@ impl Instance {
             "CheckPayee" => {
                 let scenario = self.scenario(request);
                 return name_check(&field(request, "account"), scenario);
+            }
+            "LookUpReported" | "EnterReported" | "WithdrawReported" => {
+                return self.register(&op, &key, request);
             }
             "FindCustomer" => {
                 return answer(&json!({"status": "OK", "id": "FND-1", "candidates":

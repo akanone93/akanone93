@@ -6,6 +6,7 @@
 #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
 
 mod abroad;
+mod acting;
 mod check;
 mod claims;
 mod closing;
@@ -14,6 +15,7 @@ mod engine;
 mod interface;
 mod kinds;
 mod network;
+mod parked;
 mod parts;
 mod payees;
 mod proofs;

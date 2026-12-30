@@ -12,8 +12,9 @@ use kit_ids::ScheduleId;
 use kit_money::{Currency, Money};
 use serde_json::json;
 
+use crate::acting::{Touches, own_only};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
 use crate::ports::{Endpoint, Outside};
 use crate::queries::{AddSchedule, ApprovalUsed, ChangeSchedule, SetMandate};
@@ -121,7 +122,8 @@ impl<O: Outside> TransferModule<O> {
         request: CreateScheduleRequest,
     ) -> Result<CreateScheduleResponse, Fault> {
         let name = "transfer.CreateSchedule";
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
+        own_only(admitted)?;
         let approval = approval(admitted)?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, name).await? {
@@ -282,7 +284,8 @@ impl<O: Outside> TransferModule<O> {
         request: ChangeScheduleRequest,
     ) -> Result<ChangeScheduleResponse, Fault> {
         let name = "transfer.ChangeSchedule";
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
+        own_only(admitted)?;
         let approval = approval(admitted)?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let id = request.schedule_id.to_string();

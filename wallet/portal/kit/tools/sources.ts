@@ -119,9 +119,11 @@ function readMessage(body: string): Map<string, Field> {
   return fields;
 }
 
-/** Adds the services, messages and enums of one file. */
+/** Adds the services, messages and enums of one file. A message may be empty: it is still known. */
 export function readProto(proto: Proto, text: string): void {
-  for (const [, kind, name = '', body = ''] of text.matchAll(/^(service|message|enum) (\w+) \{\n([\s\S]*?)^\}/gm)) {
+  for (const [, kind, name = '', body = ''] of text.matchAll(
+    /^(service|message|enum) (\w+) \{(?:\}|\n([\s\S]*?)^\})/gm,
+  )) {
     if (kind === 'service') readService(proto, name, body);
     else if (kind === 'message') proto.messages.set(name, readMessage(body));
     else

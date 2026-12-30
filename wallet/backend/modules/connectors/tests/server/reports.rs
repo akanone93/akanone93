@@ -149,7 +149,7 @@ async fn a_run_stores_only_a_proven_report_about_the_registered_build() {
         other
     };
     *world.around.report.lock().unwrap() = Some(other);
-    assert!(start(&world).await.unwrap_err().contains("1610"));
+    assert!(start(&world).await.unwrap_err().contains("WLT-1610"));
     assert_eq!(stored(&world), "0");
     *world.around.report.lock().unwrap() = Some(report(2, START));
     assert!(start(&world).await.is_ok());

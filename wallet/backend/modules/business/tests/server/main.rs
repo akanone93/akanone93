@@ -34,6 +34,7 @@ mod hostile;
 mod interface;
 mod later_orders;
 mod load;
+mod mandates;
 mod orders;
 mod others;
 mod payments;

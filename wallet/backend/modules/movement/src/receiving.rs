@@ -3,9 +3,9 @@
 
 //! Money received (`movement.ReceivePayment`, MOV-030 to MOV-034).
 //!
-//! The movement and its reference are stored first, the decision second, the booking third. A
-//! program that stops between them leaves nothing booked, and the next report of the network
-//! carries on.
+//! The movement, its reference and the decision are stored first, the booking second. A program
+//! that stops between them leaves nothing booked; the next report of the network or the job
+//! (`arriving.rs`) carries on.
 
 use kit_contract::{Admitted, Caller};
 use kit_db::{Cause, Context, DbError, Digest, ProofClass, Tx, Work};
@@ -76,6 +76,12 @@ pub trait Arrivals: Send + Sync {
     /// statement `inbound` of the connector that belongs to the account it arrives at.
     fn read(&self, connector: &str, statement: &str) -> Option<Arrival>;
 
+    /// Reads a statement of a card clearing or a chargeback with the library of proofs. Nothing
+    /// if it is not genuine and current; as delivered nothing is.
+    fn stated(&self, _statement: &str) -> Option<crate::Stated> {
+        None
+    }
+
     /// The wallet with this number.
     fn named<'t>(&'t self, tx: &'t mut Tx<'_>, number: &'t str)
     -> Work<'t, Option<Named>, DbError>;
@@ -125,7 +131,7 @@ impl Decision {
     }
 
     /// The step of the key of its posting: another posting never has the same key.
-    const fn key(self) -> u8 {
+    pub(crate) const fn key(self) -> u8 {
         match self {
             Self::Credit | Self::Rejected => POST,
             Self::Suspense => CLAIMED,
@@ -145,7 +151,7 @@ const WHYS: [&str; 7] = [
 ];
 
 /// Where a report leads.
-enum Next {
+pub(crate) enum Next {
     /// Nothing is left to book.
     Nothing(MovementId),
     /// The report does not agree with the first one.
@@ -206,6 +212,7 @@ impl Engine {
             Next::Nothing(id) => id,
             Next::Conflict => return Err(MovementError::IllegalTransition.into()),
             Next::Book(stored, decision) => {
+                self.point()?;
                 self.book_arrival(ctx, &stored, decision).await?;
                 stored.movement.movement_id
             }
@@ -246,6 +253,16 @@ impl Engine {
             self.arrivals()?.open_case(tx, case).await?;
             return Ok(Next::Conflict);
         }
+        self.settle_arrival(tx, id, arrival).await
+    }
+
+    /// Decides what becomes of money whose reference is stored and that is not booked.
+    pub(crate) async fn settle_arrival(
+        &self,
+        tx: &mut Tx<'_>,
+        id: MovementId,
+        arrival: &Arrival,
+    ) -> Result<Next, Fault> {
         let ids = [row(id.to_bytes())];
         let states = tx.lock::<LockMovement>(&ids).await?;
         let state = states.into_iter().find_map(|(state,)| state);
@@ -283,6 +300,7 @@ impl Engine {
         if decision == Decision::Rejected {
             let reason = registered(&MovementError::DestinationNotUsable);
             let ends = (MovementState::Checking, MovementState::Refused);
+            self.unreserve(tx, id).await?;
             step(tx, id, ends, Some(&reason), now).await?;
             self.announce(tx, id).await?;
             return Ok(Next::Nothing(id));
@@ -396,7 +414,7 @@ impl Engine {
         Ok(matches!(reserved, Reserved::Yes))
     }
 
-    async fn book_arrival(
+    pub(crate) async fn book_arrival(
         &self,
         ctx: &mut Context,
         stored: &Stored,
@@ -442,12 +460,18 @@ impl Engine {
         };
         let id = movement.movement_id;
         let proof = (ProofClass::Inbound, Digest::new(stored.approval_hash));
-        self.post_arrival(ctx, id, proof, stored, decision.key(), request)
+        self.post_arrival(ctx, id, proof, stored, decision, request)
             .await
     }
 
     /// Ends the movement in the transaction that books the money.
-    pub(crate) async fn arrived(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<bool, Fault> {
+    /// Nothing is booked if another report has decided otherwise since.
+    pub(crate) async fn arrived(
+        &self,
+        tx: &mut Tx<'_>,
+        id: MovementId,
+        booked: Decision,
+    ) -> Result<bool, Fault> {
         use MovementState::{Authorised, Checking, Completed, Held};
         let ids = [row(id.to_bytes())];
         let states = tx.lock::<LockMovement>(&ids).await?;
@@ -460,6 +484,10 @@ impl Engine {
             .into_iter()
             .find_map(|(decision, why)| Some((Decision::of(&decision?)?, why)))
             .ok_or(Fault::Damaged("movement"))?;
+        if decision != booked {
+            // Taken back and not kept: the next report or the job books what is decided now.
+            return Err(MovementError::IllegalTransition.into());
+        }
         let now = self.now();
         match decision {
             Decision::Credit => {
@@ -476,6 +504,7 @@ impl Engine {
             Decision::Rejected => return Ok(false),
         }
         if decision != Decision::Credit {
+            self.unreserve(tx, id).await?;
             let why = why.and_then(|why| WHYS.into_iter().find(|known| *known == why));
             let case = ArrivalCase {
                 movement: id,

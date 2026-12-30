@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Payments, files and suppliers: pages/biz-payments.md (§5.2). */
 import { describe } from '@wallet/portal-kit/engine/describe';
-import { LACKS } from './lacks';
 
 export const PAYMENTS = [
   describe(
     'BP-14',
     'Prepare a payment here; the phone releases it.',
-    'Accounts account.List;Suppliers business.ListSuppliers;Warning trust.GetWarning',
+    'Accounts account.List;Suppliers business.ListSuppliers;Saved receivers transfer.ListPayees;Saved billers payment.ListSavedBillers;Warning trust.GetWarning',
     '',
-    'Continue business.PreparePayment;Hand in movement.Submit;Answer the warning trust.AnswerWarning',
+    'Continue business.PreparePayment;Check a receiver transfer.CheckPayee;Pay a person or account transfer.Prepare;Read a bill payment.GetBill;Pay a bill payment.PrepareBill;Buy airtime payment.PrepareAirtime;Pay a shop payment.PrepareMerchant;Hand in movement.Submit;Answer the warning trust.AnswerWarning',
   ),
   describe(
     'BP-15',
@@ -19,8 +18,20 @@ export const PAYMENTS = [
     'orderId kind state urgent expiresAt amount creatorId',
     '',
   ),
-  describe('BP-16', LACKS, '', '', ''),
-  describe('BP-17', LACKS, '', '', ''),
+  describe(
+    'BP-16',
+    'Standing orders and direct debits appear here once one is made.',
+    'Standing orders transfer.ListSchedules;Direct debits payment.ListDebits+company.debits;Bills paid by themselves payment.ListSavedBillers',
+    'amount frequency nextDate state pauseReason',
+    'New standing order transfer.CreateSchedule;Change transfer.ChangeSchedule;Pause transfer.PauseSchedule;Go on transfer.ResumeSchedule;End transfer.CancelSchedule;Answer a direct debit payment.AnswerDebitMandate;Block debits payment.BlockDebits;Allow debits payment.AllowDebits;Take a debit back payment.ReclaimDebit',
+  ),
+  describe(
+    'BP-17',
+    'A request to give money back appears here. The receiver decides about it.',
+    'Requests transfer.ListRecalls',
+    'movementId state answerDueAt certain',
+    'Ask for the money back transfer.RequestRecall;Take it further transfer.EscalateRecall;Answer transfer.AnswerRecall',
+  ),
   describe('BP-18', 'Send a file of payments; the server reads it.', '', '', 'Check again business.CheckFile'),
   describe(
     'BP-19',
@@ -50,5 +61,11 @@ export const PAYMENTS = [
     'masked nameCheck state proposedBy confirmedBy usableFrom',
     'Change business.ChangeSupplier;Remove business.RemoveSupplier;Confirm business.ConfirmSupplier',
   ),
-  describe('BP-23', LACKS, '', '', ''),
+  describe(
+    'BP-23',
+    'Saved receivers appear here. They help with typing and stay new to the approval rules.',
+    'Receivers transfer.ListPayees;Billers and numbers payment.ListSavedBillers',
+    'nickname masked kind lastResult lastPaidAt paymentCount',
+    'Add transfer.AddPayee;Add a biller payment.SaveBiller;Add a number payment.SaveFavourite;Remove transfer.RemovePayee;Remove a biller payment.RemoveBiller;Remove a number payment.RemoveFavourite',
+  ),
 ];

@@ -17,7 +17,8 @@ pub struct Corridor {
     pub country: String,
     /// The methods.
     pub methods: Vec<String>,
-    /// The data of sender and receiver that must be given.
+    /// The data of sender (`payer.…`) and receiver (`payee.…`) that must be complete, by the
+    /// names of `transfers.partyData`.
     pub required: Vec<String>,
     /// Whether the partner side is open and the institution has enabled it.
     pub open: bool,
@@ -89,6 +90,13 @@ pub enum CancelOutcome {
 pub trait Remittances: Send + Sync {
     /// `remittance.ListCorridors`.
     fn corridors(&self) -> impl Future<Output = Answered<Vec<Corridor>>> + Send;
+    /// Which of these items of the corridor, such as `payer.town`, are not among the verified
+    /// data of the sender. They travel with the payment from there and are never typed.
+    fn sender_lacks(
+        &self,
+        sender: &str,
+        items: &[&str],
+    ) -> impl Future<Output = Answered<Vec<String>>> + Send;
     /// Keeps the data of a receiver in the vault; the `xac_` reference.
     fn keep_receiver(
         &self,

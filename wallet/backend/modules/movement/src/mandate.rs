@@ -6,12 +6,14 @@
 //! quote and submits it (MOV-053, MOV-055, MOV-057). What one may cost is counted in the
 //! database, under the lock of the mandate.
 
-use kit_contract::{Admitted, Approval, Evidence, Module};
+use kit_contract::{Admitted, Approval, EntityRef, Evidence, Module};
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::{ApprovalId, Instant, MandateId, PartyId};
+use kit_flow::{Boundary, Moment};
+use kit_ids::{ApprovalId, BusinessDate, Instant, MandateId, PartyId};
 use kit_money::{Currency, Money};
 
+use crate::company::{Asked, needed, written};
 use crate::content::{Row, canonical_of, value};
 use crate::debit::destination_of;
 use crate::engine::{Asker, Fault, row};
@@ -29,22 +31,28 @@ use crate::{
 };
 
 /// A mandate as the database holds it.
-struct Held {
-    party: PartyId,
+pub(crate) struct Held {
+    /// Who pays: a person, or a company.
+    pub(crate) party: PartyId,
+    /// The person who made the mandate of a company.
+    person: Option<PartyId>,
     owner: String,
-    destination: RowId,
-    most: Money,
-    rhythm: MovementRhythm,
-    state: MovementMandateState,
+    pub(crate) destination: RowId,
+    pub(crate) most: Money,
+    pub(crate) rhythm: MovementRhythm,
+    pub(crate) state: MovementMandateState,
     last_execution: u32,
 }
 
 impl Held {
-    fn answer(&self, id: MandateId) -> Result<MovementMandate, Fault> {
+    pub(crate) fn answer(&self, id: MandateId) -> Result<MovementMandate, Fault> {
+        let company = self
+            .person
+            .map(|_| EntityRef::parse(&self.party.to_string()));
         Ok(MovementMandate {
             mandate_id: id,
-            party_id: self.party,
-            acting_for: None,
+            party_id: self.person.unwrap_or(self.party),
+            acting_for: company.transpose().map_err(|_| Fault::Damaged("mandate"))?,
             owner: code(&self.owner)?,
             state: self.state,
             last_execution: self.last_execution,
@@ -52,15 +60,19 @@ impl Held {
     }
 }
 
-async fn held(tx: &mut Tx<'_>, id: MandateId) -> Result<Option<Held>, Fault> {
+pub(crate) async fn held(tx: &mut Tx<'_>, id: MandateId) -> Result<Option<Held>, Fault> {
     let found = tx.optional::<FindMandate>((row(id.to_bytes()),)).await?;
-    let Some((party, owner, destination, currency, most, rhythm, state, last, _)) = found else {
+    let Some((party, owner, destination, currency, most, rhythm, state, last, person)) = found
+    else {
         return Ok(None);
     };
     let damaged = || Fault::Damaged("mandate");
     let currency = Currency::parse(&currency).map_err(|_| damaged())?;
     Ok(Some(Held {
         party: PartyId::parse(&party).map_err(|_| damaged())?,
+        person: person
+            .map(|person| PartyId::parse(&person).map_err(|_| damaged()))
+            .transpose()?,
         owner,
         destination,
         most: Money::new(currency, most),
@@ -70,8 +82,27 @@ async fn held(tx: &mut Tx<'_>, id: MandateId) -> Result<Option<Held>, Fault> {
     }))
 }
 
+/// What a mandate allows, apart from its receiver.
+pub(crate) struct Shape {
+    pub(crate) most: Money,
+    pub(crate) rhythm: MovementRhythm,
+    pub(crate) executions: Option<u32>,
+    pub(crate) last_day: Option<BusinessDate>,
+}
+
+impl Shape {
+    fn of(terms: &MovementMandateTerms) -> Self {
+        Self {
+            most: terms.most,
+            rhythm: terms.rhythm,
+            executions: terms.executions,
+            last_day: terms.last_day,
+        }
+    }
+}
+
 /// The rows that the person confirms for these terms.
-fn rows(terms: &MovementMandateTerms, number: &str, name: &str) -> [Row; 4] {
+pub(crate) fn rows(terms: &Shape, number: &str, name: &str) -> [Row; 4] {
     let count = terms
         .executions
         .map_or_else(|| "-".to_owned(), |count| count.to_string());
@@ -122,23 +153,21 @@ impl Engine {
     ) -> Result<PutMandateResponse, Fault> {
         let module = admitted.principal().calling_module();
         let owner = module.ok_or(MovementError::TypeNotAvailable)?.name();
-        // Mandates of companies and of those who act for others are not built.
-        if request.acting_for.is_some() || request.second_person.is_some() {
-            return Err(MovementError::TypeNotAvailable.into());
-        }
-        if !request.further_evidence.is_empty() {
-            return Err(Fault::invalid("further_evidence"));
-        }
         let approval = confirmed_by(admitted, request.party_id)?;
-        let asked = &request;
+        let company = self.company_asked(ctx, admitted, &request).await?;
+        let (asked, company) = (&request, company.as_ref());
         let cause = Cause::operation("movement.PutMandate");
         self.learn_ends(ctx).await?;
+        let boundary = Boundary::new("movement.PutMandate", "store3", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let stored = ctx
             .transaction_boxed(cause, |tx| {
-                Box::pin(self.store_mandate(tx, owner, asked, approval))
+                Box::pin(self.store_mandate(tx, owner, asked, approval, company))
             })
             .await?;
-        if stored == MovementMandateState::Waiting {
+        // What waits for others of a company is entered when `business` has decided.
+        let alone = request.second_person.is_none();
+        if stored == MovementMandateState::Waiting && alone {
             let guard = &self.parts.guard;
             // Without an answer of the guard it stays waiting and pays nothing.
             if guard
@@ -146,12 +175,16 @@ impl Engine {
                 .await
                 .is_ok()
             {
+                let boundary = Boundary::new("movement.PutMandate", "store2", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(cause, |tx| Box::pin(self.activate(tx, request.mandate_id)))
                     .await?;
                 self.tell_guard(ctx, 100).await?;
             }
         }
         let id = request.mandate_id;
+        let boundary = Boundary::new("movement.PutMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let mandate = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move {
@@ -169,11 +202,13 @@ impl Engine {
         owner: &str,
         request: &PutMandateRequest,
         (approval, approved): (ApprovalId, [u8; 32]),
+        company: Option<&Asked>,
     ) -> Result<MovementMandateState, Fault> {
         let terms = &request.terms;
         terms.most.require_positive()?;
+        let payer = company.map_or(request.party_id, |asked| asked.company);
         let to = self
-            .receiving_of(tx, owner, request.party_id, &terms.destination)
+            .receiving_of(tx, owner, payer, &terms.destination)
             .await?;
         let sent = request.confirmation.content.as_str();
         let text = tx
@@ -187,12 +222,15 @@ impl Engine {
         let until = until
             .filter(|until| until.unix_millis() > self.now())
             .ok_or(MovementError::ApprovalInvalid)?;
-        let written = canonical_of(
-            "mandate",
-            &request.mandate_id.to_string(),
-            &rows(terms, &to.number, &to.name),
-            &until.to_string(),
-        );
+        let shape = Shape::of(terms);
+        let id = request.mandate_id;
+        let named = (to.number.as_str(), to.name.as_str());
+        let written = if let Some(asked) = company {
+            written(id, asked.company, &shape, named, until)
+        } else {
+            let rows = rows(&shape, named.0, named.1);
+            canonical_of("mandate", &id.to_string(), &rows, &until.to_string())
+        };
         if written != text {
             return Err(MovementError::ApprovalInvalid.into());
         }
@@ -203,7 +241,7 @@ impl Engine {
             request.replaces.map(|id| row(id.to_bytes())),
         ];
         let texts = [
-            Some(request.party_id.to_string()),
+            Some(payer.to_string()),
             Some(owner.to_owned()),
             Some(to.party.to_string()),
             Some(terms.most.currency().code().to_owned()),
@@ -231,6 +269,11 @@ impl Engine {
         if to.outside && outcome == Some("stored") {
             Self::keep_payee(tx, row(request.mandate_id.to_bytes())).await?;
         }
+        if let (Some("stored" | "known"), Some(asked)) = (outcome, company) {
+            let need = needed(request.second_person.as_ref())?;
+            self.keep_company(tx, (id, payer), &asked.persons, need, until)
+                .await?;
+        }
         match outcome {
             Some("stored" | "known") => {
                 let found = held(tx, request.mandate_id).await?;
@@ -243,7 +286,7 @@ impl Engine {
     }
 
     /// Makes it active, with its event and that of the mandate that it ends.
-    async fn activate(&self, tx: &mut Tx<'_>, id: MandateId) -> Result<(), Fault> {
+    pub(crate) async fn activate(&self, tx: &mut Tx<'_>, id: MandateId) -> Result<(), Fault> {
         let done = tx.optional::<Activate>((row(id.to_bytes()),)).await?;
         let Some((true, former)) = done else {
             return Ok(());
@@ -258,11 +301,10 @@ impl Engine {
     }
 
     /// Writes `movement.mandateChanged` (MOV-058).
-    async fn changed(&self, tx: &mut Tx<'_>, id: MandateId) -> Result<(), Fault> {
+    pub(crate) async fn changed(&self, tx: &mut Tx<'_>, id: MandateId) -> Result<(), Fault> {
         let mandate = held(tx, id).await?.ok_or(Fault::Damaged("mandate"))?;
-        let number = self
-            .payee_number(tx, mandate.party, mandate.destination)
-            .await?;
+        let shown = self.payee_shown(tx, mandate.party, mandate.destination);
+        let number = shown.await?.map_or_else(String::new, |(number, _)| number);
         let shown = number.chars().count().saturating_sub(4);
         let masked: String = number
             .chars()
@@ -296,6 +338,8 @@ impl Engine {
         let module = module.ok_or(MovementError::MandateNotValid)?;
         let id = request.mandate_id;
         let cause = Cause::operation("movement.EndMandate");
+        let boundary = Boundary::new("movement.EndMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let mandate = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move {
@@ -326,7 +370,11 @@ impl Engine {
         for (id,) in untold {
             let mandate = MandateId::from_bytes(*id.as_bytes());
             let mandate = mandate.map_err(|_| Fault::Damaged("mandate"))?;
+            let boundary = Boundary::new("movement.TellGuard", "send2", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             if self.parts.guard.end(mandate).await.is_ok() {
+                let boundary = Boundary::new("movement.TellGuard", "store", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(Cause::job("movement.Resume"), |tx| {
                     Box::pin(async move {
                         tx.optional::<Told>((id,)).await?;
@@ -358,6 +406,8 @@ impl Engine {
             .filter(|execution| *execution > 0)
             .ok_or(Fault::invalid("execution"))?;
         let id = used.mandate_id;
+        let boundary = Boundary::new("movement.QuoteMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(async move {
                 let mandate = held(tx, id).await?.filter(|found| {
@@ -418,6 +468,8 @@ impl Engine {
         });
         let (.., approved, kind) = bound.ok_or(MovementError::MandateNotValid)?;
         let id = used.mandate_id;
+        let boundary = Boundary::new("movement.SubmitMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let mandate = ctx
             .transaction_boxed(Cause::operation("movement.Submit"), |tx| {
                 Box::pin(held(tx, id))

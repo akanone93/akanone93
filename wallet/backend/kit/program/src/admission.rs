@@ -271,10 +271,13 @@ pub(crate) async fn admit<A: Audit>(
     })
 }
 
-/// `operations` acts below the pass of a person of the staff. As itself it asks one thing:
-/// the decision of `risk` on such an action (risk.md §4.1).
+/// What `operations` asks as itself; everything else it does below the pass of a person of the
+/// staff: the decision of `risk` on such an action (risk.md §4.1), and the signed releases,
+/// which every part follows (configuration.md §6, `CFG-011`). Both change nothing.
+const OPERATIONS_AS_ITSELF: [&str; 2] = ["risk.Decide", "config.WatchSnapshots"];
+
 fn asks_as_itself(module: Module, operation: &str) -> bool {
-    module != Module::Operations || operation == "risk.Decide"
+    module != Module::Operations || OPERATIONS_AS_ITSELF.contains(&operation)
 }
 
 /// A program of the cell that asks the lists of the module that runs here: the answer is what
@@ -320,10 +323,13 @@ mod tests {
 
     // Verifies: ARC-004, ARC-087.
     #[test]
-    fn operations_as_itself_asks_only_the_decision_of_risk() {
-        assert!(asks_as_itself(Module::Operations, "risk.Decide"));
-        for other in ["risk.DecideCase", "risk.GetCase", "wallet.GetWallet"] {
-            assert!(!asks_as_itself(Module::Operations, other), "{other}");
+    fn operations_as_itself_asks_only_the_decision_of_risk_and_the_releases() {
+        let open = |name: &&&str| asks_as_itself(Module::Operations, name);
+        let all = Module::ALL.iter().flat_map(|module| module.purposes());
+        let found: Vec<_> = all.filter(open).copied().collect();
+        assert_eq!(found.len(), OPERATIONS_AS_ITSELF.len(), "{found:?}");
+        for name in OPERATIONS_AS_ITSELF {
+            assert!(found.contains(&name), "{name}");
         }
         assert!(asks_as_itself(Module::Movement, "risk.DecideCase"));
     }

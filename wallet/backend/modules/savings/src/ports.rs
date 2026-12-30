@@ -267,8 +267,14 @@ pub trait Outside: Send + Sync {
         amount: Money,
         key: &str,
     ) -> impl Future<Output = Answer<ProviderState>> + Send;
-    /// The PDF certificate of the part `worker`, once for each deposit.
-    fn certificate(&self, deposit: SavingsId) -> impl Future<Output = Answer<[u8; 16]>> + Send;
+    /// The PDF certificate of the part `worker`, once for each deposit, from this content (JSON),
+    /// the name of the owner and [`crate::forms::CERTIFICATE`].
+    fn certificate(
+        &self,
+        deposit: SavingsId,
+        owner: PartyId,
+        content: &str,
+    ) -> impl Future<Output = Answer<[u8; 16]>> + Send;
     /// Puts a matured deposit that cannot be paid on the list of staff, once.
     fn tell_staff(&self, deposit: SavingsId) -> impl Future<Output = Answer<()>> + Send;
     /// `wallet.Open` of kind `pot` for this goal, the goal ID as key.

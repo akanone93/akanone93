@@ -6,7 +6,7 @@
 
 use kit_contract::Code;
 use kit_ids::{BusinessDate, Instant};
-use kit_money::{Currency, Money};
+use kit_money::Money;
 
 use crate::engine::{Engine, Fault, outbound};
 use crate::exchange::EXCHANGE;
@@ -100,26 +100,13 @@ pub(crate) fn referenced(request: &QuoteRequest) -> Result<(), Fault> {
 }
 
 impl Engine {
-    /// The later day of execution of what leaves the institution (MOV-006).
-    pub(crate) fn day_of(
-        &self,
-        movement_type: &str,
-        currency: Currency,
-    ) -> Result<Option<BusinessDate>, Fault> {
-        if outbound(movement_type) {
-            self.executes_on(movement_type, currency)
-        } else {
-            Ok(None)
-        }
-    }
-
     /// The way that the route rules choose now for what is received, and the arrival. Money
-    /// for which no way is open is refused.
+    /// for which no way is open is refused, and so is money for which the calendar names no
+    /// day of execution of the network of that way (MOV-006).
     pub(crate) fn expected(
         &self,
         movement_type: &str,
         received: Money,
-        day: Option<BusinessDate>,
         now: Instant,
     ) -> Result<Expected, Fault> {
         if !outbound(movement_type) {
@@ -138,6 +125,7 @@ impl Engine {
         let (route, _) = rules
             .choose(received.minor_units())
             .ok_or(MovementError::NetworkUnavailable)?;
+        let day = self.executes_on(&route.network, received.currency())?;
         let (from, to) = arrival(now, day, route.seconds)?;
         Ok(Expected {
             route: Some(code(&route.connector)?),

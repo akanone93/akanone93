@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** One intention of a person, sent once: repeated only after a lost answer and with the same key. */
+import type { Record_ } from '../engine/wire';
 
 /** What the server said at the end. `text` is shown; the code stands small at its end. */
-export type Answer = { ok: true; text: string } | { ok: false; text: string; code?: string };
+export type Answer = { ok: true; text: string; value?: Record_ } | { ok: false; text: string; code?: string };
 
 export type Progress =
   | { step: 'ready' }

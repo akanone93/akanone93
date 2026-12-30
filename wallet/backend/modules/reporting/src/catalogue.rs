@@ -123,6 +123,18 @@ sets! {
     "complaints" events flow [DATE, category("Age and outcome")];
     "fraud" events flow [DATE, category("Kind of fraud"), AMOUNT];
     "cases" events flow [DATE, category("Case")];
+    "cash" events flow
+        [DATE, category("Cash in or out of a person or a business"), AMOUNT, PARTY];
+    "cash_transactions" closed stock
+        [DATE, category("Cash in or out of a person or a business"), AMOUNT, PARTY];
+    "customer_charges" closed flow
+        [DATE, category("Fee, tax or interest, by service"), AMOUNT, PARTY];
+    "tricked_refunds" events flow
+        [DATE, category("Case, refund, share, refusal by reason or time"), AMOUNT];
+    "risk_assessment" events flow
+        [DATE, category("Movement, customer or alert by product, channel, area and rating"), AMOUNT];
+    "rating_changes" events flow [DATE, category("Reason and trigger")];
+    "alerts" events flow [DATE, category("Severity, age, handling time or check of a model")];
     "outlets" events stock [DATE, category("Area and status")];
     "agent_cash" events flow [DATE, category("Cash-in, cash-out or float"), AMOUNT];
     "commissions" events flow [DATE, category("Earned, paid or taken back"), AMOUNT];

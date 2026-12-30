@@ -205,7 +205,7 @@ stateDiagram-v2
 | `LED-061` | The proof **MUST** be written independently of the posting code and use only read rights. | S, R | High | WIP |
 | `LED-062` | A partial proof over new data **MUST** run every `ledger.proofInterval`, and a full proof **MUST** run as part of every day closing. Neither **MUST** raise posting latency above its target. | I, L | High | WIP |
 | `LED-063` | If a proof finds a difference, then the ledger **MUST** block the accounts concerned, raise an alert of the highest level, keep the evidence, and change nothing else. Only a movement of the type `adjustment`, approved by two people, **MUST** be able to post to an account that a proof has blocked. | I, F | High | WIP |
-| `LED-064` | `walletctl ledger prove` **MUST** run the full proof on any copy of the database, including a restored backup, and print a signed result. | I | Medium | SPEC |
+| `LED-064` | `walletctl ledger prove` **MUST** run the full proof on any copy of the database, including a restored backup, and print a signed result. | I | Medium | WIP |
 
 ### 5.7 Seal
 
@@ -337,6 +337,7 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `ledger.GetProof` with the number 0 answers the newest proof that has a result | The wall and the page of the days show the latest proof, and no other operation names its number | Give `ledger.GetDay` the number of its proof |
 | The program writes the events of the ledger and the wallets into the outbox of their schema with no subscriber; a proof is the subject `proof:<number>`, a block `block:<number>` | No register names a subscriber of them | Add the subscriber to the declaration |
 | The sub-account of a tax is the account code `2500.<name>`, with the class, side and policy of `2500` and no owner | An owner is an ID and never a name; one account per tax (§ chart) | Give taxes IDs |
 | The ledger uses PostgreSQL and lives in the same database as the movements | A movement and its journal become final in one transaction, without a protocol between two stores | [ADR W-0004](../adr/w-0004-ledger-on-postgresql.md) |

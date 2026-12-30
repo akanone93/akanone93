@@ -73,7 +73,11 @@ impl World {
             signature: b"signed".to_vec(),
         };
         let mut context = self.context();
-        self.module.software_call(&mut context, &call).await.ok()
+        let taken = self.module.software_call(&mut context, &call).await;
+        // Whatever is wrong with a call, software learns the same.
+        taken
+            .inspect_err(|refused| assert!(format!("{refused:?}").contains("WLT-2180")))
+            .ok()
     }
 
     /// The database's clock, shifted by these seconds.

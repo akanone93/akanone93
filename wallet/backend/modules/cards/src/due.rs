@@ -60,7 +60,7 @@ impl CardModule {
         let horizon = moment(self.now_ms().saturating_add(lead))?;
         let month = horizon.get(..7).unwrap_or_default().to_owned();
         let after = after.to_owned();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let (month, after) = (month.clone(), after.clone());
             Box::pin(async move {
                 let found = tx.all::<DueCards>((&month, &after)).await?;
@@ -85,7 +85,7 @@ impl CardModule {
     async fn age(&self, ctx: &mut Context, id: &str) -> Result<Option<String>, Fault> {
         let (module, id) = (self.clone(), id.to_owned());
         let new_id = CardId::new(&*self.parts.clock, &*self.parts.random).to_string();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let (module, id, new_id) = (module.clone(), id.clone(), new_id.clone());
             Box::pin(async move {
                 let now = module.now_ms();
@@ -171,13 +171,13 @@ impl CardModule {
     /// Ends the holds whose lifetime has passed and releases their money (`CRD-046`).
     async fn expire_holds(&self, ctx: &mut Context) -> Result<(), Fault> {
         let now = self.now_ms();
-        let found = transaction(ctx, "card.Sweep", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             Box::pin(async move { Ok(tx.all::<DueHolds>((now,)).await?) })
         })
         .await?;
         for (text,) in found {
             let a = Authorisation::read(&text)?;
-            transaction(ctx, "card.Sweep", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                 let a = a.clone();
                 Box::pin(async move { expire(tx, &a.connector, &a.processor_ref, now).await })
             })
@@ -189,7 +189,7 @@ impl CardModule {
     /// Releases holds of authorisations that were not approved, until `movement` confirms.
     pub(crate) async fn void_open(&self, ctx: &mut Context) -> Result<(), Fault> {
         let start = "00000000-0000-0000-0000-000000000000".to_owned();
-        let found = transaction(ctx, "card.Sweep", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let start = start.clone();
             Box::pin(async move { Ok(tx.all::<OpenAuthorisations>((&start,)).await?) })
         })
@@ -197,7 +197,7 @@ impl CardModule {
         for (text,) in found {
             let a = Authorisation::read(&text)?;
             if a.state == "deciding" {
-                transaction(ctx, "card.Sweep", move |tx| {
+                transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                     let a = a.clone();
                     Box::pin(
                         async move { overdue(tx, &a.id, &a.connector, &a.processor_ref).await },
@@ -208,7 +208,7 @@ impl CardModule {
                 // A report of the processor may stand on a refusal whose hold is still due.
                 && (!a.stand_in || self.parts.money.void(&a.id).await)
             {
-                transaction(ctx, "card.Sweep", move |tx| {
+                transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                     let a = a.clone();
                     Box::pin(async move { voided(tx, a).await })
                 })
@@ -220,7 +220,7 @@ impl CardModule {
 
     /// Tells `movement` of reversed parts until it confirms.
     pub(crate) async fn release_reversed(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<UnsentReversals>(()).await?) })
         })
         .await?;
@@ -229,7 +229,7 @@ impl CardModule {
             let key = format!("{processor}:{reference}");
             let Some(movement) = movement else { continue };
             if self.parts.money.release(&movement, amount, &key).await {
-                transaction(ctx, "card.Sweep", move |tx| {
+                transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                     let (processor, reference) = (processor.clone(), reference.clone());
                     Box::pin(async move { reversal_sent(tx, &processor, &reference).await })
                 })

@@ -36,5 +36,71 @@
       "text": "`movement.Reverse`"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "Give money back up to the own limits",
+      "name": "shop.refund",
+      "operations": [
+        "movement.Quote",
+        "movement.Submit",
+        "movement.ApproveWithPin"
+      ],
+      "text": "`merchant.PrepareRefund`, `GetPayment`, `CheckReceipt`, `movement.Quote`, `Submit`, `ApproveWithPin`"
+    },
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "movement.Quote",
+        "movement.Submit",
+        "movement.ApproveWithPin"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Prepare payments, standing orders, bills and requests for money; withdraw the own ones",
+      "name": "company.payments.create",
+      "operations": [
+        "movement.Quote",
+        "movement.Submit",
+        "movement.ApproveWithPin",
+        "movement.Cancel"
+      ],
+      "text": "`business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel`"
+    },
+    {
+      "allows": "Files for suppliers, refunds and collections, and debit mandates",
+      "name": "company.files.view",
+      "operations": [
+        "movement.GetContainer"
+      ],
+      "text": "`business.ListFiles`, `GetFile`, `ListMandates`, `GetMandate`, `movement.GetContainer`"
+    },
+    {
+      "allows": "Upload, correct, send, stop and repeat such files",
+      "name": "company.files.create",
+      "operations": [
+        "movement.SubmitContainer",
+        "movement.Cancel"
+      ],
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `AddMandate`, `EndMandate`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
+    },
+    {
+      "allows": "Salary files with names and amounts",
+      "name": "company.salary.view",
+      "operations": [
+        "movement.GetContainer"
+      ],
+      "text": "`business.ListFiles`, `GetFile`, `movement.GetContainer`"
+    },
+    {
+      "allows": "The same work for salary files",
+      "name": "company.salary.create",
+      "operations": [
+        "movement.SubmitContainer",
+        "movement.Cancel"
+      ],
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `ApiUploadFile`, `ApiGetStatus`, `movement.SubmitContainer`, `movement.Cancel`"
+    }
+  ]
 }

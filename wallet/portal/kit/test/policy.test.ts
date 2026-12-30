@@ -95,3 +95,19 @@ describe('nothing leaves the page', () => {
     },
   );
 });
+
+// Verifies: PRT-532 (S), PRT-513 (S).
+test('no portal makes a file, sends a message of the browser or copies by itself', () => {
+  for (const text of [
+    'const a = URL.createObjectURL(x)',
+    "const b = new Blob(['a;b'])",
+    'const c = <a download="rows.csv" href="x">Rows</a>',
+    'link.download = name',
+    'new Notification(name)',
+    'navigator.clipboard.writeText(name)',
+  ]) {
+    expect(app(text), text).toHaveLength(1);
+    expect(part(text), text).toHaveLength(1);
+  }
+  expect(checkKit({ path: 'kit/src/case/Ref.tsx', text: 'navigator.clipboard.writeText(id)' }, standard)).toEqual([]);
+});

@@ -97,7 +97,6 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 
 ## Crash tests after part 1 (found 2026-12-25)
 
-- 357 calls that write or send have no step boundary yet (`wallet/backend/tools/crash/lacking.txt`); the list only gets shorter. Each module registers its own steps.
 - The full run covers a payment between two wallets. Payments with money out, batches, refunds and changes of mode need their own flows (`VER-050` to `VER-053` stay WIP).
 - The full run (`cargo test -p crash --test crash -- --ignored full`) belongs to no target of the Makefile yet.
 
@@ -150,7 +149,6 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Support, security centre, onboarding, savings after joining (found 2026-12-25)
 
 - The seven abilities of staff of W-0022 are approved and not built yet.
-- The list of calls without a step boundary went from 481 to 600, because support, trust and onboarding were built before the check. The packages people-3 and people-4 bring it down.
 - Data that an agent captured go to whoever proves the number that the agent typed. The person has to confirm the masked name before the data are taken over.
 - While a participant is silent, the closing of a customer waits with the wallets restricted, and nobody is alerted.
 - Savings: rules, deposits, posting and statement are not built. `UpdateGoal` and the exit operations ask other modules inside the transaction; a quote made before a new lock can still be submitted until `movement` asks savings.
@@ -397,7 +395,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Rules for the tests (found 2026-12-26)
 
-- 165 error codes stand in no test, some of them are raised nowhere (`wallet/test/suites/untested-errors.json`); 137 numbers in tests look like those of real persons (`real-data.json`). Both lists can only become shorter.
+- 20 error codes stand in no test (`wallet/test/suites/untested-errors.json`), nine of them of the watch, the others are raised nowhere; 137 numbers in tests look like those of real persons (`real-data.json`). Both lists can only become shorter.
 - A new field in `wallet/proto` or a changed register of a part makes the test `rules` of `reqcheck` fail until it is stored with `WALLET_PICTURE=add`. `make` does not call `wallet/test/suites/run.sh` yet.
 
 ## Code after W-0026 (2026-12-27)

@@ -30,7 +30,7 @@ impl CardModule {
     ) -> Result<CancelResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let (id, now) = (request.card_id.to_string(), self.now_ms());
-        let answer = transaction(ctx, "card.Cancel", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.Cancel", move |tx| {
             let (once, admitted, request) = (once.clone(), admitted, request.clone());
             Box::pin(async move {
                 if let Some(first) = once.answered::<CancelResponse>(tx).await? {
@@ -62,7 +62,7 @@ impl CardModule {
         let row = self.card_now(ctx, id).await?;
         if row.fee_state == "releasing" && self.parts.money.release_fee(row.card_id()?).await {
             let id = id.to_owned();
-            transaction(ctx, "card.Sweep", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                 let id = id.clone();
                 Box::pin(async move {
                     let mut row = lock(tx, &id).await?;
@@ -94,7 +94,7 @@ impl CardModule {
         let new_id = CardId::new(&*self.parts.clock, &*self.parts.random).to_string();
         let (module, id) = (self.clone(), request.card_id.to_string());
         let keep = once.clone();
-        let stored = transaction(ctx, "card.Replace", move |tx| {
+        let stored = transaction(&self.boundaries, ctx, "card.Replace", move |tx| {
             let (module, once) = (module.clone(), keep.clone());
             let (request, new_id) = (request.clone(), new_id.clone());
             Box::pin(async move {
@@ -113,7 +113,7 @@ impl CardModule {
         self.advance(ctx, &new).await?;
         // A virtual card works at once, and the old one has then ended.
         self.push_state(ctx, &id).await?;
-        transaction(ctx, "card.Replace", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Replace", move |tx| {
             let (once, id, new) = (once.clone(), id.clone(), new.clone());
             Box::pin(async move {
                 let old = read(tx, &id).await?;

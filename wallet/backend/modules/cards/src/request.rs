@@ -39,7 +39,7 @@ impl CardModule {
         let asks = person(admitted)?;
         let mut stored = {
             let once = once.clone();
-            transaction(ctx, "card.Request", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Request", move |tx| {
                 let once = once.clone();
                 Box::pin(async move { once.stored::<RequestResponse>(tx).await })
             })
@@ -48,7 +48,7 @@ impl CardModule {
         if matches!(stored, Stored::New) {
             let draft = self.draft(asks, &request).await?;
             let (module, once) = (self.clone(), once.clone());
-            stored = transaction(ctx, "card.Request", move |tx| {
+            stored = transaction(&self.boundaries, ctx, "card.Request", move |tx| {
                 let (module, once, draft) = (module.clone(), once.clone(), draft.clone());
                 Box::pin(async move { module.store_request(tx, &once, draft).await })
             })
@@ -60,7 +60,7 @@ impl CardModule {
             Stored::New => return Err(Fault::Damaged("key")),
         };
         self.advance(ctx, &id).await?;
-        transaction(ctx, "card.Request", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Request", move |tx| {
             let (once, id) = (once.clone(), id.clone());
             Box::pin(async move {
                 let row = read(tx, &id).await?;
@@ -73,7 +73,7 @@ impl CardModule {
 
     pub(crate) async fn card_now(&self, ctx: &mut Context, id: &str) -> Result<Row, Fault> {
         let id = id.to_owned();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let id = id.clone();
             Box::pin(async move { read(tx, &id).await })
         })
@@ -240,7 +240,7 @@ impl CardModule {
             return Ok(false);
         }
         let id = row.id.clone();
-        transaction(ctx, "card.Request", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Request", move |tx| {
             let id = id.clone();
             Box::pin(async move {
                 let mut row = lock(tx, &id).await?;
@@ -263,7 +263,7 @@ impl CardModule {
             return Ok(());
         }
         let id = row.id;
-        transaction(ctx, "card.Request", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Request", move |tx| {
             let id = id.clone();
             Box::pin(async move {
                 let mut row = lock(tx, &id).await?;
@@ -331,7 +331,7 @@ impl CardModule {
             return Ok(());
         }
         let (module, id, now) = (self.clone(), id.to_owned(), self.now_ms());
-        transaction(ctx, "card.Request", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Request", move |tx| {
             let (module, id, said) = (module.clone(), id.clone(), said.clone());
             Box::pin(async move { module.take_issue(tx, &id, said, now).await })
         })

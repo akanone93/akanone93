@@ -132,7 +132,8 @@ impl World {
             payees: outside.sea.clone(),
             gate: outside.sea.clone(),
             network: outside.sea.clone(),
-        });
+        })
+        .with_confirmers(outside.clone());
         let world = Self {
             db,
             database,
@@ -178,6 +179,7 @@ impl World {
             ("claim_transfer", p2p.clone()),
             ("merchant_payment", p2p.clone()),
             ("refund", own.clone()),
+            ("bulk_payment", p2p.clone()),
             ("fx_conversion", own.clone()),
             ("p2p_transfer", p2p),
             ("own_transfer", own),
@@ -353,6 +355,33 @@ impl World {
     }
 
     pub(crate) async fn fund(&self, wallet: WalletId, units: i64) {
+        self.shift(Place::Account(self.bank), Place::Wallet(wallet), units)
+            .await;
+    }
+
+    /// Books money from the bank into an account that belongs to no wallet.
+    pub(crate) async fn book(&self, account: LedgerAccountId, units: i64) {
+        self.shift(Place::Account(self.bank), Place::Account(account), units)
+            .await;
+    }
+
+    /// Moves money between two wallets past the engine.
+    pub(crate) async fn pay_out(&self, from: WalletId, to: WalletId, units: i64) {
+        self.shift(Place::Wallet(from), Place::Wallet(to), units)
+            .await;
+    }
+
+    /// The same for the account of this code and owner.
+    pub(crate) async fn credit_owner(&self, of_account: &str, owner: &str, units: i64) {
+        let id = self.db.ask(&format!(
+            "SELECT id FROM ledger.account WHERE code = '{of_account}' AND owner_ref = '{owner}'"
+        ));
+        let id = u128::from_str_radix(&id.trim().replace('-', ""), 16).unwrap();
+        let account = LedgerAccountId::from_bytes(id.to_be_bytes()).unwrap();
+        self.book(account, units).await;
+    }
+
+    async fn shift(&self, from: Place, to: Place, units: i64) {
         let nth = self.next();
         let posting = LedgerPosting {
             source_key: code("unused"),
@@ -370,10 +399,7 @@ impl World {
             side,
             amount: money(units),
         };
-        let lines = [
-            line(Place::Account(self.bank), LedgerSide::Debit),
-            line(Place::Wallet(wallet), LedgerSide::Credit),
-        ];
+        let lines = [line(from, LedgerSide::Debit), line(to, LedgerSide::Credit)];
         let intent = ledger::Intent {
             module: ModuleName::parse("movement").unwrap(),
             key: code(&format!("fund{nth}")),

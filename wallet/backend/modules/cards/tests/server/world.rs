@@ -11,6 +11,7 @@ use cards::{CardModule, OPERATIONS, Parts};
 use kit_contract::testing::Ask;
 use kit_contract::{Approval, Body, Caller, Halted, UuidText};
 use kit_db::Context;
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::{Clock, FixedClock, Instant, SeededRandom};
 use kit_testdb::TestDb;
 use serde_json::{Value, json};
@@ -38,6 +39,7 @@ pub(crate) struct World {
     pub(crate) clock: Arc<FixedClock>,
     pub(crate) module: CardModule,
     keys: AtomicU32,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 impl World {
@@ -59,7 +61,8 @@ impl World {
             clock: shared,
             random: Arc::new(SeededRandom::new(1)),
         };
-        let module = CardModule::new(parts);
+        let stop = Arc::new(StopAt::default());
+        let module = CardModule::new(parts).watched_by(Boundaries::watched(stop.clone()));
         let keys = AtomicU32::new(1);
         Self {
             db,
@@ -67,6 +70,7 @@ impl World {
             clock,
             module,
             keys,
+            stop,
         }
     }
 
@@ -149,6 +153,7 @@ impl World {
             "token",
             "dispute",
             "debt",
+            "request",
         ];
         let each = |to: &str| {
             tables

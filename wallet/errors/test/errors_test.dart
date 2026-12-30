@@ -19,6 +19,9 @@ bool same(Object? a, Object? b) => switch ((a, b)) {
   (final Map<String, Object?> a, final Map<String, Object?> b) =>
     a.length == b.length &&
         a.keys.every((key) => b.containsKey(key) && same(a[key], b[key])),
+  (final List<Object?> a, final List<Object?> b) =>
+    a.length == b.length &&
+        Iterable<int>.generate(a.length).every((i) => same(a[i], b[i])),
   _ => a == b,
 };
 

@@ -3,7 +3,7 @@
 
 //! The answers of the parts around the module, as the tests play them.
 
-use kit_contract::{Admitted, Halted, Refusal, Wire};
+use kit_contract::{Admitted, Halted, Refusal, Refused, Wire};
 use kit_errors::codes::pricing_limits::PricingLimits;
 use kit_errors::{GeneralError, UnknownCode, Unresolved};
 use kit_ids::Instant;
@@ -243,6 +243,15 @@ impl Around {
             amount,
             Money::new(Currency::parse(currency).unwrap(), received),
         );
+        if state.engine == Engine::HiddenCharge {
+            quote.total = birr(ask.amount.minor_units().saturating_add(1));
+            // A charge that the receiver pays takes nothing from the sender.
+            let mut other = quote.write();
+            let charge = json!([{"code": "fee", "payer": "receiver", "amount": birr(1).write()}]);
+            let fields = other.as_object_mut().unwrap();
+            fields.insert("charges".to_owned(), charge);
+            quote = TransferQuote::accept(other).unwrap();
+        }
         if state.lasting {
             quote.expires_at = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();
         }
@@ -341,6 +350,27 @@ impl Settings for Around {
     fn rules(&self) -> Rules {
         self.state().rules
     }
+
+    fn party_data(&self) -> (Currency, Vec<PartyData>) {
+        let home = Currency::parse("ETB").unwrap();
+        (home, self.state().party_data.clone())
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Acting for Around {
+    async fn may_act(&self, wish: &Wish<'_>) -> Answered<Result<(), Refused>> {
+        let mut state = self.state();
+        state.wishes.push(crate::acting::said(wish));
+        match state.may_act {
+            Some(true) => Ok(Ok(())),
+            Some(false) => Ok(Err(Refused::of(crate::acting::NoRight::Relation))),
+            None => Err(Down),
+        }
+    }
 }
 
 #[expect(
@@ -349,14 +379,23 @@ impl Settings for Around {
 )]
 impl Remittances for Around {
     async fn corridors(&self) -> Answered<Vec<Corridor>> {
+        let state = self.state();
         Ok(vec![Corridor {
             country: "XA".to_owned(),
             methods: vec!["account".to_owned()],
-            required: vec!["receiver_name".to_owned()],
-            open: self.state().corridor_open,
+            required: state.corridor_items.clone(),
+            open: state.corridor_open,
             most: crate::world::birr(100_000),
             currency: kit_money::Currency::parse("USD").unwrap(),
         }])
+    }
+
+    async fn sender_lacks(&self, _: &str, items: &[&str]) -> Answered<Vec<String>> {
+        let lacks = self.state().sender_lacks.clone();
+        Ok(lacks
+            .into_iter()
+            .filter(|i| items.contains(&i.as_str()))
+            .collect())
     }
 
     async fn keep_receiver(&self, _: &str, _: &AbroadReceiver, key: [u8; 16]) -> Answered<String> {

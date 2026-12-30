@@ -7,10 +7,10 @@
 use core::future::Future;
 use core::time::Duration;
 
-use kit_contract::{Admitted, Halted};
+use kit_contract::{Admitted, Halted, Names};
 use kit_money::{Currency, Money};
 
-use crate::{Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
+use crate::{Acting, Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
 
 /// The other part gave no usable answer.
 #[derive(Clone, Copy, Debug)]
@@ -291,6 +291,10 @@ pub struct Rules {
     pub lookups_per_hour: u32,
     /// `transfer.lookupLimit` for a day.
     pub lookups_per_day: u32,
+    /// The ways beside a phone number that the institution offers (`config.features`), for the
+    /// answer about a number that cannot be reached: `wallet_number`, `bank_account`, `code`
+    /// and `claim_transfer`.
+    pub ways: Names,
     /// `transfer.findableDefault`.
     pub findable_default: TransferFindable,
     /// `transfer.scheduleRunTime`, in minutes after midnight.
@@ -323,15 +327,26 @@ pub struct Rules {
 pub trait Settings: Send + Sync {
     /// The settings that count now.
     fn rules(&self) -> Rules;
+    /// Which data of payer and payee the law asks for (`transfers.partyData`), with the currency
+    /// in which its amounts are given.
+    fn party_data(&self) -> (Currency, Vec<crate::PartyData>);
 }
 
 /// Everything around the module.
 pub trait Outside:
-    Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+    Acting + Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
 {
 }
 
 impl<T> Outside for T where
-    T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+    T: Acting
+        + Parties
+        + Wallets
+        + Network
+        + Payments
+        + Settings
+        + Mandates
+        + Calendar
+        + Remittances
 {
 }

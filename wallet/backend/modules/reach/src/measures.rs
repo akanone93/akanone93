@@ -10,6 +10,7 @@ use kit_contract::{Code, Language, Refusal};
 use kit_db::Reason;
 use kit_db::{Cause, Context, DbError, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::CalendarDate;
 use kit_jobs::Plan;
 
@@ -199,6 +200,8 @@ impl ReachModule {
             one(Step::Succeeded),
             one(Step::Abandoned),
         );
+        let boundary = Boundary::new("reach.CountAccess", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("reach.CountAccess"), |tx| {
             Box::pin(async move {
                 let params = (
@@ -229,6 +232,8 @@ impl ReachModule {
             (2..=20).contains(&s.threshold_points) && (50..=10_000).contains(&s.sample)
         });
         let settings = settings.ok_or(GeneralError::StoppedForSafety)?;
+        let boundary = Boundary::new("reach.CheckAccessGaps", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let found = ctx
             .transaction_boxed(Cause::operation("reach.CheckAccessGaps"), |tx| {
                 Box::pin(async move {

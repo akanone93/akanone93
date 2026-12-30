@@ -142,7 +142,7 @@ fn canonical(quote: &MovementQuote) -> String {
     crate::world::canonical(quote)
 }
 
-async fn guarded(world: &World, who: &Person, to: &Person, units: i64) -> MovementQuote {
+pub(crate) async fn guarded(world: &World, who: &Person, to: &Person, units: i64) -> MovementQuote {
     let second = MovementSecondPerson {
         rule: code("guardian"),
         approvers: 1,

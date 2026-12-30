@@ -26,6 +26,8 @@ mod native;
 mod news;
 mod number;
 mod opening;
+mod owed;
+mod pack;
 pub mod provider;
 mod queries;
 mod replacement;
@@ -55,10 +57,12 @@ pub use money::{Balance, Line, Place};
 pub use native::NativeProvider;
 pub use news::Parties;
 pub use number::is_wallet_number;
-pub use opening::{Evidence, Opened, Opening, Proposed};
+pub use opening::{Evidence, HolderChange, Opened, Opening, Proposed};
+pub use owed::Spendable;
+pub use pack::{PackFile, PackLists, PackSink};
 pub use replacement::{CarryOver, Replacement, ReplacementProof, Rounding};
 pub use restrictions::{Restriction, TwoStaff};
-pub use safeguarding::{Alarm, BankBalance, BankBalances, Banks};
+pub use safeguarding::{Alarm, BankBalance, BankBalances, BankShare, Banks};
 pub use stops::{About, Stops};
 pub use tell::{EventOutbox, Storage};
 pub use unclaimed::{Booked, OtherClaim};
@@ -89,6 +93,8 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(69, "0069_wallet_estates"),
     migration!(417, "0417_wallet_connected"),
     migration!(418, "0418_wallet_both_currencies"),
+    migration!(457, "0457_wallet_holder_votes"),
+    migration!(466, "0466_wallet_pack"),
 ];
 
 /// Every query, for the check against the migrated database.

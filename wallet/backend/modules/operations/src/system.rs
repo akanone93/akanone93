@@ -9,6 +9,7 @@ use core::future::Future;
 use kit_contract::{Admitted, Code, EntityRef, Halt, Principal};
 use kit_db::{Cause, Context};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{AuditEntryId, Instant};
 
 use crate::OpsError;
@@ -20,7 +21,7 @@ use crate::queries::{KeepValue, KnownValues};
 use crate::{GetSystemStateRequest, GetSystemStateResponse, OpsSystemEntry};
 
 /// The pages of `OPS-080`.
-const AREAS: [&str; 10] = [
+pub(crate) const AREAS: [&str; 10] = [
     "connectors",
     "failed_jobs",
     "failed_events",
@@ -80,7 +81,7 @@ fn code(text: &str) -> Result<Code, Fault> {
 
 impl<P: Peers> OpsModule<P> {
     /// The values of one area, or the last known ones as not known.
-    async fn area_entries(
+    pub(crate) async fn area_entries(
         &self,
         context: &mut Context,
         principal: &Principal,
@@ -108,6 +109,8 @@ impl<P: Peers> OpsModule<P> {
             let job = value.job.as_ref().map(|j| j.as_str().to_owned());
             jobs.push(job.unwrap_or_default());
         }
+        let boundary = Boundary::new("ops.KeepValues", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let at = context
             .transaction_boxed(Cause::operation("ops.GetSystemState"), |tx| {
                 let (names, states) = (names.clone(), states.clone());
@@ -216,6 +219,8 @@ impl<P: Peers> OpsModule<P> {
             .entry(principal, operation, None)
             .subject(job.as_str())
             .reason(reason.as_str());
+        let boundary = Boundary::new("ops.Steer", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let (once, entry) = (once.clone(), entry.clone());

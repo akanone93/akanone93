@@ -5,6 +5,7 @@
 //! (`CNX-040` to `CNX-043`). No content is kept but the original, sealed for the program.
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use serde_json::json;
 
 use crate::classify::Passing;
@@ -180,6 +181,8 @@ impl ConnectorModule {
         let key = message_key(message);
         let ids: Vec<RowId> = message.callbacks.iter().map(|_| self.new_row()).collect();
         let now = millis(self.0.clock.now());
+        let boundary = Boundary::new("connector.Stored", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ReceiveCallback"), |tx| {
             let (key, ids) = (key.clone(), ids.clone());
             Box::pin(async move { self.store_in(tx, message, &key, ids, now).await })
@@ -267,6 +270,8 @@ impl ConnectorModule {
         let sealed = self.0.sealer.seal(&to, clear.as_bytes());
         let sealed = sealed.ok_or(Fault::Damaged)?;
         let (connector, key, sealed) = (message.connector, key.as_str(), &sealed[..]);
+        let boundary = Boundary::new("connector.KeepAnswer", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ReceiveCallback"), |tx| {
             Box::pin(
                 async move { Ok::<_, Fault>(tx.run::<SetAnswer>((connector, key, sealed)).await?) },
@@ -300,6 +305,8 @@ impl ConnectorModule {
         let sender: String = sender.chars().take(64).collect();
         let sender = sender.as_str();
         let subject = self.new_row();
+        let boundary = Boundary::new("connector.Refused", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ReceiveCallback"), |tx| {
             Box::pin(async move {
                 let row = (connector, sender, reason.code(), now, limit);
@@ -325,6 +332,8 @@ impl ConnectorModule {
         connector: &str,
         raw_hash: &str,
     ) -> Result<(), Fault> {
+        let boundary = Boundary::new("connector.Unreadable", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ReceiveCallback"), |tx| {
             Box::pin(async move {
                 self.open_item(tx, connector, "message_unreadable", raw_hash)

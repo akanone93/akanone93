@@ -77,7 +77,7 @@ def main():
     print(f"Events that no source outside their module names: {len(alone)} of {events}")
 
     programs = [t for p, t in sources.items() if re.match(r"backend/parts/|guard/|backend/kit/program/", p)]
-    for what, word in (("delivers events", "deliver_next"), ("runs jobs", "kit_jobs")):
+    for what, word in (("delivers events", ".delivers::<"), ("runs jobs", "kit_program::jobs!(")):
         print(f"Programs with code that {what}: {sum(word in text for text in programs)}")
 
 

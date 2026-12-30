@@ -11,11 +11,13 @@ use kit_contract::{
 };
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId};
 
 use crate::entry::Entry;
 use crate::fault::{DAMAGED, Fault};
 use crate::files::{Sheet, base64, hex, table};
+use crate::help::HELP;
 use crate::module::OpsModule;
 use crate::once::{Once, row};
 use crate::peers::Peers;
@@ -127,20 +129,28 @@ impl<P: Peers> OpsModule<P> {
         if request.personal_columns && !holds(principal, "wallet.party.export") {
             return Err(Fault::General(GeneralError::NotAllowed));
         }
-        if audit || request.personal_columns {
+        // No column of the package is personal, and no filter widens it.
+        let help = request.kind.as_str() == HELP;
+        if help && (request.personal_columns || !request.filters.is_empty()) {
+            let field = "filters";
+            return Err(Fault::General(GeneralError::InvalidRequest { field }));
+        }
+        if audit || help || request.personal_columns {
             let two = [Approval::FourEyes, Approval::Reason];
             admitted.demand(&two).map_err(Fault::General)?;
         }
         let change = request.change_id.map(|c| c.to_string());
         let class = self.signed_class(admitted, change.as_deref()).await?;
         let unsigned = Fault::General(GeneralError::ApprovalRequired);
-        if (audit && class < 3) || (request.personal_columns && class < 2) {
+        if (audit && class < 3) || ((help || request.personal_columns) && class < 2) {
             return Err(unsigned);
         }
         let max = self.peers.export_max_rows().clamp(1, 100_000);
         let sheet = if audit {
             self.audit_sheet(context, i64::from(max).saturating_add(1))
                 .await?
+        } else if help {
+            self.help_sheet(context, principal).await?
         } else {
             let (kind, filters) = (&request.kind, &request.filters);
             let personal = request.personal_columns;
@@ -166,6 +176,8 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        let boundary = Boundary::new("ops.ExportRequest", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let kept = context
             .transaction_boxed(Cause::operation(EXPORT), |tx| {
                 let once = once.clone();
@@ -195,6 +207,8 @@ impl<P: Peers> OpsModule<P> {
             .subject(&export_id)
             .reason(request.reason.as_str());
         let kind = request.kind.clone();
+        let boundary = Boundary::new("ops.ExportRequest", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(EXPORT), |tx| {
                 let (once, entry, kind) = (once.clone(), entry.clone(), kind.clone());
@@ -365,6 +379,8 @@ impl<P: Peers> OpsModule<P> {
         for entry in refused {
             self.log(context, entry).await?;
         }
+        let boundary = Boundary::new("ops.EndExports", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::job("ops.ExpireExports"), |tx| {
                 Box::pin(async move {

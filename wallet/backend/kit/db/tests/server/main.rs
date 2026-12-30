@@ -13,6 +13,7 @@ mod causes;
 mod faults;
 mod harness;
 mod history;
+mod installed;
 mod migrations;
 mod modules;
 mod proofs;

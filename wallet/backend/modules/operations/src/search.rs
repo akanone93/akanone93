@@ -7,6 +7,7 @@ use kit_class::Purpose;
 use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{PartyId, StaffId};
 
 use crate::access::{Closed, closed};
@@ -80,6 +81,7 @@ fn kind_word(kind: OpsSearchKind) -> &'static str {
 /// Takes one of the searches of the day. It is committed before anything is looked up, so
 /// a search that is refused or breaks off is counted too.
 async fn count<P: Peers>(
+    boundaries: &Boundaries,
     peers: &P,
     context: &mut Context,
     id: RowId,
@@ -90,6 +92,8 @@ async fn count<P: Peers>(
     let max = peers.search_daily_max().clamp(DAILY.0, DAILY.1);
     let max = i32::try_from(max).unwrap_or(20);
     let (staff, word) = (person.to_string(), kind_word(kind));
+    let boundary = Boundary::new("ops.Count", "store", Moment::BeforeChange);
+    boundaries.step_boundary(boundary);
     let added = context
         .transaction_boxed(Cause::operation(OPERATION), |tx| {
             let (staff, once) = (staff.clone(), once.clone());
@@ -111,6 +115,7 @@ async fn count<P: Peers>(
 
 /// Writes what came of the search, and with a refusal its event, in one transaction.
 async fn record(
+    boundaries: &Boundaries,
     context: &mut Context,
     entry: Entry,
     id: RowId,
@@ -125,6 +130,8 @@ async fn record(
         }
         None => None,
     };
+    let boundary = Boundary::new("ops.Record", "store", Moment::BeforeChange);
+    boundaries.step_boundary(boundary);
     context
         .transaction_boxed(Cause::operation(OPERATION), |tx| {
             let (code, entry) = (code.clone(), entry.clone());
@@ -177,9 +184,20 @@ impl<P: Peers> OpsModule<P> {
         let entry = self
             .entry(pass, OPERATION, role.as_ref())
             .reason(kind_word(request.kind));
-        let limited = count(peers, context, id, person, request.kind, once).await;
+        let limited = count(
+            &self.boundaries,
+            peers,
+            context,
+            id,
+            person,
+            request.kind,
+            once,
+        )
+        .await;
         if let Err(Fault::Own(OpsError::SearchLimit)) = &limited {
             let entry = entry.clone().refused("WLT-2504");
+            let boundary = Boundary::new("ops.Search", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             context
                 .transaction_boxed(Cause::operation(OPERATION), |tx| {
                     let entry = entry.clone();
@@ -204,7 +222,16 @@ impl<P: Peers> OpsModule<P> {
                 Closed::Own => ("WLT-2507", OpsError::OwnOrRelatedRecord),
             };
             let entry = entry.refused(code).party(Some(party));
-            record(context, entry, id, person, 0, Some((party, code))).await?;
+            record(
+                &self.boundaries,
+                context,
+                entry,
+                id,
+                person,
+                0,
+                Some((party, code)),
+            )
+            .await?;
             peers.alert(person, code).await;
             return Err(Fault::Own(error));
         }
@@ -213,7 +240,16 @@ impl<P: Peers> OpsModule<P> {
         let entry = matches
             .iter()
             .fold(entry, |entry, m| entry.subject(&m.party_id));
-        record(context, entry, id, person, matches.len(), None).await?;
+        record(
+            &self.boundaries,
+            context,
+            entry,
+            id,
+            person,
+            matches.len(),
+            None,
+        )
+        .await?;
         Ok(SearchCustomersResponse { matches })
     }
 }

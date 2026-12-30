@@ -982,6 +982,57 @@ kit_contract::message! {
         /// The relation.
         relation_id: kit_ids::RelationId,
     }
+    /// The mark that more care is needed. It never holds a cause or a diagnosis.
+    pub struct PartyCare {
+        /// What helps, from the list of the institution.
+        need: kit_contract::Code,
+        /// Wished way of contact, from the list of the institution.
+        contact: kit_contract::Code,
+        /// Day on which the mark ends.
+        ends_on: kit_contract::PersonalText,
+        /// Whether staff entered it with the consent of the person.
+        by_staff: bool,
+    }
+    /// Request of `SetCare`.
+    pub struct SetCareRequest {
+        /// The person.
+        party_id: kit_ids::PartyId,
+        /// What helps, from the list of the institution.
+        need: kit_contract::Code,
+        /// Wished way of contact, from the list of the institution.
+        contact: kit_contract::Code,
+        /// Day on which the mark ends.
+        ends_on: kit_contract::PersonalText,
+        /// Reference of the consent of the person; staff must give one.
+        evidence: Vec<kit_contract::PersonalText>,
+    }
+    /// Answer of `SetCare`.
+    pub struct SetCareResponse {
+        /// The mark that is now in force.
+        care: super::PartyCare,
+    }
+    /// Request of `EndCare`.
+    pub struct EndCareRequest {
+        /// The person.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `EndCare`.
+    pub struct EndCareResponse {
+        /// The person.
+        party_id: kit_ids::PartyId,
+    }
+    /// Request of `GetCare`.
+    pub struct GetCareRequest {
+        /// The person.
+        party_id: kit_ids::PartyId,
+        /// Why it is read; modules must give `more_care`.
+        purpose: Option<kit_contract::Code>,
+    }
+    /// Answer of `GetCare`.
+    pub struct GetCareResponse {
+        /// The mark in force; absent when there is none.
+        care: Option<super::PartyCare>,
+    }
     /// Request of `SetLevel`.
     pub struct SetLevelRequest {
         /// The party.

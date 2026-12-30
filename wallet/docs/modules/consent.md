@@ -125,6 +125,8 @@ The module stores party IDs, codes and references; free text of requests and inc
 | `class` | code of [security](../security.md) §8.1 | Also incidents without personal data are recorded here |
 | `authority_deadline_at`, `authority_notified_at` | instant | The first step for the authority for data protection |
 | `steps` | list of receiver, form, `due_at`, `sent_at`, receipt | From `incidents.steps` of the country pack (`CNS-085`) |
+| `leader` | `stf_` | Whoever leads the work; the person who records it unless another one is named |
+| `receivers` | list of receiver, `due_at`, `told_at`, receipt | Everybody of [security](../security.md) §8.3 whom it concerns; everybody while that is not said (`SCR-133`) |
 | `customer_text_id` | reference | |
 | `state` | `open`, `assessed`, `notified`, `closed` | §3.5 |
 
@@ -463,6 +465,8 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | The register is made at build time from the personal fields of the interface definitions and `modules/consent/register.tsv`; partners and connectors come from `Ports` | A field without a line stops the build | `CNS-070`, `CNS-071` |
 | The category, purpose and legal basis in `register.tsv` are set per module | A first reading; the compliance officer has to confirm each line | `register.tsv` |
 | An incident without a class counts as I1; steps that are not known keep it from being closed; an unknown business day calendar makes a step due at once | In doubt the higher class and the earlier time | `CNS-085`, security §8.1 |
+| Receivers are only ever added, one without known hours is due at once, and a notice to one of them is recorded with the form `notice`; that a receiver need not be told is recorded the same way, with the reason as receipt | Nobody can take a duty away without a trace | `SCR-133` |
+| After the end of a period the leader is alerted every hour until the notice is recorded | "Until" the notice is recorded | `SCR-133` |
 | The interface has `incident_class`, `steps`, `filter` and `sent` for incidents | `CNS-082` and `CNS-085` need them and no field held them | `consent.proto` |
 | Marketing consent names exactly one channel group in `scope`, and `consent.Check` must name it | Separate consent per group | `CNS-083` |
 | The nightly job takes on at most `consent.retentionClaim` items (default 10, 1 to 100) after each look at the holds and calls for all of them at once; no call follows a hold placed before the look | A hold stops what is not yet acted on, without a query for each item | `Settings::retention_claim` |

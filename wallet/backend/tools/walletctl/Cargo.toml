@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "walletctl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+engine-part = { path = "../../parts/engine" }
+kit-contract = { path = "../../kit/contract" }
+kit-db = { path = "../../kit/db" }
+kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids" }
+kit-money = { path = "../../kit/money" }
+kit-program = { path = "../../kit/program" }
+kit-record = { path = "../../kit/record" }
+kit-request = { path = "../../kit/request" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+thiserror = { version = "~2.0", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["rt", "time"] }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+accounts = { path = "../../modules/accounts" }
+agents = { path = "../../modules/agents" }
+business = { path = "../../modules/business" }
+cards = { path = "../../modules/cards" }
+configuration = { path = "../../modules/configuration" }
+connectors = { path = "../../modules/connectors" }
+consent = { path = "../../modules/consent" }
+identity = { path = "../../modules/identity" }
+insights = { path = "../../modules/insights" }
+ledger = { path = "../../modules/ledger" }
+lending = { path = "../../modules/lending" }
+marketplace = { path = "../../modules/marketplace" }
+merchants = { path = "../../modules/merchants" }
+messages = { path = "../../modules/messages" }
+migration = { path = "../../modules/migration" }
+movement = { path = "../../modules/movement" }
+onboarding = { path = "../../modules/onboarding" }
+operations = { path = "../../modules/operations" }
+parties = { path = "../../modules/parties" }
+payments = { path = "../../modules/payments" }
+pricing-limits = { path = "../../modules/pricing-limits" }
+reach = { path = "../../modules/reach" }
+reporting = { path = "../../modules/reporting" }
+risk = { path = "../../modules/risk" }
+savings = { path = "../../modules/savings" }
+settlement = { path = "../../modules/settlement" }
+staff = { path = "../../modules/staff" }
+support = { path = "../../modules/support" }
+transfers = { path = "../../modules/transfers" }
+trust = { path = "../../modules/trust" }
+wallets = { path = "../../modules/wallets" }
+
+[dev-dependencies]
+cell-sim = { path = "../cell-sim" }
+kit-testdb = { path = "../../kit/testdb" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "time"] }

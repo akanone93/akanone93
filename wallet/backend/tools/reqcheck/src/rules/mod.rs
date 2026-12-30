@@ -5,9 +5,13 @@
 //! this crate run them over the repository.
 
 pub mod abilities;
+pub mod alerts;
+pub mod edge;
 pub mod error_codes;
 pub mod interfaces;
+pub mod one_movement;
 pub mod quarantine;
+pub mod readers;
 pub mod real_data;
 pub mod suites;
 

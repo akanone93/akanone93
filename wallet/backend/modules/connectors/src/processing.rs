@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::classify::Passing;
@@ -242,6 +243,8 @@ impl ConnectorModule {
         for id in self.files_in(ctx, "received").await? {
             self.check_brought(ctx, id).await?;
         }
+        let boundary = Boundary::new("connector.Processed", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let started = ctx.transaction_boxed(Cause::operation("connector.ProcessFiles"), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.optional::<StartFiles>(()).await?) })
         });
@@ -269,6 +272,8 @@ impl ConnectorModule {
             sealed: &sealed,
         };
         let (file, read) = (&file, &read);
+        let boundary = Boundary::new("connector.CheckBrought", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ProcessFiles"), |tx| {
             Box::pin(async move { self.place(tx, id, file, read).await })
         });
@@ -329,6 +334,8 @@ impl ConnectorModule {
                 }
             }
             let after = next.saturating_add(i64::try_from(part.len()).unwrap_or(0));
+            let boundary = Boundary::new("connector.HandLines", "store", Moment::BeforeChange);
+            self.0.boundaries.step_boundary(boundary);
             let moved = ctx.transaction_boxed(Cause::operation("connector.ProcessFiles"), |tx| {
                 Box::pin(
                     async move { Ok::<_, Fault>(tx.run::<AdvanceFile>((id, next, after)).await?) },
@@ -369,6 +376,8 @@ impl ConnectorModule {
         hashes: &[String],
     ) -> Result<(), Fault> {
         let now = self.now();
+        let boundary = Boundary::new("connector.FinishFile", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ProcessFiles"), |tx| {
             Box::pin(async move {
                 if tx.run::<FileProcessedRow>((id, now, hashes)).await? == 0 {

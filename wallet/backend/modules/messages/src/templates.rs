@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Language, PersonalText};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_money::Money;
 
 use crate::content::{self, Filled};
@@ -235,6 +236,8 @@ impl MessageModule {
             previous: false,
             cash: false,
         };
+        let boundary = Boundary::new("message.Test", "send", Moment::BeforeSending);
+        self.boundaries.step_boundary(boundary);
         let state = match self.bounded(provider.send(&parcel)).await {
             Answer::Accepted(_) => MessageDeliveryState::HandedOver,
             _ => MessageDeliveryState::Failed,
@@ -254,6 +257,8 @@ impl MessageModule {
         for provider in self.of(MessageChannel::Email) {
             let passed = provider.domain_authenticated().await == Some(true);
             let name = provider.name().to_owned();
+            let boundary = Boundary::new("message.CheckDomains", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(kit_db::Cause::operation("message.Send"), |tx| {
                 let name = &name;
                 Box::pin(async move {

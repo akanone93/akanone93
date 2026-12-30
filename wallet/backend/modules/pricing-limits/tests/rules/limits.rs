@@ -3,10 +3,11 @@
 
 //! Limits without a database: matching, the strictest one, periods, hours, and the country pack.
 
+use kit_errors::ModuleError as _;
 use pricing_limits::{
-    Calendar, CodeField, Condition, CounterBook, Effect, Finding, Group, Limit, LimitRules,
-    Measure, MidRate, NumberField, Owner, Period, Personal, PlaceMark, PlaceRules, PricingFault,
-    PricingRefusal, Reached, ReferenceRates, Scope, Side,
+    Calendar, CodeField, Condition, CounterBook, Effect, Finding, Group, Limit, LimitRefusal,
+    LimitRules, Measure, MidRate, NumberField, Owner, Period, Personal, PlaceMark, PlaceRules,
+    PricingFault, PricingRefusal, Reached, ReferenceRates, Scope, Side,
 };
 use proptest::prelude::*;
 
@@ -103,6 +104,19 @@ fn the_strictest_limit_decides_and_the_source_comes_first() {
     assert_eq!(bank.send(10, NOON), Ok(()));
 }
 
+/// The code and the next step that a caller is told.
+fn told(reached: Reached) -> (String, Option<&'static str>) {
+    let refusal = LimitRefusal {
+        limit: code("balance"),
+        scope: Scope::Wallet,
+        movement_type: code("p2p_transfer"),
+        side: Side::Receiver,
+        reached,
+    };
+    let statement = PricingRefusal::Limit(Box::new(refusal)).statement();
+    (statement.code.code().to_string(), statement.next_step)
+}
+
 // Verifies: PRL-034.
 #[test]
 fn a_sender_learns_nothing_about_the_receiver() {
@@ -117,6 +131,14 @@ fn a_sender_learns_nothing_about_the_receiver() {
     assert_eq!(bank.take(&request), Err(Reached::Receiver));
     request.receiver_approves = true;
     assert_eq!(bank.take(&request), Err(Reached::OwnBalance));
+    let count = Reached::Count {
+        allowed: 1,
+        resets_at: at(NOON),
+    };
+    assert_eq!(told(count), ("WLT-1202".to_owned(), None));
+    // The code tells whose limit it is, and of the receiver nothing more.
+    assert_eq!(told(Reached::OwnBalance), ("WLT-1203".to_owned(), None));
+    assert_eq!(told(Reached::Receiver), ("WLT-1204".to_owned(), None));
 }
 
 // Verifies: PRL-030.

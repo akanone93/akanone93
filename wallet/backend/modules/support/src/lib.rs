@@ -35,6 +35,7 @@ mod once;
 mod own;
 mod ports;
 mod queries;
+mod received_claim;
 mod records;
 mod seal;
 mod search;
@@ -44,6 +45,7 @@ mod state;
 mod sweeps;
 mod system;
 mod tell;
+mod tricked;
 mod upload;
 mod view;
 mod watch;
@@ -52,8 +54,9 @@ pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, So
 pub use compensation::{Adjustment, AdjustmentAnswer, Compensation};
 pub use desk::DeskUpdate;
 pub use dispute_ports::{
-    Act, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence, KindRule,
-    OtherSideQuestion, Protection, Remedy, RemedyAnswer, SystemMovement,
+    Act, ArrivedMovement, ClaimPayment, DisputeNotice, DisputePorts, DisputeSettings,
+    DisputedMovement, Evidence, KindRule, OtherSideQuestion, Protection, Remedy, RemedyAnswer,
+    ShareClaim, SystemMovement, TrickedRule,
 };
 pub use editors::{Closed, HelpReport, check_articles};
 pub use fault::SweepFailed;
@@ -143,6 +146,11 @@ pub const MIGRATIONS: &[Migration] = &[
         397,
         "0397_support_abilities",
         include_str!("../../../migrations/0397_support_abilities.sql"),
+    ),
+    Migration::new(
+        460,
+        "0460_support_tricked",
+        include_str!("../../../migrations/0460_support_tricked.sql"),
     ),
 ];
 

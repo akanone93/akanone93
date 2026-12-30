@@ -17,7 +17,10 @@ service MerchantService {
   // Starts a merchant.
   rpc Apply(MerchantServiceApplyRequest) returns (MerchantServiceApplyResponse) {
     option (declaration) = {
-      permission: ["shop.owner"]
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -28,7 +31,10 @@ service MerchantService {
   // Asks for a larger kind; the old one holds until approval.
   rpc Upgrade(MerchantServiceUpgradeRequest) returns (MerchantServiceUpgradeResponse) {
     option (declaration) = {
-      permission: ["shop.owner"]
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -49,6 +55,16 @@ service MerchantService {
       effect: EFFECT_READS
     };
   }
+  // The merchant of whoever asks: the one acted for, or the own one.
+  rpc GetOwnMerchant(MerchantServiceGetOwnMerchantRequest) returns (MerchantServiceGetOwnMerchantResponse) {
+    option (declaration) = {
+      permission: ["shop.user"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Merchants by state, category, place and reason, in pages.
   rpc ListMerchants(MerchantServiceListMerchantsRequest) returns (MerchantServiceListMerchantsResponse) {
     option (declaration) = {
@@ -62,7 +78,10 @@ service MerchantService {
   // The owner accepts the contract.
   rpc AcceptContract(MerchantServiceAcceptContractRequest) returns (MerchantServiceAcceptContractResponse) {
     option (declaration) = {
-      permission: ["shop.owner"]
+      permission: [
+        "shop.owner",
+        "company.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -428,7 +447,6 @@ service MerchantService {
     option (declaration) = {
       permission: [
         "shop.report",
-        "shop.user",
         "wallet.merchant.view"
       ]
       feature: ""
@@ -1523,6 +1541,15 @@ message MerchantServiceGetMerchantResponse {
   repeated MerchantAccess persons = 4;
   // Open items.
   repeated MerchantOpenItem open_items = 5;
+}
+
+// Request of GetOwnMerchant.
+message MerchantServiceGetOwnMerchantRequest {}
+
+// Answer of GetOwnMerchant.
+message MerchantServiceGetOwnMerchantResponse {
+  // Merchant id. Type: mer_.
+  string merchant_id = 1;
 }
 
 // Request of ListMerchants.

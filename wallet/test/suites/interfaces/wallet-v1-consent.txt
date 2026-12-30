@@ -14,6 +14,7 @@ enum wallet.v1.ConsentTermsMode
 message wallet.v1.ConsentHold
 message wallet.v1.ConsentIncident
 message wallet.v1.ConsentIncidentFilter
+message wallet.v1.ConsentIncidentReceiver
 message wallet.v1.ConsentIncidentSent
 message wallet.v1.ConsentIncidentStep
 message wallet.v1.ConsentKeptCategory
@@ -94,13 +95,18 @@ wallet.v1.ConsentIncident.etag 12 string
 wallet.v1.ConsentIncident.found_at 2 string
 wallet.v1.ConsentIncident.id 1 string
 wallet.v1.ConsentIncident.incident_class 13 string
+wallet.v1.ConsentIncident.leader_id 15 optional string
 wallet.v1.ConsentIncident.measures 7 optional string
 wallet.v1.ConsentIncident.persons_count 4 optional uint64
+wallet.v1.ConsentIncident.receivers 16 repeated ConsentIncidentReceiver
 wallet.v1.ConsentIncident.state 11 ConsentIncidentState
 wallet.v1.ConsentIncident.steps 14 repeated ConsentIncidentStep
 wallet.v1.ConsentIncidentFilter.field 1 string
 wallet.v1.ConsentIncidentFilter.operation 2 string
 wallet.v1.ConsentIncidentFilter.value 3 string
+wallet.v1.ConsentIncidentReceiver.due_at 2 string
+wallet.v1.ConsentIncidentReceiver.receiver 1 string
+wallet.v1.ConsentIncidentReceiver.told_at 3 optional string
 wallet.v1.ConsentIncidentSent.form 2 string
 wallet.v1.ConsentIncidentSent.receipt 4 string
 wallet.v1.ConsentIncidentSent.receiver 1 string
@@ -348,10 +354,12 @@ wallet.v1.ConsentServicePreviewDeletionRequest.party_id 1 string
 wallet.v1.ConsentServicePreviewDeletionResponse.deleted_at_once 1 repeated string
 wallet.v1.ConsentServicePreviewDeletionResponse.kept 2 repeated ConsentPreviewKept
 wallet.v1.ConsentServiceRecordIncidentRequest.categories 2 repeated string
+wallet.v1.ConsentServiceRecordIncidentRequest.concerns 10 repeated string
 wallet.v1.ConsentServiceRecordIncidentRequest.description 4 string
 wallet.v1.ConsentServiceRecordIncidentRequest.filter 8 repeated ConsentIncidentFilter
 wallet.v1.ConsentServiceRecordIncidentRequest.found_at 1 string
 wallet.v1.ConsentServiceRecordIncidentRequest.incident_class 7 optional string
+wallet.v1.ConsentServiceRecordIncidentRequest.leader_id 9 optional string
 wallet.v1.ConsentServiceRecordIncidentRequest.measures 5 optional string
 wallet.v1.ConsentServiceRecordIncidentRequest.persons_count 3 optional uint64
 wallet.v1.ConsentServiceRecordIncidentRequest.reason_code 6 string
@@ -374,11 +382,13 @@ wallet.v1.ConsentServiceSubmitPartResponse.request_id 1 string
 wallet.v1.ConsentServiceSubmitPartResponse.state 2 ConsentRequestState
 wallet.v1.ConsentServiceUpdateIncidentRequest.authority_notified_at 8 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.categories 4 repeated string
+wallet.v1.ConsentServiceUpdateIncidentRequest.concerns 15 repeated string
 wallet.v1.ConsentServiceUpdateIncidentRequest.customer_text_id 9 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.description 6 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.etag 2 string
 wallet.v1.ConsentServiceUpdateIncidentRequest.incident_class 12 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.incident_id 1 string
+wallet.v1.ConsentServiceUpdateIncidentRequest.leader_id 14 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.measures 7 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.no_notice_reason 10 optional string
 wallet.v1.ConsentServiceUpdateIncidentRequest.persons_count 5 optional uint64

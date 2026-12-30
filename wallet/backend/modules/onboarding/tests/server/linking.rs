@@ -147,14 +147,14 @@ async fn one_factor_is_needed_and_guessing_ends() {
     let world = world().await;
     let mut branch = request(PHONE, None, "proof-B1");
     branch.factor = onboarding::OnboardingLinkFactor::Branch;
-    refused_with(link(&world, MINE, branch.clone()).await, "NotAllowed");
+    refused_with(link(&world, MINE, branch.clone()).await, "NOT_ALLOWED");
     let weak = Phone {
         device: DEVICE,
         level: Assurance::Al1,
         party: None,
     };
     let done = link(&world, weak, request(PHONE, None, "proof-B1")).await;
-    refused_with(done, "RemoteCheckNotPossible");
+    refused_with(done, "REMOTE_CHECK_NOT_POSSIBLE");
     // Staff alone are not admitted, and the branch needs two.
     let ask = Ask::new(<op::LinkCustomer as Declared>::OPERATION, Caller::Staff).unwrap();
     let alone = ask
@@ -163,10 +163,10 @@ async fn one_factor_is_needed_and_guessing_ends() {
     assert!(Admitted::<op::LinkCustomer>::check(&alone.unwrap()).is_err());
     for _ in 0..3 {
         let done = link(&world, MINE, request(PHONE, None, "guess")).await;
-        refused_with(done, "LinkNotPossible");
+        refused_with(done, "LINK_NOT_POSSIBLE");
     }
     let done = link(&world, MINE, request(PHONE, None, "proof-B1")).await;
-    refused_with(done, "CheckLimit");
+    refused_with(done, "CHECK_LIMIT");
     assert_eq!(applications(&world), "0");
 }
 
@@ -225,6 +225,6 @@ async fn a_bank_customer_is_linked_once_and_only_its_party_hears_of_it() {
         ..MINE
     };
     let done = link(&world, other, request(PHONE, None, "proof-B1")).await;
-    refused_with(done, "LinkNotPossible");
+    refused_with(done, "LINK_NOT_POSSIBLE");
     assert_eq!(applications(&world), "1");
 }

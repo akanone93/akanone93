@@ -49,6 +49,8 @@ kit_contract::fake! {
         writes Escalate fn escalate(EscalateRequest) -> EscalateResponse;
         writes RecordRootCause fn record_root_cause(RecordRootCauseRequest) -> RecordRootCauseResponse;
         writes DecideDispute fn decide_dispute(DecideDisputeRequest) -> DecideDisputeResponse;
+        writes RegisterClaim fn register_claim(RegisterClaimRequest) -> RegisterClaimResponse;
+        writes DecideClaim fn decide_claim(DecideClaimRequest) -> DecideClaimResponse;
         writes PublishNotice fn publish_notice(PublishNoticeRequest) -> PublishNoticeResponse;
         writes EndNotice fn end_notice(EndNoticeRequest) -> EndNoticeResponse;
         writes ReleaseCallCheck fn release_call_check(ReleaseCallCheckRequest) -> ReleaseCallCheckResponse;

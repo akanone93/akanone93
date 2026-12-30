@@ -19,6 +19,7 @@ suite = ["kit-contract/suite"]
 [dependencies]
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
+kit-document = { path = "../../kit/document" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-flow = { path = "../../kit/flow" }
@@ -30,6 +31,7 @@ thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 business = { path = ".", features = ["suite"] }
+kit-document = { path = "../../kit/document", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-flow = { path = "../../kit/flow", features = ["crash"] }

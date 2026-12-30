@@ -27,7 +27,7 @@ use crate::{
 
 const SIGNS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-fn decode(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn decode(text: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let (mut bits, mut held) = (0_u32, 0_u32);
     for sign in text.trim_end_matches('=').bytes() {
@@ -41,6 +41,25 @@ fn decode(text: &str) -> Option<Vec<u8>> {
         }
     }
     (bits == 0 && held < 6).then_some(out)
+}
+
+pub(crate) fn encode(bytes: &[u8]) -> String {
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let number = (0..3).fold(0_u32, |all, place| {
+            (all << 8) | u32::from(chunk.get(place).copied().unwrap_or(0))
+        });
+        for place in 0..4_usize {
+            let sign = (number >> (18_usize.saturating_sub(place.saturating_mul(6)))) & 63;
+            let sign = usize::try_from(sign).ok().and_then(|at| SIGNS.get(at));
+            let filled = place <= chunk.len();
+            out.push(
+                sign.filter(|_| filled)
+                    .map_or('=', |sign| char::from(*sign)),
+            );
+        }
+    }
+    out
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {

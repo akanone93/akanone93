@@ -95,6 +95,10 @@ kit_contract::interface! {
         writes RecordRootCause(operations::RECORD_ROOT_CAUSE) fn record_root_cause(RecordRootCauseRequest) -> RecordRootCauseResponse;
         /// Sets the result; above the limit and for `not_me` a second person approves.
         writes DecideDispute(operations::DECIDE_DISPUTE) fn decide_dispute(DecideDisputeRequest) -> DecideDisputeResponse;
+        /// Registers the claim of another institution whose customer was deceived.
+        writes RegisterClaim(operations::REGISTER_CLAIM) fn register_claim(RegisterClaimRequest) -> RegisterClaimResponse;
+        /// Decides the claim of another institution; always two persons.
+        writes DecideClaim(operations::DECIDE_CLAIM) fn decide_claim(DecideClaimRequest) -> DecideClaimResponse;
         /// Publishes or changes a known fault, with a text in every language.
         writes PublishNotice(operations::PUBLISH_NOTICE) fn publish_notice(PublishNoticeRequest) -> PublishNoticeResponse;
         /// Ends a notice.

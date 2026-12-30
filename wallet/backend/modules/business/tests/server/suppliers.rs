@@ -14,7 +14,7 @@ use crate::world::{World, caller, id};
 
 impl World {
     /// The outside account `end` that `parties` knows.
-    fn knows(&self, end: &str, hash: u8, name_check: BusinessNameCheck) {
+    pub(crate) fn knows(&self, end: &str, hash: u8, name_check: BusinessNameCheck) {
         let account = OutsideAccount {
             masked: Masked::parse("****1234").unwrap(),
             hash: [hash; 32],

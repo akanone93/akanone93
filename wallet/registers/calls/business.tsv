@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# business.AcceptInvitation: ports.rs Others::add_relation
+business.AcceptInvitation	party.AddRelation

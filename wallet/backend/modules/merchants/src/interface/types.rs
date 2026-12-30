@@ -813,6 +813,14 @@ kit_contract::message! {
         /// Open items.
         open_items: Vec<super::MerchantOpenItem>,
     }
+    /// Request of `GetOwnMerchant`.
+    pub struct GetOwnMerchantRequest {
+    }
+    /// Answer of `GetOwnMerchant`.
+    pub struct GetOwnMerchantResponse {
+        /// Merchant id.
+        merchant_id: kit_ids::MerchantId,
+    }
     /// Request of `ListMerchants`.
     pub struct ListMerchantsRequest {
         /// State.

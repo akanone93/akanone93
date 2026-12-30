@@ -134,6 +134,8 @@ struct Reader {
     pending: Option<String>,
     skip_next: bool,
     skipped_below: Option<usize>,
+    /// A boundary outside every function, as in a macro.
+    outside: bool,
     found: Scanned,
 }
 
@@ -182,6 +184,8 @@ impl Reader {
             self.found.boundaries.push(line);
             if let Some(function) = self.open.last_mut() {
                 function.registered = true;
+            } else {
+                self.outside = true;
             }
             return;
         }
@@ -196,7 +200,8 @@ impl Reader {
             )
         });
         // A call outside every function, as in a macro, is listed under `-`.
-        let (registered, function) = registered.unwrap_or_else(|| (false, "-".to_owned()));
+        let (registered, function) =
+            registered.unwrap_or_else(|| (core::mem::take(&mut self.outside), "-".to_owned()));
         if !registered {
             self.found.missing.push(Missing {
                 line,

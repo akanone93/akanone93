@@ -18,7 +18,7 @@ use crate::{
 };
 
 /// Whether a code cannot be a number or an address of a person. The database says the same.
-fn plain(code: &str) -> bool {
+pub(crate) fn plain(code: &str) -> bool {
     let mut digits = 0_u32;
     for c in code.chars() {
         if c.is_ascii_lowercase() {

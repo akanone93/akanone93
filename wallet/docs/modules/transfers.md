@@ -314,10 +314,10 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-001` | When a payment is prepared for a receiver that is not in the list of the customer, the module **MUST** create a payee with `saved` false; it **MUST** appear in the saved list only after the customer chooses to save it. | I, E | Medium | WIP |
 | `TRF-002` | If a payee is added whose kind and target equal those of a payee that is not `removed`, then the module **MUST** return the existing payee and create no second one, also when both requests arrive at the same moment. | I, P | Medium | WIP |
 | `TRF-003` | The module **MUST** store receiver data only through `party.PutExternalAccount`; its schema, events and logs **MUST NOT** contain a name, phone number or account number in full. | S, I | High | WIP |
-| `TRF-004` | If a principal uses a payee, request, schedule, split or recall of another party, then the module **MUST** answer `WLT-0004`; for another party's company or child it **MUST** first pass `party.CheckRight`. | S | High | SPEC |
+| `TRF-004` | If a principal uses a payee, request, schedule, split or recall of another party, then the module **MUST** answer `WLT-0004`; for another party's company or child it **MUST** first pass `party.CheckRight`. | S | High | WIP |
 | `TRF-005` | A receiver **MUST** be findable by phone number, wallet number, bank and account number, QR code, contact of the phone, recent payee and saved payee. For a phone number the module **MUST** look first among own customers and then in the national alias service with `payment_network.ResolveAlias`. | U, C, E | Medium | SPEC |
 | `TRF-006` | If an account number fails the check-digit rule of its country or its bank is not in the list of participants, then the module **MUST** refuse with `WLT-1801` before any name check or quote. | U, C | Medium | WIP |
-| `TRF-007` | When a phone number cannot receive directly, the answer **MUST** be `WLT-1800` with the alternatives that the institution offers, and **MUST** be the same for an unknown number and for a customer who may not be found, in content and in response time within the tolerance of the security test. | S, E | High | SPEC |
+| `TRF-007` | When a phone number cannot receive directly, the answer **MUST** be `WLT-1800` with the alternatives that the institution offers, and **MUST** be the same for an unknown number and for a customer who may not be found, in content and in response time within the tolerance of the security test. | S, E | High | WIP |
 | `TRF-008` | If a party looks up more different phone numbers or aliases than `transfer.lookupLimit` allows, then the module **MUST** refuse with `WLT-1802` and publish `transfer.lookupLimitReached`. | S, I | High | WIP |
 | `TRF-009` | Contacts of the phone **MUST** be matched only through `party.MatchContacts`; if the consent is missing, then the app **MUST** offer manual entry and ask for no contact data. | S, E | High | SPEC |
 | `TRF-010` | If a scanned or stored QR picture is neither an own receive code nor the national format, or it holds a web address, then the module **MUST** refuse with `WLT-1803` and **MUST NOT** open the address. | U, S | High | WIP |
@@ -351,7 +351,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-030` | The module **MUST** offer only corridors and methods that `remittance.ListCorridors` reports as open and the institution has enabled; a closed one **MUST** be refused with `WLT-1810`. | C, I | Medium | WIP |
-| `TRF-031` | Preparing `remit_out` **MUST** require purpose, relation, source of funds and the full data of sender and receiver that the corridor lists; a missing item **MUST** be refused with `WLT-1811` naming the fields. | U, C, E | High | SPEC |
+| `TRF-031` | Preparing `remit_out` **MUST** require purpose, relation, source of funds and the full data of sender and receiver that the corridor lists; a missing item **MUST** be refused with `WLT-1811` naming the fields. | U, C, E | High | WIP |
 | `TRF-032` | The review sheet **MUST** show the amount sent, every charge, the rate, the margin, the amount received, the arrival and the rule that applies to the rate if the money returns. | E | High | SPEC |
 | `TRF-033` | The pick-up code **MUST** be encrypted at rest, shown only to the sender on a secure page after a fresh session check, and **MUST NOT** appear in events, logs or receipts. | S | High | SPEC |
 | `TRF-034` | The sender **MUST** be able to cancel until the money is paid out, through `movement.Cancel` before sending and `remittance.CancelRemittance` afterwards; if the partner reports that it was paid out, then the module **MUST** answer `WLT-1812` and keep the movement. | C, E, F | High | WIP |
@@ -408,8 +408,8 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-080` | USSD **MUST** offer: send to phone number, wallet number and own accounts, the last five payees, claiming a transfer and confirming a request, with the same name check, confirmations and refusals. | E | Medium | SPEC |
-| `TRF-081` | If a USSD session ends before approval, then nothing **MUST** be sent; if it ends after submission, then the result **MUST** be sent by message. | F | High | SPEC |
+| `TRF-080` | USSD **MUST** offer: send to phone number, wallet number and own accounts, the last five payees, claiming a transfer and confirming a request, with the same name check, confirmations and refusals. | E | Medium | WIP |
+| `TRF-081` | If a USSD session ends before approval, then nothing **MUST** be sent; if it ends after submission, then the result **MUST** be sent by message. | F | High | WIP |
 | `TRF-082` | As a `ClosureParticipant`, the module **MUST** list as obligations: waiting claim transfers sent, transfers abroad not paid out or returned, and recalls `asked` against the customer. At closing it **MUST** cancel schedules, open requests and splits and remove payees. | I | High | WIP |
 
 ## 6. Operations
@@ -439,7 +439,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | Event | When | Content |
 |---|---|---|
-| `transfer.payeeAdded` | A payee was created | Payee ID, party ID, kind |
+| `transfer.payeeAdded` | A payee was created | Payee ID, party ID, kind, receiver as `risk` knows it: party or account outside |
 | `transfer.payeeChecked` | A name check ended | Payee ID, result, check ID |
 | `transfer.requestReceived` | A request reached a payer | Request ID, payer ID, origin, amount |
 | `transfer.requestAnswered` | Paid, declined, expired or cancelled | Request ID, answer, movement ID |
@@ -565,8 +565,12 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A rule of `transfers.partyData` has the form `way:amount:item+item`. The way is `cross_border`, `domestic`, `any` or a movement type; the amount is `any` or the smallest amount in minor units of the main currency, and an amount in another currency always counts as above it. A rule that cannot be read stops the module | `TRF-085`; the pack names no form for the amount; a payment must not leave because of a slip of the pack | [Country pack](../countries/README.md) §6 |
+| To a bank, account and name of the payee are known, and nothing else of the payee is asked for: another item that the pack names for such a payment is refused with `WLT-1811`. A schedule whose data became incomplete pauses with the reason `data_missing` | `TRF-085`; `transfer.Prepare` has fields for more only abroad | Add the fields to the operation |
 | A look-up counts for every typed value: phone, wallet number, account number and code; the same value within an hour counts once | A guess through any of them tells who holds it | `transfer.lookupLimit` |
-| Until the right that a shop, a company or a parent needs for each operation is stated, only a customer acting for themself is served; every other caller gets `WLT-0004` | Refuse what is not known | State the `party.CheckRight` right per operation |
+| Who acts for a company or a shop needs a right of the tables of `business` §10.2 or `merchants` §10.2 that names the operation; then `party.CheckRight` is asked for `view` where the operation only reads, `operate` where a right to create or sell opens it, `manage` otherwise. For a child it is `view` or `operate`. Its refusal is passed on unchanged, and no answer refuses | The tables say who; the relation says for whom, at every call | The tables of rights |
+| Schedules of a company or a child are listed, paused, resumed and cancelled, but not created or changed (`WLT-0013`) | A standing order of a company is an order of `business` with approvers (`BUS-023`), and no approval of a guardian names a child | `BUS-023` |
+| Blocking, being found, instant payments, splits and transfers abroad are the customer's own; whoever acts for another is refused | Their operations name the customer alone | §6 |
 | A name check with no name to compare is `no_match`; the right name is shown for `close_match` only | A missing name must never count as a yes | — |
 | A saved payee whose phone number went to another person is refused with `WLT-1806` and its check is void | The customer chose a person, not a number | — |
 | No answer to a repeated name check keeps an earlier `close_match` or `no_match` of the same details | Silence must not remove a warning | — |
@@ -596,8 +600,8 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A link cannot be declined or reminded; its code is 256 bits and only its keyed hash is stored; a blocked holder is answered like a wrong code | One holder must not end the link of others | — |
 | Requests of the network for one payer are capped at `transfer.requestsPerDay` in a day | The network must not be a way to flood | A setting of its own |
 | `movement` has no event of a new movement: the first event of a movement that carries an own quote connects the two; failed, refused, cancelled and expired end what waited | The evidence needs the movement; no event type is invented | Add the event to `movement` |
-| The code `WLT-1811` names no field yet: a missing item of `remit_out` is refused with the code alone, and `TRF-031` stays `SPEC` | A value of the register is one fixed name; the corridor lists its items in configuration | Decide how a refusal carries a list of names, then give it to `WLT-1811` and `WLT-1800` |
-| The code `WLT-1800` carries no alternatives | §7 names no setting for them, and the register has no value for a list of codes | Name the setting and give the register such a value |
+| The refusal `WLT-1811` names every missing item at once by the names of `transfers.partyData`, such as `payee.town`; an item that only the partner knows is named `fields`. Items of the sender (`payer.…`) come from the verified data of the party and are neither asked for nor taken from the request | W-0027 no. 14: names of the register, never free text; a sender who types who they are could send in the name of another | — |
+| The answer `WLT-1800` names the other ways from the features of the institution (`config.features`): `wallet_number`, `bank_account`, `code`, `claim_transfer`. They depend on nothing about the number asked for. An answer about a request or a split names none | The features say what the institution offers; an answer that knows the person would tell of them | — |
 | The credit of a returned transfer is asked of `movement` once per original movement; at `current` the amount that `movement` books is taken when it is positive and in the currency sent | Only `movement` books money and states rates | — |
 | A request of the network is paid only by `instant_out` from a wallet to the very account that it named, with its reference; where instant payments are off or the bank or amount do not allow them, it is refused | No other rail carries the reference | — |
 | A recall outside the institution is for `instant_out` and `bank_transfer_out`; it is stored, then asked of `payment_network` until it takes it; with no answer it lapses like any recall | The network reports no answer to this module yet | Add the report of the network |

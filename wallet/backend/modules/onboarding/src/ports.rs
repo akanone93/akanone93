@@ -7,8 +7,8 @@
 
 use core::future::Future;
 
-use kit_contract::Wire;
 use kit_contract::shared::closure::Obligation;
+use kit_contract::{Module, Wire};
 use kit_ids::{ApplicationId, BusinessDate, CaseId, Instant, PartyId, StaffId, VerificationId};
 
 use crate::ports_people::{Agents, BankLink, Relations};
@@ -90,6 +90,8 @@ pub struct Settings {
     pub unfinished_retention: i64,
     /// `onboarding.enquiryInterval`.
     pub enquiry_interval: i64,
+    /// `flow.staffAfter`, in milliseconds.
+    pub staff_after: i64,
     /// `onboarding.checkWait`.
     pub check_wait: i64,
     /// `onboarding.reviewDeadline`, business days turned into time by the calendar.
@@ -346,10 +348,17 @@ impl EndStep {
     }
 }
 
+/// The modules that did not answer. Silence is never "nothing is open" (`ONB-081`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Silent(pub Vec<Module>);
+
 /// What the end of a relationship needs from the modules that hold something of the customer.
 pub trait Leaving {
-    /// Every obligation of every participant; `None` if any of them did not answer.
-    fn obligations(&self, party: PartyId) -> impl Future<Output = Option<Vec<Obligation>>> + Send;
+    /// Every obligation of every participant, or the names of the modules that did not answer.
+    fn obligations(
+        &self,
+        party: PartyId,
+    ) -> impl Future<Output = Result<Vec<Obligation>, Silent>> + Send;
     /// `wallet.SetRestriction` in both directions for this closing, set or lifted. A lift
     /// touches no restriction of another closing or cause.
     fn restrict(
@@ -358,8 +367,9 @@ pub trait Leaving {
         closure: CaseId,
         on: bool,
     ) -> impl Future<Output = Option<()>> + Send;
-    /// One step of the end. A repeat carries the same key and has no further effect; `None`
-    /// means that the step may or may not have happened. `history_until` is given with the
+    /// One step of the end. A repeat carries the same key and has no further effect. The names
+    /// of the modules that did not answer or have not finished mean that the step may or may
+    /// not have happened. `history_until` is given with the
     /// deletion: the history stays accessible until then (`ONB-076`).
     fn end(
         &self,
@@ -368,7 +378,7 @@ pub trait Leaving {
         closure: CaseId,
         key: [u8; 16],
         history_until: Option<Instant>,
-    ) -> impl Future<Output = Option<()>> + Send;
+    ) -> impl Future<Output = Result<(), Silent>> + Send;
 }
 
 /// The object store and the retention rule of `consent.retention`.
@@ -408,6 +418,8 @@ pub trait Staff {
     fn related(&self, staff: StaffId, party: PartyId) -> impl Future<Output = Option<bool>> + Send;
     /// Alerts staff that a closing cannot go on.
     fn closure_held(&self, closure: CaseId) -> impl Future<Output = ()> + Send;
+    /// Alerts staff that a closing waits for this module, `flow.staffAfter` after it began.
+    fn closure_silent(&self, closure: CaseId, module: &str) -> impl Future<Output = ()> + Send;
 }
 
 /// Everything that the module needs from others.

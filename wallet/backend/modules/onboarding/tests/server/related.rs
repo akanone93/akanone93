@@ -135,18 +135,18 @@ async fn age_and_guardian_are_checked_to_the_day() {
     let world = minors().await;
     // Nobody signed in is a guardian.
     let done = start(&world, MINE, MINOR, Some(PHONE)).await;
-    refused_with(done, "AgeNotAllowed");
+    refused_with(done, "AGE_NOT_ALLOWED");
     let id = start(&world, guardian(), MINOR, Some(PHONE)).await.unwrap();
     world.prove(guardian(), id).await;
     for born in [GROWN, "2014-03-03"] {
-        refused_with(give(&world, guardian(), id, born).await, "AgeNotAllowed");
+        refused_with(give(&world, guardian(), id, born).await, "AGE_NOT_ALLOWED");
     }
     give(&world, guardian(), id, ALMOST_GROWN).await.ok();
     // An own application one day below the age needs a guardian.
     let own = world.begun(THEIRS, "+999111222777").await;
     refused_with(
         give(&world, THEIRS, own, ALMOST_GROWN).await,
-        "AgeNotAllowed",
+        "AGE_NOT_ALLOWED",
     );
     // A typed age that the register contradicts refuses.
     world.fake.state().register_born = Some(ALMOST_GROWN.to_owned());
@@ -242,7 +242,7 @@ async fn an_organisation_needs_every_owner_and_a_proven_representative() {
     let done = world
         .submit(representative, id, "owners", persons(&[person]))
         .await;
-    refused_with(done, "InvalidRequest");
+    refused_with(done, "INVALID_REQUEST");
     world.fake.state().register_born = None;
     let other = world.applied(THEIRS, "+999111222888", "4000000002").await;
     world.pin_and_device(other).await;

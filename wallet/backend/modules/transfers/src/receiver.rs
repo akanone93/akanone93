@@ -203,6 +203,13 @@ impl<O: Outside> TransferModule<O> {
         }
     }
 
+    /// One answer for every receiver who is unknown, hidden or blocks the sender: the ways come
+    /// from the settings alone, so nothing in it tells the cases apart (TRF-007).
+    pub(crate) fn unreachable(&self) -> Fault {
+        let ways = self.rules().ways;
+        TransferError::ReceiverNotReachable { ways }.into()
+    }
+
     async fn by_phone(&self, ctx: &mut Context, party: &str, phone: &str) -> Result<Found, Fault> {
         mask_phone(phone).map_err(|_| invalid("receiver"))?;
         self.count(ctx, party, &["phone", phone]).await?;
@@ -244,7 +251,7 @@ impl<O: Outside> TransferModule<O> {
                 account,
                 alias: true,
             }),
-            _ => Err(TransferError::ReceiverNotReachable.into()),
+            _ => Err(self.unreachable()),
         }
     }
 
@@ -261,7 +268,7 @@ impl<O: Outside> TransferModule<O> {
         let blocked = self.blocked(ctx, owner, party).await?;
         let person = self.outside.person(owner).await?;
         let wallet = wallet.filter(|w| w.may_receive && !blocked);
-        let wallet = wallet.ok_or(TransferError::ReceiverNotReachable)?;
+        let wallet = wallet.ok_or_else(|| self.unreachable())?;
         if wallet.owner == party {
             return Ok(Found::Own(wallet));
         }

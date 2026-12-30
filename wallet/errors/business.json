@@ -188,7 +188,7 @@
     {
       "code": "WLT-2171",
       "reason": "SUPPLIER_SAME_PERSON",
-      "when": "Confirmation by the proposer",
+      "when": "Confirmation of a supplier or debit mandate by the proposer",
       "customer": "A second person has to confirm",
       "note": null,
       "described": false,

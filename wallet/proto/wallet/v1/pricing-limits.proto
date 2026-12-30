@@ -92,7 +92,11 @@ service PricingService {
   // What is still possible under every limit.
   rpc GetRemainingLimits(PricingServiceGetRemainingLimitsRequest) returns (PricingServiceGetRemainingLimitsResponse) {
     option (declaration) = {
-      permission: ["wallet.pricing.view"]
+      permission: [
+        "wallet.pricing.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -173,7 +177,10 @@ service PricingService {
   // Confirms a rate that waits.
   rpc ConfirmRate(PricingServiceConfirmRateRequest) returns (PricingServiceConfirmRateResponse) {
     option (declaration) = {
-      permission: ["wallet.pricing.approve", "wallet.pricing.rates"]
+      permission: [
+        "wallet.pricing.approve",
+        "wallet.pricing.rates"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -184,7 +191,10 @@ service PricingService {
   // Enters a rate by hand.
   rpc EnterRate(PricingServiceEnterRateRequest) returns (PricingServiceEnterRateResponse) {
     option (declaration) = {
-      permission: ["wallet.pricing.approve", "wallet.pricing.rates"]
+      permission: [
+        "wallet.pricing.approve",
+        "wallet.pricing.rates"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -473,8 +483,7 @@ message PricingServiceGetRemainingLimitsResponse {
 }
 
 // Request of GetFeeList.
-message PricingServiceGetFeeListRequest {
-}
+message PricingServiceGetFeeListRequest {}
 
 // Answer of GetFeeList.
 message PricingServiceGetFeeListResponse {
@@ -485,8 +494,7 @@ message PricingServiceGetFeeListResponse {
 }
 
 // Request of GetRates.
-message PricingServiceGetRatesRequest {
-}
+message PricingServiceGetRatesRequest {}
 
 // Answer of GetRates.
 message PricingServiceGetRatesResponse {

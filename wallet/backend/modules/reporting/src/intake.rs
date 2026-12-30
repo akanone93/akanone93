@@ -11,6 +11,7 @@ use kit_ids::{BusinessDate, Instant};
 use kit_money::Money;
 use serde_json::{Value, json};
 
+use crate::cash::CASH;
 use crate::model::hex;
 use crate::queries as q;
 use crate::runs::data_set;
@@ -130,6 +131,9 @@ impl ReportModule {
             .await?;
         let started = started.ok_or(Fault::Damaged("clock"))?.0;
         let read_at = self.now();
+        if set.code == CASH {
+            return self.fill_cash(context, set, day, started).await;
+        }
         let day_text = day.to_string();
         let facts = if set.code == "tax_residence" {
             let found = self.outside.books.residence(day).await?;
@@ -179,6 +183,17 @@ impl ReportModule {
     }
 }
 
+pub(crate) async fn filled(
+    tx: &mut Tx<'_>,
+    set: &DataSet,
+    day: &str,
+    read_at: i64,
+) -> Result<(), Fault> {
+    tx.run::<q::MarkFilled>((set.code, day, read_at)).await?;
+    tx.run::<q::Cover>((set.code, read_at, true)).await?;
+    Ok(())
+}
+
 async fn store(
     tx: &mut Tx<'_>,
     set: &DataSet,
@@ -189,7 +204,5 @@ async fn store(
 ) -> Result<(), Fault> {
     let params = (set.code, day, started, rows);
     tx.optional::<q::Rebuild>(params).await?;
-    tx.run::<q::MarkFilled>((set.code, day, read_at)).await?;
-    tx.run::<q::Cover>((set.code, read_at, true)).await?;
-    Ok(())
+    filled(tx, set, day, read_at).await
 }

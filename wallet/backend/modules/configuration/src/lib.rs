@@ -19,6 +19,7 @@ pub mod checks;
 mod contrast;
 pub mod features;
 mod files;
+pub mod first;
 pub mod institution;
 mod interface;
 pub mod json;
@@ -37,6 +38,7 @@ mod released;
 mod schema;
 mod sealed;
 mod secret;
+mod settings;
 pub mod sign;
 mod signing;
 mod snapshots;
@@ -60,7 +62,7 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "config"
 );
-kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = [
+kit_events::published!(ConfigEvent: source = "configuration", module = crate::Storage, subscribers = [
     "messages" => ["config.priceChangeScheduled.v1"],
 ]);
 

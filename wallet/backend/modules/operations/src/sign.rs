@@ -22,6 +22,7 @@ use crate::{
 use kit_contract::{Admitted, Principal};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, PartyId, StaffId};
 
 const APPROVE: &str = "ops.ApproveAdjustment";
@@ -114,6 +115,8 @@ impl<P: Peers> OpsModule<P> {
             Err(ActFault::Refused(refused)) => {
                 let entry = entry.refused(&refused.failure.code().to_string());
                 let id = kept.id;
+                let boundary = Boundary::new("ops.Submit", "store", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 context
                     .transaction_boxed(Cause::operation(APPROVE), |tx| {
                         let entry = entry.clone();
@@ -144,6 +147,8 @@ impl<P: Peers> OpsModule<P> {
             reason_code: kit_contract::Code::parse(&kept.reason).map_err(|_| DAMAGED)?,
         };
         let (id, movement) = (kept.id, movement.to_string());
+        let boundary = Boundary::new("ops.NotePosted", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(APPROVE), |tx| {
                 let (event, entry) = (event.clone(), entry.clone());
@@ -239,6 +244,8 @@ impl<P: Peers> OpsModule<P> {
         self.may_sign(context, principal, person, kept).await?;
         let entry = self.about(principal, APPROVE, kept);
         let (id, signer, state) = (kept.id, person.to_string(), kept.state.clone());
+        let boundary = Boundary::new("ops.Sign", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(APPROVE), |tx| {
                 let (entry, signer, state) = (entry.clone(), signer.clone(), state.clone());
@@ -255,6 +262,8 @@ impl<P: Peers> OpsModule<P> {
 
     /// Ends what waited too long for its signatures.
     pub(crate) async fn expire_adjustments(&self, context: &mut Context) -> Result<(), Fault> {
+        let boundary = Boundary::new("ops.ExpireAdjustments", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::job("ops.ExpireAdjustments"), |tx| {
                 Box::pin(async move {

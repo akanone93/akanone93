@@ -1,0 +1,218 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the institution and the country pack say about persons, consents and incidents.
+
+use std::sync::Arc;
+
+use consent::{Due, StepRule};
+use kit_contract::Code;
+use kit_ids::Instant;
+use kit_program::config::ConfigFault;
+use parties::PartyNameScript;
+use standing::{Chosen, Place};
+
+fn small<T: TryFrom<u32>>(chosen: &Chosen, key: &'static str) -> Result<T, ConfigFault> {
+    let found = T::try_from(chosen.count(key)?);
+    found.map_err(|_| ConfigFault::Invalid(key, "a smaller number"))
+}
+
+/// The codes of a list; an empty list would refuse everybody, so it is a fault.
+fn codes(chosen: &Chosen, key: &'static str) -> Result<Vec<Code>, ConfigFault> {
+    let words = (0..).map_while(|at| chosen.text_at(key, at));
+    let codes: Result<Vec<Code>, _> = words.map(Code::parse).collect();
+    let codes = codes.ok().filter(|c| !c.is_empty());
+    codes.ok_or(ConfigFault::Invalid(key, "a list of codes"))
+}
+
+pub(crate) fn persons(
+    chosen: &Chosen,
+    place: &Place,
+    institution: &str,
+) -> Result<parties::Settings, ConfigFault> {
+    let share = chosen.count("party.ownerThreshold")?.checked_mul(10_000);
+    let share = share.and_then(|share| i32::try_from(share).ok());
+    let script = chosen.law_word("names.paymentScript");
+    Ok(parties::Settings {
+        data_key_cache: chosen.span("party.dataKeyCache")?,
+        key_timeout: chosen.span("party.keyTimeout")?,
+        search_max_results: small(chosen, "party.searchMaxResults")?,
+        claim_holder_period: chosen.span("party.claimHolderPeriod")?,
+        claim_check_lifetime: chosen.span("party.claimCheckLifetime")?,
+        staff_reveal_daily_max: chosen.count("party.staffRevealDailyMax")?,
+        time_zone: Arc::from(place.zone_name.as_str()),
+        institution: Arc::from(institution),
+        payment_script: match script.as_deref() {
+            Some("latin") => Some(PartyNameScript::Latin),
+            Some("local") => Some(PartyNameScript::Local),
+            _ => None,
+        },
+        owner_threshold: share.ok_or(ConfigFault::Invalid("party.ownerThreshold", "percent"))?,
+        majority_age: small(chosen, "party.majorityAge")?,
+        majority_notice_days: small(chosen, "party.majorityNoticeDays")?,
+        relation_proposal_lifetime: chosen.span("party.relationProposalLifetime")?,
+        document_reminder_days: small(chosen, "party.documentReminderDays")?,
+        document_grace_days: small(chosen, "party.documentGrace")?,
+        contact_match_request_max: small(chosen, "party.contactMatchRequestMax")?,
+        contact_match_daily_max: chosen.count("party.contactMatchDailyMax")?,
+        text_max_length: small(chosen, "party.textMaxLength")?,
+        care_needs: codes(chosen, "party.careNeeds")?,
+        care_contacts: codes(chosen, "party.careContacts")?,
+        care_max_days: small(chosen, "party.careMaxDays")?,
+        ..parties::Settings::default()
+    })
+}
+
+/// What `consent` knows of the institution.
+pub(crate) struct Known {
+    pub(crate) settings: consent::Settings,
+    steps: Vec<(String, StepRule)>,
+    place: Option<Place>,
+    locations: Vec<String>,
+}
+
+impl Known {
+    /// What is known without a release: the values of the document, and nothing of the country.
+    pub(crate) fn nothing() -> Self {
+        Self {
+            settings: consent::Settings::default(),
+            steps: Vec::new(),
+            place: None,
+            locations: Vec::new(),
+        }
+    }
+
+    pub(crate) fn of(chosen: &Chosen, place: &Place) -> Result<Self, ConfigFault> {
+        let point = |at| {
+            let found = u8::try_from(chosen.count_at("consent.reminderPoints", at)?);
+            found.map_err(|_| ConfigFault::Invalid("consent.reminderPoints", "percent"))
+        };
+        let steps = chosen.law_words("incidents.steps");
+        let steps = steps.iter().map(|line| step(line));
+        let steps: Option<Vec<_>> = steps.collect();
+        let locations = chosen.law_words("data.location");
+        let mut settings = consent::Settings {
+            identity_confirm_lifetime: chosen.span("consent.identityConfirmLifetime")?,
+            part_timeout: chosen.span("consent.partTimeout")?,
+            export_lifetime: chosen.span("consent.exportLifetime")?,
+            receiver_notice_retry: chosen.span("consent.receiverNoticeRetry")?,
+            lifetime: chosen.span("consent.lifetime")?,
+            incident_notice_period: chosen.span("consent.incidentNoticePeriod")?,
+            supervisor_hours: chosen.law_number("incidents.supervisorHours"),
+            fraud_report_hours: chosen.law_number("incidents.fraudReportHours"),
+            majority_grace: chosen.span("consent.majorityGrace")?,
+            reminder_points: [point(0)?, point(1)?],
+            ..consent::Settings::default()
+        };
+        let deadline = chosen.spans("consent.requestDeadline").into_iter().min();
+        settings.request_deadline =
+            deadline.ok_or(ConfigFault::Invalid("consent.requestDeadline", "a span"))?;
+        if let Some(law) = chosen.law_number("incidents.dataBreachHours") {
+            let law = core::time::Duration::from_secs(u64::from(law).saturating_mul(3_600));
+            settings.incident_notice_period = settings.incident_notice_period.min(law);
+        }
+        Ok(Self {
+            settings,
+            steps: steps.ok_or(ConfigFault::Invalid("incidents.steps", "steps"))?,
+            place: Some(place.clone()),
+            locations: if locations.is_empty() {
+                vec![place.country.clone()]
+            } else {
+                locations
+            },
+        })
+    }
+
+    /// The steps of a class, and those of every class that the module does not know: a person
+    /// says whether they apply, and no duty of the country is left out in silence.
+    pub(crate) fn steps(&self, class: &str) -> Option<Vec<StepRule>> {
+        self.place.as_ref()?;
+        let applies = |of: &str| of == class || !matches!(of, "I1" | "I2" | "I3" | "I4");
+        let all = self.steps.iter().filter(|(of, _)| applies(of));
+        Some(all.map(|(_, rule)| rule.clone()).collect())
+    }
+
+    pub(crate) fn ends(&self, from: Instant, days: u32) -> Option<Instant> {
+        self.place.as_ref()?.ends(from, u16::try_from(days).ok()?)
+    }
+
+    pub(crate) fn locations(&self) -> Vec<String> {
+        self.locations.clone()
+    }
+}
+
+/// `<class> <receiver> [<n>_hours|<n>_business_days|<n>_months|without_delay] [<form>]`; a step
+/// without a time is due at once.
+fn step(line: &str) -> Option<(String, StepRule)> {
+    let mut words = line.split(' ').filter(|word| !word.is_empty());
+    let (class, receiver) = (words.next()?, words.next()?);
+    let mut rest = words.next();
+    let due = rest.and_then(time);
+    if due.is_some() {
+        rest = words.next();
+    }
+    let rule = StepRule {
+        receiver: receiver.to_owned(),
+        form: rest.unwrap_or("letter").to_owned(),
+        due: due.unwrap_or(Due::WithoutDelay),
+    };
+    words.next().is_none().then(|| (class.to_owned(), rule))
+}
+
+fn time(word: &str) -> Option<Due> {
+    if word == "without_delay" {
+        return Some(Due::WithoutDelay);
+    }
+    let (count, unit) = word.split_once('_')?;
+    let count = count.parse().ok()?;
+    match unit {
+        "hours" => Some(Due::Hours(count)),
+        "business_days" => Some(Due::BusinessDays(count)),
+        "months" => Some(Due::Months(count)),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test may stop")]
+
+    use consent::Due;
+
+    use super::{Chosen, Code, codes, small, step};
+
+    // Verifies: CFG-113.
+    #[test]
+    fn a_step_of_the_pack_is_read_and_one_without_a_time_is_due_at_once() {
+        let due = |line| step(line).map(|(_, rule)| rule.due);
+        assert_eq!(due("I1 supervisor 4_hours"), Some(Due::Hours(4)));
+        assert_eq!(
+            due("I1 supervisor 3_business_days form"),
+            Some(Due::BusinessDays(3))
+        );
+        assert_eq!(due("I2 supervisor 1_months"), Some(Due::Months(1)));
+        assert_eq!(
+            due("data_incident persons without_delay"),
+            Some(Due::WithoutDelay)
+        );
+        assert_eq!(due("I1 supervisor"), Some(Due::WithoutDelay));
+        assert_eq!(due("I1"), None);
+        assert_eq!(due("I1 supervisor 4_hours form more"), None);
+        assert_eq!(step("I1 a 4_hours paper").unwrap().1.form, "paper");
+    }
+
+    #[test]
+    fn the_lists_for_more_care_name_help_and_never_come_empty() {
+        let register = include_str!("../../../../registers/settings/parties.json");
+        let chosen = Chosen::delivered(register).unwrap();
+        let needs = codes(&chosen, "party.careNeeds").unwrap();
+        let needs: Vec<&str> = needs.iter().map(Code::as_str).collect();
+        let help = ["more_time", "clearer_words", "read_aloud", "trusted_person"];
+        assert_eq!(needs, help);
+        let contacts = codes(&chosen, "party.careContacts").unwrap();
+        let contacts: Vec<&str> = contacts.iter().map(Code::as_str).collect();
+        assert_eq!(contacts, ["app", "call", "branch"]);
+        assert_eq!(small::<u16>(&chosen, "party.careMaxDays").unwrap(), 365);
+        assert!(codes(&chosen, "party.unknown").is_err());
+    }
+}

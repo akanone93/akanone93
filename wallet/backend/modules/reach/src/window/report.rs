@@ -6,6 +6,7 @@
 
 use kit_contract::{Code, Refusal};
 use kit_db::{Cause, Context, DbError, Rx};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_money::{Currency, Money};
 
 use super::books::approved;
@@ -19,8 +20,16 @@ use crate::{
 
 /// Counts a refusal in a transaction of its own, so that it stays although the call is
 /// refused. A count that cannot be written changes no refusal.
-async fn count(ctx: &mut Context, window: &str, kind: &'static str, what: &str) {
+async fn count(
+    boundaries: &Boundaries,
+    ctx: &mut Context,
+    window: &str,
+    kind: &'static str,
+    what: &str,
+) {
     let cause = Cause::operation("reach.CountRefusal");
+    let boundary = Boundary::new("reach.Count", "store", Moment::BeforeChange);
+    boundaries.step_boundary(boundary);
     ctx.transaction_boxed(cause, |tx| {
         Box::pin(async move {
             tx.run::<CountRefusal>((window, kind, what)).await?;
@@ -95,7 +104,7 @@ impl ReachModule {
             .any(|p| p.blocked_categories.iter().any(|c| c == wanted));
         // A category that is not known, and a window of which nothing is known, are refused.
         if products.is_empty() || !known || blocked {
-            count(ctx, &window, "category", wanted).await;
+            count(&self.boundaries, ctx, &window, "category", wanted).await;
             return Err(ReachError::CategoryNotPermitted.into());
         }
         Ok(CheckMerchantCategoryResponse {})
@@ -126,7 +135,7 @@ impl ReachModule {
             let settings = self.settings_of_window().map_err(refusal)?;
             let found = settings.products.iter().find(|p| p.code == product);
             if let Some(found) = found {
-                count(ctx, &found.window, "sale", &found.code).await;
+                count(&self.boundaries, ctx, &found.window, "sale", &found.code).await;
             }
         }
         Err(refusal(fault))

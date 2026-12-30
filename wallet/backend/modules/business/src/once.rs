@@ -41,6 +41,24 @@ impl Once {
         })
     }
 
+    /// The same for a request that brings a file: its content is kept nowhere, only its hash,
+    /// which the caller has compared with the content.
+    pub(crate) fn of_document<O: Declared>(
+        admitted: &Admitted<O>,
+        request: &O::Request,
+    ) -> Result<Self, Fault> {
+        let mut content = request.write();
+        let part = content
+            .get_mut("document")
+            .and_then(|part| part.get_mut("content"));
+        *part.ok_or(Fault::invalid("document"))? = serde_json::Value::Null;
+        let once = Self::of(admitted, request)?;
+        Ok(Self {
+            content: content.to_string(),
+            ..once
+        })
+    }
+
     /// The first answer of this key, or nothing where the change is still to be made. Until the
     /// transaction ends, nobody else can use the key.
     pub(crate) async fn first<A: Wire>(&self, tx: &mut Tx<'_>) -> Result<Option<A>, Fault> {

@@ -25,6 +25,10 @@ pub(crate) fn not_found<T: core::fmt::Debug>(result: Result<T>) {
     refused(result, &general(GeneralError::NotFound));
 }
 
+pub(crate) fn invalid<T: core::fmt::Debug>(result: Result<T>, field: &'static str) {
+    refused(result, &general(GeneralError::InvalidRequest { field }));
+}
+
 pub(crate) fn own<T: core::fmt::Debug>(result: Result<T>, error: SupportError) {
     refused(result, &Refusal::Module(error));
 }

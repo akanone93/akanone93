@@ -8,10 +8,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_contract::{Effect, Operation};
+use kit_contract::{Effect, Module, Operation};
 use kit_errors::Class;
 use kit_ids::{Clock as _, SystemClock};
 use kit_request::{Home, Part};
@@ -30,6 +30,11 @@ const CONTACT_MS: u64 = 10_000;
 /// The modules whose changes are neither a sign-in nor money; before the first answer of the
 /// watch only they and reading go on. Every other module waits.
 const NEITHER_SIGN_IN_NOR_MONEY: [&str; 4] = ["config", "message", "report", "risk"];
+
+/// The changes that stay open while the settings are older than `CFG-012` allows, because an
+/// action that only stops must work then as well (`OPS-036`): the view from which it is started,
+/// and its start. The module refuses every other action of the second one itself.
+const STOPS_ON_OLD_SETTINGS: [&str; 2] = ["ops.OpenCustomer", "ops.PrepareAction"];
 
 /// The staff keys that lift, from the file `lifters` of the folder of keys: lines
 /// `<staff ID> <130 hex of a point of P-256>`. Without the file nothing can be lifted.
@@ -82,7 +87,12 @@ struct State {
 /// What the watch has ordered. The one interface through which every scope is asked.
 pub struct Orders {
     state: Option<Mutex<State>>,
+    /// Whether the values of the institution are known to be the newest (`CFG-012`).
+    current: OnceLock<Current>,
 }
+
+/// Says whether what a program goes by is current.
+pub type Current = Arc<dyn Fn() -> bool + Send + Sync>;
 
 fn now() -> Option<Instant> {
     let millis = u64::try_from(SystemClock.now().unix_millis()).ok()?;
@@ -120,7 +130,20 @@ impl Orders {
                 last_answer: None,
             })
         });
-        Self { state }
+        Self {
+            state,
+            current: OnceLock::new(),
+        }
+    }
+
+    /// From now on this program changes nothing while `current` says no.
+    pub(crate) fn while_current(&self, current: Current) {
+        // The first one stays: nothing takes a condition away.
+        drop(self.current.set(current));
+    }
+
+    fn outdated(&self) -> bool {
+        self.current.get().is_some_and(|current| !current())
     }
 
     fn state(&self) -> Option<MutexGuard<'_, State>> {
@@ -181,6 +204,22 @@ impl Orders {
         age.is_some_and(|age| age <= CONTACT_MS)
     }
 
+    /// Whether the jobs of a module rest: while a stop order holds the module or its part,
+    /// while the cell changes nothing, and before anybody has said that neither is so.
+    #[must_use]
+    pub fn rests(&self, module: Module) -> bool {
+        let Some(level) = self.level() else {
+            return !NEITHER_SIGN_IN_NOR_MONEY.contains(&module.package());
+        };
+        let part = Part::home(module).map(|part| format!("part:{}", part.name()));
+        let held = [part, Some(format!("module:{}", module.name()))];
+        let free = held.into_iter().flatten().all(|scope| {
+            let scope = Scope::read(&scope).ok();
+            scope.and_then(|scope| self.held(&scope)) == Some(Held::No)
+        });
+        matches!(level, ServiceLevel::Closed | ServiceLevel::ReadOnly) || !free || self.outdated()
+    }
+
     /// What an operation of this program by this person is refused with, if it is.
     pub(crate) fn refusal(
         &self,
@@ -191,6 +230,10 @@ impl Orders {
         let effect = operation.effect;
         let module = operation.full_name.split('.').next().unwrap_or_default();
         let changes = effect != Effect::Reads;
+        let stops = STOPS_ON_OLD_SETTINGS.contains(&operation.full_name);
+        if changes && !stops && self.outdated() {
+            return Some(Class::Unavailable);
+        }
         let Some(level) = self.level() else {
             let waits = !NEITHER_SIGN_IN_NOR_MONEY.contains(&module);
             return (changes && waits).then_some(Class::Unavailable);

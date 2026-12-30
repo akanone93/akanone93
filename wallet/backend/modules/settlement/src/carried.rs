@@ -6,6 +6,7 @@
 //! to the wallet has nobody who could name another one, so it is carried at once.
 
 use kit_db::Context;
+use kit_flow::{Boundary, Moment};
 
 use crate::SettlementBatchState as State;
 use crate::fault::{Fault, down, not_found};
@@ -40,6 +41,8 @@ impl<O: Outside> SettlementModule<O> {
         let counterparty = batch.counterparty.as_str();
         let money = batch.currency.code();
         self.stops.point()?;
+        let boundary = Boundary::new("settlement.CarryFailed", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.CarryFailed"), |tx| {
             Box::pin(async move {
                 let party = tx

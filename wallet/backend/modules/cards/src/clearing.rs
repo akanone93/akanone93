@@ -97,7 +97,7 @@ impl CardModule {
         let once = Once::of(admitted, &written)?;
         let (module, processor) = (self.clone(), connector(admitted));
         let content = written.to_string();
-        let answer = transaction(ctx, "card.HandleClearing", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.HandleClearing", move |tx| {
             let (module, once, processor) = (module.clone(), once.clone(), processor.clone());
             let (request, content) = (request.clone(), content.clone());
             Box::pin(async move {
@@ -215,7 +215,7 @@ impl CardModule {
 
     /// Books every recorded clearing that is not booked yet.
     pub(crate) async fn book_clearings(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<DueClearings>(()).await?) })
         })
         .await?;
@@ -277,7 +277,7 @@ impl CardModule {
             }
         }
         let (module, clearing) = (self.clone(), due.clearing);
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let (module, c, short) = (module.clone(), clearing.clone(), short.clone());
             Box::pin(async move {
                 let row = lock(tx, &c.card_id).await?;

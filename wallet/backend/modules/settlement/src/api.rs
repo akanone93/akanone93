@@ -13,7 +13,10 @@ use serde_json::{Value, json};
 use crate::fault::{Fault, down, not_found};
 use crate::module::{SettlementModule, code, load, read, rows};
 use crate::ports::Outside;
-use crate::queries::{Lines, ListBatchRows, ReserveOf};
+use crate::queries::{Lines, ListBatchRows, Paper, ReserveOf};
+
+/// The most lines of a batch as a page; a larger one is given as a table.
+const MOST_PAPER_LINES: i32 = 50_000;
 use crate::work::{put, wire};
 use crate::{
     ApproveBatchRequest, ApproveBatchResponse, EndPayoutAccountRequest, EndPayoutAccountResponse,
@@ -288,7 +291,10 @@ impl<O: Outside> SettlementModule<O> {
         }
         if request.format != SettlementFileFormat::Csv {
             let part = request.part.unwrap_or(1);
-            let page = self.outside.pdf(&id, part).await.map_err(|_| down())?;
+            let most = MOST_PAPER_LINES;
+            let content = rows!(ctx, Paper, (&*id, most))?.pop();
+            let (content,) = content.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
+            let page = self.outside.pdf(&content, part).await.map_err(|_| down())?;
             let page = page.filter(|page| (1..=page.parts).contains(&part));
             let page = page.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
             return wire(

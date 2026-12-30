@@ -19,8 +19,8 @@ use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use reporting::{
     Alert, Alerts, Answer, Books, Cases, Configuration, DayExport, Delivery, Fact, FileKey, Files,
-    Outside, PseudonymKey, ReportError, ReportModule, Residence, Sent, Settings, Staff, Suspicion,
-    Total, Unavailable,
+    Outside, PseudonymKey, ReportError, ReportModule, Residence, Sent, Settings, Staff, Statements,
+    Suspicion, Total, Unavailable, YearlyStatement,
 };
 
 /// 2026-12-01T09:15:04.120Z
@@ -139,6 +139,9 @@ pub(crate) struct Fakes {
     pub(crate) answers: Mutex<Vec<Sent>>,
     pub(crate) sent: Mutex<Vec<(String, Vec<u8>)>>,
     pub(crate) alerts: Mutex<Vec<Alert>>,
+    pub(crate) statements: Mutex<Vec<YearlyStatement>>,
+    /// Statements that the port takes before it stops.
+    pub(crate) statements_left: Mutex<Option<u32>>,
     pub(crate) exports_of_days: Mutex<BTreeMap<String, DayExport>>,
 }
 
@@ -321,6 +324,19 @@ impl Delivery for Fakes {
     }
 }
 
+impl Statements for Fakes {
+    fn send<'a>(&'a self, statement: &'a YearlyStatement) -> Answer<'a, ()> {
+        if let Some(left) = locked(&self.statements_left).as_mut() {
+            if *left == 0 {
+                return answer(Err(Unavailable));
+            }
+            *left -= 1;
+        }
+        locked(&self.statements).push(statement.clone());
+        answer(Ok(()))
+    }
+}
+
 impl Alerts for Fakes {
     fn raise(&self, alert: Alert) -> Answer<'_, ()> {
         let mut failing = locked(&self.alerts_failing);
@@ -363,6 +379,7 @@ impl World {
             files: fakes.clone(),
             delivery: fakes.clone(),
             alerts: fakes.clone(),
+            statements: fakes.clone(),
             key: FileKey::new(&[5; 32]).unwrap(),
         });
         Self {
@@ -415,6 +432,12 @@ impl World {
     pub(crate) async fn work(&self) {
         let mut context = self.context();
         while self.module.work(&mut context).await.unwrap().is_some() {}
+    }
+
+    /// The lines that the database answers.
+    pub(crate) fn lines(&self, question: &str) -> Vec<String> {
+        let answer = self.db.ask(question);
+        answer.lines().map(str::to_owned).collect()
     }
 
     pub(crate) fn count(&self, question: &str) -> u64 {

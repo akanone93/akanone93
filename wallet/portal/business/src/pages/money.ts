@@ -35,7 +35,7 @@ export const MONEY_PAGES = [
   describe(
     'BP-40',
     'Ask for a statement of an account.',
-    'Accounts account.List;Export business.GetExport+company.statements.export',
+    'Accounts account.List;Documents account.ListDocuments+company.statements.view;Export business.GetExport+company.statements.export',
     '',
     'Statement account.RequestStatement;Load the statement account.GetStatement;Letter of the institution account.PrepareDocument;For the accounting business.RequestExport',
   ),

@@ -9,7 +9,7 @@ Every failure of an operation is returned in one form. ConnectRPC carries it as 
 | `code` | Stable code `WLT-NNNN`, used by one module for one cause. Programs decide by this field |
 | `reason` | Stable name in capitals, for tests, logs and people who read them. Two modules may use the same name under their own codes |
 | `message_key` | Key of the text for the person, translated in the plugin or portal |
-| `message_args` | Values for the text, such as the remaining limit. Never personal data |
+| `message_args` | Values for the text: counts, amounts, instants, the name of a field, or a list of at most 20 names from the register of names. Never personal data, never free text |
 | `retry` | `no`, `after` (with `retry_after`), `new_intention` (a new key is needed), or `read_state` (with `movement_id` or `record_id`) |
 | `movement_id` | Only with retry `read_state`: the movement whose state must be read |
 | `record_id` | As `movement_id`, for a step outside that belongs to no movement, for example a change of a card |

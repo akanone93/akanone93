@@ -305,7 +305,7 @@ sequenceDiagram
 | `SUP-091` | Where `liability.creditDays` of the place sets a period and a dispute of the kind `not_me` or an error of the institution is not decided at its end, the module **MUST** have the amount credited at once with a `dispute_credit` movement by rule, up to `liability.creditMax`; for the part above it, staff **MUST** be asked two business days before the end, and the watch **MUST** report a period that has passed. | F, I, E | High | WIP |
 | `SUP-092` | The part of an unauthorised payment that the customer bears **MUST NOT** be above `liability.customerMax` for the time of the report, and **MUST** be nothing for what happened after the report. The decision **MUST** show how it was worked out. | U, P | High | WIP |
 | `SUP-093` | A payment that a person confirmed because of a deception **MUST** be a dispute of the kind `tricked`. It **MUST** be accepted from the report in `trust`, on the help line and at a branch, whatever the pack says about a refund, and **MUST** be answered with its number and the time of the decision within `complaints.ackHours`. | E, I | High | SPEC |
-| `SUP-094` | Where `tricked.refund` of the place is on, the loss **MUST** be refunded unless staff prove a reason of `tricked.refusalReasons`; a report within `tricked.reportDays` is in time. The burden **MUST** lie with the institution. A refusal **MUST** need two staff and **MUST** state the reason, its proof and the way to the authority. | E, S | High | SPEC |
+| `SUP-094` | Where `tricked.refund` of the place is on, the loss **MUST** be refunded unless staff prove a reason of `tricked.refusalReasons`; a report within `tricked.reportDays` is in time. The burden **MUST** lie with the institution. A refusal **MUST** need two staff and **MUST** state the reason, its proof and the way to the authority. | E, S | High | WIP |
 | `SUP-095` | The decision **MUST** fall within `tricked.decideDays` after the report, and the money **MUST** be booked within `tricked.refundHours` after it. Staff **MUST** be alerted at half and at 80% of each period, and the watch **MUST** report one that has passed. | F, I | High | SPEC |
 | `SUP-096` | The refund **MUST** be the loss, at most `tricked.refundMax`, less at most `tricked.excessMax`. All payments of one deception **MUST** count as one case with one excess. The decision **MUST** show how the amount was worked out. | U, P | High | SPEC |
 | `SUP-097` | The refund **MUST NOT** wait for another institution. The share of the other one (`tricked.receiverShare`) **MUST** stand as a claim in `settlement` until it is paid. Money that comes back by a recall **MUST** be set against refund and claims, so that no loss is paid twice. | P, F | High | SPEC |
@@ -365,6 +365,8 @@ sequenceDiagram
 | `support.ReleaseCallCheck` | `staff` | Lift the refusal after five wrong call codes, never the own one | `permission+reason` |
 | `support.AnswerComplaint`, `Escalate`, `RecordRootCause` | `staff` | Work complaints | `permission+reason` |
 | `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
+| `support.RegisterClaim` | `staff` | Register the claim of another institution for its deceived customer, whose money arrived here | `permission` |
+| `support.DecideClaim` | `staff` | Decide such a claim, within the share of the country pack | `four-eyes+reason` |
 | `support.PublishNotice` | `staff` | Service state | `permission` |
 | `support.EndNotice` | `staff` | End a notice | `permission+reason` |
 
@@ -438,8 +440,8 @@ sequenceDiagram
 | `wallet.support.view` | Read cases, conversations and measures | `support.ListCases`, `GetComplaint`, `GetDispute`, `ListConversations`, `GetConversation`, `GetMeasures` |
 | `wallet.support.reply` | Claim, answer and hand over conversations; calls | `support.ReplyConversation`, `HandOver`, `VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` |
 | `wallet.support.complaints` | Register, work and answer complaints | `support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause` |
-| `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute` |
-| `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute` |
+| `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute`, `RegisterClaim`, `DecideClaim` |
+| `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute`, `DecideClaim` |
 | `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality`, `ReleaseCallCheck` |
 | `wallet.support.credit` | Sign a provisional credit | `support.BookProvisionalCredit` |
 | `wallet.support.compensate` | Sign a compensation | `support.Compensate` |
@@ -565,6 +567,14 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | The expected time of `WLT-2323` comes from `movement`: the refusal has no field for it | The interface has none | A field of the error |
 | Colours of queue items (green, amber, red) are shown by the portal from the deadline each item carries | `SUP-085`: the module hands the date | — |
 | No file or voice upload; the app does not yet offer the article for an error code (`SUP-002`): `support.SearchHelp` with `error_code` answers it | Upload and the page context need functions of the platform | Build the element from the platform's widget and test it on a device |
+| `tricked` can be reported for 540 days after the last payment of the deception, whatever the pack says; `tricked.reportDays` only decides whether the report is in time | `SUP-093` accepts every report; 540 days is the longest time of the other kinds | New requirement with a country value |
+| A place without `tricked.decideDays` decides within 10 business days | §13 gives every kind a time; the shortest one of a rule that exists | `tricked.decideDays` |
+| Which payments belong together is said by the reporter in `relatedMovementIds`; each must be a payment of the same person that was sent and is in no other deception | One case with one excess (`SUP-096`) | New requirement |
+| Evidence words of a deception: `name_check`, `warnings`, `alerts`, `care` say that the thing was in order; `name_check_missing`, `name_check_wrong`, `warning_missing`, `alert_open`, `more_care` say that it was not. Where one of the first four is missing, the institution counts as failing | The burden lies with the institution (`SUP-094`), so unknown is never in its favour | New requirement |
+| The excess may be waived in whole or in part, the largest refund never passed | `tricked.excessMax` is a largest value | `tricked.excessMax` |
+| Shares of other institutions are rounded down for each payment, and are taken from what the institution bears after recalls | A claim above the share would be refused by the other side | New requirement |
+| Money that a recall brings back above the loss that is left is set against the refund by the institution, never taken from the customer | `SUP-097/a`: the customer keeps the refund | New requirement |
+| The claim of another institution must name the payment, and that institution must have sent it; otherwise it is not found. One claim for each payment, a new one only after a refusal | The register must not tell who is a customer here | New requirement |
 
 ## 15. Dispute kinds
 

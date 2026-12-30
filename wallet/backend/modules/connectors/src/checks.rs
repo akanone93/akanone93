@@ -12,6 +12,7 @@ use crate::contract::{VALUE, offers_all};
 use crate::module::hex;
 use crate::outside::{Ports, Processing};
 use crate::registry::{OperationKind, OperationSpec, Registration};
+use crate::rules::MODELLED;
 use crate::{ConnectorError, ConnectorUse};
 
 /// A member of an object, null where it is absent.
@@ -325,6 +326,56 @@ fn complete(r: &Registration, document: &Value) -> bool {
         .all(|t| offers_all(text(t, "type"), &names))
 }
 
+/// The last check of an outside model stands in the document with its owner, its version, its day
+/// and what it found, in percent: hits, false alarms, change since the check before, and the
+/// largest difference between groups of people (`RSK-112`). What is registered is what was signed.
+fn model_checked(document: &Value, r: &Registration, r#use: ConnectorUse) -> bool {
+    let model = part(document, "model");
+    let modelled = (r.operations.iter()).any(|o| MODELLED.contains(&o.name.as_str()));
+    let Some(kept) = &r.rules.model else {
+        return model.is_null() && !(modelled && r#use == ConnectorUse::Active);
+    };
+    let figures = ["hits", "false_alarms", "change", "group_difference"];
+    let filled = |name: &str| !text(model, name).trim().is_empty();
+    filled("owner")
+        && filled("version")
+        && text(model, "owner") == kept.owner
+        && text(model, "version") == kept.version
+        && text(model, "checked_on") == kept.checked_on
+        && kit_ids::CalendarDate::parse(&kept.checked_on).is_ok()
+        && figures
+            .iter()
+            .all(|name| part(model, name).as_u64().is_some_and(|share| share <= 100))
+}
+
+/// The document names its supplier: function, classes and places of the data, subcontractors,
+/// whether a service stops without it, and the plan for leaving with the day of its last test,
+/// which is not after `today` (CNX-115). An empty list of subcontractors says that there are none.
+pub(crate) fn supplier_named(document: &Value, today: kit_ids::CalendarDate) -> bool {
+    let supplier = part(document, "supplier");
+    let names = |name: &str, may_be_empty: bool| {
+        supplier
+            .get(name)
+            .and_then(Value::as_array)
+            .is_some_and(|all| {
+                (may_be_empty || !all.is_empty())
+                    && all
+                        .iter()
+                        .all(|one| one.as_str().is_some_and(|one| !one.trim().is_empty()))
+            })
+    };
+    let leaving = part(supplier, "leaving");
+    !text(supplier, "name").trim().is_empty()
+        && !text(supplier, "function").trim().is_empty()
+        && names("data_classes", false)
+        && names("places", false)
+        && names("subcontractors", true)
+        && supplier.get("service_stops").is_some_and(Value::is_boolean)
+        && !text(leaving, "plan").trim().is_empty()
+        && kit_ids::CalendarDate::parse(text(leaving, "tested_on"))
+            .is_ok_and(|tested| tested <= today)
+}
+
 /// Every finding of the checks that need no conversation with program or gate.
 pub(crate) fn findings(
     document: &Value,
@@ -360,6 +411,7 @@ pub(crate) fn findings(
         (translated(document, ports), "translations"),
         (statements_cover(document, r), "statement_file"),
         (declared(document), "declaration"),
+        (model_checked(document, r, r#use), "model"),
     ];
     let failed = checks.iter().filter(|(ok, _)| !ok).map(|(_, code)| *code);
     let mut found: Vec<&'static str> = failed.collect();

@@ -863,7 +863,7 @@ message LedgerServiceRunProofResponse {
 
 // Request of GetProof.
 message LedgerServiceGetProofRequest {
-  // Number of the proof.
+  // Number of the proof. 0 is the newest that has a result.
   uint64 number = 1;
 }
 

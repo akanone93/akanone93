@@ -342,7 +342,7 @@ async fn the_extract_names_nobody_and_keeps_its_order() {
     let movements = lines_of(&first[1..], "plux.warehouse.v1|movements|2026-11-29|1|1\n");
     let person = movements[0].split(',').nth(1).unwrap().to_owned();
     assert!(person.starts_with("psn_"));
-    assert!(first[1].contains("record,person,business_date,category,currency,amount\n"));
+    assert!(first[1].contains("record,person,business_date,category,currency,amount,entry\n"));
 
     let party = PartyId::parse(PARTY).unwrap();
     world.module.erased(&mut context, party).await.unwrap();
@@ -373,6 +373,123 @@ async fn the_extract_names_nobody_and_keeps_its_order() {
             .psql("report", &["BEGIN", cause, role, statement, "COMMIT"])
             .unwrap_err();
     }
+}
+
+/// The sum of each data set and currency over all extracts, and how many records they count.
+fn extracted(files: &[String]) -> BTreeMap<(String, String, String), (i64, i64)> {
+    let mut sums = BTreeMap::new();
+    for file in files {
+        let set = file.split('|').nth(1).unwrap().to_owned();
+        for line in file.lines().skip(2).filter(|_| set != "deletion_list") {
+            let cells: Vec<&str> = line.split(',').collect();
+            let key = (set.clone(), cells[2].to_owned(), cells[3].to_owned());
+            let one = sums.entry(key).or_insert((0, 0));
+            one.0 += cells[5].parse::<i64>().unwrap();
+            one.1 += if cells[6] == "counted" { 1 } else { -1 };
+        }
+    }
+    sums.retain(|_, sum| *sum != (0, 0));
+    sums
+}
+
+// Verifies: RPT-060 (P, F).
+#[tokio::test]
+async fn what_comes_late_goes_with_the_next_extract_and_the_sum_stays_that_of_the_books() {
+    let world = World::new().await;
+    world.settings(|s| s.warehouse_mode = WarehouseMode::DailyFiles);
+    let mut context = world.context();
+    let mut all = Vec::new();
+    // A fixed sequence without a pattern: new records, changed ones, ones that go back to an
+    // older day or are no longer there, and a receiver that is away for some of the days.
+    let mut seed = 7_u64;
+    let mut next = |below: u64| {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695);
+        (seed >> 33) % below
+    };
+    for (round, day) in ["2026-11-26", "2026-11-27", "2026-11-28", DAY, NEXT]
+        .iter()
+        .enumerate()
+    {
+        let version = u64::try_from(round).unwrap() + 1;
+        for _ in 0..25 {
+            let set = ["movements", "fees"][usize::try_from(next(2)).unwrap()];
+            let kind = ["p2p_transfer", "cash_in"][usize::try_from(next(2)).unwrap()];
+            let on = format!("2026-11-{}", 26 + next(version));
+            let amount = i64::try_from(next(1000)).unwrap();
+            let mut one = fact(set, &format!("r{}", next(30)), &on, kind, amount);
+            one.version = i64::try_from(version * 100 + next(90)).unwrap();
+            apply(&mut context, &one).await.unwrap();
+        }
+        let away = format!(
+            "UPDATE report.fact SET live = false, version = version + 1 WHERE record_key = 'r{round}'"
+        );
+        by_hand(&world, &away);
+        *world.warehouse.down.lock().unwrap() = round % 2 == 1;
+        days(&world, &[(day, export(day, &[]))]);
+        pass(&world).await;
+        if round % 2 == 0 {
+            all = files(&world);
+            all.sort();
+            all.dedup();
+            let own = world.lines(
+                "SELECT data_set || ',' || business_date || ',' || category || ',' || \
+                 sum(amount) || ',' || count(*) FROM report.fact WHERE live \
+                 GROUP BY data_set, business_date, category ORDER BY 1",
+            );
+            let held = extracted(&all).into_iter();
+            let held: Vec<String> = held
+                .map(|((set, on, kind), (sum, count))| format!("{set},{on},{kind},{sum},{count}"))
+                .collect();
+            assert_eq!(held, own, "after {day}");
+        }
+    }
+    let last = "plux.warehouse.v1|movements|2026-11-30|";
+    let late = all.iter().find(|file| file.starts_with(last)).unwrap();
+    assert!(late.contains(",2026-11-27,") && late.contains(",taken_back\n"));
+    assert_eq!(world.count("SELECT count(*) FROM report.extract_line"), 0);
+    assert_eq!(
+        world.count("SELECT count(*) FROM report.extract_waiting"),
+        0
+    );
+}
+
+// Verifies: RPT-060 (F).
+#[tokio::test]
+async fn lines_that_were_taken_before_a_crash_are_in_the_next_file_and_name_no_erased_person() {
+    let world = World::new().await;
+    world.settings(|s| s.warehouse_mode = WarehouseMode::DailyFiles);
+    let mut context = world.context();
+    let one = fact("movements", "m1", DAY, "p2p_transfer", 100);
+    apply(&mut context, &one).await.unwrap();
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'report.TakeExtract', \
+                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+    let role = "SET LOCAL ROLE report_write";
+    let take = "SELECT report.take_extract('2026-11-29', 10)";
+    let stop = ["BEGIN", cause, role, take, "COMMIT"];
+    world.db.psql("report", &stop).unwrap();
+    let held = "SELECT count(party_id) FROM report.extract_line";
+    assert_eq!(world.count(held), 1);
+    // Nobody puts a line or a record in or changes one by hand.
+    for statement in [
+        "INSERT INTO report.extract_line (data_set, record_key, business_date, category, entry) \
+         VALUES ('movements', 'x', '2026-11-29', 'x', 'counted')",
+        "UPDATE report.extract_line SET amount = 1",
+        "UPDATE report.extracted SET amount = 1",
+        "DELETE FROM report.extract_waiting",
+    ] {
+        let tried = ["BEGIN", cause, role, statement, "COMMIT"];
+        world.db.psql("report", &tried).unwrap_err();
+    }
+    let party = PartyId::parse(PARTY).unwrap();
+    world.module.erased(&mut context, party).await.unwrap();
+    assert_eq!(world.count(held), 0);
+    days(&world, &[(DAY, export(DAY, &[]))]);
+    pass(&world).await;
+    let sent = files(&world);
+    let lines = lines_of(&sent, "plux.warehouse.v1|movements|2026-11-29|1|1\n");
+    assert!(lines[0].ends_with(",,2026-11-29,p2p_transfer,USD,100,counted"));
 }
 
 // Verifies: RPT-025, RPT-056.
@@ -425,4 +542,13 @@ async fn a_file_that_holds_an_erased_person_is_removed() {
         world.count("SELECT count(*) FROM report.run WHERE state = 'expired'"),
         1
     );
+}
+
+/// A change as the module could write it.
+fn by_hand(world: &World, statement: &str) {
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'report.TakeExtract', \
+                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+    let role = "SET LOCAL ROLE report_write";
+    let all = ["BEGIN", cause, role, statement, "COMMIT"];
+    world.db.psql("report", &all).unwrap();
 }

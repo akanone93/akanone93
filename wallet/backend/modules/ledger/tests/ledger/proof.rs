@@ -204,6 +204,12 @@ async fn a_proof_waits_for_the_key_and_is_finished_once() {
         .read(async |rx| ledger.get_proof(rx, number).await)
         .await;
     assert_eq!(read.unwrap().result, LedgerProofResult::Running);
+    // A proof without a result is not the newest that somebody asks for.
+    let before = world
+        .context()
+        .read(async |rx| ledger.newest_proof(rx).await)
+        .await;
+    assert_ne!(before.ok(), Some(number));
     key.down.store(false, Ordering::SeqCst);
     let events = world.events("proofSucceeded");
     let (mut one, mut two) = (world.context(), world.context());
@@ -214,4 +220,9 @@ async fn a_proof_waits_for_the_key_and_is_finished_once() {
     assert_eq!(first.unwrap(), second.unwrap());
     let after: u32 = world.events("proofSucceeded").parse().unwrap();
     assert_eq!(after, events.parse::<u32>().unwrap() + 1);
+    let newest = world
+        .context()
+        .read(async |rx| ledger.newest_proof(rx).await)
+        .await;
+    assert_eq!(newest.unwrap(), number);
 }

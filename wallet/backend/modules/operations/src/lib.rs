@@ -22,6 +22,7 @@ mod fault;
 mod files;
 mod filters;
 mod foreign;
+mod help;
 mod interface;
 mod module;
 mod once;
@@ -43,6 +44,7 @@ pub use books::{Account, Books, journal};
 pub use daily::Daily;
 pub use files::{Files, Sheet};
 pub use foreign::{ForeignEntry, Restriction};
+pub use help::{Help, HelpFact};
 pub use interface::*;
 pub use module::OpsModule;
 pub use peers::{
@@ -56,7 +58,7 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "operations"
 );
-kit_events::published!(OpsEvent: source = "ops", module = crate::Storage, subscribers = []);
+kit_events::published!(OpsEvent: source = "operations", module = crate::Storage, subscribers = []);
 
 use kit_db::Migration;
 use kit_errors::codes::operations::Operations as Codes;

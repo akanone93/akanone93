@@ -43,10 +43,15 @@ impl CardModule {
             .into());
         };
         let module = self.clone();
-        transaction(ctx, "card.HandleAuthorisation", move |tx| {
-            let (module, asked) = (module.clone(), asked.clone());
-            Box::pin(async move { module.record_stand_in(tx, &asked, decided).await })
-        })
+        transaction(
+            &self.boundaries,
+            ctx,
+            "card.HandleAuthorisation",
+            move |tx| {
+                let (module, asked) = (module.clone(), asked.clone());
+                Box::pin(async move { module.record_stand_in(tx, &asked, decided).await })
+            },
+        )
         .await
     }
 
@@ -144,7 +149,7 @@ impl CardModule {
     /// Books the stand-in reports, oldest decision first. One that gets no answer stops the
     /// run, so that none overtakes it.
     pub(crate) async fn book_stand_ins(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<PendingStandIns>(()).await?) })
         })
         .await?;
@@ -204,7 +209,7 @@ impl CardModule {
         let until = a.decided_ms;
         let until = until.saturating_add(hold_lifetime(&settings, &a.category));
         let (module, value) = (self.clone(), Value::String(movement));
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let (module, a, value, key) = (module.clone(), a.clone(), value.clone(), key.clone());
             Box::pin(async move {
                 let (row, mut now) = locked(tx, &a.connector, &a.processor_ref).await?;

@@ -28,6 +28,7 @@ function useRows(
   q: string,
   kind: string | undefined,
   onFind: (text: string, kind: string) => void,
+  onRecord: (text: string) => Command[],
 ): Command[] {
   const found = useMemo(() => {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -48,9 +49,10 @@ function useRows(
           icon: Search,
           run: () => onFind(q.trim(), kind),
         },
+        ...onRecord(q.trim()),
         ...found,
       ]
-    : found;
+    : [...onRecord(q.trim()), ...found];
   return rows;
 }
 
@@ -112,18 +114,27 @@ export function CommandPalette({
   onOpenChange,
   commands,
   onFind,
+  onRecord = () => [],
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   commands: Command[];
   onFind: (text: string, kind: string) => void;
+  /** The other pages of a recognised record. */
+  onRecord?: (text: string) => Command[];
 }) {
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const kind = recognise(q);
-  const rows = useRows(commands, q, kind, onFind);
+  const rows = useRows(commands, q, kind, onFind, onRecord);
   useOpenKeys(onOpenChange);
+  // What was typed can name a record: it does not stay in the box (PRT-513).
+  useEffect(() => {
+    if (open) return;
+    setQ('');
+    setAt(0);
+  }, [open]);
   const go = (c?: Command) => {
     if (!c) return;
     onOpenChange(false);

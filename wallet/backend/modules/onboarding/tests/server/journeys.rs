@@ -79,14 +79,14 @@ async fn a_journey_is_versioned_and_a_started_application_keeps_its_version() {
         .await
         .unwrap_err();
     assert!(
-        format!("{broken:?}").contains(&crate::world::upper("JourneyInvalid")),
+        format!("{broken:?}").contains("JOURNEY_INVALID"),
         "{broken:?}"
     );
     let id = world.begun(MINE, PHONE).await;
     let shorter = ["phone", "terms", "register"];
     let stale = world.journey("new", "level1", &shorter, kind, None).await;
     assert!(
-        format!("{stale:?}").contains(&crate::world::upper("ChangedMeanwhile")),
+        format!("{stale:?}").contains("CHANGED_MEANWHILE"),
         "{stale:?}"
     );
     world
@@ -132,13 +132,13 @@ async fn another_phone_takes_over_and_nothing_done_is_asked_again() {
     let early = World::data("personal_data", "");
     refused_with(
         world.submit(THEIRS, id, "personal_data", early).await,
-        "NotFound",
+        "NOT_FOUND",
     );
     let resumed = world.prove(THEIRS, id).await;
     assert_eq!(resumed.next_step, Some(code("consents")));
     refused_with(
         world.submit(MINE, id, "terms", terms.clone()).await,
-        "NotFound",
+        "NOT_FOUND",
     );
     let same = world.submit(THEIRS, id, "terms", terms).await.unwrap();
     assert_eq!(same.next_step, Some(code("consents")));
@@ -183,7 +183,7 @@ async fn an_unfinished_application_ends_and_is_deleted() {
     let terms = World::data("terms", "");
     refused_with(
         world.submit(MINE, id, "terms", terms).await,
-        "ApplicationEnded",
+        "APPLICATION_ENDED",
     );
     assert_eq!(world.state_of(id), "expired");
     world.sweep().await;
@@ -222,17 +222,17 @@ async fn a_code_dies_after_its_last_try_and_works_only_once() {
     for _ in 0..5 {
         refused_with(
             world.submit(MINE, id, "phone", give(wrong)).await,
-            "CodeInvalid",
+            "CODE_INVALID",
         );
     }
     refused_with(
         world.submit(MINE, id, "phone", give(&right)).await,
-        "CodeInvalid",
+        "CODE_INVALID",
     );
     // A stranger who knows the number of the application learns and spoils nothing.
     refused_with(
         world.submit(THEIRS, id, "phone", give(&right)).await,
-        "NotFound",
+        "NOT_FOUND",
     );
 
     let resend = Some(text(&serde_json::json!({"phone": {"phone": PHONE}})));
@@ -241,7 +241,7 @@ async fn a_code_dies_after_its_last_try_and_works_only_once() {
     world.submit(MINE, id, "phone", give(&fresh)).await.unwrap();
     refused_with(
         world.submit(MINE, id, "phone", give(&fresh)).await,
-        "CodeInvalid",
+        "CODE_INVALID",
     );
 
     world.start(MINE, PHONE).await.unwrap();
@@ -249,7 +249,7 @@ async fn a_code_dies_after_its_last_try_and_works_only_once() {
     world.tamper("UPDATE onboarding.phone_code SET expires_at = now() - interval '1 second'");
     refused_with(
         world.submit(MINE, id, "phone", give(&late)).await,
-        "CodeInvalid",
+        "CODE_INVALID",
     );
 }
 
@@ -261,8 +261,8 @@ async fn no_code_is_sent_after_the_last_of_the_day() {
         world.start(MINE, PHONE).await.unwrap();
     }
     // By another phone for the same number, and by the same phone for another number.
-    refused_with(world.start(THEIRS, PHONE).await, "CodeLimit");
-    refused_with(world.start(MINE, "+999000000002").await, "CodeLimit");
+    refused_with(world.start(THEIRS, PHONE).await, "CODE_LIMIT");
+    refused_with(world.start(MINE, "+999000000002").await, "CODE_LIMIT");
     assert_eq!(world.fake.state().codes.len(), 5);
 }
 
@@ -391,7 +391,7 @@ async fn an_upgrade_takes_no_number_of_another_and_needs_the_sign_in() {
     let refused = world
         .submit(MINE, upgrade, "address", address.clone())
         .await;
-    assert!(refused.unwrap_err().contains("NotFound"));
+    assert!(refused.unwrap_err().contains("NOT_FOUND"));
     world
         .submit(signed_in, upgrade, "address", address)
         .await

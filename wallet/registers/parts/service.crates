@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Plux contributors
 # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+accounts
+agents
 asn1_rs
 asn1_rs_derive
 asn1_rs_impl
@@ -11,12 +13,15 @@ base64
 bitflags
 block_buffer
 buffa
+business
 byteorder
 bytes
 caps
+cards
 cfg_if
 chacha20
 cmov
+configuration
 connectrpc
 const_oid
 cpufeatures
@@ -59,7 +64,10 @@ icu_collections
 icu_locale_core
 icu_normalizer
 icu_normalizer_data
+icu_properties
+icu_properties_data
 icu_provider
+identity
 insights
 itoa
 jiff
@@ -68,6 +76,7 @@ jiff_tzdb
 kit_class
 kit_contract
 kit_db
+kit_document
 kit_errors
 kit_events
 kit_flow
@@ -81,16 +90,21 @@ kit_sandbox
 kit_telemetry
 landlock
 lazy_static
+ledger
+lending
 libc
 linux_raw_sys
 litemap
 lock_api
 log
+marketplace
 md5
 memchr
+merchants
 messages
 minimal_lexical
 mio
+movement
 nom
 num_bigint
 num_conv
@@ -101,9 +115,12 @@ once_cell
 operations
 parking_lot
 parking_lot_core
+parties
+payments
 percent_encoding
 phf
 phf_shared
+pin
 pin_project
 pin_project_internal
 pin_project_lite
@@ -111,6 +128,7 @@ postgres_protocol
 postgres_types
 potential_utf
 powerfmt
+pricing_limits
 proc_macro2
 proofs
 quote
@@ -123,6 +141,7 @@ rustix
 rustls
 rustls_pki_types
 rustversion
+savings
 scopeguard
 seccompiler
 serde
@@ -138,6 +157,7 @@ smallvec
 smoothutf8
 socket2
 stable_deref_trait
+standing
 stringprep
 subtle
 support
@@ -162,6 +182,7 @@ tower_service
 tracing
 tracing_attributes
 tracing_core
+transfers
 trust
 try_lock
 typenum
@@ -175,6 +196,7 @@ utf_types
 uuid
 wallet_receiver
 wallet_verify
+wallets
 want
 webpki
 whoami

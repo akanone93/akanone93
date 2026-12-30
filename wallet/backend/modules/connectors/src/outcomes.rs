@@ -9,6 +9,7 @@ use core::time::Duration;
 use kit_contract::{Module, Refusal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use serde_json::json;
 
@@ -97,6 +98,8 @@ impl ConnectorModule {
 
     async fn enquiry(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
         let now = self.0.clock.now();
+        let boundary = Boundary::new("connector.Enquiry", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let ready = ctx.transaction_boxed(Cause::operation("connector.Enquire"), |tx| {
             Box::pin(async move { self.record_enquiry(tx, id, now).await })
         });
@@ -170,6 +173,8 @@ impl ConnectorModule {
         let now = self.0.clock.now();
         let age = self.ports().settings().unknown_alert_age;
         let before = At(now).earlier(age);
+        let boundary = Boundary::new("connector.ReportAged", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.ReportOpen"), |tx| {
             Box::pin(async move {
                 for (id, connector, operation, created) in tx.all::<Aged>((before, limit)).await? {
@@ -308,6 +313,8 @@ impl ConnectorModule {
     }
 
     async fn hand(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
+        let boundary = Boundary::new("connector.Hand", "store2", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let read = ctx.transaction_boxed(Cause::operation("connector.HandOver"), |tx| {
             Box::pin(async move {
                 let call = locked(tx, id).await?.ok_or(Fault::Damaged)?;
@@ -344,6 +351,8 @@ impl ConnectorModule {
         let factor = 1_u32.checked_shl(u32::try_from(tried).unwrap_or(9).min(9));
         let pause = Duration::from_secs(u64::from(factor.unwrap_or(512))).min(HAND_OVER_LONGEST);
         let next = At(now).later(pause);
+        let boundary = Boundary::new("connector.Hand", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.HandOver"), |tx| {
             Box::pin(async move {
                 let row = (id, stored, At(now), next, contradiction);

@@ -370,7 +370,7 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-097` | What a person confirms once **MUST** be carried out as one movement, or as one container whose items stand on their own. The declaration of an operation (`ARC-036`) **MUST** name its steps, and the build **MUST** fail when it names two movements that only make sense together. | U, R | High | SPEC |
+| `ARC-097` | What a person confirms once **MUST** be carried out as one movement, or as one container whose items stand on their own. The declaration of an operation (`ARC-036`) **MUST** name its steps, and the build **MUST** fail when it names two movements that only make sense together. | U, R | High | WIP |
 | `ARC-098` | Before a module asks another part for something with an effect, it **MUST** store the step in the transaction of its own change: part, operation, key, hash of the content and time of the next question. A repeat **MUST** carry the same key and the same content. | I, F | High | WIP |
 | `ARC-099` | If no answer arrives, then the step **MUST** stay open. The module **MUST** ask for the result after `flow.checkAfter` and then at growing intervals up to `flow.checkMax`, whether or not an event arrives, and **MUST NOT** treat silence as a failure. | F, P | High | WIP |
 | `ARC-100` | Every state that waits for another part **MUST** name what ends it, for a movement each of its five final states, and the time after which staff see it. The build **MUST** fail on a waiting state without them. | U | High | WIP |

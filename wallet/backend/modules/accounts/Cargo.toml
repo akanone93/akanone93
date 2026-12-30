@@ -21,6 +21,7 @@ aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sy
 kit-class = { path = "../../kit/class" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
+kit-document = { path = "../../kit/document" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
@@ -32,6 +33,7 @@ tokio = { version = "~1.54", default-features = false, features = ["time"] }
 [dev-dependencies]
 kit-class = { path = "../../kit/class" }
 accounts = { path = ".", features = ["suite"] }
+kit-document = { path = "../../kit/document", features = ["suite"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-testdb = { path = "../../kit/testdb" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

@@ -136,7 +136,8 @@ pub trait Billing: Send + Sync {
         id: &'a str,
         content: &'a str,
     ) -> Work<'a, Authority, Unavailable>;
-    /// Has the PDF made in the look of the company by the part `worker`, and puts the invoice
+    /// Has the PDF made in the look of the company by the part `worker` from
+    /// [`crate::forms::INVOICE`], and puts the invoice
     /// into the inbox of the customer where asked (`BUS-072`).
     fn hand_out<'a>(
         &'a self,
@@ -153,8 +154,8 @@ pub trait Billing: Send + Sync {
         from: CalendarDate,
         to: CalendarDate,
     ) -> Work<'_, Statement, Unavailable>;
-    /// The statement as PDF.
-    fn pdf<'a>(&'a self, statement: &'a Statement) -> Work<'a, Vec<u8>, Unavailable>;
+    /// The statement as PDF, filled into [`crate::forms::STATEMENT`] from this content (JSON).
+    fn pdf<'a>(&'a self, content: &'a str) -> Work<'a, Vec<u8>, Unavailable>;
     /// The balance of an account now.
     fn balance(&self, wallet: WalletId) -> Work<'_, Money, Unavailable>;
     /// Planned payments of an account: days from today and minor units.
@@ -219,7 +220,7 @@ impl Billing for UnjoinedBilling {
     ) -> Work<'_, Statement, Unavailable> {
         silent()
     }
-    fn pdf<'a>(&'a self, _: &'a Statement) -> Work<'a, Vec<u8>, Unavailable> {
+    fn pdf<'a>(&'a self, _: &'a str) -> Work<'a, Vec<u8>, Unavailable> {
         silent()
     }
     fn balance(&self, _: WalletId) -> Work<'_, Money, Unavailable> {

@@ -16,7 +16,8 @@ export const RENEW_EVERY = 8_000;
 
 export type Organisation = { id: string; role: string; name: string; rights: ReadonlySet<string> };
 export type Person = { client: Client; partyId: string; choices: readonly { role: string; actingFor: string }[] };
-export type Signed = Person & { organisation: Organisation; sessionId: string };
+/** `merchantId` is the merchant of the organisation, where it is one. */
+export type Signed = Person & { organisation: Organisation; sessionId: string; merchantId: string | null };
 
 export type Passkey = (challenge: string) => Promise<{
   credentialId: string;
@@ -78,6 +79,13 @@ export async function nameOf(client: Client, partyId: string): Promise<string> {
   return found.kind === 'ok' ? text(record(found.value.party).displayName) : '';
 }
 
+/** The merchant that this organisation is, asked only with a right in a shop. */
+async function merchantOf(client: Client, rights: ReadonlySet<string>): Promise<string | null> {
+  if (![...rights].some((right) => right.startsWith('shop.'))) return null;
+  const found = await client.call('merchant.GetOwnMerchant', {});
+  return (found.kind === 'ok' && text(found.value.merchantId)) || null;
+}
+
 /** Opens a session for one organisation alone (IDN-060). Without its name nothing is opened (PRT-510). */
 export async function choose(person: Person, role: string, actingFor: string): Promise<Signed | { fault: string }> {
   const { client, partyId } = person;
@@ -92,7 +100,8 @@ export async function choose(person: Person, role: string, actingFor: string): P
   const name = await nameOf(client, actingFor);
   if (relations.kind !== 'ok' || !name) return { fault: 'The rights in this company are not known.' };
   const rights = rightsIn(records(relations.value.relations), partyId, actingFor);
-  return { ...person, sessionId, organisation: { id: actingFor, role, name, rights } };
+  const merchantId = await merchantOf(client, rights);
+  return { ...person, sessionId, merchantId, organisation: { id: actingFor, role, name, rights } };
 }
 
 /** `ended` where the server refuses, `unknown` where no answer came. */

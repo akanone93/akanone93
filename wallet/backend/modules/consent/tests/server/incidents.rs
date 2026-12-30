@@ -76,7 +76,7 @@ async fn the_register_names_every_personal_field_and_where_data_may_go() {
         }
     }
     // Verifies: CNS-070. Verifies: CNS-071.
-    assert_eq!(seen.len(), 344);
+    assert_eq!(seen.len(), 348);
     let entry = seen
         .iter()
         .find(|e| e.source.as_str() == "consent.consent_service_place_hold_request.reason")
@@ -254,6 +254,55 @@ async fn an_incident_closes_only_when_every_notice_has_gone() {
         .await
         .unwrap();
     assert_eq!(listed.incidents[0].steps.len(), 4);
+}
+
+#[tokio::test]
+async fn an_incident_names_everybody_who_must_be_told_and_alerts_its_leader() {
+    let world = World::new().await;
+    let named = "SELECT string_agg(receiver || ':' || extract(epoch FROM r.due_at - \
+                 i.found_at)::bigint, ',' ORDER BY receiver) FROM consent.incident_receiver AS r \
+                 JOIN consent.incident AS i ON i.id = r.incident_id WHERE i.class = ";
+    // Verifies: SCR-133. Nobody has said whom it concerns: everybody.
+    let (id, etag) = record(&world, "I2").await;
+    assert_eq!(
+        world.db.ask(&format!("{named}'I2'")),
+        "data_protection_authority:259200,fraud_office:0,networks:0,persons_concerned:259200,\
+         platform_and_institutions:3600,supervisor:0"
+    );
+    assert_eq!(
+        world
+            .db
+            .ask("SELECT count(DISTINCT leader) FROM consent.incident"),
+        "1"
+    );
+    let alerts = "SELECT count(*) FROM consent.kit_jobs WHERE name = 'consent.StaffAlert' \
+                  AND key LIKE '%:receiver:platform%' AND convert_from(content, 'UTF8') LIKE '% stf_%'";
+    let outside = Arc::new(Silent);
+    jobs_at(&world, Duration::from_mins(29), outside.clone()).await;
+    assert_eq!(world.db.ask(alerts), "0");
+    // At half, at the end, and every hour until the notice is recorded.
+    for (minutes, count) in [(31, "1"), (61, "2"), (122, "3")] {
+        jobs_at(&world, Duration::from_mins(minutes), outside.clone()).await;
+        assert_eq!(world.db.ask(alerts), count, "after {minutes} minutes");
+    }
+    let mut told = change(&id, &etag, "OPEN");
+    told["sent"] = json!([{"receiver": "platform_and_institutions", "form": "notice",
+        "sentAt": now(&world), "receipt": "r-1"}]);
+    let (done, etag) = update(&world, told.clone()).await;
+    assert_eq!(done, "");
+    jobs_at(&world, Duration::from_hours(9), outside).await;
+    assert_eq!(world.db.ask(alerts), "3");
+    // A receiver nobody knows, and a duty that somebody wants to take away.
+    told["etag"] = etag.into();
+    told["sent"][0]["receiver"] = "a_friend".into();
+    assert!(update(&world, told).await.0.contains("WLT-0002"));
+    for change in [
+        "UPDATE consent.incident_receiver SET due_at = now() + interval '1 year'",
+        "UPDATE consent.incident_receiver SET told_at = NULL, receipt = NULL",
+        "DELETE FROM consent.incident_receiver",
+    ] {
+        assert!(world.refuses(change), "{change}");
+    }
 }
 
 #[tokio::test]

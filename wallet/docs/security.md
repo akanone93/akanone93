@@ -757,7 +757,7 @@ Customers lose more money through deception than through a break-in, and program
 | `SCR-130` | When an incident is found, it **MUST** get a class, a leader and a record with times within the period of §8.1, and evidence **MUST** be in the archive before a program or machine is changed. | R, E | High | SPEC |
 | `SCR-131` | Each measure of the first hour in §8.2 **MUST** be possible within 5 min of the decision, from the safety console, the operations portal or with `walletctl`, without a new release. | E, F | High | SPEC |
 | `SCR-132` | Every playbook **MUST** be exercised at least once a year with the persons of the contact list, at least once with an imitated voice of a person of this list. Every failure found **MUST** get an owner and a date. | R | Medium | SPEC |
-| `SCR-133` | The record of an incident **MUST** name every receiver of §8.3 with its deadline, and the leader **MUST** be alerted at half of each period until the notice is recorded. | I, R | High | SPEC |
+| `SCR-133` | The record of an incident **MUST** name every receiver of §8.3 with its deadline, and the leader **MUST** be alerted at half of each period until the notice is recorded. | I, R | High | WIP |
 
 ### 10.14 Flood of requests
 

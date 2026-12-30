@@ -24,7 +24,24 @@ fn found(documents: &Documents) -> Vec<String> {
     let pack = Pack::read(PACK.as_bytes()).unwrap();
     let (findings, _) = all_of("2027-01-01", &pack, documents);
     let text = |f: &configuration::checks::Finding| format!("{} {}", f.code, f.place);
-    findings.iter().map(text).collect()
+    let own = findings.iter().filter(|f| f.code != "without_effect");
+    own.map(text).collect()
+}
+
+// `CFG-114` as far as the check goes: it names every key without a reader and refuses no release.
+#[test]
+fn a_value_that_no_program_reads_is_named_as_without_effect() {
+    let pack = Pack::read(PACK.as_bytes()).unwrap();
+    let named = |key: &str| {
+        let values = json!({"legalName": "A", "languages": ["en"], "values": {(key): 1}});
+        let all = set(&[("institution", "default", values)]);
+        let (found, _) = all_of("2027-01-01", &pack, &all);
+        let place = format!("values.{key}");
+        let mut own = found.into_iter().filter(|f| f.place == place);
+        own.find(|f| f.code == "without_effect").map(|f| f.failed)
+    };
+    assert_eq!(named("dormancy.unclaimedYears"), Some(false));
+    assert_eq!(named("liability.reportDays"), None);
 }
 
 // Verifies: CFG-001.

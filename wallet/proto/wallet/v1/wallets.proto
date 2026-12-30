@@ -897,10 +897,12 @@ message WalletServiceSetHoldersRequest {
   string wallet_id = 1;
   // Version that the caller has seen. Type: token.
   string etag = 2;
-  // All further holders after the change.
+  // All further holders after the change; empty: they stay as they are.
   repeated WalletHolderProposal holders = 3;
   // Who approves a debit.
   WalletSigning signing = 4;
+  // Nobody but the owner holds the wallet after the change. `holders` is empty then.
+  optional bool no_other_holder = 5;
 }
 
 // Answer of SetHolders.
@@ -909,6 +911,8 @@ message WalletServiceSetHoldersResponse {
   Wallet wallet = 1;
   // Its holders.
   repeated WalletHolder holders = 2;
+  // Holders who still have to confirm the same change. Empty: the change is made. Type: pty_.
+  repeated string waiting_for = 3;
 }
 
 // Request of Get.

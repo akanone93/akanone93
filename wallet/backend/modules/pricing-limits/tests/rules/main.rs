@@ -13,11 +13,14 @@
 
 mod commission;
 mod country;
+mod country_edges;
 mod document;
+mod edges;
 mod exchange;
 mod fees;
 mod limits;
 mod nights;
 mod price;
+mod share_edges;
 mod support;
 mod trial;

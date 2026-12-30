@@ -1,0 +1,17 @@
+{
+  "objects": {
+    "owner": {"partyId": "pty_01jv000000e00800000000000a"},
+    "leaver": {"partyId": "pty_01m8qedc00e008000000000002"}
+  },
+  "cases": [
+    {"name": "what is in the way", "operation": "ListObligations", "request": {"$": "owner"},
+      "answer": {"obligations": [
+        {"kind": "OBLIGATION_KIND_PENDING_PAYMENT", "reference": "mov_01m8qedc00e008000000000001", "action": "wait"},
+        {"kind": "OBLIGATION_KIND_BALANCE", "reference": "pty_01jv000000e00800000000000a", "action": "pay_debt"}]}},
+    {"name": "nothing is in the way", "operation": "ListObligations", "request": {"$": "leaver"}, "answer": {}},
+    {"name": "nothing is left", "operation": "Close",
+      "request": {"$": "leaver", "closureId": "cas_01m8qedc00e008000000000001"}, "answer": {}},
+    {"name": "a payment is not final", "operation": "Close",
+      "request": {"$": "owner", "closureId": "cas_01m8qedc00e008000000000002"}, "refusal": {"code": "WLT-1108"}}
+  ]
+}

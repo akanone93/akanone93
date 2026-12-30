@@ -559,6 +559,8 @@ kit_contract::message! {
         expected_at: Option<kit_ids::Instant>,
         /// Its proofs in their order; only for staff.
         records: Vec<super::MovementRecord>,
+        /// What the caller is asked to confirm, while the movement waits for them.
+        content: Option<super::MovementContent>,
     }
     /// Where a movement stands.
     pub struct MovementStanding {
@@ -587,6 +589,17 @@ kit_contract::message! {
         salt: kit_contract::Base64,
         /// Invoice, payer or order number.
         structured_reference: Option<kit_contract::Code>,
+    }
+    /// Where one item of a container stands.
+    pub struct MovementContainerItem {
+        /// Number of the item.
+        number: u32,
+        /// State; an item that has not begun is `received`.
+        state: super::MovementState,
+        /// Its movement; absent while none was made, and for an item that was refused before.
+        movement_id: Option<kit_ids::MovementId>,
+        /// Code of the reason of a refusal.
+        reason: Option<kit_contract::Code>,
     }
     /// The items of a container in one state.
     pub struct MovementItemSum {
@@ -770,6 +783,8 @@ kit_contract::message! {
         page_size: Option<u32>,
         /// Token of the answer before.
         page_token: Option<kit_contract::Token>,
+        /// Only what waits for the decision of the caller, who is not the payer; with no other filter.
+        to_decide: bool,
     }
     /// Answer of List.
     pub struct ListResponse {
@@ -872,11 +887,15 @@ kit_contract::message! {
     pub struct GetContainerRequest {
         /// The container.
         container_id: kit_ids::BulkFileId,
+        /// Lists the items after this number; absent for the first ones.
+        after: Option<u32>,
     }
     /// Answer of `GetContainer`.
     pub struct GetContainerResponse {
         /// The container.
         container: super::MovementContainer,
+        /// The next items in the order of their numbers, at most 500; none after the last.
+        lines: Vec<super::MovementContainerItem>,
     }
     /// Request of `PutMandate`.
     pub struct PutMandateRequest {

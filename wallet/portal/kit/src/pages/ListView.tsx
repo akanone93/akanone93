@@ -10,13 +10,15 @@ import { blockRead, type Filter, places } from '../engine/lists';
 import { cellOf } from '../engine/show';
 import type { Record_ } from '../engine/wire';
 import { wordsOf } from '../engine/words';
-import { ChoiceField } from '../forms/Fields';
+import { ChoiceField, Form, TextField } from '../forms/Fields';
 import { type Column, DataTable } from '../table/DataTable';
 import { Plain } from '../text/Plain';
+import { Button } from '../ui/primitives';
 
 /** What differs between the portals. */
 export type Lists = {
   addressOf: (text: string, rights: Rights) => string | null;
+  addressOfRecord?: (record: Record_, rights: Rights) => string | null;
   blockOf: (op: string, chosen: Readonly<Record<string, string>>, token?: string) => Record_;
   filtersOf: (op: string) => Filter[];
   fromAddress: (op: string, query: string) => Record<string, string>;
@@ -26,6 +28,8 @@ export type Lists = {
 };
 
 const idOf = (row: Record_, rights: Rights, lists: Lists): string | null => {
+  const own = lists.addressOfRecord?.(row, rights);
+  if (own) return own;
   for (const value of Object.values(row)) {
     const to = typeof value === 'string' ? lists.addressOf(value, rights) : null;
     if (to) return to;
@@ -45,17 +49,52 @@ function columnsOf(names: readonly string[], rows: readonly Record_[]): Column<R
   }));
 }
 
+export type Save = (name: string, chosen: Readonly<Record<string, string>>) => Promise<string | null>;
+
+/** A set of filters gets a name; the find box opens it again. */
+function SaveFilters({ chosen, save }: { chosen: Readonly<Record<string, string>>; save: Save }) {
+  const [name, setName] = useState('');
+  const [said, setSaid] = useState<string | null>(null);
+  const [kept, setKept] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    if (busy) return;
+    setBusy(true);
+    const wrong = await save(name, chosen);
+    setBusy(false);
+    setSaid(wrong);
+    setKept(!wrong);
+  };
+  const change = (text: string) => {
+    setName(text);
+    setKept(false);
+  };
+  return (
+    <Form name="Save these filters" onSend={send}>
+      <TextField label="Name of these filters" value={name} onChange={change} error={said} />
+      <Button type="submit" variant="soft" busy={busy} disabled={busy || !name.trim()}>
+        Save these filters
+      </Button>
+      {kept && <p role="status">Saved. "Find" opens it.</p>}
+    </Form>
+  );
+}
+
 type Props = {
   lists: Lists;
   client: Client['call'];
   op: string;
   first: Record_;
+  /** What the page has fixed, such as the record it is about; every block asks for it again. */
+  fixed?: Record_;
   columns: readonly string[];
   rights: Rights;
   empty: string;
+  /** Absent where the person may not save filters. */
+  save?: Save;
 };
 
-export function ListView({ client, op, first, columns, rights, empty, lists }: Props) {
+export function ListView({ client, op, first, fixed = {}, columns, rights, empty, lists, save }: Props) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const key = `${pathname}${search}`;
@@ -68,7 +107,7 @@ export function ListView({ client, op, first, columns, rights, empty, lists }: P
   const read = async () => {
     if (!next || reading) return;
     setReading(true);
-    const found = await client(op, lists.blockOf(op, chosen, next));
+    const found = await client(op, { ...fixed, ...lists.blockOf(op, chosen, next) });
     setReading(false);
     if (found.kind !== 'ok') return;
     const block = blockRead(found.value);
@@ -99,6 +138,7 @@ export function ListView({ client, op, first, columns, rights, empty, lists }: P
               />
             ),
         )}
+      {save && Object.keys(chosen).length > 0 && <SaveFilters key={search} chosen={chosen} save={save} />}
       {lists.exports && rights.has(lists.exports.right) && <Link to={lists.exports.to}>Export</Link>}
       <DataTable
         caption={wordsOf(op.split('.')[1] ?? '')}

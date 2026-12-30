@@ -109,14 +109,13 @@ async fn only_the_holder_of_the_number_now_is_offered_the_money() {
     let offered = offers(&world, NEWCOMER).await;
     assert_eq!(offered.len(), 1);
     assert_eq!(offered[0].amount, birr(30_000));
-    assert_eq!(offered[0].content.act.as_str(), "payment_claim");
-    let keys: Vec<_> = offered[0]
-        .content
-        .rows
-        .iter()
-        .map(|r| text(&r.key))
-        .collect();
-    assert_eq!(keys, ["amount", "to_account", "to_name"]);
+    // The content is written by `movement`; the offer names what it is written from.
+    assert_eq!(offered[0].movement_id, movement(1));
+    let state = world.around.state();
+    let mut own = state.wallets.iter().filter(|w| w.owner == NEWCOMER);
+    let own = own.next().unwrap().wallet_id.clone();
+    drop(state);
+    assert_eq!(offered[0].wallet_id.to_string(), own);
     assert_eq!(claim(&world, 1, NEWCOMER).await, "");
     // The sender and a stranger learn nothing.
     for other in [ME, BOB] {

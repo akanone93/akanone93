@@ -10,6 +10,7 @@ use aws_lc_rs::signature::{ED25519, UnparsedPublicKey};
 use kit_contract::{Halt, Wire};
 use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 
 use crate::decode::{parsed, unbase64_bytes};
@@ -218,6 +219,8 @@ impl ConnectorModule {
         if !about || !self.proven_report(&report) {
             return Err(ConnectorError::ReportMissing.into());
         }
+        let boundary = Boundary::new("connector.Conformance", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.StartConformance"), |tx| {
             let report = &report;
             Box::pin(async move { Self::keep_report(tx, report).await })

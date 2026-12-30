@@ -6,6 +6,7 @@
 
 use kit_contract::{Caller, Module, PersonalText, Principal, Token};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId};
 
 use crate::keys::KeyKind;
@@ -271,6 +272,8 @@ impl Parties {
 
     /// Moves due claims and ends one due change; whether there may be another.
     pub(crate) async fn advance_phones(&self, ctx: &mut Context) -> Result<bool, Fault> {
+        let boundary = Boundary::new("party.AdvancePhones", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::job("party.Phones"), |tx| {
             Box::pin(async move {
                 let check = seconds(self.settings.claim_check_lifetime);

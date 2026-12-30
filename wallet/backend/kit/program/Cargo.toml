@@ -22,8 +22,10 @@ hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
 kit-contract = { path = "../contract", features = ["database"] }
 kit-db = { path = "../db" }
 kit-errors = { path = "../errors", features = ["json"] }
+kit-events = { path = "../events" }
 kit-flow = { path = "../flow" }
 kit-ids = { path = "../ids" }
+kit-jobs = { path = "../jobs" }
 kit-record = { path = "../record" }
 kit-request = { path = "../request" }
 kit-sandbox = { path = "../sandbox" }
@@ -49,7 +51,7 @@ kit-flow = { path = "../flow", features = ["crash"] }
 kit-ids = { path = "../ids", features = ["testing"] }
 kit-testdb = { path = "../testdb" }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
-tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "test-util", "time"] }
 
 [[test]]
 name = "all"

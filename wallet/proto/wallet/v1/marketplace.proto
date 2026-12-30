@@ -16,6 +16,7 @@ service MarketService {
   // Applies as partner.
   rpc ApplyAsPartner(MarketServiceApplyAsPartnerRequest) returns (MarketServiceApplyAsPartnerResponse) {
     option (declaration) = {
+      permission: ["company.owner"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -30,7 +31,10 @@ service MarketService {
   // The record of a partner.
   rpc GetPartner(MarketServiceGetPartnerRequest) returns (MarketServiceGetPartnerResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -40,6 +44,7 @@ service MarketService {
   // Sets contacts and opening hours.
   rpc PutContacts(MarketServicePutContactsRequest) returns (MarketServicePutContactsResponse) {
     option (declaration) = {
+      permission: ["company.partner.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -51,6 +56,7 @@ service MarketService {
   // The test area of a partner.
   rpc GetTestArea(MarketServiceGetTestAreaRequest) returns (MarketServiceGetTestAreaResponse) {
     option (declaration) = {
+      permission: ["company.partner.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -60,6 +66,7 @@ service MarketService {
   // Brings back the first state of the test area.
   rpc ResetTestArea(MarketServiceResetTestAreaRequest) returns (MarketServiceResetTestAreaResponse) {
     option (declaration) = {
+      permission: ["company.partner.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -94,6 +101,7 @@ service MarketService {
   // Creates a mini app or writes its draft version.
   rpc PutMiniApp(MarketServicePutMiniAppRequest) returns (MarketServicePutMiniAppResponse) {
     option (declaration) = {
+      permission: ["company.partner.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -104,6 +112,7 @@ service MarketService {
   // Sends a draft in for the checks and the review.
   rpc SubmitVersion(MarketServiceSubmitVersionRequest) returns (MarketServiceSubmitVersionResponse) {
     option (declaration) = {
+      permission: ["company.partner.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -117,6 +126,7 @@ service MarketService {
   // Starts the rollout of an approved version.
   rpc StartRollout(MarketServiceStartRolloutRequest) returns (MarketServiceStartRolloutResponse) {
     option (declaration) = {
+      permission: ["company.partner.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -127,7 +137,10 @@ service MarketService {
   // Versions of a mini app.
   rpc ListVersions(MarketServiceListVersionsRequest) returns (MarketServiceListVersionsResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -137,7 +150,10 @@ service MarketService {
   // One version with its checks and review.
   rpc GetVersion(MarketServiceGetVersionRequest) returns (MarketServiceGetVersionResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -158,7 +174,10 @@ service MarketService {
   // Stops a mini app, a version or a partner at once.
   rpc StopMiniApp(MarketServiceStopMiniAppRequest) returns (MarketServiceStopMiniAppResponse) {
     option (declaration) = {
-      permission: ["wallet.market.stop"]
+      permission: [
+        "wallet.market.stop",
+        "company.partner.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -346,7 +365,10 @@ service MarketService {
   // Payment requests and refunds.
   rpc ListPayments(MarketServiceListPaymentsRequest) returns (MarketServiceListPaymentsResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -356,7 +378,10 @@ service MarketService {
   // Open requests to delete data.
   rpc ListDataRequests(MarketServiceListDataRequestsRequest) returns (MarketServiceListDataRequestsResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -366,7 +391,10 @@ service MarketService {
   // Ends a mandate.
   rpc EndMandate(MarketServiceEndMandateRequest) returns (MarketServiceEndMandateResponse) {
     option (declaration) = {
-      permission: ["wallet.market.partner"]
+      permission: [
+        "wallet.market.partner",
+        "company.partner.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -458,7 +486,10 @@ service MarketService {
   // Health of a partner.
   rpc GetHealth(MarketServiceGetHealthRequest) returns (MarketServiceGetHealthResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -468,7 +499,10 @@ service MarketService {
   // Statement of a partner for a period.
   rpc GetStatement(MarketServiceGetStatementRequest) returns (MarketServiceGetStatementResponse) {
     option (declaration) = {
-      permission: ["wallet.market.view"]
+      permission: [
+        "wallet.market.view",
+        "company.partner.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -478,7 +512,10 @@ service MarketService {
   // Adds a key or ends one.
   rpc RotateKey(MarketServiceRotateKeyRequest) returns (MarketServiceRotateKeyResponse) {
     option (declaration) = {
-      permission: ["wallet.market.partner"]
+      permission: [
+        "wallet.market.partner",
+        "company.partner.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT

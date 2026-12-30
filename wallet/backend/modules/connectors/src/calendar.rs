@@ -5,6 +5,7 @@
 //! here, and a date that the calendar does not answer for is never guessed.
 
 use configuration::calendar::day;
+use kit_flow::{Boundary, Moment};
 use serde_json::Value;
 
 use crate::fault::Fault;
@@ -42,6 +43,8 @@ impl ConnectorModule {
             return Ok(business);
         }
         let subject = format!("{kind}:{date}");
+        let boundary = Boundary::new("connector.BusinessDay", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(kit_db::Cause::operation("connector.FetchFiles"), |tx| {
             let subject = &subject;
             Box::pin(async move {

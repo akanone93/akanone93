@@ -87,6 +87,10 @@ pub struct Passed {
     key: Hash,
     op: String,
     content: proofs::Hash,
+    #[cfg_attr(
+        not(feature = "store"),
+        expect(dead_code, reason = "only a part with tables notes a used pass")
+    )]
     nonce: [u8; 16],
     made: i64,
 }
@@ -159,6 +163,10 @@ impl Passed {
     }
 
     /// Under which the nonce of the pass counts once: the session, or the key without one.
+    #[cfg_attr(
+        not(feature = "store"),
+        expect(dead_code, reason = "only a part with tables notes a used pass")
+    )]
     pub(crate) fn row(&self) -> [u8; 16] {
         if let Some(session) = self.token.session {
             return session.to_bytes();

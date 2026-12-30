@@ -83,6 +83,12 @@ def code(name, en, ar):
                 events={'onCompleted': write(name)})
 
 
+def scanner(name, en, ar):
+    """The camera of the platform; the page keeps only the text it read."""
+    var(name, 'string', '')
+    return node('QrScanner', {'semanticLabel': words(en, ar)}, testId='scanner', events={'onDetected': write(name, 'event.value')})
+
+
 def switch(name, en, ar):
     var(name, 'bool', False)
     return node('SwitchListTile', {'value': x('page.' + name)}, testId=name, events={'onChanged': write(name)},
@@ -168,7 +174,7 @@ def ref(value, item='item'):
 
 
 # ---- reads ----
-def listing(op, items, title, sub=None, money=None, to=None, mark=None):
+def listing(op, items, title, sub=None, money=None, to=None, mark=None, send=None):
     """A list in blocks: the platform keeps the cursor, the button asks for the next block."""
     mod, rpc = op.split('.')
     name = mod + rpc
@@ -191,7 +197,7 @@ def listing(op, items, title, sub=None, money=None, to=None, mark=None):
     return column(*children)
 
 
-def fetch(op, send=None, show_=(), rows=(), ask=None):
+def fetch(op, send=None, show_=(), rows=(), ask=None, hold=(), texts=(), visible=None):
     """Asks once when the page opens. Fields of the list stand at once; the answer replaces them."""
     steps, shown = [], []
     OUT.setdefault(op, '')
@@ -200,6 +206,8 @@ def fetch(op, send=None, show_=(), rows=(), ask=None):
         kind = kind[0] if kind else 'string'
         name = path.split('.')[-1]
         want.append(path)
+        if name in CTX['state'] and CTX['state'][name][1] == 'money?':
+            name += 'Shown'
         place = var(name, {'money': 'money', 'date': 'dateTime', 'bool': 'bool', 'int': 'int'}.get(kind, 'string'),
                     {'money': {'amount': '0.00', 'currency': 'EUR'}, 'date': EPOCH, 'bool': False, 'int': 0}.get(kind, ''))
         source = 'steps.call.output?.%s' % path.replace('.', '?.')
@@ -213,6 +221,19 @@ def fetch(op, send=None, show_=(), rows=(), ask=None):
         else:
             visible = '%s > dateTime("%s")' % (place, EPOCH) if kind == 'date' else None
             shown.append(column(head(en, ar), show(place, kind, visible)))
+    for path in hold:
+        # Kept for the next call of the page and never shown.
+        want.append(path)
+        name = path.split('.')[-1]
+        steps.append((name, 'steps.call.output?.%s ?? ""' % path.replace('.', '?.')))
+        var(name, 'string', '')
+    for path in texts:
+        want.append(path)
+        first, *others = path.split('.')
+        name = first + ''.join(part[0].upper() + part[1:] for part in others)
+        CTX['state'].setdefault(name, (name, 'list<string>', [], secret(name)))
+        steps.append((name, 'steps.call.output?.%s ?? []' % path.replace('.', '?.')))
+        shown.append(node('ForEach', {'items': x('page.' + name)}, slots={'item': node('Text', {'data': x('item')})}))
     for items, title, sub, money, *to in rows:
         fields = [f for f in (title, sub, money, *(to[0][1].values() if to else [])) if f and f[0] not in '$@']
         want += ['%s.%s' % (items, f) for f in fields]
@@ -230,7 +251,7 @@ def fetch(op, send=None, show_=(), rows=(), ask=None):
     kind['input']['value'] = x('steps.call.error?.status == 403 ? "denied" : "refused"')
     if ask:
         # What the person starts is never sent again by a retry or by the check of a lost answer.
-        return column(button(words(*ask), read, 'OutlinedButton', test='show'), *shown)
+        return column(button(words(*ask), read, 'OutlinedButton', test='show'), *shown, visible=x(visible) if visible else None)
     CTX['check'] = call(op, inputs(send or {}), then or None)
     CTX['fetch'] = CTX['init'] = read
     return column(*shown)
@@ -248,9 +269,12 @@ def inputs(send):
         cur = out
         *path, last = name.split('.')
         for part in path:
-            cur = cur.setdefault(part, {})
-        if str(value)[:1] in ('$', '@'):
-            cur[last] = x('[%s]' % ref(value) if last in ('messageIds', 'movementIds', 'openingCount', 'closingCount') else ref(value))
+            # `values[]` is a list with this one message.
+            cur = cur.setdefault(part[:-2], [{}])[0] if part.endswith('[]') else cur.setdefault(part, {})
+        if str(value)[:1] == '$' and CTX['state'].get(value[1:], ('', ''))[1] == 'date?' and not instant(last):
+            cur[last] = x('%s == null ? "" : string(%s)' % (ref(value), ref(value)))
+        elif str(value)[:1] in ('$', '@'):
+            cur[last] = x('[%s]' % ref(value) if last in ('messageIds', 'movementIds', 'openingCount', 'closingCount', 'evidence') else ref(value))
         else:
             cur[last] = value
     return out
@@ -326,19 +350,21 @@ def sheet(key, en, ar, *body, main=None, params=(), route=None, secure=True, sta
     given = []
     for name in params:
         kind = 'string'
-        if name.endswith(':$'):
+        if name.endswith(':$?'):
+            name, kind = name[:-3], 'money?'
+        elif name.endswith(':$'):
             name, kind = name[:-2], 'money'
-        mock = {'amount': '0.00', 'currency': 'EUR'} if kind == 'money' else 'mock'
+        mock = {'amount': '0.00', 'currency': 'EUR'} if kind.startswith('money') else 'mock'
         given.append((name, kind, mock, secret(name, kind)))
     first = pages[owner][0]['route'] if pages.get(owner) else None
     if CTX['writes']:
-        again = CTX['check']
+        again = navigate(state_route, None) if state_route else CTX['check']
         if not again and CTX['source']:
             again = [step('refreshData', 'again', {'source': CTX['source']}, onSuccess='known', onError='still'),
                      step('setState', 'known', {'path': 'page.failureKind', 'value': ''}, next='end'),
                      step('stop', 'still'), step('stop', 'end')]
         if not again:
-            again = navigate(state_route or first or 'home', None)
+            again = navigate(first or 'home', None)
         check = button(words('Check what happened', 'تحقق مما حدث'), again, 'OutlinedButton', test='check')
         check['visible'] = x('page.failureKind == "unknown"')
         body.insert(0, check)

@@ -9,8 +9,8 @@ export interface WalletMoney {
   minor_units: string;
 }
 
-/** A count, an amount, or text: an instant in UTC or the name of a field. */
-export type WalletErrorValue = number | string | WalletMoney;
+/** A count, an amount, text (an instant in UTC or the name of a field) or several names. */
+export type WalletErrorValue = number | string | WalletMoney | readonly string[];
 
 /**
  * What the caller has to do. `after` gives whole seconds. `read_state` means that money may have
@@ -63,8 +63,13 @@ function isMoney(value: unknown): value is WalletMoney {
   return BigInt.asIntN(64, BigInt(units)) === BigInt(units);
 }
 
+function isNames(value: unknown): value is readonly string[] {
+  const isName = (name: unknown) => typeof name === 'string' && /^[a-z][a-z0-9_.]{0,49}$/.test(name);
+  return Array.isArray(value) && value.length <= 20 && value.every(isName);
+}
+
 function isValue(value: unknown): value is WalletErrorValue {
-  return typeof value === 'string' || isCount(value) || isMoney(value);
+  return typeof value === 'string' || isCount(value) || isMoney(value) || isNames(value);
 }
 
 function readAdvice(fields: Fields): WalletAdvice | null {

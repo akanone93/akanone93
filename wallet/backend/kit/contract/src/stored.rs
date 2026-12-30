@@ -6,6 +6,7 @@
 //! record is final already, so that nothing is done that no record holds.
 
 use core::future::Future;
+use core::pin::Pin;
 use std::time::Duration;
 
 use kit_db::{Cause, Context, DbError, Tx, Work};
@@ -80,6 +81,17 @@ impl Undone {
 pub fn context<H: Host>(host: &H) -> Result<Context, Halted> {
     let unavailable = GeneralError::DependencyUnavailable { after: AGAIN };
     host.context().ok_or_else(|| unavailable.into())
+}
+
+/// Makes the work of one operation on the heap, in a step of its own. Without it every request
+/// would need the stack for all operations of its module at once, and a large module would
+/// end its program with the first request.
+#[inline(never)]
+pub fn apart<F>(work: impl FnOnce() -> F) -> Pin<Box<F>>
+where
+    F: Future<Output = Result<Body, Halted>>,
+{
+    Box::pin(work())
 }
 
 /// The cause of the change that an operation makes.

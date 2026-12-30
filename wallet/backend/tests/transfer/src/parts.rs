@@ -5,18 +5,19 @@
 
 use std::future::{Future, ready};
 
-use kit_contract::{Code, PersonalText};
+use kit_contract::{Code, PersonalText, Refused};
 use kit_db::{Cause, DbError};
 use kit_ids::{PartyId, PrivateTextId, WalletId};
+use kit_money::Currency;
 use parties::{
     FindByValueRequest, GetMaskedRequest, GetNoteRequest, PartyApi, PartyError, PartyNote,
     PartyNoteKind, PartyState, PartyTextLine, PartyValueKind, PutNoteRequest,
 };
 use payment::context;
 use transfers::{
-    AbroadReceiver, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked, CodeTarget,
-    Corridor, Down, LinkedAccount, LocalNow, Network, Parties, Person, RemitReport, Remittances,
-    Rules, Settings, Wallet, Wallets,
+    AbroadReceiver, Acting, Answered, Bank, BankAccount, Calendar, CancelOutcome, Checked,
+    CodeTarget, Corridor, Down, LinkedAccount, LocalNow, Network, Parties, PartyData, Person,
+    RemitReport, Remittances, Rules, Settings, Wallet, Wallets, Wish,
 };
 use wallets::{GetRequest, WalletApi, WalletKind, WalletState};
 
@@ -292,6 +293,10 @@ impl<H: Host, F: Remittances> Remittances for Real<H, F> {
         self.parts.foreign.corridors().await
     }
 
+    async fn sender_lacks(&self, sender: &str, items: &[&str]) -> Answered<Vec<String>> {
+        self.parts.foreign.sender_lacks(sender, items).await
+    }
+
     async fn keep_receiver(
         &self,
         owner: &str,
@@ -310,9 +315,19 @@ impl<H: Host, F: Remittances> Remittances for Real<H, F> {
     }
 }
 
+impl<H: Host, F: Acting> Acting for Real<H, F> {
+    async fn may_act(&self, wish: &Wish<'_>) -> Answered<Result<(), Refused>> {
+        self.parts.foreign.may_act(wish).await
+    }
+}
+
 impl<H: Host, F: Settings> Settings for Real<H, F> {
     fn rules(&self) -> Rules {
         self.parts.foreign.rules()
+    }
+
+    fn party_data(&self) -> (Currency, Vec<PartyData>) {
+        self.parts.foreign.party_data()
     }
 }
 

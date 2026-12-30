@@ -72,13 +72,20 @@ async fn unknown_hidden_and_blocking_get_one_answer_by_the_same_steps() {
             ));
         }
         world.around.state().calls.clear();
-        let refused = code(world.resolve(key, json!({ "phone": phone(number) })).await);
+        let refused = naming(world.resolve(key, json!({ "phone": phone(number) })).await);
         let calls = world.around.state().calls.clone();
         seen.push((refused, calls));
     }
     for (refused, calls) in &seen {
-        assert_eq!(refused, "WLT-1800");
+        assert_eq!(refused.0, "WLT-1800");
+        assert_eq!(refused.1, ["bank_account", "claim_transfer"]);
         assert_eq!(calls, &["by_phone", "resolve_alias"]);
+    }
+    // What the institution offers now, and not a list of the program.
+    world.around.state().rules.ways = kit_errors::Names::of(["code"]).unwrap();
+    for (key, number) in [(5, 9), (6, 2)] {
+        let refused = naming(world.resolve(key, json!({ "phone": phone(number) })).await);
+        assert_eq!(refused, ("WLT-1800".to_owned(), vec!["code"]));
     }
 }
 
@@ -199,6 +206,20 @@ async fn a_saved_number_that_changed_hands_pays_nobody_unseen() {
     assert_eq!(world.count("prepared"), 1);
 }
 
+/// `risk` judges a payment by its receiver, never by the number of a saved payee.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_payee_is_told_with_the_receiver_that_risk_knows() {
+    let world = World::new().await;
+    let customer = json!({"receiver": {"walletNumber": "100000000002"}});
+    world.add(1, customer).await.unwrap();
+    let account = json!({"bankAccount": {"bankCode": "BANKA", "number": "100200301"}});
+    world.prepare(2, payment(account, 500)).await.unwrap();
+    let named = "SELECT count(*) FROM transfer.payee AS p JOIN transfer.kit_outbox AS o \
+         ON o.kind LIKE 'transfer.payeeAdded.%' \
+         AND o.data::jsonb ->> 'receiverRef' = coalesce(p.target_party_id, p.external_ref)";
+    assert_eq!(world.db.ask(named), "2");
+}
+
 // Verifies: TRF-003, TRF-013 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn no_name_and_no_number_is_stored_or_told() {
@@ -252,15 +273,20 @@ async fn nothing_of_another_party_and_no_other_role_gets_through() {
         code(world.prepare(2, payment(theirs.clone(), 500)).await),
         "WLT-0004"
     );
-    // A shop, a company or a module has no stated right here yet: not even a key is kept.
+    // Who acts for a shop or a company without the right, and a module: not even a key is kept.
+    world.around.state().may_act = Some(false);
     let keys = world.count("request_key");
     world.around.state().calls.clear();
     let mut context = world.context();
-    for caller in [Caller::Merchant, Caller::Business, Caller::System] {
+    for (caller, wanted) in [
+        (Caller::Merchant, "WLT-1318"),
+        (Caller::Business, "WLT-1318"),
+        (Caller::System, "WLT-0004"),
+    ] {
         let admitted = admitted::<op::Prepare>(caller, 3);
         let asked = request(payment(theirs.clone(), 500));
         let refused = world.module.prepare(&mut context, &admitted, asked).await;
-        assert_eq!(code(refused), "WLT-0004");
+        assert_eq!(code(refused), wanted);
     }
     assert_eq!(world.around.state().calls.len(), 0);
     assert_eq!(world.count("request_key"), keys);

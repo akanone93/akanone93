@@ -24,6 +24,7 @@ pub(crate) enum Kind {
     Amount,
     Instant,
     Field,
+    Names,
 }
 
 impl Kind {
@@ -33,6 +34,7 @@ impl Kind {
             "amount" => Some(Self::Amount),
             "instant" => Some(Self::Instant),
             "field" => Some(Self::Field),
+            "names" => Some(Self::Names),
             _ => None,
         }
     }
@@ -53,7 +55,7 @@ fn listed(word: &str) -> Result<Listed, &'static str> {
     if !first || !name.bytes().all(allowed) {
         return Err("the name of a value is not in small letters");
     }
-    let kind = Kind::read(kind).ok_or("the type is not count, amount, instant or field")?;
+    let kind = Kind::read(kind).ok_or("the type is not count, amount, instant, field or names")?;
     let name = name.to_owned();
     Ok(Listed { name, kind })
 }

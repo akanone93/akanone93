@@ -6,6 +6,7 @@
 //! one key, so nothing has a second effect.
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MigrationRunId;
 use kit_money::Money;
 
@@ -90,6 +91,8 @@ impl MigrationModule {
         };
         let id = RowId::new(run.to_bytes());
         let open = !rest.is_empty();
+        let boundary = Boundary::new("migration.Settle", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.Finish"), |tx| {
             Box::pin(async move {
                 let held = locked(tx, id).await?;

@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! `walletctl`: procedures of a cell as tested program steps. `cell create` builds an empty cell
+//! from a signed release (CFG-090, CFG-091); `ledger prove` runs the full proof on any copy of
+//! a database and signs what it found (LED-064). Neither asks a person anything in between.
+
+mod create;
+mod fault;
+mod keys;
+mod plan;
+mod prove;
+mod server;
+mod set;
+
+use std::ffi::OsString;
+use std::path::Path;
+
+pub use create::{Made, create};
+pub use fault::Fault;
+pub use plan::Plan;
+pub use prove::{Proven, prove, statement, verify};
+pub use set::{file_message, first_set};
+
+/// Runs one procedure and answers what it prints.
+///
+/// # Errors
+/// The first step that did not hold, without any value.
+pub async fn run(words: &[OsString]) -> Result<String, Fault> {
+    let words: Option<Vec<&str>> = words.iter().map(|word| word.to_str()).collect();
+    match words.as_deref() {
+        Some(["cell", "create", file]) => {
+            let made = create(&Plan::cell(Path::new(file))?).await?;
+            Ok(format!("cell created: {} migrations\n", made.migrations))
+        }
+        Some(["ledger", "prove", file]) => {
+            let proven = prove(&Plan::proof(Path::new(file))?).await?;
+            let text = proven.signed.clone();
+            if proven.succeeded {
+                Ok(text)
+            } else {
+                Err(Fault::Differences(text))
+            }
+        }
+        _ => Err(Fault::Usage),
+    }
+}

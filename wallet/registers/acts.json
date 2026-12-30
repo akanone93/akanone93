@@ -86,6 +86,12 @@
     },
     {
       "acts": [
+        "change:business_add_mandate:account"
+      ],
+      "operation": "business.AddMandate"
+    },
+    {
+      "acts": [
         "change:business_add_supplier:account"
       ],
       "operation": "business.AddSupplier"
@@ -107,6 +113,12 @@
         "change:business_change_user:text"
       ],
       "operation": "business.ChangeUser"
+    },
+    {
+      "acts": [
+        "change:business_confirm_mandate:account"
+      ],
+      "operation": "business.ConfirmMandate"
     },
     {
       "acts": [

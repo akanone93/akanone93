@@ -37,6 +37,7 @@ impl Door for World {
             Apply apply,
             Upgrade upgrade,
             GetMerchant get_merchant,
+            GetOwnMerchant get_own_merchant,
             ListMerchants list_merchants,
             AcceptContract accept_contract,
             DecideApplication decide_application,

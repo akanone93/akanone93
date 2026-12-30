@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
 use pricing_limits::{Effect, GiveBack, Price, PriceRequest, PricingRefusal};
@@ -17,6 +18,7 @@ use crate::exchange::{EXCHANGE, Exchanged};
 use crate::expected::Expected;
 use crate::governance::Judged;
 use crate::holders::others;
+use crate::owed::is_owed;
 use crate::payee::outside_of;
 use crate::ports::ServiceRules;
 use crate::ports::{Rules, WalletFacts};
@@ -118,6 +120,9 @@ impl Engine {
         request: QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
         if let Some(module) = admitted.principal().calling_module() {
+            if request.mandate.is_none() && is_owed(request.movement_type.as_str()) {
+                return self.quote_owed(ctx, module.name(), &request).await;
+            }
             return self.quote_mandate(ctx, module.name(), &request).await;
         }
         let customer = Customer::of(admitted)?;
@@ -133,6 +138,8 @@ impl Engine {
         let directory = &self.parts.directory;
         directory.learn(ctx, "movement.Quote", &named).await?;
         let (asker, request) = (&asker, &request);
+        let boundary = Boundary::new("movement.Quote", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(self.quote_in(tx, asker, request, None))
         })
@@ -146,9 +153,11 @@ impl Engine {
         customer: &Asker,
         service: Option<&'static str>,
     ) -> Option<&'static crate::definitions::Definition> {
-        // A module pays with a mandate, a person with their word (MOV-110).
+        // A module pays with a mandate or the word of a company, a person with their own
+        // (MOV-110).
         let class = match customer.key {
             Some(_) => MovementProofClass::Person,
+            None if customer.device == crate::containers::MODULE => MovementProofClass::Company,
             None => MovementProofClass::Mandate,
         };
         let known = crate::definitions::definition(name).filter(|d| d.permits(class));
@@ -191,7 +200,6 @@ impl Engine {
             .configuration
             .rules(name, request.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
-        let day = self.day_of(name, request.amount.currency())?;
         let source = wallet_of(&request.source, "source")?;
         let (destination, owned, shop) = self
             .drawn_to(tx, service, (customer.party, source), request)
@@ -239,7 +247,7 @@ impl Engine {
             priced.price.receiver_gets = priced.price.receiver_gets.checked_add(back)?;
         }
         let received = arrives.unwrap_or(priced.price.receiver_gets);
-        let expected = self.expected(name, received, day, new.now)?;
+        let expected = self.expected(name, received, new.now)?;
         let pays = priced.price.source_pays;
         Self::enough(tx, shop.as_ref(), (source, available), pays).await?;
         let ends = ((source, destination), (customer.party, to.owner));

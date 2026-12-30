@@ -132,7 +132,7 @@ impl CardModule {
         let once = Once::of(admitted, &written)?;
         person(admitted)?;
         let module = self.clone();
-        let answer = transaction(ctx, "card.RaiseDispute", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.RaiseDispute", move |tx| {
             let (module, once) = (module.clone(), once.clone());
             let (written, card) = (written.clone(), request.card_id);
             let movement = request.movement_id.to_string();
@@ -232,21 +232,26 @@ impl CardModule {
         let added = texts(&written, "evidenceRefs");
         let id = request.dispute_id.to_string();
         let (first, key) = (once.clone(), id.clone());
-        let found = transaction(ctx, "card.AddDisputeEvidence", move |tx| {
-            let (once, id) = (first.clone(), key.clone());
-            Box::pin(async move {
-                let d = mine(tx, admitted, &id).await?;
-                let stored = once.stored::<AddDisputeEvidenceResponse>(tx).await?;
-                if let Stored::Answered(answer) = stored {
-                    return Ok(Err(*answer));
-                }
-                if !d.is_open() {
-                    return Err(refused(CardError::DisputeNotAllowed));
-                }
-                once.pending(tx, &d.id).await?;
-                Ok(Ok(d))
-            })
-        })
+        let found = transaction(
+            &self.boundaries,
+            ctx,
+            "card.AddDisputeEvidence",
+            move |tx| {
+                let (once, id) = (first.clone(), key.clone());
+                Box::pin(async move {
+                    let d = mine(tx, admitted, &id).await?;
+                    let stored = once.stored::<AddDisputeEvidenceResponse>(tx).await?;
+                    if let Stored::Answered(answer) = stored {
+                        return Ok(Err(*answer));
+                    }
+                    if !d.is_open() {
+                        return Err(refused(CardError::DisputeNotAllowed));
+                    }
+                    once.pending(tx, &d.id).await?;
+                    Ok(Ok(d))
+                })
+            },
+        )
         .await?;
         let d = match found {
             Ok(d) => d,
@@ -262,27 +267,32 @@ impl CardModule {
                 Said::Unconfirmed => return Err(refused(CardError::ProcessorUnavailable)),
             }
         }
-        transaction(ctx, "card.AddDisputeEvidence", move |tx| {
-            let (once, id, added) = (once.clone(), id.clone(), added.clone());
-            Box::pin(async move {
-                let (_, mut d) = locked_dispute(tx, &id).await?;
-                if d.is_open() {
-                    // A document that is there already is not added again.
-                    for document in added {
-                        if !d.evidence.contains(&document) {
-                            d.evidence.push(document);
+        transaction(
+            &self.boundaries,
+            ctx,
+            "card.AddDisputeEvidence",
+            move |tx| {
+                let (once, id, added) = (once.clone(), id.clone(), added.clone());
+                Box::pin(async move {
+                    let (_, mut d) = locked_dispute(tx, &id).await?;
+                    if d.is_open() {
+                        // A document that is there already is not added again.
+                        for document in added {
+                            if !d.evidence.contains(&document) {
+                                d.evidence.push(document);
+                            }
                         }
+                        if d.state == "evidence_needed" {
+                            "with_processor".clone_into(&mut d.state);
+                            tell_dispute(tx, &d, changed_event).await?;
+                        }
+                        keep_dispute(tx, &d).await?;
                     }
-                    if d.state == "evidence_needed" {
-                        "with_processor".clone_into(&mut d.state);
-                        tell_dispute(tx, &d, changed_event).await?;
-                    }
-                    keep_dispute(tx, &d).await?;
-                }
-                let answer = message(json!({ "state": d.state }))?;
-                once.finalise(tx, answer).await
-            })
-        })
+                    let answer = message(json!({ "state": d.state }))?;
+                    once.finalise(tx, answer).await
+                })
+            },
+        )
         .await
     }
 
@@ -294,7 +304,7 @@ impl CardModule {
     ) -> Result<WithdrawDisputeResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let (id, now) = (request.dispute_id.to_string(), self.now_ms());
-        let answer = transaction(ctx, "card.WithdrawDispute", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.WithdrawDispute", move |tx| {
             let (once, id) = (once.clone(), id.clone());
             Box::pin(async move {
                 let mut d = mine(tx, admitted, &id).await?;

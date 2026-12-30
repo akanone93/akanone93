@@ -17,7 +17,11 @@ service AccountService {
   // Every link of the principal, grouped by kind, with readings, in pages.
   rpc List(AccountServiceListRequest) returns (AccountServiceListResponse) {
     option (declaration) = {
-      permission: ["wallet.account.view"]
+      permission: [
+        "wallet.account.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -27,7 +31,11 @@ service AccountService {
   // One account with its holds.
   rpc Get(AccountServiceGetRequest) returns (AccountServiceGetResponse) {
     option (declaration) = {
-      permission: ["wallet.account.view"]
+      permission: [
+        "wallet.account.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -37,7 +45,11 @@ service AccountService {
   // The history of an account, pending first, in pages.
   rpc ListEntries(AccountServiceListEntriesRequest) returns (AccountServiceListEntriesResponse) {
     option (declaration) = {
-      permission: ["wallet.account.view"]
+      permission: [
+        "wallet.account.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -47,7 +59,11 @@ service AccountService {
   // One entry with the timeline of its movement.
   rpc GetEntry(AccountServiceGetEntryRequest) returns (AccountServiceGetEntryResponse) {
     option (declaration) = {
-      permission: ["wallet.account.view"]
+      permission: [
+        "wallet.account.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -57,7 +73,11 @@ service AccountService {
   // Entries by words of payee names and own notes.
   rpc Search(AccountServiceSearchRequest) returns (AccountServiceSearchResponse) {
     option (declaration) = {
-      permission: ["wallet.account.view"]
+      permission: [
+        "wallet.account.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -67,7 +87,11 @@ service AccountService {
   // One part of the receipt of a completed payment.
   rpc GetReceipt(AccountServiceGetReceiptRequest) returns (AccountServiceGetReceiptResponse) {
     option (declaration) = {
-      permission: ["wallet.account.view"]
+      permission: [
+        "wallet.account.view",
+        "company.payments.view",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -86,7 +110,10 @@ service AccountService {
   // Asks for a statement of a period.
   rpc RequestStatement(AccountServiceRequestStatementRequest) returns (AccountServiceRequestStatementResponse) {
     option (declaration) = {
-      permission: ["wallet.account.documents"]
+      permission: [
+        "wallet.account.documents",
+        "company.statements.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -97,7 +124,10 @@ service AccountService {
   // State of a statement and one part of its file.
   rpc GetStatement(AccountServiceGetStatementRequest) returns (AccountServiceGetStatementResponse) {
     option (declaration) = {
-      permission: ["wallet.account.documents"]
+      permission: [
+        "wallet.account.documents",
+        "company.statements.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -107,6 +137,7 @@ service AccountService {
   // Quote for a paid letter.
   rpc PrepareDocument(AccountServicePrepareDocumentRequest) returns (AccountServicePrepareDocumentResponse) {
     option (declaration) = {
+      permission: ["company.statements.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

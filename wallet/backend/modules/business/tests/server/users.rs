@@ -288,7 +288,7 @@ async fn one_administrator_ends_an_access_at_once_and_the_rest_follows() {
     let without = caller("RemoveUser").without(Less::Right);
     refused(
         world.ask(&without, "RemoveUser", 3, own.clone()).await,
-        "WLT-0005",
+        "WLT-2150",
     );
     let gone = world.does("RemoveUser", 4, own).await.unwrap();
     assert_eq!(gone["state"], "BUSINESS_USER_STATE_REMOVED");

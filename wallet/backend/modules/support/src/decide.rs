@@ -20,6 +20,7 @@ use crate::queries::{
 };
 use crate::seal::note_text;
 use crate::secrets::masked;
+use crate::tricked::TRICKED;
 use crate::{
     Act, AnswerDisputeRequest, AnswerDisputeResponse, AppealDisputeRequest, AppealDisputeResponse,
     DecideDisputeRequest, DecideDisputeResponse, Ports, Settings, SupportDisputeDecided,
@@ -33,6 +34,8 @@ struct Ruling<'a> {
     limit: Option<i64>,
     window: i64,
     due: Instant,
+    /// What the module adds to the words of staff.
+    words: String,
     request: &'a DecideDisputeRequest,
 }
 
@@ -41,6 +44,7 @@ fn decidable(kind: &str) -> &'static [SupportResult] {
     use SupportResult::{Adjustment, Chargeback, Refund, Refused, Return, Reversal};
     match kind {
         "not_me" => &[Reversal, Return, Chargeback, Adjustment, Refused],
+        "tricked" => &[Return, Adjustment, Refused],
         "wrong_amount" => &[Reversal, Refund, Adjustment, Refused],
         "twice" => &[Reversal, Refund, Chargeback, Refused],
         "not_received" => &[Return, Reversal, Adjustment, Refused],
@@ -213,7 +217,10 @@ impl<P: Ports> SupportModule<P> {
             .filter(|m| Some(m.currency().code()) == row.text("currency"))
             .map(Money::minor_units);
         // The disputed amount counts, so that no large claim is refused by one person.
-        let twice = row.word("kind")? == "not_me" || limit.is_none_or(|l| disputed > l);
+        let kind = row.word("kind")?;
+        let twice = kind == "not_me"
+            || crate::tricked::refused(request.result, kind)
+            || limit.is_none_or(|l| disputed > l);
         let second = if twice {
             admitted
                 .demand(&[Approval::FourEyes, Approval::Reason])
@@ -249,9 +256,20 @@ impl<P: Ports> SupportModule<P> {
         self.staff_text(note_text(&request.text)).await?;
         let calendar = settings.calendar.as_ref().ok_or_else(Fault::unanswered)?;
         let days = settings.disputes.execution_days.max(1);
-        let due = crate::dates::due(calendar, self.clock.now(), days, true)
-            .ok_or_else(Fault::unanswered)?;
+        let now = self.clock.now();
+        let mut due = crate::dates::due(calendar, now, days, true).ok_or_else(Fault::unanswered)?;
+        let mut words = String::new();
+        if kind == TRICKED {
+            let law = self.deception(tx, row.row()?).await?;
+            let paid = self.paid_so_far(tx, row.row()?).await?;
+            law.allows(request, paid)?;
+            due = law.due(now).map_or(due, |sooner| sooner.min(due));
+            words = self.tricked_words(tx, settings, row, request).await?;
+        } else if kind == "not_me" {
+            words = working(row, request.amount)?;
+        }
         Ok(Ruling {
+            words,
             staff,
             second,
             limit,
@@ -261,22 +279,16 @@ impl<P: Ports> SupportModule<P> {
         })
     }
 
-    async fn record_decision(
-        &self,
-        tx: &mut Tx<'_>,
-        row: &DisputeRow,
-        ruling: &Ruling<'_>,
-    ) -> Result<(), Fault> {
-        let (id, request) = (row.row()?, ruling.request);
-        let money = tx.all::<MoneyOf>((id,)).await?;
+    /// What was paid as the result so far. While an owner of money has not answered, no
+    /// second route is started.
+    async fn paid_so_far(&self, tx: &mut Tx<'_>, id: RowId) -> Result<i64, Fault> {
         let mut paid = 0_i64;
-        for (act, state, amount, _, _) in &money {
+        for (act, state, amount, _, _) in &tx.all::<MoneyOf>((id,)).await? {
             let sign = match Act::of(act) {
                 Some(a) if a <= Act::Adjustment => 1,
                 Some(Act::TakeBackResult) => -1,
                 _ => continue,
             };
-            // While the owner has not answered, no second route is started.
             if state == "asked" {
                 return Err(changed());
             }
@@ -284,6 +296,17 @@ impl<P: Ports> SupportModule<P> {
                 paid = paid.saturating_add(amount.saturating_mul(sign));
             }
         }
+        Ok(paid)
+    }
+
+    async fn record_decision(
+        &self,
+        tx: &mut Tx<'_>,
+        row: &DisputeRow,
+        ruling: &Ruling<'_>,
+    ) -> Result<(), Fault> {
+        let (id, request) = (row.row()?, ruling.request);
+        let paid = self.paid_so_far(tx, id).await?;
         let back = request.amount.minor_units();
         // Only a decision after an appeal grants less than was paid.
         let appealed = row.number_at("round")? > 0;
@@ -319,10 +342,7 @@ impl<P: Ports> SupportModule<P> {
             };
             tx.run::<AskMoney>((id, act, round, owed, None)).await?;
         }
-        let mut text = note_text(&request.text).to_owned();
-        if row.word("kind")? == "not_me" {
-            text.push_str(&working(row, request.amount)?);
-        }
+        let text = format!("{}{}", note_text(&request.text), ruling.words);
         self.statement_of_dispute(tx, id, "institution", "decision", &text)
             .await?;
         tx.run::<QueueDispute>((id, "withdraw", "decided", "normal"))

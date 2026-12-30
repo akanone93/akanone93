@@ -4,14 +4,23 @@
 //! The ports of `consent` whose other side is not joined yet: every answer is "not known",
 //! which the module refuses.
 
-use consent::{ConsentPurpose, Person, Ports, Processing, Settings, StepRule, Text};
-use kit_ids::{Instant, PartyId};
+use std::sync::Arc;
 
-pub(crate) struct Absent;
+use consent::{
+    Answer, ConsentPurpose, Outside, Person, Ports, Processing, Settings, StepRule, Text,
+};
+use kit_ids::{Instant, PartyId};
+use standing::Live;
+
+use crate::chosen::Known;
+
+/// Every other part; only the release is known.
+#[derive(Clone)]
+pub(crate) struct Absent(pub(crate) Arc<Live<Known>>);
 
 impl Ports for Absent {
     fn settings(&self) -> Settings {
-        Settings::default()
+        self.0.now().settings
     }
     fn current_text(&self, _: ConsentPurpose, _: &str) -> Option<Text> {
         None
@@ -22,14 +31,14 @@ impl Ports for Absent {
     fn agent_proof(&self, _: PartyId, _: &str, _: &str, _: &str) -> bool {
         false
     }
-    fn incident_steps(&self, _: &str) -> Option<Vec<StepRule>> {
-        None
+    fn incident_steps(&self, class: &str) -> Option<Vec<StepRule>> {
+        self.0.now().steps(class)
     }
-    fn business_due(&self, _: Instant, _: u32) -> Option<Instant> {
-        None
+    fn business_due(&self, found: Instant, days: u32) -> Option<Instant> {
+        self.0.now().ends(found, days)
     }
     fn data_locations(&self) -> Vec<String> {
-        Vec::new()
+        self.0.now().locations()
     }
     fn permits(&self) -> Vec<(String, Instant)> {
         Vec::new()
@@ -54,5 +63,24 @@ impl Ports for Absent {
     }
     fn holders(&self) -> Vec<String> {
         Vec::new()
+    }
+}
+
+impl Outside for Absent {
+    fn tell_receiver<'a>(&'a self, _: &'a str, _: &'a str) -> Answer<'a, bool> {
+        Box::pin(async { false })
+    }
+    fn build_copy<'a>(&'a self, _: &'a str, _: &'a [String]) -> Answer<'a, Option<String>> {
+        Box::pin(async { None })
+    }
+    fn find_affected<'a>(
+        &'a self,
+        _: &'a [String],
+        _: &'a str,
+    ) -> Answer<'a, Option<Vec<PartyId>>> {
+        Box::pin(async { None })
+    }
+    fn delete_file<'a>(&'a self, _: &'a str) -> Answer<'a, bool> {
+        Box::pin(async { false })
     }
 }

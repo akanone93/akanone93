@@ -12,6 +12,7 @@ mod give;
 mod hold;
 mod holders;
 mod incident;
+mod informed;
 mod interface;
 mod jobs;
 mod module;
@@ -66,6 +67,11 @@ pub const MIGRATIONS: &[Migration] = &[
         133,
         "0133_consent_incidents",
         include_str!("../../../migrations/0133_consent_incidents.sql"),
+    ),
+    Migration::new(
+        459,
+        "0459_consent_incident_receivers",
+        include_str!("../../../migrations/0459_consent_incident_receivers.sql"),
     ),
 ];
 

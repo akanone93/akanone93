@@ -49,7 +49,12 @@ pub(crate) async fn report(
 }
 
 /// `movement.Resolve` of one or two persons of the staff.
-async fn resolve(world: &World, id: MovementId, two: bool, reference: &str) -> Result<(), String> {
+pub(crate) async fn resolve(
+    world: &World,
+    id: MovementId,
+    two: bool,
+    reference: &str,
+) -> Result<(), String> {
     let staff = || StaffId::new(&*world.clock, &*world.random);
     #[expect(
         clippy::disallowed_methods,

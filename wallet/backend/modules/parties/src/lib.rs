@@ -9,6 +9,7 @@
 //! `proto/wallet/v1/parties.proto`.
 
 mod api;
+mod care;
 mod contacts;
 mod history;
 mod interface;
@@ -49,7 +50,16 @@ kit_db::module!(
     pub Storage = "party"
 );
 
-kit_events::published!(PartyEvent: source = "parties", module = crate::Storage, subscribers = []);
+kit_events::published!(PartyEvent: source = "parties", module = crate::Storage, subscribers = [
+    "risk" => [
+        "party.changed.v1",
+        "party.phoneChanged.v1",
+        "party.levelChanged.v1",
+        "party.relationAdded.v1",
+        "party.relationEnded.v1",
+        "party.merged.v1",
+    ],
+]);
 
 /// Writes the events of the module into the outbox of its schema.
 pub struct EventOutbox;
@@ -100,6 +110,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(98, "0098_party_private"),
     migration!(99, "0099_party_kit_rights"),
     migration!(431, "0431_party_death_reversal"),
+    migration!(461, "0461_party_care"),
 ];
 
 /// Every query, for the check against the migrated database.

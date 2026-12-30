@@ -29,6 +29,7 @@ mod receipts;
 mod rights;
 mod sharing;
 mod suite;
+mod verify_limit;
 mod view;
 mod world;
 

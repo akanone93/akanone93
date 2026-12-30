@@ -8,6 +8,7 @@ use std::sync::Arc;
 use kit_contract::{Admitted, Caller, DbStore, Halt, Refusal, Store, Wire};
 use kit_db::{Cause, Context, Tx, Work};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{Clock, Instant, PartyId, Random};
 
 use crate::ports::{Alerts, CardProcessor, Configuration, Movements, Parties, Products, Settings};
@@ -39,6 +40,7 @@ pub struct Parts {
 #[derive(Clone)]
 pub struct CardModule {
     pub(crate) parts: Arc<Parts>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl core::fmt::Debug for CardModule {
@@ -48,11 +50,19 @@ impl core::fmt::Debug for CardModule {
 }
 
 impl CardModule {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// The module over these parts.
     #[must_use]
     pub fn new(parts: Parts) -> Self {
         Self {
             parts: Arc::new(parts),
+            boundaries: Boundaries::default(),
         }
     }
 
@@ -71,6 +81,7 @@ impl CardModule {
 
 /// Runs work in one transaction that writes; a fault rolls everything back.
 pub(crate) async fn transaction<'env, T, F>(
+    boundaries: &Boundaries,
     ctx: &mut Context,
     operation: &'static str,
     work: F,
@@ -78,6 +89,7 @@ pub(crate) async fn transaction<'env, T, F>(
 where
     F: for<'t> FnMut(&'t mut Tx<'env>) -> Work<'t, T, Fault> + Send,
 {
+    boundaries.step_boundary(Boundary::new(operation, "store", Moment::BeforeChange));
     ctx.transaction_boxed(Cause::operation(operation), work)
         .await
 }

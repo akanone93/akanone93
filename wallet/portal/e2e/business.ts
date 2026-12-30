@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { PAGES } from '../business/src/pages.gen';
 import { OPENED_BY } from '../business/src/rights.gen';
+import { Refuse } from '../operations/test/standin';
 
 export const URL = 'http://localhost:4612';
 export type World = { rights: string[]; answers: Record<string, unknown>; calls: { op: string; body: string }[] };
@@ -12,6 +13,7 @@ const NAMES: Record<string, string> = { biz_1: 'Sample Trading PLC', biz_2: 'Oth
 
 function answerFor(world: World, op: string, body: Record<string, unknown>): unknown {
   if (op in world.answers) return world.answers[op];
+  if (op === 'MerchantService/GetOwnMerchant') return { merchantId: 'mer_01m8qedc00e008000000000001' };
   const token = { token: 't', expiresAt: '2030-01-01T00:00:00Z' };
   switch (op) {
     case 'IdentityService/StartSignIn':
@@ -76,7 +78,12 @@ export async function open(page: Page, rights: string[], answers: World['answers
     const op = route.request().url().split('/wallet.v1.')[1] ?? '';
     const body = route.request().postData() ?? '{}';
     world.calls.push({ op, body });
-    await route.fulfill({ json: answerFor(world, op, JSON.parse(body)) });
+    const answer = answerFor(world, op, JSON.parse(body));
+    if (answer === null) return route.abort();
+    if (answer instanceof Refuse) {
+      return route.fulfill({ status: 403, json: { code: 'permission_denied', message: answer.code } });
+    }
+    await route.fulfill({ json: answer });
   });
   await page.goto(URL);
   return world;

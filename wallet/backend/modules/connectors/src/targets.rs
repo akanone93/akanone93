@@ -7,6 +7,7 @@
 
 use kit_contract::{Halt, Module};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use serde_json::json;
 
 use crate::calls::caller;
@@ -63,6 +64,8 @@ impl ConnectorModule {
             "sign_in_name": target.sign_in_name, "host_key_sha256": target.host_key_sha256,
             "public_key": public_key, "evidence": target.evidence})
         .to_string();
+        let boundary = Boundary::new("connector.PutOne", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.PutTarget"), |tx| {
             let row = &row;
             Box::pin(async move {
@@ -100,6 +103,8 @@ impl ConnectorModule {
         self.gate_says(&connector, asked).await?;
         let state = if remove { "removed" } else { "active" };
         let now = self.now();
+        let boundary = Boundary::new("connector.ChangeTarget", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.TestTarget"), |tx| {
             Box::pin(async move {
                 if tx.run::<SetTarget>((reference, state, now, read)).await? == 0 {

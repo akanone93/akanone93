@@ -7,6 +7,7 @@ import { filled } from '@wallet/portal-kit/engine/inputs';
 import type { Record_ } from '@wallet/portal-kit/engine/wire';
 import { wordsOf } from '@wallet/portal-kit/engine/words';
 import { ChoiceField, Form, TextField } from '@wallet/portal-kit/forms/Fields';
+import { Brought } from '@wallet/portal-kit/pages/PageView';
 import { PhoneSheet } from '@wallet/portal-kit/phone';
 import { Button, Card } from '@wallet/portal-kit/ui/primitives';
 import { useEffect, useState } from 'react';
@@ -73,7 +74,7 @@ export function Act(props: ActProps) {
   const [progress, once] = useOnce<Record_>(async (body, key) => {
     const found = await client.call(op, body, key);
     if (found.kind === 'unknown') throw new Error('not known yet');
-    if (found.kind === 'ok') return { ok: true, text: `Done at ${found.at.slice(11, 19)}.` };
+    if (found.kind === 'ok') return { ok: true, text: `Done at ${found.at.slice(11, 19)}.`, value: found.value };
     return { ok: false, text: found.refusal.text, code: found.refusal.code };
   });
   const inputs = inputsOf(op, known);
@@ -112,6 +113,7 @@ export function Act(props: ActProps) {
         </Form>
         {asked && <Phone {...props} request={asked} onDone={() => onClose(true)} />}
         {progress.step === 'unknown' && <p role="status">Not known yet. The same request is sent again.</p>}
+        {progress.step === 'answered' && progress.answer.ok && <Brought value={progress.answer.value} />}
         {progress.step === 'answered' && <p role="status">{progress.answer.text}</p>}
         <Button variant="ghost" onClick={() => onClose(progress.step === 'answered')}>
           Close

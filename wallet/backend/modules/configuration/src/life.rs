@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Halt, Token};
 use kit_db::{Cause, Context, DbError, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 
 use crate::module::{Configuration, Stop, damaged, database, etag_number, id, row, state};
@@ -127,6 +128,8 @@ impl Configuration {
         let expected = etag_number(&request.etag).map_err(Halt::from)?;
         let token = request.etag;
         let cause = Cause::operation("config.Withdraw");
+        let boundary = Boundary::new("config.GiveUp", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction(cause, async move |tx| {
                 let changed = tx.optional::<Withdrawal>((release, expected)).await?;

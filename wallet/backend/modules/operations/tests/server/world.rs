@@ -20,14 +20,15 @@ use kit_contract::{
 };
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::MovementId;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
 use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
-    Account, ActFault, ActionCall, AdjustmentLine, Books, Criterion, DecisionCall, Down, OpsEntry,
-    OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, StaffAct, StaffOutcome,
-    System, SystemValue, Visibility,
+    Account, ActFault, ActionCall, AdjustmentLine, Books, Criterion, DecisionCall, Down, Help,
+    HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, StaffAct,
+    StaffOutcome, System, SystemValue, Visibility,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -39,9 +40,16 @@ pub(crate) const PARTY: &str = "pty_01m8qedc00e008000000000001";
 /// What the other parts answer, and what they were told.
 #[derive(Default)]
 pub(crate) struct Others {
+    /// `ops.exportMaxRows`, if a test needs another.
+    pub(crate) max_rows: Mutex<Option<u32>>,
+    /// What the parts report for the package of the maker.
+    pub(crate) facts: Mutex<Vec<HelpFact>>,
+    /// Values of every system page, beside the usual one.
+    pub(crate) shown: Mutex<Vec<SystemValue>>,
     pub(crate) found: Mutex<usize>,
     pub(crate) protected: Mutex<bool>,
     pub(crate) down: Mutex<bool>,
+    pub(crate) outdated: Mutex<bool>,
     pub(crate) protected_down: Mutex<bool>,
     pub(crate) unit: Mutex<Option<&'static str>>,
     pub(crate) alerts: Mutex<Vec<&'static str>>,
@@ -177,16 +185,31 @@ impl Books for Others {
     }
 }
 
+impl Help for Others {
+    async fn facts(&self, _: &Principal) -> Result<Vec<HelpFact>, Down> {
+        if *self.down.lock().unwrap() {
+            return Err(Down);
+        }
+        Ok(self.facts.lock().unwrap().clone())
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
 impl System for Others {
     async fn area(&self, _: &Principal, _: &'static str) -> Result<Vec<SystemValue>, Down> {
         if *self.down.lock().unwrap() {
             return Err(Down);
         }
-        Ok(vec![SystemValue {
+        let mut values = self.shown.lock().unwrap().clone();
+        values.push(SystemValue {
             name: Code::parse("sample").unwrap(),
             state: Code::parse("sample").unwrap(),
             job: None,
-        }])
+        });
+        Ok(values)
     }
 
     async fn repeat_job(&self, _: &Principal, _: &EntityRef, key: &str) -> Result<(), ActFault> {
@@ -215,6 +238,10 @@ impl Others {
 }
 
 impl Peers for Others {
+    fn settings_in_force(&self) -> bool {
+        !*self.outdated.lock().unwrap()
+    }
+
     async fn staff_decision(&self, _: &Principal, act: StaffAct<'_>) -> Result<StaffOutcome, Down> {
         self.judged.lock().unwrap().push(act.action.to_owned());
         self.risk.lock().unwrap().unwrap_or(Ok(StaffOutcome::Allow))
@@ -417,6 +444,7 @@ pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) others: Arc<Others>,
     pub(crate) module: OpsModule<Others>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 impl World {
@@ -424,14 +452,21 @@ impl World {
         let db = TestDb::new(operations::MIGRATIONS).await;
         let others = Arc::new(Others::default());
         *others.unit.lock().unwrap() = Some("north");
+        let stop = Arc::new(StopAt::default());
         let module = OpsModule::new(
             Arc::clone(&others),
             Arc::new(FixedClock::new(
                 Instant::from_unix_millis(1_800_000_000_000).unwrap(),
             )),
             Arc::new(SeededRandom::new(7)),
-        );
-        Self { db, others, module }
+        )
+        .watched_by(Boundaries::watched(stop.clone()));
+        Self {
+            db,
+            others,
+            module,
+            stop,
+        }
     }
 
     /// Connections that sign in as the module does.

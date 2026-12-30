@@ -19,17 +19,19 @@ use crate::{
     ClaimNumberRequest, ClaimNumberResponse, ConfirmNumberRequest, ConfirmNumberResponse,
     CreateRequest, CreateResponse, DecideDuplicateRequest, DecideDuplicateResponse,
     DecideNumberClaimRequest, DecideNumberClaimResponse, DeletePrivateRequest,
-    DeletePrivateResponse, EndRelationRequest, EndRelationResponse, EraseRequest, EraseResponse,
-    ExportRequest, ExportResponse, Fault, FindByValueRequest, FindByValueResponse,
+    DeletePrivateResponse, EndCareRequest, EndCareResponse, EndRelationRequest,
+    EndRelationResponse, EraseRequest, EraseResponse, ExportRequest, ExportResponse, Fault,
+    FindByValueRequest, FindByValueResponse, GetCareRequest, GetCareResponse,
     GetExternalAccountRequest, GetExternalAccountResponse, GetHistoryRequest, GetHistoryResponse,
     GetMaskedRequest, GetMaskedResponse, GetNoteRequest, GetNoteResponse, GetRequest, GetResponse,
     ListCasesRequest, ListCasesResponse, ListRelationsRequest, ListRelationsResponse,
     MatchContactsRequest, MatchContactsResponse, MergeRequest, MergeResponse, Parties, PartyApi,
     PartyError, PartyState, PutExternalAccountRequest, PutExternalAccountResponse,
     PutNomineeRequest, PutNomineeResponse, PutNoteRequest, PutNoteResponse, ReportDeathRequest,
-    ReportDeathResponse, SearchByNameRequest, SearchByNameResponse, SetIdentityNumberRequest,
-    SetIdentityNumberResponse, SetLevelRequest, SetLevelResponse, SetOwnershipRequest,
-    SetOwnershipResponse, SetStatusRequest, SetStatusResponse, UpdateRequest, UpdateResponse, op,
+    ReportDeathResponse, SearchByNameRequest, SearchByNameResponse, SetCareRequest,
+    SetCareResponse, SetIdentityNumberRequest, SetIdentityNumberResponse, SetLevelRequest,
+    SetLevelResponse, SetOwnershipRequest, SetOwnershipResponse, SetStatusRequest,
+    SetStatusResponse, UpdateRequest, UpdateResponse, op,
 };
 
 /// How a refusal or failure reaches the caller.
@@ -301,6 +303,28 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    async fn set_care(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetCare>,
+        request: SetCareRequest,
+    ) -> Result<SetCareResponse, Refusal<PartyError>> {
+        self.set_care_in(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn end_care(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndCare>,
+        request: EndCareRequest,
+    ) -> Result<EndCareResponse, Refusal<PartyError>> {
+        self.end_care_in(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
     async fn report_death(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -320,6 +344,7 @@ impl PartyApi for Parties {
         list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations, list_relations_in;
         match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts, match_contacts_in;
         get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount, get_external_account_in;
+        get_care(GetCareRequest) -> GetCareResponse = GetCare, get_care_in;
         get_note(GetNoteRequest) -> GetNoteResponse = GetNote, get_note_in;
     }
 
