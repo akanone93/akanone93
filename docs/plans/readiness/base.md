@@ -13,12 +13,12 @@ cannot end before G0.
 |---|---|---|---|---|---|---|
 | BAS-01 | Save the unfinished work of the AI session | P-AI | — | S | open | — |
 | BAS-02 | Save the unfinished work of the USSD session | P-USSD | — | S | open | — |
-| BAS-03 | Bring the wallet's last branch to `plux3_cld` | LEAD | D-01 | S | open | — |
+| BAS-03 | Bring the wallet's last branch to `plux3_cld` | LEAD | D-01 | S | done | — |
 | BAS-04 | Close the known weaknesses of libraries | P-OPS | BAS-03 | M | open | — |
 | BAS-05 | Make every check green on one commit | P-OPS | BAS-01 BAS-02 BAS-03 BAS-04 | L | open | QA-072 |
 | BAS-06 | CI for the common branch and for the wallet | P-OPS | BAS-05 D-03 | L | open | CI-001 |
 | BAS-07 | Merge into `main` and protect it | MAINTAINER | BAS-05 D-04 | S | open | CI-009 |
-| BAS-08 | Make the plan check itself | LEAD | BAS-03 | S | open | — |
+| BAS-08 | Make the plan check itself | P-OPS | BAS-03 | S | open | — |
 | BAS-09 | Tidy branches and old pull requests | MAINTAINER | BAS-07 | S | open | — |
 
 ## Details
@@ -38,10 +38,8 @@ and the first Studio files are not on `plux3_cld`; the last AI commit there is `
 
 ### BAS-03 — Bring the wallet's last branch to `plux3_cld`
 
-**Now:** `feat/m5-finish` is ahead of `plux3_cld` and nothing is missing from it.
-**Do:** merge, run the wallet's gates (`make wallet-check wallet-portal-check wallet-registers-check`), `make
-spec-lint`, `make reuse-lint`; push without force; tell all areas in the letter box.
-**Done when:** the plan and the wallet's last state are on `plux3_cld`.
+**Done on 2026-12-30** without a merge, because `plux3_cld` had nothing new. Run before: the Go suite, registers and `reqcheck` of
+the wallet, `make spec-lint`, `make trace`, `make reuse-lint`. The whole test run of the wallet on the joined state is left to BAS-05.
 
 ### BAS-04 — Close the known weaknesses of libraries
 

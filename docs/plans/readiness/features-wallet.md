@@ -13,14 +13,14 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FWA-01 | Sheet of open questions, and the rows for four approved products | LEAD | — | M | open | — |
+| FWA-01 | Sheet of open questions, and the rows for four approved products | W-ENGINE | — | M | open | — |
 | FWA-02 | Build the four products | W-CORE | FWA-01 D-11 FWA-10 | XL | open | — |
-| FWA-03 | Registration of the phone, sign-in and PIN through the real programs | LEAD | FPL-01 FPL-02 FPL-03 FPL-04 | XL | open | IDN-001 IDN-011 IDN-024 PLT-010 PLT-073 PLT-076–078 TRF-033 |
+| FWA-03 | Registration of the phone, sign-in and PIN through the real programs | W-ENGINE | FPL-01 FPL-02 FPL-03 FPL-04 | XL | open | IDN-001 IDN-011 IDN-024 PLT-010 PLT-073 PLT-076–078 TRF-033 |
 | FWA-04 | PIN service: enrolment bound to the phone's key | W-GUARD | BAS-03 D-11 | M | open | PRF-021 |
-| FWA-05 | Approvals over the network, rights that end at once, sign-in to the business portal | LEAD | FWA-03 FWA-04 | XL | open | ACC-011 BUS-110 PRT-520–526 SCR-090 SCR-094 SCR-173 STF-062 |
-| FWA-06 | Money leaves, side of the engine | LEAD | BAS-03 | XL | open | CNX-006 MOV-095 MOV-111–120 |
+| FWA-05 | Approvals over the network, rights that end at once, sign-in to the business portal | W-ENGINE | FWA-03 FWA-04 | XL | open | ACC-011 BUS-110 PRT-520–526 SCR-090 SCR-094 SCR-173 STF-062 |
+| FWA-06 | Money leaves, side of the engine | W-ENGINE | BAS-03 | XL | open | CNX-006 MOV-095 MOV-111–120 |
 | FWA-07 | Money leaves, side of guard and gates | W-GUARD | BAS-03 | L | open | CNX-075 GRD-052 GRD-053 |
-| FWA-08 | The person's own emergency stop, and its lifting | LEAD | FWA-05 FWA-09 D-11 | L | open | TRS-013 TRS-020 |
+| FWA-08 | The person's own emergency stop, and its lifting | W-ENGINE | FWA-05 FWA-09 D-11 | L | open | TRS-013 TRS-020 |
 | FWA-09 | The watch runs in the cell, with its console | W-GUARD | BAS-03 | L | open | PRT-080 PRT-081 UIX-060 |
 
 ## The programs among each other
@@ -37,7 +37,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | FWA-17 | Connector programs that speak the real formats | W-CORE | FWA-06 FWA-07 | XL | open | ACC-015 |
 | FWA-18 | Papers with seal, fonts and words; the pack for a failed institution | W-CORE | FWA-11 | M | open | WAL-093 WAL-095 |
 | FWA-19 | Helpers for staff that use a model, and where data may lie | W-CORE | FWA-12 | M | open | SCR-116 SCR-162 SCR-163 STF-051 |
-| FWA-20 | The same input gives the same books; code shared with the phone | LEAD | FWA-06 | M | open | ARC-092 ARC-096 |
+| FWA-20 | The same input gives the same books; code shared with the phone | W-ENGINE | FWA-06 | M | open | ARC-092 ARC-096 |
 | FWA-21 | Procedures: replace, roll back, restore, replay, compare, change of version | W-CORE | FWA-10 D-11 | L | open | ARC-013 RCV-013 |
 
 ## App, portals and USSD
@@ -54,12 +54,12 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| RUN-01 | The whole cell with one command | LEAD | FWA-05 FWA-07 FWA-08 FWA-11 FWA-12 | L | open | ARC-044 CFG-116 VER-113 |
+| RUN-01 | The whole cell with one command | W-ENGINE | FWA-05 FWA-07 FWA-08 FWA-11 FWA-12 | L | open | ARC-044 CFG-116 VER-113 |
 | RUN-02 | Persons and data for tests | W-CORE | RUN-01 | L | open | VER-003 VER-021–023 |
 | RUN-03 | The 83 journeys by machine | TEST-AI | RUN-02 CAS-08 FWA-02 FWA-13 FWA-14 FWA-15 FWA-16 FWA-18 FWA-24 FWA-25 | XL | open | VER-060–062 |
 | RUN-04 | The test server: wallet, platform, portals and simulators together | P-OPS | RUN-01 D-13 FPL-46 | L | open | — |
 | RUN-05 | App builds for the tester | W-APP | FWA-23 RUN-04 D-14 | M | open | — |
-| RUN-06 | Accounts, keys and a reset button for the tester | LEAD | RUN-02 RUN-04 | M | open | — |
+| RUN-06 | Accounts, keys and a reset button for the tester | W-ENGINE | RUN-02 RUN-04 | M | open | — |
 
 ## Details
 

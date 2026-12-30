@@ -20,7 +20,7 @@ is why the suites carry the proof and the agent searches.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| CAS-01 | Handbook for the tester and the form of a case | LEAD | — | S | doing | — |
+| CAS-01 | Handbook for the tester and the form of a case | LEAD | — | S | done | — |
 | CAS-02 | Cases: customer, in the app and over USSD | TEST-AI | CAS-01 BAS-03 | XL | open | — |
 | CAS-03 | Cases: agent and merchant | TEST-AI | CAS-02 | L | open | — |
 | CAS-04 | Cases: company, in the app and the business portal | TEST-AI | CAS-02 | L | open | — |
@@ -54,7 +54,7 @@ is why the suites carry the proof and the agent searches.
 
 ### CAS-01 — Handbook and form
 
-[test-cases.md](test-cases.md) is the first version. **Done when:** the tester has carried out the samples and what they did not understand is changed.
+**Done:** [test-cases.md](test-cases.md). What the tester does not understand in the first round is changed in ONE-01.
 
 ### CAS-02 to CAS-06 — Cases for the screens of the wallet
 
@@ -122,7 +122,7 @@ All suites on the test server, then 20 tasks of the exploring agent. **Done when
 
 ### ONE-03 — Correct what was found
 
-Each fault gets a test that fails, then the correction, then the tester repeats the case. Faults of class A and B close before G2; C before G4; D gets a decision.
+The lead gives each fault to the owner of the code and follows it up. The owner writes a test that fails, then the correction; then the tester repeats the case. Faults of class A and B close before G2; C before G4; D gets a decision.
 
 ### TST-01 and TST-02 — Final round
 

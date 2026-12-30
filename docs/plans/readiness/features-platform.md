@@ -92,7 +92,7 @@ the first release, because the binding value changes. **Done when:** a key that 
 ### FPL-05 — A form for money, and a file from a page
 
 **What:** the platform reads money as amount and currency, the wallet sends currency and minor units; until both
-agree, every plugin that shows money is refused for `live`. **Do:** the lead writes the request; the runtime reads whole minor units without
+agree, every plugin that shows money is refused for `live`. **Do:** `P-RUNTIME` agrees the form with `W-APP` through a request; the runtime reads whole minor units without
 rounding, for currencies with 0, 2 and 3 places. The dispute page of merchants needs a file from the phone: `DAT-031` is closed, so first
 check whether it already serves, and ask only for what is missing. **Done when:** `money-form.json` can be deleted.
 

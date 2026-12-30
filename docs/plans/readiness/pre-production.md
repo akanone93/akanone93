@@ -25,7 +25,7 @@ count happen on the final release. This stage ends with gate **G5**.
 | PRE-12 | Law: licences, contributors, privacy, terms | MAINTAINER | early D-20 | L | open | GOV-034 |
 | PRE-13 | The app in the stores, for testers | W-APP | early D-14 G1 | M | open | — |
 | PRE-14 | The first release: version, notes, signatures, packages | P-OPS | G4 PRE-12 | M | open | CI-008 RT-001 WGT-005 |
-| PRE-15 | Rehearsal of the start, with every measurement again | LEAD | PRE-05 PRE-06 PRE-07 PRE-08 PRE-09 PRE-10 PRE-11 PRE-13 PRE-14 | L | open | BRC-009 VER-152 VER-160–162 |
+| PRE-15 | Rehearsal of the start, with every measurement again | P-OPS | PRE-05 PRE-06 PRE-07 PRE-08 PRE-09 PRE-10 PRE-11 PRE-13 PRE-14 | L | open | BRC-009 VER-152 VER-160–162 |
 | PRE-16 | People: help line, training, contact list | MAINTAINER | G4 | M | open | — |
 | PRE-17 | Decision | MAINTAINER | PRE-12 PRE-15 PRE-16 | S | open | — |
 

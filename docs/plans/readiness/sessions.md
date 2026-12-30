@@ -49,8 +49,7 @@ Continue where you stopped. From now on your role is P-AI in the lead's plan for
 1. First save your work: commit everything you have of the app skeleton (A6.3), also what is unfinished, and push it to
    a branch of your own. Then merge the newest plux3_cld into it (task BAS-01).
 2. Read docs/plans/readiness/README.md (§3 to §5) and the section P-AI in docs/plans/readiness/sessions.md on plux3_cld.
-   If the folder is not there yet, read it from the branch feat/m5-finish, for example:
-   git fetch origin feat/m5-finish && git show FETCH_HEAD:docs/plans/readiness/sessions.md
+   Fetch that branch first.
 3. Then finish P12 in this order: FPL-31, FPL-32, FPL-33, FPL-34, FPL-35, FPL-36. Your own plan docs/plans/p12.md stays the
    source of the details. Set the state of each task in features-platform.md in the commit that finishes it.
 4. Start FPL-35 (USSD) only when FPL-24 is done. Put the questions that only I can answer on one list with your recommendation.
@@ -73,8 +72,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 1. First save your work: commit everything you have, also what is unfinished, and push it to your own branch. Then merge
    the newest plux3_cld into it (task BAS-02).
 2. Read docs/plans/readiness/README.md (§3 to §5) and the section P-USSD in docs/plans/readiness/sessions.md on plux3_cld.
-   If the folder is not there yet, read it from the branch feat/m5-finish, for example:
-   git fetch origin feat/m5-finish && git show FETCH_HEAD:docs/plans/readiness/sessions.md
+   Fetch that branch first.
 3. Then finish P17 in this order: FPL-22 (Studio), FPL-23 (evidence and status of every row), FPL-21 (small PIN gateway,
    request CR-0007), FPL-24 (deployment, chaos test, runbooks, reference app, close). Your own plan
    docs/plans/pre-12-full-ussd.md stays the source of the details. Set the state of each task in features-platform.md in the
@@ -88,13 +86,22 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 ### `LEAD`
 
-**Order:** BAS-03 FWA-01 CAS-01 BAS-08 FWA-06 FWA-03 FWA-05 FWA-20 FWA-08 RUN-01 RUN-06 ONE-03 HRD-28 TST-05 PRE-15
+**Order:** BAS-03 CAS-01 ONE-03 HRD-28 TST-05
 
-- **Branch:** `feat/ready-lead`; joins on `plux3_cld`.
-- **Also:** keeps this plan, answers requests, watches the gates, reports to the maintainer once at each gate.
-- **Never:** guard, PIN service, gates, watch; reviews of the wallet's modules.
+- **Coordination only** (maintainer, 2026-12-30): keeps this plan, looks where each session stands, finds what blocks whom, collects the
+  questions for the maintainer, says when a gate is open, reports.
+- **Never:** builds, tests or reviews the products. It changes this folder and the work logs, nothing else.
 
 ## 4. Wallet
+
+### `W-ENGINE`
+
+**Order:** FWA-01 FWA-06 FWA-03 FWA-05 FWA-20 FWA-08 RUN-01 RUN-06
+
+- **Branch:** `feat/ready-wallet-engine`. **Read:** `wallet/AGENTS.md`, `wallet/notes/m5-handoff.md`, [findings.md](findings.md).
+- **First** the sheet of questions (FWA-01): eight tasks of other sessions wait for its answers. Then money that leaves, which waits for nobody.
+- **With `W-GUARD`:** the forms both sides share (`wallet/proofs`) are agreed first, in one small change that both read.
+- **Never:** guard, PIN service, gates, watch.
 
 ### `W-CORE`
 
@@ -104,7 +111,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 - **Others wait for you:** nearly everybody with FWA-10. One slice for each called module: `settlement`, `ledger` and `pricing-limits` first.
 - **Two sessions** may share this role, the one with the most work in stage 1. They divide FWA-10 by called module, and each
   takes its half of the numbers in §5 of the overview.
-- **Never:** `wallet/guard`, `wallet/watch`, `wallet/proofs`; the engine program and sign-in belong to the lead.
+- **Never:** `wallet/guard`, `wallet/watch`, `wallet/proofs`; the engine program and sign-in belong to `W-ENGINE`.
 
 ### `W-GUARD`
 
@@ -112,7 +119,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 - **Branch:** `feat/ready-wallet-guard`. **Read:** `wallet/AGENTS.md` §4 and §9, `guard.md`, `watch.md`, `contracts/proofs.md`, `breach-analysis.md`.
 - **Condition:** this session has never written code of the engine, the modules or the connectors, and never will.
-- **With the lead:** the forms both sides share (`wallet/proofs`) are agreed first, in one small change that both read.
+- **With `W-ENGINE`:** the forms both sides share (`wallet/proofs`) are agreed first, in one small change that both read.
 
 ### `W-APP`
 
@@ -155,7 +162,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 ### `P-OPS`
 
-**Order:** BAS-04 BAS-05 BAS-06 FPL-46 FPL-45 RUN-04 PRE-02 HRD-25 PRE-04 PRE-03 PRE-09 PRE-05 PRE-07 PRE-14
+**Order:** BAS-04 BAS-05 BAS-06 BAS-08 FPL-46 FPL-45 RUN-04 PRE-02 HRD-25 PRE-04 PRE-03 PRE-09 PRE-05 PRE-07 PRE-14 PRE-15
 
 - **Branch:** `feat/ready-ops`. **Read:** `docs/engineering/ci.md`, `deploy/README.md`, `wallet/docs/architecture.md`.
 - **CI files** only after D-03.

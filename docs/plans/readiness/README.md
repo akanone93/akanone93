@@ -6,8 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 # The way to pre-production
 
 One plan for both products in this repository: the plugin platform (Plux) and the wallet system. It holds every
-task that is left, who does it, what it waits for and when it counts as done. The lead keeps it; every session
-works from it.
+task that is left, who does it, what it waits for and when it counts as done. The lead coordinates and builds nothing;
+every other session works from this plan.
 
 | File | Content |
 |---|---|
@@ -99,7 +99,8 @@ A role is one session, or one person. One session may hold two roles, except whe
 
 | Role | Holds | Works on | Must never |
 |---|---|---|---|
-| `LEAD` | The session that built the wallet's modules | This plan, joins, gates; the wallet's engine side; the running system | Write or review guard, PIN service, gates, watch; review the modules it built |
+| `LEAD` | The session that wrote this plan | Coordination only: this plan, the order, questions to the maintainer, gates, reports | Build, test or review the products |
+| `W-ENGINE` | A wallet session | Sign-in, approvals, money that leaves, emergency stop, the whole cell with one command | Write or review guard, PIN service, gates, watch |
 | `W-CORE` | A wallet session | Modules, services, connectors, settings, procedures | The same |
 | `W-GUARD` | A wallet session that never worked on engine or modules | Guard, PIN service, gates, watch, console, keys | Write or review engine, modules, connectors |
 | `W-APP` | A wallet session for Flutter and TypeScript | The wallet app, its pages on real phones, both portals | Guard side |
@@ -123,12 +124,12 @@ that check each other have different authors, so that one mistake does not stand
 RUN-02, RUN-03: the phone's functions in the platform, sign-in, approvals, emergency stop, the whole cell, test persons,
 journeys. Whatever is done beside it does not make the plan shorter. The chain begins with a decision of the maintainer.
 
-**With more accounts.** `W-CORE` and `TEST-AI` carry the most in stage 1, the reviews in stage 2. A second session for
+**With more accounts.** `W-CORE`, `TEST-AI` and `W-ENGINE` carry the most in stage 1, the reviews in stage 2. A second session for
 each of these roles helps more than a new role.
 
-**With fewer accounts.** In stage 1 six sessions are enough: `LEAD`, `W-CORE`, `W-GUARD`, `P-RUNTIME`, `P-USSD` and
-`P-AI`. `W-APP` follows when `P-RUNTIME` delivers its first function; `P-STUDIO` and `P-OPS` can share a session.
-The former leading session of the wallet had both sides written by its helpers. It fits `W-CORE` or `W-APP`, not
+**With fewer accounts.** In stage 1 six sessions beside the lead are enough: `W-ENGINE`, `W-CORE`, `W-GUARD`, `P-RUNTIME`,
+`P-USSD` and `P-AI`. `W-APP` follows when `P-RUNTIME` delivers its first function; `P-STUDIO` and `P-OPS` can share a session.
+The former leading session of the wallet had both sides written by its helpers. It fits `W-ENGINE`, `W-CORE` or `W-APP`, not
 `W-GUARD` and not a review. `W-GUARD` and the reviews need sessions that are new to the wallet.
 
 ## 5. How the plan is used
@@ -159,7 +160,8 @@ The former leading session of the wallet had both sides written by its helpers. 
 | `P-USSD` | 0145–0149 | 0090–0094 | — |
 | `P-RUNTIME` | 0150–0159 | 0095–0099 | — |
 | `P-STUDIO`, `P-OPS`, `P-SEC` | 0160–0179 | 0100–0109 | — |
-| `LEAD` | 0180–0184 | — | Decisions W-0029 to W-0034, migrations 0468–0499 |
+| `LEAD` | 0180–0184 | — | — |
+| `W-ENGINE` | — | — | Decisions W-0029 to W-0034, migrations 0468–0499 |
 | `W-CORE` | — | — | Decisions W-0035 to W-0044, migrations 0500–0549 |
 | `W-GUARD` | — | — | Decisions W-0045 to W-0049, own databases |
 
@@ -173,7 +175,7 @@ answer stands in this table or in the file it names.
 
 | No. | Question | Recommendation | Needed for | State |
 |---|---|---|---|---|
-| D-01 | May the lead bring `feat/m5-finish` to `plux3_cld` after the checks, and write to the letter box (branch `coordination`)? | Yes. Until then no other session sees this plan on the common branch | G0 | open |
+| D-01 | May this plan, with the finished work of `feat/m5-finish` below it, go to `plux3_cld`? | Yes. Until then no other session sees it on the common branch | G0 | answered: yes, 2026-12-30 |
 | D-02 | The repository is public. It holds the wallet system, which is not open source, and its list of open points. Make it private? | Yes, now. The open part of the platform can be published later from a clean export | G0 | open |
 | D-03 | May CI run for `plux3_cld`, and may the wallet get its own workflow? | Yes to both. A private repository pays for its minutes, so a runner of your own is worth it | G0 | open |
 | D-04 | When does `plux3_cld` go to `main`? | Once at G0, then once at each gate. `main` is more than 2,200 commits behind | G0 | open |
@@ -183,7 +185,7 @@ answer stands in this table or in the file it names.
 | D-08 | The ten points in [p12.md §6.2](../p12.md), and an account with a key for the evaluation (`PLUX_AI_EVAL_KEY`) | Confirm the ten points; one hosted model with an open licence and one local model | FPL-34 FPL-45 | open |
 | D-09 | The 24 points of the [end-to-end audit](../e2e-audit/README.md), the missing Studio screens (`AUD-DEAD-01`), build log row 525, and the language of native parts (ADR-0066), open since P9 | As recommended there; answer them in one sitting | FPL-08 FPL-41 | open |
 | D-10 | May `payments` and `transfers` ask `agents` whether an outlet may serve a customer in cash (`AGT-081`, `AGT-082`)? | Yes, one new operation, `agent.ServeFromFloat` | FWA-16 | open |
-| D-11 | One sheet with the last open questions of the wallet: access rights, PIN, stop orders, gaps of the documents. The lead prepares it in FWA-01, each question with a recommendation | Answer the sheet in one sitting | FWA-02 FWA-04 FWA-08 FWA-11 FWA-12 FWA-13 FWA-16 FWA-21 | open |
+| D-11 | One sheet with the last open questions of the wallet: access rights, PIN, stop orders, gaps of the documents. `W-ENGINE` prepares it in FWA-01, each question with a recommendation; the lead brings it to you | Answer the sheet in one sitting | FWA-02 FWA-04 FWA-08 FWA-11 FWA-12 FWA-13 FWA-16 FWA-21 | open |
 | D-12 | `libfuzzer-sys` as a library for tests only (`VER-092`) | Yes. It reaches no product | HRD-15 | open |
 | D-13 | A server on which the tester and the agents work | One Linux machine: 8 vCPU, 32 GB memory, 200 GB disk, a public name, reachable only for named people | RUN-04 | open |
 | D-14 | Test phones and store accounts | A Pixel 6a or newer, an iPhone with iOS 17 or newer, a phone without Google Play, a small phone with 2 GB; accounts of an organisation at Google and Apple | RUN-05 | open |
@@ -193,7 +195,7 @@ answer stands in this table or in the file it names.
 | D-18 | Security findings of the end-to-end audit were given to you directly. Will you hand them to `P-SEC`? | Yes, in its own conversation, not in a file | HRD-22 | open |
 | D-19 | Where the wallet's manuals are published, and in which languages | A site of its own with sign-in; English first, then Amharic, Arabic and German | DOC-01 | open |
 | D-20 | Legal work: licence texts, contributor agreement, privacy notice, terms | One lawyer for all; the list stands in PRE-12 | PRE-12 | open |
-| D-21 | Which accounts and sessions work on this, and may the lead start sessions or helpers itself? | Six in stage 1 (see §4). The lead starts none without your word | G0 | open |
+| D-21 | Which account takes which role? Decided on 2026-12-30: the lead only coordinates, everything else is done by the other accounts | Six in stage 1 (see §4); each gets the start text of [sessions.md](sessions.md) | G0 | open |
 | D-22 | People who speak the languages and read the texts: German, Arabic, Amharic | One for each language, for the screens in stage 1 and the manuals in stage 3 | FPL-44 FWA-23 DOC-14 | open |
 | D-23 | May the review of a module begin before G1, once no open task touches it? | Yes. It keeps your order for each module and shortens the longest stage. The plan does not assume it | — | open |
 
