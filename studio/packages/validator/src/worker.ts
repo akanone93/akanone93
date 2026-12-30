@@ -41,6 +41,16 @@ export function serveValidatorWorker(
             problems: parseProblems(engine.validatePage(req.file, req.data)),
           });
           break;
+        case "channels":
+          if (engine.validateChannels === undefined) {
+            throw new Error("the validator does not check text channels");
+          }
+          scope.postMessage({
+            type: "result",
+            id: req.id,
+            problems: parseProblems(engine.validateChannels(req.pages)),
+          });
+          break;
         case "pxl":
           scope.postMessage({
             type: "value",

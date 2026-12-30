@@ -14,6 +14,7 @@ declare class Go {
   run(instance: WebAssembly.Instance): Promise<void>;
 }
 type PluxValidatePage = (files: readonly ProjectFile[], file: string, data: string) => string;
+type PluxValidateChannels = (pages: string) => string;
 type PluxPxl = (op: PxlOp, scope: string, src: string, offset: number) => string;
 type PluxPxlSites = (file: string, data: string) => string;
 type PluxPxlEval = (request: string) => string;
@@ -27,6 +28,7 @@ void go.run(instance); // runs for the worker's lifetime; the module registers p
 
 const module = self as unknown as {
   pluxValidatePage: PluxValidatePage;
+  pluxValidateChannels: PluxValidateChannels;
   pluxPxl: PluxPxl;
   pluxPxlSites: PluxPxlSites;
   pluxPxlEval: PluxPxlEval;
@@ -38,6 +40,7 @@ const validate = module.pluxValidatePage;
 const engine: ValidatorEngine = {
   load: (files) => validate(files, "", ""),
   validatePage: (file, data) => validate([], file, data),
+  validateChannels: (pages) => module.pluxValidateChannels(pages),
   pxl: (op, scope, src, offset) => module.pluxPxl(op, scope, src, offset),
   pxlSites: (file, data) => module.pluxPxlSites(file, data),
   pxlEval: (request) => module.pluxPxlEval(request),

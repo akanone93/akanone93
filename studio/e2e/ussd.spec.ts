@@ -120,6 +120,10 @@ async function fixBlocked(p: Page): Promise<void> {
   await expect(finding).toHaveCount(0, { timeout: 30_000 });
   await expect(entries).toHaveCount(before - 1);
   await accessible(p);
+  // Blocked again while the page is edited: the list says so without the project being opened again.
+  await p.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(finding).toHaveCount(1, { timeout: 30_000 });
+  await expect(entries).toHaveCount(before);
 }
 
 /** An exception asks for a step-up, then waits for its approval behind its own warning (STU-142). */

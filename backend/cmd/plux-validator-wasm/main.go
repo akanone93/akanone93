@@ -5,9 +5,10 @@
 
 // Command plux-validator-wasm is a measurement prototype (Studio S0.8): it
 // compiles the page validator to WebAssembly so a browser worker can call
-// it. It exposes pluxValidatePage and, for the PXL language service of the
-// editors (PXL-007, ADR-0099), pluxPxl and pluxPxlSites, and for the canvas's
-// design-time evaluation (ADR-0112), pluxPxlEval.
+// it. It exposes pluxValidatePage and pluxValidateChannels and, for the PXL
+// language service of the editors (PXL-007, ADR-0099), pluxPxl and
+// pluxPxlSites, and for the canvas's design-time evaluation (ADR-0112),
+// pluxPxlEval.
 package main
 
 import (
@@ -83,6 +84,28 @@ func pluxValidatePage(_ js.Value, args []js.Value) any {
 		return marshal(append(loadDiags, validator.ValidateProject()...))
 	}
 	return marshal(validator.ValidateDocument(file, []byte(args[2].String())))
+}
+
+// pluxValidateChannels(pages) checks the flows of the text channels over the
+// loaded project with the given pages in place of the loaded ones; pages is a
+// JSON object of page texts by file. It answers diagnostics
+// (compiler.ValidateChannels).
+func pluxValidateChannels(_ js.Value, args []js.Value) any {
+	if len(args) != 1 {
+		return errorJSON("pluxValidateChannels takes (pages)")
+	}
+	if validator == nil {
+		return errorJSON("no project is loaded")
+	}
+	var texts map[string]string
+	if err := json.Unmarshal([]byte(args[0].String()), &texts); err != nil {
+		return errorJSON("pages: " + err.Error())
+	}
+	pages := make(map[string][]byte, len(texts))
+	for file, text := range texts {
+		pages[file] = []byte(text)
+	}
+	return marshal(validator.ValidateChannels(pages))
 }
 
 // language answers the PXL language-service requests of this instance.
@@ -203,6 +226,7 @@ func errorJSON(msg string) string {
 
 func main() {
 	js.Global().Set("pluxValidatePage", js.FuncOf(pluxValidatePage))
+	js.Global().Set("pluxValidateChannels", js.FuncOf(pluxValidateChannels))
 	js.Global().Set("pluxPxl", js.FuncOf(pluxPxl))
 	js.Global().Set("pluxPxlSites", js.FuncOf(pluxPxlSites))
 	js.Global().Set("pluxPxlEval", js.FuncOf(pluxPxlEval))

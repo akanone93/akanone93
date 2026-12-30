@@ -80,6 +80,14 @@ export class ValidatorHost {
     return answer;
   }
 
+  /**
+   * Checks the text channels' flows over the whole loaded project (CHN-005) with `pages`, texts by file, in place of the
+   * loaded ones. A newer check supersedes this one.
+   */
+  validateChannels(pages: Readonly<Record<string, string>>): Promise<readonly Problem[]> {
+    return this.#send("channels", (id) => ({ type: "channels", id, pages: JSON.stringify(pages) }));
+  }
+
   /** One PXL language-service request; `offset` counts code points. Answers pile up, none supersedes another. */
   pxl(op: PxlOp, scope: string, src: string, offset: number): Promise<unknown> {
     return this.#send<unknown>(null, (id) => ({ type: "pxl", id, op, scope, src, offset }));

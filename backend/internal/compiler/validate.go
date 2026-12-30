@@ -158,11 +158,51 @@ func (v *Validator) ValidateProject() (diags plxerr.Diagnostics) {
 	u := newUnit(v.opts)
 	u.project = v.project
 	run(u, pipeline)
-	for _, d := range u.diags {
+	for i, d := range u.diags {
 		// What the channel flow finds on a page is seen by no validation of
 		// the page alone, so it is kept here (CHN-005, CHN-015).
-		flow := d.Code == plxerr.ChannelBlockedElement || d.Code == plxerr.ChannelStoreModeMissing
-		if !pages[d.File] || flow {
+		if !pages[d.File] || u.fromChannelFlow(i) {
+			diags = append(diags, d)
+		}
+	}
+	diags.Sort()
+	return diags
+}
+
+// ValidateChannels checks the flows of the text channels over the whole
+// project with the given pages, by file, in place of the loaded ones, and
+// returns what that check finds in pages and in action graphs (CHN-005,
+// STU-136): ValidatePage cannot see it, because one page does not show what a
+// channel reaches. A page that does not parse keeps its loaded version. It
+// returns nil at once when the loaded project is on no text channel. The
+// loaded project is not changed. It never panics (CMP-052).
+func (v *Validator) ValidateChannels(pages map[string][]byte) (diags plxerr.Diagnostics) {
+	defer func() {
+		if r := recover(); r != nil {
+			diags = plxerr.Diagnostics{plxerr.NewDiagnostic(plxerr.InternalCompilerError, plxerr.Location{}, "the validator failed unexpectedly: %v", r)}
+		}
+	}()
+	if v.project == nil || !hasTextChannel(v.project) {
+		return nil
+	}
+	project := v.project
+	for _, file := range sortedKeys(pages) {
+		page, _, ok := parseAs[schema.PageDocument](v.loader, file, pages[file], schema.KindPage)
+		if !ok {
+			continue
+		}
+		if p, ok := withPage(project, file, page); ok {
+			project = p
+		}
+	}
+	u := newUnit(v.opts)
+	u.project = project
+	run(u, stagesWhere(true))
+	for i, d := range u.diags {
+		if !u.fromChannelFlow(i) {
+			continue
+		}
+		if place, ok := schema.PlaceOf(d.File); ok && (place.Kind == schema.KindPage || place.Kind == schema.KindActionGraph) {
 			diags = append(diags, d)
 		}
 	}
@@ -178,7 +218,7 @@ func (v *Validator) checkPage(file string, data []byte) (*unit, plxerr.Diagnosti
 	if !ok {
 		return nil, diags, false
 	}
-	project, ok := v.withPage(file, page)
+	project, ok := withPage(v.project, file, page)
 	if !ok {
 		return nil, append(diags, plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file}, "no plugin directory holds %s", file)), false
 	}
@@ -208,8 +248,7 @@ func (v *Validator) checkFile(project *schema.Project, file string) *unit {
 	u.project = project
 	u.focus = map[string]bool{file: true}
 	u.validating = true
-	checks := slices.DeleteFunc(slices.Clone(pipeline), func(s stage) bool { return !s.checking })
-	run(u, checks)
+	run(u, stagesWhere(true))
 	return u
 }
 
@@ -324,10 +363,10 @@ func (v *Validator) PXLSites(file string, data []byte) (sites []PXLSite, envs []
 }
 
 // withPage returns a copy of the project in which file holds page; the
-// loaded project itself is never modified.
-func (v *Validator) withPage(file string, page schema.Loaded[schema.PageDocument]) (*schema.Project, bool) {
-	p := *v.project
-	p.Plugins = slices.Clone(v.project.Plugins)
+// project itself is never modified.
+func withPage(project *schema.Project, file string, page schema.Loaded[schema.PageDocument]) (*schema.Project, bool) {
+	p := *project
+	p.Plugins = slices.Clone(project.Plugins)
 	for i := range p.Plugins {
 		pl := &p.Plugins[i]
 		if path.Dir(path.Dir(file)) != pl.Dir || !strings.HasSuffix(path.Dir(file), "/pages") {
