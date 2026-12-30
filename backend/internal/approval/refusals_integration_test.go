@@ -216,3 +216,76 @@ func TestRequire_StrictestProfileOfApp_GOV_020(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: GOV-021, GOV-022.
+// The decisions on a release request count for the change that carries it out,
+// and only for that: not before they are taken, not in another environment and
+// not when one of the deciders wrote the change.
+func TestRequire_CoveredByAnotherRequest_GOV_022(t *testing.T) {
+	f := newFixture(t)
+	covering := f.release("production", 20, "covering")
+	id := requestOf(t, f.require(t, covering))
+	change := func(n int, by string) approval.Artifact {
+		a := f.release("production", n, "covered")
+		a.CoveredBy = by
+		return a
+	}
+	wantCode(t, f.require(t, change(21, id)), plxerr.ApprovalRequired, "covered by an open request")
+	if _, err := f.decide(f.reviewer, id, approval.DecisionApprove); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, f.require(t, change(22, "not an identifier")), plxerr.ApprovalRequired, "covered by no request")
+	wantCode(t, f.require(t, change(23, "0190a8d2-7c4e-7f00-8000-000000000009")), plxerr.ApprovalRequired, "covered by an unknown request")
+	own := change(24, id)
+	own.Author = f.reviewer.UserID
+	wantCode(t, f.require(t, own), plxerr.ApprovalRequired, "covered by the decision of its author")
+	other := change(25, id)
+	other.Environment.ID = f.envs["staging"]
+	wantCode(t, f.require(t, other), plxerr.ApprovalRequired, "covered in another environment")
+	if err := f.require(t, change(26, id)); err != nil {
+		t.Errorf("the covered change was refused: %v", err)
+	}
+}
+
+// Verifies: GOV-022.
+// A withdrawn request can neither be decided nor used; one that was used up
+// stays as it was.
+func TestWithdraw_GOV_022(t *testing.T) {
+	f := newFixture(t)
+	withdraw := func(id string) error {
+		return f.db.InTx(context.Background(), storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+			return approval.Withdraw(ctx, tx, id)
+		})
+	}
+	wantCode(t, withdraw("not an identifier"), plxerr.InvalidFormat, "an identifier that is none")
+	wantCode(t, withdraw("0190a8d2-7c4e-7f00-8000-000000000009"), plxerr.ResourceNotFound, "an unknown request")
+
+	open := requestOf(t, f.require(t, f.release("production", 30, "open")))
+	if err := withdraw(open); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.decide(f.reviewer, open, approval.DecisionApprove)
+	wantCode(t, err, plxerr.PreconditionFailed, "a decision on a withdrawn request")
+
+	approved := f.release("production", 31, "approved")
+	id := requestOf(t, f.require(t, approved))
+	if _, err := f.decide(f.reviewer, id, approval.DecisionApprove); err != nil {
+		t.Fatal(err)
+	}
+	if err := withdraw(id); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, f.require(t, approved), plxerr.ApprovalRequired, "a withdrawn approval")
+
+	used := f.release("production", 32, "used")
+	id = requestOf(t, f.require(t, used))
+	if _, err := f.decide(f.reviewer, id, approval.DecisionApprove); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.require(t, used); err != nil {
+		t.Fatal(err)
+	}
+	if err := withdraw(id); err != nil {
+		t.Errorf("a used request: %v", err)
+	}
+}
