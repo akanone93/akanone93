@@ -12,14 +12,17 @@ import (
 )
 
 const claimSmsMessages = `-- name: ClaimSmsMessages :many
-UPDATE sms_messages m
-   SET state = 'sending', attempts = m.attempts + 1, next_attempt_at = $1, updated_at = $2
- WHERE m.id IN (
+WITH due AS MATERIALIZED (
     SELECT s.id FROM sms_messages s
      WHERE s.state = 'queued' AND s.next_attempt_at <= $2 AND s.expires_at > $2
      ORDER BY s.next_attempt_at, s.id
      LIMIT $3
-     FOR UPDATE SKIP LOCKED)
+     FOR UPDATE SKIP LOCKED
+)
+UPDATE sms_messages m
+   SET state = 'sending', attempts = m.attempts + 1, next_attempt_at = $1, updated_at = $2
+  FROM due
+ WHERE m.id = due.id
 RETURNING m.id, m.organization_id, m.app_id, m.environment_id, m.plugin, m.template, m.channel, m.adapter_id, m.state, m.reason, m.segments, m.number_hash, m.sealed, m.key_id, m.provider_id, m.attempts, m.next_attempt_at, m.expires_at, m.idempotency_key, m.created_at, m.updated_at
 `
 
@@ -31,6 +34,8 @@ type ClaimSmsMessagesParams struct {
 
 // Takes due messages for one sender. The lease ends at next_attempt_at: a
 // message that is still being sent then belongs to a sender that died.
+// The due ones are chosen once: a plan that runs a locking subquery again for
+// each row would take more than the batch.
 func (q *Queries) ClaimSmsMessages(ctx context.Context, arg ClaimSmsMessagesParams) ([]SmsMessage, error) {
 	rows, err := q.db.Query(ctx, claimSmsMessages, arg.LeaseUntil, arg.At, arg.BatchSize)
 	if err != nil {

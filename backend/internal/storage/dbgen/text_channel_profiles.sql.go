@@ -194,15 +194,18 @@ func (q *Queries) ListTextChannelProfileNumbers(ctx context.Context, arg ListTex
 }
 
 const purgeTextChannelProfiles = `-- name: PurgeTextChannelProfiles :execrows
+WITH due AS MATERIALIZED (
+    SELECT d.environment_id, d.channel, d.person_hash
+      FROM text_channel_profiles d
+     WHERE d.organization_id = $1 AND d.app_id = $2 AND d.updated_at < $3
+     ORDER BY d.updated_at
+     LIMIT $4
+       FOR UPDATE SKIP LOCKED
+)
 DELETE FROM text_channel_profiles p
+ USING due
  WHERE p.organization_id = $1 AND p.app_id = $2
-   AND (p.environment_id, p.channel, p.person_hash) IN (
-       SELECT d.environment_id, d.channel, d.person_hash
-         FROM text_channel_profiles d
-        WHERE d.organization_id = $1 AND d.app_id = $2 AND d.updated_at < $3
-        ORDER BY d.updated_at
-        LIMIT $4
-          FOR UPDATE SKIP LOCKED)
+   AND p.environment_id = due.environment_id AND p.channel = due.channel AND p.person_hash = due.person_hash
 `
 
 type PurgeTextChannelProfilesParams struct {
@@ -212,6 +215,8 @@ type PurgeTextChannelProfilesParams struct {
 	Batch          int32
 }
 
+// The due rows are chosen once: a plan that runs a locking subquery again for
+// each row would take more than the batch.
 func (q *Queries) PurgeTextChannelProfiles(ctx context.Context, arg PurgeTextChannelProfilesParams) (int64, error) {
 	result, err := q.db.Exec(ctx, purgeTextChannelProfiles,
 		arg.OrganizationID,

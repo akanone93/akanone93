@@ -28,15 +28,20 @@ UPDATE text_channel_profiles
 SELECT DISTINCT app_id FROM text_channel_profiles WHERE organization_id = $1 ORDER BY app_id;
 
 -- name: PurgeTextChannelProfiles :execrows
+-- The due rows are chosen once: a plan that runs a locking subquery again for
+-- each row would take more than the batch.
+WITH due AS MATERIALIZED (
+    SELECT d.environment_id, d.channel, d.person_hash
+      FROM text_channel_profiles d
+     WHERE d.organization_id = sqlc.arg(organization_id) AND d.app_id = sqlc.arg(app_id) AND d.updated_at < sqlc.arg(before)
+     ORDER BY d.updated_at
+     LIMIT sqlc.arg(batch)
+       FOR UPDATE SKIP LOCKED
+)
 DELETE FROM text_channel_profiles p
+ USING due
  WHERE p.organization_id = sqlc.arg(organization_id) AND p.app_id = sqlc.arg(app_id)
-   AND (p.environment_id, p.channel, p.person_hash) IN (
-       SELECT d.environment_id, d.channel, d.person_hash
-         FROM text_channel_profiles d
-        WHERE d.organization_id = sqlc.arg(organization_id) AND d.app_id = sqlc.arg(app_id) AND d.updated_at < sqlc.arg(before)
-        ORDER BY d.updated_at
-        LIMIT sqlc.arg(batch)
-          FOR UPDATE SKIP LOCKED);
+   AND p.environment_id = due.environment_id AND p.channel = due.channel AND p.person_hash = due.person_hash;
 
 -- name: ListTextChannelProfileNumbers :many
 -- The hashes of the numbers a person was seen with, by the hashes of the
