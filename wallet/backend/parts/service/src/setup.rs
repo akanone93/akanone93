@@ -47,8 +47,8 @@ pub(crate) struct Service {
     /// What the module knows of the other parts and of the institution.
     reach: Reach,
     own: Own,
-    /// The release in force; nothing for `operations`, which works with no value of it and may
-    /// ask nothing but the decision of `risk` as itself.
+    /// The release in force; nothing for `operations` in a test cell whose file names no server
+    /// of it, where the delivered values count.
     standing: Option<Standing>,
     /// Where `risk` listens, for `operations`.
     risk: Option<SocketAddr>,
@@ -77,7 +77,7 @@ fn configured(settings: &Settings) -> Result<Service, StartFault> {
         },
         own: Own::read(settings)?,
         standing: match module {
-            Module::Operations => None,
+            Module::Operations => Standing::given(settings, &common)?,
             _ => Some(Standing::read(settings, &common)?),
         },
         risk,
@@ -220,8 +220,8 @@ impl Program for Service {
         let net = Net::new(&self.common, self.module, self.reach, random.clone())?;
         let alerts = self.common.alerts(self.module, &random)?;
         let Some(standing) = self.standing else {
-            let (common, risk) = (self.common, self.risk);
-            let work = crate::operating::serve(common, database, &keys, random, risk);
+            let (common, around) = (self.common, (None, self.risk));
+            let work = crate::operating::serve(common, database, &keys, random, around);
             return Box::pin(work).await;
         };
         let standing = Arc::new(standing);
@@ -233,6 +233,11 @@ impl Program for Service {
             standing,
             alerts,
         };
+        if self.module == Module::Operations {
+            let around = (Some(around), self.risk);
+            let work = crate::operating::serve(self.common, database, &keys, random, around);
+            return Box::pin(work).await;
+        }
         Box::pin(join(
             self.module,
             self.common,

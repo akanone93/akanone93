@@ -28,11 +28,20 @@ impl Around {
         register: &'static str,
         make: impl Fn(&Self, &Chosen, House) -> Result<T, StartFault> + Send + Sync + 'static,
     ) -> Result<Arc<Live<T>>, StartFault> {
+        self.live_alone(register, make).map(Arc::new)
+    }
+
+    /// The same for values that one owner holds.
+    pub(crate) fn live_alone<T>(
+        &self,
+        register: &'static str,
+        make: impl Fn(&Self, &Chosen, House) -> Result<T, StartFault> + Send + Sync + 'static,
+    ) -> Result<Live<T>, StartFault> {
         let around = self.clone();
         let make = move |chosen: &Chosen, release: &standing::Release| {
             make(&around, chosen, House::of(&around.own, release)?)
         };
         let standing = self.standing.clone();
-        Live::new(standing, register, self.alerts.clone(), make).map(Arc::new)
+        Live::new(standing, register, self.alerts.clone(), make)
     }
 }

@@ -156,6 +156,12 @@ impl Standing {
         self.address.port()
     }
 
+    /// Whether the held snapshot is known to be the newest (`CFG-012`).
+    #[must_use]
+    pub fn current(&self) -> bool {
+        self.reader.ready()
+    }
+
     /// The release in force.
     #[must_use]
     pub fn release(&self) -> Release {

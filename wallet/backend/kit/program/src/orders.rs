@@ -31,6 +31,11 @@ const CONTACT_MS: u64 = 10_000;
 /// watch only they and reading go on. Every other module waits.
 const NEITHER_SIGN_IN_NOR_MONEY: [&str; 4] = ["config", "message", "report", "risk"];
 
+/// The changes that stay open while the settings are older than `CFG-012` allows, because an
+/// action that only stops must work then as well (`OPS-036`): the view from which it is started,
+/// and its start. The module refuses every other action of the second one itself.
+const STOPS_ON_OLD_SETTINGS: [&str; 2] = ["ops.OpenCustomer", "ops.PrepareAction"];
+
 /// The staff keys that lift, from the file `lifters` of the folder of keys: lines
 /// `<staff ID> <130 hex of a point of P-256>`. Without the file nothing can be lifted.
 struct Lifters(BTreeMap<String, Vec<u8>>);
@@ -225,7 +230,8 @@ impl Orders {
         let effect = operation.effect;
         let module = operation.full_name.split('.').next().unwrap_or_default();
         let changes = effect != Effect::Reads;
-        if changes && self.outdated() {
+        let stops = STOPS_ON_OLD_SETTINGS.contains(&operation.full_name);
+        if changes && !stops && self.outdated() {
             return Some(Class::Unavailable);
         }
         let Some(level) = self.level() else {

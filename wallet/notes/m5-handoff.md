@@ -194,10 +194,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   (reserved). `portal`: open; it needs a decision only about its own key for browser sessions.
 - The modules answer over the network one operation each in `parts/service/tests`; their whole
   suites do not run over the network yet.
-- F13, for the lead (an access right): `kit_program::admission` lets the program `operations` ask
-  only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
-  `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
-  delivered values and takes no released one until this is decided.
+- F13, access right, settled by the documents at the request of the maintainer:
+  `operations` may ask `config.WatchSnapshots` as itself, and nothing else beside `risk.Decide`
+  (`configuration.md` §6, `CFG-011`). It follows the releases; actions of class `S0` go on while
+  `configuration` is silent (`OPS-036`). For the lead: under the service level `read_only` or
+  `closed` of the watch the request layer still refuses them, which `OPS-036` forbids.
 - F13, fault corrected: `Place::offset_seconds` never gave an answer, because it read a time without
   milliseconds. `agents` refused for it, and `risk`, `insights` and `support` counted by the time of
   the world. It answers now, and a zone that cannot be read stops the start instead.

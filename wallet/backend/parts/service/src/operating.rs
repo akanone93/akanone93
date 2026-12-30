@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The module `operations`. Of the other modules it asks `risk` alone, about an action of a
-//! member of staff; every other port, the watch and the alarms answer that they are down,
-//! its own limits and times are those that are delivered, and whatever needs a second person or a person present still does.
+//! member of staff, and follows the releases of `configuration`; every other port, the watch and
+//! the alarms answer that they are down, and whatever needs a second person or a person present
+//! still does.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -29,10 +30,14 @@ use operations::{
     Down, Files, Help, HelpFact, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers,
     Record, Root, Sheet, StaffAct, StaffOutcome, System, SystemValue, Visibility, Watch,
 };
-use standing::Chosen;
+use standing::{Chosen, House, Live, Standing};
 
-/// The delivered limits and times of the module (operations.md §12). No released one reaches
-/// this program yet.
+use crate::around::Around;
+
+const REGISTER: &str = include_str!("../../../../registers/settings/operations.json");
+
+/// The limits and times of the module in force (operations.md §12).
+#[derive(Debug, PartialEq, Eq)]
 struct Limits {
     view_seconds: u32,
     visibility: Visibility,
@@ -48,15 +53,17 @@ struct Limits {
 }
 
 impl Limits {
-    fn delivered() -> Result<Self, ConfigFault> {
-        let register = include_str!("../../../../registers/settings/operations.json");
-        let chosen = Chosen::delivered(register)?;
+    fn read(chosen: &Chosen) -> Result<Self, ConfigFault> {
         Ok(Self {
             view_seconds: chosen.seconds("ops.customerViewLifetime")?,
             visibility: match chosen.word("ops.customerViewVisibility")? {
                 "none" => Visibility::None,
                 "actions_only" => Visibility::ActionsOnly,
-                _ => Visibility::All,
+                "all" => Visibility::All,
+                _ => {
+                    let form = "`all`, `actions_only` or `none`";
+                    return Err(ConfigFault::Invalid("ops.customerViewVisibility", form));
+                }
             },
             results: chosen.count("ops.searchMaxResults")?,
             searches: chosen.count("ops.searchDailyMax")?,
@@ -87,11 +94,20 @@ const fn deadline_days(kind: QueueKind) -> u32 {
     }
 }
 
+/// What the release in force says to this module.
+struct Told {
+    limits: Limits,
+    /// Nothing in a test cell without a release.
+    house: Option<House>,
+}
+
 struct Absent {
     mark: hmac::Key,
     seal: RandomizedNonceKey,
     started: BusinessDate,
-    limits: Limits,
+    told: Live<Told>,
+    /// Nothing in a test cell without a release.
+    standing: Option<Arc<Standing>>,
     /// `risk`, where the program knows its address.
     asking: Option<Asking>,
 }
@@ -137,13 +153,13 @@ impl Files for Absent {
         true
     }
     fn export_max_rows(&self) -> u32 {
-        self.limits.export_rows
+        self.told.now().limits.export_rows
     }
     fn export_lifetime_seconds(&self) -> u32 {
-        self.limits.export_seconds
+        self.told.now().limits.export_seconds
     }
     fn bulk_max_rows(&self) -> u32 {
-        self.limits.bulk_rows
+        self.told.now().limits.bulk_rows
     }
     fn persons_step(&self) -> u32 {
         0
@@ -162,7 +178,13 @@ impl Daily for Absent {
         Vec::new()
     }
     fn today(&self) -> BusinessDate {
-        let now = SystemClock.now().to_string();
+        // The day of the institution, not that of the world (`CFG-003`).
+        let now = SystemClock.now();
+        let told = self.told.now();
+        let now = match &told.house {
+            Some(house) => house.now(now).0.to_string(),
+            None => now.to_string(),
+        };
         let day = now.get(..10).and_then(|day| BusinessDate::parse(day).ok());
         day.unwrap_or(self.started)
     }
@@ -286,7 +308,7 @@ impl Books for Absent {
         Vec::new()
     }
     fn amount_tries(&self) -> u32 {
-        self.limits.amount_tries
+        self.told.now().limits.amount_tries
     }
     fn change_life_seconds(&self) -> u32 {
         0
@@ -319,6 +341,11 @@ impl Alarms for Absent {
     reason = "a refusing port awaits nothing"
 )]
 impl Peers for Absent {
+    fn settings_in_force(&self) -> bool {
+        self.standing
+            .as_ref()
+            .is_none_or(|standing| standing.current())
+    }
     async fn staff_decision(
         &self,
         principal: &Principal,
@@ -363,10 +390,10 @@ impl Peers for Absent {
         peer()
     }
     fn view_lifetime_seconds(&self) -> u32 {
-        self.limits.view_seconds
+        self.told.now().limits.view_seconds
     }
     fn view_visibility(&self) -> Visibility {
-        self.limits.visibility
+        self.told.now().limits.visibility
     }
     fn reveal_hourly_max(&self) -> u32 {
         0
@@ -397,7 +424,7 @@ impl Peers for Absent {
         Err(ActFault::Lost)
     }
     fn escalate_before_seconds(&self) -> u32 {
-        self.limits.escalate_seconds
+        self.told.now().limits.escalate_seconds
     }
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32 {
         if matches!(kind, QueueKind::RecoveryReview) {
@@ -406,16 +433,16 @@ impl Peers for Absent {
         deadline_days(kind).saturating_mul(86_400)
     }
     fn claim_idle_seconds(&self) -> u32 {
-        self.limits.idle_seconds
+        self.told.now().limits.idle_seconds
     }
     fn deadline_amber_percent(&self) -> u32 {
-        self.limits.amber_percent
+        self.told.now().limits.amber_percent
     }
     fn search_max_results(&self) -> u32 {
-        self.limits.results
+        self.told.now().limits.results
     }
     fn search_daily_max(&self) -> u32 {
-        self.limits.searches
+        self.told.now().limits.searches
     }
     async fn alert(&self, _: StaffId, code: &'static str) {
         self.raise(code, "");
@@ -427,7 +454,7 @@ pub(crate) async fn serve(
     database: Database,
     keys: &ModuleKeys,
     random: Arc<dyn Random>,
-    risk: Option<SocketAddr>,
+    (around, risk): (Option<Around>, Option<SocketAddr>),
 ) -> Result<(), StartFault> {
     common
         .check(
@@ -448,8 +475,21 @@ pub(crate) async fn serve(
             Some(asking.reaching(Module::Risk, address, "wallet.v1.RiskService"))
         }
     };
+    let (told, standing) = if let Some(around) = around {
+        let make = |_: &Around, chosen: &Chosen, house| {
+            let limits = Limits::read(chosen)?;
+            let house = Some(house);
+            Ok(Told { limits, house })
+        };
+        (around.live_alone(REGISTER, make)?, Some(around.standing))
+    } else {
+        let limits = Limits::read(&Chosen::delivered(REGISTER)?)?;
+        let house = None;
+        (Live::fixed(Told { limits, house }), None)
+    };
     let peers = Absent {
-        limits: Limits::delivered()?,
+        told,
+        standing,
         asking,
         mark: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
         seal: RandomizedNonceKey::new(&AES_256_GCM, &keys.seal)
@@ -475,4 +515,58 @@ pub(crate) async fn serve(
         door: move |host| operations::DbDoor(module.clone(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
+
+    use super::*;
+
+    // Verifies: CFG-116 (U).
+    #[test]
+    fn a_changed_value_changes_the_limits_of_staff() {
+        let read = |register: &str| Limits::read(&Chosen::delivered(register).unwrap());
+        let changed = [
+            ("ops.customerViewLifetime", "14 min"),
+            ("ops.customerViewVisibility", "`none`"),
+            ("ops.searchMaxResults", "19"),
+            ("ops.searchDailyMax", "150 per person"),
+            ("ops.claimIdleTimeout", "31 min"),
+            ("ops.deadlineAmber", "26% of the time to the deadline"),
+            ("ops.escalateBefore", "3 h"),
+            ("ops.amountTries", "3"),
+            ("ops.exportMaxRows", "9,000"),
+            ("ops.exportFileLifetime", "23 h"),
+            ("ops.bulkMaxRows", "4,000"),
+        ];
+        let mut register: serde_json::Value = serde_json::from_str(REGISTER).unwrap();
+        let rows = register.get_mut("settings").unwrap().as_array_mut();
+        for row in rows.unwrap() {
+            let to = changed.iter().find(|(key, _)| {
+                row.pointer("/keys/0").and_then(serde_json::Value::as_str) == Some(key)
+            });
+            if let Some((_, to)) = to {
+                *row.get_mut("default").unwrap() = (*to).into();
+            }
+        }
+        let expected = Limits {
+            view_seconds: 840,
+            visibility: Visibility::None,
+            results: 19,
+            searches: 150,
+            idle_seconds: 1_860,
+            amber_percent: 26,
+            escalate_seconds: 10_800,
+            amount_tries: 3,
+            export_rows: 9_000,
+            export_seconds: 82_800,
+            bulk_rows: 4_000,
+        };
+        assert_eq!(read(&register.to_string()).unwrap(), expected);
+        // A word that nobody knows is never "all".
+        let unknown = REGISTER.replace("`all`", "`most`");
+        assert_ne!(unknown, REGISTER);
+        assert!(read(&unknown).is_err());
+    }
 }

@@ -21,7 +21,7 @@ use crate::queries::{ActionById, ActionByKey, ClaimedItem, MoveAction, NewAction
 use crate::sensitive::{self, row_of};
 use crate::tick::Pending;
 use crate::view::{staff_of, uuid};
-use crate::{OpsError, PrepareActionRequest, PrepareActionResponse, op};
+use crate::{Down, OpsError, PrepareActionRequest, PrepareActionResponse, op};
 
 const PREPARE: &str = "ops.PrepareAction";
 /// How often a lost answer is asked for again within one request (`OPS-035`).
@@ -180,6 +180,9 @@ impl<P: Peers> OpsModule<P> {
         let once = Once::of(&*self.peers, admitted, &request)?;
         let spec = row_of(request.action.as_str()).ok_or_else(|| invalid("action"))?;
         let &(_, preparers, _, class) = spec;
+        if class > 0 && !self.peers.settings_in_force() {
+            return Err(Down.into());
+        }
         let role = self.role(principal, person).await?;
         let subject = request.subject_id.to_string();
         let entry = self

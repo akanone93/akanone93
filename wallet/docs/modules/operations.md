@@ -661,6 +661,8 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `operations` asks two operations as itself: `risk.Decide` and `config.WatchSnapshots`; everything else stands below the pass of a person | [configuration](configuration.md) §6 opens the releases to every part, and `CFG-011` asks every part to follow them; both only read | The list `OPERATIONS_AS_ITSELF` of the request layer |
+| While the settings are not known to be those in force, `ops.OpenCustomer` and the actions of class `S0` go on and every other change is refused; after a stop of the program itself it waits for a release | `OPS-036` with `CFG-012` and `CFG-112` | Decision record |
 | A business day of `ops.queueDeadlines` counts as a calendar day, and an item whose deadline another module sets is due at once if it comes without one | Earlier is the safe side; nobody waits because a time is unknown | §18 |
 | Queue items arrive through the shared interface `StaffQueue` | Modules lower in the order may not call this module | Change the module map |
 | The audit log here is a copy for the search; the evidence lies in the archive of the watch | Whoever takes over the cell could change what the cell stores | Decision record |

@@ -49,6 +49,7 @@ pub(crate) struct Others {
     pub(crate) found: Mutex<usize>,
     pub(crate) protected: Mutex<bool>,
     pub(crate) down: Mutex<bool>,
+    pub(crate) outdated: Mutex<bool>,
     pub(crate) protected_down: Mutex<bool>,
     pub(crate) unit: Mutex<Option<&'static str>>,
     pub(crate) alerts: Mutex<Vec<&'static str>>,
@@ -237,6 +238,10 @@ impl Others {
 }
 
 impl Peers for Others {
+    fn settings_in_force(&self) -> bool {
+        !*self.outdated.lock().unwrap()
+    }
+
     async fn staff_decision(&self, _: &Principal, act: StaffAct<'_>) -> Result<StaffOutcome, Down> {
         self.judged.lock().unwrap().push(act.action.to_owned());
         self.risk.lock().unwrap().unwrap_or(Ok(StaffOutcome::Allow))

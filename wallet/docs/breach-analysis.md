@@ -71,7 +71,7 @@ They share one property: **none can order a payment that no person confirmed.** 
 | Taken | Gives | Does not give | Worst case | Shown by, within |
 |---|---|---|---|---|
 | `staff` | Names of staff; hiding changes; false lists | Valid lists: every part checks two signatures | Staff cannot work, or a person who left keeps reading for 60 s | Lists are compared by the watch: 60 s |
-| `operations` | Records that staff have open; false queue items | Adjustments without two signatures | Records of customers opened in the holding time are read | Profile: 60 s |
+| `operations` | Records that staff have open; false queue items; the released settings, which hold no value of a person and no secret | Adjustments without two signatures; a changed setting: the release is signed, checked by the program and bounded by the signed country pack; any other question as itself than the decision of `risk` and the releases | Records of customers opened in the holding time are read | Profile: 60 s |
 | `configuration` | Holding back new versions | A new version: each part checks the signatures and the digest; a user of a company or shop opens only what a right of §10.2 names (`BUS-019`), and `shop.user` names the own merchant alone | An old limit stays in force | Age of versions: 10 min |
 | `reporting` | Totals; reports in preparation | Sending without two signatures | A false draft, found by the comparison with the ledger | Comparison of the day |
 | `migration` | Records of the old system while it is loaded | Opening balances without the bank's signed list | Runs only during a launch; afterwards the program does not exist in the cell | Sum of the bank |

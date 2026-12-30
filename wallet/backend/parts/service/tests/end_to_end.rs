@@ -257,8 +257,19 @@ async fn a_released_value_acts_without_a_restart_and_a_useless_one_never_does() 
 // Verifies: CFG-012 (E).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_program_whose_configuration_is_silent_is_no_longer_ready_and_changes_nothing() {
-    let db = database(Module::Trust, "trust").await;
-    let installation = Installation::new(&db, Module::Trust, BINARY, HOUSE).await;
+    silent(Module::Trust, "trust").await;
+}
+
+// Verifies: CFG-011, CFG-012 (E).
+#[tokio::test(flavor = "multi_thread")]
+async fn operations_follows_the_releases_as_every_other_program() {
+    silent(Module::Operations, "operations").await;
+}
+
+/// Starts with a release, and is no longer ready once the server of releases is silent.
+async fn silent(module: Module, schema: &str) {
+    let db = database(module, schema).await;
+    let installation = Installation::new(&db, module, BINARY, HOUSE).await;
     let _child = installation.start();
     installation.configured.stop();
     let mut ready = true;

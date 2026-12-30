@@ -149,6 +149,10 @@ pub struct Root {
 
 /// The other parts of the system, and the settings.
 pub trait Peers: Files + Daily + System + Help + Books + Watch + Alarms + Send + Sync {
+    /// Whether the settings are known to be those in force. While they are not, only what stops
+    /// is carried out (`CFG-012`, `OPS-036`).
+    fn settings_in_force(&self) -> bool;
+
     /// Records that have exactly this value, masked by the module that owns them.
     fn find(
         &self,
