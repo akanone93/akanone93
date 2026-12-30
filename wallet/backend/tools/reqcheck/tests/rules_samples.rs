@@ -68,6 +68,29 @@ fn a_code_without_a_test_fails() {
     assert_eq!(keys, ["pin WLT-9003", "pin WLT-9004"]);
 }
 
+// Verifies: VER-005.
+#[test]
+fn a_sample_counts_only_where_the_module_is_held_against_it() {
+    let register = r#"{"module":"pots","errors":[{"code":"WLT-9001","reason":"FULL"}]}"#;
+    let cases = r#"[{"name":"a full pot","operation":"Fill","refusal":{"code":"WLT-9001"}}]"#;
+    let left = |test: &str| {
+        let test_file = "wallet/backend/modules/pots/tests/server/suite.rs";
+        let tree = tree(&[
+            ("wallet/errors/pots.json", register),
+            ("wallet/backend/modules/pots/cases.json", cases),
+            (test_file, test),
+        ]);
+        error_codes::findings(&tree).len()
+    };
+    let run = "let found = pots::suite::run(&Real).await;";
+    assert_eq!(left(run), 0);
+    assert_eq!(left(&format!("\"a full pot\" => fill(),\n{run}")), 0);
+    assert_eq!(left("assert!(true);"), 1);
+    assert_eq!(left(&format!("\"Fill\",\n{run}")), 1);
+    assert_eq!(left(&format!("\"a full pot: an answer\",\n{run}")), 1);
+    assert_eq!(left(&format!("include_str!(\"gone.txt\");\n{run}")), 1);
+}
+
 // Verifies: VER-004.
 #[test]
 fn a_suite_that_depends_on_a_module_fails() {

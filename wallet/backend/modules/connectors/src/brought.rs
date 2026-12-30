@@ -6,6 +6,7 @@
 //! file or leaves a gap; such a file is kept as a fetched one would be.
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 
 use crate::classify::Passing;
 use crate::fault::Fault;
@@ -81,6 +82,8 @@ impl ConnectorModule {
         let size = i64::try_from(file.size).map_err(|_| Fault::Damaged)?;
         let (_, facts) = self.read_row(file, read);
         let facts = facts.to_string();
+        let boundary = Boundary::new("connector.TakeBrought", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.AddFile"), |tx| {
             let facts = &facts;
             Box::pin(async move {

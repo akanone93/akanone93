@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use kit_contract::{Code, Refusal, UuidText, Value};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use proofs::Word as _;
 use serde_json::json;
 
@@ -108,6 +109,8 @@ impl ConnectorModule {
                 .cmp(&b.registration.connector_id)
         });
         let at = signed.signed_at();
+        let boundary = Boundary::new("connector.Release", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.Register"), |tx| {
             let checked = &checked;
             Box::pin(async move { self.take_all(tx, checked, at).await })

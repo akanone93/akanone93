@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Code, Principal, UuidText, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{AuditEntryId, Instant, PartyId, StaffId};
 
 use crate::access::{Closed, closed};
@@ -86,6 +87,8 @@ impl<P: Peers> OpsModule<P> {
 
     /// Writes one entry in a transaction of its own, for what changed nothing.
     pub(crate) async fn log(&self, context: &mut Context, entry: Entry) -> Result<(), Fault> {
+        let boundary = Boundary::new("ops.Log", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation("ops.Audit"), |tx| {
                 let entry = entry.clone();
@@ -114,6 +117,8 @@ impl<P: Peers> OpsModule<P> {
         };
         let entry = entry.clone().party(Some(party)).refused(code);
         let error_code = Code::parse(code).map_err(|_| DAMAGED)?;
+        let boundary = Boundary::new("ops.OpenTo", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation("ops.Audit"), |tx| {
                 let (entry, error_code) = (entry.clone(), error_code.clone());
@@ -207,7 +212,7 @@ impl<P: Peers> OpsModule<P> {
         let once = Once::of(&*self.peers, admitted, &request)?;
         let party = request.party_id;
         let word = reason_word(request.reason);
-        once.check(context, OPEN).await?;
+        once.check(&self.boundaries, context, OPEN).await?;
         let role = self.role(principal, person).await?;
         let entry = self.entry(principal, OPEN, Some(&role)).reason(word);
         self.open_to(context, principal, person, party, &entry)
@@ -230,6 +235,8 @@ impl<P: Peers> OpsModule<P> {
         let (staff, party_text, subject) =
             (person.to_string(), party.to_string(), subject.to_owned());
         let view_id = uuid(id)?;
+        let boundary = Boundary::new("ops.OpenView", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(OPEN), |tx| {
                 let (once, entry, role) = (once.clone(), entry.clone(), role.clone());

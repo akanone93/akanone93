@@ -283,3 +283,34 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   that knows the account has to enter it. `CNX-114`: no program of a payment network exists yet
   that could send an address (`tools/wallet-sim` and the sample only). `LED-064`: the result has to
   be signed with a key of the key service, which has no client yet (F3 above).
+- F10, built: a step boundary stands before every write and every call of all modules and parts of
+  this session; `tools/crash/lacking.txt` fell to 64. What is left belongs to the leading session
+  (`guard`, `watch`, `proofs`) or to the kits, where `kit-flow` needs `kit-db` and `kit-jobs`, so
+  these cannot name a boundary without a circle.
+- F10, built: 61 more error codes are caused by a test; 20 are left. Raised by no operation:
+  configuration 1566, 1569, 1570; consent 1503, 1509; migration 2603, 2604; movement 1120; risk
+  1703, 1706; settlement 1262. The nine of the watch are for the leading session, so `VER-005`
+  stays `SPEC`.
+- F10, faults corrected: (1) two mandates of one payee for the same debit of a network at the same
+  moment: only one paid, but the other stayed open for ever; it is refused now. (2) No institution
+  could set `config.minAppVersion`: its bounds were read as words and the reader looked in a place
+  that the form refuses. `configuration.require_app` is asked by no program yet (engine).
+- F10, for the engine: an arrival that the ledger can never book (an amount above its bound, a
+  currency without an account) stays `checking` and the job reports it at each run. No money moves.
+- F10, left: `notes/parked.md`. `VER-070` and `VER-071` need the running cell with its watch, a
+  spare database and a second machine.
+- F10, built: `kit_contract::suite::stops` stops every changing sample of an interface at every
+  boundary, starts it again with a second stop, repeats it and compares answer and effects with an
+  undisturbed run. It runs in `cards`, `operations`, `payments`, `risk`, `settlement`, `transfers`
+  and `wallets`. Operations that a caller's transaction holds have no boundary inside. Left:
+  `ledger`, `consent`, `reach` and `reporting` change only in the transaction of the caller, so the
+  suite finds no stop in them; the loss of the database in place of the stop runs for payments only.
+- F11, built: `tools/fuzz` plays changed inputs against 20 readers of outside data and keeps every
+  input that failed (`fuzz <seconds> <seed> [target...]`). Written and read again must be the same.
+  `VER-092` stays `SPEC`: §10.3 names `cargo-fuzz`, whose targets need the library `libfuzzer-sys`,
+  which `W-0013` does not list (decision of the maintainer); the evidence of confirmations and
+  sealed PIN belong to `guard`; no reader for `pain.002`, `pacs`, `camt.053`, ISO 8583 and MT940
+  exists yet (programs of connectors).
+- F11: `VER-131`, `VER-132`: the register, its 7 days and the refusal for money, identity and access
+  are tested; that a flaky test is found and the merge is stopped needs CI. `VER-133`: `make` does
+  not call `test/suites/run.sh` (outside `wallet/`).

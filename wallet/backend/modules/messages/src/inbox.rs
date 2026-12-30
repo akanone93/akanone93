@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Code, EntityRef, Hash, Language, Token};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MessageId, PartyId};
 
 use crate::fault::Fault;
@@ -276,6 +277,8 @@ impl MessageModule {
         party: PartyId,
     ) -> Result<(), kit_contract::Refusal<MessageError>> {
         let id = RowId::new(party.to_bytes());
+        let boundary = Boundary::new("message.EraseParty", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             Box::pin(async move {
                 tx.optional::<Erase>((id,)).await?;
@@ -299,6 +302,8 @@ impl MessageModule {
             return Ok(0);
         };
         let seconds = i64::try_from(retention.as_secs()).unwrap_or(i64::MAX);
+        let boundary = Boundary::new("message.RemoveOld", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let removed = ctx
             .transaction_boxed(Cause::operation("message.Send"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<Retire>((seconds,)).await?) })

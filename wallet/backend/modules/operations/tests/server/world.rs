@@ -20,6 +20,7 @@ use kit_contract::{
 };
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::MovementId;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
 use kit_money::Currency;
@@ -417,6 +418,7 @@ pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) others: Arc<Others>,
     pub(crate) module: OpsModule<Others>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 impl World {
@@ -424,14 +426,21 @@ impl World {
         let db = TestDb::new(operations::MIGRATIONS).await;
         let others = Arc::new(Others::default());
         *others.unit.lock().unwrap() = Some("north");
+        let stop = Arc::new(StopAt::default());
         let module = OpsModule::new(
             Arc::clone(&others),
             Arc::new(FixedClock::new(
                 Instant::from_unix_millis(1_800_000_000_000).unwrap(),
             )),
             Arc::new(SeededRandom::new(7)),
-        );
-        Self { db, others, module }
+        )
+        .watched_by(Boundaries::watched(stop.clone()));
+        Self {
+            db,
+            others,
+            module,
+            stop,
+        }
     }
 
     /// Connections that sign in as the module does.

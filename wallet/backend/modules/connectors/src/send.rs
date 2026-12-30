@@ -8,6 +8,7 @@ use core::time::Duration;
 use std::sync::Arc;
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use serde_json::json;
 use tokio::task::JoinSet;
@@ -135,6 +136,8 @@ impl ConnectorModule {
             enquiry: false,
             number: exchange.attempt,
         };
+        let boundary = Boundary::new("connector.Attempt", "send", Moment::BeforeSending);
+        self.0.boundaries.step_boundary(boundary);
         let work = async move { program.send(exchange).await };
         self.await_answer(ctx, sent, work, timeout).await.map(drop)
     }
@@ -202,6 +205,8 @@ impl ConnectorModule {
     /// The call and its facts, if it may be sent now.
     async fn waiting(&self, ctx: &mut Context, id: RowId) -> Result<Option<Waiting>, Fault> {
         let now = self.0.clock.now();
+        let boundary = Boundary::new("connector.Waiting", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
             Box::pin(async move {
                 let Some(call) = locked(tx, id).await? else {
@@ -349,6 +354,8 @@ impl ConnectorModule {
             ConnectorError::ContentNotRedacted => "WLT-1618",
             _ => "WLT-1603",
         });
+        let boundary = Boundary::new("connector.End", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
             Box::pin(async move {
                 let Some(call) = locked(tx, id).await?.filter(|c| c.state == State::Waiting) else {
@@ -390,6 +397,8 @@ impl ConnectorModule {
         })
         .to_string();
         let number = exchange.attempt;
+        let boundary = Boundary::new("connector.Record", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
             let binding = binding.clone();
             Box::pin(async move {

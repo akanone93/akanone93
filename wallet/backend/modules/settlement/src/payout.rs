@@ -6,6 +6,7 @@
 //! again, never a second one. An unknown outcome leaves the batch `paying`.
 
 use kit_db::{Context, Tx};
+use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::crash::Stops;
@@ -158,6 +159,8 @@ impl<O: Outside> SettlementModule<O> {
         let destination = destination.as_str();
         let stops = &self.stops;
         stops.point()?;
+        let boundary = Boundary::new("settlement.Start", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let order = ctx
             .transaction_boxed(cause("settlement.StartPayout"), |tx| {
                 Box::pin(async move {
@@ -211,6 +214,8 @@ impl<O: Outside> SettlementModule<O> {
     }
 
     async fn stop(&self, ctx: &mut Context, id: &str, why: &str) -> Result<(), Fault> {
+        let boundary = Boundary::new("settlement.Stop", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.Hold"), |tx| {
             Box::pin(async move { hold(tx, id, why).await.map(|_| ()) })
         })
@@ -288,6 +293,8 @@ impl<O: Outside> SettlementModule<O> {
         answer: Payment,
     ) -> Result<(), Fault> {
         let stops = &self.stops;
+        let boundary = Boundary::new("settlement.Apply", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.Outcome"), |tx| {
             let answer = answer.clone();
             Box::pin(async move { outcome(tx, stops, id, attempt, &answer).await })
@@ -312,6 +319,8 @@ impl<O: Outside> SettlementModule<O> {
             return Ok(());
         }
         let (id, destination, pay_to) = (id.as_str(), destination.as_str(), pay_to.as_str());
+        let boundary = Boundary::new("settlement.Returned", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.Returned"), |tx| {
             Box::pin(async move {
                 let batch = stored(tx, id).await?.ok_or(Fault::Damaged("batch"))?.batch;

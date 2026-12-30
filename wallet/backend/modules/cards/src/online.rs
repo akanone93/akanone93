@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Approval};
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{HoldId, Instant, PartyId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -99,34 +100,44 @@ impl CardModule {
         let content = content.to_string();
         let found = {
             let (processor, card) = (processor.clone(), request.card_ref.as_str().to_owned());
-            transaction(ctx, "card.HandleOnlineApprovalRequest", move |tx| {
-                let (processor, card) = (processor.clone(), card.clone());
-                Box::pin(async move {
-                    let id = by_reference(tx, &processor, &card).await?;
-                    Ok(lock(tx, &id).await?.holder)
-                })
-            })
+            transaction(
+                &self.boundaries,
+                ctx,
+                "card.HandleOnlineApprovalRequest",
+                move |tx| {
+                    let (processor, card) = (processor.clone(), card.clone());
+                    Box::pin(async move {
+                        let id = by_reference(tx, &processor, &card).await?;
+                        Ok(lock(tx, &id).await?.holder)
+                    })
+                },
+            )
             .await?
         };
         let holder = PartyId::parse(&found).map_err(|_| Fault::Damaged("holder"))?;
         let app = self.parts.parties.has_app(holder).await;
-        let (answer, handed) = transaction(ctx, "card.HandleOnlineApprovalRequest", move |tx| {
-            let (module, once, processor) = (module.clone(), once.clone(), processor.clone());
-            let (request, content) = (request.clone(), content.clone());
-            Box::pin(async move {
-                type A = HandleOnlineApprovalRequestResponse;
-                if let Some(first) = once.answered::<A>(tx).await? {
-                    return Ok((first, None));
-                }
-                let handed = module
-                    .open_online(tx, &processor, &request, &content, app)
-                    .await?;
-                let answer: A = once
-                    .answer(tx, message(json!({ "accepted": true }))?)
-                    .await?;
-                Ok((answer, handed))
-            })
-        })
+        let (answer, handed) = transaction(
+            &self.boundaries,
+            ctx,
+            "card.HandleOnlineApprovalRequest",
+            move |tx| {
+                let (module, once, processor) = (module.clone(), once.clone(), processor.clone());
+                let (request, content) = (request.clone(), content.clone());
+                Box::pin(async move {
+                    type A = HandleOnlineApprovalRequestResponse;
+                    if let Some(first) = once.answered::<A>(tx).await? {
+                        return Ok((first, None));
+                    }
+                    let handed = module
+                        .open_online(tx, &processor, &request, &content, app)
+                        .await?;
+                    let answer: A = once
+                        .answer(tx, message(json!({ "accepted": true }))?)
+                        .await?;
+                    Ok((answer, handed))
+                })
+            },
+        )
         .await?;
         if let Some(o) = handed {
             self.hand_over(ctx, o).await?;
@@ -226,7 +237,7 @@ impl CardModule {
         sent: bool,
     ) -> Result<(), Fault> {
         let (id, now) = (id.to_owned(), self.now_ms());
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let id = id.clone();
             Box::pin(async move {
                 let (_, mut o) = locked(tx, &id).await?;
@@ -253,11 +264,16 @@ impl CardModule {
             admitted.demand(&[Approval::Approve])?;
         }
         let (module, first) = (self.clone(), once.clone());
-        let answered = transaction(ctx, "card.AnswerOnlineApproval", move |tx| {
-            let (module, once) = (module.clone(), first.clone());
-            let (request, party) = (request.clone(), party.clone());
-            Box::pin(async move { module.take_answer(tx, &once, &party, &request).await })
-        })
+        let answered = transaction(
+            &self.boundaries,
+            ctx,
+            "card.AnswerOnlineApproval",
+            move |tx| {
+                let (module, once) = (module.clone(), first.clone());
+                let (request, party) = (request.clone(), party.clone());
+                Box::pin(async move { module.take_answer(tx, &once, &party, &request).await })
+            },
+        )
         .await?;
         let id = match answered {
             Answered::Over(answer) => {
@@ -272,10 +288,15 @@ impl CardModule {
         };
         self.send_approval(ctx, &id).await?;
         let answer: AnswerOnlineApprovalResponse = message(json!({ "state": "approved" }))?;
-        transaction(ctx, "card.AnswerOnlineApproval", move |tx| {
-            let (once, answer) = (once.clone(), answer.clone());
-            Box::pin(async move { once.finalise(tx, answer).await })
-        })
+        transaction(
+            &self.boundaries,
+            ctx,
+            "card.AnswerOnlineApproval",
+            move |tx| {
+                let (once, answer) = (once.clone(), answer.clone());
+                Box::pin(async move { once.finalise(tx, answer).await })
+            },
+        )
         .await
     }
 
@@ -357,7 +378,7 @@ impl CardModule {
     /// the approval expires.
     async fn send_approval(&self, ctx: &mut Context, id: &str) -> Result<(), Fault> {
         let wanted = id.to_owned();
-        let (row, o) = transaction(ctx, "card.Sweep", move |tx| {
+        let (row, o) = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let id = wanted.clone();
             Box::pin(async move { locked(tx, &id).await })
         })
@@ -378,6 +399,8 @@ impl CardModule {
             Said::Done(()) => self.close_online(ctx, id, "approved", true).await,
             Said::Refused => {
                 let processor = &self.parts.processor;
+                let boundary = Boundary::new("cards.SendApproval", "send", Moment::BeforeSending);
+                self.boundaries.step_boundary(boundary);
                 let declined = processor.decline_online(&o.approval_ref).await == Said::Done(());
                 self.parts.alerts.raise("card.approvalRefused", &row.id);
                 self.close_online(ctx, id, "approved", declined).await?;
@@ -391,7 +414,7 @@ impl CardModule {
     /// (`CRD-061`).
     pub(crate) async fn send_online(&self, ctx: &mut Context) -> Result<(), Fault> {
         let now = self.now_ms();
-        let found = transaction(ctx, "card.Sweep", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             Box::pin(async move { Ok(tx.all::<OpenOnline>((now,)).await?) })
         })
         .await?;
@@ -403,6 +426,8 @@ impl CardModule {
                 continue;
             }
             // Where the processor has taken the approval over, it decides alone.
+            let boundary = Boundary::new("cards.SendOnline", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             let declined = o.fallback.is_some() && o.state != "declined"
                 || self.parts.processor.decline_online(&o.approval_ref).await == Said::Done(());
             if o.state == "waiting" || declined {

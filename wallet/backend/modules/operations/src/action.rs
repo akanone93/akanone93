@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Base64, Principal, UuidText, Wire};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffChangeId, StaffId};
 
 use crate::access::closed;
@@ -241,6 +242,8 @@ impl<P: Peers> OpsModule<P> {
         operation: &'static str,
         once: Once,
     ) -> Result<(), Fault> {
+        let boundary = Boundary::new("ops.Mark", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let once = once.clone();
@@ -293,6 +296,8 @@ impl<P: Peers> OpsModule<P> {
             .subject(&uuid(*id.as_bytes())?);
         let (view, item) = (source.view, source.item);
         let reason = request.reason.as_str().to_owned();
+        let boundary = Boundary::new("ops.Create", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(PREPARE), |tx| {
                 let (once, entry, item) = (once.clone(), entry.clone(), item.clone());
@@ -377,6 +382,8 @@ impl<P: Peers> OpsModule<P> {
         entry: Entry,
     ) -> Result<bool, Fault> {
         let id = kept.id;
+        let boundary = Boundary::new("ops.Shift", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation("ops.Action"), |tx| {
                 let (approver, refusal) = (approver.clone(), refusal.clone());

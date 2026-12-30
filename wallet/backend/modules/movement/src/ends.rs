@@ -8,6 +8,7 @@
 
 use kit_db::{Cause, Context, RowId, Tx, Work};
 use kit_errors::codes::identity::Identity;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId, PartyId, SessionId};
 
 use crate::Engine;
@@ -103,6 +104,8 @@ impl Engine {
             }
             let columns = Columns::of(page.ended);
             let asked = (after.as_deref(), page.position.as_str());
+            let boundary = Boundary::new("movement.LearnEnds", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::job("movement.Resume"), |tx| {
                 let columns = &columns;
                 Box::pin(async move {

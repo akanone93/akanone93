@@ -6,6 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 
 use crate::answer::{Outcome, Sent};
 use crate::classify::Passing;
@@ -162,6 +163,8 @@ impl ConnectorModule {
     ) -> Result<(), Fault> {
         let id = self.new_row();
         let lines = i64::try_from(lines).map_err(|_| Fault::Damaged)?;
+        let boundary = Boundary::new("connector.Prepared", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.SendFile"), |tx| {
             Box::pin(async move {
                 let row = (id, connector, operation, name, lines);
@@ -173,6 +176,8 @@ impl ConnectorModule {
 
     async fn sent(&self, ctx: &mut Context, connector: &str, name: &str) -> Result<(), Fault> {
         let now = self.now();
+        let boundary = Boundary::new("connector.Sent", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.SendFile"), |tx| {
             Box::pin(
                 async move { Ok::<_, Fault>(tx.run::<SentFile>((connector, name, now)).await?) },

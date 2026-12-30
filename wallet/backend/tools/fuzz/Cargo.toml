@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "fuzz"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+api = { path = "../../parts/api" }
+business = { path = "../../modules/business", features = ["suite"] }
+cards = { path = "../../modules/cards", features = ["suite"] }
+configuration = { path = "../../modules/configuration" }
+connectors = { path = "../../modules/connectors", features = ["suite"] }
+kit-class = { path = "../../kit/class" }
+kit-connector = { path = "../../kit/connector" }
+kit-contract = { path = "../../kit/contract" }
+kit-document = { path = "../../kit/document" }
+kit-events = { path = "../../kit/events" }
+kit-ids = { path = "../../kit/ids" }
+kit-money = { path = "../../kit/money" }
+kit-record = { path = "../../kit/record" }
+kit-request = { path = "../../kit/request" }
+kit-sandbox = { path = "../../kit/sandbox" }
+migration = { path = "../../modules/migration" }
+pricing-limits = { path = "../../modules/pricing-limits" }
+reach = { path = "../../modules/reach" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+testdata = { path = "../testdata" }
+worker = { path = "../../parts/worker" }

@@ -10,7 +10,8 @@ use kit_ids::{OutsideAccountId, PartyId, WalletId};
 use crate::content::is_name;
 use crate::engine::{Fault, row, wallet_of};
 use crate::payee::outside_of;
-use crate::queries::{DebitUsed, PutMandatePayee, PutQuoteDebit};
+use crate::queries::{DebitPaid, DebitUsed, PutMandatePayee, PutQuoteDebit};
+use crate::stored::Stored;
 use crate::{Engine, MovementEndpoint, MovementEndpointKind, MovementError, QuoteRequest};
 
 /// A debit that a payee takes through a network.
@@ -121,6 +122,20 @@ impl Engine {
     pub(crate) async fn keep_payee(tx: &mut Tx<'_>, mandate: RowId) -> Result<(), Fault> {
         tx.optional::<PutMandatePayee>((mandate,)).await?;
         Ok(())
+    }
+
+    /// Refuses a debit that another movement has paid since the quote. Of two at the same moment
+    /// the key of the table stops the second, which ends here when it is carried on.
+    pub(crate) async fn unpaid(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Fault> {
+        let movement = &stored.movement;
+        if movement.movement_type.as_str() != NETWORK_DEBIT {
+            return Ok(());
+        }
+        let quote = movement.quote_id.ok_or(Fault::Damaged("quote"))?;
+        match tx.optional::<DebitPaid>((row(quote.to_bytes()),)).await? {
+            Some(_) => Err(MovementError::MandateNotValid.into()),
+            None => Ok(()),
+        }
     }
 
     /// Ties the debit of the network to its quote; a debit that already paid is refused.

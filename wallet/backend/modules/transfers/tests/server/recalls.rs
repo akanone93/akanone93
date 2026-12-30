@@ -41,7 +41,7 @@ pub(crate) async fn paid() -> World {
     world
 }
 
-async fn recall(world: &World, other: bool, key: u32) -> Result<TransferRecall, String> {
+pub(crate) async fn recall(world: &World, other: bool, key: u32) -> Result<TransferRecall, String> {
     let mut context = world.context();
     let admitted = by::<op::RequestRecall>(other, key);
     let body = json!({"movementId": RECEIVED, "reason": "wrong_person"});

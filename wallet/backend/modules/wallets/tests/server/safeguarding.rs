@@ -209,6 +209,10 @@ async fn a_closed_day_is_covered_only_by_every_statement_and_without_a_gap() {
     );
     assert_eq!(differs_told(world), Vec::<i64>::new());
 
+    // A version counts once: other content under it is not taken.
+    let changed = statement(&door, a, DAY, 1, 0, 998, none.clone()).await;
+    assert!(changed.unwrap_err().contains("WLT-1064"));
+
     // One unit less at the bank and nothing explains it.
     statement(&door, a, DAY, 2, 0, 999, none.clone())
         .await

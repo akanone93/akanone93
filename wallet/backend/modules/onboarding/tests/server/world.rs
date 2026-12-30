@@ -885,18 +885,5 @@ pub(crate) fn hex_of(bytes: &[u8]) -> String {
 /// Whether a refusal carries this code.
 pub(crate) fn refused_with<T: core::fmt::Debug>(result: Result<T, String>, reason: &str) {
     let text = result.unwrap_err();
-    let reason = upper(reason);
-    assert!(text.contains(&reason), "{reason}: {text}");
-}
-
-/// `CodeInvalid` as the reason `CODE_INVALID`.
-pub(crate) fn upper(name: &str) -> String {
-    let mut out = String::new();
-    for c in name.chars() {
-        if c.is_ascii_uppercase() && !out.is_empty() {
-            out.push('_');
-        }
-        out.push(c.to_ascii_uppercase());
-    }
-    out
+    assert!(text.contains(reason), "{reason}: {text}");
 }

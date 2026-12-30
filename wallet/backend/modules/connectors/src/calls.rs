@@ -10,6 +10,7 @@ use kit_contract::{Admitted, Halt, Module, PersonalText, UuidText};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::codes::connectors::Connectors as Codes;
 use kit_errors::{GeneralError, RecordId, ToRead, Unresolved};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ConsentId, MovementId};
 use serde_json::json;
 
@@ -369,6 +370,8 @@ impl ConnectorModule {
                     number: 1,
                 };
                 let request = exchange.clone();
+                let boundary = Boundary::new("connector.Effect", "send", Moment::BeforeSending);
+                self.0.boundaries.step_boundary(boundary);
                 let work = async move { program.send(request).await };
                 let answered = self.await_answer(ctx, sent, work, timeout).await;
                 let answered =
@@ -409,6 +412,8 @@ impl ConnectorModule {
         exchange: &Exchange,
     ) -> Result<Taken, Fault> {
         let now = millis(self.0.clock.now());
+        let boundary = Boundary::new("connector.RecordDirect", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.CallDirect"), |tx| {
             Box::pin(async move {
                 let taken = self.take(tx, asked).await?;
@@ -453,11 +458,15 @@ impl ConnectorModule {
             let id = self.new_row();
             let now = millis(self.0.clock.now());
             let attempt = attempt_row(found, id, &exchange, "read", number, now).map_err(halt)?;
+            let boundary = Boundary::new("connector.ReadOutside", "store2", Moment::BeforeChange);
+            self.0.boundaries.step_boundary(boundary);
             let added = ctx.transaction_boxed(Cause::operation("connector.CallDirect"), |tx| {
                 let attempt = attempt.clone();
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<AddAttempt>((&attempt,)).await?) })
             });
             added.await.map_err(halt)?;
+            let boundary = Boundary::new("connector.ReadOutside", "send", Moment::BeforeSending);
+            self.0.boundaries.step_boundary(boundary);
             let sent = program.send(exchange.clone());
             let reply = tokio::time::timeout(timeout, sent).await.ok().flatten();
             let verdict = self

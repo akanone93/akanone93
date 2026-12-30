@@ -8,6 +8,7 @@
 
 use kit_contract::{Approved as Approval, KeptApproval};
 use kit_db::{Cause, Context, ProofClass, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId};
 use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 
@@ -132,6 +133,8 @@ impl Engine {
         };
         self.point()?;
         let refused = refused.as_str();
+        let boundary = Boundary::new("movement.CarryOut", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Self::proven(cause, class, hash), |tx| {
             Box::pin(self.refuse(tx, id, refused))
         })
@@ -267,6 +270,7 @@ impl Engine {
         if !matches!(counted, Some((true,))) {
             return Err(MovementError::MandateNotValid.into());
         }
+        Self::unpaid(tx, &stored).await?;
         if stored.movement.movement_type.as_str() == CLAIM {
             // It waits for its claimant with the reservation that the same commit books.
             self.opened(tx, id, now).await?;

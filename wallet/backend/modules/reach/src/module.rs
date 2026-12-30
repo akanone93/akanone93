@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Refusal, Store};
 use kit_db::Context;
+use kit_flow::Boundaries;
 
 use crate::access::check;
 use crate::settings::Configuration;
@@ -26,15 +27,24 @@ use crate::{languages, preferences};
 pub struct ReachModule {
     pub(crate) configuration: Arc<dyn Configuration>,
     pub(crate) portfolio: Arc<dyn Portfolio>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl ReachModule {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// The module with the settings of its cell and what knows the products of a person.
     #[must_use]
     pub fn new(configuration: Arc<dyn Configuration>, portfolio: Arc<dyn Portfolio>) -> Self {
         Self {
             configuration,
             portfolio,
+            boundaries: Boundaries::default(),
         }
     }
 }

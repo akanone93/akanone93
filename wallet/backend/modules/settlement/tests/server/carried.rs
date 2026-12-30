@@ -96,6 +96,13 @@ async fn a_failed_account_payout_is_carried_only_when_the_account_cannot_be_used
     world.parts.state().destination_down = true;
     resume(&world).await;
     assert_eq!(state(&world, &id), "failed");
+    let mut agreed = crate::world::agreement(100, 0);
+    (agreed.to_wallet, agreed.destination_id) = (false, Some(ACCOUNT_AT_BANK.to_owned()));
+    let stored = world
+        .module
+        .put_agreement(&mut world.context(), &agreed)
+        .await;
+    assert_eq!(stored, Err(settlement::SettlementError::AgreementInvalid));
     world.parts.state().destination_down = false;
     resume(&world).await;
     assert_eq!(state(&world, &id), "carried");

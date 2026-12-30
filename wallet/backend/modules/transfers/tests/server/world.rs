@@ -10,6 +10,7 @@ use std::time::Duration;
 use kit_contract::testing::{Ask, OTHER_PERSON, PERSON};
 use kit_contract::{Admitted, Call, Caller, Code, Declared, Halted, UuidText, Wire};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::{FixedClock, Instant, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
@@ -291,6 +292,7 @@ pub(crate) struct World {
     pub(crate) db: Arc<TestDb>,
     pub(crate) around: Arc<Around>,
     pub(crate) module: TransferModule<Around>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 impl World {
@@ -299,8 +301,15 @@ impl World {
         let around = Arc::new(Around(Mutex::new(Some(State::new()))));
         let clock = Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()));
         let random = Arc::new(SeededRandom::new(7));
-        let module = TransferModule::new(clock, random, Arc::clone(&around), b"a test key");
-        Self { db, around, module }
+        let stop = Arc::new(StopAt::default());
+        let module = TransferModule::new(clock, random, Arc::clone(&around), b"a test key")
+            .watched_by(Boundaries::watched(stop.clone()));
+        Self {
+            db,
+            around,
+            module,
+            stop,
+        }
     }
 
     /// Connections that sign in as the module does.

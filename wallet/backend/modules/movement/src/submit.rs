@@ -156,6 +156,8 @@ impl Engine {
         self.learn_ends(ctx).await?;
         let cause = Cause::operation(operation);
         let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
+        let boundary = Boundary::new("movement.Accept", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let received = ctx.transaction_boxed(cause, |tx| {
             let intent = (new, asker.principal.as_str(), key);
             Box::pin(self.receive(tx, asker, proof, intent, request))
@@ -265,6 +267,8 @@ impl Engine {
         ctx: &mut Context,
         id: MovementId,
     ) -> Result<Movement, Fault> {
+        let boundary = Boundary::new("movement.Movement", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.Get"), |tx| {
             Box::pin(async move {
                 let found = load(tx, id).await?;

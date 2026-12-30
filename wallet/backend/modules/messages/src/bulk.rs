@@ -5,6 +5,7 @@
 //! Other parts are asked outside of transactions.
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::fault::Fault;
@@ -43,6 +44,8 @@ impl MessageModule {
         };
         let parties: Option<Vec<RowId>> =
             audience.map(|all| all.iter().map(|p| RowId::new(p.to_bytes())).collect());
+        let boundary = Boundary::new("message.Estimate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             let parties = &parties;
             Box::pin(async move {
@@ -78,6 +81,8 @@ impl MessageModule {
 
     async fn advance(&self, ctx: &mut Context) -> Result<usize, Fault> {
         let used = self.bulk_budget_used(ctx).await?;
+        let boundary = Boundary::new("message.Advance", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let taken = ctx
             .transaction_boxed(Cause::operation("message.Send"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.all::<CampaignTake>((used,)).await?) })
@@ -107,6 +112,8 @@ impl MessageModule {
                 }
                 None => None,
             };
+            let boundary = Boundary::new("message.Advance", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
                 Box::pin(async move {
                     tx.optional::<CampaignMade>((campaign, party, made)).await?;

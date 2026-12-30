@@ -9,6 +9,7 @@
 use kit_contract::{Admitted, Approval, EntityRef};
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, MovementId, PartyId, QuoteId};
 use kit_money::Money;
 
@@ -81,6 +82,8 @@ impl Engine {
         let key = key_of(admitted.key())?;
         let principal = format!("customer:{}", customer.party);
         let (customer_ref, asked, hash) = (&customer, &request, approved.hash);
+        let boundary = Boundary::new("movement.ApproveWithPin", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let content = ctx
             .transaction_boxed(Cause::operation("movement.ApproveWithPin"), |tx| {
                 let principal = principal.clone();
@@ -107,6 +110,8 @@ impl Engine {
                 shown: &seen,
                 signature: signature.as_str(),
             };
+            let boundary = Boundary::new("movement.ApproveWithPin", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             let checked = self.parts.pins.check(sealed).await;
             checked.map_err(|refused| Fault::Pin(Box::new(refused)))?;
         }
@@ -192,6 +197,8 @@ impl Engine {
         let cause = Cause::operation("movement.DecideApproval");
         self.learn_owners(ctx, decision.movement, "movement.DecideApproval")
             .await?;
+        let boundary = Boundary::new("movement.DecideApproval", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let late = ctx
             .transaction_boxed(cause, |tx| Box::pin(self.decide_in(tx, asked)))
             .await?;
@@ -350,6 +357,8 @@ impl Engine {
         for (id,) in overdue {
             let id = MovementId::from_bytes(*id.as_bytes());
             let id = id.map_err(|_| Fault::Damaged("movement"))?;
+            let boundary = Boundary::new("movement.Expire", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::job("movement.Resume"), |tx| {
                 Box::pin(async move {
                     let ids = [row(id.to_bytes())];

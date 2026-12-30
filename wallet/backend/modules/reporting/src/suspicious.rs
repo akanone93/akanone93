@@ -9,6 +9,7 @@
 use kit_contract::{Admitted, EntityRef, Token};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, ReportId, StaffId};
 use serde_json::json;
 
@@ -327,6 +328,8 @@ impl ReportModule {
         let Some(leaving) = next else {
             return Ok(true);
         };
+        let boundary = Boundary::new("report.SendSarAgain", "send", Moment::BeforeSending);
+        self.boundaries.step_boundary(boundary);
         if let crate::Sent::Receipt(receipt) = self.send(&leaving).await {
             self.receive_sar(context, id, receipt).await?;
             return Ok(true);

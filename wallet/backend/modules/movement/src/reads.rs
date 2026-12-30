@@ -9,6 +9,7 @@ use core::cmp::Reverse;
 use kit_contract::{Admitted, Caller, Code, Declared, Token};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId, PartyId, WalletId};
 use kit_money::Money;
 
@@ -274,6 +275,8 @@ impl Engine {
         id: MovementId,
     ) -> Result<MovementDetails, Fault> {
         let me = reader(admitted)?;
+        let boundary = Boundary::new("movement.DetailsOf", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let own = ctx
             .transaction_boxed(Cause::operation("movement.Get"), |tx| {
                 Box::pin(details(tx, id, me))
@@ -294,6 +297,8 @@ impl Engine {
         reference: &str,
     ) -> Result<MovementDetails, Fault> {
         let me = reader(admitted)?;
+        let boundary = Boundary::new("movement.DetailsByReference", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.GetByReference"), |tx| {
             Box::pin(async move {
                 let found = tx.optional::<ByReference>((reference,)).await?;
@@ -316,6 +321,8 @@ impl Engine {
         let me = reader(admitted)?;
         let filters = filters(request)?;
         let filters = &filters;
+        let boundary = Boundary::new("movement.ListOf", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let (movements, next) = ctx
             .transaction_boxed(Cause::operation("movement.List"), |tx| {
                 Box::pin(self.page(tx, me, filters))

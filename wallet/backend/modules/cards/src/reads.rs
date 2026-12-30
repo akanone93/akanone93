@@ -53,7 +53,7 @@ impl CardModule {
             .page_token
             .map_or_else(String::new, |t| t.as_str().to_owned());
         let owner = party.to_string();
-        let found = transaction(ctx, "card.List", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.List", move |tx| {
             let (owner, after) = (owner.clone(), after.clone());
             Box::pin(async move { Ok(tx.all::<ListCards>((&owner, &after, size)).await?) })
         })
@@ -108,7 +108,7 @@ impl CardModule {
         request: GetRequest,
     ) -> Result<GetResponse, Fault> {
         let (module, admitted, now) = (self.clone(), admitted, self.now_ms());
-        transaction(ctx, "card.Get", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Get", move |tx| {
             let (module, admitted) = (module.clone(), admitted);
             let id = request.card_id;
             Box::pin(async move { module.one(tx, admitted, id, now).await })
@@ -124,7 +124,7 @@ impl CardModule {
         request: GetMaskedRequest,
     ) -> Result<GetMaskedResponse, Fault> {
         let id = request.card_id.to_string();
-        transaction(ctx, "card.GetMasked", move |tx| {
+        transaction(&self.boundaries, ctx, "card.GetMasked", move |tx| {
             let id = id.clone();
             Box::pin(async move {
                 let row = read(tx, &id).await?;
@@ -159,15 +159,20 @@ impl CardModule {
         let before = request.page_token.map(|t| t.as_str().to_owned());
         let before = before.unwrap_or_else(|| "ffffffff-ffff-ffff-ffff-ffffffffffff".to_owned());
         let card = request.card_id.to_string();
-        let found = transaction(ctx, "card.ListAuthorisations", move |tx| {
-            let (card, before) = (card.clone(), before.clone());
-            Box::pin(async move {
-                read(tx, &card).await?;
-                Ok(tx
-                    .all::<ListAuthorisationsOf>((&card, &before, size))
-                    .await?)
-            })
-        })
+        let found = transaction(
+            &self.boundaries,
+            ctx,
+            "card.ListAuthorisations",
+            move |tx| {
+                let (card, before) = (card.clone(), before.clone());
+                Box::pin(async move {
+                    read(tx, &card).await?;
+                    Ok(tx
+                        .all::<ListAuthorisationsOf>((&card, &before, size))
+                        .await?)
+                })
+            },
+        )
         .await?;
         let rows: Vec<Authorisation> = found
             .iter()

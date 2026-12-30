@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Signed, Token};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::StaffId;
 
 use crate::model::{Once, Seen, code, hex, instant, invalid, reveal, row_of, sha256, uuid_of};
@@ -91,6 +92,8 @@ impl ReportModule {
             .await?;
         if let Some(leaving) = next {
             let sar = matches!(leaving.source, Source::Sealed(..));
+            let boundary = Boundary::new("report.Submit", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             match self.send(&leaving).await {
                 Sent::Receipt(receipt) if sar => self.receive_sar(context, id, receipt).await?,
                 Sent::Receipt(receipt) => self.store_receipt(context, id, receipt).await?,
@@ -251,6 +254,8 @@ impl ReportModule {
             return Sent::NotSent;
         }
         let delivery = &self.outside.delivery;
+        let boundary = Boundary::new("report.Send", "send", Moment::BeforeSending);
+        self.boundaries.step_boundary(boundary);
         let sent = delivery.send(&leaving.reference, &leaving.obligation, &bytes);
         sent.await.checked()
     }
@@ -294,6 +299,8 @@ impl ReportModule {
         let Some(leaving) = next else {
             return Ok(false);
         };
+        let boundary = Boundary::new("report.SendAgain", "send", Moment::BeforeSending);
+        self.boundaries.step_boundary(boundary);
         if let Sent::Receipt(receipt) = self.send(&leaving).await {
             self.store_receipt(context, id, receipt).await?;
             return Ok(true);

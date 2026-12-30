@@ -294,8 +294,8 @@ async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
     // The reader finds another checksum: refused at once, and kept as a fetched one.
     let mut wrong = request.clone();
     wrong.sha256 = Hash::parse(&sha(2)).unwrap();
-    assert!(add(wrong.clone()).await.unwrap_err().contains("1630"));
-    assert!(add(wrong).await.unwrap_err().contains("1630"));
+    assert!(add(wrong.clone()).await.unwrap_err().contains("WLT-1630"));
+    assert!(add(wrong).await.unwrap_err().contains("WLT-1630"));
     assert_eq!(states(&world), "hand.xml:refused");
     assert_eq!(add(request.clone()).await, Ok(1));
     assert_eq!(add(request.clone()).await, Ok(1));
@@ -304,8 +304,10 @@ async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
     world.module.process_files(&mut round).await.unwrap();
     assert_eq!(states(&world), "hand.xml:processed hand.xml:refused");
     // Number 3 before number 2, and number 1 again with other content.
-    for (name, number, content, code) in [("third.xml", 3, 3, "1632"), ("again.xml", 1, 4, "1631")]
-    {
+    for (name, number, content, code) in [
+        ("third.xml", 3, 3, "WLT-1632"),
+        ("again.xml", 1, 4, "WLT-1631"),
+    ] {
         offer(&world, name, Some(chained(number, &sha(content), 2)));
         let mut other = request.clone();
         other.name = PersonalText::new(name.to_owned());

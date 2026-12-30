@@ -267,7 +267,7 @@ pub(crate) fn returned(reference: &str, units: i64, of: &str) -> String {
 // Verifies: MOV-045, MOV-044 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
-    let (world, sender, engine, door, _, left) = sent_out().await;
+    let (world, sender, engine, door, _, left) = Box::pin(sent_out()).await;
     let said = returned("b1", 6_000, "ref1");
     let first = report_from(&world, &engine, BANK, &said)
         .await
@@ -346,7 +346,7 @@ async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
 // Verifies: MOV-045. A closed source wallet: the money waits in 2600 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_return_for_a_closed_wallet_goes_to_the_unclaimed_account() {
-    let (world, sender, engine, door, _, left) = sent_out().await;
+    let (world, sender, engine, door, _, left) = Box::pin(sent_out()).await;
     let number = world.wallet_number(sender.wallet);
     door.numbers
         .lock()

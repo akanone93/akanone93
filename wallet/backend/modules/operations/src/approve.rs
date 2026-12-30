@@ -91,7 +91,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, APPROVE).await?;
+        once.check(&self.boundaries, context, APPROVE).await?;
         let role = self.role(principal, person).await?;
         let kept = self.by_id(context, &request.action_id).await?;
         let entry = self
@@ -137,7 +137,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, REJECT).await?;
+        once.check(&self.boundaries, context, REJECT).await?;
         let role = self.role(principal, person).await?;
         let kept = self.by_id(context, &request.action_id).await?;
         if !kept.spec.2.contains(&role.as_str()) {

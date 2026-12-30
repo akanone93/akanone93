@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::Principal;
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::keys::KeyKind;
@@ -62,6 +63,8 @@ impl Parties {
         let hashes: Vec<Vec<u8>> = sent.keys().cloned().collect();
         let today: String = self.clock.now().to_string().chars().take(10).collect();
         let principal = caller.name();
+        let boundary = Boundary::new("party.MatchContactsIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.MatchContacts"), |tx| {
             let (sent, hashes, today, principal) = (&sent, &hashes, &today, &principal);
             Box::pin(async move {

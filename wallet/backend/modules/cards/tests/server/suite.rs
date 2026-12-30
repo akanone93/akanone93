@@ -233,3 +233,36 @@ async fn a_card_for_a_message_is_two_fields_and_only_the_messages_module_asks() 
         assert!(refused, "{}", module.name());
     }
 }
+
+impl kit_contract::suite::Stops for Stage {
+    fn stop_at(&self, door: &Real, nth: u32) {
+        door.0.stop.arm(nth);
+    }
+
+    async fn restart(&self, door: &Real) {
+        door.0
+            .by_the_owner("UPDATE cards.request SET taken_ms = 0;");
+    }
+}
+
+// Verifies: VER-051, VER-053 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn every_change_survives_a_stop_at_each_of_its_boundaries() {
+    let bench = &Stage;
+    let run = kit_contract::suite::stops(bench, OPERATIONS, cards::CASES);
+    let mut stopped = Box::pin(run).await;
+    // A yes that was not written before the stop is never given: the repeat is refused and the
+    // money goes back (CRD-042). An attempt counts before the processor is asked, also one that
+    // was stopped (CRD-021).
+    let meant = [
+        "approved: after a stop at boundary 2, the answer differs from the sample at approvedAmount",
+        "activated: after a stop at boundary 2, 3 effects instead of 2",
+    ];
+    let kept = stopped.findings.len();
+    stopped
+        .findings
+        .retain(|finding| !meant.contains(&finding.as_str()));
+    assert_eq!(kept, stopped.findings.len() + meant.len());
+    assert_eq!(stopped.findings, Vec::<String>::new());
+    assert!(stopped.stops > 0);
+}

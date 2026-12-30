@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::{Caller, Code, Language, PersonalText, Principal};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::keys::{DataKey, KeyKind};
@@ -169,6 +170,8 @@ impl Parties {
         request: &GetRequest,
     ) -> Result<GetResponse, Fault> {
         let name = caller.name();
+        let boundary = Boundary::new("party.GetIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let result = ctx
             .transaction_boxed(Cause::operation("party.Get"), |tx| {
                 let name = &name;
@@ -196,6 +199,8 @@ impl Parties {
         principal: &str,
         operation: &'static str,
     ) -> Result<(), Fault> {
+        let boundary = Boundary::new("party.Alert", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.Alert"), |tx| {
             Box::pin(async move {
                 tx.optional::<RaiseAlert>((kind, principal, operation))

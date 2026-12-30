@@ -23,8 +23,10 @@ mod compare;
 mod coverage;
 mod events;
 mod repeats;
+mod stops;
 
 pub use events::events;
+pub use stops::{Stopped, Stops, stops};
 
 /// Puts an implementation into the situation of a sample.
 pub trait Bench: Sync {

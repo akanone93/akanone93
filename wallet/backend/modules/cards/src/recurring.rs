@@ -30,7 +30,7 @@ impl CardModule {
     ) -> Result<ListRecurringResponse, Fault> {
         person(admitted)?;
         let card = request.card_id;
-        let found = transaction(ctx, "card.ListRecurring", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.ListRecurring", move |tx| {
             Box::pin(async move {
                 let row = own(tx, admitted, card).await?;
                 Ok(tx.all::<Recurring>((&row.id,)).await?)

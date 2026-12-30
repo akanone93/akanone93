@@ -5,6 +5,7 @@
 //! nothing here uses the posting code.
 
 use kit_db::{Cause, Context, RowId, Rx, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, LedgerAccountId};
 
 use crate::queries::{
@@ -163,6 +164,8 @@ impl Ledger {
         findings.extend(broken);
         let findings = &findings;
         let proof_of = &proof;
+        let boundary = Boundary::new("ledger.CheckProof", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::job("ledger.Proof"), |tx| {
             Box::pin(async move { self.finish(tx, proof_of, findings).await })
         })

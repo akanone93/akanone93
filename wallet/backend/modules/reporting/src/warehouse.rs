@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 use serde_json::{Value, json};
 
@@ -186,6 +187,8 @@ impl ReportModule {
             let start = sum.get(..32).unwrap_or_default();
             let reference = format!("wh.{day}.{data_set}.{schema}.{start}");
             let way = &self.outside.warehouse;
+            let boundary = Boundary::new("report.SendBatches", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             let sent = way.send(&reference, "warehouse", &content).await.checked();
             let key = (day, data_set, schema);
             let Sent::Receipt(receipt) = sent else {

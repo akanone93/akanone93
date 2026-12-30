@@ -139,7 +139,12 @@ async fn the_states_move_only_as_drawn_and_live_needs_every_item() {
         "Ok Closing"
     );
     reader.refresh(&mut world.ctx).await.unwrap();
-    assert!(reader.allows("send").is_err() && reader.allows("view").is_ok());
+    let sending = reader.allows("send");
+    assert!(
+        matches!(sending, Err(configuration::ConfigError::FunctionSuspended)),
+        "{sending:?}"
+    );
+    assert!(reader.allows("view").is_ok());
     let left = status(&mut world, &module, State::Closed, &two).await;
     assert!(left.contains("INSTITUTION_STATE"), "{left}");
     let empty = module.with_reports(Arc::new(Passed(Some(true))));

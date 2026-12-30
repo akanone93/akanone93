@@ -14,6 +14,7 @@ use kit_contract::{Admitted, DbStore, Halt, NoError, Refusal};
 use kit_db::{Cause, Context, DbError, IdempotencyKey, RowId};
 use kit_errors::RecordId;
 use kit_errors::{GeneralError, ToRead, UnknownCode, Unresolved};
+use kit_flow::{Boundary, Moment};
 
 use crate::ReachModule;
 use crate::once::caller_name;
@@ -49,6 +50,8 @@ impl ClosureParticipant for ReachModule {
             .map(|kind| caller_name(kind, &party.to_string()))
             .collect();
         let callers = &callers;
+        let boundary = Boundary::new("reach.Close", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done = ctx
             .transaction_boxed(Cause::operation("reach.Close"), |tx| {
                 Box::pin(async move {

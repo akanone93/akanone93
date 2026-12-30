@@ -170,4 +170,11 @@ impl<O: Outside> SettlementModule<O> {
             boundaries: Boundaries::default(),
         }
     }
+
+    /// Tells this register of each step boundary from now on.
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
 }

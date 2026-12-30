@@ -6,6 +6,7 @@
 use kit_contract::{Code, EntityRef, Principal};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{AuditEntryId, PartyId, StaffId};
 
 use crate::OpsError;
@@ -102,6 +103,8 @@ impl<P: Peers> OpsModule<P> {
             .collect();
         let party = entry.party.map_or_else(String::new, |p| p.to_string());
         let (id, module) = (entry.id.to_string(), module.to_owned());
+        let boundary = Boundary::new("ops.TakeInEntry", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation("ops.ReceiveEntry"), |tx| {
                 let (id, actor, module) = (id.clone(), actor.clone(), module.clone());

@@ -78,7 +78,20 @@ impl Bench {
         (id, owner)
     }
 
-    async fn quote(&self, who: &Person, request: QuoteRequest) -> Result<MovementQuote, Fault> {
+    pub(crate) fn shop(&self, id: MerchantId) -> Merchant {
+        self.shops.0.lock().unwrap()[&id.to_bytes()]
+    }
+
+    pub(crate) fn put_shop(&self, shop: Merchant) {
+        let mut shops = self.shops.0.lock().unwrap();
+        shops.insert(shop.merchant.to_bytes(), shop);
+    }
+
+    pub(crate) async fn quote(
+        &self,
+        who: &Person,
+        request: QuoteRequest,
+    ) -> Result<MovementQuote, Fault> {
         let number = key(self.world.next());
         let admitted = self.world.admitted::<op::Quote>(who, None, number).unwrap();
         let engine = &self.world.engine;
@@ -103,7 +116,7 @@ impl Bench {
         }
     }
 
-    fn refund(shop: &Person, original: MovementId, units: i64) -> QuoteRequest {
+    pub(crate) fn refund(shop: &Person, original: MovementId, units: i64) -> QuoteRequest {
         QuoteRequest {
             movement_type: code("refund"),
             source: endpoint(MovementEndpointKind::Wallet, Some(shop.wallet.to_string())),

@@ -11,6 +11,7 @@ use kit_contract::{
 };
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId};
 
 use crate::entry::Entry;
@@ -166,6 +167,8 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        let boundary = Boundary::new("ops.ExportRequest", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let kept = context
             .transaction_boxed(Cause::operation(EXPORT), |tx| {
                 let once = once.clone();
@@ -195,6 +198,8 @@ impl<P: Peers> OpsModule<P> {
             .subject(&export_id)
             .reason(request.reason.as_str());
         let kind = request.kind.clone();
+        let boundary = Boundary::new("ops.ExportRequest", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(EXPORT), |tx| {
                 let (once, entry, kind) = (once.clone(), entry.clone(), kind.clone());
@@ -365,6 +370,8 @@ impl<P: Peers> OpsModule<P> {
         for entry in refused {
             self.log(context, entry).await?;
         }
+        let boundary = Boundary::new("ops.EndExports", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::job("ops.ExpireExports"), |tx| {
                 Box::pin(async move {

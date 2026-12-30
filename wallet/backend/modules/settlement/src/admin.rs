@@ -5,6 +5,7 @@
 //! contract, and the jobs of the schedule and of the restart.
 
 use kit_db::Context;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use serde_json::json;
 
@@ -118,6 +119,8 @@ impl<O: Outside> SettlementModule<O> {
         if let Some(entry) = self.faulty(a).await? {
             return Ok(Err(Refused(entry)));
         }
+        let boundary = Boundary::new("settlement.StoreAgreement", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.PutAgreement"), |tx| {
             Box::pin(async move {
                 let pair = (a.counterparty.as_str(), a.currency.as_str());
@@ -197,6 +200,8 @@ impl<O: Outside> SettlementModule<O> {
         counterparty: &str,
         currency: &str,
     ) -> Result<(), SettlementError> {
+        let boundary = Boundary::new("settlement.EndContract", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.EndContract"), |tx| {
             Box::pin(async move {
                 tx.run::<EndContract>((counterparty, currency)).await?;
@@ -222,6 +227,8 @@ impl<O: Outside> SettlementModule<O> {
         if !suspended && self.outside.standing(counterparty).await != Standing::Active {
             return Ok(());
         }
+        let boundary = Boundary::new("settlement.StatusChanged", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.StatusChanged"), |tx| {
             Box::pin(async move {
                 tx.run::<Suspend>((counterparty, suspended)).await?;

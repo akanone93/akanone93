@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 use kit_money::Money;
 use tokio::sync::Mutex;
@@ -81,6 +82,8 @@ impl MessageModule {
     ) -> Result<(), Fault> {
         let id = RowId::new(party.to_bytes());
         let (standing, sms, email) = (standing(reach.standing), reach.sms, reach.email);
+        let boundary = Boundary::new("message.Remember", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             Box::pin(async move {
                 tx.run::<PutFact>((id, standing, sms, email)).await?;
@@ -92,6 +95,8 @@ impl MessageModule {
 
     pub(crate) async fn push_failed(&self, ctx: &mut Context, device: RowId) -> Result<(), Fault> {
         let limit = i32::try_from(self.book.timing().push_failures).unwrap_or(1);
+        let boundary = Boundary::new("message.PushFailed", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             Box::pin(async move {
                 tx.optional::<PushFailed>((device, limit)).await?;

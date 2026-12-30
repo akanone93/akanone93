@@ -7,6 +7,7 @@ use core::time::Duration;
 
 use kit_contract::Refusal;
 use kit_db::{At, Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use serde_json::json;
 
@@ -40,6 +41,8 @@ impl ConnectorModule {
         exchange: &Exchange,
     ) -> Result<bool, Fault> {
         let (connector, operation) = (&exchange.connector_id, &exchange.operation);
+        let boundary = Boundary::new("connector.Counted", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let found = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
             Box::pin(async move { facts(tx, connector, operation).await })
         });
@@ -141,6 +144,8 @@ impl ConnectorModule {
         } else {
             now.later(Duration::from_millis(u64::try_from(pause).unwrap_or(0)))
         };
+        let boundary = Boundary::new("connector.SetProbe", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let end = ctx.transaction_boxed(Cause::operation("connector.Probe"), |tx| {
             Box::pin(async move {
                 let mut set = async |state: &str| {
@@ -179,6 +184,8 @@ impl ConnectorModule {
             .map(At);
         let row = i64::try_from(number).map_err(|_| refusal(Fault::Damaged))?;
         let scope = scope.as_str();
+        let boundary = Boundary::new("connector.Stop", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.Stop"), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<AddStop>((row, scope, until)).await?) })
         });
@@ -222,6 +229,8 @@ impl ConnectorModule {
     /// An unavailable database.
     pub async fn restored(&self, ctx: &mut Context) -> Result<(), Refusal<ConnectorError>> {
         let now = self.now();
+        let boundary = Boundary::new("connector.Restored", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.Restored"), |tx| {
             Box::pin(async move {
                 tx.run::<PauseAll>((now,)).await?;

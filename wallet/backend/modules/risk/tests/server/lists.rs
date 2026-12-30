@@ -103,7 +103,7 @@ async fn an_entry_without_an_end_or_with_too_far_an_end_is_refused() {
     for (key, body) in [(1, none), (2, far), (3, open_allow)] {
         let put = staff::<op::PutListEntry>(key, &[]);
         let end = write!(world, put_list_entry, op::PutListEntry, put, body);
-        assert!(format!("{end:?}").contains("1704"), "{end:?}");
+        assert!(format!("{end:?}").contains("WLT-1704"), "{end:?}");
     }
 }
 

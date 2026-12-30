@@ -10,6 +10,7 @@ use kit_class::Purpose;
 use kit_contract::{Admitted, Code, Principal, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, Instant, PrivateTextId, StaffId};
 
 use crate::fault::{DAMAGED, Fault};
@@ -378,6 +379,8 @@ impl<P: Peers> OpsModule<P> {
     pub(crate) async fn tell_unsigned(&self, context: &mut Context) -> Result<(), Fault> {
         for (role, date) in self.peers.due_checklists() {
             let date = date.to_string();
+            let boundary = Boundary::new("ops.TellUnsigned", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let new = context
                 .transaction_boxed(Cause::job("ops.Checklists"), |tx| {
                     let (role, date) = (role.clone(), date.clone());
@@ -401,6 +404,8 @@ impl<P: Peers> OpsModule<P> {
         if !self.peers.is_live() {
             return Ok(());
         }
+        let boundary = Boundary::new("ops.SendProbe", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let minute = context
             .transaction_boxed(Cause::job("ops.Probe"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.optional::<TakeProbe>(()).await?) })

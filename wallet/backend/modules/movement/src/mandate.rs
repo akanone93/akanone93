@@ -9,6 +9,7 @@
 use kit_contract::{Admitted, Approval, EntityRef, Evidence, Module};
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, BusinessDate, Instant, MandateId, PartyId};
 use kit_money::{Currency, Money};
 
@@ -157,6 +158,8 @@ impl Engine {
         let (asked, company) = (&request, company.as_ref());
         let cause = Cause::operation("movement.PutMandate");
         self.learn_ends(ctx).await?;
+        let boundary = Boundary::new("movement.PutMandate", "store3", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let stored = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(self.store_mandate(tx, owner, asked, approval, company))
@@ -172,12 +175,16 @@ impl Engine {
                 .await
                 .is_ok()
             {
+                let boundary = Boundary::new("movement.PutMandate", "store2", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(cause, |tx| Box::pin(self.activate(tx, request.mandate_id)))
                     .await?;
                 self.tell_guard(ctx, 100).await?;
             }
         }
         let id = request.mandate_id;
+        let boundary = Boundary::new("movement.PutMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let mandate = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move {
@@ -331,6 +338,8 @@ impl Engine {
         let module = module.ok_or(MovementError::MandateNotValid)?;
         let id = request.mandate_id;
         let cause = Cause::operation("movement.EndMandate");
+        let boundary = Boundary::new("movement.EndMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let mandate = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move {
@@ -361,7 +370,11 @@ impl Engine {
         for (id,) in untold {
             let mandate = MandateId::from_bytes(*id.as_bytes());
             let mandate = mandate.map_err(|_| Fault::Damaged("mandate"))?;
+            let boundary = Boundary::new("movement.TellGuard", "send2", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             if self.parts.guard.end(mandate).await.is_ok() {
+                let boundary = Boundary::new("movement.TellGuard", "store", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(Cause::job("movement.Resume"), |tx| {
                     Box::pin(async move {
                         tx.optional::<Told>((id,)).await?;
@@ -393,6 +406,8 @@ impl Engine {
             .filter(|execution| *execution > 0)
             .ok_or(Fault::invalid("execution"))?;
         let id = used.mandate_id;
+        let boundary = Boundary::new("movement.QuoteMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(async move {
                 let mandate = held(tx, id).await?.filter(|found| {
@@ -453,6 +468,8 @@ impl Engine {
         });
         let (.., approved, kind) = bound.ok_or(MovementError::MandateNotValid)?;
         let id = used.mandate_id;
+        let boundary = Boundary::new("movement.SubmitMandate", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let mandate = ctx
             .transaction_boxed(Cause::operation("movement.Submit"), |tx| {
                 Box::pin(held(tx, id))

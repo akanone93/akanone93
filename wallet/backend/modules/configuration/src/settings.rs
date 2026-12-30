@@ -58,6 +58,8 @@ enum Bounds {
     OneOf(Vec<String>),
     /// From one amount to another, in thousandths of the smallest unit.
     Range(Amount, Amount),
+    /// A version of an application: dotted numbers.
+    Version,
     /// Words for a person. Nothing can be compared with them.
     Unread,
 }
@@ -143,6 +145,9 @@ fn bounds(text: &str) -> Bounds {
     if matches!(text, "on, off" | "on or off" | "on/off") {
         return Bounds::OneOf(vec!["on".to_owned(), "off".to_owned()]);
     }
+    if text == "a published version" {
+        return Bounds::Version;
+    }
     let Some((low, high)) = text.split_once('–') else {
         return Bounds::Unread;
     };
@@ -159,6 +164,13 @@ fn bounds(text: &str) -> Bounds {
         }
         _ => Bounds::Unread,
     }
+}
+
+/// Three or four numbers with dots between them and nothing else.
+fn is_version(value: &str) -> bool {
+    let short = |part: &str| (1..=6).contains(&part.len());
+    let part = |part: &str| short(part) && part.bytes().all(|byte| byte.is_ascii_digit());
+    value.split('.').all(part) && (3..=4).contains(&value.split('.').count())
 }
 
 fn texts<'a>(row: &'a Value, name: &str) -> impl Iterator<Item = &'a str> {
@@ -222,6 +234,7 @@ pub(crate) fn may_be(key: &str, kind: &str, value: &str) -> bool {
     let value = value.trim();
     let within = match &known.bounds {
         Bounds::Unread => false,
+        Bounds::Version => is_version(value),
         Bounds::OneOf(words) => words.iter().any(|word| word == value),
         Bounds::Range(low, high) => {
             let mut parts = value.split(',').map(|part| amount(part, None));
@@ -256,6 +269,22 @@ mod tests {
             Bounds::OneOf(vec!["stop".into(), "go".into()])
         );
         assert_eq!(bounds("within the country pack"), Bounds::Unread);
+        assert_eq!(bounds("a published version"), Bounds::Version);
+        for version in ["2.10.0", "1.0.0.4"] {
+            assert!(super::is_version(version), "{version}");
+        }
+        for other in [
+            "",
+            "2",
+            "2.10",
+            "2..1",
+            "+2.1.0",
+            "2.1.x",
+            "1.2.3.4.5",
+            "1.2.3000000",
+        ] {
+            assert!(!super::is_version(other), "{other}");
+        }
         assert_eq!(bounds("1 h–30 d"), {
             let (low, high) = (3_600_000_000, 2_592_000_000_000);
             let of = |thousandths| Amount {

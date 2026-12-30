@@ -64,9 +64,11 @@ async fn closes(world: &World, party: PartyId) -> bool {
         closure_id,
     };
     let context = &mut world.context();
-    ClosureParticipant::close(&world.engine, context, &admitted, request)
-        .await
-        .is_ok()
+    let closed = ClosureParticipant::close(&world.engine, context, &admitted, request).await;
+    if let Err(open) = &closed {
+        assert!(format!("{open:?}").contains("WLT-1109"), "{open:?}");
+    }
+    closed.is_ok()
 }
 
 // Verifies: MOV-094 (I).

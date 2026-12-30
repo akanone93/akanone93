@@ -40,7 +40,7 @@ impl CardModule {
         let attempts = settings.activation_attempts;
         let step = {
             let (once, holder) = (once.clone(), holder.clone());
-            transaction(ctx, "card.Activate", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Activate", move |tx| {
                 let (once, holder, request) = (once.clone(), holder.clone(), request.clone());
                 Box::pin(
                     async move { begin_activation(tx, &once, &holder, request, attempts).await },
@@ -59,7 +59,7 @@ impl CardModule {
         };
         self.prove(ctx, &once, &row, &proof, attempts).await?;
         let (module, id, now) = (self.clone(), row.id.clone(), self.now_ms());
-        let answer = transaction(ctx, "card.Activate", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.Activate", move |tx| {
             let (module, once, id) = (module.clone(), once.clone(), id.clone());
             Box::pin(async move { module.finish_activation(tx, &once, &id, now).await })
         })
@@ -122,7 +122,7 @@ impl CardModule {
             Said::Refused if left == 0 => Err(refused(CardError::ActivationLocked)),
             Said::Refused => {
                 let once = once.clone();
-                transaction(ctx, "card.Activate", move |tx| {
+                transaction(&self.boundaries, ctx, "card.Activate", move |tx| {
                     let once = once.clone();
                     Box::pin(async move { once.keep(tx, Some(&format!("!{left}"))).await })
                 })

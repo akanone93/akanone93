@@ -19,7 +19,7 @@ use crash::{Missing, scan};
 
 /// The calls on the list. It goes down with the list. It went up once, on 2026-12-25, when the
 /// first tasks of the areas money and people came in, which are older than this check.
-const LONGEST: usize = 315;
+const LONGEST: usize = 64;
 const LIST: &str = include_str!("../lacking.txt");
 
 fn sources(folder: &Path, inside_src: bool, out: &mut Vec<PathBuf>) {
@@ -127,6 +127,15 @@ fn a_request_without_a_boundary_is_named_with_file_and_line() {
     let found = BTreeMap::from([(("a.rs".to_owned(), "pay".to_owned()), vec![missing.clone()])]);
     let wrong = differences(&found, &BTreeMap::new());
     assert!(wrong[0].starts_with("wallet/a.rs:5:"), "{wrong:?}");
+}
+
+// Verifies: VER-050.
+#[test]
+fn a_boundary_in_a_macro_serves_one_call_of_it() {
+    let one = "macro_rules! m { () => {{ b.step_boundary(X); net.send(x); }}; }\n";
+    assert_eq!(scan(one).missing, []);
+    let two = "macro_rules! m { () => {{ b.step_boundary(X); net.send(x); net.send(y); }}; }\n";
+    assert_eq!(scan(two).missing.len(), 1);
 }
 
 // Verifies: VER-050.

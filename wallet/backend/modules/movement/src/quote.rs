@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
 use pricing_limits::{Effect, GiveBack, Price, PriceRequest, PricingRefusal};
@@ -137,6 +138,8 @@ impl Engine {
         let directory = &self.parts.directory;
         directory.learn(ctx, "movement.Quote", &named).await?;
         let (asker, request) = (&asker, &request);
+        let boundary = Boundary::new("movement.Quote", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(self.quote_in(tx, asker, request, None))
         })

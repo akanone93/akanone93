@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use kit_db::{DbError, RowId, Tx, Work};
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
 use kit_ids::{Clock, LedgerAccountId, Random};
 use kit_money::{Currency, Money};
 use ledger::Ledger;
@@ -182,9 +183,17 @@ pub struct Wallets {
     pub(crate) banks: Arc<dyn Banks>,
     pub(crate) alarm: Arc<dyn Alarm>,
     pub(crate) levels: Arc<dyn Levels>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl Wallets {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// Wallets whose balances stand in this ledger (`native` mode).
     #[must_use]
     pub fn new(
@@ -207,6 +216,7 @@ impl Wallets {
             banks: Arc::new(NoBanks),
             alarm: Arc::new(NoAlarm),
             levels: Arc::new(NoLevels),
+            boundaries: Boundaries::default(),
         }
     }
 

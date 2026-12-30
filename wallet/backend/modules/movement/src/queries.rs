@@ -75,6 +75,8 @@ kit_db::queries! {
     /// Ties the debit of a network to a quote.
     write PutQuoteDebit = "queries/put_quote_debit.sql": (RowId, &'a str) -> (bool);
     /// Whether this debit of a network has paid.
+    /// Whether the debit of this quote has been paid.
+    read DebitPaid = "queries/debit_paid.sql": (RowId) -> (bool);
     read DebitUsed = "queries/debit_used.sql": (&'a str) -> (bool);
     /// A mandate by its ID.
     read FindMandate = "queries/mandate.sql":

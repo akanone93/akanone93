@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Country, Halt, PersonalText, Refusal};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::InstitutionId;
 
 use crate::activate::halt;
@@ -129,6 +130,8 @@ impl Configuration {
     ) -> Result<(), Refusal<ConfigError>> {
         let cell = &self.reader.trust().cell().institution;
         let id = RowId::new(InstitutionId::parse(cell).map_err(damaged)?.to_bytes());
+        let boundary = Boundary::new("config.SetUp", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.SetInstitutionStatus"), move |tx| {
                 let setup = setup.clone();
@@ -300,6 +303,8 @@ impl Configuration {
         if two && asked.second.is_none() {
             return Err(refused(GeneralError::ApprovalRequired));
         }
+        let boundary = Boundary::new("config.SetStatus", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.SetInstitutionStatus"), move |tx| {
                 let asked = asked.clone();
@@ -369,6 +374,8 @@ impl Configuration {
         &self,
         ctx: &mut Context,
     ) -> Result<crate::GetInstitutionResponse, Stop> {
+        let boundary = Boundary::new("config.GetAll", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.GetInstitution"), move |tx| {
                 Box::pin(self.all_of_the_institution(tx))

@@ -161,7 +161,7 @@ async fn personal_data_never_reaches_a_model() {
         let done = call(&world, direct(&world, n, "LookUpBill", content)).await;
         let done = done.unwrap_err();
         assert!(
-            done.contains("ContentNotRedacted") || done.contains("1618"),
+            done.contains("ContentNotRedacted") || done.contains("WLT-1618"),
             "{content} {done}"
         );
     }

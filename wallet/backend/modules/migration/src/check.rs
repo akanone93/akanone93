@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::common::{Run, locked, row_of, tell, view};
@@ -51,6 +52,8 @@ impl MigrationModule {
         let once = Once::of(&self.keys, admitted, &request, 0)?;
         let id = row_of(request.run_id);
         let cause = || Cause::operation("migration.CheckRun");
+        let boundary = Boundary::new("migration.Check", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let loaded = ctx
             .transaction_boxed(cause(), |tx| {
                 let once = once.clone();
@@ -70,6 +73,8 @@ impl MigrationModule {
             Err(first) => return Ok(first),
         };
         let found = self.examine(ctx, &run, uploads, &files).await?;
+        let boundary = Boundary::new("migration.Check", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             let (once, found) = (once.clone(), &found);
             Box::pin(async move {

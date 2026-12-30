@@ -6,6 +6,7 @@
 use crate::relations::{is_own, is_person, relation_id, relation_of};
 use kit_contract::{Principal, Token};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, RelationId};
 
 use crate::module::{party_of, row};
@@ -80,6 +81,8 @@ impl Parties {
         };
         let state = request.state.map(State::code);
         let limit = i64::try_from(size).map_err(|_| Fault::Damaged("size"))?;
+        let boundary = Boundary::new("party.ListRelationsIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let rows = ctx
             .transaction_boxed(Cause::operation("party.ListRelations"), |tx| {
                 Box::pin(async move {
@@ -116,6 +119,8 @@ impl Parties {
         request: &CheckRightRequest,
     ) -> Result<CheckRightResponse, Fault> {
         let now = self.clock.now().to_string();
+        let boundary = Boundary::new("party.CheckRightIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.CheckRight"), |tx| {
             let now = &now;
             Box::pin(async move {

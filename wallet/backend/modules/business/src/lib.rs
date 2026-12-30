@@ -226,6 +226,37 @@ kit_contract::module_errors! {
     }
 }
 
+/// The readers of the files of companies, for the changed inputs of `tools/fuzz` (`VER-092`).
+/// Each says whether it took the file.
+#[cfg(feature = "suite")]
+pub mod readers {
+    use crate::{debit_csv, file_csv, file_xml};
+
+    /// A salary file in the own template.
+    #[must_use]
+    pub fn payments_csv(bytes: &[u8]) -> bool {
+        file_csv::read(bytes, false).is_ok()
+    }
+
+    /// A salary file as a spreadsheet writes it.
+    #[must_use]
+    pub fn payments_spreadsheet(bytes: &[u8]) -> bool {
+        file_csv::read(bytes, true).is_ok()
+    }
+
+    /// A salary file in ISO 20022 (`pain.001`).
+    #[must_use]
+    pub fn payments_xml(bytes: &[u8]) -> bool {
+        file_xml::read(bytes).is_ok()
+    }
+
+    /// A file of direct debits.
+    #[must_use]
+    pub fn debits_csv(bytes: &[u8]) -> bool {
+        debit_csv::read(bytes).is_ok()
+    }
+}
+
 /// The checks that every implementation of [`BusinessApi`] passes.
 #[cfg(feature = "suite")]
 pub mod suite {

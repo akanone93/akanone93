@@ -14,6 +14,7 @@ use kit_contract::{
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId};
 use wallets::WalletHoldReason;
 use wallets::provider::{
@@ -285,6 +286,8 @@ impl Engine {
     ) -> Result<Option<String>, Fault> {
         let proof = (authority.class, Digest::new(authority.hash));
         let cause = authority.cause.with_proof(proof.0, proof.1);
+        let boundary = Boundary::new("movement.Advance", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let routed = ctx.transaction_boxed(cause, |tx| Box::pin(self.route(tx, id)));
         let Some((stored, kept)) = routed.await? else {
             return Ok(None);

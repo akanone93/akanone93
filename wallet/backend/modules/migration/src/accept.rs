@@ -6,6 +6,7 @@
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MigrationRunId;
 use kit_money::Money;
 use serde_json::{Value, json};
@@ -119,6 +120,8 @@ impl MigrationModule {
     ) -> Result<Vec<Money>, Fault> {
         let id = row_of(run_id);
         let cause = || Cause::operation("migration.Finish");
+        let boundary = Boundary::new("migration.Finishing", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let environment = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move {
@@ -135,6 +138,8 @@ impl MigrationModule {
         if !rest.is_empty() {
             return Ok(rest);
         }
+        let boundary = Boundary::new("migration.Finishing", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
@@ -163,6 +168,8 @@ impl MigrationModule {
     /// An error of the database.
     pub async fn purge(&self, ctx: &mut Context) -> Result<(), Refusal<MigrationError>> {
         let days = i32::try_from(self.settings.file_retention_days()).unwrap_or(i32::MAX);
+        let boundary = Boundary::new("migration.Purge", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.Purge"), |tx| {
             Box::pin(async move {
                 tx.run::<PurgeParts>((days,)).await?;

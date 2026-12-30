@@ -475,3 +475,27 @@ async fn a_module_sets_only_the_sources_that_are_its_own() {
     let (call, request) = ask(Module::Onboarding, closing);
     assert!(door.call(&call, "SetRestriction", request).await.is_ok());
 }
+
+impl kit_contract::suite::Stops for Database {
+    fn stop_at(&self, door: &Real, nth: u32) {
+        door.world.stop.arm(nth);
+    }
+
+    async fn restart(&self, _: &Real) {}
+}
+
+// Verifies: VER-051, VER-053 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn every_change_survives_a_stop_at_each_of_its_boundaries() {
+    let built = |operation: &&Operation| !LATER.contains(&operation.name);
+    let table: Vec<Operation> = OPERATIONS.iter().filter(built).copied().collect();
+    let bench = &Database::default();
+    let run = kit_contract::suite::stops(bench, table.leak(), wallets::CASES);
+    let mut stopped = Box::pin(run).await;
+    stopped
+        .findings
+        .retain(|finding| !NOT_STAGED.iter().any(|name| finding.starts_with(name)));
+    assert_eq!(stopped.findings, Vec::<String>::new());
+    // Where a change runs in the transaction of its caller, that one is the boundary.
+    assert!(stopped.stops >= 4, "{stopped:?}");
+}

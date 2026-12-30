@@ -358,3 +358,25 @@ async fn the_module_passes_the_checks_of_its_interface() {
         "new: {new:#?}\ngone: {gone:#?}"
     );
 }
+
+impl kit_contract::suite::Stops for Database {
+    fn stop_at(&self, door: &Real, nth: u32) {
+        door.staged.world.stop.arm(nth);
+    }
+
+    async fn restart(&self, _: &Real) {}
+}
+
+// Verifies: VER-051, VER-053 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn every_change_survives_a_stop_at_each_of_its_boundaries() {
+    let bench = &Database::default();
+    let run = kit_contract::suite::stops(bench, OPERATIONS, risk::CASES);
+    let mut stopped = Box::pin(run).await;
+    stopped
+        .findings
+        .retain(|finding| !OPEN.contains(&finding.as_str()));
+    assert_eq!(stopped.findings, Vec::<String>::new());
+    // Where a change runs in the transaction of its caller, that one is the boundary.
+    assert!(stopped.stops >= 15, "{stopped:?}");
+}

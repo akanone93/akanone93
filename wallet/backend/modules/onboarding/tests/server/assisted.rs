@@ -148,30 +148,30 @@ async fn nothing_of_the_applicants_part_comes_from_the_agent() {
     world.fake.state().own_numbers = vec!["+999000000001".to_owned()];
     refused_with(
         assist(&world, "+999000000001").await.map(|_| ()),
-        "NotAllowed",
+        "NOT_ALLOWED",
     );
     let id = assist(&world, PHONE).await.unwrap().application_id;
     // The agent's phone asks for the code of the applicant's number.
-    refused_with(world.start(AGENT, PHONE).await, "NotAllowed");
+    refused_with(world.start(AGENT, PHONE).await, "NOT_ALLOWED");
     world.start(MINE, PHONE).await.unwrap();
     let code_data = serde_json::json!({"phoneCode": {"code": world.last_code()}});
     let code_data = crate::world::text(&code_data);
     let proven = world.submit(AGENT, id, "phone", Some(code_data)).await;
     // No code was sent to it, so there is nothing to prove with.
-    refused_with(proven, "NotFound");
+    refused_with(proven, "NOT_FOUND");
     let ask = serde_json::json!({"phone": {"phone": PHONE}});
     let again = world
         .submit(AGENT, id, "phone", Some(crate::world::text(&ask)))
         .await;
-    refused_with(again, "NotAllowed");
+    refused_with(again, "NOT_ALLOWED");
     assert_eq!(world.state_of(id), "started");
     world.prove(MINE, id).await;
     for step in ["phone", "terms", "consents", "pin", "biometrics"] {
         let done = give(&world, id, step, World::data(step, NUMBER)).await;
-        refused_with(done, "NotAllowed");
+        refused_with(done, "NOT_ALLOWED");
     }
     // The number is not taken over by a second capture.
-    refused_with(assist(&world, PHONE).await.map(|_| ()), "NotAllowed");
+    refused_with(assist(&world, PHONE).await.map(|_| ()), "NOT_ALLOWED");
     // Staff capture is as blind, and nobody else submits into it.
     let admitted = world.staff::<op::SubmitStep>(FIRST_STAFF, false);
     let request = SubmitStepRequest {
@@ -184,7 +184,7 @@ async fn nothing_of_the_applicants_part_comes_from_the_agent() {
         .module
         .submit_step(&mut context, &admitted, request)
         .await;
-    refused_with(done.map_err(|r| format!("{r:?}")), "NotFound");
+    refused_with(done.map_err(|r| format!("{r:?}")), "NOT_FOUND");
 }
 
 // Verifies: ONB-053.
@@ -214,7 +214,7 @@ async fn the_handover_time_ends_the_application_also_for_a_late_pin() {
     let done = world
         .submit(MINE, id, "terms", World::data("terms", NUMBER))
         .await;
-    refused_with(done, "ApplicationEnded");
+    refused_with(done, "APPLICATION_ENDED");
     assert_eq!(world.state_of(id), "expired");
 }
 

@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use kit_contract::{Admitted, Hash};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use serde_json::Value;
 
 use crate::attest::attested;
@@ -188,6 +189,8 @@ impl Configuration {
     ) -> Result<crate::ExportResponse, Stop> {
         let request = std::sync::Arc::new(request);
         // A transaction, not a read, so that the files are those of one moment.
+        let boundary = Boundary::new("config.ExportFiles", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Export"), move |tx| {
                 let request = request.clone();
