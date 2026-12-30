@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use kit_contract::{Admitted, Declared, Principal, UuidText, testing::Ask};
 use kit_db::{Context, Tx};
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::{Clock, FixedClock, Instant, SeededRandom, SystemClock};
 use kit_money::Ppm;
 use kit_testdb::TestDb;
@@ -316,6 +317,7 @@ pub(crate) struct World {
     pub(crate) db: Arc<TestDb>,
     pub(crate) parts: Arc<Parts>,
     pub(crate) module: SettlementModule<Parts>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 pub(crate) fn agreement(minimum: i64, share: i32) -> Agreement {
@@ -352,8 +354,15 @@ impl World {
         parts.state().may_decide = true;
         let clock = Arc::new(FixedClock::new(SystemClock.now()));
         let random = Arc::new(SeededRandom::new(7));
-        let module = SettlementModule::new(clock, random, Arc::clone(&parts));
-        Self { db, parts, module }
+        let stop = Arc::new(StopAt::default());
+        let module = SettlementModule::new(clock, random, Arc::clone(&parts))
+            .watched_by(Boundaries::watched(stop.clone()));
+        Self {
+            db,
+            parts,
+            module,
+            stop,
+        }
     }
 
     /// The same with an agreement in force.

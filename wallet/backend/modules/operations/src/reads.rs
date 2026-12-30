@@ -18,6 +18,7 @@ use crate::{
 use kit_contract::{Admitted, Code, Token, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffId};
 
 const SECTION: &str = "ops.GetCustomerSection";
@@ -38,6 +39,8 @@ impl<P: Peers> OpsModule<P> {
         entry: Entry,
     ) -> Result<(), Fault> {
         let (staff, party, id) = (person.to_string(), live.party.to_string(), live.id);
+        let boundary = Boundary::new("ops.RecordRead", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let (once, entry) = (once.clone(), entry.clone());
@@ -60,7 +63,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, SECTION).await?;
+        once.check(&self.boundaries, context, SECTION).await?;
         let role = self.role(principal, person).await?;
         let entry = self
             .entry(principal, SECTION, Some(&role))
@@ -96,7 +99,7 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
-        once.check(context, REVEAL).await?;
+        once.check(&self.boundaries, context, REVEAL).await?;
         let role = self.role(principal, person).await?;
         let entry = self
             .entry(principal, REVEAL, Some(&role))
@@ -116,6 +119,8 @@ impl<P: Peers> OpsModule<P> {
         let staff = person.to_string();
         let field = request.field.clone();
         let reason = request.reason.clone();
+        let boundary = Boundary::new("ops.RevealOne", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let counted = context
             .transaction_boxed(Cause::operation(REVEAL), |tx| {
                 let (once, entry, staff) = (once.clone(), entry.clone(), staff.clone());

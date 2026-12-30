@@ -47,6 +47,39 @@ fn compare(what: &str, found: &str, said: &[(&str, &str)]) {
 
 const FUNCTIONS: &[(&str, &str)] = &[
     (
+        "business.confirm_mandate",
+        "mandates: a second person, or the sole owner with a wait",
+    ),
+    (
+        "business.end_upload",
+        "mandates: the company or the payer ends it",
+    ),
+    ("business.get_mandate", "mandates: one of the company"),
+    (
+        "business.list_mandates",
+        "mandates: of the company, or confirmed ones of the payer",
+    ),
+    (
+        "business.mandate_hindrance",
+        "mandates: why one cannot be uploaded",
+    ),
+    (
+        "business.mandate_told",
+        "mandates: the payer was told, once",
+    ),
+    (
+        "business.mandates_due",
+        "mandates: those that wait for the job",
+    ),
+    (
+        "business.settle_mandate",
+        "mandates: the answer of the payer, only after the wait",
+    ),
+    (
+        "business.upload_mandate",
+        "mandates: a proposal, once for each reference",
+    ),
+    (
         "business.debit_settled",
         "a settlement: only of what was sent, once, its reserve fixed",
     ),

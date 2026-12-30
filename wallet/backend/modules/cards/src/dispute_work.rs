@@ -31,17 +31,22 @@ impl CardModule {
     ) -> Result<HandleDisputeChangeResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let (module, processor) = (self.clone(), connector(admitted));
-        let answer = transaction(ctx, "card.HandleDisputeChange", move |tx| {
-            let (module, once, processor) = (module.clone(), once.clone(), processor.clone());
-            let request = request.clone();
-            Box::pin(async move {
-                if let Some(first) = once.answered::<HandleDisputeChangeResponse>(tx).await? {
-                    return Ok(first);
-                }
-                module.take_result(tx, &processor, &request).await?;
-                once.answer(tx, message(json!({ "accepted": true }))?).await
-            })
-        })
+        let answer = transaction(
+            &self.boundaries,
+            ctx,
+            "card.HandleDisputeChange",
+            move |tx| {
+                let (module, once, processor) = (module.clone(), once.clone(), processor.clone());
+                let request = request.clone();
+                Box::pin(async move {
+                    if let Some(first) = once.answered::<HandleDisputeChangeResponse>(tx).await? {
+                        return Ok(first);
+                    }
+                    module.take_result(tx, &processor, &request).await?;
+                    once.answer(tx, message(json!({ "accepted": true }))?).await
+                })
+            },
+        )
         .await?;
         let _ = self.work_disputes(ctx).await;
         Ok(answer)
@@ -94,7 +99,7 @@ impl CardModule {
 
     /// Does for each dispute what is due; a step without an answer stays due.
     pub(crate) async fn work_disputes(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<DueDisputes>(()).await?) })
         })
         .await?;
@@ -108,7 +113,7 @@ impl CardModule {
 
     async fn dispute_now(&self, ctx: &mut Context, id: &str) -> Result<(Row, Dispute), Fault> {
         let id = id.to_owned();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let id = id.clone();
             Box::pin(async move { locked_dispute(tx, &id).await })
         })
@@ -119,7 +124,7 @@ impl CardModule {
     async fn moved(&self, ctx: &mut Context, was: &Dispute, next: Dispute) -> Result<(), Fault> {
         let (state, id) = (was.state.clone(), was.id.clone());
         let told = next.state != was.state || next.reminded != was.reminded;
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let (state, id, next) = (state.clone(), id.clone(), next.clone());
             Box::pin(async move {
                 let (_, mut d) = locked_dispute(tx, &id).await?;
@@ -269,7 +274,7 @@ impl CardModule {
         F: Fn(&mut Dispute) + Clone + Send + Sync + 'static,
     {
         let id = id.to_owned();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let (id, change) = (id.clone(), change.clone());
             Box::pin(async move {
                 let (_, mut d) = locked_dispute(tx, &id).await?;
@@ -319,7 +324,7 @@ impl CardModule {
         }
         if shortfall > 0 {
             let (module, card, key) = (self.clone(), row.id.clone(), booking.key.clone());
-            transaction(ctx, "card.Sweep", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                 let (module, card, key) = (module.clone(), card.clone(), key.clone());
                 Box::pin(async move {
                     let row = crate::store::lock(tx, &card).await?;

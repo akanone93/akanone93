@@ -388,6 +388,9 @@ pub struct Settings {
     pub unknown_alert_age: Duration,
     /// `connector.reportMaxAge`.
     pub report_max_age: Duration,
+    /// The most months between two checks of an outside model (`aml.modelReviewMonths`). While it
+    /// is not known, no answer of a model is taken.
+    pub model_review_months: Option<u32>,
 }
 
 impl Default for Settings {
@@ -410,6 +413,7 @@ impl Default for Settings {
             enquiry_schedule: [10, 30, 120, 600, 1800].into_iter().map(seconds).collect(),
             unknown_alert_age: seconds(1800),
             report_max_age: seconds(180 * 86_400),
+            model_review_months: None,
             callback_bytes: 1 << 20,
             refusal_limit: 20,
             match_wait: seconds(120),

@@ -11,8 +11,9 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 use kit_money::{Currency, Money};
 
+use crate::acting::{Touches, wallet_of};
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
 use crate::ports::{Outside, QuoteAsk};
 use crate::prepare::wallet_end;
@@ -236,7 +237,12 @@ impl<O: Outside> TransferModule<O> {
         request: AnswerRequestRequest,
     ) -> Result<AnswerRequestResponse, Fault> {
         let name = "transfer.AnswerRequest";
-        let party = customer(admitted)?;
+        let wallet = wallet_of(request.source.as_ref());
+        let touches = Touches {
+            wallet: wallet.as_deref(),
+            amount: None,
+        };
+        let party = self.party_of(admitted, touches).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         // Each step can be repeated, so only the key and its content are noted.
         self.begin(ctx, &once, name).await?;

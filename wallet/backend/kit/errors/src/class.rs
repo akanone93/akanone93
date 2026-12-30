@@ -80,4 +80,10 @@ impl Class {
             Self::DeadlineExceeded => "deadline_exceeded",
         }
     }
+
+    /// The class with this code of the Connect protocol.
+    #[must_use]
+    pub fn from_connect(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|class| class.connect() == code)
+    }
 }

@@ -190,8 +190,13 @@ impl Sides for Parts {
         let state = self.state();
         (!state.far.no_business_day).then(|| state.today.clone())
     }
-    async fn pdf(&self, _: &str, _: u32) -> Result<Option<FilePart>, NoAnswer> {
-        Ok(None)
+    async fn pdf(&self, content: &str, _: u32) -> Result<Option<FilePart>, NoAnswer> {
+        kit_document::filled(&settlement::forms::BATCH, content).unwrap();
+        Ok(Some(FilePart {
+            content: "cGFnZQ==".to_owned(),
+            parts: 1,
+            file_hash: "0".repeat(64),
+        }))
     }
     async fn errand(&self, name: &str, errand: &Errand) -> Result<(), NoAnswer> {
         let far = &mut self.state().far;

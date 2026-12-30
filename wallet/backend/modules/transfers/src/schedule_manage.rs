@@ -9,8 +9,9 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{CalendarDate, PayeeId, ScheduleId};
 use serde_json::json;
 
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::{Once, answer};
 use crate::ports::Outside;
 use crate::queries::{DueDates, MoveDates, ScheduleRow, ScheduleRows, SetSchedule};
@@ -21,15 +22,6 @@ use crate::{
     PauseScheduleRequest, PauseScheduleResponse, ResumeScheduleRequest, ResumeScheduleResponse,
     TransferDayRule, TransferError, TransferFrequency, TransferSchedule, TransferScheduleState, op,
 };
-
-/// The customer who acts for himself, or nothing for staff, who reach any schedule with the
-/// permission and the reason that the operation asks for.
-fn actor<O: Declared>(admitted: &Admitted<O>) -> Result<Option<String>, Fault> {
-    if admitted.principal().caller() == Caller::Staff {
-        return Ok(None);
-    }
-    customer(admitted).map(Some)
-}
 
 /// A schedule as it is shown, without its dates.
 fn shown(row: &Row) -> Result<TransferSchedule, Fault> {
@@ -49,6 +41,16 @@ fn shown(row: &Row) -> Result<TransferSchedule, Fault> {
 }
 
 impl<O: Outside> TransferModule<O> {
+    /// The party of a customer or a company, or nothing for staff, who reach any schedule with
+    /// the permission and the reason that the operation asks for.
+    async fn actor<Op: Declared>(&self, admitted: &Admitted<Op>) -> Result<Option<String>, Fault> {
+        if admitted.principal().caller() == Caller::Staff {
+            return Ok(None);
+        }
+        let party = self.party_of(admitted, Touches::default()).await?;
+        Ok(Some(party))
+    }
+
     /// The next run dates, moved off closed days (TRF-041, TRF-043).
     pub(crate) async fn dates_after(
         &self,
@@ -123,7 +125,7 @@ impl<O: Outside> TransferModule<O> {
         request: ListSchedulesRequest,
     ) -> Result<ListSchedulesResponse, Fault> {
         let asked = request.party_id.map(|p| p.to_string());
-        let party = match actor(admitted)? {
+        let party = match self.actor(admitted).await? {
             Some(own) if asked.as_ref().is_none_or(|p| *p == own) => own,
             Some(_) => return Err(not_found()),
             None => asked.ok_or(invalid("party_id"))?,
@@ -185,7 +187,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::PauseSchedule>,
         request: PauseScheduleRequest,
     ) -> Result<PauseScheduleResponse, Fault> {
-        let party = actor(admitted)?;
+        let party = self.actor(admitted).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = once.take(tx).await? {
             return answer(&first);
@@ -203,7 +205,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::ResumeSchedule>,
         request: ResumeScheduleRequest,
     ) -> Result<ResumeScheduleResponse, Fault> {
-        let party = actor(admitted)?;
+        let party = self.actor(admitted).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = once.take(tx).await? {
             return answer(&first);
@@ -223,7 +225,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CancelSchedule>,
         request: CancelScheduleRequest,
     ) -> Result<CancelScheduleResponse, Fault> {
-        let party = actor(admitted)?;
+        let party = self.actor(admitted).await?;
         let id = request.schedule_id.to_string();
         let today = self.outside.local_now().date;
         let (id, party, today) = (id.as_str(), party.as_deref(), today.as_str());

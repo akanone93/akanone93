@@ -4,6 +4,7 @@
 //! A database of its own for each test, made from the template, and a module on it.
 
 use core::time::Duration;
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::Instant;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -312,6 +313,7 @@ pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) module: RiskModule,
     pub(crate) around: Arc<Around>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 impl World {
@@ -352,13 +354,20 @@ impl World {
             lenient: Mutex::new(false),
             teams: Mutex::new(Some(Vec::new())),
         });
-        let module = RiskModule::new(
+        let stop = Arc::new(StopAt::default());
+        let mut module = RiskModule::new(
             clock,
             Arc::new(SeededRandom::new(7)),
             around.clone(),
             &[9; 32],
         );
-        let world = Self { db, module, around };
+        module.watched_by(Boundaries::watched(stop.clone()));
+        let world = Self {
+            db,
+            module,
+            around,
+            stop,
+        };
         world.fed().await;
         world.release(1, rules).await;
         world

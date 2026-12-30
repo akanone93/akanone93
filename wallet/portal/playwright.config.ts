@@ -14,6 +14,7 @@ const serve = (app: string, port: number) => ({
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'pictures.spec.ts',
   workers: 1,
   reporter: 'line',
   use: { launchOptions: existsSync(local) ? { executablePath: local } : {} },

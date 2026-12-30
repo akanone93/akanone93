@@ -57,10 +57,13 @@ async fn a_confirmed_transfer_is_reserved_sent_once_and_booked_once() {
     let held = "SELECT count(*) FROM ledger.hold WHERE state = 'active'";
     assert_eq!(world.number(held), 0);
     let events = format!(
-        "SELECT count(*) FROM movement.kit_outbox WHERE subject::text = '{}'",
+        "SELECT string_agg(kind || (data::jsonb ? 'noticeDue')::text, ' ' ORDER BY sequence) \
+         FROM movement.kit_outbox WHERE subject::text = '{}'",
         sent.movement_id
     );
-    assert_eq!(world.number(&events), 2);
+    // It waits, the customer is told that it waits long, and it ends.
+    let told = "movement.pending.v1false movement.pending.v1true movement.completed.v1false";
+    assert_eq!(world.db.ask(&events).trim(), told);
 }
 
 // Verifies: MOV-022, MOV-026. Example: MOV-026/a (C).
@@ -272,4 +275,60 @@ async fn a_blocked_or_emptied_wallet_still_pays_what_has_left_and_nothing_more()
         world.number("SELECT count(*) FROM ledger.hold WHERE state = 'active'"),
         0
     );
+}
+
+// Verifies: MOV-091 (I, F).
+#[tokio::test(flavor = "multi_thread")]
+async fn whoever_waits_long_is_told_once_and_a_finished_payment_tells_nobody() {
+    let world = World::new().await;
+    let alice = world.person(100_000).await;
+    let (quick, slow) = (
+        world.send_out(&alice, 1_000).await,
+        world.send_out(&alice, 2_000).await,
+    );
+    let told = |of: &movement::Movement| {
+        world.number(&format!(
+            "SELECT count(*) FROM movement.kit_outbox WHERE subject = '{}' \
+             AND kind = 'movement.pending.v1' AND (data::jsonb ->> 'noticeDue')::boolean",
+            of.movement_id
+        ))
+    };
+    // At its bound of ten seconds nobody is told yet, and the quick one ends before.
+    let answers = &world.outside.sea.ask_says;
+    answers.lock().unwrap().push_back(Say::Is(Class::Done));
+    world.at("2026-03-10T09:00:10.000Z");
+    world.work().await;
+    assert_eq!((told(&quick), told(&slow)), (0, 0));
+    let ended = [&quick, &slow].map(|one| world.state_of(one));
+    assert!(ended.contains(&"completed".to_owned()), "{ended:?}");
+    // A stop at any step tells neither twice nor never.
+    world.at("2026-03-10T09:00:11.000Z");
+    for nth in 1..8 {
+        world.engine.stop_at(nth);
+        let _ = world
+            .engine
+            .resume(&mut world.context(), i64::MAX / 2, 50)
+            .await;
+    }
+    world.engine.stop_at(0);
+    let (mut one, mut two) = (world.context(), world.context());
+    let (first, second) = tokio::join!(
+        world.engine.resume(&mut one, i64::MAX / 2, 50),
+        world.engine.resume(&mut two, i64::MAX / 2, 50),
+    );
+    first.unwrap();
+    second.unwrap();
+    assert_eq!(told(&quick) + told(&slow), 1);
+    world.at("2026-03-10T10:00:00.000Z");
+    world.work().await;
+    assert_eq!(told(&quick) + told(&slow), 1);
+    // The role itself cannot tell it earlier, again, or of a finished payment.
+    for of in [&quick, &slow] {
+        let id = uuid(of.movement_id);
+        let ask = format!("SELECT 1 / movement.tell_pending('{id}', 0, 9000000000000)::int");
+        assert!(crate::reversal::by_hand(&world, true, &[&ask]).is_err());
+    }
+    let own =
+        "INSERT INTO movement.notice (movement_id, at_ms) SELECT id, 1 FROM movement.movement";
+    assert!(crate::reversal::by_hand(&world, true, &[own]).is_err());
 }

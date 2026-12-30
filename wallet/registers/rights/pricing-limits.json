@@ -45,5 +45,22 @@
       "text": "`pricing.GrantTemporaryLimit`"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "Contract, name, shops, keys, payout, money of the merchant",
+      "name": "shop.owner",
+      "operations": [
+        "pricing.GetRemainingLimits"
+      ],
+      "text": "`merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest`, `merchant.EndPayoutAccount`"
+    },
+    {
+      "allows": "Accounts, entries, orders, standing orders, payees, limits",
+      "name": "company.payments.view",
+      "operations": [
+        "pricing.GetRemainingLimits"
+      ],
+      "text": "`account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits`"
+    }
+  ]
 }

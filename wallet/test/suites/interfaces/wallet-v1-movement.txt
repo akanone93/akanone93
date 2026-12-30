@@ -17,6 +17,7 @@ enum wallet.v1.MovementState
 message wallet.v1.Movement
 message wallet.v1.MovementCharge
 message wallet.v1.MovementContainer
+message wallet.v1.MovementContainerItem
 message wallet.v1.MovementContent
 message wallet.v1.MovementContentRow
 message wallet.v1.MovementDetails
@@ -131,6 +132,10 @@ wallet.v1.MovementContainer.items 6 repeated MovementItemSum
 wallet.v1.MovementContainer.movement_id 2 string
 wallet.v1.MovementContainer.state 3 MovementState
 wallet.v1.MovementContainer.total 5 Money
+wallet.v1.MovementContainerItem.movement_id 3 optional string
+wallet.v1.MovementContainerItem.number 1 uint32
+wallet.v1.MovementContainerItem.reason 4 optional string
+wallet.v1.MovementContainerItem.state 2 MovementState
 wallet.v1.MovementContent.act 2 string
 wallet.v1.MovementContent.hash 5 optional string
 wallet.v1.MovementContent.ref 4 string
@@ -144,6 +149,7 @@ wallet.v1.MovementDecision.MOVEMENT_DECISION_APPROVE 1
 wallet.v1.MovementDecision.MOVEMENT_DECISION_CLAIM 3
 wallet.v1.MovementDecision.MOVEMENT_DECISION_DECLINE 2
 wallet.v1.MovementDecision.MOVEMENT_DECISION_UNSPECIFIED 0
+wallet.v1.MovementDetails.content 6 optional MovementContent
 wallet.v1.MovementDetails.expected_at 4 optional string
 wallet.v1.MovementDetails.history 2 repeated MovementTransition
 wallet.v1.MovementDetails.links 3 repeated MovementLink
@@ -372,8 +378,10 @@ wallet.v1.MovementServiceEndMandateRequest.mandate_id 1 string
 wallet.v1.MovementServiceEndMandateResponse.mandate 1 MovementMandate
 wallet.v1.MovementServiceGetByReferenceRequest.reference 1 string
 wallet.v1.MovementServiceGetByReferenceResponse.details 1 MovementDetails
+wallet.v1.MovementServiceGetContainerRequest.after 2 optional uint32
 wallet.v1.MovementServiceGetContainerRequest.container_id 1 string
 wallet.v1.MovementServiceGetContainerResponse.container 1 MovementContainer
+wallet.v1.MovementServiceGetContainerResponse.lines 2 repeated MovementContainerItem
 wallet.v1.MovementServiceGetRequest.movement_id 1 string
 wallet.v1.MovementServiceGetResponse.details 1 MovementDetails
 wallet.v1.MovementServiceGetStateRequest.lookup 1 MovementLookup
@@ -392,6 +400,7 @@ wallet.v1.MovementServiceListRequest.state 7 optional MovementState
 wallet.v1.MovementServiceListRequest.structured_reference 2 optional string
 wallet.v1.MovementServiceListRequest.to 11 optional string
 wallet.v1.MovementServiceListRequest.to_amount 9 optional Money
+wallet.v1.MovementServiceListRequest.to_decide 14 bool
 wallet.v1.MovementServiceListResponse.as_of 3 string
 wallet.v1.MovementServiceListResponse.movements 1 repeated Movement
 wallet.v1.MovementServiceListResponse.next_page_token 2 optional string

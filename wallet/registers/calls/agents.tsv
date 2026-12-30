@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# agent.AddAssistant: ports.rs Outside::relate
+agent.AddAssistant	party.AddRelation
+# agent.AddOutlet: ports.rs Outside::relate
+agent.AddOutlet	party.AddRelation
+# agent.Apply: ports.rs Outside::relate
+agent.Apply	party.AddRelation
+# agent.ApproveContract: ports.rs Outside::relate, for the agent above
+agent.ApproveContract	party.AddRelation
+# agent.BindDevice: ports.rs Outside::open_wallet, the next step of the agent (advance.rs)
+agent.BindDevice	wallet.Open
+# agent.BindDevice: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+agent.BindDevice	ledger.OpenAccount
+# agent.BindDevice: ports.rs Outside::restrict, the deposit pays nothing (advance.rs)
+agent.BindDevice	wallet.SetRestriction
+# agent.BindDevice: through wallet.SetRestriction: wallets stops the side in the ledger
+agent.BindDevice	ledger.PlaceHold
+# agent.RecordVisit: ports.rs Outside::open_wallet, the next step of the agent (advance.rs)
+agent.RecordVisit	wallet.Open
+# agent.RecordVisit: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+agent.RecordVisit	ledger.OpenAccount
+# agent.RecordVisit: ports.rs Outside::restrict, the deposit pays nothing (advance.rs)
+agent.RecordVisit	wallet.SetRestriction
+# agent.RecordVisit: through wallet.SetRestriction: wallets stops the side in the ledger
+agent.RecordVisit	ledger.PlaceHold
+# agent.ReplaceOutletCode: ports.rs Outside::open_wallet, the next step of the agent (advance.rs)
+agent.ReplaceOutletCode	wallet.Open
+# agent.ReplaceOutletCode: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+agent.ReplaceOutletCode	ledger.OpenAccount
+# agent.ReplaceOutletCode: ports.rs Outside::restrict, the deposit pays nothing (advance.rs)
+agent.ReplaceOutletCode	wallet.SetRestriction
+# agent.ReplaceOutletCode: through wallet.SetRestriction: wallets stops the side in the ledger
+agent.ReplaceOutletCode	ledger.PlaceHold
+# agent.SetOutletStatus: ports.rs Outside::open_wallet, the next step of the agent (advance.rs)
+agent.SetOutletStatus	wallet.Open
+# agent.SetOutletStatus: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+agent.SetOutletStatus	ledger.OpenAccount
+# agent.SetOutletStatus: ports.rs Outside::restrict, the deposit pays nothing (advance.rs)
+agent.SetOutletStatus	wallet.SetRestriction
+# agent.SetOutletStatus: through wallet.SetRestriction: wallets stops the side in the ledger
+agent.SetOutletStatus	ledger.PlaceHold
+# agent.SetOutletStatus: ports.rs Outside::restrict, the float of a lifted outlet (status.rs)
+agent.SetOutletStatus	wallet.LiftRestriction
+# agent.SetOutletStatus: through wallet.LiftRestriction: wallets lifts the stop in the ledger
+agent.SetOutletStatus	ledger.ReleaseHold
+# agent.SubmitTest: ports.rs Outside::open_wallet, the next step of the agent (advance.rs)
+agent.SubmitTest	wallet.Open
+# agent.SubmitTest: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+agent.SubmitTest	ledger.OpenAccount
+# agent.SubmitTest: ports.rs Outside::restrict, the deposit pays nothing (advance.rs)
+agent.SubmitTest	wallet.SetRestriction
+# agent.SubmitTest: through wallet.SetRestriction: wallets stops the side in the ledger
+agent.SubmitTest	ledger.PlaceHold
+# agent.PrepareCashIn: ports.rs Outside::report_self_dealing
+agent.PrepareCashIn	risk.OpenCase
+# agent.PrepareCashOut: ports.rs Outside::report_self_dealing
+agent.PrepareCashOut	risk.OpenCase
+# agent.RemoveAssistant: ports.rs Outside::unrelate
+agent.RemoveAssistant	party.EndRelation
+# agent.SetAgentStatus: ports.rs Outside::restrict, the floats of the agent
+agent.SetAgentStatus	wallet.SetRestriction
+# agent.SetAgentStatus: through wallet.SetRestriction: wallets stops the side in the ledger
+agent.SetAgentStatus	ledger.PlaceHold
+# agent.SetAgentStatus: ports.rs Outside::restrict, the floats of the agent
+agent.SetAgentStatus	wallet.LiftRestriction
+# agent.SetAgentStatus: through wallet.LiftRestriction: wallets lifts the stop in the ledger
+agent.SetAgentStatus	ledger.ReleaseHold

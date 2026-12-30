@@ -599,6 +599,8 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| An order of two facts in `market.rankingRule` is written as one text, `youngest, newest`; a set of both is read in the order of the letters | A set of the release has no order | §9 |
+| Opening hours follow the clock of the institution at the begin of the day | The time zone of the pack is the one of the institution (`CFG-003`) | §9 |
 | Every payment is a partner request opened on the host sheet; the mini app never submits | The customer confirms on the institution's screen only | Decision record |
 | Benefits and points wait `market.benefitHold` before booking | No money or points need to be taken back after a refund in the normal case | `market.benefitHold` |
 | A free fee is repaid as cashback | The fee rules stay in `pricing` and need no special case | Change `pricing` |

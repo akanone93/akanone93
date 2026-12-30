@@ -166,6 +166,27 @@ async fn a_file_without_cover_waits_as_scheduled_and_says_so_once() {
     assert_eq!(world.order_state(&order), "withdrawn");
 }
 
+// Verifies: BUS-042.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_without_cover_ends_with_its_day_and_says_why() {
+    let (world, vault) = company().await;
+    let (file, order) = submitted(&world, 1).await;
+    vault.said().poor = true;
+    both_approve(&world, 4, &order).await;
+    assert_eq!(world.file("state", &file), "scheduled");
+    world.seed("UPDATE business.file SET execution_day = '2026-11-30';");
+    let mut context = world.context();
+    world.module.run_orders(&mut context).await.unwrap();
+    assert_eq!(world.file("state", &file), "discarded");
+    assert_eq!(world.order_state(&order), "withdrawn");
+    // Cover that comes later sends nothing.
+    vault.said().poor = false;
+    world.module.run_orders(&mut context).await.unwrap();
+    assert_eq!(vault.said().submits, 0);
+    let again = world.does("CheckFile", 9, json!({ "fileId": file })).await;
+    refused(again, "WLT-2165");
+}
+
 // Verifies: BUS-012, BUS-019.
 #[tokio::test(flavor = "multi_thread")]
 async fn stopping_and_repeating_keep_to_right_account_and_ceiling() {

@@ -9,8 +9,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use kit_contract::{
-    Admitted, Approved, Assurance, Base64, Call, Caller, Channel, Code, Declared, Device, Halt,
-    Halted, Hash, PersonalText, Principal, Refusal, Session, Signed, Strength, UuidText,
+    ActingFor, Admitted, Approved, Assurance, Base64, Call, Caller, Channel, Code, Declared,
+    Device, EntityRef, Halt, Halted, Hash, PersonalText, Principal, Refusal, Session, Signed,
+    Strength, UuidText,
 };
 use kit_db::Context;
 use kit_ids::{
@@ -132,6 +133,16 @@ pub(crate) fn person<O: Declared>(who: Who, key: UuidText) -> Result<Admitted<O>
             assurance: Assurance::Al3,
         }),
         None => principal,
+    };
+    // Whoever acts for a company holds every right of it that opens the operation (BUS-019).
+    let principal = if who.role == Caller::Business {
+        let company = EntityRef::parse(kit_contract::testing::COMPANY).unwrap();
+        let rights = O::OPERATION
+            .of_others()
+            .map(|name| Code::parse(name).unwrap());
+        principal.acting(ActingFor::proven(company, rights))
+    } else {
+        principal
     };
     Admitted::check(&call(principal, key)).map_err(code_of)
 }

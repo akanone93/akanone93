@@ -6,9 +6,10 @@
 use core::fmt;
 use core::future::Future;
 
+use kit_errors::GeneralError;
 use serde_json::Value;
 
-use crate::{Admitted, Call, Declared, Halted, Operation, Wire};
+use crate::{Access, Admitted, Call, Caller, Declared, Halted, Operation, Wire};
 
 /// A request or an answer in its JSON form. It can hold data of a person, so its `Debug` shows
 /// nothing.
@@ -58,13 +59,34 @@ pub trait Door: Send + Sync {
     ) -> impl Future<Output = Result<Body, Halted>> + Send;
 }
 
+crate::module_errors! {
+    /// What a person of a company learns at the door of every module (BUS-019).
+    pub enum CompanyError(kit_errors::codes::business::Business) {
+        /// No row of the rights of a company opens this operation for the person.
+        RightMissing = RIGHT_MISSING, PermissionDenied, No;
+    }
+}
+
+/// The refusal of a check; for a person of a company with the code of the missing right.
+fn closed(operation: &Operation, call: &Call, refused: GeneralError) -> Halted {
+    let company = |access: &Access| access.caller == Caller::Business;
+    let caller = call.principal().caller();
+    if caller == Caller::Business
+        && operation.access.iter().any(company)
+        && matches!(refused, GeneralError::NotAllowed)
+    {
+        return Halted::Refused(crate::Refused::of(CompanyError::RightMissing));
+    }
+    refused.into()
+}
+
 /// Checks the call and reads the request.
 ///
 /// # Errors
 /// What the check refuses, and `WLT-0002` for a request that cannot be read.
 #[doc(hidden)]
 pub fn enter<O: Declared>(call: &Call, request: Body) -> Result<(Admitted<O>, O::Request), Halted> {
-    let admitted = Admitted::check(call)?;
+    let admitted = Admitted::check(call).map_err(|refused| closed(O::OPERATION, call, refused))?;
     Ok((admitted, O::Request::read(request.into_value())?))
 }
 

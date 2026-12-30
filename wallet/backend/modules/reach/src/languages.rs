@@ -9,6 +9,7 @@ use std::sync::Arc;
 use kit_contract::{Code, Language, Refusal};
 use kit_db::{Cause, Context, DbError};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::fault::{Fault, refusal};
@@ -117,6 +118,8 @@ impl ReachModule {
         language: &Language,
     ) -> Result<bool, Refusal<ReachError>> {
         let cause = Cause::operation("reach.TranslationMissing");
+        let boundary = Boundary::new("reach.TranslationMissing", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let noted = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move {
@@ -151,6 +154,8 @@ impl ReachModule {
     ) -> Result<bool, Refusal<ReachError>> {
         let row = row_of(party);
         let cause = Cause::operation("reach.LanguageFallback");
+        let boundary = Boundary::new("reach.TellFallback", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let added = ctx
             .transaction_boxed(cause, |tx| {
                 Box::pin(async move { tx.run::<NoteNotice>((row, language.as_str())).await })

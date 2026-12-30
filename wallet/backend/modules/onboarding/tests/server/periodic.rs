@@ -106,10 +106,10 @@ async fn a_review_is_approved_by_two_others_with_the_right_and_recorded() {
         .showing(&[Approval::FourEyes, Approval::Reason])
         .holding("wallet.onboarding.approve");
     let signer = Admitted::check(&world.call(signer.call().unwrap().principal().clone())).unwrap();
-    refused_with(approve_as(&world, &signer, party).await, "NotAllowed");
+    refused_with(approve_as(&world, &signer, party).await, "NOT_ALLOWED");
     for staff in [FIRST_STAFF, SECOND_STAFF] {
         world.fake.state().related = vec![StaffId::parse(staff).unwrap()];
-        refused_with(approve(&world, party).await, "DecisionNotAllowed");
+        refused_with(approve(&world, party).await, "DECISION_NOT_ALLOWED");
     }
     world.fake.state().related = Vec::new();
     assert_eq!(approvals(&world), "0");
@@ -230,7 +230,7 @@ async fn an_unanswered_lowering_is_repeated_and_blocks_approval_and_upgrade() {
     let mut context = world.context();
     assert!(world.module.sweep(&mut context).await.is_err());
     let early = approve(&world, party).await;
-    refused_with(early, "ChangedMeanwhile");
+    refused_with(early, "CHANGED_MEANWHILE");
     set(&world, party, "level1");
     let signed_in = Phone {
         device: DEVICE,
@@ -249,7 +249,7 @@ async fn an_unanswered_lowering_is_repeated_and_blocks_approval_and_upgrade() {
         })
         .await
         .unwrap();
-    refused_with(done.map_err(|r| format!("{r:?}")), "NotAllowed");
+    refused_with(done.map_err(|r| format!("{r:?}")), "NOT_ALLOWED");
     set(&world, party, "level3");
     world.fake.state().level_down = false;
     world.tamper("UPDATE onboarding.data_review SET asked_at = asked_at - interval '1 hour'");
@@ -325,7 +325,7 @@ async fn measures_count_and_time_without_naming_anybody() {
         .module
         .get_measures(&mut context, &admitted, ask("2026-02-01", "2026-01-01"))
         .await;
-    refused_with(backwards.map_err(|r| format!("{r:?}")), "InvalidRequest");
+    refused_with(backwards.map_err(|r| format!("{r:?}")), "INVALID_REQUEST");
 }
 
 async fn why(world: &World, party: PartyId) -> Option<String> {

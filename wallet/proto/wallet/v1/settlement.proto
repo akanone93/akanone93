@@ -17,7 +17,10 @@ service SettlementService {
   // Batches by counterparty, party, state, kind and day, in pages.
   rpc ListBatches(SettlementServiceListBatchesRequest) returns (SettlementServiceListBatchesResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.view"]
+      permission: [
+        "wallet.settlement.view",
+        "shop.report"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -27,7 +30,10 @@ service SettlementService {
   // One batch with its reserve and a page of its lines.
   rpc GetBatch(SettlementServiceGetBatchRequest) returns (SettlementServiceGetBatchResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.view"]
+      permission: [
+        "wallet.settlement.view",
+        "shop.report"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -37,7 +43,10 @@ service SettlementService {
   // One batch as a file.
   rpc ExportBatch(SettlementServiceExportBatchRequest) returns (SettlementServiceExportBatchResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.prepare"]
+      permission: [
+        "wallet.settlement.prepare",
+        "shop.report"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -47,6 +56,7 @@ service SettlementService {
   // What a payout at once would pay, cost and reach. Changes nothing.
   rpc PreparePayOutNow(SettlementServicePreparePayOutNowRequest) returns (SettlementServicePreparePayOutNowResponse) {
     option (declaration) = {
+      permission: ["shop.owner"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -58,7 +68,8 @@ service SettlementService {
     option (declaration) = {
       permission: [
         "wallet.settlement.approve",
-        "wallet.settlement.prepare"
+        "wallet.settlement.prepare",
+        "shop.owner"
       ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2

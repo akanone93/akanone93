@@ -568,8 +568,8 @@ The screening of a payment has its own time limit, because the answer comes from
 | `RSK-104` | When a fraud is confirmed, the case **MUST** carry the time by which the authority must be told, from `incidents.fraudReportHours` of the country pack. Staff **MUST** be alerted at half of it, until `reporting` has sent the report. | I, F | High | WIP |
 | `RSK-110` | Every night a freshly started instance **MUST** compute at least `risk.recheckShare` of the decisions of the day again from their stored facts and versions, chosen with the root that the watch published for midnight. Every difference **MUST** be reported to the watch as a security signal. | I, S | High | WIP |
 | `RSK-111` | After a decision signed by two staff, an account confirmed as used for fraud **MUST** be entered in the register of `networks.fraudRegister` within `complaints.fraudNotifyMinutes`. An entry that proves wrong **MUST** be withdrawn within 24 h, the person **MUST** be told, and both steps **MUST** stay in the record. | I, C, S | High | SPEC |
-| `RSK-112` | Every score or model of an outside system **MUST** have an owner, a version and a check against the own results at least every `aml.modelReviewMonths`: hits, false alarms, change over time and difference between groups of people. Without a valid check its answer **MUST** count as no answer, and the own rules decide. | U, I, R | High | SPEC |
-| `RSK-113` | Every alert **MUST** have a longest handling time by its severity (`aml.alertHours`), **MUST** rise to the next level when it has passed, and **MUST NOT** be closed by time or by a model. | F, I | Medium | SPEC |
+| `RSK-112` | Every score or model of an outside system **MUST** have an owner, a version and a check against the own results at least every `aml.modelReviewMonths`: hits, false alarms, change over time and difference between groups of people. Without a valid check its answer **MUST** count as no answer, and the own rules decide. | U, I, R | High | WIP |
+| `RSK-113` | Every alert **MUST** have a longest handling time by its severity (`aml.alertHours`), **MUST** rise to the next level when it has passed, and **MUST NOT** be closed by time or by a model. | F, I | Medium | WIP |
 
 ## 6. Operations
 
@@ -774,6 +774,9 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| What is known of a merged party is added to the one that stays and is not removed from the other | History is never deleted, and nobody loses a sign by a merger | §19 |
+| A program without a base amount knows no threshold of money, and one outside its bounds keeps the earlier release in force | A rule that names an unknown threshold is refused, never guessed | `risk.baseAmount` |
+| The severity of an alert is that of its case: `fraud`, `insider` and every person rated `high` or not rated at all count as high, the rest of `aml` as medium; the earlier of this time and the deadline of the kind holds. An alert that joins an open case may make its deadline earlier, nothing makes it later | `RSK-113` names no scale; the stricter reading | A field for the severity in the rules |
 | The program of `risk` reads the newest release every 4 s and checks both signatures against the lines `staff` of the file `trust` in its folder of keys; a missing or unreadable file trusts nobody | `RSK-032`; a key that two persons share is refused | Settings of the installation |
 | `operations` asks `risk.Decide` as itself, only for the kind `staff_action`; no other module asks that kind, and `operations` calls nothing else without a pass | §4.1 names it as the caller; `risk.Decide` is for `system`, so no pass is handed on | Decision record |
 | The asking module gets no reason, only a decision and a neutral class | A reason in a text, a log or a movement would warn the person concerned | Decision record |

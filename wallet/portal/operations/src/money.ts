@@ -94,7 +94,7 @@ export const MONEY = [
   describe(
     'OP-51',
     'The module creates what stands here.',
-    'Start Reconciliation settlement.StartReconciliation;Get Reconciliation settlement.GetReconciliation;Get Statement settlement.GetStatement;List Exceptions settlement.ListExceptions',
+    'Get Reconciliation settlement.GetReconciliation;Get Statement settlement.GetStatement;List Exceptions settlement.ListExceptions',
     '',
     'Continue the run settlement.StartReconciliation;Match these two settlement.ResolveException;Book the day settlement.PayCounterparty',
   ),
@@ -126,5 +126,11 @@ export const MONEY = [
     '',
     '',
   ),
-  describe('OP-56', 'The module creates what stands here.', '', '', ''),
+  describe(
+    'OP-56',
+    'Rates appear here once a source is read.',
+    'Rates pricing.ListRates',
+    'mid source waiting readAt endsAt',
+    'Enter a rate pricing.EnterRate;Confirm a rate pricing.ConfirmRate',
+  ),
 ];

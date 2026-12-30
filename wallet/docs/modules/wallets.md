@@ -402,14 +402,14 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-093` | With every proof of §4.3 the module **MUST** make a resolution pack: the claim of each customer by currency, the safeguarded accounts with bank and balance, payments on their way, the last proofs with differences, and a list of contracts, agents, suppliers and responsible persons. Its sums **MUST** equal the proof. | P, I | High | SPEC |
 | `WAL-094` | The pack **MUST** be encrypted for named persons, **MUST** lie in the archive outside the cell, **MUST** be readable without any part of the wallet system, and **MUST** be handed over within `safeguarding.packHours`. The hand-over **MUST** be exercised once a year. | S, E, R | High | SPEC |
 | `WAL-095` | Where `safeguarding.insurerFile` names a format, the module **MUST** make the file for the insurer of deposits from the same claims, so that each customer is insured by name. | I, C | Medium | SPEC |
-| `WAL-096` | Each day the module **MUST** work out the share of customers' money at each bank and **MUST** alert finance when one is above `safeguarding.bankShareMax`. An institution **MUST** be able to use several banks without a change of program code. | U, I | Medium | SPEC |
+| `WAL-096` | Each day the module **MUST** work out the share of customers' money at each bank and **MUST** alert finance when one is above `safeguarding.bankShareMax`. An institution **MUST** be able to use several banks without a change of program code. | U, I | Medium | WIP |
 
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `wallet.Open` | `system`, `customer` | Open a wallet with the evidence of §15.1 | `approve` |
-| `wallet.AnswerInvitation`, `SetHolders` | `customer` | Accept or decline a place as holder; change holders or `signing` | `approve` |
+| `wallet.AnswerInvitation`, `SetHolders` | `customer` | Accept or decline a place as holder; change holders or `signing`. An empty list leaves the holders as they are; `no_other_holder` ends all beside the owner | `approve` |
 | `wallet.Get`, `List`, `GetBalance`, `ListEntries` | `customer`, `system`, `staff` | State, restrictions, balance with holds, entries | `session`, `permission` |
 | `wallet.SetRestriction` | `system`, `staff` | Block a side or an amount | `none`, `permission+reason` |
 | `wallet.LiftRestriction` | `system`, `staff` | Lift a restriction of the own source | `none`, `four-eyes+reason` |
@@ -523,6 +523,9 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The resolution pack is eight files of text with commas, written by a call of the program after a daily proof, for a taker that encrypts them. Claims of wallets, of other accounts, shared money and interest owed must equal the proof, or nothing is complete | `WAL-093`; readable without the system | The format |
+| Kept unclaimed money stands in the pack as one sum. Contracts, agents, suppliers and persons are lists of the caller; a missing list is refused, an empty one has its first line | `WAL-093`; the module does not hold them | Module map |
+| The share of each bank is worked out with the daily check at `wallet.coverDeadline`. Accounts for which no bank is named count together as one bank, an account below zero holds nothing, and finance is told each day on which a bank is above `safeguarding.bankShareMax` | `WAL-096`; an unknown bank must not make a share look smaller | Name the bank of each account in the settings |
 | The ledger account of a wallet has the wallet as its owner | The ledger gives one account for each owner, code and currency; a person can have several wallets | [ledger](ledger.md) account rule |
 | State `restricted` and the blocked sides are worked out from the restrictions, not stored | A stored copy would be wrong once a restriction ends by itself | Decision record |
 | A payment locks its wallets shared, a restriction locks its wallet alone | One of the two comes first as a whole (`WAL-030`) | Decision record |
@@ -549,6 +552,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | A refusal of the booking itself is not stored and takes the first part back; a repeat runs both again | A refusal of the present state may pass later | — |
 | Until the uses of other modules (`WalletUse`) are connected, no wallet is closed | Nobody can tell that nothing is tied to it | `Wallets::with_uses` |
 | A person closes only a wallet of their own, no wallet of a child, and a joint wallet only while no other holder is active, also where `signing` is `single` or `any_one` (`WLT-1058`): the others are ended first with `wallet.SetHolders`; obstacles of holds alone are named `WLT-1062`, money left `WLT-1010` | Closing ends the rights of all, and `WAL-042` gives the end of a right to the confirmation of all holders | A row in §5.8 |
+| `wallet.SetHolders` keeps the confirmation of each holder for one content at one state of the wallet, for `wallet.pendingMax`; the last one makes the change. The answer names in `waiting_for` who is still missing. Another content replaces the confirmation, any change of the wallet voids it. With `no_other_holder` always all holders confirm, also where the last other holder leaves alone | `WAL-042` asks for the confirmation of all holders; W-0027 no. 9 | — |
 | A death blocks for good: no one lifts the block and the person gets no new wallet or place as holder. With `survivor` a joint wallet stays usable while another holder is left | Death is final | — |
 | The time of `wallet.dormantAfter` starts at the opening. A confirmation counts only when it is of the owner or of a joint holder, also where a wallet has no holder; so the wallet of an owner that is no person is kept awake by no confirmation that this module can check; the day is that of the database | `WAL-060`: only an act of the owner counts | — |
 | Until the check of identities is connected no wallet is woken | Unknown is never a yes | `Wallets::with_identities` |

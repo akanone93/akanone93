@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# payment.CancelAutoPay: ports.rs Outside::end_mandate
+payment.CancelAutoPay	movement.EndMandate
+# payment.CancelAutoPay: through movement.EndMandate: ports.rs MandateGuard::end
+payment.CancelAutoPay	guard.EndMandate
+# payment.GetBill: ports.rs Outside::put_reference
+payment.GetBill	party.PutExternalAccount
+# payment.PrepareAirtime: ports.rs Outside::quote
+payment.PrepareAirtime	movement.Quote
+# payment.PrepareAirtime: ports.rs Outside::put_reference
+payment.PrepareAirtime	party.PutExternalAccount
+# payment.PrepareBill: ports.rs Outside::quote
+payment.PrepareBill	movement.Quote
+# payment.PrepareMerchant: ports.rs Outside::quote
+payment.PrepareMerchant	movement.Quote
+# payment.SaveBiller: ports.rs Outside::put_reference
+payment.SaveBiller	party.PutExternalAccount
+# payment.SaveFavourite: ports.rs Outside::put_reference
+payment.SaveFavourite	party.PutExternalAccount
+# payment.SetAutoPay: ports.rs Outside::put_mandate
+payment.SetAutoPay	movement.PutMandate
+# payment.SetAutoPay: through movement.PutMandate: ports.rs MandateGuard::register
+payment.SetAutoPay	guard.RegisterMandate

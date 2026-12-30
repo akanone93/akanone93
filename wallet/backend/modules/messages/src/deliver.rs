@@ -11,6 +11,7 @@ use tokio::sync::Mutex;
 
 use kit_contract::{Code, Language, PersonalText};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::{Step, Stopping, repeat_until};
 
@@ -152,6 +153,8 @@ impl MessageModule {
     async fn next(&self, ctx: &mut Context) -> Result<bool, Fault> {
         let timeout = self.book.timing().provider_timeout;
         let lease = seconds(timeout.saturating_mul(2)).saturating_add(5);
+        let boundary = Boundary::new("message.Next", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let row = ctx
             .transaction_boxed(Cause::operation("message.Send"), |tx| {
                 Box::pin(async move {
@@ -207,6 +210,8 @@ impl MessageModule {
         let day = local_seconds(reach, self.clock.now().unix_millis());
         let limit = i32::try_from(self.book.timing().offers_per_day).unwrap_or(0);
         let id = held.id;
+        let boundary = Boundary::new("message.WithinOffers", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             Box::pin(async move {
                 let taken = tx.optional::<TakeOffer>((party, day, id, limit)).await?;
@@ -315,6 +320,8 @@ impl MessageModule {
             if held.channel == MessageChannel::Sms {
                 tried.sms_parts = crate::content::sms_parts(&text);
             }
+            let boundary = Boundary::new("message.Attempt", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             self.bounded(provider.send(&parcel)).await
         };
         tried.outcome = word(&answer);
@@ -355,6 +362,8 @@ impl MessageModule {
         let (pause, per_provider) = (seconds(timing.retry_pause), timing.tries.max(1));
         let per_provider = i32::try_from(per_provider).unwrap_or(i32::MAX);
         let providers = i32::try_from(tried.providers).unwrap_or(i32::MAX);
+        let boundary = Boundary::new("message.Note", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             Box::pin(async move {
                 let params = (

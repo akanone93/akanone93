@@ -12,6 +12,7 @@ export const NAVIGATION = [
   entry('Income', 'Invoices', 'BP-26', 'Without an invoice BP-29'),
   entry('Income', 'Collections', 'BP-30'),
   entry('Income', 'Requests', 'BP-32'),
+  entry('Income', 'Debit mandates', 'BP-33'),
   entry('Money', 'Accounts', 'BP-36'),
   entry('Money', 'Cash position', 'BP-39'),
   entry('Money', 'Statements', 'BP-40', 'Delivery BP-41'),
@@ -55,3 +56,9 @@ export const OPENS: Readonly<Record<string, string>> = {
   frp: 'BP-09',
   stb: 'BP-57',
 };
+
+/** Records without a kind in their ID; the first that fits counts. */
+export const OPENS_RECORD = [
+  { page: 'BP-31', has: ['collectionId'] },
+  { page: 'BP-50', has: ['id', 'receiptCode'] },
+];

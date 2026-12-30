@@ -8,6 +8,7 @@
 
 mod choices;
 mod fault;
+pub mod forms;
 mod history;
 mod index;
 mod interface;
@@ -65,6 +66,11 @@ pub const MIGRATIONS: &[Migration] = &[
         163,
         "0163_accounts_papers",
         include_str!("../../../migrations/0163_accounts_papers.sql"),
+    ),
+    Migration::new(
+        456,
+        "0456_accounts_verify_address",
+        include_str!("../../../migrations/0456_accounts_verify_address.sql"),
     ),
 ];
 

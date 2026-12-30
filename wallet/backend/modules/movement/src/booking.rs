@@ -14,6 +14,7 @@ use kit_contract::{
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId};
 use wallets::WalletHoldReason;
 use wallets::provider::{
@@ -59,9 +60,11 @@ pub(crate) enum Act {
     /// Every check, the limits and `authorised`, before a posting or a hold.
     Authorise,
     /// Money received is booked.
-    Arrived,
+    Arrived(crate::receiving::Decision),
     /// Staff undo a completed movement.
     Reversed(Box<crate::reversal::Reversal>),
+    /// What is owed is booked on a rule or a statement.
+    Owed(Box<crate::owed_booking::Owed>),
     /// The external system has confirmed: `completed`, before the capture.
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
@@ -115,8 +118,9 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
         let done = match &self.act {
             Act::Cancel(_) => self.engine.withdrawn(tx, self.id).await,
             Act::Authorise => self.engine.authorise(tx, self.id).await,
-            Act::Arrived => self.engine.arrived(tx, self.id).await,
+            Act::Arrived(decision) => self.engine.arrived(tx, self.id, *decision).await,
             Act::Reversed(one) => self.engine.reversed(tx, self.id, one).await,
+            Act::Owed(one) => self.engine.owed(tx, self.id, one).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
             Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
@@ -162,9 +166,10 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
         let done = match &self.act {
             Act::Authorise => self.engine.complete(tx, self.id).await,
             Act::Unclaimed(by) => self.engine.gave_up(tx, self.id, by.clone()).await,
+            Act::Owed(_) => self.engine.owed_booked(tx, self.id).await,
             // A part that is not the last changes no state.
             // Money received announces itself, and what is held has no event.
-            Act::Served { end: None, .. } | Act::Arrived => Ok(()),
+            Act::Served { end: None, .. } | Act::Arrived(_) => Ok(()),
             _ => self.engine.announce(tx, self.id).await,
         };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
@@ -281,6 +286,8 @@ impl Engine {
     ) -> Result<Option<String>, Fault> {
         let proof = (authority.class, Digest::new(authority.hash));
         let cause = authority.cause.with_proof(proof.0, proof.1);
+        let boundary = Boundary::new("movement.Advance", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let routed = ctx.transaction_boxed(cause, |tx| Box::pin(self.route(tx, id)));
         let Some((stored, kept)) = routed.await? else {
             return Ok(None);
@@ -444,11 +451,11 @@ impl Engine {
         id: MovementId,
         proof: (ProofClass, Digest),
         stored: &Stored,
-        step: u8,
+        decision: crate::receiving::Decision,
         request: PostRequest,
     ) -> Result<(), Fault> {
-        let admitted = self.call_of(stored, None, Vec::new(), step)?;
-        let booking = self.booking(id, Act::Arrived, proof);
+        let admitted = self.call_of(stored, None, Vec::new(), decision.key())?;
+        let booking = self.booking(id, Act::Arrived(decision), proof);
         let provider = &self.parts.provider;
         let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);
         let Err(halt) = posted.await else {

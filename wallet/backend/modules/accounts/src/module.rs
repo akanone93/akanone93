@@ -111,10 +111,10 @@ impl AccountApi for AccountModule {
     async fn verify_document(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::VerifyDocument>,
+        admitted: &Admitted<op::VerifyDocument>,
         request: VerifyDocumentRequest,
     ) -> Result<VerifyDocumentResponse, Refusal<AccountError>> {
-        Ok(self.verify(ctx, request).await?)
+        Ok(self.verify(ctx, admitted.network(), request).await?)
     }
 
     async fn request_statement(

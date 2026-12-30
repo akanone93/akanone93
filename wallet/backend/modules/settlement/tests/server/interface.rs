@@ -322,3 +322,24 @@ async fn the_module_passes_the_checks_of_its_interface_part_3() {
 async fn the_module_passes_the_checks_of_its_interface_part_4() {
     part(3).await;
 }
+
+impl kit_contract::suite::Stops for Database {
+    fn stop_at(&self, door: &Real, nth: u32) {
+        door.world.stop.arm(nth);
+    }
+
+    async fn restart(&self, _: &Real) {}
+}
+
+// Verifies: VER-051, VER-053 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn every_change_survives_a_stop_at_each_of_its_boundaries() {
+    let built = |operation: &&Operation| operation.name != "EndPayoutAccount";
+    let table: Vec<Operation> = OPERATIONS.iter().filter(built).copied().collect();
+    let bench = &Database;
+    let run = kit_contract::suite::stops(bench, table.leak(), settlement::CASES);
+    let stopped = Box::pin(run).await;
+    assert_eq!(stopped.findings, Vec::<String>::new());
+    // Where a change runs in the transaction of its caller, that one is the boundary.
+    assert!(stopped.stops >= 19, "{stopped:?}");
+}

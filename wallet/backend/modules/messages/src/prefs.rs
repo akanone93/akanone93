@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Language, PersonalText, Token};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, PartyId};
 
 use crate::fault::Fault;
@@ -190,6 +191,8 @@ impl MessageModule {
         platform: &str,
     ) -> Result<(), kit_contract::Refusal<MessageError>> {
         let token = crate::seal::text(token);
+        let boundary = Boundary::new("message.AddPushAddress", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.RegisterPushAddress"), |tx| {
             let token = &token;
             Box::pin(async move { self.keep_push(tx, party, device, token, platform).await })
@@ -208,6 +211,8 @@ impl MessageModule {
         device: DeviceId,
     ) -> Result<(), kit_contract::Refusal<MessageError>> {
         let device = RowId::new(device.to_bytes());
+        let boundary = Boundary::new("message.RemovePushAddress", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.RegisterPushAddress"), |tx| {
             Box::pin(async move {
                 tx.run::<DropPush>((device,)).await?;
@@ -264,6 +269,8 @@ impl MessageModule {
         let seconds = i64::try_from(timing.email_code_lifetime.as_secs()).unwrap_or(0);
         let tries = i32::try_from(timing.email_code_tries).unwrap_or(0);
         let row = RowId::new(party.to_bytes());
+        let boundary = Boundary::new("message.EmailCode", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             let (address, code) = (&address_hash, &code_hash);
             Box::pin(async move {
@@ -284,6 +291,8 @@ impl MessageModule {
             previous: false,
             cash: false,
         };
+        let boundary = Boundary::new("message.EmailCode", "send", Moment::BeforeSending);
+        self.boundaries.step_boundary(boundary);
         match self.bounded(provider.send(&parcel)).await {
             Answer::Accepted(_) => Ok(()),
             _ => Err(MessageError::DeliveryUnavailable.into()),
@@ -303,6 +312,8 @@ impl MessageModule {
         let counter = counter.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
         let code = crate::seal::text(&request.code);
         let hash = self.keys.hash("email-code", &[&party.to_string(), &code]);
+        let boundary = Boundary::new("message.Confirm", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let right = counter
             .lock()
             .await

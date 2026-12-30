@@ -39,12 +39,17 @@ impl World {
 #[tokio::test(flavor = "multi_thread")]
 async fn refunds_side_by_side_never_pass_the_amount() {
     let world = opened("shop+paid+funds").await;
-    let done = tokio::join!(
-        world.does(ME, "PrepareRefund", 1, refund(400)),
-        world.does(ME, "PrepareRefund", 2, refund(400)),
-        world.does(ME, "PrepareRefund", 3, refund(400)),
-        world.does(ME, "PrepareRefund", 4, refund(201)),
-    );
+    // Whoever waited too long for the others is told to ask again with the same key, and does.
+    let asks = async |key, amount| {
+        for _ in 0..20 {
+            let answer = world.does(ME, "PrepareRefund", key, refund(amount)).await;
+            if answer != Err("WLT-0010".to_owned()) {
+                return answer;
+            }
+        }
+        Err("no answer".to_owned())
+    };
+    let done = tokio::join!(asks(1, 400), asks(2, 400), asks(3, 400), asks(4, 201));
     let all = [done.0, done.1, done.2, done.3];
     let sum = world
         .db

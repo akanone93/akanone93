@@ -98,6 +98,21 @@ queries! {
     write WaitingPage = "queries/list_waiting.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, bool) -> (String,);
     write SupplierPage = "queries/list_suppliers.sql": (&'a str, Option<&'a str>) -> (String,);
+    write MandateHindrance = "queries/mandate_hindrance.sql":
+        (&'a str, &'a str, &'a str, i32) -> (Option<String>,);
+    write UploadMandate = "queries/upload_mandate.sql":
+        (&'a str, &'a str, &'a str, i32) -> (String,);
+    write OneMandate = "queries/get_mandate.sql": (&'a str, &'a str)
+        -> (Option<String>, Option<String>);
+    write ConfirmTheMandate = "queries/confirm_mandate.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64) -> (String,);
+    write EndUpload = "queries/end_upload.sql":
+        (Option<&'a str>, &'a str, &'a str) -> (String,);
+    write MandatePage = "queries/list_mandates.sql":
+        (Option<&'a str>, &'a str, Option<&'a str>) -> (String,);
+    write MandatesDue = "queries/mandates_due.sql": (i32,) -> (String,);
+    write SettleMandate = "queries/settle_mandate.sql": (&'a str, bool, i32) -> (String,);
+    write MandateTold = "queries/mandate_told.sql": (&'a str,) -> (bool,);
     read OwnOptions = "queries/own_options.sql": (&'a str,) -> (String,);
     write CreateInvoiceRow = "queries/invoice_create.sql":
         (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);

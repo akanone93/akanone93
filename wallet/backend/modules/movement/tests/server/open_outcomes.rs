@@ -25,6 +25,8 @@ impl Exceptions for Settlement {
             if self.down.load(Ordering::SeqCst) {
                 return Err(NoAnswer);
             }
+            assert_eq!(of.amount, crate::world::money(10_000));
+            assert!(of.at_ms > 0);
             self.opened
                 .lock()
                 .unwrap()

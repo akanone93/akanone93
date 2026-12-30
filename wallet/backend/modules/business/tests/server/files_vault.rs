@@ -3,7 +3,7 @@
 
 //! The stand-in for the scanner, the vault and `movement` of files.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard};
 
 use business::{
@@ -33,6 +33,8 @@ pub(crate) struct Said {
     /// The containers that `movement` has taken, by the ID of the file.
     pub(crate) containers: BTreeSet<String>,
     pub(crate) submits: usize,
+    /// The signed documents by the ID of their mandate.
+    pub(crate) documents: BTreeMap<String, Vec<u8>>,
     pub(crate) invited: usize,
     pub(crate) neutral: bool,
     /// The rows that `movement` says it never sent.
@@ -88,6 +90,21 @@ impl FileWork for Vault {
                 Scanned::Clean
             }
         })
+    }
+
+    fn keep_document<'a>(
+        &'a self,
+        _: PartyId,
+        id: &'a str,
+        document: &'a [u8],
+    ) -> Work<'a, (), Unavailable> {
+        self.answer(|said| {
+            said.documents.insert(id.to_owned(), document.to_vec());
+        })
+    }
+
+    fn read_document<'a>(&'a self, _: PartyId, id: &'a str) -> Work<'a, Vec<u8>, Unavailable> {
+        self.answer(|said| said.documents.get(id).cloned().unwrap_or_default())
     }
 
     fn take_lines<'a>(

@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Declared, Halt, PersonalText};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MessageId};
 
 use crate::fault::Fault;
@@ -101,6 +102,8 @@ impl MessageModule {
         let timing = self.book.timing();
         let short = i32::try_from(timing.codes_short).unwrap_or(0);
         let day = i32::try_from(timing.codes_day).unwrap_or(0);
+        let boundary = Boundary::new("message.Code", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let taken = ctx
             .transaction_boxed(Cause::operation("message.Send"), |tx| {
                 let asked = &asked;
@@ -140,6 +143,8 @@ impl MessageModule {
             return Err(Halt::Unknown(unknown));
         };
         let end = if sent { "done" } else { "failed" };
+        let boundary = Boundary::new("message.Code", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             let key = &asked.key;
             Box::pin(async move {
@@ -176,6 +181,8 @@ impl MessageModule {
                     previous: false,
                     cash: false,
                 };
+                let boundary = Boundary::new("message.HandOverCode", "send", Moment::BeforeSending);
+                self.boundaries.step_boundary(boundary);
                 answer = self.bounded(provider.send(&parcel)).await;
                 if answer == Answer::Unclear {
                     answer = self.bounded(provider.status(&key)).await;

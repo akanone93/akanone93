@@ -202,8 +202,29 @@ impl Bench for Database {
 async fn the_module_passes_the_checks_of_its_interface() {
     let elsewhere = [
         "1807", "1810", "1811", "1812", "1820", "1821", "1822", "1830", "1831", "1832", "1833",
-        "1834", "1840", "1841", "1842",
+        "WLT-1834", "1840", "1841", "1842",
     ];
     let findings = Box::pin(suite::run_only(&Database, &BUILT, &elsewhere)).await;
     assert_eq!(findings, Vec::<String>::new());
+}
+
+impl kit_contract::suite::Stops for Database {
+    fn stop_at(&self, door: &Real, nth: u32) {
+        door.world.stop.arm(nth);
+    }
+
+    async fn restart(&self, _: &Real) {}
+}
+
+// Verifies: VER-051, VER-053 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn every_change_survives_a_stop_at_each_of_its_boundaries() {
+    let built = |operation: &&Operation| BUILT.contains(&operation.name);
+    let table: Vec<Operation> = OPERATIONS.iter().filter(built).copied().collect();
+    let bench = &Database;
+    let run = kit_contract::suite::stops(bench, table.leak(), transfers::CASES);
+    let stopped = Box::pin(run).await;
+    assert_eq!(stopped.findings, Vec::<String>::new());
+    // Where a change runs in the transaction of its caller, that one is the boundary.
+    assert!(stopped.stops >= 16, "{stopped:?}");
 }

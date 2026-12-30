@@ -204,9 +204,19 @@ async fn a_quote_that_is_not_the_asked_one_holds_nothing() {
     // Verifies: PMT-020 (I).
     let (world, id) = world().await;
     let lookup = looked(&world, &id, "12345678", 500).await;
-    let twists: [fn(&mut payments::Quoted); 4] = [
+    let twists: [fn(&mut payments::Quoted); 6] = [
         |q| q.quote.amount = money(1),
         |q| q.quote.total = money(499),
+        // More leaves the wallet than the charges say.
+        |q| q.quote.total = money(501),
+        // Nor where the charge is one of the receiver.
+        |q| {
+            let mut value = q.quote.write();
+            value["total"] = money(501).write();
+            value["charges"] =
+                json!([{"code": "fee", "payer": "receiver", "amount": money(1).write()}]);
+            q.quote = payments::PaymentQuote::accept(value).unwrap();
+        },
         |q| q.quote.received = money(501),
         |q| q.biller_id = "bil_01m8qedc00e008000000000009".to_owned(),
     ];

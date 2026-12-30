@@ -7,6 +7,7 @@
 use kit_contract::shared::queue::{QueueItem, QueueKind, QueuePriority};
 use kit_contract::{Code, EntityRef};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::common::{run_id, uuid_text};
@@ -112,6 +113,8 @@ impl MigrationModule {
                 continue;
             }
             let id = &id;
+            let boundary = Boundary::new("migration.DeliverItems", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::operation("migration.Deliver"), |tx| {
                 Box::pin(async move {
                     tx.run::<MarkSent>((id, withdrawn)).await?;

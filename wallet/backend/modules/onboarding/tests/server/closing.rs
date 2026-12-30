@@ -164,7 +164,7 @@ async fn an_obligation_or_a_silent_participant_refuses() {
     world.fake.state().silent = false;
     let admitted = world.customer::<op::RequestClosure>(me());
     let other = ask(&world, admitted, None, Some("risk_decision")).await;
-    refused_with(other, "InvalidRequest");
+    refused_with(other, "INVALID_REQUEST");
     let admitted = world.customer::<op::RequestClosure>(me());
     let other = ask(
         &world,
@@ -173,7 +173,7 @@ async fn an_obligation_or_a_silent_participant_refuses() {
         None,
     )
     .await;
-    refused_with(other, "NotFound");
+    refused_with(other, "NOT_FOUND");
 }
 
 // Verifies: ONB-072, ONB-073. Example: ONB-073/a.
@@ -187,7 +187,7 @@ async fn a_waiting_closing_restricts_and_only_its_customer_undoes_it() {
     let wait = "SELECT extract(day FROM effective_at - created_at) FROM onboarding.closure";
     assert_eq!(world.db.ask(wait), "14");
     let foreign = cancel(&world, stranger(), closure.id, &closure.etag).await;
-    refused_with(foreign, "NotFound");
+    refused_with(foreign, "NOT_FOUND");
     world.sweep().await;
     assert_eq!(state(&world), "waiting");
     let undone = cancel(&world, me(), closure.id, &closure.etag)
@@ -201,7 +201,7 @@ async fn a_waiting_closing_restricts_and_only_its_customer_undoes_it() {
     assert_eq!(state(&world), "cancelled");
     assert_eq!(world.fake.state().asked.len(), 0);
     let again = cancel(&world, me(), closure.id, &undone.etag).await;
-    refused_with(again, "NotAllowed");
+    refused_with(again, "NOT_ALLOWED");
 }
 
 // Verifies: ONB-072, ONB-074.
@@ -227,7 +227,7 @@ async fn two_requests_at_once_make_one_closing_that_ends_every_step_once() {
     assert!(world.fake.state().told.contains(&Notice::Closed));
     assert_eq!(events(&world, "closed"), "1");
     let late = cancel(&world, me(), closure.id, &closure.etag).await;
-    refused_with(late, "NotAllowed");
+    refused_with(late, "NOT_ALLOWED");
 }
 
 // Verifies: ONB-075.
@@ -266,6 +266,45 @@ async fn silence_at_the_end_neither_closes_nor_cancels() {
         assert_eq!(state(&world), if owes { "cancelled" } else { "closed" });
         let told = world.fake.state().told.contains(&Notice::ClosingHeld);
         assert_eq!(told, owes);
+    }
+}
+
+// Verifies: ONB-081.
+#[tokio::test]
+async fn a_silent_module_keeps_the_closing_open_and_is_named_to_staff_once() {
+    for at_the_end in [false, true] {
+        let world = World::new().await;
+        close(&world).await.unwrap();
+        // A minute after it took effect nobody is told yet.
+        world.tamper(
+            "SET LOCAL session_replication_role = replica; \
+             UPDATE onboarding.closure SET created_at = created_at - interval '60 days', \
+             effective_at = transaction_timestamp() - interval '1 minute', \
+             restrict_asked_at = restrict_asked_at - interval '60 days'",
+        );
+        if at_the_end {
+            world.fake.state().lost = Some(EndStep::Cards);
+        } else {
+            world.fake.state().silent = true;
+        }
+        let open = if at_the_end { "closing" } else { "waiting" };
+        world.sweep().await;
+        assert_eq!(state(&world), open);
+        assert_eq!(world.fake.state().silent_told.len(), 0);
+        let named = if at_the_end { "cards" } else { "savings" };
+        let silent = "SELECT array_to_string(silent, ',') FROM onboarding.closure";
+        assert_eq!(world.db.ask(silent), named);
+        pass(&world);
+        for _ in 0..3 {
+            world.sweep().await;
+        }
+        assert_eq!(state(&world), open);
+        assert_eq!(world.fake.state().silent_told, [named]);
+        world.fake.state().silent = false;
+        world.fake.state().lost = None;
+        world.sweep().await;
+        assert_eq!(state(&world), "closed");
+        assert_eq!(world.fake.state().silent_told, [named]);
     }
 }
 
@@ -326,8 +365,8 @@ async fn the_institution_needs_a_reason_two_persons_and_notice() {
     let world = World::new().await;
     // One person alone is not admitted.
     assert!(staff_with(&[Approval::Permission, Approval::Reason]).is_none());
-    refused_with(institution(&world, None).await, "InvalidRequest");
-    refused_with(institution(&world, Some("moved")).await, "InvalidRequest");
+    refused_with(institution(&world, None).await, "INVALID_REQUEST");
+    refused_with(institution(&world, Some("moved")).await, "INVALID_REQUEST");
     for relative in [FIRST_STAFF, SECOND_STAFF, testing::OTHER_STAFF] {
         world.fake.state().related = vec![kit_ids::StaffId::parse(relative).unwrap()];
         let done = institution(&world, Some("inactivity")).await;
@@ -336,7 +375,7 @@ async fn the_institution_needs_a_reason_two_persons_and_notice() {
             assert_eq!(relative, testing::OTHER_STAFF);
             break;
         }
-        refused_with(done, "NotAllowed");
+        refused_with(done, "NOT_ALLOWED");
     }
     let closure = world.db.ask("SELECT id FROM onboarding.closure");
     assert_ne!(closure, "");
@@ -352,7 +391,7 @@ async fn the_institution_needs_a_reason_two_persons_and_notice() {
     .unwrap();
     assert_eq!(hex_of(&id.to_bytes()), closure.replace('-', ""));
     let etag = Token::parse("1").unwrap();
-    refused_with(cancel(&world, me(), id, &etag).await, "NotAllowed");
+    refused_with(cancel(&world, me(), id, &etag).await, "NOT_ALLOWED");
     world.fake.state().obligations = vec![owed(ObligationKind::Balance, "wallet.Send")];
     pass(&world);
     world.sweep().await;
@@ -457,7 +496,7 @@ async fn a_key_of_a_closing_takes_no_other_content_and_no_other_party() {
     };
     let first = send(None, "moved").await.unwrap();
     assert_eq!(send(None, "moved").await, Ok(first));
-    refused_with(send(None, "cost").await, "KeyReused");
+    refused_with(send(None, "cost").await, "KEY_REUSED");
     let theirs = Some("pty_01jv000000e00800000000000m");
-    refused_with(send(theirs, "moved").await, "NotFound");
+    refused_with(send(theirs, "moved").await, "NOT_FOUND");
 }

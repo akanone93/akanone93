@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Base64, Code, Principal, UuidText, Wire};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffId};
 
 use crate::access::closed;
@@ -108,6 +109,8 @@ impl<P: Peers> OpsModule<P> {
         let principal = admitted.principal();
         let person = staff_of(principal)?;
         let once = Once::of(&*self.peers, admitted, &request)?;
+        let boundary = Boundary::new("ops.BulkPrepare", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let kept = context
             .transaction_boxed(Cause::operation(PREPARE), |tx| {
                 let once = once.clone();
@@ -168,6 +171,8 @@ impl<P: Peers> OpsModule<P> {
             .subject(&bulk_id)
             .reason(request.reason.as_str());
         let (preparer, change) = (person.to_string(), change.to_string());
+        let boundary = Boundary::new("ops.BulkPrepare", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(PREPARE), |tx| {
                 let (once, entry) = (once.clone(), entry.clone());
@@ -237,6 +242,8 @@ impl<P: Peers> OpsModule<P> {
                 "done" => entry,
                 code => entry.refused(code),
             };
+            let boundary = Boundary::new("ops.BulkApply", "store2", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             context
                 .transaction_boxed(Cause::operation(APPROVE), |tx| {
                     let (entry, result) = (entry.clone(), result.clone());
@@ -249,6 +256,8 @@ impl<P: Peers> OpsModule<P> {
                 })
                 .await?;
         }
+        let boundary = Boundary::new("ops.BulkApply", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let finished = context
             .transaction_boxed(Cause::operation(APPROVE), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<FinishBulk>((id,)).await?) })
@@ -308,6 +317,8 @@ impl<P: Peers> OpsModule<P> {
                 .subject(&request.bulk_id)
                 .reason(request.reason.as_str());
             let approver = person.to_string();
+            let boundary = Boundary::new("ops.BulkApprove", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             context
                 .transaction_boxed(Cause::operation(APPROVE), |tx| {
                     let (entry, approver) = (entry.clone(), approver.clone());

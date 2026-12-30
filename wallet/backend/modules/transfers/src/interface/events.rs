@@ -14,6 +14,8 @@ kit_contract::message! {
         party_id: kit_ids::PartyId,
         /// Kind.
         kind: super::TransferPayeeKind,
+        /// The party or the account outside that receives the money.
+        receiver_ref: Option<kit_contract::EntityRef>,
     }
     /// `transfer.payeeChecked`: a name check ended.
     pub struct TransferPayeeChecked {

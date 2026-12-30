@@ -28,9 +28,9 @@ mod settings;
 mod step;
 mod waiting;
 
-#[cfg(feature = "crash")]
-pub use boundary::Watch;
 pub use boundary::{Boundaries, Boundary, Moment};
+#[cfg(feature = "crash")]
+pub use boundary::{StopAt, Watch};
 pub use compare::{Difference, Finding, MovementView, RecordView, compare, list_for_staff};
 pub use settings::Settings;
 pub use step::{Begun, Open, Step, begin, end, still_open};

@@ -294,6 +294,8 @@ async fn a_repeated_request_and_a_message_sent_again() {
         world.change(party, |reach| reach.standing = standing);
         let done = sent_again(&world, ask(), &request, number).await;
         assert_eq!(done.is_ok(), taken, "{done:?}");
+        let told = format!("{done:?}");
+        assert!(taken || told.contains("WLT-2264"), "{told}");
     }
     assert_eq!(world.count("delivery WHERE resend"), "2");
 }
@@ -351,4 +353,45 @@ async fn the_database_refuses_changes_that_are_not_drawn() {
     ] {
         assert!(world.by_hand(statement).is_err(), "{statement}");
     }
+}
+
+/// What the caller is told when a message to this person is asked for.
+async fn told(world: &World, key: &str, party: PartyId) -> String {
+    let ask = Ask::new(op::Send::OPERATION, Caller::System).unwrap();
+    let ask = ask.from_module(kit_contract::Module::Identity);
+    let number = u8::try_from(key.len()).unwrap();
+    let admitted = Admitted::<op::Send>::check(&keyed(&ask, number)).unwrap();
+    let request = SendRequest {
+        template_key: Code::parse(key).unwrap(),
+        ..send(party, "a")
+    };
+    let mut context = world.context();
+    let done = world.module.send(&mut context, &admitted, request).await;
+    format!("{:?}", done.unwrap_err())
+}
+
+// Verifies: MSG-002, MSG-049.
+#[tokio::test]
+async fn the_caller_is_told_why_nobody_gets_a_message() {
+    let world = World::new().await;
+    let offer = rule("offer", MessageTopic::Offers, &[Sms]);
+    world.book.add("none", offer);
+    world
+        .book
+        .add("none", rule("notice", MessageTopic::Service, &[Sms]));
+    let party = world.person().await;
+    let refused = told(&world, "offer", party).await;
+    assert!(refused.contains("WLT-2255"), "{refused}");
+
+    world.change(party, |reach| reach.marketing = true);
+    let xaf = kit_money::Currency::parse("XAF").unwrap();
+    let budget = kit_money::Money::new(xaf, 0);
+    *world.book.budget.lock().unwrap() = Some(budget);
+    let refused = told(&world, "offer", party).await;
+    assert!(refused.contains("WLT-2260"), "{refused}");
+
+    world.change(party, |reach| reach.standing = Standing::Deceased);
+    let refused = told(&world, "notice", party).await;
+    assert!(refused.contains("WLT-2252"), "{refused}");
+    assert_eq!(world.count("message"), "0");
 }

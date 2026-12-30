@@ -17,6 +17,11 @@ service MovementService {
   // applies is given.
   rpc Quote(MovementServiceQuoteRequest) returns (MovementServiceQuoteResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner",
+        "shop.refund"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -31,6 +36,11 @@ service MovementService {
   // names is checked here: a weaker proof is refused.
   rpc Submit(MovementServiceSubmitRequest) returns (MovementServiceSubmitResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner",
+        "shop.refund"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -49,6 +59,11 @@ service MovementService {
   // Submits a quote with a sealed PIN instead of finished evidence.
   rpc ApproveWithPin(MovementServiceApproveWithPinRequest) returns (MovementServiceApproveWithPinResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner",
+        "shop.refund"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -108,7 +123,12 @@ service MovementService {
   // decides.
   rpc Cancel(MovementServiceCancelRequest) returns (MovementServiceCancelResponse) {
     option (declaration) = {
-      permission: ["wallet.movement.cancel"]
+      permission: [
+        "wallet.movement.cancel",
+        "company.files.create",
+        "company.payments.create",
+        "company.salary.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -168,6 +188,10 @@ service MovementService {
   // items.
   rpc SubmitContainer(MovementServiceSubmitContainerRequest) returns (MovementServiceSubmitContainerResponse) {
     option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -182,6 +206,10 @@ service MovementService {
   // Number and sum of the items of a container for each state.
   rpc GetContainer(MovementServiceGetContainerRequest) returns (MovementServiceGetContainerResponse) {
     option (declaration) = {
+      permission: [
+        "company.files.view",
+        "company.salary.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -918,6 +946,8 @@ message MovementDetails {
   optional string expected_at = 4;
   // Its proofs in their order; only for staff.
   repeated MovementRecord records = 5;
+  // What the caller is asked to confirm, while the movement waits for them.
+  optional MovementContent content = 6;
 }
 
 // How a module names a movement whose quote it asked for.
@@ -973,6 +1003,18 @@ message MovementItem {
   string salt = 6;
   // Invoice, payer or order number. Type: code.
   optional string structured_reference = 7;
+}
+
+// Where one item of a container stands.
+message MovementContainerItem {
+  // Number of the item.
+  uint32 number = 1;
+  // State; an item that has not begun is `received`.
+  MovementState state = 2;
+  // Its movement; absent while none was made, and for an item that was refused before. Type: mov_.
+  optional string movement_id = 3;
+  // Code of the reason of a refusal. Type: code.
+  optional string reason = 4;
 }
 
 // The items of a container in one state.
@@ -1173,6 +1215,8 @@ message MovementServiceListRequest {
   optional uint32 page_size = 12;
   // Token of the answer before. Type: token.
   optional string page_token = 13;
+  // Only what waits for the decision of the caller, who is not the payer; with no other filter.
+  bool to_decide = 14;
 }
 
 // Answer of List.
@@ -1288,12 +1332,16 @@ message MovementServiceSubmitContainerResponse {
 message MovementServiceGetContainerRequest {
   // The container. Type: blk_.
   string container_id = 1;
+  // Lists the items after this number; absent for the first ones.
+  optional uint32 after = 2;
 }
 
 // Answer of GetContainer.
 message MovementServiceGetContainerResponse {
   // The container.
   MovementContainer container = 1;
+  // The next items in the order of their numbers, at most 500; none after the last.
+  repeated MovementContainerItem lines = 2;
 }
 
 // Request of PutMandate.

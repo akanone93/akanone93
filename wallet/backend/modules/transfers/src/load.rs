@@ -6,6 +6,7 @@
 
 use core::fmt::Write as _;
 
+use kit_contract::EntityRef;
 use kit_db::{Cause, Context, Digest};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{OutsideAccountId, PartyId, PayeeId};
@@ -121,6 +122,10 @@ impl<O: Outside> TransferModule<O> {
     async fn put(&self, ctx: &mut Context, party: &str, new: &NewPayee) -> Result<Payee, Fault> {
         let owner = PartyId::parse(party).map_err(|_| Fault::Damaged("party"))?;
         let payee_id = PayeeId::parse(&new.id).map_err(|_| Fault::Damaged("payee"))?;
+        // The name by which a payment to this payee is judged: a rule on young payees needs it.
+        let receiver = new.target_party.as_ref().or(new.external.as_ref());
+        let receiver = receiver.map(|id| EntityRef::parse(id)).transpose();
+        let receiver = receiver.map_err(|_| Fault::Damaged("payee"))?;
         self.boundaries.step_boundary(Boundary::new(
             "transfer.AddPayee",
             "put",
@@ -128,6 +133,7 @@ impl<O: Outside> TransferModule<O> {
         ));
         let row = ctx
             .transaction_boxed(Cause::operation("transfer.AddPayee"), |tx| {
+                let receiver = receiver.clone();
                 Box::pin(async move {
                     let d = &new.described;
                     let added = tx
@@ -149,6 +155,7 @@ impl<O: Outside> TransferModule<O> {
                             payee_id,
                             party_id: owner,
                             kind: d.kind,
+                            receiver_ref: receiver,
                         });
                         kit_events::write(tx, &new.id, &event).await?;
                     }

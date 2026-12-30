@@ -42,6 +42,9 @@ async fn the_quote_names_the_day_or_is_refused() {
     assert_eq!(day(1).await.unwrap(), Some("2026-03-11".to_owned()));
     assert!(day(2).await.is_err());
     assert!(day(3).await.is_err());
+    // The network of the way that is open, not that of the cheaper one that is shut.
+    let asked = world.outside.asked_network.lock().unwrap().clone();
+    assert_eq!(asked, format!("net-of-{}", crate::sea::BANK));
 }
 
 // Verifies: MOV-093 (I).

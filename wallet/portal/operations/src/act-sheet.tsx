@@ -6,6 +6,7 @@
  */
 import { useOnce } from '@wallet/portal-kit/act';
 import { ChoiceField, Form, TextField } from '@wallet/portal-kit/forms/Fields';
+import { Brought } from '@wallet/portal-kit/pages/PageView';
 import { Button, Card } from '@wallet/portal-kit/ui/primitives';
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
@@ -62,7 +63,7 @@ function useSend(client: Client, op: string) {
     const found = await client.call(op, body, key);
     // An unknown outcome is repeated with the same key.
     if (found.kind === 'unknown') throw new Error('not known yet');
-    if (found.kind === 'ok') return { ok: true, text: `Done at ${found.at.slice(11, 19)}.` };
+    if (found.kind === 'ok') return { ok: true, text: `Done at ${found.at.slice(11, 19)}.`, value: found.value };
     return { ok: false, text: `${found.refusal.text} · ${found.refusal.reference}`, code: found.refusal.code };
   });
 }
@@ -140,6 +141,7 @@ export function ActSheet({ label, op, cls, client, known, record, online, onClos
         {signing && <DirectSign client={client} op={op} {...signing} onClose={() => setSigning(null)} />}
         {step === 'sending' && <p role="status">Sending.</p>}
         {step === 'unknown' && <p role="status">Not known yet. The same request is sent again.</p>}
+        {progress.step === 'answered' && progress.answer.ok && <Brought value={progress.answer.value} />}
         {progress.step === 'answered' && (
           <p role="status">
             {progress.answer.text}{' '}

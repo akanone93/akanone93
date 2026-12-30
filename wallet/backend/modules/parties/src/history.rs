@@ -6,6 +6,7 @@
 
 use kit_contract::{Caller, EntityRef, Principal, Token};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId};
 
 use crate::module::row;
@@ -62,6 +63,8 @@ impl Parties {
             None => i64::MAX,
         };
         let principal = caller.name();
+        let boundary = Boundary::new("party.HistoryIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.GetHistory"), |tx| {
             let principal = &principal;
             Box::pin(async move {
@@ -115,7 +118,7 @@ impl Parties {
             });
             let actor = match person {
                 Some(actor) => actor,
-                None => EntityRef::parse(self.settings.institution)
+                None => EntityRef::parse(&self.settings.institution)
                     .map_err(|_| Fault::Damaged("institution"))?,
             };
             entries.push(PartyHistoryEntry {

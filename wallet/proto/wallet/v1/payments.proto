@@ -16,7 +16,10 @@ service PaymentService {
   // Billers, searched by name, category and region.
   rpc ListBillers(PaymentServiceListBillersRequest) returns (PaymentServiceListBillersResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.view"]
+      permission: [
+        "wallet.payment.view",
+        "company.payments.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -26,7 +29,10 @@ service PaymentService {
   // Products of a biller.
   rpc ListProducts(PaymentServiceListProductsRequest) returns (PaymentServiceListProductsResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.view"]
+      permission: [
+        "wallet.payment.view",
+        "company.payments.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -36,6 +42,7 @@ service PaymentService {
   // Checks a reference and reads the bill.
   rpc GetBill(PaymentServiceGetBillRequest) returns (PaymentServiceGetBillResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -50,6 +57,7 @@ service PaymentService {
   // Reports a wrong name or amount.
   rpc ReportBillMismatch(PaymentServiceReportBillMismatchRequest) returns (PaymentServiceReportBillMismatchResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -60,6 +68,7 @@ service PaymentService {
   // The quote of a bill or prepaid payment. Submits nothing.
   rpc PrepareBill(PaymentServicePrepareBillRequest) returns (PaymentServicePrepareBillResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -74,6 +83,7 @@ service PaymentService {
   // The quote of an airtime or data purchase. Submits nothing.
   rpc PrepareAirtime(PaymentServicePrepareAirtimeRequest) returns (PaymentServicePrepareAirtimeResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -88,6 +98,7 @@ service PaymentService {
   // Resolves a merchant code and quotes.
   rpc PrepareMerchant(PaymentServicePrepareMerchantRequest) returns (PaymentServicePrepareMerchantResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -136,6 +147,7 @@ service PaymentService {
   // Saves a biller with reference and nickname.
   rpc SaveBiller(PaymentServiceSaveBillerRequest) returns (PaymentServiceSaveBillerResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -149,6 +161,7 @@ service PaymentService {
   // Saved billers and favourite numbers.
   rpc ListSavedBillers(PaymentServiceListSavedBillersRequest) returns (PaymentServiceListSavedBillersResponse) {
     option (declaration) = {
+      permission: ["company.payments.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -158,6 +171,7 @@ service PaymentService {
   // Removes a saved biller.
   rpc RemoveBiller(PaymentServiceRemoveBillerRequest) returns (PaymentServiceRemoveBillerResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -168,6 +182,7 @@ service PaymentService {
   // Saves a favourite number.
   rpc SaveFavourite(PaymentServiceSaveFavouriteRequest) returns (PaymentServiceSaveFavouriteResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -181,6 +196,7 @@ service PaymentService {
   // Removes a favourite number.
   rpc RemoveFavourite(PaymentServiceRemoveFavouriteRequest) returns (PaymentServiceRemoveFavouriteResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -191,6 +207,7 @@ service PaymentService {
   // Sets up or changes an automatic payment.
   rpc SetAutoPay(PaymentServiceSetAutoPayRequest) returns (PaymentServiceSetAutoPayResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -205,7 +222,10 @@ service PaymentService {
   // Skips an announced run.
   rpc SkipAutoPay(PaymentServiceSkipAutoPayRequest) returns (PaymentServiceSkipAutoPayResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.support"]
+      permission: [
+        "wallet.payment.support",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -216,7 +236,10 @@ service PaymentService {
   // Pauses an automatic payment.
   rpc PauseAutoPay(PaymentServicePauseAutoPayRequest) returns (PaymentServicePauseAutoPayResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.support"]
+      permission: [
+        "wallet.payment.support",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -227,7 +250,10 @@ service PaymentService {
   // Resumes an automatic payment.
   rpc ResumeAutoPay(PaymentServiceResumeAutoPayRequest) returns (PaymentServiceResumeAutoPayResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.support"]
+      permission: [
+        "wallet.payment.support",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -238,7 +264,10 @@ service PaymentService {
   // Cancels an automatic payment.
   rpc CancelAutoPay(PaymentServiceCancelAutoPayRequest) returns (PaymentServiceCancelAutoPayResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.support"]
+      permission: [
+        "wallet.payment.support",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -252,7 +281,10 @@ service PaymentService {
   // Payees that may charge the account, and debits.
   rpc ListDebits(PaymentServiceListDebitsRequest) returns (PaymentServiceListDebitsResponse) {
     option (declaration) = {
-      permission: ["wallet.payment.view"]
+      permission: [
+        "wallet.payment.view",
+        "company.debits"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -262,6 +294,7 @@ service PaymentService {
   // Confirms or declines the mandate of a payee.
   rpc AnswerDebitMandate(PaymentServiceAnswerDebitMandateRequest) returns (PaymentServiceAnswerDebitMandateResponse) {
     option (declaration) = {
+      permission: ["company.debits"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -276,6 +309,7 @@ service PaymentService {
   // Blocks a payee, allows only named ones or switches debits off.
   rpc BlockDebits(PaymentServiceBlockDebitsRequest) returns (PaymentServiceBlockDebitsResponse) {
     option (declaration) = {
+      permission: ["company.debits"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -286,6 +320,7 @@ service PaymentService {
   // Lifts a block.
   rpc AllowDebits(PaymentServiceAllowDebitsRequest) returns (PaymentServiceAllowDebitsResponse) {
     option (declaration) = {
+      permission: ["company.debits"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -297,6 +332,7 @@ service PaymentService {
   // Takes an executed debit back.
   rpc ReclaimDebit(PaymentServiceReclaimDebitRequest) returns (PaymentServiceReclaimDebitResponse) {
     option (declaration) = {
+      permission: ["company.debits"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

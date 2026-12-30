@@ -7,11 +7,13 @@
 use std::sync::Arc;
 
 use jiff::civil::Date;
+use kit_contract::Refusal;
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
+use kit_ids::CalendarDate;
 
 use crate::arrears::settle_day;
-use crate::fault::Fault;
+use crate::fault::{Fault, refusal};
 use crate::loan::{Loan, read_loan};
 use crate::offer::date;
 use crate::once::Once;
@@ -121,6 +123,21 @@ impl LendingModule {
         }
         self.allow(ctx, on, &terms).await?;
         Ok(loans)
+    }
+
+    /// The day-end of a date for the job of the module. A date that is done already changes
+    /// nothing.
+    ///
+    /// # Errors
+    /// A date that has not come, and where a part or the database does not answer; the date
+    /// is run again.
+    pub async fn close_day(
+        &self,
+        ctx: &mut Context,
+        on: CalendarDate,
+    ) -> Result<u32, Refusal<LendingError>> {
+        let on = date(&on.to_string()).map_err(refusal)?;
+        self.day_end(ctx, on).await.map_err(refusal)
     }
 
     pub(crate) async fn run_day(

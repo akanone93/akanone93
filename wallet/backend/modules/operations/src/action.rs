@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Base64, Principal, UuidText, Wire};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffChangeId, StaffId};
 
 use crate::access::closed;
@@ -20,7 +21,7 @@ use crate::queries::{ActionById, ActionByKey, ClaimedItem, MoveAction, NewAction
 use crate::sensitive::{self, row_of};
 use crate::tick::Pending;
 use crate::view::{staff_of, uuid};
-use crate::{OpsError, PrepareActionRequest, PrepareActionResponse, op};
+use crate::{Down, OpsError, PrepareActionRequest, PrepareActionResponse, op};
 
 const PREPARE: &str = "ops.PrepareAction";
 /// How often a lost answer is asked for again within one request (`OPS-035`).
@@ -179,6 +180,9 @@ impl<P: Peers> OpsModule<P> {
         let once = Once::of(&*self.peers, admitted, &request)?;
         let spec = row_of(request.action.as_str()).ok_or_else(|| invalid("action"))?;
         let &(_, preparers, _, class) = spec;
+        if class > 0 && !self.peers.settings_in_force() {
+            return Err(Down.into());
+        }
         let role = self.role(principal, person).await?;
         let subject = request.subject_id.to_string();
         let entry = self
@@ -241,6 +245,8 @@ impl<P: Peers> OpsModule<P> {
         operation: &'static str,
         once: Once,
     ) -> Result<(), Fault> {
+        let boundary = Boundary::new("ops.Mark", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let once = once.clone();
@@ -293,6 +299,8 @@ impl<P: Peers> OpsModule<P> {
             .subject(&uuid(*id.as_bytes())?);
         let (view, item) = (source.view, source.item);
         let reason = request.reason.as_str().to_owned();
+        let boundary = Boundary::new("ops.Create", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(PREPARE), |tx| {
                 let (once, entry, item) = (once.clone(), entry.clone(), item.clone());
@@ -377,6 +385,8 @@ impl<P: Peers> OpsModule<P> {
         entry: Entry,
     ) -> Result<bool, Fault> {
         let id = kept.id;
+        let boundary = Boundary::new("ops.Shift", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation("ops.Action"), |tx| {
                 let (approver, refusal) = (approver.clone(), refusal.clone());

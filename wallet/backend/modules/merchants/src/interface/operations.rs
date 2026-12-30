@@ -19,7 +19,7 @@ pub(super) const APPLY: Operation = Operation {
         Access::new(Caller::Merchant, &[Approval::Session]),
         Access::new(Caller::Business, &[Approval::Session]),
     ],
-    permissions: &["shop.owner"],
+    permissions: &["shop.owner", "company.owner"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["apply"],
@@ -40,7 +40,7 @@ pub(super) const UPGRADE: Operation = Operation {
         Access::new(Caller::Merchant, &[Approval::Session]),
         Access::new(Caller::Business, &[Approval::Session]),
     ],
-    permissions: &["shop.owner"],
+    permissions: &["shop.owner", "company.owner"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["upgrade"],
@@ -72,6 +72,27 @@ pub(super) const GET_MERCHANT: Operation = Operation {
     takes_id: true,
 };
 
+/// `merchant.GetOwnMerchant`.
+#[rustfmt::skip]
+pub(super) const GET_OWN_MERCHANT: Operation = Operation {
+    name: "GetOwnMerchant",
+    full_name: "merchant.GetOwnMerchant",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Merchant, &[Approval::Session]),
+        Access::new(Caller::Business, &[Approval::Session]),
+    ],
+    permissions: &["shop.user"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `merchant.ListMerchants`.
 #[rustfmt::skip]
 pub(super) const LIST_MERCHANTS: Operation = Operation {
@@ -101,7 +122,7 @@ pub(super) const ACCEPT_CONTRACT: Operation = Operation {
         Access::new(Caller::Merchant, &[Approval::Approve]),
         Access::new(Caller::Business, &[Approval::Approve]),
     ],
-    permissions: &["shop.owner"],
+    permissions: &["shop.owner", "company.owner"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["accept_contract"],
@@ -719,7 +740,7 @@ pub(super) const GET_REPORT: Operation = Operation {
         Access::new(Caller::Partner, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
-    permissions: &["shop.report", "shop.user", "wallet.merchant.view"],
+    permissions: &["shop.report", "wallet.merchant.view"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &[],

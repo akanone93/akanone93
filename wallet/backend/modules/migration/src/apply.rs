@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
@@ -257,6 +258,8 @@ impl MigrationModule {
                 continue;
             }
             let target = own.map(|o| o.0.as_str());
+            let boundary = Boundary::new("migration.Apply", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             match self
                 .send(&*owners, &todo, object, target, &mut batch)
                 .await?
@@ -361,6 +364,8 @@ impl MigrationModule {
         let wallets: Vec<&str> = wanted.iter().map(|w| w.1.as_str()).collect();
         let wallets = wallets.join(",");
         let environment = &*run.environment;
+        let boundary = Boundary::new("migration.OpenBalances", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let kept = ctx
             .transaction_boxed(Cause::operation("migration.Execute"), |tx| {
                 let (rows, wallets) = (&rows, &wallets);
@@ -409,6 +414,8 @@ impl MigrationModule {
             }
         }
         let posted = posted.join(",");
+        let boundary = Boundary::new("migration.OpenBalances", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.Execute"), |tx| {
             let posted = &posted;
             Box::pin(async move {

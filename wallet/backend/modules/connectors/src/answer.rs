@@ -7,6 +7,7 @@
 use core::time::Duration;
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use proofs::{SeenResult, Word};
 use serde_json::json;
 use tokio::sync::oneshot;
@@ -80,6 +81,8 @@ impl ConnectorModule {
         let module = self.clone();
         self.keep(async move {
             let reply = tokio::time::timeout(LATE, work).await.ok().flatten();
+            let boundary = Boundary::new("connector.AwaitAnswer", "store", Moment::BeforeStoring);
+            module.0.boundaries.step_boundary(boundary);
             if let Err(unwanted) = answer.send(reply)
                 && unwanted.is_some()
             {
@@ -125,6 +128,8 @@ impl ConnectorModule {
         let code = reply
             .and_then(|r| r.external_code.clone())
             .filter(|_| verdict.0 == Class::Refused);
+        let boundary = Boundary::new("connector.ReadAnswered", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.Settle"), |tx| {
             let (connector, code) = (&connector, code.as_deref());
             Box::pin(async move {
@@ -150,6 +155,8 @@ impl ConnectorModule {
     ) -> Later<'a, Result<Class, Fault>> {
         Box::pin(async move {
             let outcome = &outcome;
+            let boundary = Boundary::new("connector.Settle", "store", Moment::BeforeChange);
+            self.0.boundaries.step_boundary(boundary);
             let done = ctx.transaction_boxed(Cause::operation("connector.Settle"), |tx| {
                 Box::pin(async move { self.settle_in(tx, sent, outcome).await })
             });

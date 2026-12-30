@@ -332,7 +332,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-070` | USSD **MUST** offer: bill by biller code, saved billers, airtime, data, merchant by till number and the last token again, with the same checks and confirmations. | E | Medium | SPEC |
+| `PMT-070` | USSD **MUST** offer: bill by biller code, saved billers, airtime, data, merchant by till number and the last token again, with the same checks and confirmations. | E | Medium | WIP |
 | `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | WIP |
 
 ### 5.9 Direct debits
@@ -343,7 +343,7 @@ A payee charges the account of a customer through a network. The function exists
 |---|---|---|---|---|
 | `PMT-080` | When a network announces a debit of a payee without a mandate of the customer, the module **MUST** ask the customer to confirm a mandate with payee, largest amount and rhythm (act `mandate`). Without it the debit **MUST** be refused at the network on its day, and the customer **MUST** be told. | E, F | High | WIP |
 | `PMT-081` | A debit **MUST** be executed as one `network_debit` movement that names the mandate, and **MUST** be refused if payee, amount, rhythm, number or end do not fit (`WLT-1121`). The same debit of the network **MUST** be executed at most once, however often it arrives. | P, F, S | High | WIP |
-| `PMT-082` | Only where `debits.withoutConfirmation` is on, a debit without a mandate of the customer **MUST** be executed in the proof class `debit`, within `payment.debitMax` for each debit and day, and the customer **MUST** receive a message with payee, amount and the ways to block it and to take it back. | E, S | High | SPEC |
+| `PMT-082` | Only where `debits.withoutConfirmation` is on, a debit without a mandate of the customer **MUST** be executed in the proof class `debit`, within `payment.debitMax` for each debit and day, and the customer **MUST** receive a message with payee, amount and the ways to block it and to take it back. | E, S | High | WIP |
 | `PMT-083` | A customer **MUST** be able to block a payee, to allow only named payees, and to switch debits off completely, at once and with a session only. Allowing again **MUST** need an approval. | E, S | High | WIP |
 | `PMT-084` | `payment.ReclaimDebit` **MUST** give back an executed debit completely and without a question within `debits.refundDays`, and an unauthorised one within `debits.unauthorisedMonths`; later it **MUST** be refused with `WLT-1872` and a dispute offered. The payee gets nothing twice: a debit that was given back by the network **MUST NOT** be given back again. | P, F, E | High | WIP |
 | `PMT-085` | If the money is missing on the day, then the debit **MUST** be refused at the network with its code, and the customer **MUST** be told before the time of the network, `payment.debitNotice` earlier, when the announced sum is above the balance. | F, E | Medium | WIP |
@@ -511,6 +511,7 @@ Billers, their state and service level, catalogue documents, purchases and token
 |---|---|---|
 | Own billers are configuration documents; imported ones are data of the module | One approval path for what staff write; a daily import cannot wait for approval | — |
 | An import that removes many billers is rejected | A faulty answer of a supplier must not empty the catalogue | `payment.catalogueMaxRemoval` |
+| The charges of an automatic payment count towards its limit; above it nothing is paid and `payment.autoPayFailed` tells it | Nobody sees the quote of a run, and the person confirmed the most that leaves the account | `PMT-044` |
 | Automatic payment only for billers that read bills | The limit and the rule of one payment per bill need a bill | Specify fixed schedules under `transfers` |
 | One bill is blocked while in payment, for all parties | Two relatives must not pay the same bill | `PMT-022` |
 | The tip is part of one payment, recorded apart | One approval and one journal | Specify a second movement |
@@ -539,6 +540,7 @@ Billers, their state and service level, catalogue documents, purchases and token
 | Over USSD a biller is found by its `ussd_code` as the search text of `payment.ListBillers` | The menus are not of this module | `PMT-070` |
 | The terms of a payee (largest amount, rhythm) are those of its first announcement; `payment.BlockDebits` ends its mandate, and after `payment.AllowDebits` a new one is confirmed | Nothing changes what a person confirmed | Specify a change of terms |
 | A new payee whose name equals that of a blocked one, without regard to case, is blocked | `PMT-083`: a payee must not come back under a new number | — |
+| A customer lowers `payment.debitMax` for debits without a mandate and never raises it; while the choice cannot be read, the debit waits | A level below only narrows (`CFG-020`); unknown is never a yes | `PMT-082` |
 | A debit that was sent to the books before a block, and whose answer is not known, is sent again with the same key | Unknown stays unknown; the customer can take it back | `PMT-083` |
 | Days of debits are calendar days in UTC; the calendar of `configuration` gives the last day that is `payment.debitNotice` business days ahead, and without its answer every announced debit is checked | The customer is told earlier, never later | `PMT-085` |
 | The network hears `WLT-1121` where the mandate does not fit, `WLT-1003` where money is missing, and otherwise the reason word | No other code is specified | `PMT-081`, `PMT-085` |

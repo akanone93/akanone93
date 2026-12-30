@@ -1,0 +1,738 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-73d72216edb1",
+  "key": "accounts",
+  "name": "Accounts",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "AC",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-b1a05c56cf02",
+  "pages": [
+    "01d0c450-6c00-7000-9000-b1a05c56cf02",
+    "01d0c450-6c00-7000-9000-f754d7a27535",
+    "01d0c450-6c00-7000-9000-0533b2166432",
+    "01d0c450-6c00-7000-9000-ca0bcf8f6c07",
+    "01d0c450-6c00-7000-9000-3833e280761c",
+    "01d0c450-6c00-7000-9000-84c835c90b80"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-2b445db89c4e",
+      "name": "accountList",
+      "kind": "rest",
+      "type": "list<AccountsAccountList>",
+      "mock": [
+        {
+          "nickname": "mock",
+          "maskedNumber": "mock",
+          "reading": {
+            "booked": {
+              "amount": "0.00",
+              "currency": "EUR"
+            }
+          },
+          "id": "mock",
+          "status": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/List",
+        "select": "accounts",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-3014137bafaf",
+      "name": "accountListEntries",
+      "kind": "rest",
+      "type": "list<AccountsAccountListEntries>",
+      "mock": [
+        {
+          "counterpartyName": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock",
+          "movementId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/ListEntries",
+        "select": "entries",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00ed3e3ac876",
+      "name": "accountListDocuments",
+      "kind": "rest",
+      "type": "list<AccountsAccountListDocuments>",
+      "mock": [
+        {
+          "kind": "mock",
+          "state": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/ListDocuments",
+        "select": "documents",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-39f8dd6ce393",
+      "name": "accountListBankAccounts",
+      "kind": "rest",
+      "type": "list<AccountsAccountListBankAccounts>",
+      "mock": [
+        {
+          "maskedNumber": "mock",
+          "currency": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/ListBankAccounts",
+        "select": "accounts",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2ff86b599d8c",
+      "name": "account",
+      "kind": "rest",
+      "type": "AccountsAccountGetOut",
+      "mock": {
+        "account": {
+          "reading": {
+            "available": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "booked": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "asOf": "2026-01-01T00:00:00Z"
+          },
+          "notPayableReason": "mock"
+        },
+        "holds": [
+          {
+            "reasonCode": "mock",
+            "endsAt": "2026-01-01T00:00:00Z",
+            "amount": {
+              "amount": "0.00",
+              "currency": "EUR"
+            }
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/Get",
+        "operations": {
+          "get": {
+            "auth": true,
+            "input": "AccountsAccountGetIn",
+            "output": "AccountsAccountGetOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/Get"
+          },
+          "getEntry": {
+            "auth": true,
+            "input": "AccountsAccountGetEntryIn",
+            "output": "AccountsAccountGetEntryOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/GetEntry"
+          },
+          "getReceipt": {
+            "auth": true,
+            "input": "AccountsAccountGetReceiptIn",
+            "output": "AccountsAccountGetReceiptOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/GetReceipt"
+          },
+          "linkBankAccount": {
+            "auth": true,
+            "input": "AccountsAccountLinkBankAccountIn",
+            "output": "AccountsAccountLinkBankAccountOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/LinkBankAccount"
+          },
+          "prepareDocument": {
+            "auth": true,
+            "input": "AccountsAccountPrepareDocumentIn",
+            "output": "AccountsAccountPrepareDocumentOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/PrepareDocument"
+          },
+          "requestStatement": {
+            "auth": true,
+            "input": "AccountsAccountRequestStatementIn",
+            "output": "AccountsAccountRequestStatementOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/RequestStatement"
+          },
+          "setNote": {
+            "auth": true,
+            "input": "AccountsAccountSetNoteIn",
+            "output": "AccountsAccountSetNoteOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/SetNote"
+          },
+          "share": {
+            "auth": true,
+            "input": "AccountsAccountShareIn",
+            "output": "AccountsAccountShareOut",
+            "method": "POST",
+            "path": "/wallet.v1.AccountService/Share"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-210f56659307",
+      "name": "movement",
+      "kind": "rest",
+      "type": "AccountsMovementSubmitOut",
+      "mock": {
+        "movement": {
+          "movementId": "mock"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/Submit",
+        "operations": {
+          "submit": {
+            "auth": true,
+            "input": "AccountsMovementSubmitIn",
+            "output": "AccountsMovementSubmitOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Submit"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "AccountsAccountListReading",
+      "fields": [
+        {
+          "name": "booked",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountList",
+      "fields": [
+        {
+          "name": "nickname",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "maskedNumber",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "reading",
+          "type": "AccountsAccountListReading"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountListEntries",
+      "fields": [
+        {
+          "name": "counterpartyName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountListDocuments",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountListBankAccounts",
+      "fields": [
+        {
+          "name": "maskedNumber",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "currency",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetIn",
+      "fields": [
+        {
+          "name": "accountId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetOutAccountReading",
+      "fields": [
+        {
+          "name": "available",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "booked",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetOutAccount",
+      "fields": [
+        {
+          "name": "reading",
+          "type": "AccountsAccountGetOutAccountReading"
+        },
+        {
+          "name": "notPayableReason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetOutHolds",
+      "fields": [
+        {
+          "name": "reasonCode",
+          "type": "string"
+        },
+        {
+          "name": "endsAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetOut",
+      "fields": [
+        {
+          "name": "account",
+          "type": "AccountsAccountGetOutAccount"
+        },
+        {
+          "name": "holds",
+          "type": "list<AccountsAccountGetOutHolds>"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetEntryIn",
+      "fields": [
+        {
+          "name": "entryId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetEntryOutEntry",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "fee",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "tax",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "counterpartyName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "bookedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetEntryOutTimeline",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "reachedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetEntryOut",
+      "fields": [
+        {
+          "name": "entry",
+          "type": "AccountsAccountGetEntryOutEntry"
+        },
+        {
+          "name": "movementReference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "timeline",
+          "type": "list<AccountsAccountGetEntryOutTimeline>"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetReceiptIn",
+      "fields": [
+        {
+          "name": "format",
+          "type": "string?"
+        },
+        {
+          "name": "movementId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountGetReceiptOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountLinkBankAccountIn",
+      "fields": [
+        {
+          "name": "accountNumber",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountLinkBankAccountOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountPrepareDocumentIn",
+      "fields": [
+        {
+          "name": "accountId",
+          "type": "string?"
+        },
+        {
+          "name": "kind",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountPrepareDocumentOut",
+      "fields": [
+        {
+          "name": "fee",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "quoteExpiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountRequestStatementIn",
+      "fields": [
+        {
+          "name": "accountId",
+          "type": "string?"
+        },
+        {
+          "name": "format",
+          "type": "string?"
+        },
+        {
+          "name": "fromDate",
+          "type": "string?"
+        },
+        {
+          "name": "toDate",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountRequestStatementOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountSetNoteIn",
+      "fields": [
+        {
+          "name": "entryId",
+          "type": "string?"
+        },
+        {
+          "name": "note",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountSetNoteOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountShareIn",
+      "fields": [
+        {
+          "name": "accountId",
+          "type": "string?"
+        },
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccountsAccountShareOut",
+      "fields": [
+        {
+          "name": "holderName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "receiveCode",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccountsMovementSubmitIn",
+      "fields": [
+        {
+          "name": "quoteId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccountsMovementSubmitOutMovement",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccountsMovementSubmitOut",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "AccountsMovementSubmitOutMovement"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

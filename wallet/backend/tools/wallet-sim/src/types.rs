@@ -23,7 +23,7 @@ pub const TYPES: &[TypeTable] = &[
     TypeTable { name: "card_processor", refusal: "AC04", operations: &["IssueCard", "ActivateCard", "SetCardState", "SetControls", "ReplaceCard", "StartPinChange", "StartDetailsView", "StartWalletProvisioning", "ListTokens", "RemoveToken", "AnswerOnlineApproval", "ListCardMovements", "RaiseDispute"] },
     TypeTable { name: "card_acceptance", refusal: "AC04", operations: &["StartPayment", "GetPayment", "RefundPayment"] },
     TypeTable { name: "identity_verification", refusal: "AC04", operations: &["StartCheck", "GetCheck"] },
-    TypeTable { name: "registry", refusal: "AC04", operations: &["LookUpPerson", "LookUpBusiness"] },
+    TypeTable { name: "registry", refusal: "AC04", operations: &["LookUpPerson", "LookUpBusiness", "LookUpReported", "EnterReported", "WithdrawReported"] },
     TypeTable { name: "credit_bureau", refusal: "AC04", operations: &["RequestReport", "SubmitRecords"] },
     TypeTable { name: "scoring", refusal: "AC04", operations: &["RequestDecision"] },
     TypeTable { name: "biller", refusal: "AC04", operations: &["ListBillers", "ListProducts", "ValidateReference", "GetBill", "PayBill", "GetPayment"] },

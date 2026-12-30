@@ -1,0 +1,382 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The program `walletctl` against an empty database server.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::disallowed_types,
+    reason = "a failed step stops the test, which starts the program"
+)]
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Arc;
+
+use aws_lc_rs::signature::KeyPair as _;
+use cell_sim::release::{self, SIGNERS, hex, pair};
+use kit_contract::Code;
+use kit_db::{Cause, Database};
+use kit_ids::{BusinessDate, BusinessZone, Clock as _, ClosingTime, MovementId};
+use kit_ids::{SystemClock, SystemRandom};
+use kit_money::{Currency, Money};
+use kit_testdb::TestDb;
+use ledger::{Ledger, LedgerPosting, LedgerPostingLine, LedgerSide};
+use ledger::{OpenAccountRequest, PostRequest};
+
+/// Where the server of the test listens.
+fn address() -> String {
+    let name = format!("wallet-testdb-{}", std::process::id());
+    let out = Command::new("docker")
+        .args(["port", &name, "5432/tcp"])
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    text.lines().next().unwrap().to_owned()
+}
+
+struct Site {
+    db: TestDb,
+    name: String,
+    folder: PathBuf,
+}
+
+impl Site {
+    async fn new(name: &str) -> Self {
+        let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+        drop(std::fs::remove_dir_all(&folder));
+        release::write(&folder.join("release")).unwrap();
+        let site = Self {
+            db: TestDb::new(&[]).await,
+            name: name.to_owned(),
+            folder,
+        };
+        let plan = release::plan(&address(), name, &site.folder).unwrap();
+        std::fs::write(site.folder.join("cell.conf"), plan).unwrap();
+        site
+    }
+
+    /// Exit code, output and what was said about a fault.
+    fn call(&self, words: &[&str], file: &str) -> (i32, String, String) {
+        let out = Command::new(env!("CARGO_BIN_EXE_walletctl"))
+            .args(words)
+            .arg(self.folder.join(file))
+            .env_clear()
+            .output()
+            .unwrap();
+        let text = |bytes| String::from_utf8(bytes).unwrap();
+        (
+            out.status.code().unwrap(),
+            text(out.stdout),
+            text(out.stderr),
+        )
+    }
+
+    fn create(&self) -> (i32, String, String) {
+        self.call(&["cell", "create"], "cell.conf")
+    }
+
+    fn databases(&self) -> String {
+        let asked = "SELECT count(*) FROM pg_database WHERE datname = ";
+        self.db.ask(&format!("{asked}'{}'", self.name))
+    }
+
+    /// The answer of the database of the cell.
+    fn ask(&self, question: &str) -> String {
+        let server = format!("wallet-testdb-{}", std::process::id());
+        let out = Command::new("docker")
+            .args(["exec", &server, "psql", "-qAtX", "-v", "ON_ERROR_STOP=1"])
+            .args(["-U", "postgres", "-d", &self.name, "-c", question])
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    /// Changes rows as somebody does who came past every function and trigger.
+    fn change(&self, statement: &str) {
+        let off = "ALTER TABLE ledger.line DISABLE TRIGGER ALL";
+        let on = off.replace("DISABLE", "ENABLE");
+        self.ask(&format!("{off}; {statement}; {on}"));
+    }
+
+    fn write(&self, file: &str, content: impl AsRef<[u8]>) {
+        std::fs::write(self.folder.join(file), content).unwrap();
+    }
+
+    fn read(&self, file: &str) -> String {
+        std::fs::read_to_string(self.folder.join(file)).unwrap()
+    }
+}
+
+// Verifies: CFG-091.
+// Example: CFG-091/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopped_set_up_is_continued_and_a_finished_cell_is_refused() {
+    let site = Site::new("cell_a").await;
+    // The keys cannot be written: the set-up stops after the databases were created.
+    site.write("keys", "no folder");
+    let (code, _, said) = site.create();
+    assert_eq!(
+        (code, said.trim()),
+        (1, "the keys: a file cannot be written")
+    );
+    assert_eq!(site.databases(), "1");
+    assert_eq!(site.ask("SELECT count(*) FROM config.release"), "0");
+    std::fs::remove_file(site.folder.join("keys")).unwrap();
+    let (code, told, said) = site.create();
+    assert_eq!((code, &*said), (0, ""));
+    // The second call found every migration of the first one.
+    assert_eq!(told, "cell created: 0 migrations\n");
+    let facts = "SELECT (SELECT count(*) FROM config.institution WHERE state = 'created') || ' ' \
+        || (SELECT count(*) FROM config.release WHERE state = 'active') || ' ' \
+        || (SELECT count(*) FROM config.cell)";
+    assert_eq!(
+        (site.databases(), site.ask(facts)),
+        ("1".into(), "1 1 1".into())
+    );
+    let keys = (
+        site.read("keys/engine/chain"),
+        site.read("keys/public/lists"),
+    );
+    // The same code again, and another code for the same database.
+    let (code, _, said) = site.create();
+    assert_eq!(code, 1);
+    assert!(said.starts_with("WLT-1567"), "{said}");
+    let other = site.read("cell.conf").replace("bank-a", "bank-b");
+    site.write("cell.conf", other);
+    assert!(site.create().2.starts_with("WLT-1567"));
+    assert_eq!(site.ask(facts), "1 1 1");
+    let still = (
+        site.read("keys/engine/chain"),
+        site.read("keys/public/lists"),
+    );
+    assert_eq!(keys, still);
+    private(&site);
+}
+
+/// Nobody but the owner reads a key.
+fn private(site: &Site) {
+    use std::os::unix::fs::PermissionsExt as _;
+    for file in [
+        "keys/engine/chain",
+        "keys/staffing/list-key",
+        "keys/people/persons",
+    ] {
+        let mode = std::fs::metadata(site.folder.join(file)).unwrap();
+        assert_eq!(mode.permissions().mode() & 0o777, 0o600, "{file}");
+    }
+}
+
+// A release that is changed, signed for another cell or by too few persons builds nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_that_does_not_hold_changes_nothing() {
+    let site = Site::new("cell_b").await;
+    let refused = |what: &str| {
+        let (code, _, said) = site.create();
+        assert_eq!(code, 1, "{what}");
+        assert!(said.contains(what), "{what}: {said}");
+        assert_eq!(site.databases(), "0", "{what}");
+        release::write(&site.folder.join("release")).unwrap();
+    };
+    let changed = |file: &str, from: &str, to: &str| {
+        let text = site.read(file);
+        assert!(text.contains(from), "{file}");
+        site.write(file, text.replacen(from, to, 1));
+    };
+    changed("release/trust", "loosen-wait 60", "loosen-wait 0");
+    refused("trust: signature");
+    changed("release/pack.json", "minor:ETB", "minor:RWF");
+    refused("pack: signature");
+    changed("release/base.json", "\"", " \"");
+    refused("base: signature");
+    changed("release/first.json", "\"amount\":500", "\"amount\":501");
+    refused("signatures");
+    changed("release/first.json", "{", "{\"more\":1,");
+    refused("first.json");
+    let alone = release::first(&SIGNERS[..1]).unwrap();
+    site.write("release/first.json", release::first_file(&alone).unwrap());
+    refused("signatures");
+    let twice = release::first(&[SIGNERS[0], SIGNERS[0]]).unwrap();
+    site.write("release/first.json", release::first_file(&twice).unwrap());
+    refused("signatures");
+    std::fs::remove_file(site.folder.join("release/trust.sig")).unwrap();
+    refused("trust.sig");
+    let plan = site.read("cell.conf");
+    let of_other = plan.replace("cell.environment = test", "cell.environment = live");
+    site.write("cell.conf", of_other);
+    refused("trust: signature");
+    let line = hex(pair(9).unwrap().public_key().as_ref());
+    let own = hex(pair(release::RELEASE_LINE).unwrap().public_key().as_ref());
+    site.write("cell.conf", plan.replace(&own, &line));
+    refused("trust: signature");
+    site.write(
+        "cell.conf",
+        plan.replace("cell.country = XV", "cell.country = XT"),
+    );
+    refused("the country");
+    site.write("cell.conf", format!("{plan}cell.more = 1\n"));
+    refused("the file is refused");
+    let elsewhere = plan
+        .replace("127.0.0.1", "192.0.2.1")
+        .replace("0.0.0.0", "192.0.2.1");
+    site.write("cell.conf", elsewhere);
+    refused("must be on this machine");
+    // A database that somebody else owns is not taken over.
+    for made in [
+        "CREATE ROLE stranger",
+        "CREATE DATABASE cell_foreign OWNER stranger",
+    ] {
+        site.db.psql("postgres", &[made]).unwrap();
+    }
+    site.write(
+        "cell.conf",
+        plan.replace("database.name = cell_b", "database.name = cell_foreign"),
+    );
+    refused("is not of a cell");
+}
+
+/// The ledger of the site with the keys that the set-up has made.
+fn ledger(site: &Site) -> (Database, Ledger) {
+    let mut config = kit_db::Config::new();
+    let address: std::net::SocketAddr = address().parse().unwrap();
+    config.host("127.0.0.1").port(address.port());
+    config.user("engine").dbname(&site.name);
+    let program = kit_db::Program {
+        instance: "test-1".to_owned(),
+        build: kit_db::Digest::new([9; 32]),
+    };
+    let database = Database::open(config, kit_db::NoTls, program, kit_testdb::LIMITS).unwrap();
+    let settings = ledger::Settings::new(
+        ledger::Chart::standard(),
+        BusinessZone::parse("Etc/UTC").unwrap(),
+        ClosingTime::parse("00:00").unwrap(),
+    );
+    let key = engine_part::Seal::read(&site.folder.join("keys/engine/chain")).unwrap();
+    let ledger = Ledger::new(
+        Arc::new(SystemClock),
+        Arc::new(SystemRandom),
+        Arc::new(Arc::new(settings)),
+        Arc::new(ledger::EventOutbox),
+    );
+    (database, ledger.with_chain_key(Arc::new(key)))
+}
+
+/// Three journals between two accounts, sealed.
+async fn history(site: &Site) {
+    let (database, ledger) = ledger(site);
+    let mut context = kit_testdb::context(&database, "movement");
+    let word = |text: &str| Code::parse(text).unwrap();
+    let currency = Currency::parse("ETB").unwrap();
+    let today: String = SystemClock.now().to_string().chars().take(10).collect();
+    let today = BusinessDate::parse(&today).unwrap();
+    let made = context.transaction(Cause::operation("ledger.Test"), async |tx| {
+        while ledger.turn_day(tx, today).await?.is_some() {}
+        let mut accounts = Vec::new();
+        for code in ["1000", "4000"] {
+            let request = OpenAccountRequest {
+                code: word(code),
+                currency,
+                owner_ref: None,
+                policy: None,
+                overdraft_limit: None,
+                busy: false,
+            };
+            accounts.push(ledger.open_account(tx, &request).await?.account.id);
+        }
+        for units in [700, 20, 5] {
+            let line = |account_id, side| LedgerPostingLine {
+                account_id,
+                side,
+                amount: Money::new(currency, units),
+            };
+            let posting = LedgerPosting {
+                source_key: word(&format!("test{units}")),
+                movement_id: MovementId::new(&SystemClock, &SystemRandom),
+                rule: word("transfer:1"),
+                kind: word("transfer"),
+                reverses: None,
+                business_date: None,
+                value_date: None,
+                lines: vec![
+                    line(*accounts.first().unwrap(), LedgerSide::Debit),
+                    line(*accounts.last().unwrap(), LedgerSide::Credit),
+                ],
+                captures: Vec::new(),
+            };
+            ledger.post(tx, &PostRequest { posting }).await?;
+        }
+        Ok::<_, ledger::Fault>(())
+    });
+    made.await.unwrap();
+    assert_eq!(ledger.seal_next(&mut context).await.unwrap(), 3);
+}
+
+// Verifies: LED-064.
+#[tokio::test(flavor = "multi_thread")]
+async fn any_copy_is_proven_with_a_signed_result() {
+    let site = Site::new("cell_c").await;
+    assert_eq!(site.create().2, "");
+    history(&site).await;
+    let plan = site.read("cell.conf");
+    let kept = [
+        "cell.id",
+        "database.address",
+        "database.name",
+        "keys.folder",
+    ];
+    let lines = plan
+        .lines()
+        .filter(|l| kept.iter().any(|k| l.starts_with(k)));
+    let lines = lines.collect::<Vec<_>>().join("\n");
+    site.write("prove.conf", &lines);
+    let prove = |file: &str| site.call(&["ledger", "prove"], file);
+    let (code, _, said) = prove("prove.conf");
+    assert_eq!((code, said.trim()), (1, "the keys: the key of the proof"));
+    site.write("keys/prove", format!("prover-1 {}\n", "21".repeat(32)));
+    // Another machine has the public half of the chain key, not the key.
+    std::fs::remove_file(site.folder.join("keys/engine/chain")).unwrap();
+    let public = pair(0x21).unwrap().public_key().as_ref().to_vec();
+    let (code, line, said) = prove("prove.conf");
+    assert_eq!((code, &*said), (0, ""), "{line}");
+    assert!(walletctl::verify(&line, &public), "{line}");
+    assert!(line.contains(r#""result":"succeeded""#), "{line}");
+    assert!(line.contains(r#""lastBlock":"1""#), "{line}");
+    let other = pair(9).unwrap().public_key().as_ref().to_vec();
+    assert!(!walletctl::verify(&line, &other));
+    assert!(!walletctl::verify(
+        &line.replace("succeeded", "failed"),
+        &public
+    ));
+    // A backup, restored under another name, in which somebody has changed one line.
+    let server = format!("wallet-testdb-{}", std::process::id());
+    let restore = "createdb -U postgres -O wallet_owner cell_c_copy && \
+        pg_dump -U postgres cell_c | psql -qX -v ON_ERROR_STOP=1 -U postgres -d cell_c_copy";
+    let done = Command::new("docker")
+        .args(["exec", &server, "sh", "-c", restore])
+        .output();
+    let done = done.unwrap();
+    assert!(
+        done.status.success(),
+        "{}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+    site.write("copy.conf", lines.replace("= cell_c", "= cell_c_copy"));
+    let (code, line, said) = prove("copy.conf");
+    assert_eq!((code, &*said), (0, ""), "{line}");
+    assert!(walletctl::verify(&line, &public), "{line}");
+    let copy = Site {
+        name: "cell_c_copy".to_owned(),
+        ..site
+    };
+    copy.change("UPDATE ledger.line SET amount = amount + 1 WHERE amount = 20 AND side = 'debit'");
+    let (code, line, _) = copy.call(&["ledger", "prove"], "copy.conf");
+    assert_eq!(code, 2, "{line}");
+    assert!(walletctl::verify(&line, &public), "{line}");
+    assert!(line.contains(r#""result":"failed""#), "{line}");
+}

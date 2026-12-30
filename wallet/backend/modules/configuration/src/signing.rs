@@ -9,6 +9,7 @@ use std::time::Duration;
 use kit_contract::{Admitted, Halt, Refusal, Refused};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, StaffChangeId};
 
 use crate::activate::{advance, free, halt, hold};
@@ -176,6 +177,8 @@ impl Configuration {
         let release = row(release);
         let tag = etag_number(&seen).map_err(Halt::from)?;
         let preparer = preparer.to_owned();
+        let boundary = Boundary::new("config.OpenChange", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let proposal: Result<Proposal, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Submit"), move |tx| {
                 let (preparer, seen) = (preparer.clone(), seen.clone());
@@ -190,6 +193,8 @@ impl Configuration {
         let change = change.map_err(|_| Halt::from(Refusal::from(unreachable_staff())))?;
         let change = RowId::new(change.to_bytes());
         let (effect, not_before) = (word(content.effect), content.not_before.to_string());
+        let boundary = Boundary::new("config.OpenChange", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Submit"), move |tx| {
                 let not_before = not_before.clone();
@@ -229,6 +234,8 @@ impl Configuration {
                 Outcome::Ended => None,
                 Outcome::Signed(_) | Outcome::Open => continue,
             };
+            let boundary = Boundary::new("config.Collect", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let done: Result<bool, Fault> = ctx
                 .transaction_boxed(Cause::operation("config.Submit"), move |tx| {
                     let signatures = signatures.clone();

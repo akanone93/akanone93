@@ -89,6 +89,11 @@ async fn a_person_narrows_and_never_widens_a_value() {
         format!("{without:?}").contains("FEATURE_DISABLED"),
         "{without:?}"
     );
+    let unknown = module_with(Arc::clone(&reader), Staff::new())
+        .with_persons(Arc::new(Own(None)))
+        .get_effective(&mut world.ctx, &allowed, request("limits.level1.nothing"))
+        .await;
+    assert!(format!("{unknown:?}").contains("WLT-1568"), "{unknown:?}");
     let cases = [
         (Some(30_000), "30000", ConfigLevel::Customer, 3),
         (Some(45_000), "40000", ConfigLevel::Institution, 3),

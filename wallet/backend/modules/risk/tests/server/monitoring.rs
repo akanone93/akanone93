@@ -113,6 +113,54 @@ async fn a_stopped_run_is_repeated_and_nothing_is_there_twice() {
     assert_eq!(world.counts(), "2 1");
 }
 
+// Verifies: RSK-113.
+#[tokio::test]
+async fn an_alert_has_its_time_by_severity_rises_after_it_and_only_persons_close_it() {
+    let world = World::new(&[watch("mule")]).await;
+    world.around.settings.lock().unwrap().cases.alert = Some([3_600, 7_200, 36_000]);
+    let left = "SELECT round(extract(epoch FROM due_at - now()) / 600) FROM risk.case_file
+        WHERE kind = 'aml' ORDER BY at DESC LIMIT 1";
+    // A person whose rating nobody knows counts as high.
+    world.arrived(1, PARTY, 3).await;
+    world.upkeep().await;
+    assert_eq!(world.db.ask(left), "6");
+    let low = "INSERT INTO risk.rating (party, rating, state, points, set_by, review_at,
+        cause_id) VALUES ('PARTY', 'low', 'current', 10, 'calculation', '2099-01-01',
+        kit.current_cause())";
+    world.tamper(&low.replace("PARTY", PAYEE));
+    world.arrived(2, PAYEE, 3).await;
+    world.upkeep().await;
+    assert_eq!(world.db.ask(left), "12");
+    // A later alert of a person who has become a high risk shortens the open case.
+    world.tamper("UPDATE risk.rating SET rating = 'high'");
+    world.arrived(3, PAYEE, 2).await;
+    world.upkeep().await;
+    assert_eq!(world.db.ask(left), "6");
+    // Nobody makes it longer, and nobody makes that of another kind shorter.
+    let longer = "UPDATE risk.case_file SET due_at = due_at + interval '1 minute'";
+    world.denied(longer, "WC003", "a deadline is not moved");
+    let shorter = "UPDATE risk.case_file SET due_at = due_at - interval '1 minute'";
+    world.tamper(
+        "UPDATE risk.case_file SET kind = 'rating' WHERE party = 'OTHER'"
+            .replace("OTHER", PARTY)
+            .as_str(),
+    );
+    world.denied(shorter, "WC003", "a deadline is not moved");
+    world.tamper("UPDATE risk.case_file SET kind = 'aml'");
+    // When the time has passed the team leader has it, and it stays open.
+    let raised = "SELECT count(*) FROM risk.case_file WHERE kind = 'aml' AND state = 'open'
+        AND raised_at IS NOT NULL";
+    assert_eq!(world.db.ask(raised), "0");
+    world.tamper("UPDATE risk.case_file SET due_at = now() - interval '9 days'");
+    world.upkeep().await;
+    world.upkeep().await;
+    assert_eq!(world.db.ask(raised), "2");
+    // The program cannot close it, whatever it says.
+    let own = "UPDATE risk.case_file SET state = 'decided', result = 'no_suspicion',
+        decided_by = 'system', note_ref = 'nte_1', evidence = '{mov_1}'";
+    world.denied(own, "WC003", "decide only what they may");
+}
+
 // Verifies: RSK-082, RSK-083, RSK-086. Example: RSK-084/a.
 #[tokio::test]
 async fn a_report_is_prepared_approved_by_another_and_no_module_reads_it() {

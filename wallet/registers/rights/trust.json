@@ -55,5 +55,63 @@
       "text": "`trust.PublishFraudNotice`, `EndFraudNotice`"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "See the merchant, messages, help; report fraud",
+      "name": "shop.user",
+      "operations": [
+        "trust.ReportFraud",
+        "trust.AddToReport",
+        "trust.WithdrawReport",
+        "trust.GetReport",
+        "trust.ListReports"
+      ],
+      "text": "`merchant.GetMerchant`, `GetOwnMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`"
+    },
+    {
+      "allows": "See the company, what waits for the own person, messages, help; report fraud",
+      "name": "company.user",
+      "operations": [
+        "trust.ReportFraud",
+        "trust.AddToReport",
+        "trust.WithdrawReport",
+        "trust.GetReport",
+        "trust.ListReports",
+        "trust.GetEmergencyStop",
+        "trust.KeepStop"
+      ],
+      "text": "`business.GetAccount`, `ListWaiting`, `AddComment`, `RemoveUser`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `support.UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop`"
+    },
+    {
+      "allows": "Prepare payments, standing orders, bills and requests for money; withdraw the own ones",
+      "name": "company.payments.create",
+      "operations": [
+        "trust.GetWarning",
+        "trust.AnswerWarning"
+      ],
+      "text": "`business.PreparePayment`, `WithdrawOrder`, `ApiCreatePayment`, `ApiGetStatus`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`, `movement.Cancel`"
+    },
+    {
+      "allows": "Decide on payments and standing orders",
+      "name": "company.payments.approve",
+      "operations": [
+        "trust.GetWarning",
+        "trust.AnswerWarning"
+      ],
+      "text": "`business.DecideApproval`, `GetOrder`, `trust.GetWarning`, `AnswerWarning`"
+    },
+    {
+      "allows": "Users, rules, technical users, delivery, own values, record of actions, protection of the company",
+      "name": "company.manage",
+      "operations": [
+        "trust.GetSecurityOverview",
+        "trust.PutOffPoint",
+        "trust.SetEmergencyStop",
+        "trust.LiftEmergencyStop",
+        "trust.GetProtection",
+        "trust.SetProtection"
+      ],
+      "text": "`business.ListUsers`, `ListSignIns`, `GetAudit`, `AddUser`, `ChangeUser`, `SuspendUser`, `RemoveUser`, `SetSubstitute`, `ConfirmUsers`, `TryRules`, `SetRules`, `ListChanges`, `DecideChange`, `WithdrawChange`, `SetOptions`, `SetAlertFloor`, `SetDelivery`, `CreateTechnicalUser`, `RevokeTechnicalUser`, `ListTechnicalUsers`, `trust.GetSecurityOverview`, `PutOffPoint`, `SetEmergencyStop`, `LiftEmergencyStop`, `GetProtection`, `SetProtection`, `party.AddRelation`, `AcceptRelation`, `EndRelation`"
+    }
+  ]
 }

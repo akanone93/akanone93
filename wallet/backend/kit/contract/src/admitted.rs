@@ -249,7 +249,10 @@ fn held(operation: &Operation, principal: &Principal) -> Vec<&'static str> {
     }
 }
 
-/// One permission of staff, or one right of a person who acts for somebody else. Staff need no
+/// One permission of staff, or one right of a person who acts for a company or a shop. What no
+/// row of their tables names is closed to them (BUS-019, MER-016). A partner's program needs one
+/// where the declaration names any. For a customer who acts for a child the module asks
+/// `party.CheckRight` itself, since no table of rights speaks of children. Staff need no
 /// permission only for an operation that asks for nothing but the session and names none: the
 /// row of the module document for every person signed in.
 fn granted(
@@ -258,10 +261,13 @@ fn granted(
     principal: &Principal,
 ) -> Result<(), GeneralError> {
     let caller = principal.caller();
-    let acts = caller.acts_for_another() || principal.acting_for().is_some();
+    let acts = match caller {
+        Caller::Business | Caller::Merchant => true,
+        Caller::Partner => operation.of_others().next().is_some(),
+        _ => false,
+    };
     let signed_in = access.needs == [Approval::Session] && operation.of_staff().next().is_none();
-    let needed =
-        caller == Caller::Staff && !signed_in || acts && operation.of_others().next().is_some();
+    let needed = caller == Caller::Staff && !signed_in || acts;
     if needed && held(operation, principal).is_empty() {
         return Err(GeneralError::NotAllowed);
     }

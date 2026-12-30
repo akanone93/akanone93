@@ -42,7 +42,7 @@ pub use module::OnboardingModule;
 pub use ports::{
     CheckAnswer, CheckRequest, Checks, Consents, EndStep, Identity, JourneyRule, Leaving, Messages,
     MinorRule, Notice, Pack, Parties, Ports, ReviewRating, Rules, ScreenResult, Screening,
-    Settings, Staff, Vault, Wallets,
+    Settings, Silent, Staff, Vault, Wallets,
 };
 pub use ports_people::{Agents, BankCustomer, BankLink, Business, Relations};
 pub use rules::{check_journey, levels_defined};
@@ -82,6 +82,11 @@ pub const MIGRATIONS: &[Migration] = &[
         383,
         "0383_onboarding_review_approval",
         include_str!("../../../migrations/0383_onboarding_review_approval.sql"),
+    ),
+    Migration::new(
+        463,
+        "0463_onboarding_silent",
+        include_str!("../../../migrations/0463_onboarding_silent.sql"),
     ),
 ];
 

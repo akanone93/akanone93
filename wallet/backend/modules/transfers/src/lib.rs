@@ -8,6 +8,7 @@
 
 mod abroad;
 mod abroad_ports;
+mod acting;
 mod answers;
 mod check;
 mod claims;
@@ -20,6 +21,7 @@ mod network_recalls;
 mod network_requests;
 mod news;
 mod once;
+mod party_data;
 mod payee;
 mod ports;
 mod prepare;
@@ -40,14 +42,17 @@ mod schedule_target;
 mod splits;
 
 pub use abroad_ports::*;
+pub use acting::{Acting, Wish};
 pub use claims::ClaimOffer;
 pub use interface::*;
 pub use module::TransferModule;
 pub use network_requests::NetworkRequest;
+pub use party_data::PartyData;
 pub use payee::Refusal as TransferRefusal;
 pub use ports::*;
 pub use run_ports::*;
 
+use kit_contract::Names;
 use kit_db::Migration;
 use kit_errors::codes::transfers::Transfers as Codes;
 
@@ -55,7 +60,9 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "transfer"
 );
-kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = []);
+kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = [
+    "risk" => ["transfer.payeeAdded.v1"],
+]);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[
@@ -121,7 +128,7 @@ kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
     pub enum TransferError(Codes) {
         /// Unknown, hidden or blocking receiver.
-        ReceiverNotReachable = RECEIVER_NOT_REACHABLE, FailedPrecondition, No;
+        ReceiverNotReachable { ways: Names } = receiver_not_reachable(ways), FailedPrecondition, No;
         /// Check digits or bank wrong.
         AccountNumberInvalid = ACCOUNT_NUMBER_INVALID, FailedPrecondition, No;
         /// Look-up limit reached.
@@ -141,7 +148,8 @@ kit_contract::module_errors! {
         /// Closed or switched off.
         CorridorNotAvailable = CORRIDOR_NOT_AVAILABLE, FailedPrecondition, No;
         /// Required data absent.
-        SenderReceiverDataMissing = SENDER_RECEIVER_DATA_MISSING, FailedPrecondition, No;
+        SenderReceiverDataMissing { missing: Names } =
+            sender_receiver_data_missing(missing), FailedPrecondition, No;
         /// Cancel after payment.
         AlreadyPaidOut = ALREADY_PAID_OUT, FailedPrecondition, No;
         /// Missing approval or outside it.

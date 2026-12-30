@@ -29,6 +29,9 @@ pub enum StartFault {
     /// The applied migrations are not those the program was built with.
     #[error("migrations: {0}")]
     Migrations(String),
+    /// A job of the register is missing or a job is not registered.
+    #[error("jobs: {0}")]
+    Jobs(#[from] crate::jobs::JobFault),
     /// The program cannot serve.
     #[error("serve: {0}")]
     Serve(&'static str),

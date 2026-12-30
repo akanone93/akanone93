@@ -86,7 +86,7 @@ impl CardModule {
         let once = Once::of(admitted, &written)?;
         let party = person(admitted)?.to_string();
         let first = once.clone();
-        let stored = transaction(ctx, "card.PrepareTopUp", move |tx| {
+        let stored = transaction(&self.boundaries, ctx, "card.PrepareTopUp", move |tx| {
             let once = first.clone();
             Box::pin(async move { once.answered::<PrepareTopUpResponse>(tx).await })
         })
@@ -113,7 +113,7 @@ impl CardModule {
             _ => return Err(refused(CardError::ProcessorUnavailable)),
         };
         let id = uuid(HoldId::new(&*self.parts.clock, &*self.parts.random).to_bytes());
-        transaction(ctx, "card.PrepareTopUp", move |tx| {
+        transaction(&self.boundaries, ctx, "card.PrepareTopUp", move |tx| {
             let (once, id, party) = (once.clone(), id.clone(), party.clone());
             let wallet = wallet.clone();
             Box::pin(async move {
@@ -168,7 +168,7 @@ impl CardModule {
         card: &OutsideCard,
     ) -> Result<(), Fault> {
         let key = id.to_owned();
-        let found = transaction(ctx, "card.PrepareTopUp", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.PrepareTopUp", move |tx| {
             let id = key.clone();
             Box::pin(async move { read_topup(tx, &id).await })
         })
@@ -185,7 +185,7 @@ impl CardModule {
         let now = self.now_ms();
         let day = self.day_start(now)?;
         let (module, id, reference) = (self.clone(), id.to_owned(), card.reference.clone());
-        transaction(ctx, "card.PrepareTopUp", move |tx| {
+        transaction(&self.boundaries, ctx, "card.PrepareTopUp", move |tx| {
             let (module, id, reference) = (module.clone(), id.clone(), reference.clone());
             Box::pin(async move {
                 let t = read_topup(tx, &id).await?;
@@ -218,7 +218,7 @@ impl CardModule {
     /// Credits every top-up whose payment an enquiry confirms; a lost callback changes nothing
     /// (`CRD-075`). To be called also when the component reports an end.
     pub(crate) async fn settle_topups(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<OpenTopUps>(()).await?) })
         })
         .await?;
@@ -226,7 +226,7 @@ impl CardModule {
             let state = match self.parts.money.enquire_topup(&id).await {
                 Said::Done(paid) => {
                     let key = id.clone();
-                    let t = transaction(ctx, "card.Sweep", move |tx| {
+                    let t = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                         let id = key.clone();
                         Box::pin(async move { read_topup(tx, &id).await })
                     })
@@ -244,7 +244,7 @@ impl CardModule {
                 }
                 Said::Refused | Said::Unconfirmed => continue,
             };
-            transaction(ctx, "card.Sweep", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
                 let id = id.clone();
                 Box::pin(async move {
                     if read_topup(tx, &id).await?.state == "taking" {

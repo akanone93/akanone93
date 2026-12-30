@@ -107,6 +107,7 @@ kit_db::queries! {
     read SignalValues = "queries/signal_values.sql": (&'a [String], &'a [String], &'a [i64], &'a [String], Option<At>, i32, i32) -> (i32, i64);
     read Marks = "queries/marks.sql": (&'a str, &'a [String]) -> (String, At, String);
     write SetMark = "queries/set_mark.sql": (&'a str, &'a str, At, &'a str, bool) -> (i32);
+    write JoinParty = "queries/join_party.sql": (&'a str, &'a str) -> (i64);
     write SetFeed = "queries/set_feed.sql": (At) -> ();
     read Feed = "queries/feed.sql": () -> (At, At);
     read EntriesInEffect = "queries/entries_in_effect.sql": (&'a [String], &'a [String]) -> (RowId, String, String, Vec<String>, Option<i64>, Option<String>);
@@ -150,6 +151,7 @@ kit_db::queries! {
     write AddLink = "queries/add_link.sql": (RowId, RowId, &'a str) -> ();
     read PreviousCase = "queries/previous_case.sql": (&'a str, &'a str) -> (RowId);
     write GiveBack = "queries/give_back.sql": (i32) -> ();
+    write SoonerCase = "queries/sooner_case.sql": (RowId, i64) -> ();
     write RaiseOverdue = "queries/raise_overdue.sql": () -> ();
     write PutLink = "queries/put_link.sql": (&'a str, &'a str, &'a [String], &'a str, &'a str) -> ();
     /// Records who has opened a case by hand.

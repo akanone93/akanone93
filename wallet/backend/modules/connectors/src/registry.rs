@@ -6,6 +6,7 @@
 
 use kit_contract::{Value, Wire};
 use kit_db::{At, Cause, Context, IdempotencyKey, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use serde_json::json;
 
 use crate::fault::Fault;
@@ -301,6 +302,8 @@ impl ConnectorModule {
     ) -> Result<(), Fault> {
         let now = self.now();
         let minute = self.0.clock.now().unix_millis().rem_euclid(86_400_000) / 60_000;
+        let boundary = Boundary::new("connector.ApplyCheck", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.Check"), |tx| {
             Box::pin(async move {
                 let (found, good, bad) = locked_health(tx, connector).await?;

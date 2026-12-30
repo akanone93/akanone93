@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** The states of a part (§2.2), and what a list reads and keeps in its address. */
 import type { Outcome, Refusal } from './client';
+import type { Input } from './inputs';
 import type { Record_ } from './wire';
 
 export type Part =
   | { state: 'loading' }
   | { state: 'ready'; value: Record_; at: string }
   | { state: 'empty'; why: 'nothing' | 'filtered' | 'area'; area?: string }
+  /** The address does not name the record of this part; these can be chosen. */
+  | { state: 'empty'; why: 'unnamed'; choices: readonly Readonly<Record<string, string>>[]; typed: readonly Input[] }
   /** The source is silent: the last value stays with its time. */
   | { state: 'stale'; value: Record_ | null; at: string | null }
   | { state: 'missing'; right: readonly string[] }
@@ -32,8 +35,9 @@ export function lost(before: Part): Part {
   return { state: 'stale', value: null, at: null };
 }
 
-/** No action is possible while the connection is lost or a value is not current. */
-export const actionsAllowed = (online: boolean, part: Part): boolean => online && part.state === 'ready';
+/** No action is possible while the connection is lost or a value is not current. That nothing is there yet is current. */
+export const actionsAllowed = (online: boolean, part: Part): boolean =>
+  online && (part.state === 'ready' || part.state === 'empty');
 
 export function sentence(part: Part, creates: string, ask = 'Ask your head of unit.'): string {
   const time = (at: string | null) => (at ? at.slice(11, 19) : 'no time');
@@ -43,6 +47,10 @@ export function sentence(part: Part, creates: string, ask = 'Ask your head of un
     case 'ready':
       return `As of ${time(part.at)}.`;
     case 'empty':
+      if (part.why === 'unnamed') {
+        if (part.choices.length > 0) return 'Choose one of these.';
+        return part.typed.length > 0 ? 'Say what to show.' : 'Shown once an entry is open.';
+      }
       if (part.why === 'area') return `Nothing in your area: ${part.area}.`;
       return part.why === 'filtered' ? 'Nothing with this filter.' : creates;
     case 'stale':

@@ -751,6 +751,8 @@ kit_contract::message! {
         note: Option<kit_contract::PersonalNote>,
         /// The person, for `trust` alone.
         party_id: Option<kit_ids::PartyId>,
+        /// The other payments of the same deception, for `tricked` alone. At most 50.
+        related_movement_ids: Vec<kit_ids::MovementId> [50],
     }
     /// Answer of `OpenDispute`.
     pub struct OpenDisputeResponse {
@@ -1113,5 +1115,62 @@ kit_contract::message! {
         at: kit_ids::Instant,
         /// How to find it.
         reference: kit_contract::Token,
+    }
+    /// The claim of another institution for its deceived customer, whose money arrived here.
+    pub struct SupportClaim {
+        /// The claim.
+        claim_id: kit_contract::UuidText,
+        /// The number of the case.
+        number: kit_contract::Token,
+        /// The institution that claims.
+        claimant: kit_contract::Code,
+        /// Its own number of the case.
+        reference: kit_contract::Token,
+        /// The payment that arrived.
+        movement_id: kit_ids::MovementId,
+        /// What arrived.
+        received: kit_money::Money,
+        /// What is claimed.
+        claimed: kit_money::Money,
+        /// The most that may be paid: the share of the country pack of what arrived.
+        most: kit_money::Money,
+        /// Until when it is decided.
+        due_at: kit_ids::Instant,
+        /// What was granted; zero for a refusal.
+        granted: Option<kit_money::Money>,
+        /// Why.
+        reason_code: Option<kit_contract::Code>,
+    }
+    /// Request of `RegisterClaim`.
+    pub struct RegisterClaimRequest {
+        /// The institution that claims.
+        claimant: kit_contract::Code,
+        /// Its own number of the case.
+        reference: kit_contract::Token,
+        /// The payment that arrived.
+        movement_id: kit_ids::MovementId,
+        /// What is claimed.
+        amount: kit_money::Money,
+    }
+    /// Answer of `RegisterClaim`.
+    pub struct RegisterClaimResponse {
+        /// The claim.
+        claim: super::SupportClaim,
+    }
+    /// Request of `DecideClaim`.
+    pub struct DecideClaimRequest {
+        /// The claim.
+        claim_id: kit_contract::UuidText,
+        /// What is paid; zero for a refusal.
+        amount: kit_money::Money,
+        /// Why.
+        reason_code: kit_contract::Code,
+        /// The words for the other institution.
+        text: kit_contract::PersonalNote,
+    }
+    /// Answer of `DecideClaim`.
+    pub struct DecideClaimResponse {
+        /// The claim.
+        claim: super::SupportClaim,
     }
 }

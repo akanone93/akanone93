@@ -10,6 +10,7 @@ use std::time::Duration;
 use kit_contract::{Admitted, Declared};
 use kit_db::{Cause, Context, Query, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ConfigVersionId, Instant};
 use serde_json::Value;
 
@@ -265,6 +266,8 @@ impl Configuration {
             return Ok(false);
         }
         let year = u32::try_from(later.year()).map_err(damaged)?;
+        let boundary = Boundary::new("config.CheckCalendar", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<bool, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Validate"), move |tx| {
                 let today = today.clone();

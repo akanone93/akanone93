@@ -30,6 +30,21 @@ struct Parts {
     record: Record,
 }
 
+/// The cause of a refusal that another module has made.
+#[cfg(feature = "json")]
+#[derive(Debug)]
+struct Below;
+
+#[cfg(feature = "json")]
+impl fmt::Display for Below {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("another module refused")
+    }
+}
+
+#[cfg(feature = "json")]
+impl Error for Below {}
+
 impl Failure {
     fn stated<C: Into<Registered>>(statement: Statement<C>, record: Record) -> Self {
         let registered = statement.code.into();
@@ -40,6 +55,24 @@ impl Failure {
             values: registered.values(),
             next_step: statement.next_step,
             record,
+        }))
+    }
+
+    /// The refusal of another module, whose program has the cause.
+    #[cfg(feature = "json")]
+    pub(crate) fn handed_on(
+        code: Code,
+        class: Class,
+        retry: Retry,
+        values: Vec<(&'static str, Value)>,
+    ) -> Self {
+        Self(Box::new(Parts {
+            code,
+            class,
+            retry,
+            values,
+            next_step: None,
+            record: Record::Log(Box::new(Below)),
         }))
     }
 

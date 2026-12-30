@@ -87,6 +87,12 @@ kit_contract::interface! {
         writes PutNote(operations::PUT_NOTE) fn put_note(PutNoteRequest) -> PutNoteResponse;
         /// A private text.
         reads GetNote(operations::GET_NOTE) fn get_note(GetNoteRequest) -> GetNoteResponse;
+        /// A person states that more care is needed, or staff enter it with consent.
+        writes SetCare(operations::SET_CARE) fn set_care(SetCareRequest) -> SetCareResponse;
+        /// Removes the mark that more care is needed.
+        writes EndCare(operations::END_CARE) fn end_care(EndCareRequest) -> EndCareResponse;
+        /// The mark that more care is needed, for the person, support and trust.
+        reads GetCare(operations::GET_CARE) fn get_care(GetCareRequest) -> GetCareResponse;
         /// Deletes outside accounts and private texts.
         writes DeletePrivate(operations::DELETE_PRIVATE) fn delete_private(DeletePrivateRequest) -> DeletePrivateResponse;
     }

@@ -41,6 +41,7 @@ mod context;
 mod database;
 mod deadline;
 mod error;
+pub mod install;
 mod key;
 mod migrate;
 mod order;

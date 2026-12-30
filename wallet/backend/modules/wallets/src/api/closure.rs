@@ -9,6 +9,7 @@ use kit_contract::shared::closure::{
 };
 use kit_contract::{Admitted, DbStore, Halt, NoError, Refusal};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 
 use super::{NativeWallets, halted};
 use crate::native::once::stop;
@@ -29,6 +30,8 @@ impl ClosureParticipant for NativeWallets {
         let wallets = &self.wallets;
         let party = request.party_id;
         let cause = Cause::operation("wallet.ListObligations");
+        let boundary = Boundary::new("wallet.ListObligations", "store", Moment::BeforeChange);
+        self.wallets.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { wallets.obligations(tx, party).await.map_err(stop) })
         });
@@ -47,6 +50,8 @@ impl ClosureParticipant for NativeWallets {
         let wallets = &self.wallets;
         let party = request.party_id;
         let cause = Cause::operation("wallet.CloseAll");
+        let boundary = Boundary::new("wallet.Close", "store", Moment::BeforeChange);
+        self.wallets.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { wallets.close_all(tx, party).await.map_err(stop) })
         });

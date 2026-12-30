@@ -32,8 +32,20 @@ export const PARTNERS = [
     '',
     'Record the visit agent.RecordVisit',
   ),
-  describe('OP-24', 'The module creates what stands here.', '', '', ''),
-  describe('OP-25', 'The module creates what stands here.', 'List Cases risk.ListCases', '', ''),
+  describe(
+    'OP-24',
+    'Merchants appear here once somebody applies.',
+    'Merchants merchant.ListMerchants',
+    'publicName kind category categoryClass state nameState settlementTiming flagged',
+    '',
+  ),
+  describe(
+    'OP-25',
+    'The merchant stands here.',
+    'Merchant merchant.GetMerchant;Report merchant.GetReport;Disputes merchant.ListDisputes;Keys merchant.ListKeys;Notices merchant.ListWebhooks;Cases risk.ListCases',
+    '',
+    'Change the state merchant.SetStatus;Approve the contract merchant.ApproveContract;Decide on the name merchant.ApproveName;Close merchant.Close',
+  ),
   describe('OP-26', 'The module creates what stands here.', 'List Accounts business.ListAccounts', '', ''),
   describe(
     'OP-27',

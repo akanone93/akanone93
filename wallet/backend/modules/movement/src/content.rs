@@ -97,10 +97,38 @@ pub(crate) fn canonical(payment: &Payment<'_>) -> String {
     canonical_of(payment.act, payment.quote, &rows(payment), payment.until)
 }
 
+/// For whom several persons confirm the same content, and the hash of what it stands for.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Whom<'a> {
+    /// The company (proofs.md §2.1, member `for`).
+    pub(crate) party: Option<&'a str>,
+    /// The root of the items of a container.
+    pub(crate) hash: Option<&'a str>,
+}
+
 /// The canonical bytes of the content of any act.
 pub(crate) fn canonical_of(act: &str, reference: &str, rows: &[Row], until: &str) -> String {
+    canonical_for(Whom::default(), act, reference, rows, until)
+}
+
+/// The same with the members of a content that is confirmed for a company.
+pub(crate) fn canonical_for(
+    whom: Whom<'_>,
+    act: &str,
+    reference: &str,
+    rows: &[Row],
+    until: &str,
+) -> String {
     let mut out = String::from("{\"act\":");
     text(&mut out, act);
+    for (member, value) in [("for", whom.party), ("hash", whom.hash)] {
+        if let Some(value) = value {
+            out.push(',');
+            text(&mut out, member);
+            out.push(':');
+            text(&mut out, value);
+        }
+    }
     out.push_str(",\"ref\":");
     text(&mut out, reference);
     out.push_str(",\"rows\":[");

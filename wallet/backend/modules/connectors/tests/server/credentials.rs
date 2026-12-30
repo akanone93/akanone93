@@ -52,7 +52,7 @@ async fn a_change_is_made_only_by_the_gate() {
     let world = ready().await;
     *world.around.sim.gate_refuses.lock().unwrap() = Some(true);
     let unsigned = rotate(&world).await.unwrap_err();
-    assert!(unsigned.contains("1608"), "{unsigned}");
+    assert!(unsigned.contains("WLT-1608"), "{unsigned}");
     *world.around.sim.gate_refuses.lock().unwrap() = Some(false);
     assert!(rotate(&world).await.unwrap_err().contains("1615"));
     assert_eq!(
@@ -167,7 +167,7 @@ async fn a_target_is_used_only_after_its_test_and_only_by_its_owner() {
     let world = ready().await;
     *world.around.sim.gate_refuses.lock().unwrap() = Some(false);
     let refused = put(&world, Module::Merchants, "files.example.org").await;
-    assert!(refused.unwrap_err().contains("1617"));
+    assert!(refused.unwrap_err().contains("WLT-1617"));
     *world.around.sim.gate_refuses.lock().unwrap() = None;
     put(&world, Module::Merchants, "files.example.org")
         .await

@@ -59,6 +59,7 @@ impl Engine {
     ) -> Result<usize, Fault> {
         let mut first = self.expire(ctx, page).await.err();
         first = first.or(self.tell_guard(ctx, page).await.err());
+        first = first.or(Box::pin(self.run_containers(ctx, page)).await.err());
         let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
         loop {
             let asked = (before_ms, i64::from(page.max(1)), after, last);
@@ -83,6 +84,9 @@ impl Engine {
                 }
             }
         }
+        first = first.or(Box::pin(self.carry_arrivals(ctx, before_ms, page))
+            .await
+            .err());
         first = first.or(Box::pin(self.send_due(ctx, page)).await.err());
         first = first.or(Box::pin(self.serve_due(ctx, page)).await.err());
         first = first.or(Box::pin(self.end_claims(ctx, page)).await.err());

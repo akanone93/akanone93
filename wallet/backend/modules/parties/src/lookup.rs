@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::keys::KeyKind;
@@ -70,6 +71,8 @@ impl Parties {
         };
         let register = request.register.as_ref().map(kit_contract::Code::as_str);
         let compared = &compared;
+        let boundary = Boundary::new("party.Find", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.FindByValue"), |tx| {
             Box::pin(async move {
                 let found = if request.kind == PartyValueKind::IdentityNumber {
@@ -119,6 +122,8 @@ impl Parties {
         let count = i64::try_from(hashes.len()).map_err(|_| Fault::Damaged("count"))?;
         let limit = i64::from(self.settings.search_max_results.min(100));
         let (birth, hashes) = (&birth, &hashes);
+        let boundary = Boundary::new("party.Search", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.SearchByName"), |tx| {
             Box::pin(async move {
                 let found = tx.all::<Search>((birth, hashes, count, limit)).await?;
@@ -232,10 +237,14 @@ impl Parties {
             let (Some(contact), Some(protected)) = (contact, protected) else {
                 return Err(Fault::Damaged("key"));
             };
+            let boundary = Boundary::new("party.RewrapKeys", "send2", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             let new_contact = self
                 .sealer
                 .ask(service.rewrap(party, KeyKind::Contact, &contact))
                 .await?;
+            let boundary = Boundary::new("party.RewrapKeys", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             let new_protected = self
                 .sealer
                 .ask(service.rewrap(party, KeyKind::Protected, &protected))

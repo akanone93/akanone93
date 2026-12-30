@@ -77,7 +77,7 @@ async fn a_release_switches_in_one_step_and_open_work_stays() {
     world.advance(8 * DAY);
     let drained = [(registration("net-a"), Use::Retired)];
     let early = world.release_all(&drained).await;
-    assert!(format!("{early:?}").contains("1616"), "{early:?}");
+    assert!(format!("{early:?}").contains("WLT-1616"), "{early:?}");
     let forced = world
         .by_hand("UPDATE connector.registration SET use = 'retired' WHERE connector_id = 'net-a'");
     assert!(forced.unwrap_err().contains("open work"));
@@ -92,7 +92,7 @@ async fn a_connector_drains_for_its_time_before_it_is_retired() {
     world.advance(7 * DAY - 1000);
     let drained = [(registration("net-a"), Use::Retired)];
     let early = world.release_all(&drained).await;
-    assert!(format!("{early:?}").contains("1616"), "{early:?}");
+    assert!(format!("{early:?}").contains("WLT-1616"), "{early:?}");
     world.advance(2000);
     world.release_all(&drained).await.unwrap();
     assert_eq!(uses(&world), "net-a:retired sms-a:active");

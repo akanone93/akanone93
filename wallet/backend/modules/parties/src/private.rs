@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::{Country, EntityRef, Hash, Module, Principal};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{OutsideAccountId, PartyId, PrivateTextId};
 
 use crate::keys::{DataKey, KeyKind};
@@ -179,7 +180,7 @@ impl Parties {
     }
 
     /// Raises an alert for a refused reading and passes the answer on.
-    async fn watched<T>(
+    pub(crate) async fn watched<T>(
         &self,
         ctx: &mut Context,
         caller: &Principal,
@@ -193,7 +194,7 @@ impl Parties {
         answer
     }
 
-    async fn note_reading(
+    pub(crate) async fn note_reading(
         tx: &mut Tx<'_>,
         owner: RowId,
         operation: &'static str,
@@ -234,6 +235,9 @@ impl Parties {
                 Some(storing(caller, purpose, true)?)
             };
             let principal = caller.name();
+            let boundary =
+                Boundary::new("party.GetExternalAccountIn", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::operation("party.GetExternalAccount"), |tx| {
                 let principal = &principal;
                 Box::pin(async move {
@@ -342,6 +346,8 @@ impl Parties {
         let answer = async {
             let module = storing(caller, purpose, false)?;
             let principal = caller.name();
+            let boundary = Boundary::new("party.GetNoteIn", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::operation("party.GetNote"), |tx| {
                 let (principal, now) = (&principal, &now);
                 Box::pin(async move {

@@ -30,7 +30,7 @@ def camel(key):
 
 
 def instant(name):
-    return name.endswith('At') or name in ('asOf', 'since', 'at', 'waitUntil')
+    return name.endswith('At') or name in ('asOf', 'since', 'at', 'waitUntil', 'arrivesTo')
 
 
 def build(types, tname, msg, paths):

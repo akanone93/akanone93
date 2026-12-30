@@ -94,6 +94,8 @@ sealed class WalletErrorValue {
   static WalletErrorValue? _read(Object? value) => switch (value) {
     final int count when _isCount(count) => WalletErrorCount(count),
     final String text => WalletErrorText(text),
+    final List<Object?> names when names.length <= 20 && names.every(_isName) =>
+      WalletErrorNames(List.unmodifiable(names.cast<String>())),
     {'currency_code': final String currency, 'minor_units': final String units}
         when value.length == 2 &&
             _currency.hasMatch(currency) &&
@@ -140,6 +142,16 @@ final class WalletErrorText extends WalletErrorValue {
   Object _toJson() => text;
 }
 
+/// Several names, such as the fields that are missing.
+final class WalletErrorNames extends WalletErrorValue {
+  const WalletErrorNames(this.names);
+
+  final List<String> names;
+
+  @override
+  Object _toJson() => names;
+}
+
 final RegExp _code = RegExp(r'^WLT-[0-9]{4}$');
 final RegExp _currency = RegExp(r'^[A-Z]{3}$');
 final RegExp _movementId = RegExp(r'^mov_[0-7][0-9a-hjkmnp-tv-z]{25}$');
@@ -147,6 +159,10 @@ final RegExp _recordId = RegExp(
   r'^(?!mov_)[a-z]{3}_[0-7][0-9a-hjkmnp-tv-z]{25}$',
 );
 final RegExp _wholeNumber = RegExp(r'^(0|-?[1-9][0-9]{0,18})$');
+
+final RegExp _name = RegExp(r'^[a-z][a-z0-9_.]{0,49}$');
+
+bool _isName(Object? name) => name is String && _name.hasMatch(name);
 
 bool _isCount(int value) => value >= 0 && value <= 4294967295;
 

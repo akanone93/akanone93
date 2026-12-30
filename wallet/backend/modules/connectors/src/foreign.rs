@@ -48,6 +48,49 @@ fn digits(text: &str) -> bool {
     false
 }
 
+/// Whether content for a register of numbers reported as fraud holds nothing but the number, the
+/// institution, the code of the reason and the ID of the record here (`CNX-113`). Other
+/// operations are not judged.
+pub(crate) fn only_reported<'a>(operation: &str, parts: impl Iterator<Item = &'a str>) -> bool {
+    let members: &[&str] = match operation {
+        "LookUpReported" => &["institution", "number"],
+        "EnterReported" | "WithdrawReported" => &["institution", "number", "reason", "reference"],
+        _ => return true,
+    };
+    let mut parts = parts;
+    let (Some(one), None) = (parts.next(), parts.next()) else {
+        return false;
+    };
+    let Ok(Value::Object(entry)) = serde_json::from_str::<Value>(one) else {
+        return false;
+    };
+    let plain = |text: &str, most: usize| {
+        (1..=most).contains(&text.len()) && text.bytes().all(|c| c.is_ascii_alphanumeric())
+    };
+    let word = |text: &str| {
+        (1..=40).contains(&text.len()) && text.bytes().all(|c| c.is_ascii_lowercase() || c == b'_')
+    };
+    let record = |text: &str| {
+        text.split_once('_').is_some_and(|(kind, id)| {
+            kind.len() == 3 && word(kind) && id.len() == 26 && plain(id, 26)
+        })
+    };
+    entry.len() == members.len()
+        && members.iter().all(|name| {
+            let text = entry.get(*name).and_then(Value::as_str).unwrap_or_default();
+            match *name {
+                "institution" => plain(text, 35),
+                // An account number, or a telephone number with its sign. A word is no number.
+                "number" => {
+                    let number = text.strip_prefix('+').unwrap_or(text);
+                    plain(number, 34) && number.bytes().filter(u8::is_ascii_digit).count() >= 6
+                }
+                "reason" => word(text),
+                _ => record(text),
+            }
+        })
+}
+
 fn address(word: &str) -> bool {
     word.split_once('@')
         .is_some_and(|(name, host)| !name.is_empty() && host.trim_matches('.').contains('.'))

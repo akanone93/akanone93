@@ -179,7 +179,7 @@ impl BusinessModule {
     /// # Errors
     /// The database did not do the work.
     pub async fn remind_due(&self, ctx: &mut Context) -> Result<usize, Fault> {
-        let plan = self.settings.reminder_days;
+        let plan = &self.settings.reminder_plan.days();
         self.boundaries.step_boundary(Boundary::new(
             "business.RemindDue",
             "take",

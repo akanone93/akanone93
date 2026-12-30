@@ -293,7 +293,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | WIP |
 | `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | WIP |
 | `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | WIP |
-| `ONB-081` | If a `ClosureParticipant` does not answer, or has not finished its duties `flow.staffAfter` after the closing began, then the closing **MUST** stay open, name the module and alert staff. It **MUST NOT** count silence as "nothing is open". | F, I | High | SPEC |
+| `ONB-081` | If a `ClosureParticipant` does not answer, or has not finished its duties `flow.staffAfter` after the closing began, then the closing **MUST** stay open, name the module and alert staff. It **MUST NOT** count silence as "nothing is open". | F, I | High | WIP |
 
 ## 6. Operations
 
@@ -441,6 +441,7 @@ Review queue `identity_review`, application detail with images, assisted registr
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A module that does not answer is named to staff once for each closing, `flow.staffAfter` after the closing began; the closing asks it again in every run | `ONB-081`; a message in each run would bury the others | — |
 | A duplicate ends as `refused` only after the identity proof | Earlier disclosure would let anyone test who is a customer (`ARC-062`) | — |
 | USSD shows a masked name only after identity number and date of birth both match | A number alone would reveal names to a guesser | Country pack may require a further datum |
 | Obligations are reported through `ClosureParticipant`, declared in a shared crate | The module may not call services that depend on it | Change the module map |

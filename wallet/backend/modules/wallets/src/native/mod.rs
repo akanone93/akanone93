@@ -16,6 +16,7 @@ use core::future::{Future, ready};
 use kit_contract::{Admitted, CommitWith, DbStore, Halt, Refusal, Refused};
 use kit_db::{Cause, Context, Database, IdempotencyKey};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::provider::{
     CaptureHoldRequest, CloseWalletRequest, CloseWalletResponse, FirstPart, FirstThenBook,
@@ -77,6 +78,8 @@ impl WalletProvider for NativeProvider {
     ) -> Result<ProviderBalanceResponse, Refusal<WalletError>> {
         let cause = Cause::operation("wallet.GetBalance");
         let wallet = request.wallet_id;
+        let boundary = Boundary::new("wallet.GetBalance", "store", Moment::BeforeChange);
+        self.wallets.boundaries.step_boundary(boundary);
         let read = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { self.wallets.balance(tx, wallet).await.map_err(stop) })
         });
@@ -99,6 +102,8 @@ impl WalletProvider for NativeProvider {
     ) -> Result<ProviderEntriesResponse, Refusal<WalletError>> {
         let cause = Cause::operation("wallet.ListEntries");
         let request = &request;
+        let boundary = Boundary::new("wallet.ListEntries", "store", Moment::BeforeChange);
+        self.wallets.boundaries.step_boundary(boundary);
         let read = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { self.wallets.entries(tx, request).await.map_err(stop) })
         });
@@ -177,6 +182,8 @@ impl WalletProvider for NativeProvider {
             .map_err(|_| GeneralError::InvalidRequest { field: "key" })?;
         let key = &key;
         let cause = Cause::operation("wallet.GetPosting");
+        let boundary = Boundary::new("wallet.GetPosting", "store", Moment::BeforeChange);
+        self.wallets.boundaries.step_boundary(boundary);
         let read = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move { self.wallets.outcome(tx, key, module).await.map_err(stop) })
         });

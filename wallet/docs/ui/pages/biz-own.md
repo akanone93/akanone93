@@ -11,7 +11,7 @@ Common behaviour, meaning of the rows and navigation: [business portal](../busin
 | Reads | `config.GetBrand`, `support.GetServiceState` |
 | Shows | Name of the institution; QR code with the time it still holds; two lines on how to scan it; "Sign in with a passkey" where `identity.passkeys` allows it; the button of the bank's own sign-in where `identity.mode` is `external`; language; a running fault; links to BP-90, BP-94 and BP-95 |
 | Steps | The browser makes its key and asks with `identity.StartSignIn`; the code appears · After the scan one two-digit number stands in its place, in figures of 72 px · The person chooses this number in the app, which names browser, city and time · `identity.CompleteSignIn` opens the session and leads to BP-02 or to the last address. With a passkey: `identity.GetChallenge`, finger, face or key, `identity.CompleteSignIn` |
-| Rules | There is no field for a name, phone number, password, PIN or code. The code is renewed three times; then the page waits for a press, so that a screen without a person shows no codes. The sentence "The app shows browser and city. If they are not right, refuse there" stands beside the number |
+| Rules | There is no field for a name, phone number, password, PIN or code. While the person works the browser renews the pass with `identity.RenewToken`, signed with its key. The code is renewed three times; then the page waits for a press, so that a screen without a person shows no codes. The sentence "The app shows browser and city. If they are not right, refuse there" stands beside the number |
 | Faults | `WLT-1410`: "The sign-in was stopped. Load the page again", without a cause. If `identity` does not answer: "Sign-in is not possible at the moment. The app can approve payments meanwhile" |
 | Phone | A code on the same screen cannot be scanned. The page offers the passkey and says that the app holds the same approvals |
 
@@ -21,9 +21,9 @@ Common behaviour, meaning of the rows and navigation: [business portal](../busin
 
 | | |
 |---|---|
-| Reads | `party.ListRelations`, `onboarding.GetApplication` |
+| Reads | `party.ListRelations`, `onboarding.GetApplication`; `merchant.GetOwnMerchant` with `shop.user`, after the choice |
 | Shows | One row for each organisation for which the person may act: name, rights in words, shops. Below: invitations that wait, with company, rights and end; an application for a company account that is not finished, with its state |
-| Actions | "Act for …" `identity.SwitchRole`; "Accept" `business.AcceptInvitation` (`phone`); "Decline" `party.EndRelation`; "Open an account for a company" BP-84 |
+| Actions | "Act for …" `identity.SwitchRole`; "Accept" `business.AcceptInvitation` (`phone`); "Decline" `party.EndRelation` (`phone`); "Open an account for a company" BP-84 |
 | Rules | The choice opens a new session and ends the one before; other tabs of this browser stop (`PRT-512`). With one organisation and no invitation the page is passed over. An invitation names the company and the rights, never a text or link written by the person who invites |
 | Faults | `WLT-2159`: "The invitation is no longer valid. Ask the company for a new one" |
 

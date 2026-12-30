@@ -302,6 +302,13 @@ export const en = {
     fell: (who: string, by: string) => `${who} fell by ${by}`,
     streams: (title: string, inn: string, out: string) => `${title}. In: ${inn}. Out: ${out}.`,
   },
+  help: {
+    open: 'Help for this page',
+    shows: 'What you see',
+    acts: 'What you can do',
+    keys: 'Control K finds any page. Tab moves on, Enter presses, Escape closes.',
+    more: 'A part that cannot be read says why. The other parts go on working.',
+  },
   frame: {
     openNow: 'Open now',
     another: 'Opens another system',

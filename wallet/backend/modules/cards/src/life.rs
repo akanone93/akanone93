@@ -72,7 +72,7 @@ impl CardModule {
             return Ok(());
         }
         let (id, version) = (id.to_owned(), row.version);
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let id = id.clone();
             Box::pin(async move {
                 let mut row = lock(tx, &id).await?;
@@ -114,7 +114,7 @@ impl CardModule {
     ) -> Result<FreezeResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let id = request.card_id.to_string();
-        let answer = transaction(ctx, "card.Freeze", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.Freeze", move |tx| {
             let (once, admitted, request) = (once.clone(), admitted, request.clone());
             Box::pin(async move {
                 if let Some(first) = once.answered::<FreezeResponse>(tx).await? {
@@ -158,7 +158,7 @@ impl CardModule {
         }
         let step = {
             let (once, request) = (once.clone(), request.clone());
-            transaction(ctx, "card.Unfreeze", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Unfreeze", move |tx| {
                 let (once, admitted) = (once.clone(), admitted);
                 let (request, party) = (request.clone(), party.clone());
                 Box::pin(async move {
@@ -212,7 +212,7 @@ impl CardModule {
         }
         let (id, keep) = (row.id.clone(), once.clone());
         let version = row.version;
-        let lifted = transaction(ctx, operation, move |tx| {
+        let lifted = transaction(&self.boundaries, ctx, operation, move |tx| {
             let (once, id) = (keep.clone(), id.clone());
             Box::pin(async move { lift_locked::<A>(tx, &once, &id, version).await })
         })
@@ -227,7 +227,7 @@ impl CardModule {
     /// Marks the state of a card as not yet confirmed and tells the processor.
     async fn tell_again(&self, ctx: &mut Context, id: &str) -> Result<(), Fault> {
         let card = id.to_owned();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let card = card.clone();
             Box::pin(async move {
                 let mut row = lock(tx, &card).await?;
@@ -249,7 +249,7 @@ impl CardModule {
         let once = Once::of(admitted, &clean(&request)?)?;
         let step = {
             let once = once.clone();
-            transaction(ctx, "card.Unblock", move |tx| {
+            transaction(&self.boundaries, ctx, "card.Unblock", move |tx| {
                 let (once, request) = (once.clone(), request.clone());
                 Box::pin(async move {
                     if let Some(first) = once.answered::<UnblockResponse>(tx).await? {
@@ -281,7 +281,7 @@ impl CardModule {
     ) -> Result<BlockResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let id = request.card_id.to_string();
-        let answer = transaction(ctx, "card.Block", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.Block", move |tx| {
             let (once, request) = (once.clone(), request.clone());
             Box::pin(async move {
                 if let Some(first) = once.answered::<BlockResponse>(tx).await? {

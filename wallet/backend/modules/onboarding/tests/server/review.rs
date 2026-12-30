@@ -69,10 +69,7 @@ async fn an_identity_that_has_a_relationship_is_refused_without_a_word_about_it(
     assert_eq!(world.state_of(id), "collecting");
     let refused = world.submit(MINE, id, "face", Some(selfie())).await;
     let refused = refused.unwrap_err();
-    assert!(
-        refused.contains(&crate::world::upper("SignInInstead")),
-        "{refused}"
-    );
+    assert!(refused.contains("SIGN_IN_INSTEAD"), "{refused}");
     assert!(!refused.contains(NUMBER) && !refused.contains("pty_"));
     assert_eq!(world.state_of(id), "refused");
     assert_eq!(world.fake.state().screened, 0);
@@ -129,12 +126,12 @@ async fn a_case_in_review_is_decided_once_by_people_without_a_tie_to_it() {
     let approve = OnboardingDecision::Approve;
     let etag = world.column(id, "version");
     let alone = world.decide(id, approve, FIRST_STAFF, false, &etag).await;
-    refused_with(alone, "ApprovalRequired");
+    refused_with(alone, "APPROVAL_REQUIRED");
     // The first person or the second is a relative of the applicant.
     for tied in [FIRST_STAFF, SECOND_STAFF] {
         world.fake.state().relative = vec![kit_ids::StaffId::parse(tied).unwrap()];
         let decided = world.decide(id, approve, FIRST_STAFF, true, &etag).await;
-        refused_with(decided, "DecisionNotAllowed");
+        refused_with(decided, "DECISION_NOT_ALLOWED");
     }
     world.fake.state().relative.clear();
     let refuse = OnboardingDecision::Refuse;
@@ -144,10 +141,7 @@ async fn a_case_in_review_is_decided_once_by_people_without_a_tie_to_it() {
     );
     assert!(a.is_ok() != b.is_ok(), "{a:?} {b:?}");
     let lost = a.err().or(b.err()).unwrap();
-    assert!(
-        lost.contains(&crate::world::upper("ChangedMeanwhile")),
-        "{lost}"
-    );
+    assert!(lost.contains("CHANGED_MEANWHILE"), "{lost}");
     assert_eq!(
         world.db.ask("SELECT count(*) FROM onboarding.decision"),
         "1"
@@ -186,7 +180,7 @@ async fn a_refusal_after_review_gives_no_reason() {
     let terms = World::data("terms", "");
     refused_with(
         world.submit(MINE, id, "terms", terms).await,
-        "ApplicationRefused",
+        "APPLICATION_REFUSED",
     );
 }
 
@@ -209,7 +203,10 @@ async fn three_failed_checks_end_the_checks_of_the_day() {
         assert!(shown.contains("STATUS_FAILED"), "{shown}");
     }
     let data = World::data("register", NUMBER);
-    refused_with(world.submit(MINE, id, "register", data).await, "CheckLimit");
+    refused_with(
+        world.submit(MINE, id, "register", data).await,
+        "CHECK_LIMIT",
+    );
     assert_eq!(world.fake.state().calls.len(), 3);
 }
 
@@ -226,12 +223,12 @@ async fn a_picture_is_taken_only_from_a_trusted_phone_and_only_if_it_is_one() {
     };
     refused_with(
         world.submit(weak, id, "face", Some(selfie())).await,
-        "RemoteCheckNotPossible",
+        "REMOTE_CHECK_NOT_POSSIBLE",
     );
     world.fake.state().certified = false;
     refused_with(
         world.submit(MINE, id, "face", Some(selfie())).await,
-        "CheckNotAvailable",
+        "CHECK_NOT_AVAILABLE",
     );
     world.fake.state().certified = true;
     let selfie_kind = OnboardingDocumentKind::Selfie;
@@ -248,7 +245,7 @@ async fn a_picture_is_taken_only_from_a_trusted_phone_and_only_if_it_is_one() {
     for bad in [not_a_picture, too_large, wrong_sum, no_head] {
         refused_with(
             world.submit(MINE, id, "face", Some(bad)).await,
-            "ImageNotUsable",
+            "IMAGE_NOT_USABLE",
         );
     }
     assert!(world.fake.state().calls.iter().all(|c| *c != "face"));
@@ -389,7 +386,7 @@ async fn another_person_goes_on_with_nothing() {
     let terms = World::data("terms", "");
     refused_with(
         world.submit(THEIRS, id, "terms", terms.clone()).await,
-        "NotFound",
+        "NOT_FOUND",
     );
     world
         .submit(MINE, id, "terms", terms.clone())
@@ -398,7 +395,10 @@ async fn another_person_goes_on_with_nothing() {
     let data = World::data("personal_data", "");
     world.submit(MINE, id, "personal_data", data).await.unwrap();
     // A signed-in stranger on the same phone, once the application has a person.
-    refused_with(world.submit(stranger, id, "terms", terms).await, "NotFound");
+    refused_with(
+        world.submit(stranger, id, "terms", terms).await,
+        "NOT_FOUND",
+    );
 }
 
 // Verifies: ONB-032, ONB-033, ONB-038.
@@ -487,7 +487,7 @@ async fn who_only_signs_as_second_person_decides_nothing() {
         })
         .await
         .unwrap();
-    refused_with(refused, "NotAllowed");
+    refused_with(refused, "NOT_ALLOWED");
 }
 
 // Verifies: ONB-011.
@@ -560,7 +560,7 @@ async fn a_weak_phone_asks_no_register() {
     let data = World::data("register", NUMBER);
     refused_with(
         world.submit(weak, id, "register", data).await,
-        "RemoteCheckNotPossible",
+        "REMOTE_CHECK_NOT_POSSIBLE",
     );
     assert_eq!(world.fake.state().calls.len(), 0);
 }
@@ -579,7 +579,7 @@ async fn parts_beyond_the_size_that_was_named_are_not_kept() {
     let gap = text(&serde_json::json!({"file": {"position": 5, "content": "AAAA"}}));
     refused_with(
         world.submit(MINE, id, "face", Some(gap)).await,
-        "ImageNotUsable",
+        "IMAGE_NOT_USABLE",
     );
     let kept = "SELECT count(*) FROM onboarding.upload_part WHERE content IS NOT NULL";
     assert_eq!(world.db.ask(kept), "0");

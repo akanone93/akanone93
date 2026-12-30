@@ -17,6 +17,7 @@ use crate::queries::{
     DisputeOutboxDue, DisputeOutboxRow, EndCollecting, GroupOpen, MarkCredit, MarkProvisionalLate,
     MoneyOf, QueueDispute, RaiseExecution, Silence, StepFailed,
 };
+use crate::tricked::{TRICKED, failing};
 use crate::{
     Alert, DisputeNotice, Evidence, OtherSideQuestion, Ports, Protection, SupportModule,
     SweepFailed,
@@ -41,6 +42,8 @@ impl<P: Ports> SupportModule<P> {
         self.watch_dates(ctx).await?;
         self.raise_overdue(ctx).await?;
         self.watch_credits(ctx).await?;
+        self.watch_deceptions(ctx).await?;
+        self.watch_claims(ctx).await?;
         self.move_money(ctx).await?;
         self.deliver_disputes(ctx).await?;
         self.close_disputes(ctx).await?;
@@ -59,10 +62,18 @@ impl<P: Ports> SupportModule<P> {
             })
             .await?;
         for row in Self::dispute_rows(&rows)? {
-            let found = self.ports.evidence(&row.kind()?, row.movement()?).await;
+            let tricked = row.word("kind")? == TRICKED;
+            let found = if tricked {
+                self.deceived_evidence(ctx, &row).await?
+            } else {
+                let found = self.ports.evidence(&row.kind()?, row.movement()?).await;
+                found.map(|found| vec![found])
+            };
             let Some(found) = found else {
                 continue;
             };
+            let failing = tricked.then(|| failing(&found)).flatten();
+            let found = found.concat();
             // SUP-073: without the records of both sides it waits, until its time has passed.
             let complete = both_sides(&row, &found)?;
             if !complete && row.text("overdue_at").is_none() {
@@ -88,6 +99,9 @@ impl<P: Ports> SupportModule<P> {
                         return Ok(());
                     }
                     tx.run::<AddEvidence>((id, &*items)).await?;
+                    if tricked {
+                        self.note_failing(tx, id, failing).await?;
+                    }
                     if !complete {
                         tx.run::<QueueDispute>((id, "queue", "evidence_incomplete", "high"))
                             .await?;

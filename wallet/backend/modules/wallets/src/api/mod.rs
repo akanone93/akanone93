@@ -12,6 +12,7 @@ mod views;
 use kit_contract::{Admitted, DbStore, Declared, Halt, Refusal, Refused, Store, Wire};
 use kit_db::{Cause, Context, IdempotencyKey, RowId, Tx};
 use kit_errors::{Failure, GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
+use kit_flow::{Boundary, Moment};
 
 use crate::native::once::{Stop, passed, stop};
 use crate::native::refusal;
@@ -137,8 +138,10 @@ fn record(id: &impl ToString) -> Option<ToRead> {
 type Writing<'a> = <DbStore as Store>::Transaction<'a>;
 
 macro_rules! read {
-    ($ctx:ident, $name:literal, |$tx:ident| $work:expr) => {{
+    ($me:ident, $ctx:ident, $name:literal, |$tx:ident| $work:expr) => {{
         let cause = Cause::operation($name);
+        let boundary = Boundary::new($name, "read", Moment::BeforeChange);
+        $me.wallets.boundaries.step_boundary(boundary);
         let done = $ctx.transaction_boxed(cause, |$tx| {
             Box::pin(async move { $work.await.map_err(stop) })
         });
@@ -149,9 +152,12 @@ macro_rules! read {
 macro_rules! act {
     ($me:ident, $ctx:ident, $admitted:ident, $request:ident, $method:ident, $read:expr) => {{
         let to_read = $read;
-        let cause = Cause::operation(concat!("wallet.", stringify!($method)));
+        let cause_name = concat!("wallet.", stringify!($method));
+        let cause = Cause::operation(cause_name);
         let wallets = &$me.wallets;
         let request = &$request;
+        let boundary = Boundary::new(cause_name, "store", Moment::BeforeChange);
+        $me.wallets.boundaries.step_boundary(boundary);
         let done = $ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move {
                 once!(
@@ -216,7 +222,7 @@ impl WalletApi for NativeWallets {
         request: GetRequest,
     ) -> Result<GetResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.Get", |tx| wallets
+        read!(self, ctx, "wallet.Get", |tx| wallets
             .get_for(tx, admitted, request))
     }
 
@@ -227,7 +233,7 @@ impl WalletApi for NativeWallets {
         request: ListRequest,
     ) -> Result<ListResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.List", |tx| wallets
+        read!(self, ctx, "wallet.List", |tx| wallets
             .list_for(tx, admitted, request))
     }
 
@@ -238,7 +244,7 @@ impl WalletApi for NativeWallets {
         request: GetBalanceRequest,
     ) -> Result<GetBalanceResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.GetBalance", |tx| wallets
+        read!(self, ctx, "wallet.GetBalance", |tx| wallets
             .get_balance_for(tx, admitted, request))
     }
 
@@ -249,7 +255,7 @@ impl WalletApi for NativeWallets {
         request: ListEntriesRequest,
     ) -> Result<ListEntriesResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.ListEntries", |tx| wallets
+        read!(self, ctx, "wallet.ListEntries", |tx| wallets
             .list_entries_for(tx, admitted, request))
     }
 
@@ -355,7 +361,7 @@ impl WalletApi for NativeWallets {
         request: ListUnclaimedRequest,
     ) -> Result<ListUnclaimedResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.ListUnclaimed", |tx| wallets
+        read!(self, ctx, "wallet.ListUnclaimed", |tx| wallets
             .unclaimed_list(tx, request))
     }
 
@@ -366,7 +372,7 @@ impl WalletApi for NativeWallets {
         request: GetUnclaimedRequest,
     ) -> Result<GetUnclaimedResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.GetUnclaimed", |tx| async {
+        read!(self, ctx, "wallet.GetUnclaimed", |tx| async {
             let item = wallets.unclaimed_item(tx, &request.item_id).await?;
             Ok::<_, Fault>(GetUnclaimedResponse { item })
         })
@@ -379,7 +385,7 @@ impl WalletApi for NativeWallets {
         request: GetEstateRequest,
     ) -> Result<GetEstateResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.GetEstate", |tx| async {
+        read!(self, ctx, "wallet.GetEstate", |tx| async {
             let estate = wallets.estate(tx, &request.estate_id).await?;
             Ok::<_, Fault>(GetEstateResponse { estate })
         })
@@ -417,7 +423,7 @@ impl WalletApi for NativeWallets {
         request: GetSafeguardingRequest,
     ) -> Result<GetSafeguardingResponse, Refusal<WalletError>> {
         let (wallets, request) = (&self.wallets, &request);
-        read!(ctx, "wallet.GetSafeguarding", |tx| async {
+        read!(self, ctx, "wallet.GetSafeguarding", |tx| async {
             let found = wallets
                 .stored_proof(tx, request.currency, request.business_date, request.version)
                 .await?;
@@ -435,6 +441,8 @@ impl WalletApi for NativeWallets {
         let balances = self.wallets.read_banks(request.currency).await;
         let (wallets, request, balances) = (&self.wallets, &request, &balances);
         let cause = Cause::operation("wallet.RunSafeguarding");
+        let boundary = Boundary::new("wallet.RunSafeguarding", "store", Moment::BeforeChange);
+        self.wallets.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(cause, |tx| {
             Box::pin(async move {
                 once!(tx, admitted, request, async {

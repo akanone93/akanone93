@@ -7,6 +7,7 @@
 //! stop ([`run`]).
 
 mod admission;
+pub mod alerts;
 pub mod applied;
 pub mod approved;
 pub mod ask;
@@ -14,8 +15,10 @@ pub mod client;
 pub mod config;
 pub mod ground;
 pub mod health;
+pub mod jobs;
 mod known;
 pub mod lists;
+pub mod news;
 pub mod orders;
 pub mod part;
 pub mod publish;

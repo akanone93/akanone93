@@ -160,7 +160,7 @@ impl Parties {
         let params = (
             born,
             i32::from(self.settings.majority_age),
-            self.settings.time_zone,
+            &*self.settings.time_zone,
         );
         let found = tx.optional::<MajorityEnd>(params).await?;
         let (end,) = found.ok_or(Fault::Damaged("majority"))?;

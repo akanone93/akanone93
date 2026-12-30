@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
 use crate::model::refusal;
@@ -46,6 +47,8 @@ pub struct Outside {
     pub warehouse: Arc<dyn Delivery>,
     /// The key of the pseudonyms.
     pub pseudonyms: PseudonymKey,
+    /// The way of yearly statements to customers.
+    pub statements: Arc<dyn crate::Statements>,
     /// Alerts.
     pub alerts: Arc<dyn Alerts>,
     /// The key of files and reasons.
@@ -55,6 +58,7 @@ pub struct Outside {
 /// The module over its database.
 pub struct ReportModule {
     pub(crate) outside: Outside,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl core::fmt::Debug for ReportModule {
@@ -64,10 +68,20 @@ impl core::fmt::Debug for ReportModule {
 }
 
 impl ReportModule {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// The module with what it needs.
     #[must_use]
-    pub const fn new(outside: Outside) -> Self {
-        Self { outside }
+    pub fn new(outside: Outside) -> Self {
+        Self {
+            outside,
+            boundaries: Boundaries::default(),
+        }
     }
 
     pub(crate) fn now(&self) -> i64 {

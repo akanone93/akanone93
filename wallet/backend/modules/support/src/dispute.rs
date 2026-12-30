@@ -18,10 +18,11 @@ use crate::dispute_row::{DisputeRow, Viewer, dispute_row};
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
-    AddDisputeStatement, DisputeOf, DisputeStatements, LockDispute, OpenDisputeRow, QueueDispute,
-    WithdrawDisputeRow,
+    AddDisputeStatement, DisputeOf, DisputeStatements, InDeception, LockDispute, OpenDisputeRow,
+    QueueDispute, WithdrawDisputeRow,
 };
 use crate::secrets::masked;
+use crate::tricked::{TRICKED, joined, rule_of_tricked};
 use crate::{
     DisputeSettings, DisputedMovement, GetDisputeRequest, GetDisputeResponse, KindRule,
     OpenDisputeRequest, OpenDisputeResponse, Ports, Settings, SupportDisputeAnswer,
@@ -138,6 +139,14 @@ impl<P: Ports> SupportModule<P> {
         if !movement.kinds.contains(&request.kind) || request.kind.as_str() == "not_delivered" {
             return Err(SupportError::KindNotApplicable.into());
         }
+        if request.kind.as_str() == TRICKED {
+            return self
+                .open_tricked(tx, &once, &settings, admitted, &request, movement)
+                .await;
+        }
+        if !request.related_movement_ids.is_empty() {
+            return Err(Fault::invalid("relatedMovementIds"));
+        }
         let rule = rule_of(&settings.disputes, request.kind.as_str())?;
         let age = self
             .clock
@@ -162,6 +171,51 @@ impl<P: Ports> SupportModule<P> {
         };
         let entered = self.enter_dispute(tx, &settings, &opening).await?;
         let id = entered.ok_or(SupportError::DisputeAlreadyOpen)?;
+        let dispute = self.dispute_view(tx, dispute_row(id), Viewer::Own).await?;
+        let answer = OpenDisputeResponse { dispute };
+        once.keep_about(&self.keys, tx, dispute_row(id), &answer)
+            .await?;
+        Ok(answer)
+    }
+
+    /// A payment made because of a deception, with all others of the same one (SUP-093).
+    async fn open_tricked(
+        &self,
+        tx: &mut Tx<'_>,
+        once: &Once,
+        settings: &Settings,
+        admitted: &Admitted<op::OpenDispute>,
+        request: &OpenDisputeRequest,
+        movement: DisputedMovement,
+    ) -> Result<OpenDisputeResponse, Fault> {
+        let principal: &Principal = admitted.principal();
+        let (owner, party) = opened_for(principal, request.party_id)?;
+        let first = (request.movement_id, movement);
+        let payments = self
+            .payments_of(&owner, first, &request.related_movement_ids)
+            .await?;
+        let whole = joined(&payments)?;
+        let rule = rule_of_tricked(&settings.disputes)?;
+        let note = request.note.as_ref().map(PersonalNote::text);
+        let opening = Opening {
+            owner: &owner,
+            party,
+            by: &principal.name(),
+            source: "customer",
+            movement_id: request.movement_id,
+            movement: &whole,
+            rule: &rule,
+            answers: &request.answers,
+            note: note.map(crate::seal::reveal),
+            card: None,
+        };
+        let entered = self.enter_dispute(tx, settings, &opening).await?;
+        let id = entered.ok_or(SupportError::DisputeAlreadyOpen)?;
+        self.join_deception(tx, id, &settings.disputes, &payments)
+            .await?;
+        // The person may have reported it on the phone or at a branch.
+        tx.run::<QueueDispute>((dispute_row(id), "tell", "number_and_date", "high"))
+            .await?;
         let dispute = self.dispute_view(tx, dispute_row(id), Viewer::Own).await?;
         let answer = OpenDisputeResponse { dispute };
         once.keep_about(&self.keys, tx, dispute_row(id), &answer)
@@ -215,6 +269,11 @@ impl<P: Ports> SupportModule<P> {
         opening: &Opening<'_>,
     ) -> Result<Option<DisputeId>, Fault> {
         let dates = self.dates(settings, opening)?;
+        let movement = RowId::new(opening.movement_id.to_bytes());
+        let known = tx.optional::<InDeception>((movement,)).await?;
+        if known.ok_or(Fault::Damaged("answer"))?.0 {
+            return Ok(None);
+        }
         let id = DisputeId::new(&*self.clock, &*self.random);
         let number = MovementReference::new(&*self.random)
             .to_string()
@@ -489,7 +548,7 @@ fn borne(
 
 fn steps_of(kind: &str, card_kept: bool) -> &'static [&'static str] {
     match kind {
-        "not_me" => &["report_to_trust"],
+        "not_me" | "tricked" => &["report_to_trust"],
         "wrong_receiver" => &["ask_hold"],
         "no_cash_from_agent" | "cash_wrong_at_agent" => &["watch_outlet"],
         "not_delivered" => &["keep_asking"],

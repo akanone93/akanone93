@@ -3,16 +3,21 @@
 /** The program: sign-in with the security key, lock after idle life, navigation, find box, pages. */
 import { CommandPalette } from '@wallet/portal-kit/frame/CommandPalette';
 import { PortalFrame } from '@wallet/portal-kit/frame/PortalFrame';
+import { helpOf, PageHelp } from '@wallet/portal-kit/pages/Help';
 import { Button } from '@wallet/portal-kit/ui/primitives';
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { supportNotice } from './action';
 import { browserTransport } from './client';
 import { useCounts } from './counts';
 import { views } from './customer';
-import { addressOf, addressOfPage, navigation, open } from './guard';
+import { DESCRIPTIONS, opens, pagesOf } from './engine';
+import { addressOf, addressOfPage, may, navigation, open, PORTAL_PAGES } from './guard';
 import { places } from './lists';
 import { looksPersonal } from './parts';
+import { SECURITY_UNTIL } from './release';
+import { addressOfSaved, useSaved } from './saved';
 import { PageSwitch, Refused, SignInPage } from './screens';
 import { IDLE_LIFE, RENEW_EVERY, renew, type Signed, same, securityKey, signIn } from './session';
 import { useVersion } from './version';
@@ -92,8 +97,10 @@ function useSession() {
 export function App() {
   const { signed, notice, online, enter } = useSession();
   const version = useVersion();
+  const ending = supportNotice(SECURITY_UNTIL, Date.now());
   if (signed) signed.client.frozen = version === 'refuses';
   const count = useCounts(signed, signed ? navigation(signed.rights).map((e) => e.label) : []);
+  const saved = useSaved(signed);
   const [finding, setFinding] = useState(false);
   const { pathname, search } = useLocation();
   const go = useNavigate();
@@ -108,8 +115,34 @@ export function App() {
   const { rights } = signed;
   const entries = navigation(rights);
   const address = addressOfPage;
-  // The wall stands in no group; the find box is its way from every page (PRT-062).
-  const wall = open(address('OP-09'), rights).kind === 'page' ? [{ page: 'OP-09', label: 'Wall' }] : [];
+  // Every page that opens without a choice is found here, also one in no group (PRT-062, OPS-110).
+  const commands = PORTAL_PAGES.filter((p) => p.who !== 'nobody' && p.addresses.some((a) => !a.includes(':')))
+    .filter((p) => may(p, rights))
+    .map((p) => ({
+      key: p.id,
+      group: 'go' as const,
+      right: true,
+      label: p.title,
+      icon: Search,
+      run: () => go(address(p.id)),
+    }));
+  const filters = saved.filters.flatMap((f) => {
+    const to = addressOfSaved(f, rights);
+    if (!to) return [];
+    const note = PORTAL_PAGES.find((p) => p.id === f.page)?.title ?? '';
+    const label = `Filter ${f.name}`;
+    return [
+      {
+        key: `filter-${f.filterId}`,
+        group: 'open' as const,
+        right: true,
+        label,
+        note,
+        icon: Search,
+        run: () => go(to),
+      },
+    ];
+  });
   const opening = open(pathname === '/sign-in' ? '/' : pathname, rights);
   const page = opening.kind === 'page' ? opening.match : null;
   const here = entries.find((e) => [e.page, ...e.tabs.map(([id]) => id)].includes(page?.card.id ?? ''));
@@ -119,6 +152,14 @@ export function App() {
     if (to) go(to);
     else if (looksPersonal(text)) go('/customers');
   };
+  // The wall is a screen for a room: nothing stands around it (PRT-073).
+  if (page?.card.id === 'OP-09') {
+    return (
+      <main>
+        <PageSwitch signed={signed} page={page} query={search} online={online} />
+      </main>
+    );
+  }
   return (
     <PortalFrame
       name="Operations"
@@ -135,16 +176,20 @@ export function App() {
         open={finding}
         onOpenChange={setFinding}
         onFind={find}
-        commands={[...entries, ...wall].map((e) => ({
-          key: e.page,
-          group: 'go',
-          right: true,
-          label: e.label,
-          icon: Search,
-          run: () => go(address(e.page)),
-        }))}
+        onRecord={(id) =>
+          pagesOf(id, rights).map((p) => ({
+            key: p.page,
+            group: 'open' as const,
+            right: true,
+            label: p.title,
+            icon: Search,
+            run: () => go(p.address),
+          }))
+        }
+        commands={[...filters, ...commands]}
       />
       {notice && <p role="status">{notice}</p>}
+      {ending && <p role="status">{ending}</p>}
       {version !== 'current' && (
         <div role="alert">
           <p>
@@ -157,9 +202,26 @@ export function App() {
         </div>
       )}
       {page ? (
-        <PageSwitch key={`${signed.sessionId}${pathname}`} signed={signed} page={page} query={search} online={online} />
+        <PageSwitch
+          key={`${signed.sessionId}${pathname}`}
+          signed={signed}
+          page={page}
+          query={search}
+          online={online}
+          {...(rights.has('wallet.ops.daily') ? { save: saved.save } : {})}
+        />
       ) : (
         <Refused key={pathname} signed={signed} opening={opening} />
+      )}
+      {page && (
+        <PageHelp
+          key={page.card.id}
+          help={helpOf(
+            page.card.title,
+            DESCRIPTIONS.find((d) => d.id === page.card.id),
+            (op) => opens(op, rights),
+          )}
+        />
       )}
     </PortalFrame>
   );

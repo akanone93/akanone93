@@ -63,10 +63,17 @@ export type Site = {
   navigation: readonly Entry[];
   /** The page that an ID with this prefix opens; an ID that is not listed stays plain text. */
   opensId: Readonly<Record<string, string>>;
+  /**
+   * Records whose ID says nothing of their kind: a record with all of these fields opens the page, whose
+   * address takes the values in this order.
+   */
+  opensRecord?: readonly { has: readonly string[]; page: string }[];
 };
 
+const PART = /^[\w-]{1,64}$/;
+
 /** The addresses of one portal. */
-export function guardOf({ pages, navigation: entries, opensId }: Site) {
+export function guardOf({ pages, navigation: entries, opensId, opensRecord = [] }: Site) {
   function open(path: string, rights: Rights | null): Opening {
     const found = match(path, pages);
     if (!found) return { kind: 'nothing' };
@@ -93,9 +100,24 @@ export function guardOf({ pages, navigation: entries, opensId }: Site) {
     return address.replace(/:\w+/, id).replace(/\/:\w+/g, '');
   }
 
+  /** The page of a record that is known by its fields. */
+  function addressOfRecord(record: Readonly<Record<string, unknown>>, rights: Rights | null): string | null {
+    const found = opensRecord.find(({ has }) => has.every((name) => record[name] !== undefined));
+    const card = pages.find((page) => page.id === found?.page);
+    let address = card?.addresses.find((a) => a.includes(':'));
+    if (!found || !card || !address || !may(card, rights)) return null;
+    for (const name of found.has) {
+      if (!address.includes(':')) break;
+      const value = String(record[name]);
+      if (!PART.test(value)) return null;
+      address = address.replace(/:\w+/, value);
+    }
+    return address;
+  }
+
   /** The first address of a page without a part that has to be chosen. */
   const addressOfPage = (id: string): string =>
     pages.find((page) => page.id === id)?.addresses.find((a) => !a.includes(':')) ?? '/';
 
-  return { open, navigation, addressOf, addressOfPage, match: (path: string) => match(path, pages) };
+  return { open, navigation, addressOf, addressOfRecord, addressOfPage, match: (path: string) => match(path, pages) };
 }

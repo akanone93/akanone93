@@ -95,7 +95,7 @@
       ]
     },
     {
-      "bounds": "Movement ID, quote ID, movement type, state, channel, structured reference, 10 s–1 h",
+      "bounds": "10 s–1 h",
       "change": "Live",
       "default": "60 s",
       "keys": [

@@ -7,6 +7,7 @@ use core::time::Duration;
 
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::BusinessDate;
 
 use crate::chain::digest;
@@ -96,15 +97,16 @@ impl Ledger {
                 left.push(day);
                 break;
             }
-            let number = match waiting {
-                Some(number) => count(number)?,
-                None => {
-                    ctx.transaction_boxed(Cause::job("ledger.CloseDay"), |tx| {
-                        let kind = LedgerProofKind::Full;
-                        Box::pin(self.start_proof(tx, kind, Some(day), Some(day)))
-                    })
-                    .await?
-                }
+            let number = if let Some(number) = waiting {
+                count(number)?
+            } else {
+                let boundary = Boundary::new("ledger.CloseDays", "store", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
+                ctx.transaction_boxed(Cause::job("ledger.CloseDay"), |tx| {
+                    let kind = LedgerProofKind::Full;
+                    Box::pin(self.start_proof(tx, kind, Some(day), Some(day)))
+                })
+                .await?
             };
             self.check_proof(ctx, number).await?;
             if !self.close(ctx, day).await? {
@@ -115,6 +117,8 @@ impl Ledger {
     }
 
     async fn settle(&self, ctx: &mut Context, day: BusinessDate) -> Result<bool, Fault> {
+        let boundary = Boundary::new("ledger.Settle", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::job("ledger.SettleDay"), |tx| {
             Box::pin(async move {
                 let row = tx.optional::<SettleDay>((&day.to_string(),)).await?;
@@ -130,6 +134,8 @@ impl Ledger {
 
     /// Whether the day is closed now. The event is written by the one call that closed it.
     async fn close(&self, ctx: &mut Context, day: BusinessDate) -> Result<bool, Fault> {
+        let boundary = Boundary::new("ledger.Close", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::job("ledger.CloseDay"), |tx| {
             Box::pin(async move {
                 let row = tx.optional::<CloseDay>((&day.to_string(),)).await?;

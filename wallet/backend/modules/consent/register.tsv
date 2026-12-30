@@ -209,6 +209,7 @@ operations.ops_service_reveal_value_response.value	logs	administration	legitimat
 operations.ops_service_search_customers_request.name_part	logs	administration	legitimate_interest
 operations.ops_service_search_customers_request.value	logs	administration	legitimate_interest
 parties.party_address_part.value	identity_documents	identity	law
+parties.party_care.ends_on	cases	service	contract
 parties.party_contact.value	identity_documents	identity	law
 parties.party_contact_match.display_name	identity_documents	identity	law
 parties.party_contact_match.number	identity_documents	identity	law
@@ -254,6 +255,8 @@ parties.party_service_put_nominee_request.relationship	identity_documents	identi
 parties.party_service_report_death_request.document_refs	identity_documents	identity	law
 parties.party_service_search_by_name_request.date_of_birth	identity_documents	identity	law
 parties.party_service_search_by_name_request.name_parts	identity_documents	identity	law
+parties.party_service_set_care_request.ends_on	cases	service	contract
+parties.party_service_set_care_request.evidence	cases	service	contract
 parties.party_service_update_request.date_of_birth	identity_documents	identity	law
 parties.party_service_update_request.evidence	identity_documents	identity	law
 parties.party_service_update_request.preferred_name	identity_documents	identity	law
@@ -290,6 +293,7 @@ support.support_service_answer_dispute_request.statement	cases	service	contract
 support.support_service_answer_question_request.text	cases	service	contract
 support.support_service_ask_complaint_question_request.question	cases	service	contract
 support.support_service_appeal_dispute_request.reason	cases	service	contract
+support.support_service_decide_claim_request.text	cases	service	contract
 support.support_service_decide_dispute_request.text	cases	service	contract
 support.support_service_hand_over_request.note	cases	service	contract
 support.support_service_open_complaint_for_request.description	cases	service	contract

@@ -18,6 +18,8 @@ use crate::seed;
 
 #[derive(Default)]
 pub(crate) struct State {
+    /// The last statement as a paper.
+    pub(crate) paper: Option<kit_document::Paper>,
     /// Questions that get no answer, by name.
     pub(crate) silent: BTreeSet<&'static str>,
     /// Questions that are answered with the unusual yes: `elsewhere`, `own_record`, `hit`,
@@ -191,12 +193,11 @@ impl Outside for Fake {
         let told = self.told("pay", &format!("{} {payout}", amount.minor_units()));
         ready(told.map(|()| kit_ids::MovementId::parse("mov_01m8qedc00e008000000000009").ok()))
     }
-    fn statement(
-        &self,
-        _: PartyId,
-        _: &str,
-        _: &str,
-    ) -> impl Future<Output = Answer<String>> + Send {
+    fn statement(&self, _: PartyId, content: &str) -> impl Future<Output = Answer<String>> + Send {
+        // The program adds the name; the form knows everything else.
+        let named = content.replacen('{', "{\"agent\":\"A\",", 1);
+        let paper = kit_document::filled(&agents::forms::COMMISSION, &named).unwrap();
+        self.state().paper = Some(paper);
         ready(self.ask("statement", |_| "agt_01m8qedc00e008000000000001".to_owned()))
     }
     fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send {

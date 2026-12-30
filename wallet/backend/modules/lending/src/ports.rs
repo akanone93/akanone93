@@ -48,6 +48,14 @@ pub enum Right {
     Unanswered,
 }
 
+impl Right {
+    /// The refusal of `parties` where nobody has given the right.
+    #[must_use]
+    pub const fn none() -> Self {
+        Self::Refused(parties::PartyError::NoRightToAct)
+    }
+}
+
 /// `parties`, and whose an account is.
 pub trait Parties: Send + Sync {
     /// The facts of a party.

@@ -59,6 +59,12 @@ impl Migration {
         Self { number, name, sql }
     }
 
+    /// Its number, by which the migrations of all modules are ordered.
+    #[must_use]
+    pub const fn number(&self) -> i32 {
+        self.number
+    }
+
     fn refused(self, finding: impl Into<String>) -> DbError {
         DbError::Migration {
             number: self.number,

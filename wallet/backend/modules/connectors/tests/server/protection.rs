@@ -102,7 +102,15 @@ async fn a_system_that_never_answers_holds_only_its_own_slots() {
     }
     let mut ctx = world.context();
     let mut running = world.module.send_due(&mut ctx, 100).await.unwrap();
-    tokio::time::sleep(core::time::Duration::from_millis(200)).await;
+    let pause = core::time::Duration::from_millis(200);
+    for _ in 0..50 {
+        if world.around.sim.received.lock().unwrap().len() >= 2 {
+            break;
+        }
+        tokio::time::sleep(pause).await;
+    }
+    // The two that wait get no third beside them.
+    tokio::time::sleep(pause).await;
     assert_eq!(world.around.sim.received.lock().unwrap().len(), 2);
     let open = world.db.ask(
         "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() \

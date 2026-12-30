@@ -166,7 +166,7 @@ async fn staff_preview_a_text_and_test_it_only_on_a_staff_phone() {
     let module = &world.module;
     let other = test("+99955500000");
     let other = module.test_template(&mut context, &admitted, other).await;
-    assert!(format!("{other:?}").contains("2261"));
+    assert!(format!("{other:?}").contains("WLT-2261"));
     assert_eq!(world.providers[1].sent(), 0);
     let own = test("+99900011100");
     module

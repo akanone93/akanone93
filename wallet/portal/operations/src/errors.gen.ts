@@ -415,7 +415,7 @@ export const ERRORS: Readonly<Record<string, readonly [string, string]>> = {
   "WLT-2165": ["FILE_NOT_COVERED","No cover on the execution day"],
   "WLT-2166": ["FILE_NOT_STOPPABLE","All lines already sent"],
   "WLT-2170": ["SUPPLIER_NOT_USABLE","Proposed or waiting supplier"],
-  "WLT-2171": ["SUPPLIER_SAME_PERSON","Confirmation by the proposer"],
+  "WLT-2171": ["SUPPLIER_SAME_PERSON","Confirmation of a supplier or debit mandate by the proposer"],
   "WLT-2175": ["PAYER_HAS_PAID","Removal of a payer with money"],
   "WLT-2176": ["INVOICE_LOCKED","Change of a sent invoice"],
   "WLT-2177": ["CREDIT_TOO_HIGH","Credit note above the invoice"],

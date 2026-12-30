@@ -21,6 +21,9 @@ export function ruleFault(rule: string, value: string): string | null {
   if (value === '') return 'This field is needed.';
   if (rule === 'uuid') return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value) ? null : 'This is no ID.';
   if (/^[a-z]{3}_$/.test(rule)) return value.startsWith(rule) ? null : `An ID that starts with ${rule} is needed.`;
+  if (rule === 'number' || rule === 'long number') return /^\d{1,9}$/.test(value) ? null : 'This is no number.';
+  if (/ date$/.test(rule)) return /^\d{4}-\d{2}-\d{2}$/.test(value) ? null : 'This is no date, such as 2026-12-31.';
+  if (rule === 'currency') return /^[A-Z]{3}$/.test(value) ? null : 'Three capital letters are needed.';
   if (rule === 'code') return /^[\w.:-]{1,100}$/.test(value) ? null : 'This is no code.';
   return null;
 }
@@ -39,7 +42,8 @@ export function filled(inputs: readonly Input[], values: Readonly<Record<string,
       ? reasonFault([{ code: 'text', label: '', text: true }], 'text', value)
       : ruleFault(input.rule, value);
     if (fault) faults[input.name] = fault;
-    request[input.name] = value;
+    request[input.name] =
+      input.rule === 'yes or no' ? value === 'yes' : input.rule === 'number' ? Number(value) : value;
   }
   return { request, faults };
 }
@@ -51,7 +55,12 @@ export function inputsFor(operationOf: (op: string) => Operation | null, { field
     for (const [name, field] of fieldsOf(operationOf(op)?.input ?? '') ?? []) {
       if (name in known) continue;
       const choices = statesOf(field.type).filter((code) => !code.endsWith('_UNSPECIFIED'));
-      if (!field.repeated && (choices.length > 0 || field.type === 'string')) {
+      const number = field.type.match(/^u?int(32|64)$/)?.[1];
+      if (!field.repeated && number) {
+        inputs.push({ name, rule: number === '32' ? 'number' : 'long number', optional: field.optional, choices: [] });
+      } else if (!field.repeated && field.type === 'bool') {
+        inputs.push({ name, rule: 'yes or no', optional: field.optional, choices: ['yes', 'no'] });
+      } else if (!field.repeated && (choices.length > 0 || field.type === 'string')) {
         inputs.push({ name, rule: field.rule, optional: field.optional, choices });
       } else if (!field.optional) return null;
     }

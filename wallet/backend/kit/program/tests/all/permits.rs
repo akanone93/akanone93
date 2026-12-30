@@ -41,7 +41,7 @@ const fn declared(name: &'static str, full_name: &'static str, effect: Effect) -
         full_name,
         effect,
         access: ACCESS,
-        permissions: &[],
+        permissions: &["company.user"],
         feature: "",
         assurance: Assurance::Al0,
         steps: &[],

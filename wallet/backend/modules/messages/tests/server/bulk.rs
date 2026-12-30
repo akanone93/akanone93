@@ -98,6 +98,12 @@ async fn tried(world: &World) -> (MessageCampaign, Vec<PartyId>) {
     )
     .unwrap();
     assert_eq!(draft.state, MessageCampaignState::Draft);
+    // Nobody knows yet how many it reaches and what it costs.
+    let early = StartTrialRequest {
+        campaign_id: draft.id.clone(),
+    };
+    let early = write!(world, start_trial, staff::<op::StartTrial>(), early).unwrap_err();
+    assert!(early.contains("WLT-2259"), "{early}");
     assert_eq!(work(world).await, 0);
     let estimated = get(world, &draft.id).await;
     assert_eq!(estimated.estimate, 200);

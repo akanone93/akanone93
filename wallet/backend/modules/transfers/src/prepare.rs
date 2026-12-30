@@ -13,9 +13,10 @@ use kit_money::{Currency, Money};
 use serde_json::Value;
 
 use crate::abroad::RemitTerms;
+use crate::acting::{Touches, wallet_of};
 use crate::check::{Stored, needs_confirmation, typed};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
 use crate::ports::{Endpoint, Outside, QuoteAsk, Quoted, Wallet};
 use crate::queries::{InsertPrepared, Instant as InstantPayments, PreparedOf};
@@ -92,7 +93,12 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::Prepare>,
         request: PrepareRequest,
     ) -> Result<PrepareResponse, Fault> {
-        let party = customer(admitted)?;
+        let wallet = wallet_of(Some(&request.source));
+        let touches = Touches {
+            wallet: wallet.as_deref(),
+            amount: Some(request.amount),
+        };
+        let party = self.party_of(admitted, touches).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             return self.replay(ctx, admitted, &once, &first).await;
@@ -216,9 +222,9 @@ impl<O: Outside> TransferModule<O> {
             receiver => match self.find(ctx, party, receiver).await {
                 Ok(Found::Own(wallet)) => return own(source, &wallet, request.amount),
                 Ok(found) => self.payee_of(ctx, party, once, found, false).await?,
-                Err(Fault::Own(TransferError::ReceiverNotReachable)) => {
+                Err(Fault::Own(TransferError::ReceiverNotReachable { .. })) => {
                     let TransferReceiver::Phone(phone) = receiver else {
-                        return Err(TransferError::ReceiverNotReachable.into());
+                        return Err(self.unreachable());
                     };
                     let phone = phone.reveal_for(&Looking);
                     let claim = self.claim_plan(party, once, source, phone, request.amount);
@@ -242,6 +248,10 @@ impl<O: Outside> TransferModule<O> {
         };
         if !confirmed && (accepted.is_some() || needs_confirmation(check.result)) {
             return Err(TransferError::NameConfirmationNeeded.into());
+        }
+        if plan.ask.destination.kind == "bank_account" {
+            let terms = (plan.ask.movement_type.as_str(), plan.ask.amount);
+            self.complete(party, terms, &check).await?;
         }
         plan.check = Some(check);
         Ok(plan)

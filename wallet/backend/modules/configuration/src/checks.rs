@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::contrast::too_faint;
 use crate::schema::{faults, schema};
+use crate::settings;
 use crate::values::{Effective, Level, Pack, Rule, Setting, resolve, rule};
 
 /// Documents by kind and name.
@@ -43,8 +44,20 @@ pub fn shape(kind: &str, name: &str, value: &Value, found: &mut Vec<Finding>) {
             for path in faults(&schema, value) {
                 fail(found, "schema", kind, name, &path);
             }
+            for network in unread_cut_offs(kind, value) {
+                fail(found, "schema", kind, name, &format!("cutOffs.{network}"));
+            }
         }
     }
+}
+
+/// The networks whose cut-off time cannot be read. Money over them would be refused in silence.
+fn unread_cut_offs<'a>(kind: &str, document: &'a Value) -> impl Iterator<Item = &'a str> {
+    let of_kind = (kind == "calendar").then(|| document.get("cutOffs")?.as_object());
+    let times = of_kind.flatten().into_iter().flatten();
+    times
+        .filter(|(_, time)| !time.as_str().is_some_and(crate::calendar::is_cut_off))
+        .map(|(network, _)| network.as_str())
 }
 
 /// The institution document of a set.
@@ -107,6 +120,11 @@ pub fn bounds(day: &str, pack: &Pack, all: &Documents, found: &mut Vec<Finding>)
                 fail(found, "out_of_range", kind, name, &path);
                 continue;
             };
+            let stated = raw.as_str().unwrap_or_default();
+            if settings::known(key) && !settings::may_be(key, kind, stated) {
+                fail(found, "out_of_range", kind, name, &path);
+                continue;
+            }
             // The higher level of a product is the institution within the pack.
             let above = if kind == "products" {
                 effective(key, None, day, pack, all).map(|e| e.value)
@@ -325,6 +343,23 @@ pub fn contrast(all: &Documents, found: &mut Vec<Finding>) {
     }
 }
 
+/// Every value of the pack and of the documents that no program reads: it changes nothing, and
+/// the check says so (CFG-114).
+#[must_use]
+pub fn without_effect(day: &str, pack: &Pack, all: &Documents) -> Vec<String> {
+    let stated = |key: &str| {
+        let of = |document: &Value| document.get("values").is_some_and(|v| v.get(key).is_some());
+        pack.on(key, day).is_some() || all.values().any(of)
+    };
+    let levels = |key: &'static str| {
+        let each = key.contains("<n>");
+        let names = (0..4).map(move |n| key.replace("<n>", &n.to_string()));
+        names.take(if each { 4 } else { 1 })
+    };
+    let idle = settings::idle().flat_map(levels);
+    idle.filter(|key| stated(key)).collect()
+}
+
 /// All checks of a set of documents, as it would be in force.
 #[must_use]
 pub fn all_of(day: &str, pack: &Pack, all: &Documents) -> (Vec<Finding>, Vec<Broken>) {
@@ -339,6 +374,13 @@ pub fn all_of(day: &str, pack: &Pack, all: &Documents) -> (Vec<Finding>, Vec<Bro
     translations(all, &mut found);
     contrast(all, &mut found);
     owners_and_fonts(all, &mut found);
+    for key in without_effect(day, pack, all) {
+        found.push(Finding {
+            code: "without_effect",
+            failed: false,
+            place: format!("values.{key}"),
+        });
+    }
     found.sort();
     found.dedup();
     (found, broken)

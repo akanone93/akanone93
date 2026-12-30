@@ -361,6 +361,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 |---|---|---|---|
 | `merchant.Apply`, `Upgrade` | `customer`, `merchant`, `business` | Start, upgrade | `session` |
 | `merchant.GetMerchant` | `customer`, `merchant`, `business`, `staff` | Record with state, shops, tills and persons | `session`, `permission` |
+| `merchant.GetOwnMerchant` | `customer`, `merchant`, `business` | The merchant that the caller acts for, or the own one | `session` |
 | `merchant.ListMerchants` | `staff` | By state, category, place and reason | `permission` |
 | `merchant.AcceptContract` | `merchant`, `business` | Accept the contract | `approve` |
 | `merchant.DecideApplication`, `ApproveContract`, `ApproveName` | `staff` | Checks | `four-eyes+reason` |
@@ -460,7 +461,7 @@ Given with `merchant.AddCashier` and `merchant.UpdateAccess` (§2.3), for one sh
 
 | Right | Allows | Operations |
 |---|---|---|
-| `shop.user` | See the merchant, messages, help; report fraud | `merchant.GetMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports` |
+| `shop.user` | See the merchant, messages, help; report fraud | `merchant.GetMerchant`, `GetOwnMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports` |
 | `shop.sell` | Take payments at a till | `merchant.OpenShift`, `CloseShift`, `CreateDynamicCode`, `RequestByCustomerCode`, `StartCardPayment`, `ListPayments`, `GetPayment`, `CheckReceipt`, `GetPriceList`, `transfer.ResolveReceiver` |
 | `shop.refund` | Give money back up to the own limits | `merchant.PrepareRefund`, `GetPayment`, `CheckReceipt`, `movement.Quote`, `Submit`, `ApproveWithPin` |
 | `shop.report` | Sales, settlement, disputes | `merchant.GetReport`, `GetSettlement`, `ListPayments`, `GetPayment`, `ListDisputes`, `settlement.ListBatches`, `GetBatch`, `ExportBatch`, `support.GetDispute` |
@@ -523,6 +524,7 @@ Merchant applications and queue `merchant_review`, names and categories, restric
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `merchant.GetOwnMerchant` answers the merchant that the caller acts for, after the same check of rights as `GetMerchant` | The portal learns its merchant from the session and never from an address, so no page can be opened for another | — |
 | Payments by card and from other networks are booked with one type, `merchant_payment_in` | The merchant sees one kind of incoming payment with fee, tax and net, whatever the payer used | — |
 | Refunds take `2210` before `2200`; a payer at another bank is refunded through the network of the payment | The merchant keeps its own wallet free and the money returns where it came from | Definition of `refund` |
 | A payment link covers online payments | One life cycle, one check of single use | — |

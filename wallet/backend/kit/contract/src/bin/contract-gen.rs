@@ -10,7 +10,7 @@
 //! `contract-gen --fakes <metadata>...` refuses a program that contains a fake. Each file is the
 //! output of `cargo metadata` for one workspace.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
@@ -47,6 +47,8 @@ mod output;
 mod registers;
 #[path = "contract-gen/render.rs"]
 mod render;
+#[path = "contract-gen/rights.rs"]
+mod rights;
 #[path = "contract-gen/tables.rs"]
 mod tables;
 
@@ -105,10 +107,17 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     let acts = acts::Acts::read(proofs, &output::load(&root.join(proofs))?)?;
     let mut files = Files::new();
     let mut purposes = Vec::new();
+    let mut texts = Vec::new();
     for module in map.modules() {
         let file = format!("docs/modules/{}.md", module.name);
         let text = output::load(&root.join(&file))?;
         purposes.push(document::purposes(&module.package, &file, &text)?);
+        texts.push((&module.package, file, text));
+    }
+    let all: BTreeSet<&str> = purposes.iter().flatten().map(String::as_str).collect();
+    let mut rights = Vec::new();
+    for (package, file, text) in &texts {
+        rights.extend(rights::read(package, file, text, &all)?);
     }
     let mut declared = acts::Declared::default();
     // The module that holds an operation, and the full name of each that changes something.
@@ -119,10 +128,11 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
         let holder = home.map_or(interface.module.as_str(), |home| home.module);
         let file = format!("docs/modules/{holder}.md");
         let text = output::load(&root.join(&file))?;
-        let document = match home {
+        let mut document = match home {
             Some(home) => home.read(&file, &text, &map)?,
             None => document::read(&interface.module, &file, &text, &map)?,
         };
+        rights::add(&mut document, &rights);
         agree::check(root, &document, interface)?;
         for own in &document.operations {
             let name = format!("{}.{}", document.package, own.name);

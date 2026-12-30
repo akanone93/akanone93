@@ -11,9 +11,10 @@ use kit_ids::MovementId;
 
 use crate::booking::{REQUEST, key_bytes};
 use crate::engine::{Fault, held_first, row};
+use crate::events_out::publish_notice;
 use crate::outbound::{Answer, Class, Departure, Request, SendRules};
 use crate::process::step;
-use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel, Whole};
+use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, TellPending, Travel, Whole};
 use crate::quote::code;
 use crate::reason::registered;
 use crate::stored::{Stored, load};
@@ -322,6 +323,26 @@ impl Engine {
         self.hear(ctx, id, "answer", answer.ok()).await
     }
 
+    /// Tells the customer once that a payment waits longer than usual (MOV-091), in one
+    /// transaction with the note that it was told.
+    async fn tell_waiting(&self, ctx: &mut Context, id: MovementId) -> Result<(), Fault> {
+        let age = self.parts.configuration.pending_notice_ms();
+        let asked = (row(id.to_bytes()), age.clamp(10_000, 3_600_000), self.now());
+        self.boundaries
+            .step_boundary(Boundary::new(JOB, "tell_waiting", Moment::BeforeChange));
+        ctx.transaction_boxed(Cause::job(JOB), |tx| {
+            Box::pin(async move {
+                let told = tx.optional::<TellPending>(asked).await?;
+                if told == Some((true,)) {
+                    let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+                    publish_notice(tx, &stored).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
     /// After the record only enquiries follow (MOV-023, MOV-024).
     async fn follow(&self, ctx: &mut Context, stored: &Stored, sent: &Sent) -> Result<(), Fault> {
         let id = stored.movement.movement_id;
@@ -329,6 +350,7 @@ impl Engine {
             let failed = (!done).then(|| why(not_known)).transpose()?;
             return self.book(ctx, stored, failed).await;
         }
+        self.tell_waiting(ctx, id).await?;
         let now = self.now();
         let age = self.send_rules(stored).map(|rules| rules.unknown_alert_ms);
         if age.is_some_and(|age| now.saturating_sub(sent.at_ms) >= age) {

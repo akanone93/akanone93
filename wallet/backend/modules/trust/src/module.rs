@@ -106,10 +106,11 @@ impl<P: Ports> TrustModule<P> {
             Caller::Staff => named
                 .map(|party| (party, TrustStopBy::Staff))
                 .ok_or(Fault::invalid("partyId")),
-            // A company and a guardian act in their own session.
+            // A company and a guardian act in their own session. The door has asked for the
+            // right of the company that opens the operation (BUS-019).
             Caller::Business => {
                 principal.party().ok_or_else(Fault::not_found)?;
-                let acting = principal.acting_for().filter(|a| a.holds("manage"));
+                let acting = principal.acting_for();
                 let company = acting.and_then(|a| PartyId::parse(a.whom().as_str()).ok());
                 company
                     .filter(|company| named.is_none_or(|named| named == *company))

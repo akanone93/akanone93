@@ -24,6 +24,7 @@ enum wallet.v1.PartyState
 enum wallet.v1.PartyValueKind
 message wallet.v1.PartyAddress
 message wallet.v1.PartyAddressPart
+message wallet.v1.PartyCare
 message wallet.v1.PartyCase
 message wallet.v1.PartyContact
 message wallet.v1.PartyContactMatch
@@ -67,6 +68,8 @@ message wallet.v1.PartyServiceDecideNumberClaimRequest
 message wallet.v1.PartyServiceDecideNumberClaimResponse
 message wallet.v1.PartyServiceDeletePrivateRequest
 message wallet.v1.PartyServiceDeletePrivateResponse
+message wallet.v1.PartyServiceEndCareRequest
+message wallet.v1.PartyServiceEndCareResponse
 message wallet.v1.PartyServiceEndRelationRequest
 message wallet.v1.PartyServiceEndRelationResponse
 message wallet.v1.PartyServiceEraseRequest
@@ -75,6 +78,8 @@ message wallet.v1.PartyServiceExportRequest
 message wallet.v1.PartyServiceExportResponse
 message wallet.v1.PartyServiceFindByValueRequest
 message wallet.v1.PartyServiceFindByValueResponse
+message wallet.v1.PartyServiceGetCareRequest
+message wallet.v1.PartyServiceGetCareResponse
 message wallet.v1.PartyServiceGetExternalAccountRequest
 message wallet.v1.PartyServiceGetExternalAccountResponse
 message wallet.v1.PartyServiceGetHistoryRequest
@@ -103,6 +108,8 @@ message wallet.v1.PartyServiceReportDeathRequest
 message wallet.v1.PartyServiceReportDeathResponse
 message wallet.v1.PartyServiceSearchByNameRequest
 message wallet.v1.PartyServiceSearchByNameResponse
+message wallet.v1.PartyServiceSetCareRequest
+message wallet.v1.PartyServiceSetCareResponse
 message wallet.v1.PartyServiceSetIdentityNumberRequest
 message wallet.v1.PartyServiceSetIdentityNumberResponse
 message wallet.v1.PartyServiceSetLevelRequest
@@ -123,6 +130,10 @@ wallet.v1.PartyBirthDatePrecision.PARTY_BIRTH_DATE_PRECISION_DAY 1
 wallet.v1.PartyBirthDatePrecision.PARTY_BIRTH_DATE_PRECISION_MONTH 2
 wallet.v1.PartyBirthDatePrecision.PARTY_BIRTH_DATE_PRECISION_UNSPECIFIED 0
 wallet.v1.PartyBirthDatePrecision.PARTY_BIRTH_DATE_PRECISION_YEAR 3
+wallet.v1.PartyCare.by_staff 4 bool
+wallet.v1.PartyCare.contact 2 string
+wallet.v1.PartyCare.ends_on 3 string
+wallet.v1.PartyCare.need 1 string
 wallet.v1.PartyCase.claim_state 5 optional PartyClaimState
 wallet.v1.PartyCase.deadline_at 7 optional string
 wallet.v1.PartyCase.duplicate_state 4 optional PartyDuplicateState
@@ -354,11 +365,13 @@ wallet.v1.PartyService rpc Create ( PartyServiceCreateRequest ) returns ( PartyS
 wallet.v1.PartyService rpc DecideDuplicate ( PartyServiceDecideDuplicateRequest ) returns ( PartyServiceDecideDuplicateResponse )
 wallet.v1.PartyService rpc DecideNumberClaim ( PartyServiceDecideNumberClaimRequest ) returns ( PartyServiceDecideNumberClaimResponse )
 wallet.v1.PartyService rpc DeletePrivate ( PartyServiceDeletePrivateRequest ) returns ( PartyServiceDeletePrivateResponse )
+wallet.v1.PartyService rpc EndCare ( PartyServiceEndCareRequest ) returns ( PartyServiceEndCareResponse )
 wallet.v1.PartyService rpc EndRelation ( PartyServiceEndRelationRequest ) returns ( PartyServiceEndRelationResponse )
 wallet.v1.PartyService rpc Erase ( PartyServiceEraseRequest ) returns ( PartyServiceEraseResponse )
 wallet.v1.PartyService rpc Export ( PartyServiceExportRequest ) returns ( PartyServiceExportResponse )
 wallet.v1.PartyService rpc FindByValue ( PartyServiceFindByValueRequest ) returns ( PartyServiceFindByValueResponse )
 wallet.v1.PartyService rpc Get ( PartyServiceGetRequest ) returns ( PartyServiceGetResponse )
+wallet.v1.PartyService rpc GetCare ( PartyServiceGetCareRequest ) returns ( PartyServiceGetCareResponse )
 wallet.v1.PartyService rpc GetExternalAccount ( PartyServiceGetExternalAccountRequest ) returns ( PartyServiceGetExternalAccountResponse )
 wallet.v1.PartyService rpc GetHistory ( PartyServiceGetHistoryRequest ) returns ( PartyServiceGetHistoryResponse )
 wallet.v1.PartyService rpc GetMasked ( PartyServiceGetMaskedRequest ) returns ( PartyServiceGetMaskedResponse )
@@ -372,6 +385,7 @@ wallet.v1.PartyService rpc PutNominee ( PartyServicePutNomineeRequest ) returns 
 wallet.v1.PartyService rpc PutNote ( PartyServicePutNoteRequest ) returns ( PartyServicePutNoteResponse )
 wallet.v1.PartyService rpc ReportDeath ( PartyServiceReportDeathRequest ) returns ( PartyServiceReportDeathResponse )
 wallet.v1.PartyService rpc SearchByName ( PartyServiceSearchByNameRequest ) returns ( PartyServiceSearchByNameResponse )
+wallet.v1.PartyService rpc SetCare ( PartyServiceSetCareRequest ) returns ( PartyServiceSetCareResponse )
 wallet.v1.PartyService rpc SetIdentityNumber ( PartyServiceSetIdentityNumberRequest ) returns ( PartyServiceSetIdentityNumberResponse )
 wallet.v1.PartyService rpc SetLevel ( PartyServiceSetLevelRequest ) returns ( PartyServiceSetLevelResponse )
 wallet.v1.PartyService rpc SetOwnership ( PartyServiceSetOwnershipRequest ) returns ( PartyServiceSetOwnershipResponse )
@@ -450,6 +464,8 @@ wallet.v1.PartyServiceDecideNumberClaimRequest.reason_code 4 string
 wallet.v1.PartyServiceDecideNumberClaimResponse.state 1 PartyClaimState
 wallet.v1.PartyServiceDeletePrivateRequest.entry_ids 1 repeated string
 wallet.v1.PartyServiceDeletePrivateResponse.deleted_ids 1 repeated string
+wallet.v1.PartyServiceEndCareRequest.party_id 1 string
+wallet.v1.PartyServiceEndCareResponse.party_id 1 string
 wallet.v1.PartyServiceEndRelationRequest.reason_code 2 string
 wallet.v1.PartyServiceEndRelationRequest.relation_id 1 string
 wallet.v1.PartyServiceEndRelationResponse.relation 1 PartyRelation
@@ -466,6 +482,9 @@ wallet.v1.PartyServiceFindByValueRequest.reason_code 6 string
 wallet.v1.PartyServiceFindByValueRequest.register 3 optional string
 wallet.v1.PartyServiceFindByValueRequest.value 2 string
 wallet.v1.PartyServiceFindByValueResponse.matches 1 repeated PartyMatch
+wallet.v1.PartyServiceGetCareRequest.party_id 1 string
+wallet.v1.PartyServiceGetCareRequest.purpose 2 optional string
+wallet.v1.PartyServiceGetCareResponse.care 1 optional PartyCare
 wallet.v1.PartyServiceGetExternalAccountRequest.external_account_id 1 string
 wallet.v1.PartyServiceGetExternalAccountRequest.purpose 2 string
 wallet.v1.PartyServiceGetExternalAccountResponse.account 2 PartyExternalAccount
@@ -531,6 +550,12 @@ wallet.v1.PartyServiceSearchByNameRequest.date_of_birth 2 optional string
 wallet.v1.PartyServiceSearchByNameRequest.name_parts 1 repeated string
 wallet.v1.PartyServiceSearchByNameRequest.reason_code 3 string
 wallet.v1.PartyServiceSearchByNameResponse.matches 1 repeated PartyMatch
+wallet.v1.PartyServiceSetCareRequest.contact 3 string
+wallet.v1.PartyServiceSetCareRequest.ends_on 4 string
+wallet.v1.PartyServiceSetCareRequest.evidence 5 repeated string
+wallet.v1.PartyServiceSetCareRequest.need 2 string
+wallet.v1.PartyServiceSetCareRequest.party_id 1 string
+wallet.v1.PartyServiceSetCareResponse.care 1 PartyCare
 wallet.v1.PartyServiceSetIdentityNumberRequest.identity_number 2 PartyIdentityNumber
 wallet.v1.PartyServiceSetIdentityNumberRequest.party_id 1 string
 wallet.v1.PartyServiceSetIdentityNumberResponse.party_id 1 string

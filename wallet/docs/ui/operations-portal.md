@@ -399,7 +399,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 |---|---|---|---|---|
 | `PRT-010` | A page **MUST** show its frame in the final size within 1 s, and an answer that arrives later **MUST NOT** move other parts. | L, A | Medium | WIP |
 | `PRT-011` | The first part of a page **MUST** be complete after at most three requests one after another and twelve in all. | L | Medium | WIP |
-| `PRT-012` | Each part **MUST** have the states of §2.2 with a text of its own for each. An empty part without an explanation **MUST NOT** occur. | E | Medium | SPEC |
+| `PRT-012` | Each part **MUST** have the states of §2.2 with a text of its own for each. An empty part without an explanation **MUST NOT** occur. | E | Medium | WIP |
 | `PRT-013` | If an operation fails, then its part **MUST** show the text for staff, code, time and reference of the request. It **MUST NOT** show an internal message or a personal value. | E, F | Medium | WIP |
 | `PRT-014` | If the connection is lost, then all values **MUST** stay with their time, all actions **MUST** be disabled, and the page **MUST** read again by itself when the connection is back. | F, E | Medium | WIP |
 | `PRT-015` | If the browser runs an older version of the portal than the server offers, then the portal **MUST** ask to load the new one, keep an unsent form until then, and refuse changes after 30 min. | E, F | Medium | WIP |
@@ -441,7 +441,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 |---|---|---|---|---|
 | `PRT-060` | The navigation **MUST** have the groups and the order of §3 and show nothing that the person cannot open. | E | Low | WIP |
 | `PRT-061` | Counts **MUST** stand only at the five entries of §3, count only what the person can do, and be at most 15 s old. | E | Low | WIP |
-| `PRT-062` | Every page **MUST** be reachable from Today in at most four steps with the keyboard alone. | E, A | Medium | SPEC |
+| `PRT-062` | Every page **MUST** be reachable from Today in at most four steps with the keyboard alone. | E, A | Medium | WIP |
 
 ### 7.7 Proof
 
@@ -450,7 +450,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | `PRT-070` | For every role of [operations](../modules/operations.md) §14 a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the permission tables; everything else **MUST** be refused by the module itself. | S, E | High | WIP |
 | `PRT-071` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | SPEC |
 | `PRT-072` | The training mode **MUST** run the same program with generated customers and mark every page (`OPS-094`). | E | Medium | SPEC |
-| `PRT-073` | The wall **MUST** fit 1920 × 1080 without scrolling and **MUST NOT** show a person, a single payment or an action. | S, E | Medium | SPEC |
+| `PRT-073` | The wall **MUST** fit 1920 × 1080 without scrolling and **MUST NOT** show a person, a single payment or an action. | S, E | Medium | WIP |
 
 ### 7.8 Safety console
 

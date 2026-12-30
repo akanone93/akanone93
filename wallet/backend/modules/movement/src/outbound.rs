@@ -160,6 +160,8 @@ pub trait Network: Send + Sync {
 pub struct Route {
     /// The connector.
     pub connector: String,
+    /// The network that it leads to; the cut-off time of this one counts (MOV-006).
+    pub network: String,
     /// Whether it takes requests now.
     pub available: bool,
     /// What it costs the institution.
@@ -240,6 +242,7 @@ mod tests {
     fn route(connector: &str, cost: i64, seconds: u32, amounts: (i64, i64)) -> Route {
         Route {
             connector: connector.to_owned(),
+            network: "net".to_owned(),
             available: true,
             cost,
             seconds,

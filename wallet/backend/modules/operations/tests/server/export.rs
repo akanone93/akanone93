@@ -8,8 +8,8 @@ use std::fmt::Write as _;
 use kit_contract::{Base64, Code, EntityRef, Hash, UuidText};
 use kit_ids::PartyId;
 use operations::{
-    ApproveBulkRequest, DownloadExportRequest, OpenCustomerRequest, OpsApi, OpsViewReason,
-    PrepareActionRequest, PrepareBulkRequest, RequestExportRequest, op,
+    ApproveBulkRequest, DownloadExportRequest, HelpFact, OpenCustomerRequest, OpsApi,
+    OpsViewReason, PrepareActionRequest, PrepareBulkRequest, RequestExportRequest, SystemValue, op,
 };
 
 use crate::parts::BULK_FILE;
@@ -65,6 +65,17 @@ impl From<kit_db::DbError> for Stop {
     }
 }
 
+/// The file that is kept, opened with the seal of the tests.
+fn kept_file(world: &World) -> String {
+    let sealed = world
+        .db
+        .ask("SELECT encode(substring(sealed FROM 17), 'hex') FROM operations.export");
+    let plain: Vec<u8> = (0..sealed.trim().len() / 2)
+        .map(|at| u8::from_str_radix(&sealed.trim()[2 * at..2 * at + 2], 16).unwrap() ^ 0x5a)
+        .collect();
+    String::from_utf8(plain).unwrap()
+}
+
 // Verifies: OPS-100.
 #[tokio::test]
 async fn personal_columns_ask_for_the_right_to_the_data_of_people_too() {
@@ -112,13 +123,7 @@ async fn an_export_is_bounded_and_leaves_only_to_its_owner_in_time() {
     assert!(request(&world, audit).await.is_err());
     let id = request(&world, export_request()).await.unwrap();
     // The file that is kept, read back: watermarked, and no cell begins a formula.
-    let sealed = world
-        .db
-        .ask("SELECT encode(substring(sealed FROM 17), 'hex') FROM operations.export");
-    let plain: Vec<u8> = (0..sealed.trim().len() / 2)
-        .map(|at| u8::from_str_radix(&sealed.trim()[2 * at..2 * at + 2], 16).unwrap() ^ 0x5a)
-        .collect();
-    let plain = String::from_utf8(plain).unwrap();
+    let plain = kept_file(&world);
     assert!(plain.starts_with(&format!("\"exported_by\",\"{ME}\"")));
     assert!(plain.contains("\"'=HYPERLINK(\"\"x\"\")\""), "{plain}");
     assert!(download(&world, OTHER, &id).await.is_err());
@@ -281,4 +286,110 @@ async fn assisted_service_needs_the_customer_present() {
         .await;
     let refused = format!("{:?}", refused.unwrap_err());
     assert!(refused.contains("WLT-2519"), "{refused}");
+}
+
+fn help_request() -> RequestExportRequest {
+    let mut wanted = export_request();
+    wanted.kind = Code::parse("help").unwrap();
+    wanted.change_id = kit_ids::StaffChangeId::parse(CHANGE).ok();
+    wanted
+}
+
+async fn released(world: &World, wanted: RequestExportRequest) -> Result<UuidText, String> {
+    let admitted = twice::<op::RequestExport>(ME, &["wallet.ops.export"]);
+    let mut context = world.context();
+    let asked = world.module.request_export(&mut context, &admitted, wanted);
+    let asked = asked.await.map(|a| a.export.export_id);
+    asked.map_err(|halt| format!("{halt:?}"))
+}
+
+// Verifies: OPS-112 (S).
+#[tokio::test]
+async fn the_package_for_the_maker_needs_two_and_holds_nothing_of_a_person() {
+    let world = World::new().await;
+    *world.others.max_rows.lock().unwrap() = Some(100);
+    // One person alone, or two who name no signed change, get nothing.
+    let alone = request(&world, help_request()).await.unwrap_err();
+    assert!(alone.contains("WLT-0012"), "{alone}");
+    let mut open = help_request();
+    open.change_id = None;
+    let open = released(&world, open).await.unwrap_err();
+    assert!(open.contains("WLT-0012"), "{open}");
+    // Neither a personal column nor a filter widens it.
+    let mut wider = help_request();
+    wider.personal_columns = true;
+    assert!(released(&world, wider).await.is_err());
+    let mut wider = help_request();
+    wider.filters = vec![Code::parse(PARTY).unwrap()];
+    assert!(released(&world, wider).await.is_err());
+    assert_eq!(world.db.ask("SELECT count(*) FROM operations.export"), "0");
+
+    let code = |text: &str| Code::parse(text).unwrap();
+    let event = "evt_01m8qedc00e008000000000001";
+    // What a careless or hostile part could put into a word or an ID.
+    let bad = ["n_555123", "a/5512/34", "id_407188"];
+    let shown = |name: &str, job: Option<&str>| SystemValue {
+        name: code(name),
+        state: code("failed"),
+        job: job.map(|id| EntityRef::parse(id).unwrap()),
+    };
+    let mut pages = vec![
+        shown("event.delivery", Some(event)),
+        shown("night", Some(PARTY)),
+    ];
+    pages.extend(bad.map(|name| shown(name, None)));
+    *world.others.shown.lock().unwrap() = pages;
+    let part = code("ledger");
+    *world.others.facts.lock().unwrap() = vec![
+        HelpFact::Version {
+            part: part.clone(),
+            version: [1, 4, 2],
+        },
+        HelpFact::Settings {
+            part: code("n911002"),
+            digest: [0xab; 32],
+        },
+        HelpFact::Failure {
+            part,
+            code: kit_errors::UnknownCode::DEADLINE_EXCEEDED.code(),
+            trace: [7; 16],
+            at: kit_ids::Instant::from_unix_millis(1_000).unwrap(),
+        },
+    ];
+    let id = released(&world, help_request()).await.unwrap();
+    let file = kept_file(&world);
+    let digest = "ab".repeat(32);
+    for line in [
+        "\"version\",\"ledger\",\"1.4.2\",\"\",\"\"".to_owned(),
+        format!("\"settings\",\"withheld\",\"{digest}\",\"\",\"\""),
+        format!(
+            "\"failure\",\"ledger\",\"WLT-0011\",\"{}\",\"1000\"",
+            "07".repeat(16)
+        ),
+        format!("\"failed_events\",\"event.delivery\",\"failed\",\"{event}\""),
+        "\"schedules\",\"night\",\"failed\",\"withheld\"".to_owned(),
+    ] {
+        assert!(file.contains(&line), "{line}\n{file}");
+    }
+    for value in bad.into_iter().chain([PARTY, "n911002"]) {
+        assert!(!file.contains(value), "{value}");
+    }
+    // Only who asked for it takes it out.
+    assert!(download(&world, OTHER, &id).await.is_err());
+    download(&world, ME, &id).await.unwrap();
+}
+
+// Verifies: OPS-112 (S).
+#[tokio::test]
+async fn a_broken_cell_still_makes_its_package() {
+    let world = World::new().await;
+    *world.others.max_rows.lock().unwrap() = Some(100);
+    *world.others.down.lock().unwrap() = true;
+    released(&world, help_request()).await.unwrap();
+    let file = kept_file(&world);
+    assert!(file.contains("\"version\",\"all\",\"not_known\""), "{file}");
+    assert!(
+        file.contains("\"proofs\",\"proofs\",\"not_known\""),
+        "{file}"
+    );
 }

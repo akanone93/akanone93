@@ -418,7 +418,9 @@ impl<O: Outside> SavingsModule<O> {
     }
 
     async fn certify(&self, ctx: &mut Context, d: &Deposit) -> Result<(), Fault> {
-        let made = self.outside.certificate(d.id()?).await?;
+        let owner = d.owner()?;
+        let content = crate::forms::certificate(d).to_string();
+        let made = self.outside.certificate(d.id()?, owner, &content).await?;
         let (deposit, reference) = (rid!(d.id()?), RowId::new(made));
         self.boundaries.step_boundary(Boundary::new(
             "Deposits",

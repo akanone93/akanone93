@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Declared, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 
 use crate::fault::{DAMAGED, Fault};
 use crate::peers::Peers;
@@ -55,9 +56,12 @@ impl Once {
     /// what else the request would be refused for is not told under a used key.
     pub(crate) async fn check(
         &self,
+        boundaries: &Boundaries,
         context: &mut Context,
         operation: &'static str,
     ) -> Result<(), Fault> {
+        let boundary = Boundary::new("ops.Check", "store", Moment::BeforeChange);
+        boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let once = self.clone();

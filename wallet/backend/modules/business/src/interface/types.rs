@@ -258,6 +258,21 @@ kit_contract::codes! {
         /// Removed.
         Removed = "BUSINESS_SUPPLIER_STATE_REMOVED", "removed";
     }
+    /// `MandateState` of business banking.
+    pub enum BusinessMandateState {
+        /// Uploaded; a second person has to confirm.
+        Proposed = "BUSINESS_MANDATE_STATE_PROPOSED", "proposed";
+        /// Confirmed by the sole owner, who waits.
+        WaitingPeriod = "BUSINESS_MANDATE_STATE_WAITING_PERIOD", "waiting_period";
+        /// Confirmed; the payer or the bank of the payer has not answered.
+        Asking = "BUSINESS_MANDATE_STATE_ASKING", "asking";
+        /// Debits can be made on it.
+        Active = "BUSINESS_MANDATE_STATE_ACTIVE", "active";
+        /// The payer, the bank or the pack did not allow it.
+        Refused = "BUSINESS_MANDATE_STATE_REFUSED", "refused";
+        /// Ended by the company or the payer.
+        Ended = "BUSINESS_MANDATE_STATE_ENDED", "ended";
+    }
     /// `NameCheck` of business banking.
     pub enum BusinessNameCheck {
         /// Match.
@@ -683,6 +698,33 @@ kit_contract::message! {
         usable_from: Option<kit_ids::Instant>,
         /// Since when the saved account is this one.
         details_since: Option<kit_ids::Instant>,
+    }
+    /// Mandate of business banking, as a company uploaded it.
+    pub struct BusinessMandate {
+        /// Mandate.
+        mandate_id: kit_contract::UuidText,
+        /// The company that debits.
+        company_id: kit_ids::PartyId,
+        /// Its reference, as the files of the company name it.
+        reference: kit_contract::Token,
+        /// Payer account in the vault.
+        external_ref: kit_ids::OutsideAccountId,
+        /// Masked account.
+        masked: kit_contract::Masked,
+        /// The largest amount of one debit.
+        largest: kit_money::Money,
+        /// When the payer signed.
+        signed_on: kit_ids::CalendarDate,
+        /// Of the signed document.
+        document_sha256: kit_contract::Hash,
+        /// State.
+        state: super::BusinessMandateState,
+        /// Who uploaded; not shown to the payer.
+        proposed_by: Option<kit_ids::PartyId>,
+        /// Who confirmed; not shown to the payer.
+        confirmed_by: Option<kit_ids::PartyId>,
+        /// From when it can hold.
+        holds_from: Option<kit_ids::Instant>,
     }
     /// `InvoiceLine` of business banking.
     pub struct BusinessInvoiceLine {
@@ -1416,6 +1458,74 @@ kit_contract::message! {
     pub struct AddSupplierResponse {
         /// The supplier.
         supplier: super::BusinessSupplier,
+    }
+    /// Request of `ListMandates`.
+    pub struct ListMandatesRequest {
+        /// Where the page begins.
+        page_token: Option<kit_contract::Token>,
+    }
+    /// Answer of `ListMandates`.
+    pub struct ListMandatesResponse {
+        /// Mandates.
+        mandates: Vec<super::BusinessMandate>,
+        /// Token of the next page; absent at the end.
+        next_page_token: Option<kit_contract::Token>,
+        /// Time to which the list is complete.
+        as_of: kit_ids::Instant,
+    }
+    /// Request of `GetMandate`.
+    pub struct GetMandateRequest {
+        /// Mandate.
+        mandate_id: kit_contract::UuidText,
+        /// Which part of the signed document; it has one, 0.
+        position: u32,
+    }
+    /// Answer of `GetMandate`.
+    pub struct GetMandateResponse {
+        /// The mandate.
+        mandate: super::BusinessMandate,
+        /// The signed document.
+        document: kit_contract::FilePart,
+    }
+    /// Request of `AddMandate`.
+    pub struct AddMandateRequest {
+        /// Its reference, as the files of the company will name it.
+        reference: kit_contract::Token,
+        /// Payer account in the vault.
+        external_ref: kit_ids::OutsideAccountId,
+        /// The largest amount of one debit.
+        largest: kit_money::Money,
+        /// When the payer signed.
+        signed_on: kit_ids::CalendarDate,
+        /// The signed document as one part: PDF, JPEG or PNG.
+        document: kit_contract::FilePart,
+    }
+    /// Answer of `AddMandate`.
+    pub struct AddMandateResponse {
+        /// The mandate.
+        mandate: super::BusinessMandate,
+    }
+    /// Request of `ConfirmMandate`.
+    pub struct ConfirmMandateRequest {
+        /// Mandate.
+        mandate_id: kit_contract::UuidText,
+        /// Of the document that the person has seen.
+        document_sha256: kit_contract::Hash,
+    }
+    /// Answer of `ConfirmMandate`.
+    pub struct ConfirmMandateResponse {
+        /// The mandate.
+        mandate: super::BusinessMandate,
+    }
+    /// Request of `EndMandate`.
+    pub struct EndMandateRequest {
+        /// Mandate.
+        mandate_id: kit_contract::UuidText,
+    }
+    /// Answer of `EndMandate`.
+    pub struct EndMandateResponse {
+        /// State now.
+        state: super::BusinessMandateState,
     }
     /// Request of `ChangeSupplier`.
     pub struct ChangeSupplierRequest {

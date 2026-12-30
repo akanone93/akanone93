@@ -20,11 +20,13 @@ use crate::sea::{BANK, Say};
 use crate::world::{CELL, Person, World, key, money};
 use movement::Class;
 
-const CONNECTOR: &str = "switch";
+pub(crate) const CONNECTOR: &str = "switch";
 
 /// The connector and the register of numbers, as the composing program gives them.
 #[derive(Default)]
 pub(crate) struct Door {
+    /// Every third question finds the wallet closed.
+    pub(crate) wavers: std::sync::atomic::AtomicU32,
     pub(crate) numbers: Mutex<BTreeMap<String, Named>>,
     pub(crate) cases: Mutex<Vec<&'static str>>,
 }
@@ -50,8 +52,29 @@ impl Arrivals for Door {
         })
     }
 
+    /// `stated/connector/reference/type/units`, with the same letters.
+    fn stated(&self, statement: &str) -> Option<movement::Stated> {
+        let mut parts = statement.split('/');
+        if parts.next()? != "stated" {
+            return None;
+        }
+        Some(movement::Stated {
+            connector: parts.next()?.replace('+', "-"),
+            external_ref: parts.next()?.to_owned(),
+            movement_type: parts.next()?.replace('+', "_"),
+            amount: money(parts.next()?.parse().ok()?),
+        })
+    }
+
     fn named<'t>(&'t self, _: &'t mut Tx<'_>, number: &'t str) -> Work<'t, Option<Named>, DbError> {
-        let found = self.numbers.lock().unwrap().get(number).copied();
+        let mut found = self.numbers.lock().unwrap().get(number).copied();
+        let asked = self.wavers.load(std::sync::atomic::Ordering::SeqCst);
+        if let Some(named) = found.as_mut().filter(|_| asked > 0) {
+            let asked = self
+                .wavers
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            named.closed |= asked.is_multiple_of(3);
+        }
         Box::pin(async move { Ok(found) })
     }
 
@@ -244,7 +267,7 @@ pub(crate) fn returned(reference: &str, units: i64, of: &str) -> String {
 // Verifies: MOV-045, MOV-044 (C).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
-    let (world, sender, engine, door, _, left) = sent_out().await;
+    let (world, sender, engine, door, _, left) = Box::pin(sent_out()).await;
     let said = returned("b1", 6_000, "ref1");
     let first = report_from(&world, &engine, BANK, &said)
         .await
@@ -323,7 +346,7 @@ async fn a_return_goes_to_the_source_once_and_never_above_what_was_sent() {
 // Verifies: MOV-045. A closed source wallet: the money waits in 2600 (I).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_return_for_a_closed_wallet_goes_to_the_unclaimed_account() {
-    let (world, sender, engine, door, _, left) = sent_out().await;
+    let (world, sender, engine, door, _, left) = Box::pin(sent_out()).await;
     let number = world.wallet_number(sender.wallet);
     door.numbers
         .lock()

@@ -8,6 +8,7 @@ use core::time::Duration;
 
 use kit_contract::{PersonalText, Refusal};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use proofs::SeenResult;
 use proofs::Word as _;
 use serde_json::{Value, json};
@@ -67,6 +68,8 @@ impl ConnectorModule {
     async fn unmatched(&self, ctx: &mut Context, limit: i64) -> Result<(), Fault> {
         let wait = self.ports().settings().match_wait;
         let before = self.now().earlier(wait);
+        let boundary = Boundary::new("connector.Unmatched", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.HandCallback"), |tx| {
             Box::pin(async move {
                 for (id, connector) in tx.all::<GiveUpMatching>((before, limit)).await? {
@@ -83,6 +86,8 @@ impl ConnectorModule {
     async fn claim(&self, ctx: &mut Context, id: RowId) -> Result<(Option<Held>, String), Fault> {
         let now = self.now();
         let until = now.later(LEASE);
+        let boundary = Boundary::new("connector.Claim", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.HandCallback"), |tx| {
             Box::pin(async move {
                 let word = tx.optional::<Claim>((id, now, until)).await?;
@@ -174,6 +179,8 @@ impl ConnectorModule {
     async fn finish(&self, ctx: &mut Context, id: RowId, handled: bool) -> Result<(), Fault> {
         let now = self.now();
         let next = now.later(Duration::from_secs(1));
+        let boundary = Boundary::new("connector.Finish", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.HandCallback"), |tx| {
             Box::pin(async move {
                 Ok::<_, Fault>(tx.run::<InboundDone>((id, handled, now, next)).await?)
@@ -274,6 +281,8 @@ impl ConnectorModule {
             return Ok(());
         };
         let (statement, program) = (statement.as_str(), program.as_str());
+        let boundary = Boundary::new("connector.ApplyResult", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.HandCallback"), |tx| {
             Box::pin(async move { self.settle_callback(tx, id, program, statement).await })
         });

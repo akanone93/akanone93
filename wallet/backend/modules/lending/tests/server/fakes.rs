@@ -487,7 +487,8 @@ impl Documents for Fakes {
         Box::pin(ready(state.documents))
     }
 
-    fn guarantee<'a>(&'a self, _: PartyId, _: &'a str) -> Later<'a, Option<String>> {
+    fn guarantee<'a>(&'a self, _: PartyId, figures: &'a str) -> Later<'a, Option<String>> {
+        kit_document::filled(&lending::forms::GUARANTEE, figures).unwrap();
         let written = self.get().documents.then(|| "guarantee-1".to_owned());
         Box::pin(ready(written))
     }
@@ -496,8 +497,11 @@ impl Documents for Fakes {
         &'a self,
         application: ApplicationId,
         _: &'a str,
-        _: &'a str,
+        content: &'a str,
     ) -> Later<'a, Option<Written>> {
+        for form in [lending::forms::FACT_SHEET, lending::forms::CONTRACT] {
+            kit_document::filled(&form, content).unwrap();
+        }
         let written = self.get().documents.then(|| Written {
             fact_sheet_ref: format!("sheet-{application}"),
             contract_ref: format!("contract-{application}"),

@@ -300,8 +300,13 @@ impl LedgerApi for Ledger {
         _: &Admitted<op::GetProof>,
         request: GetProofRequest,
     ) -> Result<GetProofResponse, Refusal<LedgerError>> {
-        let number = request.number;
-        let proof = read!(self, ctx, |rx| self.get_proof(rx, number).await)?;
+        let proof = read!(self, ctx, |rx| {
+            let number = match request.number {
+                0 => self.newest_proof(&mut *rx).await?,
+                number => number,
+            };
+            self.get_proof(rx, number).await
+        })?;
         Ok(GetProofResponse { proof })
     }
 

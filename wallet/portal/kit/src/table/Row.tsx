@@ -31,7 +31,10 @@ export function Row<T>({ row, id, columns, to, picked, onPick, index, height }: 
         </td>
       )}
       {columns.map((c) => (
-        <td key={c.key} className={cx(atEnd(c) && 'tnum !text-end', c.role === 'title' && '!text-mist-100', room(c))}>
+        <td
+          key={c.key}
+          className={cx(atEnd(c) ? 'tnum !text-end' : 'wrap-anywhere', c.role === 'title' && '!text-mist-100', room(c))}
+        >
           {c === title && to ? (
             <Link to={to(row)} className={ROW_LINK}>
               {c.cell(row)}

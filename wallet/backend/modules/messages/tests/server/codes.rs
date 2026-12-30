@@ -74,7 +74,10 @@ async fn a_flood_for_one_number_gets_only_as_many_codes_as_the_limit() {
     assert_eq!(world.providers[1].sent(), 3);
     for refused in all.into_iter().filter_map(Result::err) {
         let shown = format!("{refused:?}");
-        assert!(shown.contains("2253") && !shown.contains(NUMBER), "{shown}");
+        assert!(
+            shown.contains("WLT-2253") && !shown.contains(NUMBER),
+            "{shown}"
+        );
     }
     ask(&world, 9, request("+99900011133", "123456"))
         .await
@@ -120,7 +123,7 @@ async fn refused_everywhere_is_said_and_unclear_stays_unknown() {
         .unwrap()
         .push_back(Some(Answer::Refused));
     let refused = ask(&world, 1, request(NUMBER, "123456")).await;
-    assert!(format!("{refused:?}").contains("2258"), "{refused:?}");
+    assert!(format!("{refused:?}").contains("WLT-2258"), "{refused:?}");
     first.sends.lock().unwrap().push_back(None);
     first.states.lock().unwrap().push_back(Answer::Unclear);
     let unknown = ask(&world, 2, request(NUMBER, "123456")).await;

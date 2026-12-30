@@ -22,8 +22,12 @@ const SIGNERS: [(&str, u8); 2] = [
     ("stf_01m8qedc00e008000000000012", 12),
 ];
 const AT: &str = "2026-01-01T00:00:00.000Z";
-pub(crate) const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
- {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max"}]}}"#;
+pub(crate) const PACK: &str = include_str!("../../../../../countries/xt/pack.json");
+
+/// The signature of the release line over a pack.
+pub(crate) fn signed_pack() -> String {
+    hex(pair(7).sign(PACK.as_bytes()).as_ref())
+}
 
 fn pair(seed: u8) -> Ed25519KeyPair {
     Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()
@@ -35,7 +39,10 @@ fn run(db: &TestDb, statements: &str) {
 }
 /// The lines of the file `trust` of the program.
 pub(crate) fn trust() -> String {
-    let mut trust = format!("release-line {}\nloosen-wait 60\n", hex(&[7; 32]));
+    let mut trust = format!(
+        "release-line {}\nloosen-wait 60\n",
+        hex(pair(7).public_key().as_ref())
+    );
     for (signer, seed) in SIGNERS {
         let key = hex(pair(seed).public_key().as_ref());
         writeln!(trust, "staff {signer} key1 {key}").unwrap();

@@ -17,6 +17,7 @@ caps
 cfg_if
 chacha20
 cmov
+configuration
 connectrpc
 consent
 const_oid
@@ -63,6 +64,7 @@ icu_normalizer_data
 icu_properties
 icu_properties_data
 icu_provider
+identity
 itoa
 jiff
 jiff_core
@@ -83,6 +85,7 @@ kit_sandbox
 kit_telemetry
 landlock
 lazy_static
+ledger
 libc
 linux_raw_sys
 litemap
@@ -92,6 +95,7 @@ md5
 memchr
 minimal_lexical
 mio
+movement
 nom
 num_bigint
 num_conv
@@ -105,6 +109,7 @@ parties
 percent_encoding
 phf
 phf_shared
+pin
 pin_project
 pin_project_internal
 pin_project_lite
@@ -112,6 +117,7 @@ postgres_protocol
 postgres_types
 potential_utf
 powerfmt
+pricing_limits
 proc_macro2
 proofs
 quote
@@ -137,6 +143,7 @@ smallvec
 smoothutf8
 socket2
 stable_deref_trait
+standing
 stringprep
 subtle
 syn
@@ -172,6 +179,7 @@ utf_types
 uuid
 wallet_receiver
 wallet_verify
+wallets
 want
 webpki
 whoami

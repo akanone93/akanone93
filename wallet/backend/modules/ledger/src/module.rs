@@ -6,6 +6,7 @@
 use std::sync::Arc;
 
 use kit_db::{RowId, Tx};
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
 use crate::ChainKey;
@@ -21,9 +22,17 @@ pub struct Ledger {
     configuration: Arc<dyn Configuration>,
     outbox: Arc<dyn Outbox>,
     pub(crate) key: Option<Arc<dyn ChainKey>>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl Ledger {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// A ledger with these settings. Clock and random source are used for new IDs only; every
     /// time that is stored comes from the database (`LED-016`).
     #[must_use]
@@ -39,6 +48,7 @@ impl Ledger {
             configuration,
             outbox,
             key: None,
+            boundaries: Boundaries::default(),
         }
     }
 

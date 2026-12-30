@@ -12,14 +12,17 @@ use std::sync::OnceLock;
 
 use reqcheck::checks::Finding;
 use reqcheck::rules::{
-    abilities, against_list, error_codes, interfaces, quarantine, real_data, suites,
+    abilities, against_list, alerts, edge, error_codes, interfaces, one_movement, quarantine,
+    readers, real_data, suites,
 };
 use reqcheck::tree::Tree;
 
 /// Lengths of the lists. A list only shrinks: lower its number with it, never raise it.
 const REAL_DATA: usize = 136;
-const UNTESTED_ERRORS: usize = 84;
+const UNTESTED_ERRORS: usize = 20;
 const NOT_RUN: usize = 13;
+const IDLE_KEYS: usize = 314;
+const UNPROVEN_KEYS: usize = 308;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")
@@ -160,4 +163,134 @@ fn a_new_ability_of_a_part_changes_its_row() {
     }
     let wrong = abilities::findings(&now, &old);
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+fn one_file(path: &str, text: &str) -> Tree {
+    let mut tree = Tree {
+        files: BTreeMap::new(),
+        root: None,
+    };
+    tree.files.insert(path.to_owned(), text.to_owned());
+    tree
+}
+
+// Verifies: ARC-097.
+#[test]
+fn an_operation_names_its_steps_and_never_two_movements() {
+    let found = one_movement::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+
+    // An operation that pays the shop and charges a fee as two movements.
+    let operation = |steps: &str| {
+        format!(
+            "const PAY: Operation = Operation {{\n    full_name: \"shop.Pay\",\n    \
+             effect: Effect::Acts,\n    steps: &[{steps}],\n}};\n"
+        )
+    };
+    let path = "wallet/backend/modules/shop/src/interface/operations.rs";
+    let with = |steps: &str, listed: &str| {
+        let mut tree = one_file(path, &operation(steps));
+        let register = "wallet/registers/money-steps.tsv".to_owned();
+        tree.files.insert(register, listed.to_owned());
+        one_movement::findings(&tree).len()
+    };
+    let two = "shop.Pay\tpay_shop\tmoves\nshop.Pay\tcharge_fee\tmoves\n";
+    assert_eq!(with("\"pay_shop\", \"charge_fee\"", two), 1);
+    assert_eq!(with("\"pay_shop\"", "shop.Pay\tpay_shop\tmoves\n"), 0);
+    // Neither a step that nobody has judged, nor none at all, nor one that is gone.
+    assert_eq!(with("\"pay_shop\"", ""), 1);
+    assert_eq!(with("", ""), 1);
+    assert_eq!(with("\"store\"", "shop.Pay\tpay_shop\tmoves\n"), 1);
+}
+
+/// `ARC-080` for the parts of the edge that are built.
+#[test]
+fn a_part_of_the_edge_holds_no_database() {
+    let found = edge::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+    let with = |crates: Option<&str>| {
+        let mut tree = one_file("wallet/docs/architecture.md", "| Edge | `door` | — |\n");
+        let part = "wallet/backend/parts/door/Cargo.toml".to_owned();
+        tree.files.insert(part, String::new());
+        if let Some(crates) = crates {
+            let list = "wallet/registers/parts/door.crates".to_owned();
+            tree.files.insert(list, crates.to_owned());
+        }
+        edge::findings(&tree).len()
+    };
+    assert_eq!(with(Some("hyper\n")), 0);
+    assert_eq!(with(Some("hyper\ntokio_postgres\n")), 1);
+    assert_eq!(with(None), 1);
+}
+
+// Verifies: QLT-043.
+#[test]
+fn every_alert_has_a_runbook_and_every_runbook_an_alert() {
+    let found = alerts::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+    let with = |code: &str, row: &str| {
+        let path = "wallet/backend/modules/shop/src/work.rs";
+        let mut tree = one_file(path, &format!("self.staff.raise(\n  \"{code}\", id);"));
+        let row = format!("| Alert |\n{row}\n");
+        tree.files.insert("wallet/docs/runbooks.md".to_owned(), row);
+        alerts::findings(&tree).len()
+    };
+    let row = "| `shop.closed` | Nobody can buy | Open the shop | [shop](shop.md) |";
+    assert_eq!(with("closed", row), 0);
+    assert_eq!(with("shop.closed", row), 0);
+    assert_eq!(with("shop.open", row), 2);
+    assert_eq!(
+        with("closed", "| `shop.closed` | Nobody can buy | — | — |"),
+        1
+    );
+}
+
+/// Stores one list of keys with its heading.
+fn keep_keys(path: &str, about: &str, keys: &BTreeSet<String>) {
+    let head = "# SPDX-FileCopyrightText: 2026 Plux contributors\n\
+                # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary\n";
+    let lines: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let text = format!("{head}# {about}\n{}\n", lines.join("\n"));
+    std::fs::write(root().join(path), text).unwrap();
+}
+
+// `CFG-113` as far as it goes: the lists name every key that still lacks a reader or a test.
+#[test]
+fn a_key_without_a_reader_or_a_test_stands_in_a_list_that_only_shrinks() {
+    let (idle, unproven) = readers::lists(tree());
+    assert_eq!((idle.len(), unproven.len()), (IDLE_KEYS, UNPROVEN_KEYS));
+    if adding() {
+        let about = "Keys that no program reads (CFG-113). The list only shrinks.";
+        keep_keys(readers::IDLE, about, &idle);
+        let about = "Keys with a reader that no test names (CFG-113). The list only shrinks.";
+        keep_keys(readers::UNPROVEN, about, &unproven);
+        return;
+    }
+    let found = readers::findings(tree());
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn a_new_key_without_a_reader_is_found_by_its_name() {
+    let with = |source: &str, test: &str, idle: &str| {
+        let mut tree = one_file(
+            "wallet/backend/modules/configuration/src/keys.rs",
+            "key(\"dormancy.inactiveMonths\", Days),",
+        );
+        for (path, text) in [
+            ("wallet/backend/modules/shop/src/work.rs", source),
+            ("wallet/backend/modules/shop/tests/all.rs", test),
+            (readers::IDLE, idle),
+        ] {
+            tree.files.insert(path.to_owned(), text.to_owned());
+        }
+        readers::findings(&tree)
+    };
+    let used = "chosen.law(\"dormancy.inactiveMonths\")";
+    let found = with("", "", "");
+    assert_eq!(found.first().unwrap().id, "dormancy.inactiveMonths");
+    assert_eq!(with("", "", "# list\ndormancy.inactiveMonths\n").len(), 0);
+    assert_eq!(with(used, used, "").len(), 0);
+    assert_eq!(with(used, "", "").len(), 1);
+    assert_eq!(with(used, used, "dormancy.inactiveMonths\n").len(), 1);
 }

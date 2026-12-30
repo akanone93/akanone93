@@ -33,9 +33,12 @@ mod file_stop;
 mod file_upload;
 mod file_xml;
 mod formats;
+pub mod forms;
 mod incoming;
 mod interface;
 mod invoices;
+mod mandate_work;
+mod mandates;
 mod module;
 mod notices;
 mod once;
@@ -62,7 +65,9 @@ mod users;
 mod ussd;
 mod work;
 
-pub use debit_ports::{Charge, Collected, DebitOutcome, DebitTerms, Debits, UnjoinedDebits};
+pub use debit_ports::{
+    AskedMandate, Charge, Collected, DebitOutcome, DebitTerms, Debits, PayerSays, UnjoinedDebits,
+};
 pub use debit_run::ConfirmedMandate;
 pub use engine::{Engine, Facts, OutsideAccount, Quoted, Taken};
 mod statements;
@@ -78,7 +83,7 @@ pub use interface::*;
 pub use module::BusinessModule;
 pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
 pub use seal::Secrets;
-pub use settings::{FileSettings, Settings};
+pub use settings::{FileSettings, ReminderPlan, Settings};
 pub use software_api::SoftwareCall;
 
 use kit_db::Migration;
@@ -135,6 +140,11 @@ pub const MIGRATIONS: &[Migration] = &[
         349,
         "0349_business_software",
         include_str!("../../../migrations/0349_business_software.sql"),
+    ),
+    Migration::new(
+        458,
+        "0458_business_mandates",
+        include_str!("../../../migrations/0458_business_mandates.sql"),
     ),
 ];
 
@@ -213,6 +223,37 @@ kit_contract::module_errors! {
         TechnicalUserLimit = TECHNICAL_USER_LIMIT, PermissionDenied, No;
         /// Closing with open items.
         ObligationsOpen = OBLIGATIONS_OPEN, FailedPrecondition, No;
+    }
+}
+
+/// The readers of the files of companies, for the changed inputs of `tools/fuzz` (`VER-092`).
+/// Each says whether it took the file.
+#[cfg(feature = "suite")]
+pub mod readers {
+    use crate::{debit_csv, file_csv, file_xml};
+
+    /// A salary file in the own template.
+    #[must_use]
+    pub fn payments_csv(bytes: &[u8]) -> bool {
+        file_csv::read(bytes, false).is_ok()
+    }
+
+    /// A salary file as a spreadsheet writes it.
+    #[must_use]
+    pub fn payments_spreadsheet(bytes: &[u8]) -> bool {
+        file_csv::read(bytes, true).is_ok()
+    }
+
+    /// A salary file in ISO 20022 (`pain.001`).
+    #[must_use]
+    pub fn payments_xml(bytes: &[u8]) -> bool {
+        file_xml::read(bytes).is_ok()
+    }
+
+    /// A file of direct debits.
+    #[must_use]
+    pub fn debits_csv(bytes: &[u8]) -> bool {
+        debit_csv::read(bytes).is_ok()
     }
 }
 

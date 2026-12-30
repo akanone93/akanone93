@@ -5,10 +5,11 @@
 
 use core::fmt::Write as _;
 use core::future::{Future, ready};
+use std::sync::Arc;
 
 use business::{
     BusinessApi, BusinessError, BusinessNameCheck, BusinessSignIn, CASES, OPERATIONS,
-    OutsideAccount, op,
+    OutsideAccount, Secrets, op,
 };
 use kit_contract::suite::Bench;
 use kit_contract::testing::PERSON;
@@ -17,6 +18,9 @@ use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
 use serde_json::Value;
 
+use crate::debits_world::Network;
+use crate::files::RIGHTS;
+use crate::files_vault::Vault;
 use crate::world::{TWO, World, company, id, member, order, supplier, team, uuid, waiting};
 
 macro_rules! reads {
@@ -171,16 +175,30 @@ impl World {
             "ResetAdministrator" => {
                 reads!(self, call, request, ResetAdministrator, reset_administrator)
             }
+            _ => self.call_mandates(call, name, request).await,
+        }
+    }
+
+    async fn call_mandates(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
+        match name {
+            "ListMandates" => reads!(self, call, request, ListMandates, list_mandates),
+            "GetMandate" => reads!(self, call, request, GetMandate, get_mandate),
+            "AddMandate" => reads!(self, call, request, AddMandate, add_mandate),
+            "ConfirmMandate" => writes!(self, call, request, ConfirmMandate, confirm_mandate),
+            "EndMandate" => writes!(self, call, request, EndMandate, end_mandate),
             _ => Err(Refusal::<BusinessError>::from(GeneralError::NotFound).into()),
         }
     }
 }
 
+/// The hash of the signed document of the samples.
+const PAPER: &str = "281a9b6b403e3fecbd92e4b0504bde1ddac566e0478eb038d63a85aed1a8b418";
+
 struct Real;
 
 /// The situation that a sample names.
 pub(crate) async fn situation(given: &str) -> World {
-    let world = World::empty().await;
+    let mut world = World::empty().await;
     let (k, h) = (id("pty", "k"), id("pty", "h"));
     let mut rows = team();
     // Two more companies that have invited the signed-in person.
@@ -253,6 +271,7 @@ pub(crate) async fn situation(given: &str) -> World {
     }
     rows.push_str(&record(&world));
     saved_accounts(&world);
+    rows.push_str(&uploaded(&mut world));
     match given {
         "the content has changed" => {
             rows.push_str("UPDATE business.orders SET content_version = 2;");
@@ -301,6 +320,35 @@ fn saved_accounts(world: &World) {
         let mut said = world.others.said();
         said.engine.accounts.insert(id("xac", end), account);
     }
+}
+
+/// The vault and the network of debit mandates, and two uploads that wait for a second person.
+fn uploaded(world: &mut World) -> String {
+    let (vault, network) = (Arc::new(Vault::default()), Arc::new(Network::default()));
+    let keys = Arc::new(Secrets::new(&[1; 32], &[2; 32]).unwrap());
+    let paper = b"%PDF-1.7 signed";
+    for number in [1, 2] {
+        vault.said().documents.insert(uuid(number), paper.to_vec());
+    }
+    world.module = world
+        .module
+        .clone()
+        .with_files(vault, keys)
+        .with_debits(network);
+    format!(
+        "UPDATE business.member SET rights = rights || '{RIGHTS}' WHERE party_id = '{PERSON}';
+         INSERT INTO business.mandate_upload (id, account_id, reference, external_ref, masked,
+             payer_hash, currency, max_minor, signed_on, media_type, document_hash,
+             proposed_by, state, cause_id)
+         SELECT ids.id::uuid, '{}', ids.name, '{}', '****1234', repeat('a', 64), 'XAF', 300,
+             DATE '2026-12-01', 'application/pdf', '{PAPER}', '{}', 'proposed', gen_random_uuid()
+         FROM (VALUES ('{}', 'M-1'), ('{}', 'M-2')) AS ids (id, name);",
+        id("biz", "a"),
+        id("xac", "a"),
+        id("pty", "k"),
+        uuid(1),
+        uuid(2)
+    )
 }
 
 /// Where only another part holds something open, as the samples of a closing name it.

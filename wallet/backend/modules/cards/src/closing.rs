@@ -42,7 +42,7 @@ impl CardModule {
 
     async fn owed(&self, ctx: &mut Context, party: PartyId) -> Result<Vec<Obligation>, Fault> {
         let holder = party.to_string();
-        let (cards, open) = transaction(ctx, "card.ListObligations", move |tx| {
+        let (cards, open) = transaction(&self.boundaries, ctx, "card.ListObligations", move |tx| {
             let holder = holder.clone();
             Box::pin(async move {
                 let cards = tx.all::<HolderCards>((&holder,)).await?;
@@ -82,7 +82,7 @@ impl CardModule {
     /// `ProcessorUnavailable` where the database does not answer.
     pub async fn close(&self, ctx: &mut Context, party: PartyId) -> Result<(), CardError> {
         let (holder, now) = (party.to_string(), self.now_ms());
-        transaction(ctx, "card.Close", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Close", move |tx| {
             let holder = holder.clone();
             Box::pin(async move {
                 for (text,) in tx.all::<HolderCards>((&holder,)).await? {

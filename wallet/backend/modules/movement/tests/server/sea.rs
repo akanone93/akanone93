@@ -62,6 +62,7 @@ pub(crate) struct Sea {
 pub(crate) fn route(connector: &str, cost: i64, available: bool) -> Route {
     Route {
         connector: connector.to_owned(),
+        network: format!("net-of-{connector}"),
         available,
         cost,
         seconds: 10,

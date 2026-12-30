@@ -113,6 +113,36 @@ impl World {
             .await
     }
 
+    /// The owner, acting for somebody or for nobody.
+    pub(crate) async fn acting(&self, name: &str, whom: Option<&str>, request: Value) -> Done {
+        let caller = match whom {
+            Some(_) => Caller::Merchant,
+            None => Caller::Customer,
+        };
+        let call = Self::ask(name, caller).call().unwrap();
+        let old = call.principal();
+        let Evidence::Session(session) = old.evidence() else {
+            unreachable!("a read needs a session only");
+        };
+        let mut new = kit_contract::Principal::person(
+            old.cell(),
+            old.channel(),
+            old.caller(),
+            session.clone(),
+            None,
+        )
+        .unwrap();
+        if let Some(whom) = whom {
+            let whom = EntityRef::parse(whom).unwrap();
+            new = new.acting(ActingFor::proven(whom, [Code::parse("shop.user").unwrap()]));
+        }
+        if let Some(device) = old.device() {
+            new = new.on_device(device);
+        }
+        self.send(&Call::new(new, call.deadline()), name, request)
+            .await
+    }
+
     /// Two persons of the staff with a reason.
     pub(crate) async fn staff(&self, name: &str, key: u32, request: Value) -> Done {
         let ask = Self::ask(name, Caller::Staff);

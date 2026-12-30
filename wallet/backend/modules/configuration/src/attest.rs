@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use kit_db::{Cause, Context, DbError, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, StaffChangeId};
 
 use crate::life::Fault;
@@ -57,6 +58,8 @@ fn unreachable_staff() -> Stop {
 
 impl Configuration {
     async fn release_stored(&self, ctx: &mut Context, release: RowId) -> Result<Release, Stop> {
+        let boundary = Boundary::new("config.ReleaseStored", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Export"), move |tx| {
                 Box::pin(stored(tx, release))
@@ -78,6 +81,8 @@ impl Configuration {
         let change = self.changes.prepare(proposal).await;
         let change = change.map_err(|_| unreachable_staff())?;
         let change = RowId::new(change.to_bytes());
+        let boundary = Boundary::new("config.OpenStatement", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("config.Export"), move |tx| {
             Box::pin(async move { tx.run::<AttestAsk>((release, change)).await })
         })
@@ -111,6 +116,8 @@ impl Configuration {
             }
         };
         let signatures = Arc::new(signatures);
+        let boundary = Boundary::new("config.SettleStatement", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("config.Export"), move |tx| {
             let signatures = signatures.clone();
             Box::pin(async move {

@@ -132,6 +132,10 @@ pub(crate) fn document(r: &Registration, r#use: ConnectorUse) -> Value {
         "callback_sender": {"method": "hmac_sha256", "key": "k", "signed_parts":
             ["body", "time"], "addresses": rules.sender_addresses},
         "files": days, "translations": translations, "hours": rules.hours,
+        "supplier": {"name": "Example Network", "function": "payments to other banks",
+            "data_classes": ["account_number", "name"], "places": ["XX"], "subcontractors": [],
+            "service_stops": true,
+            "leaving": {"plan": "The second connector takes over.", "tested_on": "2026-06-01"}},
     })
 }
 

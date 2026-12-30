@@ -14,7 +14,7 @@ use crate::queries::{Find, Holders, IsHolder};
 use crate::unclaimed::not_proven;
 use crate::{
     AnswerInvitationRequest, AnswerInvitationResponse, ClaimRequest, ClaimResponse, CloseRequest,
-    CloseResponse, DecideClaimRequest, DecideClaimResponse, Evidence, Fault,
+    CloseResponse, DecideClaimRequest, DecideClaimResponse, Evidence, Fault, HolderChange,
     LiftRestrictionRequest, LiftRestrictionResponse, OpenRequest, OpenResponse, Opening,
     OtherClaim, Proposed, ReactivateRequest, ReactivateResponse, ReleaseEstateRequest,
     ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse, Restriction,
@@ -210,6 +210,10 @@ impl Wallets {
         }
         let etag = request.etag.as_str().parse::<i64>();
         let etag = etag.map_err(|_| Fault::General(GeneralError::ChangedMeanwhile))?;
+        let nobody = request.no_other_holder.unwrap_or(false);
+        if nobody && !request.holders.is_empty() {
+            return Err(Fault::invalid("no_other_holder"));
+        }
         let holders: Vec<Proposed> = request
             .holders
             .iter()
@@ -220,11 +224,18 @@ impl Wallets {
             })
             .collect();
         let wallet = request.wallet_id;
-        self.set_holders(tx, wallet, party, etag, &holders, request.signing, &[party])
+        let change = if nobody {
+            HolderChange::NoOther
+        } else {
+            HolderChange::Listed(holders)
+        };
+        let waiting_for = self
+            .set_holders(tx, wallet, party, etag, &change, request.signing)
             .await?;
         Ok(SetHoldersResponse {
             wallet: self.view(tx, wallet).await?,
             holders: self.holders_of(tx, wallet).await?,
+            waiting_for,
         })
     }
 

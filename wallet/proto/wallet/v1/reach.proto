@@ -24,6 +24,10 @@ service ReachService {
   // The preferences of the person who asks.
   rpc GetPreferences(ReachServiceGetPreferencesRequest) returns (ReachServiceGetPreferencesResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -33,6 +37,10 @@ service ReachService {
   // Changes the preferences of the person who asks.
   rpc SetPreferences(ReachServiceSetPreferencesRequest) returns (ReachServiceSetPreferencesResponse) {
     option (declaration) = {
+      permission: [
+        "company.user",
+        "shop.user"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

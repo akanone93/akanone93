@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Declared, Principal, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffId};
 use kit_money::Currency;
 
@@ -216,6 +217,8 @@ impl<P: Peers> OpsModule<P> {
             .entry(principal, PREPARE, None)
             .subject(&text)
             .reason(reason);
+        let boundary = Boundary::new("ops.AdjustmentPrepare", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(PREPARE), |tx| {
                 let (once, draft, entry) = (once.clone(), draft.clone(), entry.clone());
@@ -271,6 +274,8 @@ impl<P: Peers> OpsModule<P> {
         operation: &'static str,
         once: &Once,
     ) -> Result<Option<A>, Fault> {
+        let boundary = Boundary::new("ops.KeptAnswer", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let once = once.clone();

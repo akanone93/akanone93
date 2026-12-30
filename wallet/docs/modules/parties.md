@@ -451,7 +451,7 @@ stateDiagram-v2
 | `PTY-106` | A text longer than `party.textMaxLength`, or with control characters other than line breaks, **MUST** be refused with `WLT-1301`; text **MUST** be returned exactly as stored and be shown as plain text only. | U, S | Medium | WIP |
 | `PTY-107` | An entry **MUST** be deleted when its owning module calls `party.DeletePrivate` or `expires_at` is reached; a missing or deleted entry **MUST** be answered with `WLT-1320`, and the caller **MUST** then show the masked value alone. | I, E | Medium | WIP |
 | `PTY-108` | Where the pack names `names.paymentScript`, a person **MUST** have a payment name in this script besides the official one, and networks, name checks and receipts of transfers **MUST** use it. | U, E | Medium | WIP |
-| `PTY-109` | A person **MUST** be able to state, and staff with the consent of the person to enter, that more care is needed: a code from the list of the institution, the wished way of contact and an end. The system **MUST NOT** ask for a diagnosis or a cause. The person **MUST** see and be able to remove the mark at any time. | E, S | High | SPEC |
+| `PTY-109` | A person **MUST** be able to state, and staff with the consent of the person to enter, that more care is needed: a code from the list of the institution, the wished way of contact and an end. The system **MUST NOT** ask for a diagnosis or a cause. The person **MUST** see and be able to remove the mark at any time. | E, S | High | WIP |
 | `PTY-110` | The mark **MUST** be readable only for `support` and `trust` with a purpose of their own, and **MUST NOT** reach prices, loans, insurance, advertising or a report about single persons. It **MUST** lead to clearer warnings, the offer of a longer waiting time and a human contact, and **MUST NOT** lead to a refusal or a worse condition. | S, U | High | SPEC |
 
 ## 6. Operations
@@ -482,6 +482,8 @@ stateDiagram-v2
 | `party.Export`, `party.Erase` | `system` | Copy and erasure for `consent` | `none` |
 | `party.PutExternalAccount`, `party.GetExternalAccount` | `system` | Details of an outside account | `none` |
 | `party.PutNote`, `party.GetNote` | `system` | Private text | `none` |
+| `party.SetCare`, `party.EndCare` | `customer`, `staff` | State and remove that more care is needed (`PTY-109`) | `session`, `permission+reason` |
+| `party.GetCare` | `system` (`support`, `trust`), `customer` | The mark in force, for the purpose `more_care` | `session` |
 | `party.DeletePrivate` | `system` | Delete an outside account or a private text | `none` |
 
 ## 7. Events
@@ -550,6 +552,9 @@ stateDiagram-v2
 | `party.contactMatchRequestMax` | 500 | 1–2 000 | Institution | Four-eyes |
 | `party.contactMatchDailyMax` | 2 000 | 1–10 000 | Institution | Four-eyes |
 | `party.textMaxLength` | 2 000 | 140–10 000 | Installation | Restart |
+| `party.careNeeds` | `more_time`, `clearer_words`, `read_aloud`, `trusted_person` | list of codes that name help, never a cause | Institution | Four-eyes |
+| `party.careContacts` | `app`, `call`, `branch` | list of codes | Institution | Four-eyes |
+| `party.careMaxDays` | 365 d | 30–1 095 d | Country, Institution | Live |
 | `party.findableDefault` | off | on, off | Country | Four-eyes |
 
 ## 10. Permissions
@@ -559,7 +564,7 @@ stateDiagram-v2
 | `wallet.party.view` | Read masked records and relations | `party.GetMasked`, `ListRelations`, `ListCases` |
 | `wallet.party.reveal` | Read full values with a reason | `party.Get` |
 | `wallet.party.search` | Look up by value or name | `party.FindByValue`, `SearchByName` |
-| `wallet.party.edit` | Change data with evidence | `party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee` |
+| `wallet.party.edit` | Change data with evidence | `party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee`, `SetCare`, `EndCare` |
 | `wallet.party.history` | Read field history | `party.GetHistory` |
 | `wallet.party.merge` | Propose or approve merges and duplicate decisions | `party.Merge`, `DecideDuplicate` |
 | `wallet.party.status` | Change state | `party.SetStatus`, `ReportDeath`, `CancelDeath` |
@@ -645,6 +650,9 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | The check of `PTY-001` takes a table to be in `vault` only where its module is wholly in `vault` or its heading says so | Stricter reading | State it in the heading |
 | Outside accounts and texts are stored and read only by the module that stored them; `movement` reads accounts with `instruction`; only accounts are stored once | §15 lists no other reader | §15 |
 | A contact match needs a consent noted from `consent`; numbers outside E.164 refuse the call | Nothing is matched by guess | ADR |
+| The mark of `PTY-109` is one per person, sealed with the key of the person, and removing it leaves no copy; the history does not name it | It says nothing about a cause, but a reader could guess one | ADR |
+| Staff who enter the mark give the reference of the consent; staff may remove it without one, because removing never harms | `PTY-109` | New requirement |
+| `party.GetCare` is open to the person, `support` and `trust` only; every other module is refused by the contract, and a wrong purpose raises an alert | `PTY-110` | ADR |
 
 ## 15. Fields registered for modules
 
@@ -664,5 +672,6 @@ The table is configuration of the release. A module reads no field that is not l
 | `lending` | name parts, `date_of_birth`, `identity_number`, `address`, `phone` | `credit_application` |
 | `agent`, `merchant`, `business` | masked `name_display`; for their organisation legal name, registration number, activity code, `address`; own outside accounts and texts | `counterparty`, `agreement`, `own_records` |
 | `savings`, `market`, `insight` | masked `name_display`, `language`, `segment`; own texts | `membership`, `offer`, `own_records` |
-| `support` | masked values; `phone` to call back; own texts | `support_case`, `own_records` |
+| `support` | masked values; `phone` to call back; own texts; the mark that more care is needed | `support_case`, `own_records`; `more_care` for the mark alone |
+| `trust` | the mark that more care is needed | `more_care` |
 | `report` | fields named in a regulatory report, through an export job | `regulatory_report` |

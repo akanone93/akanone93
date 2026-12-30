@@ -86,6 +86,29 @@ async fn events_of_other_modules_become_signals_once() {
     );
 }
 
+// Verifies: RSK-012.
+#[tokio::test]
+async fn a_payment_to_a_payee_of_this_minute_meets_its_rule() {
+    let world = World::new(&[rule(
+        "young_payee",
+        r#"{"field":"payee_added_age","operator":"below","value":1800}"#,
+        r#""decision":"hold""#,
+        10,
+    )])
+    .await;
+    // A payee that was saved, but not the one that is paid.
+    let mut added = serde_json::json!({"partyId": PARTY, "kind": "TRANSFER_PAYEE_KIND_WALLET",
+        "payeeId": "pye_01m8qedc00e008000000000001",
+        "receiverRef": "pty_01m8qedc00e008000000000008"});
+    event(&world, "transfer.payeeAdded", "evt-1", added.clone()).await;
+    let paid = world.outcome(1, &payment(1, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Allow);
+    added["receiverRef"] = PAYEE.into();
+    event(&world, "transfer.payeeAdded", "evt-2", added).await;
+    let paid = world.outcome(2, &payment(2, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Hold);
+}
+
 // Verifies: RSK-014, RSK-051.
 #[tokio::test]
 async fn background_work_folds_reports_and_recalculates() {
@@ -173,4 +196,105 @@ fn a_rule_that_matches_every_act_is_refused_and_a_narrow_one_is_not() {
         1,
     );
     assert!(read(narrow).is_ok());
+}
+
+// Verifies: RSK-012.
+#[tokio::test]
+async fn reports_of_different_persons_stop_a_receiver_until_they_are_false() {
+    let world = World::new(&[rule(
+        "reported",
+        r#"{"field":"payee_reports@90d","operator":"at_least","value":2}"#,
+        r#""decision":"hold""#,
+        10,
+    )])
+    .await;
+    let person = |nth: u8| format!("pty_01m8qedc00e00800000000001{nth}");
+    let report = async |nth: u8, by: &str, against: Option<&str>| {
+        let id = format!("rpt_{nth}");
+        let mut data = serde_json::json!({"reportId": id, "partyId": by, "movementIds": [],
+            "kind": "TRUST_REPORT_KIND_TRICKED"});
+        if let Some(against) = against {
+            data["payeePartyId"] = against.into();
+        }
+        event(&world, "trust.fraudReported", &format!("evt-{nth}"), data).await;
+    };
+    let decided = async |nth: u8, result: &str| {
+        let data = serde_json::json!({"reportId": format!("rpt_{nth}"), "partyId": person(1),
+            "result": format!("TRUST_REPORT_RESULT_{result}")});
+        event(
+            &world,
+            "trust.fraudReportDecided",
+            &format!("dec-{nth}-{result}"),
+            data,
+        )
+        .await;
+    };
+    // One person who reports three times, the receiver itself and a report on nobody are one sign.
+    for nth in 1..=3 {
+        report(nth, &person(1), Some(PAYEE)).await;
+        report(nth, &person(1), Some(PAYEE)).await;
+    }
+    report(4, PAYEE, Some(PAYEE)).await;
+    report(5, &person(5), None).await;
+    let paid = world.outcome(1, &payment(1, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Allow);
+    report(6, &person(2), Some(PAYEE)).await;
+    let paid = world.outcome(2, &payment(2, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Hold);
+    // Not confirmed is still a sign; false is none.
+    decided(6, "NOT_CONFIRMED").await;
+    let paid = world.outcome(3, &payment(3, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Hold);
+    decided(6, "FALSE_REPORT").await;
+    decided(6, "FALSE_REPORT").await;
+    let paid = world.outcome(4, &payment(4, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Allow);
+}
+
+// Verifies: RSK-012.
+#[tokio::test]
+async fn a_merged_person_keeps_what_is_known_of_both() {
+    let world = World::new(&[rule(
+        "after_pin",
+        r#"{"field":"security_event","operator":"is","value":"pin_changed"}"#,
+        r#""decision":"hold""#,
+        10,
+    )])
+    .await;
+    let gone = "pty_01m8qedc00e008000000000017";
+    let moved = |id: &str, to: &str| {
+        serde_json::json!({"movementId": id, "movementType": "cash_in",
+            "amount": {"currencyCode": "XAF", "minorUnits": "700"}, "destinationPartyId": to})
+    };
+    let pin = serde_json::json!({"partyId": gone});
+    event(&world, "identity.pinChanged", "evt-1", pin).await;
+    event(&world, "movement.completed", "evt-2", moved("mov_1", gone)).await;
+    event(&world, "movement.completed", "evt-3", moved("mov_2", gone)).await;
+    event(&world, "movement.completed", "evt-4", moved("mov_3", PARTY)).await;
+    let back = serde_json::json!({"movementId": "mov_2"});
+    event(&world, "movement.failed", "evt-5", back).await;
+    let paid = world.outcome(1, &payment(1, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Allow);
+    let merged = serde_json::json!({"aliasId": gone, "survivingId": PARTY});
+    for id in ["evt-6", "evt-7"] {
+        event(&world, "party.merged", id, merged.clone()).await;
+    }
+    let sum = |of: &str| {
+        world.db.ask(&format!(
+            "SELECT sum(sign * amount) FROM risk.signal_entry WHERE code = 'in' AND key = '{of}'"
+        ))
+    };
+    // What was taken back does not return, and nothing leaves the second one.
+    assert_eq!(
+        (sum(PARTY), sum(gone)),
+        ("1400".to_owned(), "700".to_owned())
+    );
+    let paid = world.outcome(2, &payment(2, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Hold);
+    let due = format!("SELECT count(*) FROM risk.rating_due WHERE party = '{PARTY}' AND NOT done");
+    assert_eq!(world.db.ask(&due), "1");
+    // With itself it is nobody else.
+    let same = serde_json::json!({"aliasId": PARTY, "survivingId": PARTY});
+    event(&world, "party.merged", "evt-8", same).await;
+    assert_eq!(sum(PARTY), "1400");
 }

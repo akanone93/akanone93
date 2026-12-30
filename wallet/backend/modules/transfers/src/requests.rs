@@ -5,16 +5,17 @@
 //! already has, so nobody is looked up or reached by guessing. It is paid by a payment that the
 //! payer approves in movement; one payment at a time.
 
-use kit_contract::{Admitted, DbStore, PersonalText, Store, Wire};
+use kit_contract::{Admitted, DbStore, Names, PersonalText, Store, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{CalendarDate, Instant, MovementId, PartyId, PaymentRequestId};
 use kit_money::Money;
 use serde_json::json;
 
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
 use crate::load::hex_of;
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::{Keys, Once};
 use crate::ports::{Outside, Wallet};
 use crate::queries::{
@@ -105,13 +106,19 @@ pub(crate) async fn view_row(tx: &mut Tx<'_>, id: &str, party: &str) -> Result<R
     Row::read(&row.ok_or_else(not_found)?.0)
 }
 
+/// Nobody can be asked for money in another way, so the answer names none.
+pub(crate) fn unasked() -> Fault {
+    let ways = Names::NONE;
+    TransferError::ReceiverNotReachable { ways }.into()
+}
+
 pub(crate) fn refused(word: &str) -> Fault {
     match word {
         "none" => not_found(),
         "closed" => TransferError::RequestNotOpen.into(),
         "busy" => TransferError::RequestBeingPaid.into(),
         "limit" => TransferError::RequestLimit.into(),
-        "blocked" => TransferError::ReceiverNotReachable.into(),
+        "blocked" => unasked(),
         _ => Fault::Damaged("request"),
     }
 }
@@ -158,7 +165,7 @@ impl<O: Outside> TransferModule<O> {
         let row = tx.optional::<PayeeById>((&id, party)).await?;
         let found = Payee::of(row.ok_or_else(not_found)?)?;
         let target = found.target_party.clone().filter(|_| found.usable());
-        target.ok_or_else(|| TransferError::ReceiverNotReachable.into())
+        target.ok_or_else(unasked)
     }
 
     /// A wallet of the person that may receive.
@@ -187,7 +194,12 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CreateRequest>,
         request: CreateRequestRequest,
     ) -> Result<CreateRequestResponse, Fault> {
-        let party = customer(admitted)?;
+        let wallet = request.wallet_id.to_string();
+        let touches = Touches {
+            wallet: Some(&wallet),
+            amount: request.amount,
+        };
+        let party = self.party_of(admitted, touches).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let payer_of_link = request.payer.is_none();
         if let Some(id) = once.take(tx).await? {
@@ -263,7 +275,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::ListRequests>,
         request: ListRequestsRequest,
     ) -> Result<ListRequestsResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let size = match request.page_size {
             0 => 50,
             size => size.min(100),
@@ -316,7 +328,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::RemindRequest>,
         request: RemindRequestRequest,
     ) -> Result<RemindRequestResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let id = request.request_id.to_string();
         if once.take(tx).await?.is_none() {
@@ -343,7 +355,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::CancelRequest>,
         request: CancelRequestRequest,
     ) -> Result<CancelRequestResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         once.take(tx).await?;
         let id = request.request_id.to_string();

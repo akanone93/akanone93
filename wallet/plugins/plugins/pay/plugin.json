@@ -11,14 +11,174 @@
       "background": "#1F3A5F"
     }
   },
-  "entryPage": "01d0c450-6c00-7000-9000-2e7becf843cb",
+  "entryPage": "01d0c450-6c00-7000-9000-d46209b12fac",
   "pages": [
-    "01d0c450-6c00-7000-9000-2e7becf843cb"
+    "01d0c450-6c00-7000-9000-d46209b12fac",
+    "01d0c450-6c00-7000-9000-2c5c699bd173",
+    "01d0c450-6c00-7000-9000-e54e6d4a778c",
+    "01d0c450-6c00-7000-9000-8427814752df",
+    "01d0c450-6c00-7000-9000-2e7becf843cb",
+    "01d0c450-6c00-7000-9000-8712e8d36603",
+    "01d0c450-6c00-7000-9000-ed5f70b7bf50",
+    "01d0c450-6c00-7000-9000-62588e4b6ca9",
+    "01d0c450-6c00-7000-9000-5a7793fd0b19",
+    "01d0c450-6c00-7000-9000-0ca6173e4013"
   ],
   "x-interfaceVersion": "1.0",
   "dataSources": [
     {
       "id": "01d0c450-6c00-7000-9000-205d573f74cc",
+      "name": "paymentListPurchases",
+      "kind": "rest",
+      "type": "list<PayPaymentListPurchases>",
+      "mock": [
+        {
+          "targetMasked": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "movementId": "mock",
+          "purchaseId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PaymentService/ListPurchases",
+        "select": "purchases",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-53c0de66fcac",
+      "name": "paymentListBillers",
+      "kind": "rest",
+      "type": "list<PayPaymentListBillers>",
+      "mock": [
+        {
+          "billerId": "mock",
+          "state": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PaymentService/ListBillers",
+        "select": "billers",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0ad2158df0d2",
+      "name": "paymentListSavedBillers",
+      "kind": "rest",
+      "type": "list<PayPaymentListSavedBillers>",
+      "mock": [
+        {
+          "nickname": "mock",
+          "referenceMasked": "mock",
+          "savedId": "mock",
+          "autoPay": {
+            "nextRunId": "mock",
+            "nextRunDate": "mock",
+            "state": "mock"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PaymentService/ListSavedBillers",
+        "select": "billers",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-507a7d02a7fa",
+      "name": "paymentListDebits",
+      "kind": "rest",
+      "type": "list<PayPaymentListDebits>",
+      "mock": [
+        {
+          "name": "mock",
+          "state": "mock",
+          "payeeId": "mock",
+          "mandateId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PaymentService/ListDebits",
+        "select": "payees",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6d1ef6b05153",
       "name": "movement",
       "kind": "rest",
       "type": "PayMovementGetOut",
@@ -47,12 +207,266 @@
             "output": "PayMovementGetOut",
             "method": "POST",
             "path": "/wallet.v1.MovementService/Get"
+          },
+          "submit": {
+            "auth": true,
+            "input": "PayMovementSubmitIn",
+            "output": "PayMovementSubmitOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Submit"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-8ee7b56519e2",
+      "name": "payment",
+      "kind": "rest",
+      "type": "PayPaymentAllowDebitsOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PaymentService/AllowDebits",
+        "operations": {
+          "allowDebits": {
+            "auth": true,
+            "input": "PayPaymentAllowDebitsIn",
+            "output": "PayPaymentAllowDebitsOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/AllowDebits"
+          },
+          "answerDebitMandate": {
+            "auth": true,
+            "input": "PayPaymentAnswerDebitMandateIn",
+            "output": "PayPaymentAnswerDebitMandateOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/AnswerDebitMandate"
+          },
+          "blockDebits": {
+            "auth": true,
+            "input": "PayPaymentBlockDebitsIn",
+            "output": "PayPaymentBlockDebitsOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/BlockDebits"
+          },
+          "cancelAutoPay": {
+            "auth": true,
+            "input": "PayPaymentCancelAutoPayIn",
+            "output": "PayPaymentCancelAutoPayOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/CancelAutoPay"
+          },
+          "getBill": {
+            "auth": true,
+            "input": "PayPaymentGetBillIn",
+            "output": "PayPaymentGetBillOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/GetBill"
+          },
+          "getToken": {
+            "auth": true,
+            "input": "PayPaymentGetTokenIn",
+            "output": "PayPaymentGetTokenOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/GetToken"
+          },
+          "listDebits": {
+            "auth": true,
+            "input": "PayPaymentListDebitsIn",
+            "output": "PayPaymentListDebitsOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/ListDebits"
+          },
+          "pauseAutoPay": {
+            "auth": true,
+            "input": "PayPaymentPauseAutoPayIn",
+            "output": "PayPaymentPauseAutoPayOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/PauseAutoPay"
+          },
+          "prepareAirtime": {
+            "auth": true,
+            "input": "PayPaymentPrepareAirtimeIn",
+            "output": "PayPaymentPrepareAirtimeOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/PrepareAirtime"
+          },
+          "prepareBill": {
+            "auth": true,
+            "input": "PayPaymentPrepareBillIn",
+            "output": "PayPaymentPrepareBillOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/PrepareBill"
+          },
+          "prepareMerchant": {
+            "auth": true,
+            "input": "PayPaymentPrepareMerchantIn",
+            "output": "PayPaymentPrepareMerchantOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/PrepareMerchant"
+          },
+          "reclaimDebit": {
+            "auth": true,
+            "input": "PayPaymentReclaimDebitIn",
+            "output": "PayPaymentReclaimDebitOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/ReclaimDebit"
+          },
+          "removeBiller": {
+            "auth": true,
+            "input": "PayPaymentRemoveBillerIn",
+            "output": "PayPaymentRemoveBillerOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/RemoveBiller"
+          },
+          "reportBillMismatch": {
+            "auth": true,
+            "input": "PayPaymentReportBillMismatchIn",
+            "output": "PayPaymentReportBillMismatchOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/ReportBillMismatch"
+          },
+          "resumeAutoPay": {
+            "auth": true,
+            "input": "PayPaymentResumeAutoPayIn",
+            "output": "PayPaymentResumeAutoPayOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/ResumeAutoPay"
+          },
+          "sendToken": {
+            "auth": true,
+            "input": "PayPaymentSendTokenIn",
+            "output": "PayPaymentSendTokenOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/SendToken"
+          },
+          "setAutoPay": {
+            "auth": true,
+            "input": "PayPaymentSetAutoPayIn",
+            "output": "PayPaymentSetAutoPayOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/SetAutoPay"
+          },
+          "skipAutoPay": {
+            "auth": true,
+            "input": "PayPaymentSkipAutoPayIn",
+            "output": "PayPaymentSkipAutoPayOut",
+            "method": "POST",
+            "path": "/wallet.v1.PaymentService/SkipAutoPay"
           }
         }
       }
     }
   ],
   "types": [
+    {
+      "name": "PayPaymentListPurchases",
+      "fields": [
+        {
+          "name": "targetMasked",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "movementId",
+          "type": "string"
+        },
+        {
+          "name": "purchaseId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListBillers",
+      "fields": [
+        {
+          "name": "billerId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListSavedBillersAutoPay",
+      "fields": [
+        {
+          "name": "nextRunId",
+          "type": "string"
+        },
+        {
+          "name": "nextRunDate",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListSavedBillers",
+      "fields": [
+        {
+          "name": "nickname",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "referenceMasked",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "savedId",
+          "type": "string"
+        },
+        {
+          "name": "autoPay",
+          "type": "PayPaymentListSavedBillersAutoPay"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListDebits",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "payeeId",
+          "type": "string"
+        },
+        {
+          "name": "mandateId",
+          "type": "string"
+        }
+      ]
+    },
     {
       "name": "PayMovementGetIn",
       "fields": [
@@ -93,11 +507,746 @@
           "type": "PayMovementGetOutDetails"
         }
       ]
+    },
+    {
+      "name": "PayMovementSubmitIn",
+      "fields": [
+        {
+          "name": "quoteId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayMovementSubmitOutMovement",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayMovementSubmitOut",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "PayMovementSubmitOutMovement"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentAllowDebitsIn",
+      "fields": [
+        {
+          "name": "mode",
+          "type": "string?"
+        },
+        {
+          "name": "payeeId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentAllowDebitsOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentAnswerDebitMandateIn",
+      "fields": [
+        {
+          "name": "accept",
+          "type": "bool?"
+        },
+        {
+          "name": "mandateId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentAnswerDebitMandateOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentBlockDebitsIn",
+      "fields": [
+        {
+          "name": "mode",
+          "type": "string?"
+        },
+        {
+          "name": "payeeId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentBlockDebitsOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentCancelAutoPayIn",
+      "fields": [
+        {
+          "name": "savedId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentCancelAutoPayOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetBillInValues",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string?"
+        },
+        {
+          "name": "value",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetBillIn",
+      "fields": [
+        {
+          "name": "billerId",
+          "type": "string?"
+        },
+        {
+          "name": "values",
+          "type": "list<PayPaymentGetBillInValues>?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetBillOutBill",
+      "fields": [
+        {
+          "name": "customerNameMasked",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "amountDue",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "dueDate",
+          "type": "string"
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "lookupId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetBillOut",
+      "fields": [
+        {
+          "name": "bill",
+          "type": "PayPaymentGetBillOutBill"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetTokenIn",
+      "fields": [
+        {
+          "name": "purchaseId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetTokenOutDeductions",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentGetTokenOut",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "token",
+          "type": "string"
+        },
+        {
+          "name": "units",
+          "type": "string"
+        },
+        {
+          "name": "deductions",
+          "type": "list<PayPaymentGetTokenOutDeductions>"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListDebitsIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListDebitsOutPayees",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "payeeId",
+          "type": "string"
+        },
+        {
+          "name": "mandateId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListDebitsOutDebits",
+      "fields": [
+        {
+          "name": "payeeName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "day",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "debitId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentListDebitsOut",
+      "fields": [
+        {
+          "name": "payees",
+          "type": "list<PayPaymentListDebitsOutPayees>"
+        },
+        {
+          "name": "debits",
+          "type": "list<PayPaymentListDebitsOutDebits>"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPauseAutoPayIn",
+      "fields": [
+        {
+          "name": "savedId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPauseAutoPayOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareAirtimeInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareAirtimeIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "irreversibleConfirmed",
+          "type": "bool?"
+        },
+        {
+          "name": "number",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "productId",
+          "type": "string?"
+        },
+        {
+          "name": "source",
+          "type": "PayPaymentPrepareAirtimeInSource?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareAirtimeOutQuote",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        },
+        {
+          "name": "warnings",
+          "type": "list<string>"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareAirtimeOut",
+      "fields": [
+        {
+          "name": "operatorCode",
+          "type": "string"
+        },
+        {
+          "name": "quote",
+          "type": "PayPaymentPrepareAirtimeOutQuote"
+        },
+        {
+          "name": "purchaseId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareBillInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareBillIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "lookupId",
+          "type": "string?"
+        },
+        {
+          "name": "nameConfirmed",
+          "type": "bool?",
+          "sensitive": true
+        },
+        {
+          "name": "source",
+          "type": "PayPaymentPrepareBillInSource?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareBillOutQuoteCharges",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "payer",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareBillOutQuote",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        },
+        {
+          "name": "warnings",
+          "type": "list<string>"
+        },
+        {
+          "name": "charges",
+          "type": "list<PayPaymentPrepareBillOutQuoteCharges>"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareBillOut",
+      "fields": [
+        {
+          "name": "quote",
+          "type": "PayPaymentPrepareBillOutQuote"
+        },
+        {
+          "name": "purchaseId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareMerchantInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareMerchantIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "code",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "nameConfirmed",
+          "type": "bool?",
+          "sensitive": true
+        },
+        {
+          "name": "note",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "source",
+          "type": "PayPaymentPrepareMerchantInSource?"
+        },
+        {
+          "name": "tip",
+          "type": "money?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareMerchantOutQuote",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        },
+        {
+          "name": "warnings",
+          "type": "list<string>"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentPrepareMerchantOut",
+      "fields": [
+        {
+          "name": "merchantName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "shopName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "verified",
+          "type": "bool"
+        },
+        {
+          "name": "quote",
+          "type": "PayPaymentPrepareMerchantOutQuote"
+        },
+        {
+          "name": "purchaseId",
+          "type": "string"
+        },
+        {
+          "name": "warnings",
+          "type": "list<string>"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentReclaimDebitIn",
+      "fields": [
+        {
+          "name": "debitId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentReclaimDebitOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentRemoveBillerIn",
+      "fields": [
+        {
+          "name": "savedId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentRemoveBillerOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentReportBillMismatchIn",
+      "fields": [
+        {
+          "name": "lookupId",
+          "type": "string?"
+        },
+        {
+          "name": "wrong",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentReportBillMismatchOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentResumeAutoPayIn",
+      "fields": [
+        {
+          "name": "savedId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentResumeAutoPayOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSendTokenIn",
+      "fields": [
+        {
+          "name": "purchaseId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSendTokenOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSetAutoPayInSource",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSetAutoPayIn",
+      "fields": [
+        {
+          "name": "amountLimit",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "savedId",
+          "type": "string?"
+        },
+        {
+          "name": "source",
+          "type": "PayPaymentSetAutoPayInSource?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSetAutoPayOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSkipAutoPayIn",
+      "fields": [
+        {
+          "name": "runId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "PayPaymentSkipAutoPayOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
     }
   ],
   "capabilities": {
     "networkDomains": [
       "cell.invalid"
+    ],
+    "deviceApis": [
+      "camera"
     ]
   }
 }

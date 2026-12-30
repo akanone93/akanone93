@@ -12,7 +12,9 @@ use std::time::Duration;
 
 use aws_lc_rs::digest::{SHA256, digest};
 use kit_ids::Instant;
-use kit_request::{Certificate, Home, LONGEST_CERTIFICATE, Part, admit, admit_follower};
+use kit_request::{
+    Certificate, Home, LONGEST_CERTIFICATE, Part, admit, admit_follower, admit_teller,
+};
 use rustls::client::ResolvesClientCert;
 use rustls::client::Resumption;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -200,6 +202,7 @@ pub fn caller(
     let peer = admit(&verified, home, now);
     let peer = peer
         .or_else(|_| admit_follower(&verified, home, now))
+        .or_else(|_| admit_teller(&verified, home, now))
         .ok()?;
     Some((peer, verified.not_after))
 }

@@ -661,7 +661,7 @@ pub(super) const REQUEST_EXPORT: Operation = Operation {
     full_name: "ops.RequestExport",
     effect: Effect::Acts,
     access: &[
-        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]).heavier(&[Heavier { needs: &[Approval::FourEyes, Approval::Reason], when: "with personal columns or audit entries (`OPS-076`, `OPS-101`)" }]),
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]).heavier(&[Heavier { needs: &[Approval::FourEyes, Approval::Reason], when: "with personal columns or audit entries or the package for the maker (`OPS-076`, `OPS-101`, `OPS-112`)" }]),
     ],
     permissions: &["wallet.ops.export", "wallet.ops.audit.export", "wallet.ops.export.approve"],
     feature: "",

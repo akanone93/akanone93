@@ -289,6 +289,25 @@ fn masks_refuse_what_they_do_not_know() {
     assert!(mask_name(" \u{200F} ").is_err());
 }
 
+#[test]
+fn a_local_day_starts_when_its_clock_says_so() {
+    let zone = BusinessZone::parse("Africa/Addis_Ababa").unwrap();
+    let day = CalendarDate::parse("2026-03-01").unwrap();
+    let start = zone.starts(day).unwrap();
+    assert_eq!(start.to_string(), "2026-02-28T21:00:00.000Z");
+    assert_eq!(zone.local(start), (day, 0));
+    // The clocks went forward at midnight, so that this day began at one.
+    let zone = BusinessZone::parse("America/Santiago").unwrap();
+    let day = CalendarDate::parse("2026-09-06").unwrap();
+    let start = zone.starts(day).unwrap();
+    assert_eq!(zone.local(start), (day, 60));
+    // Sunday is the last day of the week.
+    assert_eq!(day.weekday(), 7);
+    assert_eq!(day.plus_days(-6).unwrap().weekday(), 1);
+    let last = CalendarDate::parse("9999-12-31").unwrap();
+    assert!(last.plus_days(1).is_none());
+}
+
 proptest! {
     #![proptest_config(Config {
         rng_seed: RngSeed::Fixed(9),

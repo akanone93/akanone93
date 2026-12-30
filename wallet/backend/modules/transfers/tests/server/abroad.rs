@@ -24,7 +24,7 @@ fn order() -> Value {
     json!({"source": {"walletId": wallet_id(1)}, "amount": birr(50_000).write(),
         "abroad": {"country": "XA", "method": "account", "purposeCode": "family",
             "relationCode": "parent", "sourceOfFundsCode": "salary",
-            "fields": [{"code": "receiver_name", "value": "A Receiver"}]}})
+            "fields": [{"code": "payee.name", "value": "A Receiver"}]}})
 }
 
 pub(crate) fn report(status: RemitStatus, amount: Money) -> RemitReport {
@@ -102,6 +102,64 @@ async fn only_an_open_corridor_with_all_data_is_quoted() {
     assert_ne!(code(world.prepare(5, order()).await), "");
     assert_eq!(world.count("remit_quote"), 0);
     assert_eq!(world.count("prepared"), 0);
+}
+
+// Verifies: TRF-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_item_of_sender_or_receiver_is_named() {
+    let world = World::new().await;
+    let items = ["payee.name", "payee.town", "payer.town", "payer.birth_date"];
+    world.around.state().corridor_items = items.map(str::to_owned).to_vec();
+    // The sender types only what concerns the receiver.
+    let shown = world.corridors(1).await;
+    assert_eq!(
+        shown["corridors"][0]["required"],
+        json!(["payee.name", "payee.town"])
+    );
+    let refused = naming(world.prepare(2, order()).await);
+    assert_eq!(refused, ("WLT-1811".to_owned(), vec!["payee.town"]));
+    let mut body = order();
+    body["abroad"]["fields"] = json!([]);
+    for field in ["purposeCode", "relationCode", "sourceOfFundsCode"] {
+        body["abroad"].as_object_mut().unwrap().remove(field);
+    }
+    world.around.state().sender_lacks = vec!["payer.town".to_owned()];
+    let all = [
+        "payee.name",
+        "payee.town",
+        "payer.town",
+        "purpose_code",
+        "relation_code",
+        "source_of_funds_code",
+    ];
+    assert_eq!(
+        naming(world.prepare(3, body).await),
+        ("WLT-1811".to_owned(), all.to_vec())
+    );
+    // Data of the sender never come from a typed field, whatever is typed there.
+    let mut body = order();
+    body["abroad"]["fields"] = json!([{"code": "payee.name", "value": "A Receiver"},
+        {"code": "payee.town", "value": "A Town"}, {"code": "payer.town", "value": "Mine"}]);
+    assert_eq!(code(world.prepare(4, body.clone()).await), "WLT-0002");
+    body["abroad"]["fields"].as_array_mut().unwrap().pop();
+    assert_eq!(
+        naming(world.prepare(5, body.clone()).await).1,
+        ["payer.town"]
+    );
+    // An item that only the partner knows is never repeated in a refusal.
+    world
+        .around
+        .state()
+        .corridor_items
+        .push("mother's name".to_owned());
+    assert_eq!(
+        naming(world.prepare(6, body.clone()).await).1,
+        ["fields", "payer.town"]
+    );
+    world.around.state().corridor_items.pop();
+    world.around.state().sender_lacks.clear();
+    assert_eq!(code(world.prepare(7, body).await), "");
+    assert_eq!(world.count("remit_quote"), 1);
 }
 
 // Verifies: TRF-034, TRF-035, TRF-036.
@@ -201,4 +259,30 @@ async fn a_cancellation_at_the_moment_of_the_payout_keeps_the_payout() {
         world.db.ask("SELECT state FROM transfer.remittance"),
         "paid_out"
     );
+}
+
+// Verifies: TRF-085 (C).
+// Example: TRF-085/a (C).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_law_asks_for_more_than_the_partner_abroad() {
+    let world = World::new().await;
+    world.around.state().corridor_items = vec!["payee.name".to_owned()];
+    let rule = "cross_border:any:payer.name+payer.account+payer.town+payee.name+payee.town";
+    world.around.state().party_data = vec![PartyData::parse(rule).unwrap()];
+    let shown = world.corridors(1).await;
+    assert_eq!(
+        shown["corridors"][0]["required"],
+        json!(["payee.name", "payee.town"])
+    );
+    let lacking = naming(world.prepare(2, order()).await);
+    assert_eq!(lacking, ("WLT-1811".to_owned(), vec!["payee.town"]));
+    assert_eq!(world.count("prepared"), 0);
+    let mut body = order();
+    body["abroad"]["fields"] = json!([{"code": "payee.name", "value": "A Receiver"},
+        {"code": "payee.town", "value": "A Town"}]);
+    world.around.state().sender_lacks = vec!["payer.town".to_owned()];
+    let lacking = naming(world.prepare(3, body.clone()).await);
+    assert_eq!(lacking.1, ["payer.town"]);
+    world.around.state().sender_lacks.clear();
+    assert_eq!(code(world.prepare(4, body).await), "");
 }

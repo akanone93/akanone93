@@ -23,7 +23,7 @@ fn own<O: Declared>(world: &World, who: &Person) -> kit_contract::Admitted<O> {
     world.admitted(who, None, key(world.next())).unwrap()
 }
 
-async fn get(
+pub(crate) async fn get(
     world: &World,
     who: &Person,
     movement: &Movement,
@@ -35,14 +35,14 @@ async fn get(
     MovementApi::get(&world.engine, &mut world.context(), &call, request).await
 }
 
-async fn list(world: &World, who: &Person, request: ListRequest) -> ListResponse {
+pub(crate) async fn list(world: &World, who: &Person, request: ListRequest) -> ListResponse {
     let call = own::<op::List>(world, who);
     MovementApi::list(&world.engine, &mut world.context(), &call, request)
         .await
         .unwrap()
 }
 
-fn all() -> ListRequest {
+pub(crate) fn all() -> ListRequest {
     ListRequest {
         quote_id: None,
         structured_reference: None,
@@ -57,10 +57,11 @@ fn all() -> ListRequest {
         to: None,
         page_size: None,
         page_token: None,
+        to_decide: false,
     }
 }
 
-fn general<T: core::fmt::Debug>(answer: Result<T, Refusal<MovementError>>) -> u16 {
+pub(crate) fn general<T: core::fmt::Debug>(answer: Result<T, Refusal<MovementError>>) -> u16 {
     match answer {
         Err(Refusal::Passed(refused)) => refused.failure.code().number(),
         other => panic!("{other:?}"),

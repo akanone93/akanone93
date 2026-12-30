@@ -10,9 +10,10 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, PartyId, PayeeId, QuoteId};
 use serde_json::{Value, json};
 
+use crate::acting::Touches;
 use crate::check::typed;
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::{Once, answer};
 use crate::ports::Outside;
 use crate::queries::{
@@ -41,7 +42,7 @@ impl<O: Outside> TransferModule<O> {
         request: ResolveReceiverRequest,
     ) -> Result<ResolveReceiverResponse, Fault> {
         let name = "transfer.ResolveReceiver";
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, name).await? {
             return answer(&first);
@@ -83,7 +84,7 @@ impl<O: Outside> TransferModule<O> {
         request: AddPayeeRequest,
     ) -> Result<AddPayeeResponse, Fault> {
         let name = "transfer.AddPayee";
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = self.begin(ctx, &once, name).await? {
             let first: AddPayeeResponse = answer(&first)?;
@@ -159,7 +160,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::RemovePayee>,
         request: RemovePayeeRequest,
     ) -> Result<RemovePayeeResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = once.take(tx).await? {
             return answer(&first);
@@ -185,7 +186,7 @@ impl<O: Outside> TransferModule<O> {
         request: CheckPayeeRequest,
     ) -> Result<CheckPayeeResponse, Fault> {
         let name = "transfer.CheckPayee";
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         let check = if let Some(first) = self.begin(ctx, &once, name).await? {
             let first: Value =
@@ -229,7 +230,7 @@ impl<O: Outside> TransferModule<O> {
             }
             asked.ok_or(invalid("party_id"))?
         } else {
-            let own = customer(admitted)?;
+            let own = self.party_of(admitted, Touches::default()).await?;
             if asked.is_some_and(|asked| asked != own) {
                 return Err(not_found());
             }
@@ -288,7 +289,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::SetInstantPayments>,
         request: SetInstantPaymentsRequest,
     ) -> Result<SetInstantPaymentsResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         if let Some(first) = once.take(tx).await? {
             return answer(&first);

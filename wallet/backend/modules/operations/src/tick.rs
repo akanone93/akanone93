@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use kit_contract::{Principal, Refusal};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_jobs::{Step, Stopping, repeat_until};
 
 use crate::OpsError;
@@ -138,6 +139,8 @@ impl<P: Peers> OpsModule<P> {
             return Err(down.into());
         }
         let last = rows.last().map(|row| row.0).ok_or(DAMAGED)?;
+        let boundary = Boundary::new("ops.Deliver", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::job("ops.Deliver"), |tx| {
                 Box::pin(async move {

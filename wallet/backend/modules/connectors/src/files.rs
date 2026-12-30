@@ -6,6 +6,7 @@
 
 use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use serde_json::json;
 
@@ -106,6 +107,8 @@ impl ConnectorModule {
             return Ok(());
         }
         let id = self.new_row();
+        let boundary = Boundary::new("connector.Expect", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.FetchFiles"), |tx| {
             Box::pin(async move {
                 let row = (id, connector, kind, owner, date, At(at));
@@ -230,6 +233,8 @@ impl ConnectorModule {
         let now = self.now();
         let id = self.new_row();
         let size = i64::try_from(file.size).map_err(|_| Fault::Damaged)?;
+        let boundary = Boundary::new("connector.TakeIn", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.FetchFiles"), |tx| {
             Box::pin(async move {
                 let (connector, kind) = (file.connector, file.kind);
@@ -270,6 +275,8 @@ impl ConnectorModule {
     /// The calendar files that are late (`connector.fileLateAfter`).
     async fn late(&self, ctx: &mut Context) -> Result<(), Fault> {
         let before = self.now().earlier(self.ports().settings().file_late);
+        let boundary = Boundary::new("connector.Late", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.FetchFiles"), |tx| {
             Box::pin(async move {
                 let late = tx.all::<LateFiles>((before, 100)).await?;

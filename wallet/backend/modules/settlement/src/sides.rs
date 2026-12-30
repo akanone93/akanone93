@@ -382,10 +382,11 @@ pub trait Sides: Send + Sync + 'static {
     /// Whether today is a business day, as `YYYY-MM-DD`; `None` on any other day and without an
     /// answer.
     fn business_day(&self) -> impl Future<Output = Option<String>> + Send;
-    /// One part of a batch as a page, made in the part `worker`; `None` if it makes no pages.
+    /// One part of a batch as a page, made in the part `worker` from this content (JSON) and
+    /// [`crate::forms::BATCH`]; `None` if it makes no pages. The same content is the same file.
     fn pdf(
         &self,
-        batch_id: &str,
+        content: &str,
         part: u32,
     ) -> impl Future<Output = Result<Option<FilePart>, NoAnswer>> + Send;
     /// Does an errand; the same name is the same errand.

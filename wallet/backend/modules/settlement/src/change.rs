@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Caller, Declared, Wire};
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::Instant as At;
 
 use crate::close::{Instant, Version};
@@ -93,11 +94,14 @@ pub(crate) async fn keep(
 /// The first answer of a payout at once under this key; with `answer`, keeps it if there is
 /// none yet. Two calls at one moment get the same one.
 async fn kept_at_once(
+    boundaries: &Boundaries,
     ctx: &mut Context,
     o: &Once,
     answer: Option<&PayOutNowResponse>,
 ) -> Result<Option<PayOutNowResponse>, Fault> {
     const NAME: &str = "PayOutNow";
+    let boundary = Boundary::new("settlement.KeptAtOnce", "store", Moment::BeforeChange);
+    boundaries.step_boundary(boundary);
     ctx.transaction_boxed(cause("settlement.PayOutNow"), |tx| {
         Box::pin(async move {
             let kept = first::<PayOutNowResponse>(tx, NAME, o).await?;
@@ -252,7 +256,7 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<PayOutNowResponse, Fault> {
         self.own(admitted, request.counterparty.as_str()).await?;
         let o = once(admitted, request)?;
-        if let Some(answer) = kept_at_once(ctx, &o, None).await? {
+        if let Some(answer) = kept_at_once(&self.boundaries, ctx, &o, None).await? {
             return Ok(answer);
         }
         let id = match self.closed_under(ctx, &o).await? {
@@ -269,7 +273,7 @@ impl<O: Outside> SettlementModule<O> {
             Err(_) => load(ctx, &id).await?.ok_or_else(not_found)?,
         };
         let answer = PayOutNowResponse { batch: found.batch };
-        let first = kept_at_once(ctx, &o, Some(&answer)).await?;
+        let first = kept_at_once(&self.boundaries, ctx, &o, Some(&answer)).await?;
         Ok(first.unwrap_or(answer))
     }
 
@@ -286,6 +290,8 @@ impl<O: Outside> SettlementModule<O> {
         let party = request.party_id.to_string();
         let account = request.account_id.to_string();
         let (o, party) = (&o, party.as_str());
+        let boundary = Boundary::new("settlement.SetAccount", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let kept: Option<SetPayoutAccountResponse> = ctx
             .transaction_boxed(cause("settlement.SetPayoutAccount"), |tx| {
                 Box::pin(async move {
@@ -328,6 +334,8 @@ impl<O: Outside> SettlementModule<O> {
         };
         let answer = SetPayoutAccountResponse { destination };
         let (answer_ref, id) = (&answer, entry.destination_id.as_str());
+        let boundary = Boundary::new("settlement.SetAccount", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.SetPayoutAccount"), |tx| {
             Box::pin(async move {
                 if let Some(kept) = first::<SetPayoutAccountResponse>(tx, NAME, o).await? {

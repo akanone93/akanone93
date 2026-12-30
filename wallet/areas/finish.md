@@ -5,6 +5,9 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # The last tasks before the end
 
+**F1 to F16 were worked through by 2026-12-30.** What is left, with L1 to L8, stands in the
+[readiness plan](../../docs/plans/readiness/README.md); this file stays as the record of what was asked for.
+
 Two sessions finish the wallet system. The **building session** (another account) takes the tasks
 F1 to F16 one after the other. The **leading session** joins them, and builds what stands under
 "Reserved". State when this was written: 2026-12-29, 2,171 of 2,553 rows built (85 %).

@@ -16,9 +16,9 @@ use crate::second::{Decides, decide, invalid, yes};
 use crate::world::{Person, World, code, etb, key};
 
 /// A joint wallet with money, with its owner first among the holders.
-struct Joint {
-    wallet: WalletId,
-    all: Vec<Person>,
+pub(crate) struct Joint {
+    pub(crate) wallet: WalletId,
+    pub(crate) all: Vec<Person>,
 }
 
 impl Joint {
@@ -28,7 +28,12 @@ impl Joint {
     }
 }
 
-async fn joint(world: &World, holders: usize, signing: WalletSigning, units: i64) -> Joint {
+pub(crate) async fn joint(
+    world: &World,
+    holders: usize,
+    signing: WalletSigning,
+    units: i64,
+) -> Joint {
     let mut all = Vec::new();
     for _ in 0..holders {
         all.push(world.person(0).await);
@@ -95,7 +100,7 @@ fn facts(world: &World, wallet: WalletId, change: impl FnOnce(&mut movement::Wal
 }
 
 /// A payment from the joint wallet that waits for the other holders.
-async fn waiting(
+pub(crate) async fn waiting(
     world: &World,
     joint: &Joint,
     to: &Person,

@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use kit_contract::shared::closure::Obligation;
 use kit_contract::testing::Ask;
 use kit_contract::{
-    Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Halted,
+    Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Halted, Module,
     Principal, Refusal, UuidText, Value, Wire, testing,
 };
 use kit_db::{Cause, Context};
@@ -26,7 +26,8 @@ use onboarding::{
     Messages, MinorRule, Notice, OnboardingApi, OnboardingDecision, OnboardingDocumentKind,
     OnboardingError, OnboardingLinkFactor, OnboardingModule, OnboardingStepData, Pack, Parties,
     PutJourneyRequest, Relations, ReviewRating, Rules, ScreenResult, Screening, Secrets, Settings,
-    Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault, Wallets, op,
+    Silent, Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault,
+    Wallets, op,
 };
 
 pub(crate) const OUTLET: &str = "agt_01jv000000e00800000000000g";
@@ -86,6 +87,8 @@ pub(crate) struct State {
     pub(crate) later: Vec<Obligation>,
     /// No participant says what is open.
     pub(crate) silent: bool,
+    /// Modules named to staff because they do not answer.
+    pub(crate) silent_told: Vec<String>,
     pub(crate) restricted: BTreeSet<CaseId>,
     pub(crate) restrict_down: bool,
     /// Every step that was asked for, with its key.
@@ -299,21 +302,25 @@ impl Staff for Fake {
         self.state().held += 1;
     }
 
+    async fn closure_silent(&self, _: CaseId, module: &str) {
+        self.state().silent_told.push(module.to_owned());
+    }
+
     async fn overdue(&self, _: ApplicationId) {
         self.state().overdue += 1;
     }
 }
 
 impl Leaving for Fake {
-    async fn obligations(&self, _: PartyId) -> Option<Vec<Obligation>> {
+    async fn obligations(&self, _: PartyId) -> Result<Vec<Obligation>, Silent> {
         let mut state = self.state();
         if state.silent {
-            return None;
+            return Err(Silent(vec![Module::Savings]));
         }
         let now = state.obligations.clone();
         let later = std::mem::take(&mut state.later);
         state.obligations.extend(later);
-        Some(now)
+        Ok(now)
     }
 
     async fn restrict(&self, _: PartyId, closure: CaseId, on: bool) -> Option<()> {
@@ -336,12 +343,15 @@ impl Leaving for Fake {
         _: CaseId,
         key: [u8; 16],
         history_until: Option<Instant>,
-    ) -> Option<()> {
+    ) -> Result<(), Silent> {
         let mut state = self.state();
         state.asked.push((step, key));
         state.ended.insert(key, step);
         state.history = history_until.or(state.history);
-        (state.lost != Some(step)).then_some(())
+        if state.lost == Some(step) {
+            return Err(Silent(vec![Module::Cards]));
+        }
+        Ok(())
     }
 }
 
@@ -454,6 +464,7 @@ pub(crate) fn pack() -> Pack {
             application_lifetime: 2_592_000_000,
             unfinished_retention: 86_400_000,
             enquiry_interval: 300_000,
+            staff_after: 3_600_000,
             check_wait: 86_400_000,
             review_deadline: 172_800_000,
             closure_wait: 1_209_600_000,
@@ -874,18 +885,5 @@ pub(crate) fn hex_of(bytes: &[u8]) -> String {
 /// Whether a refusal carries this code.
 pub(crate) fn refused_with<T: core::fmt::Debug>(result: Result<T, String>, reason: &str) {
     let text = result.unwrap_err();
-    let reason = upper(reason);
-    assert!(text.contains(&reason), "{reason}: {text}");
-}
-
-/// `CodeInvalid` as the reason `CODE_INVALID`.
-pub(crate) fn upper(name: &str) -> String {
-    let mut out = String::new();
-    for c in name.chars() {
-        if c.is_ascii_uppercase() && !out.is_empty() {
-            out.push('_');
-        }
-        out.push(c.to_ascii_uppercase());
-    }
-    out
+    assert!(text.contains(reason), "{reason}: {text}");
 }

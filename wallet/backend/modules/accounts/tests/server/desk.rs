@@ -149,6 +149,8 @@ impl Papers for Desk {
         })
     }
     fn make<'a>(&'a self, sheet: Sheet<'a>) -> Asking<'a, Vec<u8>> {
+        let printed = sheet.content.to_string();
+        kit_document::filled(&accounts::forms::form_of(sheet.kind), &printed).unwrap();
         let protection = sheet.protection.map(<[u8]>::to_vec);
         let page = (sheet.content.clone(), sheet.address.to_owned(), protection);
         self.say("make", |t| {

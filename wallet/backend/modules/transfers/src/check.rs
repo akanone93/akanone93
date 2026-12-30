@@ -38,6 +38,11 @@ pub(crate) struct Stored {
 }
 
 impl Stored {
+    /// Whether the name of the payee is known, typed by the sender or told by the network.
+    pub(crate) const fn named(&self) -> bool {
+        self.name_hash.is_some() || self.returned_ref.is_some()
+    }
+
     fn mismatch(&self) -> bool {
         needs_confirmation(self.result)
     }

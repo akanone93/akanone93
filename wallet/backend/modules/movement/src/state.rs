@@ -7,6 +7,7 @@
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::engine::{Fault, row};
@@ -50,6 +51,8 @@ impl Engine {
         let module = admitted.principal().calling_module();
         let module = module.ok_or(MovementError::TypeNotAvailable)?.name();
         let asked = &request;
+        let boundary = Boundary::new("movement.GetState", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.GetState"), |tx| {
             Box::pin(self.state_in(tx, module, &asked.lookup))
         })

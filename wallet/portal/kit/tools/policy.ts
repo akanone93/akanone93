@@ -14,6 +14,17 @@ export const APPS = ['operations', 'business', 'public'];
 const APP_IMPORTS = /^(react|react-dom\/client|react-router|lucide-react|@wallet\/portal-kit(\/.+)?|\.\/.+)$/;
 const KIT_IMPORTS =
   /^(react|react-dom\/client|react-router|lucide-react|framer-motion|@base-ui\/react\/[a-z-]+|@fontsource\/ibm-plex-(sans|mono)\/\d00\.css|\.\.?\/.+)$/;
+/** Rows leave the portal only in files that the server makes, and nothing reaches the browser by itself. */
+const GIVEN_AWAY: [RegExp, string][] = [
+  [
+    /\bcreateObjectURL\b|\bnew (Blob|File)\(|\bshowSaveFilePicker\b|\sdownload[=\s>]|\.download\b/,
+    'a file made in the browser',
+  ],
+  [/\bnew Notification\b|\bshowNotification\b|\bsetAppBadge\b/, 'a message of the browser'],
+];
+/** The one place that copies: the button beside a reference. */
+const COPIES = 'kit/src/case/Ref.tsx';
+const COPY: [RegExp, string] = [/\bclipboard\b/, 'a copy without the button of the kit'];
 const APP_REFUSED: [RegExp, string][] = [
   [/\bclassName\b/, 'a class of its own'],
   [/\bstyle\s*[=:{]|\.style\b|createElement\(\s*['"]style/, 'a style of its own'],
@@ -45,7 +56,9 @@ function imports(text: string): string[] {
 /** Faults of one source file of an application. */
 export function checkApp({ path, text }: Source): string[] {
   if (!/\.tsx?$/.test(path)) return [`${path}: an application holds only TypeScript`];
-  const faults = APP_REFUSED.filter(([rule]) => rule.test(text)).map(([, what]) => `${path}: ${what}`);
+  const faults = [...APP_REFUSED, ...GIVEN_AWAY, COPY]
+    .filter(([rule]) => rule.test(text))
+    .map(([, what]) => `${path}: ${what}`);
   for (const name of imports(text)) {
     if (!APP_IMPORTS.test(name) || name.includes('..')) faults.push(`${path}: import of ${name}`);
   }
@@ -54,7 +67,9 @@ export function checkApp({ path, text }: Source): string[] {
 
 /** Faults of a part of the kit that was not taken from a source: its values must be the standard's. */
 export function checkKit({ path, text }: Source, standard: string): string[] {
-  const faults = KIT_REFUSED.filter(([rule]) => rule.test(text)).map(([, what]) => `${path}: ${what}`);
+  const faults = [...KIT_REFUSED, ...GIVEN_AWAY, ...(path === COPIES ? [] : [COPY])]
+    .filter(([rule]) => rule.test(text))
+    .map(([, what]) => `${path}: ${what}`);
   if (path !== SETTINGS && /\blocalStorage\b/.test(text)) faults.push(`${path}: data kept in the browser`);
   const allowed = standard.toLowerCase();
   const values = text.match(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklab|oklch)\([^)]*\)/g) ?? [];
