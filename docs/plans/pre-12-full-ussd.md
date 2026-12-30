@@ -798,7 +798,7 @@ State of the branch on 2026-12-30. "Open" says what a criterion still lacks.
 | X3 | The action vectors on the Dart engine and on the Go executor; the render vectors on the Go renderer | — |
 | X4 | The threat model, the P17 section of [asvs-server.md](../security/asvs-server.md) and the tests it names | — |
 | X5 | One contract suite for the HTTP profiles, SMPP, Africa's Talking and the profiles of Ethio Telecom and Safaricom Ethiopia; the [operator guide](../guides/ussd-operators.md); a nightly job for the Africa's Talking sandbox | The profiles of the two operators are proven only against the simulator and the SMPP test server, because no operator has given access yet. The nightly job runs nothing until its secret exists |
-| X6 | `make bench-ussd`; [ussd.md](../benchmarks/ussd.md) | The reference run on the reference node; `NFR-050` to `NFR-054` stay `WIP` |
+| X6 | `make bench-ussd`; [ussd.md](../benchmarks/ussd.md) | The reference run on the reference node; `NFR-050` to `NFR-053` stay `WIP` until then. In the development container, with nothing else running, `NFR-050`, `NFR-052` and `NFR-053` are met |
 | X7 | Studio's unit tests and the browser tests of the USSD pages, with the accessibility sweep and the design gate | — |
 | X8 | Helm chart and Compose stack with the `ussd` role (`make helm-lint`), eight runbooks, the guides | The kind test installs the chart without the role |
 

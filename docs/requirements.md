@@ -2126,7 +2126,7 @@ This section concerns how Plux itself is verified. §22.2 covers the testing too
 | `NFR-051` | P17 | SHOULD | USSD throughput per `ussd` instance (reference node) | ≥ 2,000 key presses per second | WIP |
 | `NFR-052` | P17 | MUST | Plux time per USSD key press, without the institution's and third parties' time | ≤ 150 ms p95 | WIP |
 | `NFR-053` | P17 | MUST | Server executor overhead (reference node) | ≤ 20 µs per action step p95 | WIP |
-| `NFR-054` | P17 | MUST | Loss of a `ussd` instance during a session | no lost and no repeated step | WIP |
+| `NFR-054` | P17 | MUST | Loss of a `ussd` instance during a session | no lost and no repeated step | DONE |
 
 ### 30.3 Default compile-time budgets per page
 
