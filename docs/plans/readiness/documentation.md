@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 This stage opens with gate **G2**: only then do pages, words and procedures stand still. It ends with gate **G3**. What
 exists today was written for builders; this stage makes the set for everybody else.
 
-**Form:** four kinds, never mixed on one page: a lesson to learn it, a guide for one task, a table to look things up, and a text
+**Form:** four kinds ([Diátaxis](https://diataxis.fr/)), never mixed on one page: a lesson to learn it, a guide for one task, a table to look things up, and a text
 that explains why. Short sentences, one action for each step, the words of the screen, a picture where the screen is not obvious. Pictures are made by a script from
 the test system, so that a new version makes them again.
 

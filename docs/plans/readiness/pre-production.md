@@ -90,7 +90,7 @@ assessment of data protection; the declaration of accessibility; names and marks
 
 ### PRE-13 — Stores
 
-**Google:** account of an organisation, declaration of financial features (needed for closed tests too), data safety form, internal and closed track. **Apple:** the legal entity itself submits a banking app; a test account and a running server for the reviewers;
+**Google:** account of an organisation, [declaration of financial features](https://support.google.com/googleplay/android-developer/answer/13849271) (needed for closed tests too), its [rules for loans](https://support.google.com/googleplay/android-developer/answer/9876821), data safety form, internal and closed track. **Apple:** the legal entity itself submits a banking app; a test account and a running server for the reviewers;
 privacy labels. **Done when:** a build for testers comes from both stores.
 
 ### PRE-14 — The release
@@ -99,6 +99,8 @@ privacy labels. **Done when:** a build for testers comes from both stores.
 written instruction.
 
 ### PRE-15 — Rehearsal
+
+Beside the own checklist, the one of [Google's site reliability engineers](https://sre.google/sre-book/launch-checklist/) is read once for what is missing.
 
 **Do:** one week as if live: ceremony, installation, the 50 points of the [launch checklist](../../../wallet/docs/modules/migration.md) each with its proof, staff on duty, invented customers, a day closing each evening, one planned failure, one false alarm, one
 attack, the monthly drill, a change of version. All measurements of PRE-05 to PRE-07 again on this release. **Done when:** five day closings in a row without a difference, and no point of the list is empty.

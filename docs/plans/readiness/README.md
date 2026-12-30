@@ -119,6 +119,13 @@ A role is one session, or one person. One session may hold two roles, except whe
 The strict lines between the wallet roles come from [testing.md §13.1](../../../wallet/docs/testing.md): the parts
 that check each other have different authors, so that one mistake does not stand on both sides.
 
+**What decides the pace.** The longest chain of stage 1 is D-05, FPL-01, FPL-03, FPL-04, FWA-03, FWA-05, FWA-08, RUN-01,
+RUN-02, RUN-03: the phone's functions in the platform, sign-in, approvals, emergency stop, the whole cell, test persons,
+journeys. Whatever is done beside it does not make the plan shorter. The chain begins with a decision of the maintainer.
+
+**With more accounts.** `W-CORE` and `TEST-AI` carry the most in stage 1, the reviews in stage 2. A second session for
+each of these roles helps more than a new role.
+
 **With fewer accounts.** In stage 1 six sessions are enough: `LEAD`, `W-CORE`, `W-GUARD`, `P-RUNTIME`, `P-USSD` and
 `P-AI`. `W-APP` follows when `P-RUNTIME` delivers its first function; `P-STUDIO` and `P-OPS` can share a session.
 The former leading session of the wallet had both sides written by its helpers. It fits `W-CORE` or `W-APP`, not
@@ -217,7 +224,7 @@ CR-0006 belongs to the parked phase P13 and needs no answer now.
 
 | What | Who | Why now |
 |---|---|---|
-| Accounts at Google and Apple in the name of an organisation | MAINTAINER | Apple takes banking apps only from the legal entity behind the service. A new personal account at Google must first run a closed test with at least 12 people for 14 days |
+| Accounts at Google and Apple in the name of an organisation | MAINTAINER | Apple takes banking apps only from the legal entity behind the service ([guideline 5.1.1(ix)](https://developer.apple.com/app-store/review/guidelines/)). A new personal account at Google must first run a closed test with at least 12 people for 14 days ([rule](https://support.google.com/googleplay/android-developer/answer/14151465)) |
 | Penetration test firm | MAINTAINER | Long waiting lists; it needs scope, accounts and a frozen release |
 | Test phones, test server, key hardware | MAINTAINER | Nothing on a real phone is proven yet |
 | Contact for compliance in the first country | MAINTAINER | Fees, limits, retention and reports come from the country pack |

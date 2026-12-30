@@ -16,13 +16,13 @@ whoever found it, after a test exists that fails without the correction.
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | HRD-01 | Review: money | W-REVIEW | G1 | XL | open | review: LED MOV PRL STL WAL |
-| HRD-02 | Review: people and access | W-REVIEW | HRD-01 | XL | open | review: ACC CNS IDN ONB PTY STF |
-| HRD-03 | Review: payments and protection | W-REVIEW | HRD-02 | XL | open | review: CRD PMT RSK SUP TRF TRS |
-| HRD-04 | Review: products | W-REVIEW | HRD-03 | XL | open | review: AGT BUS INS LND MER MKT SAV |
-| HRD-05 | Review: service, settings, connectors | W-REVIEW | HRD-04 | XL | open | review: CFG CNX MIG MSG OPS RCH RPT |
-| HRD-06 | Review: app, portals, use of the platform | W-REVIEW | HRD-05 | L | open | review: PLT PRT UIX |
+| HRD-02 | Review: people and access | W-REVIEW | G1 | XL | open | review: ACC CNS IDN ONB PTY STF |
+| HRD-03 | Review: payments and protection | W-REVIEW | G1 | XL | open | review: CRD PMT RSK SUP TRF TRS |
+| HRD-04 | Review: products | W-REVIEW | G1 | XL | open | review: AGT BUS INS LND MER MKT SAV |
+| HRD-05 | Review: service, settings, connectors | W-REVIEW | G1 | XL | open | review: CFG CNX MIG MSG OPS RCH RPT |
+| HRD-06 | Review: app, portals, use of the platform | W-REVIEW | G1 | L | open | review: PLT PRT UIX |
 | HRD-07 | Review of the checking side: guard, watch, proofs | W-REVIEW-B | G1 | XL | open | GRD-040 GRD-044 VER-124 review: GRD PRF SAF |
-| HRD-08 | Review of the rules for the whole, and the final matrix | W-REVIEW-B | HRD-06 HRD-07 HRD-17 | L | open | DLV-005 DLV-015 VER-154 review: ARC BRC DLV QLT RCV SCR VER |
+| HRD-08 | Review of the rules for the whole, and the final matrix | W-REVIEW-B | HRD-01 HRD-02 HRD-03 HRD-04 HRD-05 HRD-06 HRD-07 HRD-17 | L | open | DLV-005 DLV-015 VER-154 review: ARC BRC DLV QLT RCV SCR VER |
 
 ## Attacks and proofs
 

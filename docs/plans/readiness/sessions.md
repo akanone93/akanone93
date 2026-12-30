@@ -102,6 +102,8 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 - **Branch:** `feat/ready-wallet-core`. **Read:** `wallet/AGENTS.md`, `wallet/notes/m5-handoff.md`.
 - **Others wait for you:** nearly everybody with FWA-10. One slice for each called module: `settlement`, `ledger` and `pricing-limits` first.
+- **Two sessions** may share this role, the one with the most work in stage 1. They divide FWA-10 by called module, and each
+  takes its half of the numbers in §5 of the overview.
 - **Never:** `wallet/guard`, `wallet/watch`, `wallet/proofs`; the engine program and sign-in belong to the lead.
 
 ### `W-GUARD`
@@ -124,7 +126,9 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 **Order:** HRD-01 HRD-02 HRD-03 HRD-04 HRD-05 HRD-06 HRD-11 HRD-12
 
 - **Branch:** `feat/ready-wallet-review`, records and attack suites only. **Read:** `wallet/docs/testing.md` §10 and §13.
-- **Condition:** has written nothing in the wallet. HRD-11 may run beside the reviews in a second session with the same condition.
+- **Condition:** has written nothing in the wallet.
+- **Several sessions** may share this role under the same condition: each takes the next free review, money first. They are the
+  best use of more accounts in stage 2.
 
 ### `W-REVIEW-B`
 
@@ -170,6 +174,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 - **Branch:** `test/ready-suites`. **Read:** [testing.md](testing.md), [test-cases.md](test-cases.md), `wallet/docs/testing.md` §7 to §10.
 - **Never:** correct the product, read its code before the first exploring run, or change an expectation without the place in a document.
+- **Two sessions** may share this role: one writes the cases for the tester, one builds the test client and the suites.
 
 ### `DOCS`
 

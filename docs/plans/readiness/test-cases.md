@@ -36,6 +36,8 @@ Never use your own name, number, card or a real PIN.
 
 ## 4. The form of a case
 
+It follows [ISO/IEC/IEEE 29119-3](https://www.iso.org/standard/79429.html), shortened to what a tester needs.
+
 | Field | Meaning |
 |---|---|
 | Number | `UI-<area>-<nnn>` for the screens. Areas: `CUS` customer, `AGT` agent, `MER` merchant, `COM` company, `STF` staff, `ADM` administrator, `CON` safety console, `STU` Studio, `USD` USSD. A number is never used twice |
