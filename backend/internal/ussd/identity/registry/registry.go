@@ -28,6 +28,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 )
 
 // Bounds on what a person writes; they keep a list readable and are not
@@ -74,9 +75,16 @@ type Options struct {
 	// Policy says which addresses an endpoint may have beside public ones.
 	// The zero value is right for every installation; tests allow loopback.
 	Policy httpx.Policy
+	// Functions returns the way to a delegate that is a Plux Function, for a
+	// test call. Nil refuses the test of one.
+	Functions func(DelegateFunction) delegate.Transport
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }
+
+// DelegateFunction names the function that is a delegate, and the app and the
+// environment it runs for by their identifiers.
+type DelegateFunction struct{ Organization, App, Environment, Name string }
 
 // Service configures delegates, keys and exceptions. It is safe for
 // concurrent use.

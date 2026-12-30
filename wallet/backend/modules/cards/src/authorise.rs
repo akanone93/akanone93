@@ -211,10 +211,15 @@ impl CardModule {
         }
         loop {
             let (module, asked_now) = (self.clone(), asked.clone());
-            let begun = transaction(ctx, "card.HandleAuthorisation", move |tx| {
-                let (module, asked) = (module.clone(), asked_now.clone());
-                Box::pin(async move { module.begin(tx, &asked).await })
-            })
+            let begun = transaction(
+                &self.boundaries,
+                ctx,
+                "card.HandleAuthorisation",
+                move |tx| {
+                    let (module, asked) = (module.clone(), asked_now.clone());
+                    Box::pin(async move { module.begin(tx, &asked).await })
+                },
+            )
             .await?;
             match begun {
                 Begun::Over(answer) => return Ok(*answer),
@@ -399,10 +404,15 @@ impl CardModule {
         asked: Asked,
         paid: Reserved,
     ) -> Result<HandleAuthorisationResponse, Fault> {
-        transaction(ctx, "card.HandleAuthorisation", move |tx| {
-            let (asked, paid) = (asked.clone(), paid.clone());
-            Box::pin(async move { conclude_locked(tx, &asked, paid).await })
-        })
+        transaction(
+            &self.boundaries,
+            ctx,
+            "card.HandleAuthorisation",
+            move |tx| {
+                let (asked, paid) = (asked.clone(), paid.clone());
+                Box::pin(async move { conclude_locked(tx, &asked, paid).await })
+            },
+        )
         .await
     }
 }

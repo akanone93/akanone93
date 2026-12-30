@@ -10,6 +10,7 @@ mod closing;
 mod codes;
 mod core;
 mod fault;
+pub mod forms;
 mod interface;
 mod merchants;
 mod module;

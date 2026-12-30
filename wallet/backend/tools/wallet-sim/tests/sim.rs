@@ -145,3 +145,26 @@ fn a_dishonest_system_says_what_it_has_not_done() {
     assert_eq!(said(&pay(&mut sim, DEFAULT, "b", "2"))["status"], "OK");
     assert_eq!(sim.executed(DEFAULT), 1);
 }
+
+// Verifies: CNX-113 (C).
+#[test]
+fn a_number_is_reported_from_its_entry_until_its_withdrawal() {
+    let mut sim = Simulator::new(START);
+    let mut ask = |op: &str, number: &str| {
+        let request = serde_json::json!({"type": "registry", "op": op, "ref": "k1",
+            "institution": "BANKXX", "number": number, "reason": "used_for_fraud"});
+        let bytes = request.to_string().into_bytes();
+        let answer = said(&sim.receive(DEFAULT, "gate", &bytes).unwrap());
+        assert_eq!(answer["status"], "OK");
+        answer["state"].as_str().unwrap_or_default().to_owned()
+    };
+    assert_eq!(ask("LookUpReported", "1000204"), "none");
+    ask("EnterReported", "1000204");
+    ask("EnterReported", "1000204");
+    assert_eq!(ask("LookUpReported", "1000204"), "confirmed");
+    assert_eq!(ask("LookUpReported", "1000205"), "none");
+    ask("WithdrawReported", "1000204");
+    assert_eq!(ask("LookUpReported", "1000204"), "none");
+    assert_eq!(ask("LookUpReported", "10009928"), "confirmed");
+    assert_eq!(ask("LookUpReported", "10009929"), "suspected");
+}

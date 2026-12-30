@@ -12,6 +12,7 @@ use kit_contract::{
     Session, Strength, UuidText,
 };
 use kit_db::Context;
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::{
     ApprovalId, CellId, DeviceId, FixedClock, Instant, PartyId, SeededRandom, SessionId,
 };
@@ -27,6 +28,7 @@ pub(crate) struct World {
     pub(crate) stub: Arc<Stub>,
     pub(crate) module: Module,
     pub(crate) keys: AtomicU32,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 /// Names, shop texts, numbers and tokens that the tests plant: none may stand in an event.
@@ -53,18 +55,21 @@ impl World {
         let db = TestDb::new(payments::MIGRATIONS).await;
         let stub = Arc::new(Stub::new());
         let now = Instant::from_unix_millis(1_796_115_600_000).unwrap();
+        let stop = Arc::new(StopAt::default());
         let module = PaymentModule::new(
             Arc::new(FixedClock::new(now)),
             Arc::new(SeededRandom::new(7)),
             stub.clone(),
             &[7; 32],
             &[9; 32],
-        );
+        )
+        .watched_by(Boundaries::watched(stop.clone()));
         Self {
             db,
             stub,
             module,
             keys: AtomicU32::new(1),
+            stop,
         }
     }
 

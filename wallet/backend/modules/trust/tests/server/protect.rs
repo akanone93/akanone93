@@ -78,10 +78,15 @@ async fn a_stricter_choice_that_risk_has_not_taken_stays_unknown_and_is_repeated
         role: Caller::Business,
         ..OWNER
     };
-    let not_managed = world
+    // What a manager chooses holds for the company, and never for the person.
+    let before = world.ask("SELECT md5(c::text) FROM trust.choice AS c");
+    let company = world
         .choose(business, first(TrustFirstPayment::Off, None))
         .await;
-    assert_eq!(not_managed, Err("WLT-0004".to_owned()));
+    assert!(company.is_ok(), "{company:?}");
+    let kept = format!("SELECT count(*) FROM trust.choice AS c WHERE md5(c::text) = '{before}'");
+    assert_eq!(world.ask(&kept), "1");
+    assert_eq!(world.ask("SELECT count(*) FROM trust.choice"), "2");
 }
 
 // Verifies: TRS-030, TRS-031, TRS-032.

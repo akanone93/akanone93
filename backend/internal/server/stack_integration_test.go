@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"maps"
 	"math/rand/v2"
@@ -89,6 +90,9 @@ type stackOptions struct {
 	// egress roles beside the server, over mutual TLS from a test
 	// authority, and the worker's builder replaced by the given one.
 	functions *stackFunctions
+	// log, when set, receives everything the server logs, from debug on, for
+	// a test that says what must not be in it. The log is then not printed.
+	log io.Writer
 }
 
 // stackFunctions stands in for the builder role of a stack that runs
@@ -202,6 +206,9 @@ func startStackWith(t *testing.T, addr string, o stackOptions) *stack {
 		}
 	})
 	serverLog := observability.NewLogger(logs, observability.LogOptions{Level: "warn", Format: "text"})
+	if o.log != nil {
+		serverLog = observability.NewLogger(o.log, observability.LogOptions{Level: "debug", Format: "text"})
+	}
 	built, err := Build(ctx, cfg, serverLog, "test", build...)
 	if err != nil {
 		cancel()

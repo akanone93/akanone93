@@ -6,6 +6,7 @@ package dsr
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 )
 
 // exportFunc reads at most limit documents of a subject from one store.
@@ -37,6 +39,8 @@ type UserData interface {
 	// Pseudonym names an end user without saying who they are, always the
 	// same; it is nil when the app holds nothing about anybody.
 	Pseudonym(ctx context.Context, q *dbgen.Queries, organization, app, user string) ([]byte, error)
+	// Hashes returns every hash an end user may be stored under.
+	Hashes(ctx context.Context, q *dbgen.Queries, organization, app, user string) ([][]byte, error)
 	// Export returns at most limit records of an end user as JSON.
 	Export(ctx context.Context, q *dbgen.Queries, organization, app, user string, limit int32) ([][]byte, error)
 	// Erase deletes the records of an end user and returns how many.
@@ -65,11 +69,14 @@ type Institutions interface {
 }
 
 // executors returns the executors of a kind of subject, in the fixed order
-// erasure follows. A device's record comes last, after its credentials.
+// erasure follows. A device's record comes last, after its credentials. So do
+// the profiles of an end user, which lead from the institution's identity to
+// the numbers: an erasure that stopped half way still finds them when it is
+// repeated.
 func executors(kind Kind, o Options) []executor {
 	switch kind {
 	case KindEndUser:
-		return slices.Concat(endUserExecutors(o.UserData), numberExecutors(o.NumberHash))
+		return slices.Concat(endUserExecutors(o.UserData), numberExecutors(), []executor{profileExecutor()})
 	case KindUser:
 		return userExecutors()
 	default:
@@ -95,46 +102,94 @@ func endUserExecutors(users UserData) []executor {
 // numberForm is a number in E.164.
 var numberForm = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
-// numberExecutors are the stores keyed by the number of an end user. The
-// institution's identity of a person leads to no number, because Plux keeps no
-// link between them, so they hold something only of a person whom the request
-// names by their number.
-func numberExecutors(hash NumberHash) []executor {
+// findEndUser completes an end user with the hashes the stores know them by:
+// those of the institution's identity for them, and those of their numbers. A
+// request that names a number has it. For one that names the identity, the
+// profiles of the text channels link the two, once a session had both.
+func findEndUser(ctx context.Context, q *dbgen.Queries, o Options, s resolved) (resolved, error) {
+	org := storage.ID(s.org)
+	var err error
+	if s.users, err = o.UserData.Hashes(ctx, q, org, s.app, s.user); err != nil {
+		return s, fmt.Errorf("find the person: %w", err)
+	}
+	if numberForm.MatchString(s.user) {
+		number, err := o.NumberHash(ctx, q, org, s.app, s.user)
+		if err != nil {
+			return s, fmt.Errorf("find the number: %w", err)
+		}
+		if number != nil {
+			s.numbers = [][]byte{number}
+		}
+		return s, nil
+	}
+	if s.numbers, err = profiles.Numbers(ctx, q, org, s.app, s.users); err != nil {
+		return s, fmt.Errorf("find the numbers: %w", err)
+	}
+	return s, nil
+}
+
+// profileExecutor is the store of what a person chose on a text channel. Its
+// rows have the hash of the number and, once the institution knew the person,
+// that of its identity for them, so a request that has either finds them.
+func profileExecutor() executor {
+	return executor{
+		store: "text_channel_profiles",
+		export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+			records, err := profiles.Export(ctx, q, storage.ID(s.org), s.app, profiles.Subject{UserHashes: s.users, NumberHashes: hexes(s.numbers)}, limit)
+			if err != nil {
+				return nil, err //nolint:wrapcheck // the caller names the store
+			}
+			out := make([][]byte, len(records))
+			for i, r := range records {
+				if out[i], err = json.Marshal(r); err != nil {
+					return nil, fmt.Errorf("dsr: %w", err)
+				}
+			}
+			return out, nil
+		},
+		erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+			return profiles.Erase(ctx, q, storage.ID(s.org), s.app, profiles.Subject{UserHashes: s.users, NumberHashes: hexes(s.numbers)}) //nolint:wrapcheck // the caller names the store
+		},
+	}
+}
+
+// numberExecutors are the stores keyed by the number of an end user.
+func numberExecutors() []executor {
 	return []executor{
-		byNumber(hash, "sms_messages",
+		byNumber("sms_messages",
 			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
-				return q.DsrExportSmsMessages(ctx, dbgen.DsrExportSmsMessagesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash, RowLimit: limit})
+				return q.DsrExportSmsMessages(ctx, dbgen.DsrExportSmsMessagesParams{OrganizationID: n.org, AppID: n.app, NumberHashes: n.hashes, RowLimit: limit})
 			},
 			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
-				return q.DsrEraseSmsMessages(ctx, dbgen.DsrEraseSmsMessagesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash})
+				return q.DsrEraseSmsMessages(ctx, dbgen.DsrEraseSmsMessagesParams{OrganizationID: n.org, AppID: n.app, NumberHashes: n.hashes})
 			}),
-		byNumber(hash, "ussd_pushes",
+		byNumber("ussd_pushes",
 			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
-				return q.DsrExportUssdPushes(ctx, dbgen.DsrExportUssdPushesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash, RowLimit: limit})
+				return q.DsrExportUssdPushes(ctx, dbgen.DsrExportUssdPushesParams{OrganizationID: n.org, AppID: n.app, NumberHashes: n.hashes, RowLimit: limit})
 			},
 			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
-				return q.DsrEraseUssdPushes(ctx, dbgen.DsrEraseUssdPushesParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash})
+				return q.DsrEraseUssdPushes(ctx, dbgen.DsrEraseUssdPushesParams{OrganizationID: n.org, AppID: n.app, NumberHashes: n.hashes})
 			}),
-		byNumber(hash, "ussd_push_actions",
+		byNumber("ussd_push_actions",
 			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
-				return q.DsrExportUssdPushActions(ctx, dbgen.DsrExportUssdPushActionsParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash, RowLimit: limit})
+				return q.DsrExportUssdPushActions(ctx, dbgen.DsrExportUssdPushActionsParams{OrganizationID: n.org, AppID: n.app, NumberHashes: n.hashes, RowLimit: limit})
 			},
 			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
-				return q.DsrEraseUssdPushActions(ctx, dbgen.DsrEraseUssdPushActionsParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.hash})
+				return q.DsrEraseUssdPushActions(ctx, dbgen.DsrEraseUssdPushActionsParams{OrganizationID: n.org, AppID: n.app, NumberHashes: n.hashes})
 			}),
-		byNumber(hash, "analytics_text_events",
+		byNumber("analytics_text_events",
 			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
-				return q.DsrExportTextEvents(ctx, dbgen.DsrExportTextEventsParams{OrganizationID: n.org, AppID: n.app, UserHash: n.text(), RowLimit: limit})
+				return q.DsrExportTextEvents(ctx, dbgen.DsrExportTextEventsParams{OrganizationID: n.org, AppID: n.app, NumberHashes: hexes(n.hashes), RowLimit: limit})
 			},
 			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
-				return q.DsrEraseTextEvents(ctx, dbgen.DsrEraseTextEventsParams{OrganizationID: n.org, AppID: n.app, UserHash: n.text()})
+				return q.DsrEraseTextEvents(ctx, dbgen.DsrEraseTextEventsParams{OrganizationID: n.org, AppID: n.app, NumberHashes: hexes(n.hashes)})
 			}),
-		byNumber(hash, "ussd_test_numbers",
+		byNumber("ussd_test_numbers",
 			func(ctx context.Context, q *dbgen.Queries, n numbered, limit int32) ([][]byte, error) {
-				return q.DsrExportTestNumbers(ctx, dbgen.DsrExportTestNumbersParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.text(), RowLimit: limit})
+				return q.DsrExportTestNumbers(ctx, dbgen.DsrExportTestNumbersParams{OrganizationID: n.org, AppID: n.app, NumberHashes: hexes(n.hashes), RowLimit: limit})
 			},
 			func(ctx context.Context, q *dbgen.Queries, n numbered) (int64, error) {
-				return q.DsrEraseTestNumbers(ctx, dbgen.DsrEraseTestNumbersParams{OrganizationID: n.org, AppID: n.app, NumberHash: n.text()})
+				return q.DsrEraseTestNumbers(ctx, dbgen.DsrEraseTestNumbersParams{OrganizationID: n.org, AppID: n.app, NumberHashes: hexes(n.hashes)})
 			}),
 	}
 }
@@ -142,45 +197,43 @@ func numberExecutors(hash NumberHash) []executor {
 // numbered is an end user of an app as the stores of numbers know them.
 type numbered struct {
 	org, app pgtype.UUID
-	hash     []byte
+	hashes   [][]byte
 }
 
-// text is the hash as the stores that keep it as text write it.
-func (n numbered) text() string { return hex.EncodeToString(n.hash) }
+// hexes are hashes as the stores that keep them as text write them.
+func hexes(hashes [][]byte) []string {
+	out := make([]string, len(hashes))
+	for i, h := range hashes {
+		out[i] = hex.EncodeToString(h)
+	}
+	return out
+}
 
-// byNumber is a store keyed by the hash of a number.
-func byNumber(hash NumberHash, store string,
+// byNumber is a store keyed by the hash of a number. It holds nothing of a
+// person none of whose numbers is known.
+func byNumber(store string,
 	export func(context.Context, *dbgen.Queries, numbered, int32) ([][]byte, error),
 	erase func(context.Context, *dbgen.Queries, numbered) (int64, error),
 ) executor {
-	// find returns false for a person who is not named by a number, and in an
-	// app that has kept none.
-	find := func(ctx context.Context, q *dbgen.Queries, s resolved) (numbered, bool, error) {
-		n := numbered{org: s.org}
-		if !numberForm.MatchString(s.user) {
-			return n, false, nil
+	of := func(s resolved) (numbered, error) {
+		app, err := storage.UUID(s.app)
+		if err != nil {
+			return numbered{}, fmt.Errorf("dsr: %w", err)
 		}
-		var err error
-		if n.app, err = storage.UUID(s.app); err != nil {
-			return n, false, fmt.Errorf("dsr: %w", err)
-		}
-		if n.hash, err = hash(ctx, q, storage.ID(s.org), s.app, s.user); err != nil {
-			return n, false, fmt.Errorf("dsr: find the number: %w", err)
-		}
-		return n, n.hash != nil, nil
+		return numbered{org: s.org, app: app, hashes: s.numbers}, nil
 	}
 	return executor{
 		store: store,
 		export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
-			n, ok, err := find(ctx, q, s)
-			if err != nil || !ok {
+			n, err := of(s)
+			if err != nil || len(n.hashes) == 0 {
 				return nil, err
 			}
 			return export(ctx, q, n, limit)
 		},
 		erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
-			n, ok, err := find(ctx, q, s)
-			if err != nil || !ok {
+			n, err := of(s)
+			if err != nil || len(n.hashes) == 0 {
 				return 0, err
 			}
 			return erase(ctx, q, n)

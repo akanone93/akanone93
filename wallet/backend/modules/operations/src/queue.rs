@@ -10,6 +10,7 @@ use kit_contract::shared::queue::{
 use kit_contract::{Admitted, Code, EntityRef, Module, Principal, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{Instant, PartyId, StaffId};
 
 use crate::access::{Closed, closed};
@@ -264,6 +265,7 @@ async fn take_in(
 
 /// Records a claim that was refused, and tells of it where the item concerns a customer.
 async fn refused(
+    boundaries: &Boundaries,
     context: &mut Context,
     entry: Entry,
     person: StaffId,
@@ -272,6 +274,8 @@ async fn refused(
 ) -> Result<(), Fault> {
     let entry = entry.party(party).refused(code);
     let error_code = Code::parse(code).map_err(|_| DAMAGED)?;
+    let boundary = Boundary::new("ops.Refused", "store", Moment::BeforeChange);
+    boundaries.step_boundary(boundary);
     context
         .transaction_boxed(Cause::operation("ops.ClaimItem"), |tx| {
             let (entry, error_code) = (entry.clone(), error_code.clone());
@@ -299,7 +303,8 @@ impl<P: Peers> OpsModule<P> {
         item: &Code,
         once: Once,
     ) -> Result<ClaimItemResponse, Fault> {
-        once.check(context, "ops.ClaimItem").await?;
+        once.check(&self.boundaries, context, "ops.ClaimItem")
+            .await?;
         let peers = &*self.peers;
         let person = pass
             .staff_id()
@@ -335,7 +340,7 @@ impl<P: Peers> OpsModule<P> {
                     Closed::Own => ("WLT-2511", OpsError::OwnDecision),
                     Closed::Protected => ("WLT-2508", OpsError::ProtectedRecord),
                 };
-                refused(context, entry, person, Some(party), code).await?;
+                refused(&self.boundaries, context, entry, person, Some(party), code).await?;
                 peers.alert(person, code).await;
                 return Err(Fault::Own(error));
             }
@@ -350,12 +355,14 @@ impl<P: Peers> OpsModule<P> {
             })
             .await?;
         if before.is_some() {
-            refused(context, entry, person, party, "WLT-2511").await?;
+            refused(&self.boundaries, context, entry, person, party, "WLT-2511").await?;
             return Err(Fault::Own(OpsError::OwnDecision));
         }
         let taking = entry.clone().party(None);
         let idle = self.idle_seconds();
         let (ids, staff) = (vec![id.clone()], person.to_string());
+        let boundary = Boundary::new("ops.Claim", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let taken = context
             .transaction_boxed(Cause::operation("ops.ClaimItem"), |tx| {
                 let (ids, staff, taking) = (ids.clone(), staff.clone(), taking.clone());
@@ -369,6 +376,8 @@ impl<P: Peers> OpsModule<P> {
             .await?;
         if taken.is_none() {
             // Held already by this person is a repeat; anything else is held or settled.
+            let boundary = Boundary::new("ops.Claim", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let now = context
                 .transaction_boxed(Cause::operation("ops.ClaimItem"), |tx| {
                     let id = id.clone();
@@ -379,7 +388,7 @@ impl<P: Peers> OpsModule<P> {
                 .await?;
             let holder = now.and_then(|(_, by)| by);
             if holder != Some(person.to_string()) {
-                refused(context, entry, person, party, "WLT-2510").await?;
+                refused(&self.boundaries, context, entry, person, party, "WLT-2510").await?;
                 let role = match holder.and_then(|h| StaffId::parse(&h).ok()) {
                     Some(holder) => peers.role_of(pass, holder).await?,
                     None => None,
@@ -441,6 +450,8 @@ impl<P: Peers> OpsModule<P> {
         let entry = self.entry(pass, "ops.TakeNext", role.as_ref());
         let (idle, staff) = (self.idle_seconds(), person.to_string());
         // The answer is kept with the claim, so a repeat takes no second item.
+        let boundary = Boundary::new("ops.NextItem", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         context
             .transaction_boxed(Cause::operation("ops.TakeNext"), |tx| {
                 let (once, ids) = (once.clone(), ids.clone());

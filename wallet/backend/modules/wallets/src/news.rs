@@ -9,6 +9,7 @@ use core::pin::Pin;
 
 use kit_db::{Cause, Context};
 use kit_events::{Handled, News, receive};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, PartyId};
 use kit_money::Currency;
 
@@ -125,6 +126,8 @@ impl Wallets {
             let balances = self.read_banks(currency).await;
             let (wallets, balances) = (self, &balances);
             let cause = Cause::operation("wallet.CheckCover");
+            let boundary = Boundary::new("wallet.CheckCover", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let made = ctx.transaction_boxed(cause, |tx| {
                 Box::pin(async move {
                     if deadline {

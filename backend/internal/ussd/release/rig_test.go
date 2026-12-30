@@ -223,11 +223,13 @@ type fakeAPI struct {
 	marked map[string]string
 	// development says that the environment is not for production.
 	development bool
-	callers     []*runtimepb.Caller
-	document    []byte
-	bundles     map[[sha256.Size]byte][]byte
-	keys        []*runtimepb.ChannelKey
-	secrets     *runtimepb.GetConnectionSecretsResponse
+	// lowered are the limits the app has of its own.
+	lowered  map[string]int64
+	callers  []*runtimepb.Caller
+	document []byte
+	bundles  map[[sha256.Size]byte][]byte
+	keys     []*runtimepb.ChannelKey
+	secrets  *runtimepb.GetConnectionSecretsResponse
 	// content are the keys that sealed something, which no log may hold.
 	content [][]byte
 	// gate, when set, holds back every bundle until it is closed.
@@ -426,7 +428,7 @@ func (a *fakeAPI) ListEnvironments(_ context.Context, r *connect.Request[runtime
 		return nil, err
 	}
 	return answered(a, r.Spec().Procedure, &runtimepb.ListEnvironmentsResponse{Environments: []*runtimepb.Environment{
-		{OrganizationId: testOrg, AppId: testApp, EnvironmentId: testEnv, Key: testKey, Production: !a.development},
+		{OrganizationId: testOrg, AppId: testApp, EnvironmentId: testEnv, Key: testKey, Production: !a.development, Limits: a.lowered},
 	}}), nil
 }
 
@@ -652,6 +654,9 @@ func (g *rig) want(c Caller, sequence int64) *Serving {
 	}
 	if s.Sequence != sequence || s.Release.Sequence() != sequence {
 		g.t.Fatalf("release %d (%d), want %d", s.Sequence, s.Release.Sequence(), sequence)
+	}
+	if s.Environment != testKey {
+		g.t.Fatalf("the release is of the environment %q, want its key %q", s.Environment, testKey)
 	}
 	return s
 }

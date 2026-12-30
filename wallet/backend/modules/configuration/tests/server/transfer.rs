@@ -86,6 +86,15 @@ async fn only_the_signed_package_of_this_institution_enters_live() {
         trust_with("live", Duration::ZERO),
     );
     let into = module_with(Arc::new(reader), Staff::new());
+    let unconfirmed = Reader::empty(
+        crate::pack(),
+        Arc::new(Rules("")),
+        clock(),
+        trust_with("live", Duration::ZERO),
+    );
+    let unconfirmed = module_with(Arc::new(unconfirmed), Staff::new());
+    let answer = promote(&mut live, &unconfirmed, package.clone()).await;
+    assert!(answer.contains("WLT-1552"), "{answer}");
     let text = String::from_utf8(decode(package.as_str())).unwrap();
     for (from, to) in [
         (r#"\"en\":\"A\""#, r#"\"en\":\"B\""#),
@@ -324,4 +333,31 @@ async fn going_back_makes_a_new_release_that_acts_after_its_signatures() {
     let key = ("products".to_owned(), "a".to_owned());
     assert_eq!(snapshot.number, 4);
     assert_eq!(snapshot.documents[&key]["names"]["en"], "A");
+}
+
+// Verifies: CFG-076.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_app_below_the_minimum_changes_nothing() {
+    let (mut test, reader, module) = serving().await;
+    assert!(reader.require_app(None).is_ok(), "no minimum is set");
+    let institution =
+        r#"{"legalName":"A","languages":["en"],"values":{"config.minAppVersion":"2.10.0"}}"#;
+    let active = "SELECT id FROM config.document_version LIMIT 1";
+    let base = u128::from_str_radix(&test.db.ask(active).replace('-', ""), 16).unwrap();
+    let mut request = crate::draft("institution", "default", institution);
+    request.title = Some(PersonalText::new("second".to_owned()));
+    request.base_version = Some(ConfigVersionId::from_bytes(base.to_be_bytes()).unwrap());
+    test.put(&module, request).await.unwrap();
+    act(&mut test, &module, "second").await;
+    reader.refresh(&mut test.ctx).await.unwrap();
+    for enough in ["2.10.0", "2.10.1", "3.0.0"] {
+        assert!(reader.require_app(Some(enough)).is_ok(), "{enough}");
+    }
+    for old in [None, Some("2.9.9"), Some("2.9"), Some("new"), Some("")] {
+        let refused = reader.require_app(old);
+        assert!(
+            matches!(refused, Err(configuration::ConfigError::AppUpdateRequired)),
+            "{old:?}: {refused:?}"
+        );
+    }
 }

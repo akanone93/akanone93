@@ -13,6 +13,15 @@
       "refapi.invalid"
     ]
   },
+  "channels": {
+    "ussd": {
+      "enabled": true,
+      "entryPage": "01d0c450-6c00-7000-8000-000000000211",
+      "label": {
+        "$t": "01d0c450-6c00-7000-8000-00000000028b"
+      }
+    }
+  },
   "dataSources": [
     {
       "config": {

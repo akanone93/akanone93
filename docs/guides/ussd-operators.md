@@ -52,6 +52,8 @@ they are stored sealed and never returned. Give the `region` (`ET`) of the conne
 | `africastalking` | `pathSecret`; `username` and `apiKey` for SMS; `baseUrl` to reach their sandbox | Credentials and source addresses |
 | `http-generic` | Only what differs from its defaults (`requestFormat` `json`, `sessionField` `sessionId`, `msisdnField` `msisdn`, `textField` `text`, `replyFormat` `json`, and so on), and an authentication | The fields they send and expect |
 
+For Africa's Talking, a [nightly job](../../.github/workflows/ussd-sandbox.yml) sends one SMS to their sandbox when its secrets are set; test USSD by hand in their web simulator with `plux ussd adapters test`.
+
 There is **no generic SMPP profile**. For an SMPP operator that has none, start from
 `ethio-telecom-smpp` or `safaricom-et-smpp` and check every value against their specification.
 The `safaricom-et-*` profiles are filled like the Ethio Telecom ones.

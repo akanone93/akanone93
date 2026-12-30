@@ -5,10 +5,9 @@
 //! movement; here the claim waits, is offered to the holder of the number, and ends once. An
 //! offer and a refusal tell nothing about the sender.
 
-use kit_contract::PersonalText;
 use kit_db::{Cause, Context, Digest, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{Instant, MovementId, OutsideAccountId, PartyId, QuoteId};
+use kit_ids::{Instant, MovementId, OutsideAccountId, PartyId, QuoteId, WalletId};
 use kit_money::{Currency, Money};
 use serde_json::json;
 
@@ -19,14 +18,11 @@ use crate::once::Once;
 use crate::ports::{Endpoint, Outside, QuoteAsk, Wallet};
 use crate::prepare::{Plan, Source};
 use crate::queries::{ClaimMoved, ClaimOffers, ClaimQuote, MatchClaim};
-use crate::records::code;
 use crate::row::Row;
-use crate::{
-    TransferClaimWaiting, TransferContent, TransferContentRow, TransferError, TransferEvent,
-    TransferRefusal,
-};
+use crate::{TransferClaimWaiting, TransferError, TransferEvent, TransferRefusal};
 
-/// A transfer that waits for this person, with what they are to confirm.
+/// A transfer that waits for this person. The content that they confirm is written by
+/// `movement` alone and read there (`movement.Get`).
 pub struct ClaimOffer {
     /// The movement that they decide with `movement.DecideApproval`.
     pub movement_id: MovementId,
@@ -34,15 +30,14 @@ pub struct ClaimOffer {
     pub amount: Money,
     /// Until when it waits.
     pub expires_at: Instant,
-    /// The content of the act `payment_claim`.
-    pub content: TransferContent,
+    /// The wallet of theirs that would get the money.
+    pub wallet_id: WalletId,
 }
 
 /// A person with the keyed hashes of the numbers that are theirs now.
 struct Holder {
     hashes: String,
     wallet: Wallet,
-    name: String,
 }
 
 fn money(row: &Row) -> Result<Money, Fault> {
@@ -95,7 +90,7 @@ impl<O: Outside> TransferModule<O> {
         amount: Money,
     ) -> Result<Plan, Fault> {
         if source.end.kind != "wallet" {
-            return Err(TransferError::ReceiverNotReachable.into());
+            return Err(self.unreachable());
         }
         let sender = self.outside.person(party).await?;
         if sender.is_some_and(|p| p.phones.iter().any(|own| own == phone)) {
@@ -170,7 +165,6 @@ impl<O: Outside> TransferModule<O> {
         Ok(Some(Holder {
             hashes: json!(hashes).to_string(),
             wallet,
-            name: person.name,
         }))
     }
 
@@ -284,31 +278,13 @@ impl<O: Outside> TransferModule<O> {
 fn offer(row: &Row, holder: &Holder) -> Result<ClaimOffer, Fault> {
     let amount = money(row)?;
     let movement = MovementId::parse(row.text("movement")?);
+    let wallet = WalletId::parse(&holder.wallet.wallet_id);
     let expires_at = Instant::parse(row.text("expires_at")?);
     let expires_at = expires_at.map_err(|_| Fault::Damaged("time"))?;
-    let shown = |key: &str, kind: &str, value: String| {
-        Ok::<_, Fault>(TransferContentRow {
-            key: code(key)?,
-            r#type: code(kind)?,
-            value: PersonalText::new(value),
-        })
-    };
-    let value = format!("{} {}", amount.to_decimal_text(), amount.currency().code());
     Ok(ClaimOffer {
         movement_id: movement.map_err(|_| Fault::Damaged("movement"))?,
         amount,
         expires_at,
-        content: TransferContent {
-            version: code("1")?,
-            act: code("payment_claim")?,
-            rows: vec![
-                shown("amount", "amount", value)?,
-                shown("to_account", "account", holder.wallet.number.clone())?,
-                shown("to_name", "name", holder.name.clone())?,
-            ],
-            r#ref: code(row.text("quote")?)?,
-            hash: None,
-            until: expires_at,
-        },
+        wallet_id: wallet.map_err(|_| Fault::Damaged("wallet"))?,
     })
 }

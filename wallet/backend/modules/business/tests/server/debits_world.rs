@@ -8,7 +8,10 @@ use core::fmt::Write as _;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use business::{Charge, Collected, Container, DebitOutcome, DebitTerms, Debits, Unavailable};
+use business::{
+    AskedMandate, Charge, Collected, Container, DebitOutcome, DebitTerms, Debits, PayerSays,
+    Unavailable,
+};
 use kit_contract::Body;
 use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 use kit_db::Work;
@@ -32,6 +35,10 @@ pub(crate) struct Net {
     pub(crate) silent: bool,
     pub(crate) refuses: bool,
     pub(crate) announced: Vec<String>,
+    /// The payer accounts that the wallet knows, and what the payer says of a mandate.
+    pub(crate) payers: BTreeMap<String, PartyId>,
+    pub(crate) says: Option<PayerSays>,
+    pub(crate) told: Vec<(PartyId, String)>,
     /// Every hand-over, also one without an answer.
     pub(crate) collected: Vec<String>,
     pub(crate) outcomes: BTreeMap<String, DebitOutcome>,
@@ -74,6 +81,34 @@ impl Debits for Network {
 
     fn fee<'a>(&'a self, _: PartyId, c: &'a Container) -> Work<'a, Money, Unavailable> {
         self.answer(|_| Some(Money::new(c.total.currency(), 0)))
+    }
+
+    fn payer_of<'a>(
+        &'a self,
+        _: PartyId,
+        account: &'a str,
+    ) -> Work<'a, Option<PartyId>, Unavailable> {
+        self.answer(|said| Some(said.payers.get(account).copied()))
+    }
+
+    fn ask_payer<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'a AskedMandate,
+    ) -> Work<'a, PayerSays, Unavailable> {
+        self.answer(|said| said.says)
+    }
+
+    fn tell_payer<'a>(
+        &'a self,
+        _: PartyId,
+        payer: PartyId,
+        mandate: &'a AskedMandate,
+    ) -> Work<'a, (), Unavailable> {
+        self.answer(|said| {
+            said.told.push((payer, mandate.id.clone()));
+            Some(())
+        })
     }
 
     fn announce<'a>(&'a self, _: PartyId, c: &'a Charge) -> Work<'a, (), Unavailable> {
@@ -151,7 +186,7 @@ pub(crate) fn day(world: &World, later: i32) -> String {
 }
 
 /// The hash that the stand-in of the vault gives the account of this name.
-fn hash_of(account: &str) -> String {
+pub(crate) fn hash_of(account: &str) -> String {
     format!("{:02x}", account.as_bytes()[0]).repeat(32)
 }
 

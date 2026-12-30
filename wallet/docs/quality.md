@@ -92,7 +92,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-040` | One trace **MUST** connect the request of the app, every part, every database call and every external call of a movement, and be found by the movement reference. The trace ID travels inside the seal; the platform sees only a number that differs for each call. | E | Medium | WIP |
 | `QLT-041` | The metrics of §3 **MUST** be exported per cell, with bounded labels and without personal data. | I | Medium | WIP |
 | `QLT-042` | Logs **MUST** be structured, carry trace, institution and movement ID, and contain no personal data, secret or message body. A test **MUST** run the end-to-end suite and scan all logs for the personal data it used. | S, E | High | WIP |
-| `QLT-043` | Every alert **MUST** name its effect on customers and link to a runbook. An alert that needs no action **MUST** be removed. | R | Medium | SPEC |
+| `QLT-043` | Every alert **MUST** name its effect on customers and link to a runbook. An alert that needs no action **MUST** be removed. | R | Medium | WIP |
 | `QLT-044` | In `live`, a probe **MUST** send one small transfer per minute between two technical wallets of each institution through the full path. Probe movements **MUST** be marked and excluded from reports and limits. | E | Medium | WIP |
 | `QLT-046` | Telemetry and the records of the watch **MUST** be separate in program, way and store. The loss of one **MUST NOT** affect the other, and nothing **MUST** be decided about security from telemetry alone. | F, S | High | WIP |
 | `QLT-045` | A service-level page **MUST** show, per institution, the targets of §2.3, the remaining error budget and the age of the last ledger proof, reconciliation and restore drill. | E | Medium | SPEC |
@@ -117,7 +117,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-061` | The portals **MUST** work in the two latest major versions of Chrome, Edge, Firefox and Safari, from 360 px width; dense work pages are designed for 1,280 px and more. | E | Medium | SPEC |
 | `QLT-062` | Crash-free sessions of the app **MUST** be at least 99.8%, and the share of sessions without a frozen screen at least 99.9%. Rollouts stop automatically below these values. | E, R | High | SPEC |
 | `QLT-063` | Every release **MUST** carry the instructions for installation, daily work, key ceremony, change of version, recovery and leaving the product. A person who did not write them **MUST** have carried out each one with the text alone on the reference installation. | R, E | High | SPEC |
-| `QLT-064` | Every release **MUST** name the day until which it gets security corrections. The operations portal **MUST** warn staff from 180 d before this day. | U, R | Medium | SPEC |
+| `QLT-064` | Every release **MUST** name the day until which it gets security corrections. The operations portal **MUST** warn staff from 180 d before this day. | U, R | Medium | WIP |
 
 ## 3. Metrics that matter
 

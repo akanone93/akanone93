@@ -10,6 +10,7 @@ use kit_contract::{Admitted, Halt, Module, PersonalText, UuidText};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::codes::connectors::Connectors as Codes;
 use kit_errors::{GeneralError, RecordId, ToRead, Unresolved};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ConsentId, MovementId};
 use serde_json::json;
 
@@ -23,6 +24,7 @@ use crate::outside::Exchange;
 use crate::queries::{AddAttempt, CallJson, FindByKey, InsertCall, NextNumber, TargetState};
 use crate::records::{Facts, facts, read_facts, row, uuid};
 use crate::registry::{OperationKind, read_json};
+use crate::rules::{MODELLED, check_holds};
 use crate::send::{attempt_row, later_by, millis};
 use crate::{
     CallDirectRequest, CallDirectResponse, ConnectorAnswerClass as Class, ConnectorCall,
@@ -129,6 +131,20 @@ impl ConnectorModule {
         RowId::new(ConsentId::new(&*self.0.clock, &*self.0.random).to_bytes())
     }
 
+    /// Whether the call is covered, and whether the model behind it was checked in time: one that
+    /// nobody checked gives no answer, and the caller's own rules decide (`RSK-112`).
+    fn covered(&self, found: &Facts, asked: &Asking) -> Result<(), Fault> {
+        covered(found, asked)?;
+        let checked = found.json.optional("model_checked_on");
+        let months = self.ports().settings().model_review_months;
+        if MODELLED.contains(&asked.operation.as_str())
+            && !check_holds(checked.as_deref(), months, self.0.clock.now())
+        {
+            return Err(ConnectorError::ConnectorClosed { next_opening: None }.into());
+        }
+        Ok(())
+    }
+
     /// Takes a call into the log, or finds the one that was taken before.
     async fn take(&self, tx: &mut Tx<'_>, asked: &Asking) -> Result<Taken, Fault> {
         if let Some(id) = first(tx, asked).await? {
@@ -137,7 +153,7 @@ impl ConnectorModule {
         let number = tx.optional::<NextNumber>((&asked.connector,)).await?;
         let number = number.ok_or(ConnectorError::ConnectorUnknown)?.0;
         let found = facts(tx, &asked.connector, &asked.operation).await?;
-        covered(&found, asked)?;
+        self.covered(&found, asked)?;
         let target_version = Self::delivers(tx, asked).await?;
         open_for(Work::NewEffect, &found)?;
         let now = self.0.clock.now();
@@ -266,6 +282,11 @@ impl ConnectorModule {
         {
             return Err(ConnectorError::ContentNotRedacted.into());
         }
+        let parts = request.content_parts.iter();
+        let parts = parts.map(|p| p.reveal_for(&Passing).as_str());
+        if !crate::foreign::only_reported(operation, parts) {
+            return Err(halt(Fault::invalid("content_parts")));
+        }
         let timeout = Duration::from_millis(found.timeout_ms().map_err(halt)?).min(left);
         let mut exchange = Exchange {
             connector_id: asked.connector.clone(),
@@ -282,7 +303,7 @@ impl ConnectorModule {
             content: request.content_parts,
         };
         if found.kind == OperationKind::Reading {
-            covered(&found, &asked).map_err(halt)?;
+            self.covered(&found, &asked).map_err(halt)?;
             open_for(Work::Reading, &found).map_err(halt)?;
             let _slot = self
                 .queued(&exchange.connector_id, found.recovered(), timeout)
@@ -349,6 +370,8 @@ impl ConnectorModule {
                     number: 1,
                 };
                 let request = exchange.clone();
+                let boundary = Boundary::new("connector.Effect", "send", Moment::BeforeSending);
+                self.0.boundaries.step_boundary(boundary);
                 let work = async move { program.send(request).await };
                 let answered = self.await_answer(ctx, sent, work, timeout).await;
                 let answered =
@@ -389,6 +412,8 @@ impl ConnectorModule {
         exchange: &Exchange,
     ) -> Result<Taken, Fault> {
         let now = millis(self.0.clock.now());
+        let boundary = Boundary::new("connector.RecordDirect", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.CallDirect"), |tx| {
             Box::pin(async move {
                 let taken = self.take(tx, asked).await?;
@@ -433,11 +458,15 @@ impl ConnectorModule {
             let id = self.new_row();
             let now = millis(self.0.clock.now());
             let attempt = attempt_row(found, id, &exchange, "read", number, now).map_err(halt)?;
+            let boundary = Boundary::new("connector.ReadOutside", "store2", Moment::BeforeChange);
+            self.0.boundaries.step_boundary(boundary);
             let added = ctx.transaction_boxed(Cause::operation("connector.CallDirect"), |tx| {
                 let attempt = attempt.clone();
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<AddAttempt>((&attempt,)).await?) })
             });
             added.await.map_err(halt)?;
+            let boundary = Boundary::new("connector.ReadOutside", "send", Moment::BeforeSending);
+            self.0.boundaries.step_boundary(boundary);
             let sent = program.send(exchange.clone());
             let reply = tokio::time::timeout(timeout, sent).await.ok().flatten();
             let verdict = self

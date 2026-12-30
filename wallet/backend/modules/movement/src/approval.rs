@@ -9,6 +9,7 @@
 use kit_contract::{Admitted, Approval, EntityRef};
 use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, MovementId, PartyId, QuoteId};
 use kit_money::Money;
 
@@ -81,6 +82,8 @@ impl Engine {
         let key = key_of(admitted.key())?;
         let principal = format!("customer:{}", customer.party);
         let (customer_ref, asked, hash) = (&customer, &request, approved.hash);
+        let boundary = Boundary::new("movement.ApproveWithPin", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let content = ctx
             .transaction_boxed(Cause::operation("movement.ApproveWithPin"), |tx| {
                 let principal = principal.clone();
@@ -107,6 +110,8 @@ impl Engine {
                 shown: &seen,
                 signature: signature.as_str(),
             };
+            let boundary = Boundary::new("movement.ApproveWithPin", "send", Moment::BeforeSending);
+            self.boundaries.step_boundary(boundary);
             let checked = self.parts.pins.check(sealed).await;
             checked.map_err(|refused| Fault::Pin(Box::new(refused)))?;
         }
@@ -184,11 +189,16 @@ impl Engine {
         if request.decision == MovementDecision::Claim {
             return self.claim(ctx, admitted, &request).await;
         }
+        if let MovementWaiting::MandateId(mandate) = request.waiting {
+            return self.decide_mandate(ctx, admitted, mandate, &request).await;
+        }
         let decision = decision(admitted, &request)?;
         let asked = &decision;
         let cause = Cause::operation("movement.DecideApproval");
         self.learn_owners(ctx, decision.movement, "movement.DecideApproval")
             .await?;
+        let boundary = Boundary::new("movement.DecideApproval", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let late = ctx
             .transaction_boxed(cause, |tx| Box::pin(self.decide_in(tx, asked)))
             .await?;
@@ -210,6 +220,29 @@ impl Engine {
         })
     }
 
+    /// Whether this person may decide it as the second one, and until when it can be decided;
+    /// nothing for a movement that asks nobody else.
+    pub(crate) async fn may_second(
+        &self,
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+        me: PartyId,
+    ) -> Result<Option<(bool, i64)>, Fault> {
+        let need = self.need(tx, stored).await?;
+        let Some((rule, until, named)) = need else {
+            return Ok(None);
+        };
+        let may = if named.is_empty() {
+            let directory = &self.parts.directory;
+            directory.may_decide(tx, stored.party, &rule, me).await?
+        } else {
+            // Named with the quote, and still a holder.
+            let from = self.parts.directory.wallet(tx, stored.source).await?;
+            named.contains(&me) && from.is_some_and(|from| from.holders.contains(&me))
+        };
+        Ok(Some((may, until)))
+    }
+
     /// The movement that this person may decide, with the facts of its receiver.
     async fn waiting_for(
         &self,
@@ -220,19 +253,10 @@ impl Engine {
         let ids = [row(decision.movement.to_bytes())];
         tx.lock::<LockMovement>(&ids).await?;
         let stored = load(tx, decision.movement).await?.ok_or_else(unknown)?;
-        let need = self.need(tx, &stored).await?;
-        let (rule, until, named) = need.ok_or_else(unknown)?;
-        let may = if named.is_empty() {
-            let directory = &self.parts.directory;
-            directory
-                .may_decide(tx, stored.party, &rule, decision.me)
-                .await?
-        } else {
-            // Named with the quote, and still a holder.
-            let from = self.parts.directory.wallet(tx, stored.source).await?;
-            named.contains(&decision.me)
-                && from.is_some_and(|from| from.holders.contains(&decision.me))
-        };
+        let (may, until) = self
+            .may_second(tx, &stored, decision.me)
+            .await?
+            .ok_or_else(unknown)?;
         // The initiator is told that they must differ; a stranger learns nothing.
         if decision.me == stored.party {
             return Err(MovementError::ApprovalInvalid.into());
@@ -333,6 +357,8 @@ impl Engine {
         for (id,) in overdue {
             let id = MovementId::from_bytes(*id.as_bytes());
             let id = id.map_err(|_| Fault::Damaged("movement"))?;
+            let boundary = Boundary::new("movement.Expire", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(Cause::job("movement.Resume"), |tx| {
                 Box::pin(async move {
                     let ids = [row(id.to_bytes())];
@@ -353,7 +379,7 @@ impl Engine {
     }
 }
 
-fn receiver(to: WalletFacts) -> Receiver {
+pub(crate) fn receiver(to: WalletFacts) -> Receiver {
     Receiver {
         owner: to.owner,
         account: to.number.clone(),

@@ -9,10 +9,11 @@ use std::collections::BTreeSet;
 
 use kit_contract::{Code, Refusal, UuidText, Value};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use proofs::Word as _;
 use serde_json::json;
 
-use crate::checks::{addresses, findings, list, part, text};
+use crate::checks::{addresses, findings, list, part, supplier_named, text};
 use crate::contract::NEEDED;
 use crate::decode::parsed;
 use crate::evidence::{Signed, behaviour_hash};
@@ -108,6 +109,8 @@ impl ConnectorModule {
                 .cmp(&b.registration.connector_id)
         });
         let at = signed.signed_at();
+        let boundary = Boundary::new("connector.Release", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.Register"), |tx| {
             let checked = &checked;
             Box::pin(async move { self.take_all(tx, checked, at).await })
@@ -141,6 +144,10 @@ impl ConnectorModule {
             let found = findings(&document, r, r#use, self.ports());
             if !found.is_empty() {
                 return Err(invalid(&found));
+            }
+            let live = self.ports().trust().env == proofs::Env::Live;
+            if live && r#use == ConnectorUse::Active && !self.supplier_named(&document) {
+                return Err(invalid(&["supplier"]));
             }
         } else if text(&document, "use") != r#use.code() {
             return Err(invalid(&["document_differs"]));
@@ -191,6 +198,13 @@ impl ConnectorModule {
         agrees
             .then_some(())
             .ok_or_else(|| invalid(&["description"]))
+    }
+
+    /// The supplier is named, and its plan for leaving was tested on a day that has begun.
+    fn supplier_named(&self, document: &Value) -> bool {
+        let now = self.0.clock.now().to_string();
+        let today = now.get(..10).map(kit_ids::CalendarDate::parse);
+        today.is_some_and(|today| today.is_ok_and(|today| supplier_named(document, today)))
     }
 
     /// The gate reports every required credential as tested and valid for at least 7 d.

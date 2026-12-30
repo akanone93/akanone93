@@ -15,7 +15,7 @@ use crate::world::{BASE, NOW, PARTY, PARTY_TWO, World, fact};
 #[test]
 fn every_delivered_definition_is_there_and_passes_its_check() {
     let definitions = delivered();
-    assert_eq!(definitions.len(), 40);
+    assert_eq!(definitions.len(), 45);
     for definition in &definitions {
         assert!(check(definition).is_ok(), "{}", definition.code);
     }

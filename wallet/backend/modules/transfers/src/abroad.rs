@@ -4,7 +4,7 @@
 //! Transfers abroad (TRF-030 to TRF-036). They go out only through a quote of `remit_out`;
 //! here are the corridor and data checks, the reports of the partner and cancellation.
 
-use kit_contract::{Admitted, Caller, Country};
+use kit_contract::{Admitted, Caller, Country, Names};
 use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, OutsideAccountId};
@@ -12,9 +12,11 @@ use kit_money::Money;
 use serde_json::json;
 
 use crate::abroad_ports::{AbroadReceiver, CancelOutcome, Corridor, RemitReport, RemitStatus};
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
-use crate::module::{TransferModule, customer};
+use crate::module::TransferModule;
 use crate::once::Once;
+use crate::party_data::SENDER;
 use crate::ports::{Endpoint, Outside, QuoteAsk};
 use crate::prepare::{Plan, Source};
 use crate::queries::{RemitCancel, RemitQuote, RemitReported, RemitView};
@@ -37,33 +39,55 @@ pub(crate) struct RemitTerms {
     funds: String,
 }
 
-/// The given data, where it is exactly what the corridor lists (TRF-031).
-fn listed(order: &TransferAbroad, corridor: &Corridor) -> Result<Vec<(String, String)>, Fault> {
+/// Adds a missing item. An item that the register of names does not have is named as `fields`,
+/// so that no text of another system leaves in a refusal.
+fn lacking(missing: &mut Names, item: &str) {
+    let more = missing.with(item).or_else(|| missing.with("fields"));
+    *missing = more.unwrap_or(*missing);
+}
+
+/// The given data of the receiver, where it is exactly what the corridor lists (TRF-031).
+fn listed(
+    order: &TransferAbroad,
+    corridor: &Corridor,
+    missing: &mut Names,
+) -> Result<Vec<(String, String)>, Fault> {
     let mut given = Vec::with_capacity(corridor.required.len());
-    for name in &corridor.required {
-        let mut found = order.fields.iter().filter(|f| f.code.as_str() == name);
-        let value = found
-            .next()
-            .map(|f| f.value.reveal_for(&crate::receiver::Looking).trim());
-        let value = value.filter(|v| !v.is_empty() && v.chars().count() <= 140);
-        let value = value.ok_or(TransferError::SenderReceiverDataMissing)?;
+    let mut known = 0_usize;
+    for item in corridor.required.iter().filter(|i| !i.starts_with(SENDER)) {
+        let mut found = order.fields.iter().filter(|f| f.code.as_str() == item);
+        let first = found.next();
         if found.next().is_some() {
             return Err(invalid("fields"));
         }
-        given.push((name.clone(), value.to_owned()));
+        known = known.saturating_add(usize::from(first.is_some()));
+        let value = first.map(|f| f.value.reveal_for(&crate::receiver::Looking).trim());
+        match value.filter(|v| !v.is_empty() && v.chars().count() <= 140) {
+            Some(value) => given.push((item.clone(), value.to_owned())),
+            None => lacking(missing, item),
+        }
     }
-    if given.len() != order.fields.len() {
+    if known != order.fields.len() {
         return Err(invalid("fields"));
     }
     Ok(given)
 }
 
 impl<O: Outside> TransferModule<O> {
+    /// Adds what the law asks for beside the partner (TRF-085).
+    fn with_law(&self, corridor: &mut Corridor, amount: Option<Money>) {
+        for item in self.asked_by_law("remit_out", amount).iter() {
+            if !corridor.required.iter().any(|known| known == item) {
+                corridor.required.push(item.to_owned());
+            }
+        }
+    }
+
     /// The open corridor for this order and amount (TRF-030).
     async fn corridor(&self, order: &TransferAbroad, amount: Money) -> Result<Corridor, Fault> {
         let method = order.method.as_str();
         let corridors = self.outside.corridors().await?;
-        let found = corridors.into_iter().find(|c| {
+        let mut found = corridors.into_iter().find(|c| {
             c.open
                 && c.country == order.country.as_str()
                 && METHODS.contains(&method)
@@ -71,6 +95,9 @@ impl<O: Outside> TransferModule<O> {
                 && c.most.currency() == amount.currency()
                 && c.most.minor_units() >= amount.minor_units()
         });
+        if let Some(corridor) = &mut found {
+            self.with_law(corridor, Some(amount));
+        }
         Ok(found.ok_or(TransferError::CorridorNotAvailable)?)
     }
 
@@ -87,17 +114,32 @@ impl<O: Outside> TransferModule<O> {
             return Err(invalid("source"));
         }
         let corridor = self.corridor(order, amount).await?;
-        let needed = |code: Option<&kit_contract::Code>| {
-            let code = code.map(|c| c.as_str().to_owned());
-            code.ok_or(TransferError::SenderReceiverDataMissing)
+        let mut missing = Names::NONE;
+        let fields = listed(order, &corridor, &mut missing)?;
+        let codes = [
+            ("purpose_code", &order.purpose_code),
+            ("relation_code", &order.relation_code),
+            ("source_of_funds_code", &order.source_of_funds_code),
+        ];
+        let [purpose, relation, funds] = codes.map(|(item, code)| {
+            if code.is_none() {
+                lacking(&mut missing, item);
+            }
+            code.as_ref().map(|c| c.as_str().to_owned())
+        });
+        let sender = corridor.required.iter().map(String::as_str);
+        for item in self.sender_missing(party, sender).await?.iter() {
+            lacking(&mut missing, item);
+        }
+        let (Some(purpose), Some(relation), Some(funds), true) =
+            (purpose, relation, funds, missing.is_empty())
+        else {
+            return Err(TransferError::SenderReceiverDataMissing { missing }.into());
         };
-        let purpose = needed(order.purpose_code.as_ref())?;
-        let relation = needed(order.relation_code.as_ref())?;
-        let funds = needed(order.source_of_funds_code.as_ref())?;
         let receiver = AbroadReceiver {
             country: corridor.country.clone(),
             method: order.method.as_str().to_owned(),
-            fields: listed(order, &corridor)?,
+            fields,
         };
         let key = once.derive(&self.keys, "receiver");
         let reference = self.outside.keep_receiver(party, &receiver, key).await?;
@@ -166,12 +208,16 @@ impl<O: Outside> TransferModule<O> {
 
     pub(crate) async fn corridors_of(&self) -> Result<ListCorridorsResponse, Fault> {
         let open = self.outside.corridors().await?;
-        let shown = open.into_iter().filter(|c| c.open).map(|c| {
+        let shown = open.into_iter().filter(|c| c.open).map(|mut c| {
+            self.with_law(&mut c, None);
             let codes = |words: &[String]| words.iter().map(|w| code(w)).collect::<Result<_, _>>();
+            // The sender is asked only for what is not known from the verified data.
+            let asked = c.required.iter().filter(|item| !item.starts_with(SENDER));
+            let asked: Vec<String> = asked.cloned().collect();
             Ok::<_, Fault>(TransferCorridor {
                 country: Country::parse(&c.country).map_err(|_| Fault::Damaged("country"))?,
                 methods: codes(&c.methods)?,
-                required: codes(&c.required)?,
+                required: codes(&asked)?,
             })
         });
         Ok(ListCorridorsResponse {
@@ -279,7 +325,7 @@ impl<O: Outside> TransferModule<O> {
             }
             None
         } else {
-            Some(customer(admitted)?)
+            Some(self.party_of(admitted, Touches::default()).await?)
         };
         let movement = request.movement_id.to_string();
         let (owner, state) = self.stands(ctx, &movement).await?;
@@ -314,7 +360,7 @@ impl<O: Outside> TransferModule<O> {
             }
             None
         } else {
-            Some(customer(admitted)?)
+            Some(self.party_of(admitted, Touches::default()).await?)
         };
         let once = Once::of(&self.keys, admitted, &request)?;
         self.begin(ctx, &once, name).await?;

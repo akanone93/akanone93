@@ -110,18 +110,18 @@ type place struct {
 	session, person string
 	key             []byte
 	keyID           string
+	// bounds are those of the app.
+	bounds bounds
 }
 
 // store keeps sessions in the shared cache. Each of its errors carries
 // PLX-4501: there is no second place to look, because a state that may be
 // old can hold a payment that was made since (CHN-012).
 type store struct {
-	cache    Cache
-	keys     Keys
-	channel  string
-	lifetime time.Duration
-	maxBytes int
-	now      func() time.Time
+	cache   Cache
+	keys    Keys
+	channel string
+	now     func() time.Time
 }
 
 // unavailable wraps a failure of the cache or the keys.
@@ -129,8 +129,8 @@ func unavailable(err error, what string) error {
 	return plxerr.Wrap(plxerr.TextSessionStateUnavailable, err, "%s", what)
 }
 
-// place finds where the session of a contact is kept.
-func (s *store) place(ctx context.Context, c Contact) (place, error) {
+// place finds where the session of a contact is kept, and within which bounds.
+func (s *store) place(ctx context.Context, c Contact, within bounds) (place, error) {
 	key, id, err := s.keys.SessionKey(ctx, c.Organization, c.App)
 	if err != nil {
 		return place{}, unavailable(err, "the session key of the app is not available")
@@ -138,7 +138,7 @@ func (s *store) place(ctx context.Context, c Contact) (place, error) {
 	if len(key) != keySize || len(id) > 0xff {
 		return place{}, unavailable(fmt.Errorf("a session key has %d bytes, not %d", len(key), keySize), "the session key of the app is not usable")
 	}
-	p := place{organization: c.Organization, app: c.App, environment: c.Environment, key: key, keyID: id}
+	p := place{organization: c.Organization, app: c.App, environment: c.Environment, key: key, keyID: id, bounds: within}
 	p.session = p.hash("session", c.Environment, c.Session)
 	if c.Person != "" {
 		p = p.of(c.Person)
@@ -198,7 +198,7 @@ func (s *store) load(ctx context.Context, p place) (*record, []byte, error) {
 		return nil, nil, unavailable(err, "the session state could not be opened")
 	}
 	// The cache rounds lifetimes up to seconds.
-	if !r.SteppedAt.Add(s.lifetime).After(s.now()) {
+	if !r.SteppedAt.Add(p.bounds.lifetime).After(s.now()) {
 		return nil, raw, nil
 	}
 	return r, raw, nil
@@ -211,7 +211,7 @@ func (s *store) save(ctx context.Context, p place, old []byte, r *record) (bool,
 	if err != nil {
 		return false, unavailable(err, "the session state could not be sealed")
 	}
-	ok, err := s.cache.CompareAndSwap(ctx, s.recordKey(p), old, sealed, s.lifetime)
+	ok, err := s.cache.CompareAndSwap(ctx, s.recordKey(p), old, sealed, p.bounds.lifetime)
 	if err != nil {
 		return false, unavailable(err, "the session state could not be written")
 	}
@@ -264,6 +264,21 @@ func (s *store) release(ctx context.Context, p place, token []byte) {
 // pointer is what the person's key holds while the session at p is theirs.
 func (p place) pointer() []byte { return []byte(p.session + " " + p.environment) }
 
+// held returns the place of the session that is the person's now.
+func (s *store) held(ctx context.Context, p place) (other place, found bool, err error) {
+	pointer, ok, err := s.cache.Get(ctx, s.personKey(p))
+	if err != nil {
+		return place{}, false, unavailable(err, "the person's session could not be looked up")
+	}
+	return p.pointed(pointer), ok, nil
+}
+
+// pointed is the place a pointer of the same person names.
+func (p place) pointed(pointer []byte) place {
+	p.session, p.environment, _ = strings.Cut(string(pointer), " ")
+	return p
+}
+
 // takeOver makes the session at p the person's only one and returns the place
 // of the one it was before (CHN-031).
 func (s *store) takeOver(ctx context.Context, p place) (other place, found bool, err error) {
@@ -276,7 +291,7 @@ func (s *store) takeOver(ctx context.Context, p place) (other place, found bool,
 		if !ok {
 			held = nil
 		}
-		swapped, err := s.cache.CompareAndSwap(ctx, s.personKey(p), held, mine, s.lifetime)
+		swapped, err := s.cache.CompareAndSwap(ctx, s.personKey(p), held, mine, p.bounds.lifetime)
 		if err != nil {
 			return place{}, false, unavailable(err, "the person's session could not be recorded")
 		}
@@ -288,9 +303,7 @@ func (s *store) takeOver(ctx context.Context, p place) (other place, found bool,
 		if !ok || bytes.Equal(held, mine) {
 			return place{}, false, nil
 		}
-		other = p
-		other.session, other.environment, _ = strings.Cut(string(held), " ")
-		return other, true, nil
+		return p.pointed(held), true, nil
 	}
 }
 
@@ -299,7 +312,7 @@ func (s *store) keep(ctx context.Context, p place) error {
 	if p.person == "" {
 		return nil
 	}
-	if _, err := s.cache.CompareAndSwap(ctx, s.personKey(p), p.pointer(), p.pointer(), s.lifetime); err != nil {
+	if _, err := s.cache.CompareAndSwap(ctx, s.personKey(p), p.pointer(), p.pointer(), p.bounds.lifetime); err != nil {
 		return unavailable(err, "the person's session could not be recorded")
 	}
 	return nil
@@ -361,7 +374,7 @@ func (s *store) seal(p place, r *record) ([]byte, error) {
 	out = binary.BigEndian.AppendUint64(out, r.Version)
 	out = append(out, nonce...)
 	out = a.Seal(out, nonce, plain, s.bound(p, r.Version))
-	if len(out) > s.maxBytes {
+	if len(out) > p.bounds.maxBytes {
 		return nil, errTooLarge
 	}
 	return out, nil

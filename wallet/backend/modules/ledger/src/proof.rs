@@ -5,11 +5,12 @@
 //! nothing here uses the posting code.
 
 use kit_db::{Cause, Context, RowId, Rx, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{BusinessDate, LedgerAccountId};
 
 use crate::queries::{
     AccountsOfBlock, AccountsOfJournals, CheckBooks, Differences, FindProof, FinishProof,
-    FirstBlockSince, RunningProofs, StartProof, TakeProof,
+    FirstBlockSince, NewestProof, RunningProofs, StartProof, TakeProof,
 };
 use crate::source::Source;
 use crate::values::{Key, code, count, date, instant, known, money};
@@ -52,6 +53,19 @@ impl Ledger {
         let started = tx.optional::<StartProof>(params).await?;
         let number = started.and_then(|row| row.0);
         count(number.ok_or(Fault::invalid("from_date"))?)
+    }
+
+    /// The number of the newest proof that has a result.
+    ///
+    /// # Errors
+    /// `NotFound` if no proof has ended.
+    pub async fn newest_proof<'a, 'env: 'a>(
+        &self,
+        source: impl Into<Source<'a, 'env>>,
+    ) -> Result<u64, Fault> {
+        let row = source.into().optional::<NewestProof>(()).await?;
+        let (number,) = row.ok_or(Fault::General(kit_errors::GeneralError::NotFound))?;
+        count(number)
     }
 
     /// A proof with everything that it has found.
@@ -150,6 +164,8 @@ impl Ledger {
         findings.extend(broken);
         let findings = &findings;
         let proof_of = &proof;
+        let boundary = Boundary::new("ledger.CheckProof", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::job("ledger.Proof"), |tx| {
             Box::pin(async move { self.finish(tx, proof_of, findings).await })
         })

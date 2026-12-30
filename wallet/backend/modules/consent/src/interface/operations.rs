@@ -376,7 +376,7 @@ pub(super) const RECORD_INCIDENT: Operation = Operation {
     acts: &[],
     confirmation: "",
     part: "",
-    takes_id: false,
+    takes_id: true,
 };
 
 /// `consent.UpdateIncident`.
@@ -395,7 +395,7 @@ pub(super) const UPDATE_INCIDENT: Operation = Operation {
     acts: &[],
     confirmation: "",
     part: "",
-    takes_id: false,
+    takes_id: true,
 };
 
 /// `consent.ListAffected`.

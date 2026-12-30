@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, EntityRef, UuidText};
 use kit_db::{Cause, Context, Database, DbError, Tx, Work};
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::{
     BusinessDate, BusinessZone, ClosingTime, FixedClock, Instant, LedgerAccountId, MovementId,
     PartyId, SeededRandom,
@@ -100,6 +101,7 @@ pub(crate) struct World {
     pub(crate) random: Arc<SeededRandom>,
     pub(crate) heard: Arc<Heard>,
     pub(crate) orders: Arc<Orders>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 pub(crate) fn code(text: &str) -> Code {
@@ -147,6 +149,7 @@ impl World {
         );
         let heard = Arc::new(Heard::default());
         let orders = Arc::new(Orders::default());
+        let stop = Arc::new(StopAt::default());
         let wallets = Wallets::new(
             ledger.clone(),
             clock.clone(),
@@ -155,7 +158,8 @@ impl World {
             heard.clone(),
             orders.clone(),
         )
-        .with_levels(Arc::new(CellLevel::Normal));
+        .with_levels(Arc::new(CellLevel::Normal))
+        .watched_by(Boundaries::watched(stop.clone()));
         let world = Self {
             db,
             database,
@@ -165,6 +169,7 @@ impl World {
             random,
             heard,
             orders,
+            stop,
         };
         let day = BusinessDate::parse("2026-03-10").unwrap();
         while world

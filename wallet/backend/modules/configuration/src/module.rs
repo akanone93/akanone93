@@ -10,6 +10,7 @@ use kit_class::Purpose;
 use kit_contract::{Admitted, Code, Declared, Hash, PersonalText, Refusal, Token};
 use kit_db::{DbError, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
 use kit_ids::{Clock, ConfigVersionId, Random, StaffId};
 use serde_json::Value;
 
@@ -57,9 +58,17 @@ pub struct Configuration {
     pub(crate) reports: Arc<dyn Reports>,
     pub(crate) persons: Option<Arc<dyn PersonValues>>,
     pub(crate) owners: Vec<Arc<dyn crate::Owner>>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl Configuration {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// The module over a loaded snapshot.
     #[must_use]
     pub fn new(
@@ -76,6 +85,7 @@ impl Configuration {
             reports: Arc::new(Unreported),
             persons: None,
             owners: Vec::new(),
+            boundaries: Boundaries::default(),
         }
     }
 

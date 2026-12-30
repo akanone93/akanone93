@@ -21,6 +21,7 @@ mod leftover;
 mod modes;
 mod money;
 mod opening;
+mod pack;
 mod provider;
 mod replacement;
 mod rules;

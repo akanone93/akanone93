@@ -162,7 +162,14 @@ func newWorld(t *testing.T) *world {
 	}
 	delegates := runtimesync.Delegates{Registry: w.identities}
 	if w.handler, err = runtimesync.New(runtimesync.Options{
-		Runtimes: w.runtimes, Releases: w.releases,
+		Runtimes: w.runtimes, Releases: w.releases, Installation: limits.Defaults(),
+		Limits: func(ctx context.Context, organization, app string) (set limits.Set, err error) {
+			err = w.DB.InTx(ctx, storage.Tenant{OrganizationID: organization}, func(ctx context.Context, tx pgx.Tx) error {
+				set, err = w.Tenancy.Effective(ctx, tx, organization, app, "")
+				return err
+			})
+			return set, err
+		},
 		Secrets: map[runtimepb.ConnectionKind]runtimesync.Secrets{
 			runtimepb.ConnectionKind_CONNECTION_KIND_ADAPTER:       w.connections,
 			runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE: delegates, runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE: delegates,

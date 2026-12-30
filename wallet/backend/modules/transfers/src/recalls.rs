@@ -10,6 +10,7 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId};
 use serde_json::json;
 
+use crate::acting::Touches;
 use crate::fault::{Fault, invalid, not_found};
 use crate::module::{TransferModule, customer};
 use crate::once::Once;
@@ -138,7 +139,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::RequestRecall>,
         request: RequestRecallRequest,
     ) -> Result<RequestRecallResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         self.begin(ctx, &once, "transfer.RequestRecall").await?;
         let id = uuid(once.derive(&self.keys, "recall"))?.as_str().to_owned();
@@ -189,7 +190,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::AnswerRecall>,
         request: AnswerRecallRequest,
     ) -> Result<AnswerRecallResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         self.begin(ctx, &once, "transfer.AnswerRecall").await?;
         let id = request.recall_id.as_str();
@@ -287,7 +288,7 @@ impl<O: Outside> TransferModule<O> {
         admitted: &Admitted<op::EscalateRecall>,
         request: EscalateRecallRequest,
     ) -> Result<EscalateRecallResponse, Fault> {
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         let once = Once::of(&self.keys, admitted, &request)?;
         once.take(tx).await?;
         let row = close(tx, request.recall_id.as_str(), &party, "case").await?;
@@ -303,7 +304,7 @@ impl<O: Outside> TransferModule<O> {
         request: ListRecallsRequest,
     ) -> Result<ListRecallsResponse, Fault> {
         // Staff are not built: what cannot be checked stays refused.
-        let party = customer(admitted)?;
+        let party = self.party_of(admitted, Touches::default()).await?;
         if request.party_id.is_some_and(|id| id.to_string() != party) {
             return Err(not_found());
         }

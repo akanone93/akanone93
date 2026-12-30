@@ -17,10 +17,16 @@ Studio plays the same sessions beside the canvas.
 plux ussd simulate                                  # asks for the number to dial and each reply
 plux ussd simulate --dial '*847#' --locale am
 plux ussd simulate --script balance.json --json     # for CI
+plux ussd simulate --app 0198… --environment production --release 12 --script balance.json
 ```
+
+With `--app` the server plays the app instead of the working directory: the release `--release`, or the draft without it. Data comes from the documents' design-time values there too, so nothing is called and no customer is involved. It needs `plux login` and the permission `ussd.simulate`. A script that passed on the project can so be run again on the release that was approved.
 
 | Flag | Meaning |
 |---|---|
+| `--app` | The app of the server to play (default the one of `plux.json`, when `--release` or `--environment` is given). |
+| `--environment` | The key of its environment (default `development`). |
+| `--release` | The number of the release to play. Without it the draft is played. |
 | `--profile` | The operator profile to imitate (default `simulator`); an unknown one is `PLX-9500`. |
 | `--locale` | The person's language. |
 | `--dial` | What to dial. The digits after the short code choose from the first screens: `*847*1*2#`. |

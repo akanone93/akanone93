@@ -9,6 +9,7 @@ use core::cmp::Reverse;
 use kit_contract::{Admitted, Caller, Code, Declared, Token};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, MovementId, PartyId, WalletId};
 use kit_money::Money;
 
@@ -93,14 +94,15 @@ async fn details(tx: &mut Tx<'_>, id: MovementId, me: PartyId) -> Result<Movemen
         links: Vec::new(),
         expected_at: None,
         records: Vec::new(),
+        content: None,
     })
 }
 
 /// The place after which the next page starts.
 #[derive(Clone, Copy)]
-struct Cursor {
-    created_ms: i64,
-    id: [u8; 16],
+pub(crate) struct Cursor {
+    pub(crate) created_ms: i64,
+    pub(crate) id: [u8; 16],
 }
 
 impl Cursor {
@@ -108,6 +110,16 @@ impl Cursor {
         created_ms: i64::MAX,
         id: [0xff; 16],
     };
+
+    /// These movements with the newest first, and the place where the next page starts.
+    pub(crate) fn sorted(mut stored: Vec<Stored>, more: bool) -> (Vec<Stored>, Option<Self>) {
+        stored.sort_by_key(|one| Reverse((one.created_ms, one.movement.movement_id.to_bytes())));
+        let last = stored.last().filter(|_| more).map(|last| Self {
+            created_ms: last.created_ms,
+            id: last.movement.movement_id.to_bytes(),
+        });
+        (stored, last)
+    }
 
     fn text(self) -> String {
         format!("{}.{:032x}", self.created_ms, u128::from_be_bytes(self.id))
@@ -123,9 +135,10 @@ impl Cursor {
 }
 
 /// The filters of a customer, as the database takes them.
-struct Filters {
-    size: u32,
-    after: Cursor,
+pub(crate) struct Filters {
+    pub(crate) size: u32,
+    pub(crate) after: Cursor,
+    to_decide: bool,
     movement_type: Option<String>,
     state: Option<&'static str>,
     currency: Option<String>,
@@ -135,6 +148,21 @@ struct Filters {
     wallet: Option<WalletId>,
     structured_reference: Option<String>,
     network_ref: Option<String>,
+}
+
+impl Filters {
+    /// Whether no other filter than that of the page is set.
+    fn nothing_else(&self) -> bool {
+        self.movement_type.is_none()
+            && self.state.is_none()
+            && self.currency.is_none()
+            && self.amounts == (None, None)
+            && self.times == (None, None)
+            && self.quote.is_none()
+            && self.wallet.is_none()
+            && self.structured_reference.is_none()
+            && self.network_ref.is_none()
+    }
 }
 
 fn filters(request: &ListRequest) -> Result<Filters, Fault> {
@@ -158,9 +186,10 @@ fn filters(request: &ListRequest) -> Result<Filters, Fault> {
     let wallet = request.endpoint.as_ref().map(|endpoint| {
         WalletId::parse(&endpoint.to_string()).map_err(|_| Fault::invalid("endpoint"))
     });
-    Ok(Filters {
+    let filters = Filters {
         size,
         after,
+        to_decide: request.to_decide,
         movement_type: request.movement_type.as_ref().map(Code::to_string),
         state: request.state.map(MovementState::code),
         currency: currency.map(|currency| currency.code().to_owned()),
@@ -173,7 +202,24 @@ fn filters(request: &ListRequest) -> Result<Filters, Fault> {
         wallet: wallet.transpose()?,
         structured_reference: request.structured_reference.as_ref().map(Code::to_string),
         network_ref: request.network_ref.as_ref().map(ToString::to_string),
-    })
+    };
+    if filters.to_decide && !filters.nothing_else() {
+        return Err(Fault::invalid("to_decide"));
+    }
+    Ok(filters)
+}
+
+/// The IDs of this page, of which one more was read, and whether another page follows.
+pub(crate) fn page_of(found: Vec<(RowId,)>, size: u32) -> Result<(Vec<RowId>, bool), Fault> {
+    let size = usize::try_from(size).map_err(|_| Fault::invalid("page_size"))?;
+    let more = found.len() > size;
+    Ok((found.into_iter().take(size).map(|(id,)| id).collect(), more))
+}
+
+/// The token of the page after this place.
+fn token(next: Option<Cursor>) -> Result<Option<Token>, Fault> {
+    let next = next.map(|last| Token::parse(&last.text()));
+    next.transpose().map_err(|_| Fault::Damaged("page token"))
 }
 
 impl Engine {
@@ -182,7 +228,10 @@ impl Engine {
         tx: &mut Tx<'_>,
         me: PartyId,
         filters: &Filters,
-    ) -> Result<(Vec<Movement>, Option<Token>), Fault> {
+    ) -> Result<(Vec<Movement>, Option<Cursor>), Fault> {
+        if filters.to_decide {
+            return self.asked_page(tx, me, filters).await;
+        }
         if let Some(wallet) = filters.wallet {
             match self.parts.wallets.balance_for(tx, me, wallet).await {
                 Err(wallets::Fault::General(_)) => {
@@ -191,7 +240,6 @@ impl Engine {
                 other => other?,
             };
         }
-        let size = usize::try_from(filters.size).map_err(|_| Fault::invalid("page_size"))?;
         let party = me.to_string();
         // One more than the page tells whether another follows.
         let found = tx
@@ -213,17 +261,8 @@ impl Engine {
                 filters.network_ref.as_deref(),
             ))
             .await?;
-        let more = found.len() > size;
-        let ids: Vec<RowId> = found.into_iter().take(size).map(|(id,)| id).collect();
-        let mut stored = load_many(tx, &ids).await?;
-        stored.sort_by_key(|one| Reverse((one.created_ms, one.movement.movement_id.to_bytes())));
-        let last = stored.last().filter(|_| more).map(|last| Cursor {
-            created_ms: last.created_ms,
-            id: last.movement.movement_id.to_bytes(),
-        });
-        let next = last
-            .map(|last| Token::parse(&last.text()).map_err(|_| Fault::Damaged("page token")))
-            .transpose()?;
+        let (ids, more) = page_of(found, filters.size)?;
+        let (stored, next) = Cursor::sorted(load_many(tx, &ids).await?, more);
         let movements = stored.into_iter().filter_map(|one| seen_by(one, me));
         Ok((movements.collect(), next))
     }
@@ -236,10 +275,18 @@ impl Engine {
         id: MovementId,
     ) -> Result<MovementDetails, Fault> {
         let me = reader(admitted)?;
-        ctx.transaction_boxed(Cause::operation("movement.Get"), |tx| {
-            Box::pin(details(tx, id, me))
-        })
-        .await
+        let boundary = Boundary::new("movement.DetailsOf", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
+        let own = ctx
+            .transaction_boxed(Cause::operation("movement.Get"), |tx| {
+                Box::pin(details(tx, id, me))
+            })
+            .await;
+        match own {
+            // It may wait for their decision.
+            Err(Fault::General(GeneralError::NotFound)) => self.asked_details(ctx, id, me).await,
+            other => other,
+        }
     }
 
     /// A movement of the caller by its reference.
@@ -250,6 +297,8 @@ impl Engine {
         reference: &str,
     ) -> Result<MovementDetails, Fault> {
         let me = reader(admitted)?;
+        let boundary = Boundary::new("movement.DetailsByReference", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("movement.GetByReference"), |tx| {
             Box::pin(async move {
                 let found = tx.optional::<ByReference>((reference,)).await?;
@@ -272,14 +321,16 @@ impl Engine {
         let me = reader(admitted)?;
         let filters = filters(request)?;
         let filters = &filters;
-        let (movements, next_page_token) = ctx
+        let boundary = Boundary::new("movement.ListOf", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
+        let (movements, next) = ctx
             .transaction_boxed(Cause::operation("movement.List"), |tx| {
                 Box::pin(self.page(tx, me, filters))
             })
             .await?;
         Ok(ListResponse {
             movements,
-            next_page_token,
+            next_page_token: token(next)?,
             as_of: self.parts.clock.now(),
         })
     }

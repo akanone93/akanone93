@@ -36,7 +36,7 @@ pub(crate) fn uuid_text(row: &RowId) -> Result<UuidText, Fault> {
     UuidText::parse(&text).map_err(|_| Fault::Damaged("id"))
 }
 
-fn of(amounts: &[Money], currency: Currency) -> i64 {
+pub(crate) fn of(amounts: &[Money], currency: Currency) -> i64 {
     let fits = |money: &&Money| money.currency() == currency;
     amounts
         .iter()

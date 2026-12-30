@@ -4,10 +4,13 @@
 package textrt
 
 import (
+	"slices"
+
 	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 )
 
 // readApp reads the app bundle, and gives the types its plugins may name
@@ -234,6 +237,7 @@ func (t table) node(n *fbs.Node, count int) *nodeModel {
 	m.nativeSlot, m.testID = t.str(n.NativeSlot()), t.str(n.TestId())
 	m.props = t.props(n.PropsLength(), n.Props)
 	m.handlers = t.handlers(n.HandlersLength(), n.Handlers)
+	m.markPersonalEvents()
 	for i := range n.ChildrenLength() {
 		m.children = append(m.children, t.nodeRef(n.Children(i), count))
 	}
@@ -263,6 +267,20 @@ func (t table) node(n *fbs.Node, count int) *nodeModel {
 		}
 	}
 	return m
+}
+
+// markPersonalEvents marks the graphs that a widget starts with a value whose
+// descriptor keeps it out of every record.
+func (n *nodeModel) markPersonalEvents() {
+	w := widgetsByID()[n.widget]
+	if w == nil {
+		return
+	}
+	for _, h := range n.handlers {
+		if h.graph != nil && slices.ContainsFunc(w.Events, func(e registry.Event) bool { return e.ID == h.event && e.Sensitive }) {
+			h.graph.personalEvent = true
+		}
+	}
 }
 
 // nodeRef checks the index of a node in its section.

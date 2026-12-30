@@ -42,14 +42,14 @@ impl Engine {
     /// that has passed, the quote is refused: nothing is guessed.
     pub(crate) fn executes_on(
         &self,
-        movement_type: &str,
+        network: &str,
         currency: Currency,
     ) -> Result<Option<BusinessDate>, Fault> {
         let now = self.parts.clock.now();
         let answer = self
             .parts
             .configuration
-            .execution_day(movement_type, currency, now);
+            .execution_day(network, currency, now);
         day_of_execution(answer, now).map_err(Fault::from)
     }
 

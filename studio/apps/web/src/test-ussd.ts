@@ -56,7 +56,7 @@ export interface UssdFixture {
   /** Methods, by their local name, that answer with this code for the next `times` calls. */
   fail?: Record<string, { code: Code; times: number }>;
   /** The screens a simulated session shows, one after the other. */
-  screens?: { text: string; leftOut?: { nodeId: string; element: string; reason: string }[] }[];
+  screens?: { text: string; end?: boolean; leftOut?: { nodeId: string; element: string; reason: string }[] }[];
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -306,7 +306,7 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
   const screens = (fx.screens ?? []).map((x) =>
     create(SimulatedScreenSchema, {
       text: x.text,
-      kind: SimulatedScreenKind.CHOICE,
+      kind: x.end ? SimulatedScreenKind.END : SimulatedScreenKind.CHOICE,
       encoding: "gsm7",
       characters: x.text.length,
       charactersAllowed: 182,

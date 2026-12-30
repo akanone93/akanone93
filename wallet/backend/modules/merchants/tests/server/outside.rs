@@ -224,9 +224,11 @@ impl Outside for Fake {
     async fn poster(
         &self,
         _: &str,
+        shown: &str,
         content: &str,
         position: u32,
     ) -> Answer<Option<(FilePart, bool)>> {
+        kit_document::filled(&merchants::forms::POSTER, shown).unwrap();
         let part = (position == 0).then(|| (seed::file(content), true));
         self.say("poster", part)
     }

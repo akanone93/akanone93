@@ -17,6 +17,8 @@ message TransferPayeeAdded {
   string party_id = 2;
   // Kind.
   TransferPayeeKind kind = 3;
+  // The party or the account outside that receives the money. Type: entity.
+  optional string receiver_ref = 4;
 }
 
 // transfer.payeeChecked: a name check ended.

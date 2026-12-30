@@ -78,6 +78,18 @@ export function versionState(mine: string, offered: string | null, since: number
   return now - (since ?? now) >= GRACE ? 'refuses' : 'asks';
 }
 
+const DAY = 86_400_000;
+/** From 180 days before it staff are warned of the end of the security corrections (QLT-064). */
+export function supportNotice(until: string, now: number): string | null {
+  const end = Date.parse(`${until}T00:00:00Z`);
+  // A day that cannot be read is no promise.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(end))
+    return 'This release names no day until which it gets security corrections.';
+  if (now >= end + DAY) return `This release gets no security corrections since ${until}. Install the next one now.`;
+  if (now < end - 180 * DAY) return null;
+  return `This release gets security corrections until ${until}. Plan the next one.`;
+}
+
 export const BULK = 50;
 export const bulkAllowed = (named: boolean, rows: number): boolean => named && rows >= 1 && rows <= BULK;
 

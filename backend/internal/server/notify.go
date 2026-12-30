@@ -28,6 +28,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/studioevents"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 )
 
 // HooksRoute is where inbound function hooks are served (FN-025).
@@ -87,6 +88,15 @@ func attachTriggerInvoker(functions *function.Service, rt *functionRuntime, d fu
 // notification and webhook queues and fires function schedules on the
 // elected leader (SRV-062, SRV-063, FN-025).
 func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler.Scheduler, error) {
+	s, err := scheduler.New(schedulerOptions(svc, log, db))
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
+}
+
+// schedulerOptions are the jobs of the scheduler and whom they run for.
+func schedulerOptions(svc *Services, log *slog.Logger, db *storage.DB) scheduler.Options {
 	jobs := []scheduler.Job{
 		scheduler.JobFunc{Label: "approval decision signatures", F: func(ctx context.Context, org string) error {
 			_, err := svc.Approvals.SignDecisions(ctx, org)
@@ -116,6 +126,12 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 			_, err := userdata.Sweep(ctx, db, org, time.Now())
 			return err //nolint:wrapcheck // a domain error
 		}},
+		scheduler.JobFunc{Label: "text channel profiles", F: func(ctx context.Context, org string) error {
+			_, err := profiles.Purge(ctx, db, func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+				return svc.Tenancy.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
+			}, org, time.Now())
+			return err //nolint:wrapcheck // a domain error
+		}},
 	}
 	if svc.Functions != nil {
 		jobs = append(jobs,
@@ -141,13 +157,7 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 	if svc.Rollouts != nil {
 		jobs = append(jobs, scheduler.JobFunc{Label: "rollouts", F: svc.Rollouts.Job()})
 	}
-	s, err := scheduler.New(scheduler.Options{
-		Locker: db, Organizations: svc.Tenancy.ForEachOrganization, Jobs: jobs, Log: log,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("server: %w", err)
-	}
-	return s, nil
+	return scheduler.Options{Locker: db, Organizations: svc.Tenancy.ForEachOrganization, Jobs: jobs, Log: log}
 }
 
 // notifyRegistrations lists the notification, webhook and trigger services

@@ -69,6 +69,37 @@ async fn a_file_adds_up_is_stored_sealed_and_each_download_is_recorded() {
     );
 }
 
+/// The page holds what the table holds: account, period, both balances and every booking.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_names_the_account_and_adds_up() {
+    let world = shop().await;
+    let mut ask = export("a");
+    ask["format"] = json!("BUSINESS_EXPORT_FORMAT_PDF");
+    let asked = world.does("RequestExport", 1, ask).await.unwrap();
+    assert_eq!(make(&world).await, 1);
+    let get = json!({ "exportId": asked["exportId"] });
+    let made = world.does("GetExport", 2, get).await.unwrap();
+    assert_eq!(
+        made["export"]["part"]["head"]["mediaType"],
+        "application/pdf"
+    );
+    let content: Value = serde_json::from_str(&world.billing.heard().last_document).unwrap();
+    assert_eq!(content["account"], id("wal", "a"));
+    assert_eq!(
+        (&content["from"], &content["to"]),
+        (&json!("2026-01-01"), &json!("2026-01-31"))
+    );
+    assert_eq!(
+        (&content["opening"], &content["closing"]),
+        (&json!("100"), &json!("150"))
+    );
+    let line = &content["lines"][0];
+    assert_eq!(
+        (&line["amount"], &line["balance"]),
+        (&json!("50"), &json!("150"))
+    );
+}
+
 // Verifies: BUS-002, BUS-019.
 #[tokio::test(flavor = "multi_thread")]
 async fn statements_keep_to_the_right_and_the_accounts() {

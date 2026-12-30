@@ -358,6 +358,16 @@ func (e evalEnv) readsSensitive(v *valueModel) bool {
 	return false
 }
 
+// readsRoot says whether v reads something under one of the roots.
+func (v *valueModel) readsRoot(roots ...string) bool {
+	if v == nil {
+		return false
+	}
+	return v.program != nil && slices.ContainsFunc(v.program.reads, func(r []string) bool { return slices.Contains(roots, r[0]) }) ||
+		slices.ContainsFunc(v.items, func(x *valueModel) bool { return x.readsRoot(roots...) }) ||
+		slices.ContainsFunc(v.entries, func(x entryModel) bool { return x.value.readsRoot(roots...) })
+}
+
 func (e evalEnv) programReadsSensitive(p *program) bool {
 	for _, r := range p.reads {
 		if e.sensitivePath(r) {

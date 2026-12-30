@@ -80,7 +80,7 @@ service RiskService {
   // Screens a party, or both sides of a payment.
   rpc Screen(RiskServiceScreenRequest) returns (RiskServiceScreenResponse) {
     option (declaration) = {
-      permission: "wallet.risk.screening"
+      permission: ["wallet.risk.screening"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -94,7 +94,7 @@ service RiskService {
   // Rating of a party, its state and review date.
   rpc GetPartyRating(RiskServiceGetPartyRatingRequest) returns (RiskServiceGetPartyRatingResponse) {
     option (declaration) = {
-      permission: "wallet.risk.view"
+      permission: ["wallet.risk.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -104,7 +104,7 @@ service RiskService {
   // Raises a rating alone; accepts or lowers it with a second person.
   rpc SetRating(RiskServiceSetRatingRequest) returns (RiskServiceSetRatingResponse) {
     option (declaration) = {
-      permission: "wallet.risk.rating"
+      permission: ["wallet.risk.rating"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -115,7 +115,7 @@ service RiskService {
   // Facts, matches and reasons of a decision.
   rpc GetDecision(RiskServiceGetDecisionRequest) returns (RiskServiceGetDecisionResponse) {
     option (declaration) = {
-      permission: "wallet.risk.view"
+      permission: ["wallet.risk.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -140,7 +140,7 @@ service RiskService {
   // Cases that the person may see.
   rpc ListCases(RiskServiceListCasesRequest) returns (RiskServiceListCasesResponse) {
     option (declaration) = {
-      permission: "wallet.risk.view"
+      permission: ["wallet.risk.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -150,7 +150,7 @@ service RiskService {
   // One case, and on request one part of a file of its evidence.
   rpc GetCase(RiskServiceGetCaseRequest) returns (RiskServiceGetCaseResponse) {
     option (declaration) = {
-      permission: "wallet.risk.view"
+      permission: ["wallet.risk.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -177,7 +177,7 @@ service RiskService {
   // Gives a case back to its queue.
   rpc ReturnCase(RiskServiceReturnCaseRequest) returns (RiskServiceReturnCaseResponse) {
     option (declaration) = {
-      permission: "wallet.risk.lead"
+      permission: ["wallet.risk.lead"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -188,7 +188,7 @@ service RiskService {
   // Links two cases.
   rpc LinkCases(RiskServiceLinkCasesRequest) returns (RiskServiceLinkCasesResponse) {
     option (declaration) = {
-      permission: "wallet.risk.decide"
+      permission: ["wallet.risk.decide"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -199,7 +199,7 @@ service RiskService {
   // Adds evidence to a case that is not decided.
   rpc AddEvidence(RiskServiceAddEvidenceRequest) returns (RiskServiceAddEvidenceResponse) {
     option (declaration) = {
-      permission: "wallet.risk.decide"
+      permission: ["wallet.risk.decide"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -226,7 +226,7 @@ service RiskService {
   // Asks a customer for documents or an explanation.
   rpc RequestInformation(RiskServiceRequestInformationRequest) returns (RiskServiceRequestInformationResponse) {
     option (declaration) = {
-      permission: "wallet.risk.decide"
+      permission: ["wallet.risk.decide"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -237,7 +237,7 @@ service RiskService {
   // Ends a request for information.
   rpc CloseInformationRequest(RiskServiceCloseInformationRequestRequest) returns (RiskServiceCloseInformationRequestResponse) {
     option (declaration) = {
-      permission: "wallet.risk.decide"
+      permission: ["wallet.risk.decide"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -248,6 +248,10 @@ service RiskService {
   // Reads a request for information.
   rpc GetInformationRequest(RiskServiceGetInformationRequestRequest) returns (RiskServiceGetInformationRequestResponse) {
     option (declaration) = {
+      permission: [
+        "company.owner",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL1
       approval: APPROVAL_REQUIREMENT_NONE
@@ -257,6 +261,10 @@ service RiskService {
   // Answers a request for information with words and files.
   rpc AnswerInformationRequest(RiskServiceAnswerInformationRequestRequest) returns (RiskServiceAnswerInformationRequestResponse) {
     option (declaration) = {
+      permission: [
+        "company.owner",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL1
       approval: APPROVAL_REQUIREMENT_NONE
@@ -267,7 +275,7 @@ service RiskService {
   // Prepares a block, allow or watch entry.
   rpc PutListEntry(RiskServicePutListEntryRequest) returns (RiskServicePutListEntryResponse) {
     option (declaration) = {
-      permission: "wallet.risk.lists"
+      permission: ["wallet.risk.lists"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -278,7 +286,7 @@ service RiskService {
   // Confirms or refuses the entry of another person.
   rpc ConfirmListEntry(RiskServiceConfirmListEntryRequest) returns (RiskServiceConfirmListEntryResponse) {
     option (declaration) = {
-      permission: "wallet.risk.lists"
+      permission: ["wallet.risk.lists"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -289,7 +297,7 @@ service RiskService {
   // Ends an entry.
   rpc EndListEntry(RiskServiceEndListEntryRequest) returns (RiskServiceEndListEntryResponse) {
     option (declaration) = {
-      permission: "wallet.risk.lists"
+      permission: ["wallet.risk.lists"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -300,7 +308,7 @@ service RiskService {
   // Searches entries by ID or by full account number, which is not shown back.
   rpc FindListEntries(RiskServiceFindListEntriesRequest) returns (RiskServiceFindListEntriesResponse) {
     option (declaration) = {
-      permission: "wallet.risk.view"
+      permission: ["wallet.risk.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -310,7 +318,7 @@ service RiskService {
   // Runs a trial of a version and hands the result to configuration.
   rpc TrialRules(RiskServiceTrialRulesRequest) returns (RiskServiceTrialRulesResponse) {
     option (declaration) = {
-      permission: "wallet.risk.rules"
+      permission: ["wallet.risk.rules"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -324,7 +332,7 @@ service RiskService {
   // Starts the silent run of a checked version.
   rpc StartSilentRun(RiskServiceStartSilentRunRequest) returns (RiskServiceStartSilentRunResponse) {
     option (declaration) = {
-      permission: "wallet.risk.rules"
+      permission: ["wallet.risk.rules"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -335,7 +343,7 @@ service RiskService {
   // Ends a silent run and hands its result to configuration.
   rpc StopSilentRun(RiskServiceStopSilentRunRequest) returns (RiskServiceStopSilentRunResponse) {
     option (declaration) = {
-      permission: "wallet.risk.rules"
+      permission: ["wallet.risk.rules"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -349,7 +357,7 @@ service RiskService {
   // Report per rule.
   rpc GetRuleQuality(RiskServiceGetRuleQualityRequest) returns (RiskServiceGetRuleQualityResponse) {
     option (declaration) = {
-      permission: "wallet.risk.view"
+      permission: ["wallet.risk.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -359,7 +367,7 @@ service RiskService {
   // Second approval of a report of suspicion.
   rpc ApproveSuspicionReport(RiskServiceApproveSuspicionReportRequest) returns (RiskServiceApproveSuspicionReportResponse) {
     option (declaration) = {
-      permission: "wallet.risk.aml"
+      permission: ["wallet.risk.aml"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -370,7 +378,7 @@ service RiskService {
   // Reads a report; reporting takes it over and gives its report ID.
   rpc GetSuspicionReport(RiskServiceGetSuspicionReportRequest) returns (RiskServiceGetSuspicionReportResponse) {
     option (declaration) = {
-      permission: "wallet.risk.aml"
+      permission: ["wallet.risk.aml"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -381,7 +389,7 @@ service RiskService {
   // Sets the persons related to a member of staff.
   rpc PutStaffLink(RiskServicePutStaffLinkRequest) returns (RiskServicePutStaffLinkResponse) {
     option (declaration) = {
-      permission: "wallet.risk.insider"
+      permission: ["wallet.risk.insider"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -392,7 +400,7 @@ service RiskService {
   // Links of staff.
   rpc ListStaffLinks(RiskServiceListStaffLinksRequest) returns (RiskServiceListStaffLinksResponse) {
     option (declaration) = {
-      permission: "wallet.risk.insider"
+      permission: ["wallet.risk.insider"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -402,7 +410,7 @@ service RiskService {
   // Reports of suspicion.
   rpc ListSuspicionReports(RiskServiceListSuspicionReportsRequest) returns (RiskServiceListSuspicionReportsResponse) {
     option (declaration) = {
-      permission: "wallet.risk.aml"
+      permission: ["wallet.risk.aml"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE

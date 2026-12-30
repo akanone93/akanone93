@@ -8,6 +8,7 @@ use crate::reading::{
 };
 use kit_contract::{Caller, Language, Principal, UuidText};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId};
 
 use crate::contacts::uuid;
@@ -204,6 +205,8 @@ impl Parties {
         request: &GetMaskedRequest,
     ) -> Result<GetMaskedResponse, Fault> {
         let principal = caller.name();
+        let boundary = Boundary::new("party.GetMaskedIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.GetMasked"), |tx| {
             let principal = &principal;
             Box::pin(async move {

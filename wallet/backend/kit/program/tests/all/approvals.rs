@@ -174,6 +174,7 @@ where
         random: Arc::new(SystemRandom),
         sink: Arc::new(Buffer::new(64)),
         purposes: Some(Arc::new(purposes())),
+        intake: None,
     };
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();

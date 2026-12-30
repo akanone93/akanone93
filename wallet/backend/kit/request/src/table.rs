@@ -310,3 +310,40 @@ pub fn belongs(pass: &str, operation: &Operation, here: Part) -> bool {
     let below = reaches(asked, owner) && registered;
     pass == operation.full_name || right_to_act || below
 }
+
+/// Who gets the events of whom, as the module files name it: `risk.md` §19 and the outbox of
+/// `risk` for the answers to a held movement.
+const NEWS: &[(Module, &[Module])] = &[
+    (
+        Module::Risk,
+        &[
+            Module::Movement,
+            Module::Identity,
+            Module::Parties,
+            Module::Onboarding,
+            Module::Transfers,
+            Module::PricingLimits,
+            Module::Trust,
+            Module::Support,
+            Module::Agents,
+            Module::Merchants,
+            Module::Operations,
+        ],
+    ),
+    (Module::Movement, &[Module::Risk]),
+    (Module::Messages, &[Module::Configuration]),
+];
+
+/// The modules whose events this module gets; none for most.
+pub fn senders_to(receiver: Module) -> impl Iterator<Item = Module> {
+    let mut all = NEWS.iter();
+    let found = all.find(|(to, _)| *to == receiver);
+    found.map_or(&[][..], |(_, from)| *from).iter().copied()
+}
+
+/// Whether a module of the first program tells a module of the second one its events.
+pub(crate) fn tells(from: Part, to: Part) -> bool {
+    to.homed()
+        .flat_map(senders_to)
+        .any(|sender| from.hosts(sender))
+}

@@ -97,6 +97,7 @@ impl Billing for Ledger {
             if heard.no_documents {
                 return None;
             }
+            kit_document::filled(&business::forms::INVOICE, invoice).unwrap();
             heard.handed_out += 1;
             invoice.clone_into(&mut heard.last_document);
             Some(())
@@ -129,8 +130,12 @@ impl Billing for Ledger {
             })
         })
     }
-    fn pdf<'a>(&'a self, _: &'a Statement) -> Work<'a, Vec<u8>, Unavailable> {
-        self.answer(|_| Some(b"%PDF".to_vec()))
+    fn pdf<'a>(&'a self, content: &'a str) -> Work<'a, Vec<u8>, Unavailable> {
+        self.answer(|heard| {
+            kit_document::filled(&business::forms::STATEMENT, content).unwrap();
+            content.clone_into(&mut heard.last_document);
+            Some(b"%PDF".to_vec())
+        })
     }
     fn balance(&self, _: WalletId) -> Work<'_, Money, Unavailable> {
         self.answer(|_| Some(Money::new(Currency::parse("XAF").ok()?, 10_000)))

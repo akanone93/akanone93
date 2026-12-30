@@ -147,7 +147,7 @@ impl CardModule {
         let module = self.clone();
         let step = {
             let once = once.clone();
-            transaction(ctx, operation, move |tx| {
+            transaction(&self.boundaries, ctx, operation, move |tx| {
                 let (module, once, admitted) = (module.clone(), once.clone(), admitted);
                 let (etag, change) = (etag.clone(), change.clone());
                 Box::pin(async move {
@@ -314,7 +314,7 @@ impl CardModule {
             return Err(refused(CardError::ProcessorUnavailable));
         }
         let (module, id) = (self.clone(), row.id.clone());
-        let done = transaction(ctx, operation, move |tx| {
+        let done = transaction(&self.boundaries, ctx, operation, move |tx| {
             let (module, once, id) = (module.clone(), once.clone(), id.clone());
             let wanted = wanted.clone();
             Box::pin(async move {
@@ -371,7 +371,7 @@ impl CardModule {
             return Ok(());
         };
         let card = id.to_owned();
-        let mut stored = transaction(ctx, "card.Sweep", move |tx| {
+        let mut stored = transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let card = card.clone();
             Box::pin(async move { controls(tx, &card).await })
         })
@@ -389,7 +389,7 @@ impl CardModule {
             return Ok(());
         }
         let (id, version) = (id.to_owned(), row.version);
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let id = id.clone();
             Box::pin(async move {
                 let mut row = crate::store::lock(tx, &id).await?;

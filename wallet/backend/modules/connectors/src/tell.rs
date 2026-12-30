@@ -10,7 +10,7 @@ use kit_db::Tx;
 use crate::ConnectorEvent;
 use crate::fault::Fault;
 
-kit_events::published!(ConnectorEvent: source = "connector", module = crate::Storage, subscribers = []);
+kit_events::published!(ConnectorEvent: source = "connectors", module = crate::Storage, subscribers = []);
 
 pub(crate) async fn tell(
     tx: &mut Tx<'_>,

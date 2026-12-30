@@ -61,6 +61,8 @@ pub(crate) struct Outside {
     pub(crate) screened: AtomicU32,
     /// 0 today, 1 the next day, 2 no answer, 3 a day that has passed.
     pub(crate) calendar: AtomicU8,
+    /// The network that the calendar was asked about last.
+    pub(crate) asked_network: Mutex<String>,
     /// The script of the fake PIN service; while there is none, it does not answer.
     pub(crate) pin_service: Mutex<Option<pin_fake::PinFake>>,
     /// Whether the guard does not answer, and the mandates that it has ended.
@@ -72,6 +74,14 @@ pub(crate) struct Outside {
     pub(crate) asked_after: Mutex<Vec<Option<String>>>,
     /// Second persons: the owner and who may decide for them.
     pub(crate) guardians: Mutex<BTreeSet<(PartyId, PartyId)>>,
+    /// Companies for which this person alone is enough.
+    pub(crate) alone: Mutex<BTreeSet<(PartyId, PartyId)>>,
+    /// What users of companies have signed, by their key.
+    pub(crate) signed: Mutex<BTreeMap<String, Signature>>,
+    /// For whom a person may be asked to decide.
+    pub(crate) asks: Mutex<BTreeMap<PartyId, movement::Asks>>,
+    /// The mandates of companies that the guard has entered.
+    pub(crate) entered: Mutex<Vec<(MandateId, usize)>>,
 }
 
 impl Configuration for Outside {
@@ -84,10 +94,11 @@ impl Configuration for Outside {
 
     fn execution_day(
         &self,
-        _: &str,
+        network: &str,
         _: Currency,
         _: kit_ids::Instant,
     ) -> Option<movement::ExecutionDay> {
+        network.clone_into(&mut self.asked_network.lock().unwrap());
         let on = |date| movement::ExecutionDay::On(kit_ids::BusinessDate::parse(date).unwrap());
         match self.calendar.load(Ordering::SeqCst) {
             0 => Some(movement::ExecutionDay::Today),
@@ -95,6 +106,11 @@ impl Configuration for Outside {
             3 => Some(on("2026-03-09")),
             _ => None,
         }
+    }
+
+    fn pending_notice_ms(&self) -> i64 {
+        // Below its bound, which the engine keeps.
+        1
     }
 
     fn submit_wait_ms(&self) -> u64 {
@@ -160,14 +176,24 @@ impl Directory for Outside {
         Box::pin(async move { Ok(found) })
     }
 
+    fn asks<'t>(&'t self, _: &'t mut Tx<'_>, person: PartyId) -> Work<'t, movement::Asks, DbError> {
+        let asks = self.asks.lock().unwrap().get(&person).cloned();
+        Box::pin(async move { Ok(asks.unwrap_or_default()) })
+    }
+
     fn may_decide<'t>(
         &'t self,
         _: &'t mut Tx<'_>,
         owner: PartyId,
-        _: &'t str,
+        rule: &'t str,
         person: PartyId,
     ) -> Work<'t, bool, DbError> {
-        let may = self.guardians.lock().unwrap().contains(&(owner, person));
+        let list = if rule == movement::COMPANY_ALONE {
+            &self.alone
+        } else {
+            &self.guardians
+        };
+        let may = list.lock().unwrap().contains(&(owner, person));
         Box::pin(async move { Ok(may) })
     }
 }
@@ -458,6 +484,18 @@ impl MandateGuard for Outside {
         self.guard()
     }
 
+    fn register_company<'a>(
+        &'a self,
+        mandate: MandateId,
+        approvers: &'a [movement::MovementEvidence],
+    ) -> Work<'a, (), Refused> {
+        if !self.guard_down.load(Ordering::SeqCst) {
+            let entered = (mandate, approvers.len());
+            self.entered.lock().unwrap().push(entered);
+        }
+        self.guard()
+    }
+
     fn end(&self, mandate: MandateId) -> Work<'_, (), Refused> {
         if !self.guard_down.load(Ordering::SeqCst) {
             self.guard_ended.lock().unwrap().push(mandate);
@@ -486,5 +524,35 @@ impl wallets::Stops for Silent {
 impl Outside {
     pub(crate) fn discount(&self, parts: u32) {
         self.discount_ppm.store(parts, Ordering::SeqCst);
+    }
+}
+
+/// What a user has signed, as `identity` would say it.
+#[derive(Clone)]
+pub(crate) struct Signature {
+    pub(crate) party: PartyId,
+    pub(crate) content: String,
+    pub(crate) approved: kit_contract::Approved,
+    pub(crate) thumb: kit_contract::Hash,
+}
+
+impl movement::Confirmers for Outside {
+    fn check<'a>(
+        &'a self,
+        evidence: &'a movement::MovementEvidence,
+        content: &'a str,
+        _: &'static str,
+    ) -> Work<'a, movement::Confirmer, Refused> {
+        let key = evidence.key.as_ref().unwrap().as_str().to_owned();
+        let found = self.signed.lock().unwrap().get(&key).cloned();
+        let found = found.filter(|signed| signed.content == content);
+        Box::pin(async move {
+            let signed = found.ok_or(Refused::from(kit_errors::GeneralError::NotAllowed))?;
+            Ok(movement::Confirmer {
+                party: signed.party,
+                approved: signed.approved,
+                key: signed.thumb,
+            })
+        })
     }
 }

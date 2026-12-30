@@ -18,7 +18,7 @@ use trust::{
 
 use crate::world::{OTHER, OWNER, PERSON, Who, World, at, halt, key, party, person, staff};
 
-/// A person of the company who holds the right `manage`.
+/// A person of the company; every active user may report (`company.user`).
 fn manager(person: &str) -> Admitted<op::ReportFraud> {
     let session = SessionId::parse("ses_01m8qedc00e008000000000001").unwrap();
     let digest = Hash::parse(&"ab".repeat(32)).unwrap();
@@ -31,7 +31,7 @@ fn manager(person: &str) -> Admitted<op::ReportFraud> {
         None,
     );
     let company = EntityRef::parse(COMPANY).unwrap();
-    let right = ActingFor::proven(company, [Code::parse("manage").unwrap()]);
+    let right = ActingFor::proven(company, [Code::parse("company.user").unwrap()]);
     let phone = Device {
         id: DeviceId::parse("dev_01m8qedc00e008000000000001").unwrap(),
         assurance: Assurance::Al3,

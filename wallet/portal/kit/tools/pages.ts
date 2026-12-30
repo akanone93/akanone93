@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { approvalsOf, markFaults, operationsIn, outsideCalls } from './marks.ts';
 import { type Card, emptyProto, type Field, type Proto, readCards, readProto } from './sources.ts';
 
 const PORTAL = resolve(import.meta.dir, '../..');
@@ -34,7 +35,26 @@ export function load(): { proto: Proto; cards: Card[]; faults: string[] } {
     cards.push(...found.cards);
     faults.push(...found.faults);
   }
-  return { proto, cards, faults: [...faults, ...cardFaults(cards, proto)] };
+  return { proto, cards, faults: [...faults, ...cardFaults(cards, proto), ...marks(cards)] };
+}
+
+/** The cards of the business portal against the approvals and callers of the modules (PRT-501). */
+function marks(cards: readonly Card[]): string[] {
+  const folder = join(WALLET, 'proto/wallet/v1');
+  const approvals = new Map(sorted(folder, '*.proto').flatMap((name) => [...approvalsOf(read(join(folder, name)))]));
+  const modules = join(WALLET, 'docs/modules');
+  const outside = sorted(modules, '*.md').flatMap((name) => outsideCalls(read(join(modules, name))));
+  const portal = read(join(WALLET, 'docs/ui/business-portal.md'));
+  const table = portal.match(/^## 6\. Operations without a page$([\s\S]*?)^## 7\. /m)?.[1] ?? '';
+  const without = table
+    .split('\n')
+    .flatMap((line) => (line.startsWith('| `') ? operationsIn(line.split('|')[1] ?? '') : []));
+  return markFaults(
+    cards.filter((card) => card.id.startsWith('BP-')),
+    approvals,
+    outside,
+    without,
+  );
 }
 
 export function cardFaults(cards: readonly Card[], proto: Proto): string[] {

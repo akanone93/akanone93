@@ -9,7 +9,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 585 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
 
-The tables state no class, advice or next step. Each module states all three for each of its errors, and there is no default. As JSON, `retry_after` is a number of whole seconds, a count a number, an amount an object with `currency_code` and `minor_units` as text, an instant text in UTC with milliseconds.
+The tables state no class, advice or next step. Each module states all three for each of its errors, and there is no default. As JSON, `retry_after` is a number of whole seconds, a count a number, an amount an object with `currency_code` and `minor_units` as text, an instant text in UTC with milliseconds, names an array of at most 20 texts.
 
 ## general (`WLT-0001` to `WLT-0099`)
 
@@ -336,7 +336,7 @@ The tables state no class, advice or next step. Each module states all three for
 
 | Code | Reason | When | Customer sees | Values | For staff |
 |---|---|---|---|---|---|
-| `WLT-1800` | `RECEIVER_NOT_REACHABLE` | Unknown, hidden or blocking receiver | *This number cannot be reached in this way, with the other ways* |  |  |
+| `WLT-1800` | `RECEIVER_NOT_REACHABLE` | Unknown, hidden or blocking receiver | *This number cannot be reached in this way, with the other ways* | `ways` |  |
 | `WLT-1801` | `ACCOUNT_NUMBER_INVALID` | Check digits or bank wrong | The account number is not correct |  |  |
 | `WLT-1802` | `TOO_MANY_LOOKUPS` | Look-up limit reached | Too many searches. Try again later |  |  |
 | `WLT-1803` | `CODE_NOT_SUPPORTED` | QR code of another kind or with a web address | This code cannot be used to send money |  |  |
@@ -346,7 +346,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1807` | `CLAIM_NOT_OPEN` | Claimed, returned or cancelled already | This money is no longer waiting |  |  |
 | `WLT-1808` | `INSTANT_SWITCHED_OFF` | The customer has switched instant payments off | *Instant payments are switched off, with the way to switch them on* |  |  |
 | `WLT-1810` | `CORRIDOR_NOT_AVAILABLE` | Closed or switched off | Sending to this country is not possible now |  |  |
-| `WLT-1811` | `SENDER_RECEIVER_DATA_MISSING` | Required data absent | *The fields are marked* |  |  |
+| `WLT-1811` | `SENDER_RECEIVER_DATA_MISSING` | Required data absent | *The fields are marked* | `missing` |  |
 | `WLT-1812` | `ALREADY_PAID_OUT` | Cancel after payment | The money has already been collected |  |  |
 | `WLT-1820` | `SCHEDULE_APPROVAL_NEEDED` | Missing approval or outside it | Please approve the schedule again |  |  |
 | `WLT-1821` | `RUN_ALREADY_SENT` | Cancel after submission | This payment has already been sent; later ones are stopped |  |  |
@@ -533,7 +533,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-2165` | `FILE_NOT_COVERED` | No cover on the execution day | The file was not paid. Nothing was sent |  |  |
 | `WLT-2166` | `FILE_NOT_STOPPABLE` | All lines already sent | All payments of this file have been sent |  |  |
 | `WLT-2170` | `SUPPLIER_NOT_USABLE` | Proposed or waiting supplier | This supplier can be paid from the time shown |  |  |
-| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation by the proposer | A second person has to confirm |  |  |
+| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation of a supplier or debit mandate by the proposer | A second person has to confirm |  |  |
 | `WLT-2175` | `PAYER_HAS_PAID` | Removal of a payer with money | This payer has already paid |  |  |
 | `WLT-2176` | `INVOICE_LOCKED` | Change of a sent invoice | A sent invoice can be corrected only with a credit note |  |  |
 | `WLT-2177` | `CREDIT_TOO_HIGH` | Credit note above the invoice | *The largest credit amount* |  |  |

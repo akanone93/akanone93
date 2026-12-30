@@ -10,6 +10,7 @@ use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{Clock, Random};
 
+use crate::acting::Touches;
 use crate::fault::{Fault, not_found};
 use crate::once::{Keys, Once};
 use crate::ports::{Outside, Rules};
@@ -41,8 +42,8 @@ pub struct TransferModule<O> {
     pub(crate) boundaries: kit_flow::Boundaries,
 }
 
-/// The party of a customer who acts for himself. Who may act for a company, a child or
-/// another part, and with which right, is not stated yet: such a caller is refused.
+/// The party of a customer who acts for himself; everybody else is refused. For a company, a
+/// shop or a child ask `party_of`.
 pub(crate) fn customer<O: Declared>(admitted: &Admitted<O>) -> Result<String, Fault> {
     let principal = admitted.principal();
     if principal.caller() != Caller::Customer || principal.acting_for().is_some() {
@@ -409,7 +410,7 @@ impl<O: Outside> TransferApi for TransferModule<O> {
         admitted: &Admitted<op::ListCorridors>,
         _: ListCorridorsRequest,
     ) -> Result<ListCorridorsResponse, Refusal<TransferError>> {
-        customer(admitted)?;
+        self.party_of(admitted, Touches::default()).await?;
         Ok(self.corridors_of().await?)
     }
 

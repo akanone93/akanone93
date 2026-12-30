@@ -9,8 +9,8 @@ use kit_errors::GeneralError;
 use kit_ids::{PartyId, RelationId, WalletId};
 use kit_money::Currency;
 use wallets::{
-    About, Fault, Place, Proposed, Restriction, Settings, TwoStaff, WalletError, WalletEvent,
-    WalletHolderRight, WalletRestrictionSide, WalletRestrictionSource, WalletSigning,
+    About, Fault, HolderChange, Place, Proposed, Restriction, Settings, TwoStaff, WalletError,
+    WalletEvent, WalletHolderRight, WalletRestrictionSide, WalletRestrictionSource, WalletSigning,
 };
 
 use crate::world::{World, code, intent, key, money};
@@ -228,10 +228,9 @@ async fn set(
     world: &World,
     wallet: WalletId,
     party: PartyId,
-    holders: &[Proposed],
+    change: &HolderChange,
     signing: WalletSigning,
-    approved: &[PartyId],
-) -> Result<(), Fault> {
+) -> Result<Vec<PartyId>, Fault> {
     let etag = world
         .db
         .ask("SELECT etag FROM wallet.wallet WHERE purpose = 'joint'");
@@ -241,7 +240,7 @@ async fn set(
         .transaction(Cause::operation("wallet.SetHolders"), async |tx| {
             world
                 .wallets
-                .set_holders(tx, wallet, party, etag, holders, signing, approved)
+                .set_holders(tx, wallet, party, etag, change, signing)
                 .await
         })
         .await
@@ -255,47 +254,106 @@ fn joint_holder(party_id: PartyId) -> Proposed {
     }
 }
 
+/// A joint wallet of two that both have accepted.
+async fn shared(world: &World, owner: PartyId, other: PartyId, signing: WalletSigning) -> WalletId {
+    let opening = world.joint(1, owner, joint_holder(other), signing);
+    let wallet = world.open(&opening).await.unwrap().wallet_id;
+    accept(world, wallet, other).await;
+    wallet
+}
+
+async fn accept(world: &World, wallet: WalletId, party: PartyId) {
+    world
+        .run(async |wallets, tx| wallets.answer_invitation(tx, wallet, party, true).await)
+        .await
+        .unwrap();
+}
+
+fn listed(parties: &[PartyId]) -> HolderChange {
+    HolderChange::Listed(parties.iter().copied().map(joint_holder).collect())
+}
+
+/// The holders with a right now, without the owner.
+fn beside(world: &World) -> String {
+    world.db.ask(
+        "SELECT coalesce(string_agg(party_id || ' ' || state, ',' ORDER BY party_id), '')
+         FROM wallet.holder WHERE holder_right = 'joint_holder'
+             AND state IN ('active', 'asked')",
+    )
+}
+
+const NOBODY: Vec<PartyId> = Vec::new();
+
 // Verifies: WAL-040, WAL-042.
 #[tokio::test(flavor = "multi_thread")]
 async fn adding_removing_and_lowering_need_every_holder() {
     let world = World::new().await;
     let (owner, other, third) = (world.party(), world.party(), world.party());
-    let opening = world.joint(1, owner, joint_holder(other), WalletSigning::AnyOne);
-    let wallet = world.open(&opening).await.unwrap().wallet_id;
-    world
-        .run(async |wallets, tx| wallets.answer_invitation(tx, wallet, other, true).await)
-        .await
-        .unwrap();
-    let approval = |result: Result<(), Fault>| {
-        assert!(
-            matches!(
-                result,
-                Err(Fault::Refused(WalletError::HolderApprovalMissing))
-            ),
-            "{result:?}"
-        );
-    };
-    let both = [joint_holder(other), joint_holder(third)];
     let any = WalletSigning::AnyOne;
-    approval(set(&world, wallet, owner, &both, any, &[owner]).await);
-    approval(set(&world, wallet, owner, &[joint_holder(third)], any, &[owner]).await);
-    set(&world, wallet, owner, &[], WalletSigning::All, &[owner])
-        .await
-        .unwrap();
-    approval(set(&world, wallet, owner, &[], any, &[owner]).await);
-    let approved = [owner, other];
-    set(&world, wallet, owner, &both, any, &approved)
-        .await
-        .unwrap();
+    let wallet = shared(&world, owner, other, any).await;
+    let both = listed(&[other, third]);
+    let as_it_was = beside(&world);
+    let wait = set(&world, wallet, owner, &both, any).await;
+    assert_eq!(wait.unwrap(), [other]);
+    // Another change by the other holder is no confirmation of the first, and the same person
+    // twice is not two.
+    let wait = set(&world, wallet, other, &listed(&[third]), any).await;
+    assert_eq!(wait.unwrap(), [owner]);
+    let wait = set(&world, wallet, other, &listed(&[third]), any).await;
+    assert_eq!(wait.unwrap(), [owner]);
+    assert_eq!(beside(&world), as_it_was);
+    // Any one raises at once, which voids what was confirmed before.
+    let all = set(&world, wallet, owner, &listed(&[]), WalletSigning::All).await;
+    assert_eq!(all.unwrap(), NOBODY);
+    let wait = set(&world, wallet, other, &both, any).await;
+    assert_eq!(wait.unwrap(), [owner]);
+    let done = set(&world, wallet, owner, &both, any).await;
+    assert_eq!(done.unwrap(), NOBODY);
     // Added but not accepted: no right yet. Then the person accepts.
-    world
-        .run(async |wallets, tx| wallets.answer_invitation(tx, wallet, third, true).await)
-        .await
-        .unwrap();
+    accept(&world, wallet, third).await;
     // One may always leave.
-    set(&world, wallet, third, &[joint_holder(other)], any, &[third])
-        .await
-        .unwrap();
+    let left = set(&world, wallet, third, &listed(&[other]), any).await;
+    assert_eq!(left.unwrap(), NOBODY);
+}
+
+// Verifies: WAL-042.
+#[tokio::test(flavor = "multi_thread")]
+async fn nobody_else_holds_the_wallet_only_when_all_confirm_it_in_time() {
+    let world = World::new().await;
+    let (owner, other, stranger) = (world.party(), world.party(), world.party());
+    let any = WalletSigning::AnyOne;
+    let wallet = shared(&world, owner, other, any).await;
+    let nobody = HolderChange::NoOther;
+    let refused = set(&world, wallet, stranger, &nobody, any).await;
+    assert!(
+        matches!(refused, Err(Fault::General(GeneralError::NotFound))),
+        "{refused:?}"
+    );
+    let wait = set(&world, wallet, owner, &nobody, any).await;
+    assert_eq!(wait.unwrap(), [other]);
+    // An empty list never means nobody.
+    let kept = beside(&world);
+    let same = set(&world, wallet, other, &listed(&[]), any).await;
+    assert_eq!(same.unwrap(), NOBODY);
+    assert_eq!(beside(&world), kept);
+    // The confirmation was of the state before, and one that is too old does not count.
+    let wait = set(&world, wallet, other, &nobody, any).await;
+    assert_eq!(wait.unwrap(), [owner]);
+    let _ = world.db.ask(
+        "ALTER TABLE wallet.holder_vote DISABLE TRIGGER USER;
+         UPDATE wallet.holder_vote SET voted_at = voted_at - interval '73 hours';
+         ALTER TABLE wallet.holder_vote ENABLE TRIGGER USER;",
+    );
+    let wait = set(&world, wallet, owner, &nobody, any).await;
+    assert_eq!(wait.unwrap(), [other]);
+    let done = set(&world, wallet, other, &nobody, any).await;
+    assert_eq!(done.unwrap(), NOBODY);
+    assert_eq!(beside(&world), "");
+    let gone = set(&world, wallet, other, &nobody, any).await;
+    assert!(
+        matches!(gone, Err(Fault::General(GeneralError::NotFound))),
+        "{gone:?}"
+    );
 }
 
 // Verifies: WAL-033.

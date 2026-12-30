@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use kit_contract::{Admitted, Declared, Halt, Refusal, Token, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::ConfigVersionId;
 
 use crate::activate::{halt, hold};
@@ -225,6 +226,8 @@ impl Configuration {
             read(&request.reason).to_owned(),
             package,
         ));
+        let boundary = Boundary::new("config.PromotePackage", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Promote"), move |tx| {
                 let shared = shared.clone();
@@ -295,6 +298,8 @@ impl Configuration {
         let earlier = row(request.release_id);
         let shared = std::sync::Arc::new((by.to_string(), keyed, read(&request.reason).to_owned()));
         let asked = shared.clone();
+        let boundary = Boundary::new("config.RollBack", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let made: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Rollback"), move |tx| {
                 let asked = asked.clone();

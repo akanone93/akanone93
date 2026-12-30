@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# The steps of operations whose name speaks of money (ARC-097). "moves" starts one movement or
+# one container whose items stand on their own; "part" is a part of the same movement or no
+# movement at all. An operation names at most one step that moves.
+business.ApiCreatePayment	submit_payment	moves
+business.ChangeCollection	change_collection	part
+business.CloseCollection	close_collection	part
+business.CreateCollection	create_collection	part
+business.DecideApproval	decide_movement	part
+business.WithdrawOrder	cancel_movement	part
+identity.RedeemPayerCode	redeem_payer_code	part
+ledger.Post	post_journal	part
+ledger.PostAll	post_changes	part
+market.ChargeMandate	charge	moves
+market.RedeemPoints	redeem	moves
+market.RefundPayment	refund	moves
+merchant.PrepareRefund	prepare_refund	part
+merchant.RefundOnlinePayment	refund_online_payment	moves
+movement.ApproveWithPin	check_movement	part
+movement.ApproveWithPin	complete_movement	part
+movement.ApproveWithPin	reserve_money	part
+movement.ApproveWithPin	store_movement	moves
+movement.Cancel	cancel_movement	part
+movement.DecideApproval	check_movement	part
+movement.DecideApproval	complete_movement	part
+movement.DecideApproval	reserve_money	part
+movement.ReceivePayment	check_movement	part
+movement.ReceivePayment	complete_movement	part
+movement.ReceivePayment	store_movement	moves
+movement.Replay	replay_movement	part
+movement.Resolve	resolve_movement	part
+movement.Reverse	check_movement	part
+movement.Reverse	complete_movement	part
+movement.Reverse	store_movement	moves
+movement.Submit	check_movement	part
+movement.Submit	complete_movement	part
+movement.Submit	reserve_money	part
+movement.Submit	store_movement	moves
+payment.ReclaimDebit	return_money	moves
+payment.SetAutoPay	store_auto_pay	part
+pricing.BookCommission	book_commission	moves
+savings.RequestGroupPayout	request_group_payout	part
+settlement.PayCounterparty	pay_counterparty	moves
+settlement.PayOutNow	pay_batch	moves
+support.BookProvisionalCredit	book_provisional_credit	moves

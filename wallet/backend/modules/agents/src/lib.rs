@@ -19,6 +19,7 @@ mod errands;
 mod fault;
 mod finder;
 mod float;
+pub mod forms;
 mod interface;
 mod lists;
 mod menu;

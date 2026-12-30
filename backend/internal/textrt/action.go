@@ -117,6 +117,12 @@ type actionCall struct {
 // is computed from the inputs is sensitive too.
 func (c *actionCall) anySensitive() bool { return len(c.sensitive) > 0 }
 
+// recorded says whether the value of an input may be in a trace, a log or an
+// event (SCH-012).
+func (c *actionCall) recorded(input string) bool {
+	return !c.sensitive[input] && !c.step.redacts(input)
+}
+
 // actionResult is how a step succeeded, or that it has to ask first.
 type actionResult struct {
 	output pxl.Value

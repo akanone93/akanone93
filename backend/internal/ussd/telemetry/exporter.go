@@ -45,6 +45,15 @@ const (
 	experiments = "experiments"
 )
 
+// The events of Appendix G.2 that are more than a row of the analytics here.
+const (
+	eventSessionStart   = "session_start"
+	eventSessionEnd     = "session_end"
+	eventError          = "error"
+	eventFatalError     = "fatal_error"
+	eventControlApplied = "control_applied"
+)
+
 const (
 	queueSize     = 4096
 	batchSize     = 256
@@ -324,26 +333,20 @@ func (r *Recorder) log(message, path string) {
 	}}})
 }
 
-// Start records that the session began.
-func (r *Recorder) Start() {
-	if r.count(textmeter.Counts{Sessions: 1}) {
-		r.record("session_start", necessary, "", "", nil)
-		r.log("session started", "")
-	}
-}
-
-// End records that the session ended.
-func (r *Recorder) End() {
+// End records that the session ended after a time. The runtime itself says so
+// only when the person chooses to leave, so the caller tells of every end.
+func (r *Recorder) End(after time.Duration) {
 	if r.count(textmeter.Counts{}) {
-		r.record("session_end", necessary, "", "", nil)
+		r.record(eventSessionEnd, necessary, "", "", map[string]any{"duration_ms": after.Milliseconds()})
 		r.log("session ended", "")
 	}
 }
 
-// Screen records a screen shown to the person, by its name only.
+// Screen meters a screen shown to the person and names it in the dev tools. The
+// analytics count views of pages, which the runtime reports (Emit): a page may
+// take several screens.
 func (r *Recorder) Screen(plugin, route string) {
 	if r.count(textmeter.Counts{Screens: 1}) {
-		r.record("screen_view", usage, plugin, route, map[string]any{"route": route})
 		r.log("screen shown", plugin+":"+route)
 	}
 }
@@ -354,17 +357,11 @@ func (r *Recorder) Push() { r.count(textmeter.Counts{Pushes: 1}) }
 // SMS meters the segments of a message.
 func (r *Recorder) SMS(segments int) { r.count(textmeter.Counts{Segments: int64(segments)}) }
 
-// Action records a run of actions (ACT-030). It is a textrt.Tracer.
+// Action shows a run of actions in the dev tools (ACT-030). It is a
+// textrt.Tracer; the analytics get the runtime's own event of the run (Emit).
 func (r *Recorder) Action(t textrt.RunTrace) {
 	if !r.count(textmeter.Counts{}) {
 		return
-	}
-	if t.Status != textrt.TraceWaiting {
-		fields := map[string]any{"graph": t.GraphID, "trigger": t.Trigger, "result": string(t.Status), "duration_ms": t.Duration.Milliseconds()}
-		if t.FailingStep != "" {
-			fields["failing_step"] = t.FailingStep
-		}
-		r.record("action_run", usage, t.Plugin, t.Route, fields)
 	}
 	trace := &pluxv1.ActionTraceEvent{
 		RunId: t.RunID, Graph: t.GraphID, Trigger: t.Trigger, NodePath: t.Plugin + ":" + t.Route, Status: status(t.Status),
@@ -381,26 +378,11 @@ func (r *Recorder) Action(t textrt.RunTrace) {
 	r.debug(&pluxv1.DevEvent{Payload: &pluxv1.DevEvent_ActionTrace{ActionTrace: trace}})
 }
 
-// Error records an error by its code; its text could quote a value.
-func (r *Recorder) Error(code, plugin, route string, fatal bool) {
-	if !r.count(textmeter.Counts{}) {
-		return
-	}
-	name, category := "error", usage
-	if fatal {
-		name, category = "fatal_error", necessary
-	}
-	r.record(name, category, plugin, route, map[string]any{"code": code, "route": route})
-	r.debug(&pluxv1.DevEvent{Payload: &pluxv1.DevEvent_Error{Error: &pluxv1.ErrorEvent{
-		Error: devError(code, ""), NodePath: plugin + ":" + route, Fatal: fatal,
-	}}})
-}
-
 // ControlApplied records that kill switches and flags were applied, as a
 // device does (CHN-024).
 func (r *Recorder) ControlApplied(version int64, outcome string) {
 	if r.count(textmeter.Counts{}) {
-		r.record("control_applied", necessary, "", "", map[string]any{"version": version, "outcome": outcome})
+		r.record(eventControlApplied, necessary, "", "", map[string]any{"version": version, "outcome": outcome})
 	}
 }
 
@@ -408,14 +390,19 @@ func (r *Recorder) ControlApplied(version int64, outcome string) {
 var longNumber = regexp.MustCompile(`\+?[0-9]{7,}`)
 
 // Emit takes an event of the runtime, as textrt.Host.Emit gives it: already
-// without sensitive values.
+// without sensitive values. The start of a session is metered, and an error is
+// shown in the dev tools by its code; its text could quote a value.
 func (r *Recorder) Emit(_ context.Context, ev textrt.Event) {
-	if !r.count(textmeter.Counts{}) {
+	var metered textmeter.Counts
+	if ev.Name == eventSessionStart {
+		metered.Sessions = 1
+	}
+	if !r.count(metered) {
 		return
 	}
 	category := usage
 	switch ev.Name {
-	case "session_start", "session_end", "fatal_error", "control_applied":
+	case eventSessionStart, eventError, eventFatalError, eventControlApplied:
 		category = necessary
 	case "experiment_exposure", "flag_evaluated":
 		category = experiments
@@ -425,6 +412,14 @@ func (r *Recorder) Emit(_ context.Context, ev textrt.Event) {
 		fields[k] = longNumber.ReplaceAllString(v, textrt.Redacted)
 	}
 	r.record(ev.Name, category, ev.Plugin, ev.Page, fields)
+	switch ev.Name {
+	case eventSessionStart:
+		r.log("session started", "")
+	case eventError, eventFatalError:
+		r.debug(&pluxv1.DevEvent{Payload: &pluxv1.DevEvent_Error{Error: &pluxv1.ErrorEvent{
+			Error: devError(ev.Attributes["code"], ""), NodePath: ev.Plugin + ":" + ev.Page, Fatal: ev.Name == eventFatalError,
+		}}})
+	}
 }
 
 func status(s textrt.TraceStatus) pluxv1.DevRunStatus {

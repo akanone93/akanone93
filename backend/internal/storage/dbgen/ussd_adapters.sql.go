@@ -46,6 +46,24 @@ func (q *Queries) DeleteUssdAdapterSecret(ctx context.Context, arg DeleteUssdAda
 	return err
 }
 
+const forgetUssdAdapterStatus = `-- name: ForgetUssdAdapterStatus :exec
+DELETE FROM ussd_adapter_status
+ WHERE (instance = $1 AND adapter_id <> ALL ($2::uuid[])) OR at < $3
+`
+
+type ForgetUssdAdapterStatusParams struct {
+	Instance string
+	Running  []pgtype.UUID
+	Before   pgtype.Timestamptz
+}
+
+// Removes what an instance said about connections it does not run any more,
+// and what instances said that are gone.
+func (q *Queries) ForgetUssdAdapterStatus(ctx context.Context, arg ForgetUssdAdapterStatusParams) error {
+	_, err := q.db.Exec(ctx, forgetUssdAdapterStatus, arg.Instance, arg.Running, arg.Before)
+	return err
+}
+
 const getUssdAdapter = `-- name: GetUssdAdapter :one
 SELECT id, organization_id, name, profile, kind, values, allowed_networks, region, enabled, path_secret_hash, version, created_at, updated_at, created_by, updated_by FROM ussd_adapters WHERE id = $1
 `
@@ -128,6 +146,54 @@ func (q *Queries) ListActiveCodesOfAdapter(ctx context.Context, adapterID pgtype
 	for rows.Next() {
 		var i ListActiveCodesOfAdapterRow
 		if err := rows.Scan(&i.Code, &i.Country); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEnabledUssdAdapters = `-- name: ListEnabledUssdAdapters :many
+SELECT id, organization_id, profile, kind, values, allowed_networks, path_secret_hash, version
+  FROM ussd_adapters
+ WHERE enabled
+ ORDER BY id
+`
+
+type ListEnabledUssdAdaptersRow struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	Profile         string
+	Kind            string
+	Values          []byte
+	AllowedNetworks []netip.Prefix
+	PathSecretHash  []byte
+	Version         int64
+}
+
+// What an instance of the ussd role is to run.
+func (q *Queries) ListEnabledUssdAdapters(ctx context.Context) ([]ListEnabledUssdAdaptersRow, error) {
+	rows, err := q.db.Query(ctx, listEnabledUssdAdapters)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEnabledUssdAdaptersRow{}
+	for rows.Next() {
+		var i ListEnabledUssdAdaptersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizationID,
+			&i.Profile,
+			&i.Kind,
+			&i.Values,
+			&i.AllowedNetworks,
+			&i.PathSecretHash,
+			&i.Version,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -353,6 +419,34 @@ func (q *Queries) PutUssdAdapterSecret(ctx context.Context, arg PutUssdAdapterSe
 		arg.Ciphertext,
 		arg.WrappedKey,
 		arg.KeyID,
+	)
+	return err
+}
+
+const reportUssdAdapterStatus = `-- name: ReportUssdAdapterStatus :exec
+INSERT INTO ussd_adapter_status (adapter_id, organization_id, instance, ready, problem, at)
+SELECT a.id, a.organization_id, $1, $2, $3, $4
+  FROM ussd_adapters a
+ WHERE a.id = $5
+ON CONFLICT (adapter_id, instance) DO UPDATE SET ready = excluded.ready, problem = excluded.problem, at = excluded.at
+`
+
+type ReportUssdAdapterStatusParams struct {
+	Instance  string
+	Ready     bool
+	Problem   string
+	At        pgtype.Timestamptz
+	AdapterID pgtype.UUID
+}
+
+// A connection that was removed since it was listed takes no status.
+func (q *Queries) ReportUssdAdapterStatus(ctx context.Context, arg ReportUssdAdapterStatusParams) error {
+	_, err := q.db.Exec(ctx, reportUssdAdapterStatus,
+		arg.Instance,
+		arg.Ready,
+		arg.Problem,
+		arg.At,
+		arg.AdapterID,
 	)
 	return err
 }

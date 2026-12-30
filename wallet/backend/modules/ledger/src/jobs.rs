@@ -7,6 +7,7 @@
 use core::time::Duration;
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::BusinessDate;
 use kit_jobs::{Step, Stopping, repeat_until};
 
@@ -118,6 +119,8 @@ impl Ledger {
     ) -> Result<Step, Fault> {
         match duty {
             Duty::RollUp => {
+                let boundary = Boundary::new("ledger.Step", "store2", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(Cause::job("ledger.RollUp"), |tx| {
                     Box::pin(self.roll_up(tx, None))
                 })
@@ -153,6 +156,8 @@ impl Ledger {
                 }
             }
             Duty::PartialProof => {
+                let boundary = Boundary::new("ledger.Step", "store", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(Cause::job("ledger.PartialProof"), |tx| {
                     Box::pin(self.start_proof(tx, LedgerProofKind::Partial, None, None))
                 })
@@ -163,6 +168,8 @@ impl Ledger {
     }
 
     async fn sweep_step(&self, ctx: &mut Context) -> Result<Step, Fault> {
+        let boundary = Boundary::new("ledger.SweepStep", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let swept = ctx
             .transaction_boxed(Cause::job("ledger.SweepHolds"), |tx| {
                 Box::pin(self.sweep_holds(tx, HOLDS))
@@ -179,6 +186,8 @@ impl Ledger {
     /// Opens one day, so that no day is left out; busy while more are due.
     async fn turn_step(&self, ctx: &mut Context) -> Result<Step, Fault> {
         let due = ctx.read_boxed(|rx| Box::pin(self.due_day(rx))).await?;
+        let boundary = Boundary::new("ledger.TurnStep", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let opened = ctx
             .transaction_boxed(Cause::job("ledger.TurnDay"), |tx| {
                 Box::pin(self.turn_day(tx, due))

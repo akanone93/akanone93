@@ -19,6 +19,29 @@ pub struct FileSettings {
     pub similar_days: u32,
 }
 
+/// `business.reminderPlan`: rising days after the due date, at most five.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReminderPlan([i32; 5]);
+
+impl ReminderPlan {
+    /// The plan with these days; none sends no reminder.
+    #[must_use]
+    pub fn new(days: &[i32]) -> Option<Self> {
+        let rising = days.windows(2).all(|pair| pair.first() < pair.last());
+        if !rising || days.first().is_some_and(|day| *day < 1) {
+            return None;
+        }
+        // A place without a day holds zero, which is no day of a plan.
+        let mut plan = [0; 5];
+        plan.get_mut(..days.len())?.copy_from_slice(days);
+        Some(Self(plan))
+    }
+
+    pub(crate) fn days(self) -> Vec<i32> {
+        self.0.into_iter().filter(|day| *day > 0).collect()
+    }
+}
+
 /// Values of the settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
@@ -36,8 +59,8 @@ pub struct Settings {
     pub reminder_after: Duration,
     /// `business.urgentReminderAfter`.
     pub urgent_reminder_after: Duration,
-    /// `business.reminderPlan`: days after the due date, at most five.
-    pub reminder_days: &'static [i32],
+    /// `business.reminderPlan`.
+    pub reminder_plan: ReminderPlan,
     /// `business.deliveryRetry`: then the administrators are told.
     pub delivery_retry: Duration,
     /// `business.lateShift`.
@@ -67,7 +90,7 @@ impl Default for Settings {
             supplier_wait: Duration::from_secs(DAY),
             reminder_after: Duration::from_secs(4 * HOUR),
             urgent_reminder_after: Duration::from_secs(HOUR),
-            reminder_days: &[3, 10, 20],
+            reminder_plan: ReminderPlan([3, 10, 20, 0, 0]),
             delivery_retry: Duration::from_secs(2 * DAY),
             late_shift: Duration::from_secs(14 * DAY),
             debit_reserve: 10,
@@ -126,11 +149,6 @@ impl Settings {
         }
         if self.debit_reserve > 100 {
             return Err("business.debitReserve");
-        }
-        let days = self.reminder_days;
-        let rising = days.windows(2).all(|pair| pair.first() < pair.last());
-        if days.len() > 5 || !rising || days.first().is_some_and(|day| *day < 1) {
-            return Err("business.reminderPlan");
         }
         Ok(())
     }

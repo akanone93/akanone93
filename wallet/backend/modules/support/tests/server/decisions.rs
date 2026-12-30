@@ -15,7 +15,7 @@ use crate::disputes::{mov, xaf};
 use crate::world::{CLERK, CLERK_TWO, CUSTOMER, Result, STRANGER, World, request, write};
 
 /// The decision of one person, or of two where `twice`.
-fn signed(who: (Caller, bool), twice: bool, key: u8) -> Admitted<op::DecideDispute> {
+pub(crate) fn signed(who: (Caller, bool), twice: bool, key: u8) -> Admitted<op::DecideDispute> {
     let operation = op::DecideDispute::OPERATION;
     let mut ask = Ask::new(operation, who.0).unwrap();
     if who.1 {
@@ -36,10 +36,22 @@ impl World {
         result: &str,
         minor: i64,
     ) -> Result<SupportDispute> {
+        self.settle_for(admitted, id, (result, "proof"), minor)
+            .await
+    }
+
+    /// With a reason of the caller.
+    pub(crate) async fn settle_for(
+        &self,
+        admitted: Admitted<op::DecideDispute>,
+        id: DisputeId,
+        (result, reason): (&str, &str),
+        minor: i64,
+    ) -> Result<SupportDispute> {
         let asked = json!({"disputeId": id.to_string(),
             "result": format!("SUPPORT_RESULT_{}", result.to_uppercase()),
             "amount": {"currencyCode": "XAF", "minorUnits": minor.to_string()},
-            "reasonCode": "proof", "text": "We have looked at it"});
+            "reasonCode": reason, "text": "We have looked at it"});
         let asked = request::<op::DecideDispute>(&asked);
         let mut context = self.context();
         let api = &self.module;

@@ -1,18 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Sign-in, refusal and the described pages. */
+import { Wall } from '@wallet/portal-kit/pages/Wall';
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
 import { useEffect, useState } from 'react';
 import { ActSheet } from './act-sheet';
 import { Dossier, Search } from './customer';
-import { cardOf, DESCRIPTIONS, load, requestOf } from './engine';
+import { cardOf, DESCRIPTIONS, load, requestOf, visibleReads } from './engine';
 import type { Match, Opening } from './guard';
 import { ListView } from './list-view';
 import { lost, type Part, sentence } from './parts';
+import type { Saved } from './saved';
 import type { Signed } from './session';
 import { ChangeActions } from './signing';
 import { PageView } from './view-page';
+
 import type { Record_ } from './wire';
 import { WorkCase } from './work-case';
 
@@ -67,9 +70,9 @@ export function Refused({ signed, opening }: { signed: Signed; opening: Opening 
   );
 }
 
-type Props = { signed: Signed; page: Match; query: string; online: boolean };
+type Props = { signed: Signed; page: Match; query: string; online: boolean; save?: Saved['save'] };
 
-export function PageSwitch({ signed, page, query, online }: Props) {
+export function PageSwitch({ signed, page, query, online, save }: Props) {
   const [parts, setParts] = useState<ReadonlyMap<string, Part>>(new Map());
   const [round, setRound] = useState(0);
   const description = DESCRIPTIONS.find((d) => d.id === page.card.id);
@@ -95,6 +98,8 @@ export function PageSwitch({ signed, page, query, online }: Props) {
     };
   }, [description, online, query, signed.client, signed.rights, fixed, round]);
   const card = cardOf(page.card.id);
+  // The queue is filtered and saved as every list, until one item is open.
+  const queue = page.card.id === 'OP-03' && Object.keys(page.params).length === 0;
   const [acting, setActing] = useState<string | null>(null);
   // While an action is prepared the record is read again, so that a change is seen (PRT-033).
   useEffect(() => {
@@ -106,6 +111,10 @@ export function PageSwitch({ signed, page, query, online }: Props) {
   const record = recordOf(parts);
   if (page.card.id === 'OP-10') return <Search signed={signed} />;
   if (page.card.id === 'OP-11') return <Dossier signed={signed} partyId={page.params.id ?? ''} />;
+  if (page.card.id === 'OP-09') {
+    const shows = description ? visibleReads(description, signed.rights).map((read) => read.part) : [];
+    return <Wall parts={parts} shows={shows} />;
+  }
   return (
     <>
       <title>{`${page.card.title}${page.params.id ? ` ${page.params.id}` : ''} · Operations`}</title>
@@ -117,7 +126,7 @@ export function PageSwitch({ signed, page, query, online }: Props) {
           parts={parts}
           online={online}
           onAct={setActing}
-          {...(card.layout === 'List' && description.reads[0]
+          {...((card.layout === 'List' || queue) && description.reads[0]
             ? {
                 list: (first: Record_) => (
                   <ListView
@@ -125,9 +134,13 @@ export function PageSwitch({ signed, page, query, online }: Props) {
                     client={signed.client.forPage(card)}
                     op={description.reads[0]?.op ?? ''}
                     first={first}
+                    fixed={requestOf(description.reads[0]?.op ?? '', { ...page.params })}
                     columns={description.columns}
                     rights={signed.rights}
                     empty={description.creates}
+                    {...(save && Object.keys(page.params).length === 0
+                      ? { save: (name, chosen) => save(page.card.id, name, chosen) }
+                      : {})}
                   />
                 ),
               }

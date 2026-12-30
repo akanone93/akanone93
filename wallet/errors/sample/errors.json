@@ -77,6 +77,22 @@
       }
     },
     {
+      "name": "names",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            "payee.town",
+            "purpose_code"
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
       "name": "after a time",
       "answer": {
         "code": "WLT-0009",
@@ -723,6 +739,118 @@
             "minor_units": "5",
             "decimals": 3
           }
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "a name with a space",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            "a person"
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "a name in capitals",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            "Payee"
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "a name that is a number",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            7
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "a list in a list",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            [
+              "fields"
+            ]
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "too many names",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields",
+            "fields"
+          ]
+        },
+        "retry": "no",
+        "trace_id": "t-1"
+      }
+    },
+    {
+      "name": "an empty name",
+      "answer": {
+        "code": "WLT-1811",
+        "reason": "SENDER_RECEIVER_DATA_MISSING",
+        "message_key": "error.WLT-1811",
+        "message_args": {
+          "missing": [
+            ""
+          ]
         },
         "retry": "no",
         "trace_id": "t-1"

@@ -6,6 +6,7 @@
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MigrationRunId;
 use kit_money::{Currency, Money};
 
@@ -105,6 +106,8 @@ impl MigrationModule {
         let once = Once::of(&self.keys, admitted, &request, 0)?;
         let id = row_of(request.run_id);
         let cause = || Cause::operation("migration.RollbackRun");
+        let boundary = Boundary::new("migration.Rollback", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let asked = ctx
             .transaction_boxed(cause(), |tx| {
                 let once = once.clone();
@@ -134,6 +137,8 @@ impl MigrationModule {
         if owners.moved(&all).await.map_err(|_| Fault::down())? {
             return Err(NOT_POSSIBLE);
         }
+        let boundary = Boundary::new("migration.Rollback", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             let once = once.clone();
             Box::pin(async move {
@@ -158,6 +163,8 @@ impl MigrationModule {
     ) -> Result<(), Fault> {
         let id = row_of(run_id);
         let cause = || Cause::operation("migration.Rollback");
+        let boundary = Boundary::new("migration.Undo", "store5", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let (state, environment) = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move {
@@ -174,6 +181,8 @@ impl MigrationModule {
         }
         let owners = self.environments.of(&environment);
         let owners = owners.ok_or(Fault::General(GeneralError::FeatureDisabled))?;
+        let boundary = Boundary::new("migration.Undo", "store4", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let made = ctx
             .transaction_boxed(cause(), |tx| Box::pin(async move { created(tx, id).await }))
             .await?;
@@ -182,6 +191,8 @@ impl MigrationModule {
             Err(PortError::Unknown) => return Ok(()),
             // A customer moved money meanwhile: nothing is removed and the run goes on.
             Err(PortError::Refused(_)) => {
+                let boundary = Boundary::new("migration.Undo", "store3", Moment::BeforeChange);
+                self.boundaries.step_boundary(boundary);
                 ctx.transaction_boxed(cause(), |tx| {
                     Box::pin(async move {
                         locked(tx, id).await?;
@@ -211,6 +222,8 @@ impl MigrationModule {
                 }
             }
             let done = targets(part).join(",");
+            let boundary = Boundary::new("migration.Undo", "store2", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(cause(), |tx| {
                 let done = &done;
                 Box::pin(async move {
@@ -221,6 +234,8 @@ impl MigrationModule {
             })
             .await?;
         }
+        let boundary = Boundary::new("migration.Undo", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move { close(tx, run_id).await })
         })
@@ -238,6 +253,8 @@ impl MigrationModule {
         let size = i64::from(self.settings.batch().max(1));
         let cause = || Cause::operation("migration.Rollback");
         loop {
+            let boundary = Boundary::new("migration.Reverse", "store2", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let rows = ctx
                 .transaction_boxed(cause(), |tx| {
                     Box::pin(async move { Ok::<_, Fault>(tx.all::<ToReverse>((id, size)).await?) })
@@ -271,6 +288,8 @@ impl MigrationModule {
             }
             let wallets: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
             let wallets = wallets.join(",");
+            let boundary = Boundary::new("migration.Reverse", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             ctx.transaction_boxed(cause(), |tx| {
                 let wallets = &wallets;
                 Box::pin(async move {

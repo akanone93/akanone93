@@ -107,6 +107,12 @@ impl Envelope {
         self.trace
     }
 
+    /// What it says: IDs, codes, amounts and states.
+    #[must_use]
+    pub const fn data(&self) -> &Value {
+        &self.data
+    }
+
     /// The envelope as JSON.
     #[must_use]
     pub fn to_json(&self) -> String {

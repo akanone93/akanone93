@@ -5,7 +5,7 @@
 
 //! Codes of `transfers`.
 
-use crate::{Code, Registered};
+use crate::{Code, Registered, Value};
 
 /// A code of `transfers`; only the constants and functions below make one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +20,10 @@ impl From<Transfers> for Registered {
 #[rustfmt::skip]
 impl Transfers {
     /// `WLT-1800` `RECEIVER_NOT_REACHABLE`.
-    pub const RECEIVER_NOT_REACHABLE: Self = Self(Registered::plain(Code::registered(1800, "RECEIVER_NOT_REACHABLE")));
+    #[must_use]
+    pub const fn receiver_not_reachable(ways: crate::Names) -> Self {
+        Self(Registered::with(Code::registered(1800, "RECEIVER_NOT_REACHABLE"), [Some(("ways", Value::Names(ways))), None, None]))
+    }
     /// `WLT-1801` `ACCOUNT_NUMBER_INVALID`.
     pub const ACCOUNT_NUMBER_INVALID: Self = Self(Registered::plain(Code::registered(1801, "ACCOUNT_NUMBER_INVALID")));
     /// `WLT-1802` `TOO_MANY_LOOKUPS`.
@@ -40,7 +43,10 @@ impl Transfers {
     /// `WLT-1810` `CORRIDOR_NOT_AVAILABLE`.
     pub const CORRIDOR_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1810, "CORRIDOR_NOT_AVAILABLE")));
     /// `WLT-1811` `SENDER_RECEIVER_DATA_MISSING`.
-    pub const SENDER_RECEIVER_DATA_MISSING: Self = Self(Registered::plain(Code::registered(1811, "SENDER_RECEIVER_DATA_MISSING")));
+    #[must_use]
+    pub const fn sender_receiver_data_missing(missing: crate::Names) -> Self {
+        Self(Registered::with(Code::registered(1811, "SENDER_RECEIVER_DATA_MISSING"), [Some(("missing", Value::Names(missing))), None, None]))
+    }
     /// `WLT-1812` `ALREADY_PAID_OUT`.
     pub const ALREADY_PAID_OUT: Self = Self(Registered::plain(Code::registered(1812, "ALREADY_PAID_OUT")));
     /// `WLT-1820` `SCHEDULE_APPROVAL_NEEDED`.

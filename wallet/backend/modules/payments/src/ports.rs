@@ -361,7 +361,7 @@ pub struct Rules {
     pub debit_refund_days: u16,
     /// `debits.unauthorisedMonths`.
     pub debit_unauthorised_months: u16,
-    /// `payment.debitMax`, in minor units, for one debit and for one day.
+    /// `payment.debitMax` of the institution, in minor units, for one debit and for one day.
     pub debit_max: i64,
     /// `payment.debitNotice` in calendar days.
     pub debit_notice_days: u16,
@@ -470,6 +470,8 @@ impl Rules {
 pub trait Settings: Send + Sync {
     /// The settings that count now.
     fn rules(&self) -> Rules;
+    /// `payment.debitMax` that this customer chose, in minor units; nothing without a choice.
+    fn own_debit_max(&self, party: &str) -> impl Future<Output = Answered<Option<i64>>> + Send;
     /// The day that lies `business_days` business days after `today` in the calendar of the
     /// country: debits up to it are due for the notice of PMT-085.
     fn notice_until(

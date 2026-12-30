@@ -44,6 +44,9 @@ type resolved struct {
 	org pgtype.UUID
 	// app and user name an end user, who has no id.
 	app, user string
+	// users are the hashes of an end user's identity, and numbers those of
+	// their numbers. They are found before anything is erased.
+	users, numbers [][]byte
 	// hash identifies the subject in tombstones, requests and audit entries.
 	hash []byte
 }

@@ -74,8 +74,8 @@ impl Engine {
         .await
     }
 
-    /// The movements of a party, paying or receiving, that are not final (MOV-094). No
-    /// operation shows it yet, and debts on a shortfall account are not in it.
+    /// The movements of a party, paying or receiving, that are not final (MOV-094). What
+    /// the party owes stands with them in the answer of the `ClosureParticipant`.
     ///
     /// # Errors
     /// A failure of the database.

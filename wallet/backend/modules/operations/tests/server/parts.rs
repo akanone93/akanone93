@@ -96,7 +96,7 @@ impl Files for Others {
     }
 
     fn export_max_rows(&self) -> u32 {
-        3
+        self.max_rows.lock().unwrap().unwrap_or(3)
     }
 
     fn export_lifetime_seconds(&self) -> u32 {

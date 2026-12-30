@@ -50,6 +50,9 @@ type StartOptions struct {
 	// parameters. An empty Plugin opens the app's home menu (USSD-014).
 	Plugin, Page string
 	Params       map[string]string
+	// Rest is what was dialled after the entry, such as "2*500". It answers
+	// the first screens as if it had been typed there.
+	Rest string
 	// Locale is the language the person has chosen, empty for none yet
 	// (USSD-018).
 	Locale string

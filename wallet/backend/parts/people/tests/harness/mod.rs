@@ -101,7 +101,7 @@ impl Installation {
             "consent.listen = {consent}\nconsent.health = {consent_health}\n\
              cell.id = {CELL}\ncell.environment = test\n\
              server.listen = {listen}\nserver.health = {health}\nserver.shutdownGrace = 5s\n\
-             database.address = {database}\ndatabase.name = {name}\n\
+             database.address = {database}\ndatabase.name = {name}\ninstitution = ins_01m8qedc00e008000000000001\n\
              certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n",
         );
         std::fs::write(folder.join("people.conf"), file).unwrap();

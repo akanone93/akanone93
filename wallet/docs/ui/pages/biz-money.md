@@ -54,7 +54,7 @@ Common behaviour, meaning of the rows and navigation: [business portal](../busin
 
 | | |
 |---|---|
-| Reads | `account.List` with `company.payments.view`; `business.GetExport` with `company.statements.export` |
+| Reads | `account.List` with `company.payments.view`; `account.ListDocuments` with `company.statements.view`; `business.GetExport` with `company.statements.export` |
 | Shows | Months by account; exports made in this session with their state |
 | Filters | Account, year |
 | Columns | Month, entries, closing balance, format |

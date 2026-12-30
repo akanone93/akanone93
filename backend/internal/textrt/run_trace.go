@@ -88,7 +88,7 @@ func (r *graphRunner) traceStep(x *run, f *frame, st *stepModel, res actionResul
 	values := r.o.values && !x.secret
 	t.Inputs = make(map[string]pxl.Value, len(f.exec.input))
 	for name, v := range f.exec.input {
-		if !values || f.exec.sensitive[name] {
+		if !values || f.exec.sensitive[name] || st.redacts(name) {
 			v = Redacted
 		}
 		t.Inputs[name] = v

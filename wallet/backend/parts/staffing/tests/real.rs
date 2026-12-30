@@ -294,6 +294,7 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     let configuration_part = Part::Own("staff", Module::Configuration);
     let pack = cell.folder.join("pack.json");
     std::fs::write(&pack, release::PACK).unwrap();
+    std::fs::write(cell.folder.join("pack.json.sig"), release::signed_pack()).unwrap();
     let trust = release::trust();
     let config_program =
         Path::new(env!("CARGO_BIN_EXE_staff-access")).with_file_name("staff-configuration");

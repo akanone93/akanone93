@@ -247,6 +247,31 @@ kit_db::queries! {
     read ExpiredDisputes = "queries/expired_disputes.sql":
         (At, Option<RowId>, i64) -> (RowId, RowId, At);
     write CloseDisputes = "queries/close_disputes.sql": () -> ();
+    write JoinDeception = "queries/join_deception.sql": (RowId, &'a str, &'a str) -> (bool);
+    write InDeception = "queries/in_deception.sql": (RowId) -> (bool);
+    read DeceivedPayments = "queries/deceived_payments.sql": (RowId) -> (RowId);
+    write SetFailing = "queries/set_failing.sql": (RowId, Option<bool>) -> ();
+    read DeceptionOf = "queries/deception_of.sql": (RowId) -> (bool, bool, Option<i64>, i64,
+        i32, Vec<String>, Option<i32>, Option<bool>, i64, i64, i64, bool);
+    write WarnDeceptions = "queries/warn_deceptions.sql": () -> ();
+    read DeceptionDues = "queries/deception_dues.sql":
+        () -> (i64, String, RowId, i32, i64, bool, String);
+    write DueTried = "queries/due_tried.sql": (&'a [i64]) -> ();
+    write DueTold = "queries/due_told.sql": (i64) -> ();
+    write DueDone = "queries/due_done.sql": (i64) -> ();
+    write NoteReturn = "queries/note_return.sql": (&'a str, RowId, i64, &'a str) -> (String);
+    write NewClaim = "queries/register_claim.sql": (RowId, &'a str, &'a str, &'a str, RowId,
+        RowId, &'a str, i64, i64, i32, &'a str, At, At) -> ();
+    read ClaimOf = "queries/incoming_claim.sql": (RowId) -> (String, String, String, RowId,
+        RowId, String, i64, i64, i32, At, Option<i64>, Option<String>);
+    write SettleClaim = "queries/decide_claim.sql":
+        (RowId, i64, &'a str, &'a [u8], &'a str, &'a str) -> ();
+    read ClaimsWatched = "queries/claims_watched.sql": () -> (RowId, RowId, RowId, At, i16);
+    write ClaimWarned = "queries/claim_warned.sql": (RowId, i16) -> ();
+    read ClaimsUnpaid = "queries/claims_unpaid.sql":
+        () -> (RowId, RowId, String, i64, String, String);
+    write ClaimsTried = "queries/claims_tried.sql": (&'a [RowId]) -> ();
+    write ClaimPaid = "queries/claim_paid.sql": (RowId, RowId, bool) -> ();
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,

@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, FilePart};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::common::{Run, locked, row_of, view};
 use crate::fault::{DAMAGED, Fault};
@@ -100,6 +101,8 @@ impl MigrationModule {
             .filter(|bytes| !bytes.is_empty())
             .ok_or(Fault::invalid("part.content"))?;
         let cause = Cause::operation("migration.UploadFile");
+        let boundary = Boundary::new("migration.Upload", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause, |tx| {
             let (once, part, bytes) = (once.clone(), &request.part, &bytes);
             Box::pin(async move {

@@ -21,6 +21,7 @@ crash = []
 [dependencies]
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
+kit-document = { path = "../../kit/document" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
@@ -31,6 +32,8 @@ serde_json = { version = "1.0.157", default-features = false, features = ["std"]
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
+kit-document = { path = "../../kit/document", features = ["suite"] }
 settlement = { path = ".", features = ["suite", "crash"] }
 kit-testdb = { path = "../../kit/testdb" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

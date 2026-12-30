@@ -154,9 +154,10 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 	return out, s.reportNothingLeft(ctx, p, sub, &out)
 }
 
-// resolve validates a subject and computes the hash that names it from then
-// on. A plain hash of an end user's identity, which may be a customer number,
-// could be guessed, so theirs is made of a pseudonym under a key of the app.
+// resolve validates a subject, finds the hashes the stores of an end user know
+// them by, and computes the hash that names the subject from then on. A plain
+// hash of an end user's identity, which may be a customer number, could be
+// guessed, so theirs is made of a pseudonym under a key of the app.
 func (s *Service) resolve(ctx context.Context, p auth.Principal, subject Subject) (resolved, error) {
 	sub, err := resolve(p.OrganizationID, subject)
 	if err != nil || sub.kind != KindEndUser {
@@ -164,9 +165,13 @@ func (s *Service) resolve(ctx context.Context, p auth.Principal, subject Subject
 	}
 	var name []byte
 	if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		var err error
-		name, err = s.o.UserData.Pseudonym(ctx, dbgen.New(tx), p.OrganizationID, sub.app, sub.user)
-		return err //nolint:wrapcheck // wrapped below
+		if name, err = s.o.UserData.Pseudonym(ctx, q, p.OrganizationID, sub.app, sub.user); err != nil || name == nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+		sub, err = findEndUser(ctx, q, s.o, sub)
+		return err
 	}); err != nil {
 		return resolved{}, fmt.Errorf("dsr: find the end user: %w", err)
 	}

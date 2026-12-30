@@ -57,5 +57,51 @@
       "text": "`market.PutOffer`, `PauseOffer`"
     }
   ],
-  "rights": []
+  "rights": [
+    {
+      "allows": "Versions, payments, data requests, health, statement of the partner",
+      "name": "company.partner.view",
+      "operations": [
+        "market.GetPartner",
+        "market.ListVersions",
+        "market.GetVersion",
+        "market.ListPayments",
+        "market.ListDataRequests",
+        "market.GetHealth",
+        "market.GetStatement",
+        "market.GetTestArea"
+      ],
+      "text": "`market.GetPartner`, `ListVersions`, `GetVersion`, `ListPayments`, `ListDataRequests`, `GetHealth`, `GetStatement`, `GetTestArea`"
+    },
+    {
+      "allows": "Put up versions, work in the test area, keep contacts",
+      "name": "company.partner.create",
+      "operations": [
+        "market.PutMiniApp",
+        "market.SubmitVersion",
+        "market.ResetTestArea",
+        "market.PutContacts"
+      ],
+      "text": "`market.PutMiniApp`, `SubmitVersion`, `ResetTestArea`, `PutContacts`"
+    },
+    {
+      "allows": "Start a rollout, stop a version, change keys",
+      "name": "company.partner.approve",
+      "operations": [
+        "market.StartRollout",
+        "market.StopMiniApp",
+        "market.RotateKey",
+        "market.EndMandate"
+      ],
+      "text": "`market.StartRollout`, `StopMiniApp`, `RotateKey`, `EndMandate`"
+    },
+    {
+      "allows": "Contracts and the end of the company account",
+      "name": "company.owner",
+      "operations": [
+        "market.ApplyAsPartner"
+      ],
+      "text": "`business.RequestClosure`, `market.ApplyAsPartner`, `merchant.Apply`, `Upgrade`, `AcceptContract`, `lending.AcceptOffer`, `CancelLoan`, `SetAutoRepayment`, `AcceptHardshipOption`, `risk.GetInformationRequest`, `AnswerInformationRequest`"
+    }
+  ]
 }

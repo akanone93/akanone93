@@ -31,6 +31,7 @@ export default defineConfig({
         "keyboard.spec.ts",
         "plugin-canvas-interaction.spec.ts",
         "ai.spec.ts",
+        "ussd.spec.ts",
       ],
       use: {
         ...devices["Desktop Chrome"],

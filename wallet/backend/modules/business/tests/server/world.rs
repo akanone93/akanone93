@@ -95,6 +95,7 @@ impl World {
             "business.file_line",
             "business.file",
             "business.mandate",
+            "business.mandate_upload",
             "business.debit",
             "business.audit",
             "business.rule_set",

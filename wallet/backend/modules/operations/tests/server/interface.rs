@@ -451,12 +451,15 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
+        // The stage is set without a stop.
+        let nth = self.world.stop.disarm();
         self.before
             .get_or_init(|| async {
                 situation(&self.world, operation, &self.given);
                 effects(&self.world)
             })
             .await;
+        self.world.stop.arm(nth);
         ask(self, call, operation, request).await
     }
 }
@@ -505,4 +508,29 @@ async fn the_module_passes_the_checks_of_its_interface() {
     findings.retain(|finding| !SEEDED.iter().any(|name| finding.starts_with(name)));
     findings.retain(|finding| !OTHER_RIGHT.iter().any(|name| finding.starts_with(name)));
     assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+impl kit_contract::suite::Stops for Database {
+    fn stop_at(&self, door: &Real, nth: u32) {
+        door.world.stop.arm(nth);
+    }
+
+    async fn restart(&self, _: &Real) {}
+}
+
+// Verifies: VER-051, VER-053 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn every_change_survives_a_stop_at_each_of_its_boundaries() {
+    let bench = &Database;
+    let run = kit_contract::suite::stops(bench, OPERATIONS, operations::CASES);
+    let mut stopped = Box::pin(run).await;
+    stopped.findings.retain(|finding| {
+        !SEEDED
+            .iter()
+            .chain(OTHER_RIGHT)
+            .any(|name| finding.starts_with(name))
+    });
+    assert_eq!(stopped.findings, Vec::<String>::new());
+    // Where a change runs in the transaction of its caller, that one is the boundary.
+    assert!(stopped.stops >= 40, "{stopped:?}");
 }

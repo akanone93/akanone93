@@ -131,6 +131,8 @@ impl MigrationModule {
         let started = self.now_ms();
         let text = party.to_string();
         let cause = || Cause::operation("migration.StartSwitch");
+        let boundary = Boundary::new("migration.Switch", "store2", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let first = ctx
             .transaction_boxed(cause(), |tx| {
                 let (once, text) = (once.clone(), &text);
@@ -172,6 +174,8 @@ impl MigrationModule {
             let now = self.now_ms();
             let back = i64::from(self.settings.way_back_days().min(30)).saturating_mul(DAY);
             let until = now.saturating_add(back);
+            let boundary = Boundary::new("migration.Switch", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let done = ctx
                 .transaction_boxed(cause(), |tx| {
                     let (once, text) = (once.clone(), &text);
@@ -244,6 +248,8 @@ impl MigrationModule {
     }
 
     async fn give_up(&self, ctx: &mut Context, party: &str, attempt: RowId) -> Result<(), Fault> {
+        let boundary = Boundary::new("migration.GiveUp", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.StartSwitch"), |tx| {
             Box::pin(async move {
                 tx.run::<FailSwitch>((party, attempt)).await?;
@@ -288,6 +294,8 @@ impl MigrationModule {
         if done.is_err() {
             return Ok(());
         }
+        let boundary = Boundary::new("migration.SettleSwitch", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.Switch"), |tx| {
             let (text, word) = (&text, &word);
             Box::pin(async move {
@@ -310,6 +318,8 @@ impl MigrationModule {
         let once = Once::of(&self.keys, admitted, &request, 0)?;
         let (text, now) = (party.to_string(), self.now_ms());
         let open = self.settings.way_back_days() > 0;
+        let boundary = Boundary::new("migration.Back", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let first = ctx
             .transaction_boxed(Cause::operation("migration.GoBack"), |tx| {
                 let (once, text) = (once.clone(), &text);
@@ -372,6 +382,8 @@ impl MigrationModule {
         .await;
         let now = self.clock.now();
         let done = delivered.is_ok();
+        let boundary = Boundary::new("migration.ReturnToOld", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.GoBack"), |tx| {
             let (text, keep) = (&text, keep.clone());
             Box::pin(async move {
@@ -441,6 +453,8 @@ impl MigrationModule {
             let end = end.unix_millis();
             now >= end && end.saturating_sub(at) >= notice
         });
+        let boundary = Boundary::new("migration.EndOfOld", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.Switch"), |tx| {
             let mark = &mark;
             Box::pin(async move {

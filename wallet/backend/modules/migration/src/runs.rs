@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Code, Hash};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MigrationRunId;
 use serde_json::{Value, json};
 
@@ -115,6 +116,8 @@ impl MigrationModule {
     ) -> Result<StartTrialResponse, Fault> {
         let once = Once::of(&self.keys, admitted, &request, 0)?;
         let id = row_of(request.run_id);
+        let boundary = Boundary::new("migration.Trial", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("migration.StartTrial"), |tx| {
             let once = once.clone();
             Box::pin(async move {

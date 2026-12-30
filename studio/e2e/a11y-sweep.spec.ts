@@ -28,6 +28,14 @@ const permissions = [
   "sso.manage",
   "teams.manage",
   "tokens.manage",
+  "ussd.adapters.manage",
+  "ussd.debug",
+  "ussd.exceptions.request",
+  "ussd.manage",
+  "ussd.push.manage",
+  "ussd.runtimes.manage",
+  "ussd.shortcodes.manage",
+  "ussd.view",
 ];
 
 const org = `/o/${orgA}`;
@@ -113,6 +121,21 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
     name: `installation${suffix}`,
     path: `/installation${suffix}`,
   })),
+  // The text channel pages (STU-139 to STU-147), and the app's channel settings on its settings page.
+  ...[
+    "",
+    "/codes/sc1",
+    "/connections",
+    "/settings",
+    "/exceptions",
+    "/delegates",
+    "/user-data",
+    "/sessions",
+    "/push",
+    "/runtimes",
+  ].map((suffix) => ({ name: `ussd${suffix}`, path: `${org}/ussd${suffix}` })),
+  { name: "installation/ussd", path: "/installation/ussd" },
+  { name: "app settings", path: `${app}/settings` },
   { name: "library", path: `${org}/library` },
   { name: "library component", path: `${org}/library/components/c1` },
   { name: "library template", path: `${org}/library/templates/t1` },
@@ -191,6 +214,16 @@ async function check(p: Page, route: (typeof routes)[number]): Promise<void> {
     ...structuredClone(ai),
     summaries: [{ id: "pl", key: "pl", name: "Loans" }],
     documents: [pluginDoc, pageOf("home", "home")],
+    ussd: {
+      codes: [{ id: "sc1", code: "*804#", orgId: orgA }],
+      routes: { version: 1, menu: [{ appId: "app1", environment: "production", label: "Wallet" }] },
+      connections: [{ id: "c1", name: "Operator", outside: true, problem: "not reachable" }],
+      runtimes: [{ id: "r1", name: "Core banking" }],
+      exceptions: [{ id: "x1", state: "active", factors: ["sim"], approval: "apr1" }],
+      delegates: [{ purpose: "auth", outside: true }],
+      usage: [{ day: "2026-01-01", sessions: 3 }],
+      testNumbers: [{ id: "t1", label: "Tester" }],
+    },
   });
   await p.goto(route.path);
   await expect(p.locator("main")).toBeVisible({ timeout: 30_000 });

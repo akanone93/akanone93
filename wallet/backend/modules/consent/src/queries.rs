@@ -88,6 +88,10 @@ kit_db::queries! {
     write UpdateIncidentRow = "queries/update_incident.sql": (&'a str, &'a str, &'a [String], Option<i64>, Option<&'a [u8]>, Option<&'a [u8]>, Option<At>, Option<&'a str>, Option<&'a [u8]>, &'a str, bool) -> ();
     read IncidentMeta = "queries/incident_meta.sql": (&'a str) -> (String, Vec<String>, Option<Vec<u8>>);
     write SendStep = "queries/send_step.sql": (&'a str, &'a str, &'a str, At, &'a [u8]) -> ();
+    write OpenReceivers = "queries/open_receivers.sql": (&'a str, &'a [String], &'a [i32]) -> (String, At);
+    read ReceiverTold = "queries/receiver_told.sql": (&'a str, &'a str) -> (bool, At, Option<String>);
+    write TellReceiver = "queries/tell_receiver.sql": (&'a str, &'a str, At, &'a [u8]) -> ();
+    write LeadIncident = "queries/lead_incident.sql": (&'a str, &'a str) -> ();
     read OpenStepCount = "queries/open_step.sql": (&'a str) -> (i64);
     read StepSent = "queries/step_sent.sql": (&'a str, &'a str, &'a str) -> (bool);
     read ListIncidentRows = "queries/list_incidents.sql": (Option<&'a str>, Option<&'a str>, i64) -> (String, Vec<u8>, Option<Vec<u8>>, String, i64, bool);

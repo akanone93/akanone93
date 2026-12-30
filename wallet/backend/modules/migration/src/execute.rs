@@ -7,6 +7,7 @@
 
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::MigrationRunId;
 use kit_money::Money;
 use serde_json::{Value, json};
@@ -123,6 +124,8 @@ impl MigrationModule {
 
     /// Sets the run running; the database lets only one be (MIG-005).
     async fn begin(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
+        let boundary = Boundary::new("migration.Begin", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
@@ -154,6 +157,8 @@ impl MigrationModule {
     /// The next lines of one object type.
     async fn next(&self, ctx: &mut Context, id: RowId) -> Result<(Run, Vec<Todo>), Fault> {
         let size = i64::from(self.settings.batch().max(1));
+        let boundary = Boundary::new("migration.Next", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
@@ -181,6 +186,8 @@ impl MigrationModule {
     /// Commits what a batch did, with the checkpoint.
     async fn record(&self, ctx: &mut Context, id: RowId, batch: &Batch) -> Result<(), Fault> {
         let days = i32::try_from(self.settings.old_code_lifetime_days()).map_err(|_| DAMAGED)?;
+        let boundary = Boundary::new("migration.Record", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
@@ -251,6 +258,8 @@ impl MigrationModule {
     async fn missed(&self, ctx: &mut Context, id: RowId) -> Result<Progress, Fault> {
         let most =
             i32::try_from(self.settings.batch_attempts().clamp(1, 10)).map_err(|_| DAMAGED)?;
+        let boundary = Boundary::new("migration.Missed", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
@@ -277,6 +286,8 @@ impl MigrationModule {
         let Ok(safeguarded) = owners.safeguarded(run_id).await else {
             return self.missed(ctx, id).await;
         };
+        let boundary = Boundary::new("migration.Compare", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause(), |tx| {
             let safeguarded = &safeguarded;
             Box::pin(async move {

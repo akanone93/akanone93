@@ -12,14 +12,17 @@ import (
 )
 
 const claimUssdPushes = `-- name: ClaimUssdPushes :many
-UPDATE ussd_pushes p
-   SET state = 'sending', attempts = p.attempts + 1, next_attempt_at = $1, updated_at = $2
- WHERE p.id IN (
+WITH due AS MATERIALIZED (
     SELECT s.id FROM ussd_pushes s
      WHERE s.state = 'queued' AND s.next_attempt_at <= $2 AND s.expires_at > $2
      ORDER BY s.next_attempt_at, s.id
      LIMIT $3
-     FOR UPDATE SKIP LOCKED)
+     FOR UPDATE SKIP LOCKED
+)
+UPDATE ussd_pushes p
+   SET state = 'sending', attempts = p.attempts + 1, next_attempt_at = $1, updated_at = $2
+  FROM due
+ WHERE p.id = due.id
 RETURNING p.id, p.organization_id, p.app_id, p.environment_id, p.push_use, p.plugin, p.page, p.pin_until, p.adapter_id, p.short_code, p.state, p.reason, p.number_hash, p.sealed, p.key_id, p.attempts, p.next_attempt_at, p.expires_at, p.idempotency_key, p.created_at, p.updated_at
 `
 
@@ -31,6 +34,8 @@ type ClaimUssdPushesParams struct {
 
 // Takes due pushes for one sender. The lease ends at next_attempt_at: a push
 // that is still being sent then belongs to a sender that died.
+// The due ones are chosen once: a plan that runs a locking subquery again for
+// each row would take more than the batch.
 func (q *Queries) ClaimUssdPushes(ctx context.Context, arg ClaimUssdPushesParams) ([]UssdPush, error) {
 	rows, err := q.db.Query(ctx, claimUssdPushes, arg.LeaseUntil, arg.At, arg.BatchSize)
 	if err != nil {

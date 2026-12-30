@@ -115,9 +115,12 @@ macro_rules! stored_door {
                 async move {
                     $(if operation == <op::$op as $crate::Declared>::OPERATION.name {
                         let (module, host) = (&*self.0, &self.1);
-                        $crate::stored_call! {
-                            $effect (module, host, call, request) op::$op, $method
-                        }
+                        return $crate::stored::apart(move || async move {
+                            $crate::stored_call! {
+                                $effect (module, host, call, request) op::$op, $method
+                            }
+                        })
+                        .await;
                     })+
                     Err($crate::unknown_operation())
                 }

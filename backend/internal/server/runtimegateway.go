@@ -30,6 +30,9 @@ func (s *Server) registerRuntimeGateway(svc *Services) error {
 	if svc.FunctionRuntime != nil && svc.FunctionRuntime.invoker != nil {
 		o.Functions = svc.FunctionRuntime.invoker
 	}
+	if svc.Registered != nil {
+		o.Delegates = svc.Registered
+	}
 	if svc.Gateway.Resolver != nil {
 		o.Configs = svc.Gateway.Resolver
 	}
@@ -37,6 +40,7 @@ func (s *Server) registerRuntimeGateway(svc *Services) error {
 	if err != nil {
 		return fmt.Errorf("server: %w", err)
 	}
+	s.runtimeGateway = h
 	s.RegisterInternal(h.Mutual())
 	return nil
 }

@@ -29,7 +29,8 @@
     "01d0c450-6c00-7000-9000-7ca3776bf22e",
     "01d0c450-6c00-7000-9000-c21590fc1442",
     "01d0c450-6c00-7000-9000-15b556352415",
-    "01d0c450-6c00-7000-9000-437ddf86f592"
+    "01d0c450-6c00-7000-9000-437ddf86f592",
+    "01d0c450-6c00-7000-9000-be189f25eb53"
   ],
   "x-interfaceVersion": "1.0",
   "x-noContract": {
@@ -254,6 +255,35 @@
     },
     {
       "id": "01d0c450-6c00-7000-9000-f018ed3524ae",
+      "name": "opsListViews",
+      "kind": "rest",
+      "type": "list<SecurityOpsListViews>",
+      "mock": [
+        {
+          "roleCode": "mock",
+          "openedAt": "2026-01-01T00:00:00Z"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.OpsService/ListViews",
+        "select": "views",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88e7a5434a48",
       "name": "consent",
       "kind": "rest",
       "type": "SecurityConsentCancelPrivacyRequestOut",
@@ -308,7 +338,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-88e7a5434a48",
+      "id": "01d0c450-6c00-7000-9000-59ee24f4dd86",
       "name": "identity",
       "kind": "rest",
       "type": "SecurityIdentityEndSessionOut",
@@ -349,7 +379,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-59ee24f4dd86",
+      "id": "01d0c450-6c00-7000-9000-5d5258a3e5ac",
       "name": "onboarding",
       "kind": "rest",
       "type": "SecurityOnboardingCancelClosureOut",
@@ -390,7 +420,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-5d5258a3e5ac",
+      "id": "01d0c450-6c00-7000-9000-03b3846f9a74",
       "name": "party",
       "kind": "rest",
       "type": "SecurityPartyGetMaskedOut",
@@ -430,7 +460,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-03b3846f9a74",
+      "id": "01d0c450-6c00-7000-9000-ac192e3d45d4",
       "name": "reach",
       "kind": "rest",
       "type": "SecurityReachGetPreferencesOut",
@@ -470,7 +500,7 @@
       }
     },
     {
-      "id": "01d0c450-6c00-7000-9000-ac192e3d45d4",
+      "id": "01d0c450-6c00-7000-9000-e1badac3ddc1",
       "name": "trust",
       "kind": "rest",
       "type": "SecurityTrustAddToReportOut",
@@ -776,6 +806,19 @@
         {
           "name": "id",
           "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityOpsListViews",
+      "fields": [
+        {
+          "name": "roleCode",
+          "type": "string"
+        },
+        {
+          "name": "openedAt",
+          "type": "dateTime"
         }
       ]
     },

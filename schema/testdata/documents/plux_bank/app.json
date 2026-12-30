@@ -7,6 +7,20 @@
       "refapi.invalid"
     ]
   },
+  "channels": {
+    "ussd": {
+      "riskLimits": [
+        {
+          "currency": "EUR",
+          "dataSource": "payments",
+          "maxAmount": "500.00",
+          "maxAmountUnverifiedSim": "100.00",
+          "operation": "transfer",
+          "perDay": 5
+        }
+      ]
+    }
+  },
   "defaultLocale": "en",
   "entryRoute": "login",
   "environments": [

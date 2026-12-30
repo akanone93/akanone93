@@ -18,7 +18,9 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 50] = [
+const BUILT: [&str; 52] = [
+    "RegisterClaim",
+    "DecideClaim",
     "ReleaseFile",
     "BookProvisionalCredit",
     "Compensate",
@@ -153,6 +155,8 @@ impl Door for Real {
             "OpenComplaintFor" => {
                 writes!(self, call, request, OpenComplaintFor, open_complaint_for)
             }
+            "RegisterClaim" => writes!(self, call, request, RegisterClaim, register_claim),
+            "DecideClaim" => writes!(self, call, request, DecideClaim, decide_claim),
             "RegisterComplaint" => {
                 writes!(self, call, request, RegisterComplaint, register_complaint)
             }
@@ -325,6 +329,8 @@ impl Bench for Stage {
         );
         complaints(&world, given);
         crate::disputes::stage(&world, given);
+        world.stub.state().settings.disputes.tricked.receiver_share = 50;
+        world.arrived(5000);
         calls(&world, given);
         notice(&world, '1');
         match given {
@@ -413,6 +419,19 @@ impl Real {
                 self.world.stub.state().settings.compensation_max = Some(limit);
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
                  answered_at = now(), reopen_window = interval '30 days'"
+            }
+            "DecideClaim" => {
+                self.world.set(
+                    "incoming_claim",
+                    "INSERT INTO support.incoming_claim (id, number, claimant, reference,
+                         movement_id, party_id, currency, received, claimed, share,
+                         registered_by, opened_at, due_at, cause_id)
+                     SELECT '00000000-0000-4000-8000-000000000001', 'K7F3Q9M2XE1', 'BANKXTXT',
+                         'case-1', movement_id, party_id, 'XAF', 5000, 5000, 50, 'stf_x',
+                         '2026-12-01T09:15:04Z', '2026-12-15T17:00:00Z', gen_random_uuid()
+                     FROM support.dispute LIMIT 1",
+                );
+                return;
             }
             "ReopenComplaint" if self.given == "the window has passed" => {
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',

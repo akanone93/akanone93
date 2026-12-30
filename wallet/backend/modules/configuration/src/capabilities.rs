@@ -100,7 +100,8 @@ impl Reader {
             .documents
             .iter()
             .find(|((k, _), _)| k == "institution");
-        let version = institution.and_then(|(_, d)| d.get("minAppVersion")?.as_str());
+        let version =
+            institution.and_then(|(_, d)| d.get("values")?.get("config.minAppVersion")?.as_str());
         version.map(str::to_owned)
     }
 

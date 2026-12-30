@@ -461,7 +461,7 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `movement.received` | `money_received` | money | P→S | Yes | money, party name, reference |
 | `movement.failed` | `payment_failed` | money | P→S | one | money, reason, reference |
 | `movement.refused` | `payment_refused` | money | P | one | money, reason, reference |
-| `movement.pending` | `payment_pending` | money | P | one | money, expected date, reference |
+| `movement.pending` whose notice is due | `payment_pending` | money | P | one | money, expected date, reference |
 | `movement.held` | `payment_review` | money | P→S | one | money, reference |
 | `movement.awaitingApproval` | `approval_wanted` | money | P→S | one | money, party name, deadline |
 | `movement.linked` | `money_returned` | money | P→S | one | money, reference |

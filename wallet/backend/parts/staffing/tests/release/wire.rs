@@ -151,6 +151,7 @@ impl Cell {
             "cell.id = {CELL}\ncell.environment = test\nserver.listen = {listen}\n\
              server.health = {health}\nserver.shutdownGrace = 5s\n\
              database.address = {}\ndatabase.name = {}\n\
+             institution = ins_01m8qedc00e008000000000001\n\
              certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n{more}",
             self.database, self.name
         );

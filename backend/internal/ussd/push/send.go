@@ -27,7 +27,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
 )
 
-// expiry is how long a push waits for its hand-over. A screen that appears
+// expiry is how long a push waits for its hand-over, and how long after an
+// action of the person a confirmation may be asked for. A screen that appears
 // later has nothing to do any more with what caused it.
 const expiry = 5 * time.Minute
 
@@ -39,7 +40,8 @@ type Use string
 
 // The uses. A PIN is asked within one of them, and has a switch of its own.
 const (
-	// UseConfirmation confirms what the person has just started.
+	// UseConfirmation confirms what the person has just started. It needs an
+	// action that Acted has remembered.
 	UseConfirmation Use = "confirmation"
 	// UseServerPrompt is started by a server of the app.
 	UseServerPrompt Use = "serverPrompt"
@@ -58,9 +60,6 @@ type Request struct {
 	Params       map[string]string
 	// PIN says that the session of the push may ask for the PIN.
 	PIN bool
-	// ActedAt is when the person last did something in the session that asks,
-	// as the session saw it; zero for a request from elsewhere.
-	ActedAt time.Time
 	// IdempotencyKey makes a repeated request one push to a number.
 	IdempotencyKey string
 	// Capabilities are the messaging capabilities the plugin declares and the
@@ -167,8 +166,8 @@ func (s *Service) pseudonym(ctx context.Context, scope Scope, number string) (st
 }
 
 // Acted remembers that a person did something in an app, such as starting a
-// transfer. For a short time after that a push may ask for the PIN. The
-// caller has seen it happen: it is never a word of somebody else.
+// transfer. For a short time after that a push may confirm it or ask for the
+// PIN. The caller has seen it happen: it is never a word of somebody else.
 func (s *Service) Acted(ctx context.Context, scope Scope, number string) error {
 	if s.o.Keys == nil {
 		return unavailable("this server has no keys for pushes")
@@ -216,8 +215,17 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, o outgoing) (string, err
 		PushUse: string(o.Use), Plugin: o.Plugin, Page: o.Page, NumberHash: o.hash, IdempotencyKey: o.IdempotencyKey,
 		At: storage.Timestamp(now), ExpiresAt: storage.Timestamp(now.Add(expiry)),
 	}
+	acted, err := lastActed(ctx, q, o, now)
+	if err != nil {
+		return "", err
+	}
+	// This is not asked again when the push leaves: one that was queued in
+	// time may use the whole of its own expiry.
+	if o.Use == UseConfirmation && !now.Before(acted.Add(expiry)) {
+		return "", refused(reasonNoAction, "a confirmation needs something the person has just done in the app")
+	}
 	if o.PIN {
-		until, err := pinUntil(ctx, q, o, now)
+		until, err := pinUntil(o.window, acted, now)
 		if err != nil {
 			return "", err
 		}
@@ -297,29 +305,34 @@ func allowed(ctx context.Context, tx pgx.Tx, consents Consents, now time.Time, s
 	return settings.RegisteredName, nil
 }
 
+// lastActed returns when the person last did something in the app and the
+// environment, as Acted has it. A zero time is never, or a push that does not
+// depend on it.
+func lastActed(ctx context.Context, q *dbgen.Queries, o outgoing, now time.Time) (time.Time, error) {
+	if !o.PIN && o.Use != UseConfirmation {
+		return time.Time{}, nil
+	}
+	seen, err := q.GetUssdPushAction(ctx, dbgen.GetUssdPushActionParams{AppID: o.place.app, EnvironmentID: o.place.environment, NumberHash: o.hash})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return time.Time{}, nil
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("push: read the last action: %w", err)
+	}
+	// The clocks of two instances differ a little; that lengthens no window.
+	if acted := storage.Time(seen); acted.Before(now) {
+		return acted, nil
+	}
+	return now, nil
+}
+
 // pinUntil returns until when the PIN may be asked: the window after the last
 // thing the person did. A setting of zero, as in the profile maximum, allows
 // it at no time.
-func pinUntil(ctx context.Context, q *dbgen.Queries, o outgoing, now time.Time) (time.Time, error) {
-	outside := refused(reasonPINWindow, "a PIN is asked only shortly after the person did something in the app")
-	if o.window <= 0 {
-		return time.Time{}, outside
-	}
-	acted := o.ActedAt
-	seen, err := q.GetUssdPushAction(ctx, dbgen.GetUssdPushActionParams{AppID: o.place.app, EnvironmentID: o.place.environment, NumberHash: o.hash})
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return time.Time{}, fmt.Errorf("push: read the last action: %w", err)
-	}
-	if at := storage.Time(seen); err == nil && at.After(acted) {
-		acted = at
-	}
-	// The clocks of two instances differ a little; that lengthens no window.
-	if acted.After(now) {
-		acted = now
-	}
-	until := acted.Add(o.window)
-	if acted.IsZero() || !now.Before(until) {
-		return time.Time{}, outside
+func pinUntil(window time.Duration, acted, now time.Time) (time.Time, error) {
+	until := acted.Add(window)
+	if window <= 0 || !now.Before(until) {
+		return time.Time{}, refused(reasonPINWindow, "a PIN is asked only shortly after the person did something in the app")
 	}
 	return until, nil
 }

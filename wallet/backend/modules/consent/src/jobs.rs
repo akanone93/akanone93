@@ -32,8 +32,18 @@ const PAGE: i32 = 100;
 
 /// Puts something that a person must look at into the list of staff, once.
 pub(crate) async fn alert(tx: &mut Tx<'_>, what: &'static str, id: &str) -> Result<(), Fault> {
-    let key = format!("{what}:{id}");
-    kit_jobs::report(tx, Storage, &ALERT, key, id.as_bytes(), Reason::new(what)).await?;
+    alert_person(tx, what, id, id).await
+}
+
+/// [`alert`] for one person, whom the content of the entry names.
+pub(crate) async fn alert_person(
+    tx: &mut Tx<'_>,
+    what: &'static str,
+    id: &str,
+    content: &str,
+) -> Result<(), Fault> {
+    let (key, content) = (format!("{what}:{id}"), content.as_bytes());
+    kit_jobs::report(tx, Storage, &ALERT, key, content, Reason::new(what)).await?;
     Ok(())
 }
 

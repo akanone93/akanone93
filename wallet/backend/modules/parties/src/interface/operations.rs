@@ -62,7 +62,7 @@ pub(super) const GET_MASKED: Operation = Operation {
         Access::new(Caller::Business, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
-    permissions: &["wallet.party.view"],
+    permissions: &["wallet.party.view", "company.user", "shop.user"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &[],
@@ -345,7 +345,7 @@ pub(super) const ADD_RELATION: Operation = Operation {
         Access::new(Caller::Agent, &[Approval::Approve]),
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],
-    permissions: &["wallet.party.edit"],
+    permissions: &["wallet.party.edit", "company.manage"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["add_relation"],
@@ -368,7 +368,7 @@ pub(super) const ACCEPT_RELATION: Operation = Operation {
         Access::new(Caller::Agent, &[Approval::Approve]),
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],
-    permissions: &["wallet.party.edit"],
+    permissions: &["wallet.party.edit", "company.manage"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["accept_relation"],
@@ -391,7 +391,7 @@ pub(super) const END_RELATION: Operation = Operation {
         Access::new(Caller::Agent, &[Approval::Approve]),
         Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
     ],
-    permissions: &["wallet.party.edit"],
+    permissions: &["wallet.party.edit", "company.manage"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &["end_relation"],
@@ -414,7 +414,7 @@ pub(super) const LIST_RELATIONS: Operation = Operation {
         Access::new(Caller::Agent, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
-    permissions: &["wallet.party.view"],
+    permissions: &["wallet.party.view", "company.user", "shop.user"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &[],
@@ -727,6 +727,66 @@ pub(super) const GET_NOTE: Operation = Operation {
     permissions: &[],
     feature: "",
     assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `party.SetCare`.
+#[rustfmt::skip]
+pub(super) const SET_CARE: Operation = Operation {
+    name: "SetCare",
+    full_name: "party.SetCare",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.party.edit"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["set_care"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `party.EndCare`.
+#[rustfmt::skip]
+pub(super) const END_CARE: Operation = Operation {
+    name: "EndCare",
+    full_name: "party.EndCare",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.party.edit"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &["end_care"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `party.GetCare`.
+#[rustfmt::skip]
+pub(super) const GET_CARE: Operation = Operation {
+    name: "GetCare",
+    full_name: "party.GetCare",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Support, Module::Trust], &[Approval::None]),
+        Access::new(Caller::Customer, &[Approval::Session]),
+    ],
+    permissions: &[],
+    feature: "",
+    assurance: Assurance::Al2,
     steps: &[],
     acts: &[],
     confirmation: "",

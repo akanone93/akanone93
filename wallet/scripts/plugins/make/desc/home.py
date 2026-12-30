@@ -65,3 +65,16 @@ sheet('moved', 'What was moved', 'ما تم نقله',
       listing('movement.List', 'movements', 'reference', 'state', 'total'),
       say('You can go back until the last date shown in your notice. After that the button does not work.', 'يمكنك العودة حتى آخر تاريخ في إشعارك. بعده لا يعمل الزر.'),
       main=do('Go back to the old app', 'العودة إلى التطبيق القديم', 'migration.GoBack', main=True))
+
+sheet('search', 'Search', 'بحث',
+      text('query', 'Search', 'بحث'),
+      fetch('account.Search', {'query': '$query'}, rows=[('entries', 'counterpartyName', 'state', 'amount', ('accounts-entry', {'entryId': 'id', 'movementId': 'movementId'}))],
+            ask=('Search my movements', 'ابحث في عملياتي')),
+      say('No result? Try another word.', 'لا نتيجة؟ جرب كلمة أخرى.'),
+      go('Search people', 'ابحث عن أشخاص', 'send-receiver'), go('Search services', 'ابحث عن خدمات', 'pay-billers'), go('Search help', 'ابحث في المساعدة', 'inbox-help'))
+
+sheet('customise', 'My start page', 'صفحتي الرئيسية',
+      say('When amounts are hidden, every page and every message shows dots until you show them again.', 'عندما تكون المبالغ مخفية تظهر كل صفحة ورسالة نقاطاً حتى تظهرها من جديد.'),
+      fetch('account.GetPreferences', texts=('preferences.startSections', 'preferences.quickActions')),
+      switch('hide', 'Hide amounts', 'أخف المبالغ'), switch('widget', 'Show amounts outside the app', 'أظهر المبالغ خارج التطبيق'),
+      main=do('Save', 'حفظ', 'account.SetPreferences', {'preferences.amountsHidden': '$hide', 'preferences.widgetAmounts': '$widget', 'preferences.startSections': '$preferencesStartSections', 'preferences.quickActions': '$preferencesQuickActions'}, main=True))

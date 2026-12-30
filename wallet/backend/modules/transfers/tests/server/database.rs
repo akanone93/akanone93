@@ -160,12 +160,13 @@ async fn a_payee_counts_a_completed_movement_once_and_no_other() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_caller_for_somebody_else_keeps_nothing() {
     let world = World::new().await;
+    world.around.state().may_act = Some(false);
     let mut context = world.context();
     let admitted = admitted::<op::ListPayees>(Caller::Business, 1);
     let listed = world
         .module
         .list_payees(&mut context, &admitted, request(json!({})));
-    assert_eq!(code(listed.await), "WLT-0004");
+    assert_eq!(code(listed.await), "WLT-1318");
 }
 
 fn news(sequence: u8, name: &str, data: &str) -> News {

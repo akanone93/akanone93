@@ -114,8 +114,19 @@ const OPENS: Readonly<Record<string, string>> = {
   stf: 'OP-136',
 };
 
-export const { open, navigation, addressOf, addressOfPage, match } = guardOf({
+/** Records without a kind in their ID. */
+const OPENS_RECORD = [
+  { page: 'OP-30', has: ['miniAppId', 'versionNumber'] },
+  { page: 'OP-105', has: ['bulkId'] },
+  { page: 'OP-106', has: ['exportId'] },
+  { page: 'OP-82', has: ['campaignId'] },
+  { page: 'OP-103', has: ['submissionId'] },
+  { page: 'OP-99', has: ['incidentId'] },
+];
+
+export const { open, navigation, addressOf, addressOfRecord, addressOfPage, match } = guardOf({
   pages: PORTAL_PAGES,
   navigation: NAVIGATION,
   opensId: OPENS,
+  opensRecord: OPENS_RECORD,
 });

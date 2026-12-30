@@ -10,6 +10,7 @@ use std::time::Duration;
 use kit_contract::testing::{Ask, OTHER_PERSON, PERSON};
 use kit_contract::{Admitted, Call, Caller, Code, Declared, Halted, UuidText, Wire};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundaries, StopAt};
 use kit_ids::{FixedClock, Instant, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
@@ -75,6 +76,8 @@ pub(crate) enum Engine {
     Unknown,
     OtherAmount,
     OtherReceiver,
+    /// More leaves the source than the amount and the charges say.
+    HiddenCharge,
     OldQuote,
     /// The quote holds every field that movement can give.
     Full,
@@ -117,6 +120,11 @@ pub(crate) struct State {
     /// Whether quotes are far from running out.
     pub(crate) lasting: bool,
     pub(crate) corridor_open: bool,
+    /// What the corridor lists, and what of it the data of the sender lack.
+    pub(crate) corridor_items: Vec<String>,
+    pub(crate) sender_lacks: Vec<String>,
+    /// `transfers.partyData` of the pack.
+    pub(crate) party_data: Vec<PartyData>,
     /// How the partner answers a cancellation and what it holds.
     pub(crate) cancels: CancelOutcome,
     pub(crate) partner: Option<RemitReport>,
@@ -127,6 +135,10 @@ pub(crate) struct State {
     /// The network takes no recall.
     pub(crate) network_down: bool,
     pub(crate) notes_down: bool,
+    /// The answer of `party.CheckRight`; nothing where the part does not answer.
+    pub(crate) may_act: Option<bool>,
+    /// What it was asked.
+    pub(crate) wishes: Vec<Value>,
 }
 
 impl State {
@@ -171,6 +183,7 @@ impl State {
                 stop_on_timeout: false,
                 lookups_per_hour: 10,
                 lookups_per_day: 50,
+                ways: kit_contract::Names::of(["bank_account", "claim_transfer"]).unwrap(),
                 findable_default: TransferFindable::Everyone,
                 run_minute: 360,
                 retry_minutes: [Some(720), Some(1080), None, None, None],
@@ -193,7 +206,12 @@ impl State {
             returns: Returns::Sent,
             network_down: false,
             notes_down: false,
+            may_act: Some(true),
+            wishes: Vec::new(),
             corridor_open: true,
+            corridor_items: vec!["payee.name".to_owned()],
+            sender_lacks: Vec::new(),
+            party_data: Vec::new(),
             cancels: CancelOutcome::Unclear,
             partner: None,
             partner_down: false,
@@ -258,10 +276,28 @@ pub(crate) fn code<T, E: Into<Halted>>(outcome: Result<T, E>) -> String {
     }
 }
 
+/// The code of a refusal with the names that it lists.
+pub(crate) fn naming<T, E: Into<Halted>>(outcome: Result<T, E>) -> (String, Vec<&'static str>) {
+    let Err(Halted::Refused(refused)) = outcome.map_err(Into::into) else {
+        return ("no refusal".to_owned(), Vec::new());
+    };
+    let names = refused
+        .failure
+        .values()
+        .iter()
+        .filter_map(|value| match value {
+            (_, kit_errors::Value::Names(names)) => Some(names),
+            _ => None,
+        });
+    let names = names.flat_map(|names| names.iter()).collect();
+    (refused.failure.code().to_string(), names)
+}
+
 pub(crate) struct World {
     pub(crate) db: Arc<TestDb>,
     pub(crate) around: Arc<Around>,
     pub(crate) module: TransferModule<Around>,
+    pub(crate) stop: Arc<StopAt>,
 }
 
 impl World {
@@ -270,8 +306,15 @@ impl World {
         let around = Arc::new(Around(Mutex::new(Some(State::new()))));
         let clock = Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()));
         let random = Arc::new(SeededRandom::new(7));
-        let module = TransferModule::new(clock, random, Arc::clone(&around), b"a test key");
-        Self { db, around, module }
+        let stop = Arc::new(StopAt::default());
+        let module = TransferModule::new(clock, random, Arc::clone(&around), b"a test key")
+            .watched_by(Boundaries::watched(stop.clone()));
+        Self {
+            db,
+            around,
+            module,
+            stop,
+        }
     }
 
     /// Connections that sign in as the module does.
@@ -333,6 +376,16 @@ impl World {
         self.module
             .prepare(&mut context, &admitted, request(value))
             .await
+    }
+
+    pub(crate) async fn corridors(&self, key: u32) -> Value {
+        let admitted = admitted::<op::ListCorridors>(Caller::Customer, key);
+        let request = request(json!({}));
+        let shown = self
+            .module
+            .list_corridors(&mut self.context(), &admitted, request)
+            .await;
+        kit_contract::Wire::write(&shown.unwrap())
     }
 
     pub(crate) async fn resolve(

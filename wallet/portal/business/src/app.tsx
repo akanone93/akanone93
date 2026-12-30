@@ -5,6 +5,7 @@ import { places } from '@wallet/portal-kit/engine/lists';
 import { sentence } from '@wallet/portal-kit/engine/parts';
 import { CommandPalette } from '@wallet/portal-kit/frame/CommandPalette';
 import { PortalFrame } from '@wallet/portal-kit/frame/PortalFrame';
+import { helpOf, PageHelp } from '@wallet/portal-kit/pages/Help';
 import { Plain } from '@wallet/portal-kit/text';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
 import { Search } from 'lucide-react';
@@ -12,9 +13,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Choose, SignInPage } from './choose';
 import { Page } from './page';
+import { DESCRIPTIONS } from './pages/all';
 import { PAGES } from './pages.gen';
 import { choose, type Person, RENEW_EVERY, renew, type Signed, securityKey, signIn, timeOf } from './session';
-import { guard } from './tables';
+import { engine, guard } from './tables';
 import { browserChannel, heard } from './tabs';
 import { RIGHT_WORDS } from './words.gen';
 
@@ -111,7 +113,7 @@ function useSession() {
 /** Every page that opens without a choice is found here, so that the keyboard reaches it (PRT-062). */
 function useCommands(rights: ReadonlySet<string>) {
   const go = useNavigate();
-  return PAGES.filter((p) => p.addresses.some((a) => !a.includes(':')))
+  return PAGES.filter((p) => p.who !== 'nobody' && p.addresses.some((a) => !a.includes(':')))
     .filter((p) => guard.open(guard.addressOfPage(p.id), rights).kind === 'page')
     .map((p) => ({
       key: p.id,
@@ -179,6 +181,16 @@ function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof
           const to = guard.addressOf(text.trim(), rights);
           if (to) go(to);
         }}
+        onRecord={(id) =>
+          engine.pagesOf(id, rights).map((p) => ({
+            key: p.page,
+            group: 'open' as const,
+            right: true,
+            label: p.title,
+            icon: Search,
+            run: () => go(p.address),
+          }))
+        }
         commands={commands}
       />
       <title>{`${page?.card.title ?? 'Not open'} · Business`}</title>
@@ -197,6 +209,16 @@ function Shell({ signed, session }: { signed: Signed; session: ReturnType<typeof
         />
       ) : (
         <Refused need={opening.kind === 'refused' ? opening.need : null} />
+      )}
+      {page && (
+        <PageHelp
+          key={page.card.id}
+          help={helpOf(
+            page.card.title,
+            DESCRIPTIONS.find((d) => d.id === page.card.id),
+            (op) => engine.opens(op, rights),
+          )}
+        />
       )}
     </PortalFrame>
   );

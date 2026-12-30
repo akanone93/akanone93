@@ -120,6 +120,23 @@ pub trait FileWork: Send + Sync {
     fn scan<'a>(&'a self, _file: &'a [u8]) -> Work<'a, Scanned, Unavailable> {
         silent()
     }
+    /// Keeps a signed document in the vault under this ID; the same ID again replaces it.
+    fn keep_document<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _id: &'a str,
+        _document: &'a [u8],
+    ) -> Work<'a, (), Unavailable> {
+        silent()
+    }
+    /// The document that the vault keeps for this company under the ID.
+    fn read_document<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _id: &'a str,
+    ) -> Work<'a, Vec<u8>, Unavailable> {
+        silent()
+    }
     /// Keeps the personal data of the lines in the vault and checks each line.
     fn take_lines<'a>(
         &'a self,

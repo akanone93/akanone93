@@ -245,7 +245,7 @@ async fn a_stop_acts_at_once_and_ends_only_with_evidence() {
     let missing = set_protection(&world, 3, r#""stop":false"#)
         .await
         .unwrap_err();
-    assert!(missing.contains("1713"), "{missing}");
+    assert!(missing.contains("WLT-1713"), "{missing}");
     let signed = r#""stop":false,"evidence":[{"content":"eyJ9","evidence":"Z29vZA=="}]"#;
     set_protection(&world, 4, signed).await.unwrap();
     assert_eq!(
@@ -255,7 +255,7 @@ async fn a_stop_acts_at_once_and_ends_only_with_evidence() {
     // The same evidence does not open a later stop.
     set_protection(&world, 6, r#""stop":true"#).await.unwrap();
     let replayed = set_protection(&world, 7, signed).await.unwrap_err();
-    assert!(replayed.contains("1713"), "{replayed}");
+    assert!(replayed.contains("WLT-1713"), "{replayed}");
 }
 
 // Verifies: RSK-007, RSK-016.

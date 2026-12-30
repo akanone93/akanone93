@@ -16,6 +16,10 @@ service LendingService {
   // Products available for this party and channel.
   rpc ListProducts(LendingServiceListProductsRequest) returns (LendingServiceListProductsResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.view",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -25,6 +29,10 @@ service LendingService {
   // Whether and how much, without a bureau request.
   rpc CheckEligibility(LendingServiceCheckEligibilityRequest) returns (LendingServiceCheckEligibilityResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.view",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -43,6 +51,10 @@ service LendingService {
   // Opens an application.
   rpc StartApplication(LendingServiceStartApplicationRequest) returns (LendingServiceStartApplicationResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -53,6 +65,10 @@ service LendingService {
   // Saves one completed step.
   rpc SaveStep(LendingServiceSaveStepRequest) returns (LendingServiceSaveStepResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -63,6 +79,10 @@ service LendingService {
   // Submits an application.
   rpc SubmitApplication(LendingServiceSubmitApplicationRequest) returns (LendingServiceSubmitApplicationResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -73,6 +93,10 @@ service LendingService {
   // Withdraws an application.
   rpc WithdrawApplication(LendingServiceWithdrawApplicationRequest) returns (LendingServiceWithdrawApplicationResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -83,7 +107,11 @@ service LendingService {
   // State, offer and reasons.
   rpc GetApplication(LendingServiceGetApplicationRequest) returns (LendingServiceGetApplicationResponse) {
     option (declaration) = {
-      permission: ["wallet.lending.view"]
+      permission: [
+        "wallet.lending.view",
+        "company.loans.view",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -103,6 +131,10 @@ service LendingService {
   // Opens fact sheet and contract.
   rpc OpenOffer(LendingServiceOpenOfferRequest) returns (LendingServiceOpenOfferResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -113,6 +145,10 @@ service LendingService {
   // Accepts the contract.
   rpc AcceptOffer(LendingServiceAcceptOfferRequest) returns (LendingServiceAcceptOfferResponse) {
     option (declaration) = {
+      permission: [
+        "company.owner",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL3
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -124,6 +160,10 @@ service LendingService {
   // Asks a person to look at a refusal.
   rpc RequestReview(LendingServiceRequestReviewRequest) returns (LendingServiceRequestReviewResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -165,7 +205,11 @@ service LendingService {
   // Loans of a party.
   rpc ListLoans(LendingServiceListLoansRequest) returns (LendingServiceListLoansResponse) {
     option (declaration) = {
-      permission: ["wallet.lending.view"]
+      permission: [
+        "wallet.lending.view",
+        "company.loans.view",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -175,7 +219,11 @@ service LendingService {
   // One loan with its schedule.
   rpc GetLoan(LendingServiceGetLoanRequest) returns (LendingServiceGetLoanResponse) {
     option (declaration) = {
-      permission: ["wallet.lending.view"]
+      permission: [
+        "wallet.lending.view",
+        "company.loans.view",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -185,6 +233,10 @@ service LendingService {
   // Quote of a repayment.
   rpc PrepareRepayment(LendingServicePrepareRepaymentRequest) returns (LendingServicePrepareRepaymentResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -194,6 +246,10 @@ service LendingService {
   // Gives, changes or ends the permission for automatic repayment.
   rpc SetAutoRepayment(LendingServiceSetAutoRepaymentRequest) returns (LendingServiceSetAutoRepaymentResponse) {
     option (declaration) = {
+      permission: [
+        "company.owner",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL3
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -205,6 +261,10 @@ service LendingService {
   // Notice of cancellation and quote.
   rpc CancelLoan(LendingServiceCancelLoanRequest) returns (LendingServiceCancelLoanResponse) {
     option (declaration) = {
+      permission: [
+        "company.owner",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -215,6 +275,10 @@ service LendingService {
   // Asks for help.
   rpc RequestHardship(LendingServiceRequestHardshipRequest) returns (LendingServiceRequestHardshipResponse) {
     option (declaration) = {
+      permission: [
+        "company.loans.create",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -225,6 +289,10 @@ service LendingService {
   // Accepts a new schedule.
   rpc AcceptHardshipOption(LendingServiceAcceptHardshipOptionRequest) returns (LendingServiceAcceptHardshipOptionResponse) {
     option (declaration) = {
+      permission: [
+        "company.owner",
+        "shop.owner"
+      ]
       feature: "lending"
       assurance: ASSURANCE_LEVEL_AL3
       approval: APPROVAL_REQUIREMENT_REQUIRED

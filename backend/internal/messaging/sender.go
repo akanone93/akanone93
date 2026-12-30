@@ -82,6 +82,9 @@ type SenderOptions struct {
 	Keys     Keys
 	Adapters Adapters
 	Log      *slog.Logger
+	// Sent is told of every message an operator took, with its segments
+	// (CHN-030); nil for nobody.
+	Sent func(at Scope, segments int)
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 	// Jitter returns a number in [0, 1); nil draws one.
@@ -299,6 +302,9 @@ func (s *Sender) deliver(ctx context.Context, row dbgen.SmsMessage) error {
 	}
 	s.log.InfoContext(ctx, "sms", slog.String("message", storage.ID(row.ID)), slog.String("adapter", storage.ID(row.AdapterID)),
 		slog.String("state", end.state), slog.String("reason", end.reason), slog.Int("attempt", int(row.Attempts)))
+	if end.state == StateSent && s.o.Sent != nil {
+		s.o.Sent(scopeOf(row), int(row.Segments))
+	}
 	return s.inRole(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		return record(ctx, dbgen.New(tx), row.ID, row.Attempts, end, now, due)
 	})
@@ -309,9 +315,7 @@ func (s *Sender) attempt(ctx context.Context, row dbgen.SmsMessage) outcome {
 	id, adapterID := storage.ID(row.ID), storage.ID(row.AdapterID)
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
-	b, err := openRow(ctx, s.o.Keys, Scope{
-		Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Environment: storage.ID(row.EnvironmentID),
-	}, id, storage.ID(row.KeyID), row.Sealed)
+	b, err := openRow(ctx, s.o.Keys, scopeOf(row), id, storage.ID(row.KeyID), row.Sealed)
 	switch {
 	case errors.Is(err, errSealed):
 		return outcome{state: StateFailed, reason: reasonUnreadable}
@@ -334,6 +338,10 @@ func (s *Sender) attempt(ctx context.Context, row dbgen.SmsMessage) outcome {
 	default:
 		return outcome{state: StateFailed, reason: reasonUnclear}
 	}
+}
+
+func scopeOf(row dbgen.SmsMessage) Scope {
+	return Scope{Organization: storage.ID(row.OrganizationID), App: storage.ID(row.AppID), Environment: storage.ID(row.EnvironmentID)}
 }
 
 // again puts a message back until it had its attempts.

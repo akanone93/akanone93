@@ -76,6 +76,8 @@
     "support.Escalate",
     "support.RecordRootCause",
     "support.DecideDispute",
+    "support.RegisterClaim",
+    "support.DecideClaim",
     "support.PublishNotice",
     "support.EndNotice"
   ]

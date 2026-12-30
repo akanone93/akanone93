@@ -32,7 +32,9 @@
     "send",
     "pay",
     "business-tools",
-    "market"
+    "market",
+    "accounts",
+    "merchant-tools"
   ],
   "securityProfile": "maximum",
   "minRuntimeVersion": "0.6.0",

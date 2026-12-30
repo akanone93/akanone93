@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::keys::known;
 pub use crate::pack::Pack;
+use crate::settings;
 
 /// An answer of the owner of a customer's values.
 pub type Chosen<'a> = Pin<Box<dyn Future<Output = Result<Option<Value>, Unanswered>> + Send + 'a>>;
@@ -58,7 +59,8 @@ pub enum Level {
 /// The rule of a key and whether a customer may set it; nothing for an unknown key.
 #[must_use]
 pub fn rule(key: &str) -> Option<(Rule, bool)> {
-    known(key).map(|k| (k.rule, k.customer))
+    let of_module = || settings::known(key).then_some((Rule::Free, false));
+    known(key).map(|k| (k.rule, k.customer)).or_else(of_module)
 }
 
 /// One value.

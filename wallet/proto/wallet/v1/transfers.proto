@@ -15,6 +15,10 @@ service TransferService {
   // Finds a receiver from a number, account, alias or code.
   rpc ResolveReceiver(TransferServiceResolveReceiverRequest) returns (TransferServiceResolveReceiverResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.sell"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -28,7 +32,10 @@ service TransferService {
   // The payee list, masked.
   rpc ListPayees(TransferServiceListPayeesRequest) returns (TransferServiceListPayeesResponse) {
     option (declaration) = {
-      permission: ["wallet.transfer.view"]
+      permission: [
+        "wallet.transfer.view",
+        "company.payments.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -38,6 +45,7 @@ service TransferService {
   // Saves a payee.
   rpc AddPayee(TransferServiceAddPayeeRequest) returns (TransferServiceAddPayeeResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -51,6 +59,7 @@ service TransferService {
   // Removes a payee.
   rpc RemovePayee(TransferServiceRemovePayeeRequest) returns (TransferServiceRemovePayeeResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -61,6 +70,7 @@ service TransferService {
   // Checks the name of a receiver.
   rpc CheckPayee(TransferServiceCheckPayeeRequest) returns (TransferServiceCheckPayeeResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -74,6 +84,10 @@ service TransferService {
   // The quote of a transfer, the payment of a request or a return. Submits nothing.
   rpc Prepare(TransferServicePrepareRequest) returns (TransferServicePrepareResponse) {
     option (declaration) = {
+      permission: [
+        "company.payments.create",
+        "shop.owner"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -118,6 +132,7 @@ service TransferService {
   // Sets up a schedule.
   rpc CreateSchedule(TransferServiceCreateScheduleRequest) returns (TransferServiceCreateScheduleResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -132,6 +147,7 @@ service TransferService {
   // Changes a schedule.
   rpc ChangeSchedule(TransferServiceChangeScheduleRequest) returns (TransferServiceChangeScheduleResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -146,7 +162,10 @@ service TransferService {
   // Schedules with their next dates.
   rpc ListSchedules(TransferServiceListSchedulesRequest) returns (TransferServiceListSchedulesResponse) {
     option (declaration) = {
-      permission: ["wallet.transfer.view"]
+      permission: [
+        "wallet.transfer.view",
+        "company.payments.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -156,7 +175,10 @@ service TransferService {
   // Pauses a schedule.
   rpc PauseSchedule(TransferServicePauseScheduleRequest) returns (TransferServicePauseScheduleResponse) {
     option (declaration) = {
-      permission: ["wallet.transfer.manage"]
+      permission: [
+        "wallet.transfer.manage",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -167,7 +189,10 @@ service TransferService {
   // Resumes a schedule.
   rpc ResumeSchedule(TransferServiceResumeScheduleRequest) returns (TransferServiceResumeScheduleResponse) {
     option (declaration) = {
-      permission: ["wallet.transfer.manage"]
+      permission: [
+        "wallet.transfer.manage",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -178,7 +203,10 @@ service TransferService {
   // Cancels a schedule.
   rpc CancelSchedule(TransferServiceCancelScheduleRequest) returns (TransferServiceCancelScheduleResponse) {
     option (declaration) = {
-      permission: ["wallet.transfer.manage"]
+      permission: [
+        "wallet.transfer.manage",
+        "company.payments.create"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -192,6 +220,7 @@ service TransferService {
   // Asks for money.
   rpc CreateRequest(TransferServiceCreateRequestRequest) returns (TransferServiceCreateRequestResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -202,6 +231,7 @@ service TransferService {
   // Money requests.
   rpc ListRequests(TransferServiceListRequestsRequest) returns (TransferServiceListRequestsResponse) {
     option (declaration) = {
+      permission: ["company.payments.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -211,6 +241,7 @@ service TransferService {
   // Pays or declines a request.
   rpc AnswerRequest(TransferServiceAnswerRequestRequest) returns (TransferServiceAnswerRequestResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -221,6 +252,7 @@ service TransferService {
   // Reminds the payer.
   rpc RemindRequest(TransferServiceRemindRequestRequest) returns (TransferServiceRemindRequestResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -231,6 +263,7 @@ service TransferService {
   // Withdraws a request.
   rpc CancelRequest(TransferServiceCancelRequestRequest) returns (TransferServiceCancelRequestResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -302,6 +335,7 @@ service TransferService {
   // Asks for money back.
   rpc RequestRecall(TransferServiceRequestRecallRequest) returns (TransferServiceRequestRecallResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -312,6 +346,7 @@ service TransferService {
   // The answer of the receiver.
   rpc AnswerRecall(TransferServiceAnswerRecallRequest) returns (TransferServiceAnswerRecallResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -322,6 +357,7 @@ service TransferService {
   // Hands a refused recall to staff.
   rpc EscalateRecall(TransferServiceEscalateRecallRequest) returns (TransferServiceEscalateRecallResponse) {
     option (declaration) = {
+      permission: ["company.payments.create"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -342,7 +378,10 @@ service TransferService {
   // Recalls with their state.
   rpc ListRecalls(TransferServiceListRecallsRequest) returns (TransferServiceListRecallsResponse) {
     option (declaration) = {
-      permission: ["wallet.transfer.view"]
+      permission: [
+        "wallet.transfer.view",
+        "company.payments.view"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE

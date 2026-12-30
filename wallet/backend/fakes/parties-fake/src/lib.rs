@@ -45,5 +45,8 @@ kit_contract::fake! {
         reads GetExternalAccount fn get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse;
         writes PutNote fn put_note(PutNoteRequest) -> PutNoteResponse;
         reads GetNote fn get_note(GetNoteRequest) -> GetNoteResponse;
+        writes SetCare fn set_care(SetCareRequest) -> SetCareResponse;
+        writes EndCare fn end_care(EndCareRequest) -> EndCareResponse;
+        reads GetCare fn get_care(GetCareRequest) -> GetCareResponse;
         writes DeletePrivate fn delete_private(DeletePrivateRequest) -> DeletePrivateResponse;
 }

@@ -38,6 +38,9 @@ impl Engine {
         admitted: &Admitted<op::Cancel>,
         request: CancelRequest,
     ) -> Result<CancelResponse, Fault> {
+        if admitted.principal().caller() == Caller::Business {
+            return self.stop_container(ctx, admitted, &request).await;
+        }
         if admitted.principal().caller() != Caller::Customer {
             return Err(Fault::General(GeneralError::FeatureDisabled));
         }

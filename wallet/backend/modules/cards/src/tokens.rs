@@ -109,15 +109,20 @@ impl CardModule {
         }
         // The key is taken for this content; the data itself is kept nowhere.
         let taken = once.clone();
-        transaction(ctx, "card.StartWalletProvisioning", move |tx| {
-            let once = taken.clone();
-            Box::pin(async move {
-                if once.first(tx).await?.is_none() {
-                    once.pending(tx, "").await?;
-                }
-                Ok(())
-            })
-        })
+        transaction(
+            &self.boundaries,
+            ctx,
+            "card.StartWalletProvisioning",
+            move |tx| {
+                let once = taken.clone();
+                Box::pin(async move {
+                    if once.first(tx).await?.is_none() {
+                        once.pending(tx, "").await?;
+                    }
+                    Ok(())
+                })
+            },
+        )
         .await?;
         let card_ref = row
             .processor_ref
@@ -151,7 +156,7 @@ impl CardModule {
         request: ListTokensRequest,
     ) -> Result<ListTokensResponse, Fault> {
         let card = request.card_id;
-        let found = transaction(ctx, "card.ListTokens", move |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.ListTokens", move |tx| {
             Box::pin(async move {
                 let row = own(tx, admitted, card).await?;
                 tokens(tx, &row.id).await
@@ -180,7 +185,7 @@ impl CardModule {
         let holder = admitted.principal().party().map(|p| p.to_string());
         let staff = crate::module::is_staff(admitted);
         let (id, token, first) = (card.to_string(), wanted.clone(), once.clone());
-        let done = transaction(ctx, "card.RemoveToken", move |tx| {
+        let done = transaction(&self.boundaries, ctx, "card.RemoveToken", move |tx| {
             let (id, wanted, holder) = (id.clone(), token.clone(), holder.clone());
             let once = first.clone();
             Box::pin(async move {
@@ -200,7 +205,7 @@ impl CardModule {
         }
         self.sweep_tokens(ctx).await?;
         let id = card.to_string();
-        let left = transaction(ctx, "card.RemoveToken", move |tx| {
+        let left = transaction(&self.boundaries, ctx, "card.RemoveToken", move |tx| {
             let id = id.clone();
             Box::pin(async move { tokens(tx, &id).await })
         })
@@ -213,7 +218,7 @@ impl CardModule {
             return Err(refused(CardError::ProcessorUnavailable));
         }
         let answer: RemoveTokenResponse = message(json!({ "state": "removed" }))?;
-        transaction(ctx, "card.RemoveToken", move |tx| {
+        transaction(&self.boundaries, ctx, "card.RemoveToken", move |tx| {
             let (once, answer) = (once.clone(), answer.clone());
             Box::pin(async move { once.finalise(tx, answer).await })
         })
@@ -230,7 +235,7 @@ impl CardModule {
         holder: PartyId,
     ) -> Result<(), CardError> {
         let party = holder.to_string();
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let party = party.clone();
             Box::pin(async move { Ok(tx.run::<HolderTokens>((&party,)).await?) })
         })
@@ -242,7 +247,7 @@ impl CardModule {
 
     /// Removes the tokens that are to go, or moves them to the card that replaces theirs.
     pub(crate) async fn sweep_tokens(&self, ctx: &mut Context) -> Result<(), Fault> {
-        let found = transaction(ctx, "card.Sweep", |tx| {
+        let found = transaction(&self.boundaries, ctx, "card.Sweep", |tx| {
             Box::pin(async move { Ok(tx.all::<DeadTokens>(()).await?) })
         })
         .await?;
@@ -286,7 +291,7 @@ impl CardModule {
             "removed".clone_into(&mut token.state);
             token.removal_unsent = false;
         }
-        transaction(ctx, "card.Sweep", move |tx| {
+        transaction(&self.boundaries, ctx, "card.Sweep", move |tx| {
             let token = token.clone();
             Box::pin(async move {
                 lock(tx, &token.card_id).await?;
@@ -305,7 +310,7 @@ impl CardModule {
     ) -> Result<HandleTokenChangeResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let (module, processor) = (self.clone(), connector(admitted));
-        let answer = transaction(ctx, "card.HandleTokenChange", move |tx| {
+        let answer = transaction(&self.boundaries, ctx, "card.HandleTokenChange", move |tx| {
             let (module, once, processor) = (module.clone(), once.clone(), processor.clone());
             let request = request.clone();
             Box::pin(async move {

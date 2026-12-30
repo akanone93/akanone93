@@ -173,7 +173,7 @@ pub(super) const GET_REMAINING_LIMITS: Operation = Operation {
         Access::new(Caller::Business, &[Approval::Session]),
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],
-    permissions: &["wallet.pricing.view"],
+    permissions: &["wallet.pricing.view", "company.payments.view", "shop.owner"],
     feature: "",
     assurance: Assurance::Al2,
     steps: &[],

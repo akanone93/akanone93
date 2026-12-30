@@ -42,10 +42,14 @@ struct Entry<'a> {
     received: Instant,
 }
 
-/// The deadline of a category; a category without one does not exist.
+/// The deadline of a category, or the one that the country gives for `all` that it does not
+/// name; without either the category does not exist.
 pub(crate) fn deadline<'a>(settings: &'a Settings, category: &str) -> Option<&'a Deadline> {
-    let mut all = settings.complaint_deadlines.iter();
-    all.find(|d| d.category.as_str() == category)
+    let of = |name: &str| {
+        let mut all = settings.complaint_deadlines.iter();
+        all.find(|d| d.category.as_str() == name)
+    };
+    of(category).or_else(|| of("all"))
 }
 
 /// For whom a person complains: the party for which the person acts, or the own one.

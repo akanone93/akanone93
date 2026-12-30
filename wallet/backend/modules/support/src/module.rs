@@ -14,27 +14,29 @@ use crate::{
     AskCallConfirmationRequest, AskCallConfirmationResponse, AskComplaintQuestionRequest,
     AskComplaintQuestionResponse, BookProvisionalCreditRequest, BookProvisionalCreditResponse,
     CheckCallCodeRequest, CheckCallCodeResponse, ClaimComplaintRequest, ClaimComplaintResponse,
-    CompensateRequest, CompensateResponse, DecideDisputeRequest, DecideDisputeResponse,
-    EndNoticeRequest, EndNoticeResponse, EscalateRequest, EscalateResponse, GetArticleRequest,
-    GetArticleResponse, GetCallStateRequest, GetCallStateResponse, GetComplaintRequest,
-    GetComplaintResponse, GetConversationRequest, GetConversationResponse,
-    GetDisputeEvidenceRequest, GetDisputeEvidenceResponse, GetDisputeRequest, GetDisputeResponse,
-    GetMeasuresRequest, GetMeasuresResponse, GetServiceStateRequest, GetServiceStateResponse,
-    HandOverRequest, HandOverResponse, ListCasesRequest, ListCasesResponse,
-    ListConversationsRequest, ListConversationsResponse, ListOwnCasesRequest, ListOwnCasesResponse,
-    MarkQualityRequest, MarkQualityResponse, NameConcernedStaffRequest, NameConcernedStaffResponse,
-    OpenComplaintForRequest, OpenComplaintForResponse, OpenComplaintRequest, OpenComplaintResponse,
-    OpenDisputeRequest, OpenDisputeResponse, Ports, PublishNoticeRequest, PublishNoticeResponse,
-    RateArticleRequest, RateArticleResponse, RecordRootCauseRequest, RecordRootCauseResponse,
-    RegisterComplaintRequest, RegisterComplaintResponse, ReleaseCallCheckRequest,
-    ReleaseCallCheckResponse, ReleaseFileRequest, ReleaseFileResponse, ReopenComplaintRequest,
-    ReopenComplaintResponse, ReplyConversationRequest, ReplyConversationResponse,
-    RequestCallbackRequest, RequestCallbackResponse, SearchHelpRequest, SearchHelpResponse,
-    SendMessageRequest, SendMessageResponse, SolveConversationRequest, SolveConversationResponse,
-    StartCallRequest, StartCallResponse, StartConversationRequest, StartConversationResponse,
-    SupportApi, SupportError, UploadFileRequest, UploadFileResponse, VerifyCallerRequest,
-    VerifyCallerResponse, WatchNoticeRequest, WatchNoticeResponse, WithdrawComplaintRequest,
-    WithdrawComplaintResponse, WithdrawDisputeRequest, WithdrawDisputeResponse, op,
+    CompensateRequest, CompensateResponse, DecideClaimRequest, DecideClaimResponse,
+    DecideDisputeRequest, DecideDisputeResponse, EndNoticeRequest, EndNoticeResponse,
+    EscalateRequest, EscalateResponse, GetArticleRequest, GetArticleResponse, GetCallStateRequest,
+    GetCallStateResponse, GetComplaintRequest, GetComplaintResponse, GetConversationRequest,
+    GetConversationResponse, GetDisputeEvidenceRequest, GetDisputeEvidenceResponse,
+    GetDisputeRequest, GetDisputeResponse, GetMeasuresRequest, GetMeasuresResponse,
+    GetServiceStateRequest, GetServiceStateResponse, HandOverRequest, HandOverResponse,
+    ListCasesRequest, ListCasesResponse, ListConversationsRequest, ListConversationsResponse,
+    ListOwnCasesRequest, ListOwnCasesResponse, MarkQualityRequest, MarkQualityResponse,
+    NameConcernedStaffRequest, NameConcernedStaffResponse, OpenComplaintForRequest,
+    OpenComplaintForResponse, OpenComplaintRequest, OpenComplaintResponse, OpenDisputeRequest,
+    OpenDisputeResponse, Ports, PublishNoticeRequest, PublishNoticeResponse, RateArticleRequest,
+    RateArticleResponse, RecordRootCauseRequest, RecordRootCauseResponse, RegisterClaimRequest,
+    RegisterClaimResponse, RegisterComplaintRequest, RegisterComplaintResponse,
+    ReleaseCallCheckRequest, ReleaseCallCheckResponse, ReleaseFileRequest, ReleaseFileResponse,
+    ReopenComplaintRequest, ReopenComplaintResponse, ReplyConversationRequest,
+    ReplyConversationResponse, RequestCallbackRequest, RequestCallbackResponse, SearchHelpRequest,
+    SearchHelpResponse, SendMessageRequest, SendMessageResponse, SolveConversationRequest,
+    SolveConversationResponse, StartCallRequest, StartCallResponse, StartConversationRequest,
+    StartConversationResponse, SupportApi, SupportError, UploadFileRequest, UploadFileResponse,
+    VerifyCallerRequest, VerifyCallerResponse, WatchNoticeRequest, WatchNoticeResponse,
+    WithdrawComplaintRequest, WithdrawComplaintResponse, WithdrawDisputeRequest,
+    WithdrawDisputeResponse, op,
 };
 
 macro_rules! disputes {
@@ -474,5 +476,9 @@ impl<P: Ports> SupportApi for SupportModule<P> {
             = answer_dispute_now;
         writes decide_dispute(DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse
             = decide_dispute_now;
+        writes register_claim(RegisterClaim, RegisterClaimRequest) -> RegisterClaimResponse
+            = register_claim_now;
+        writes decide_claim(DecideClaim, DecideClaimRequest) -> DecideClaimResponse
+            = decide_claim_now;
     }
 }

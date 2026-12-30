@@ -7,9 +7,9 @@ use kit_money::Currency;
 use pricing_limits::{CountryValues, KINDS, Stated, place_rules};
 use serde_json::{Value, json};
 
-struct Pack(
-    BTreeMap<&'static str, Stated>,
-    BTreeMap<&'static str, Value>,
+pub(crate) struct Pack(
+    pub(crate) BTreeMap<&'static str, Stated>,
+    pub(crate) BTreeMap<&'static str, Value>,
 );
 
 impl CountryValues for Pack {
@@ -24,7 +24,7 @@ impl CountryValues for Pack {
     }
 }
 
-fn pack() -> Pack {
+pub(crate) fn pack() -> Pack {
     let etb = Currency::parse("ETB").unwrap();
     let values = [
         ("calendar.timeZone", json!("Africa/Addis_Ababa")),

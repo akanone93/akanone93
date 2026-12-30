@@ -10,12 +10,19 @@
 mod accounted;
 mod api;
 mod approval;
+mod arriving;
+mod asked;
 mod booking;
 mod booking_calls;
 mod cancel;
 mod claim_ends;
 mod claims;
+mod closure;
+mod company;
 mod container;
+mod container_read;
+mod container_run;
+mod containers;
 mod content;
 mod debit;
 mod definition_check;
@@ -34,7 +41,10 @@ mod journal;
 mod mandate;
 mod open_outcomes;
 mod outbound;
+mod owed;
+mod owed_booking;
 mod payee;
+mod persons;
 mod ports;
 mod price;
 mod process;
@@ -69,9 +79,10 @@ pub use outbound::{
     Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
     SendRules, Silence,
 };
+pub use owed::Stated;
 pub use ports::{
-    Configuration, Directory, ExchangeRules, MandateGuard, PinCheck, Rules, Screened, Screening,
-    SealedPin, ServiceRules, WalletFacts,
+    Asks, COMPANY, COMPANY_ALONE, Configuration, Confirmer, Confirmers, Directory, ExchangeRules,
+    MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin, ServiceRules, WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 pub use services::{Asked, Service, ServiceHandle};
@@ -190,6 +201,31 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         "0239_movement_debits",
         include_str!("../../../migrations/0239_movement_debits.sql"),
     ),
+    kit_db::Migration::new(
+        450,
+        "0450_movement_owed",
+        include_str!("../../../migrations/0450_movement_owed.sql"),
+    ),
+    kit_db::Migration::new(
+        451,
+        "0451_movement_notice",
+        include_str!("../../../migrations/0451_movement_notice.sql"),
+    ),
+    kit_db::Migration::new(
+        453,
+        "0453_movement_company",
+        include_str!("../../../migrations/0453_movement_company.sql"),
+    ),
+    kit_db::Migration::new(
+        454,
+        "0454_movement_asked",
+        include_str!("../../../migrations/0454_movement_asked.sql"),
+    ),
+    kit_db::Migration::new(
+        455,
+        "0455_movement_arriving",
+        include_str!("../../../migrations/0455_movement_arriving.sql"),
+    ),
 ];
 
 pub use container::{ContainerLeaf, container_tree};
@@ -200,6 +236,9 @@ pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
+
+/// The samples with which the engine passes the suite of a participant of a closure.
+pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
 kit_contract::module_errors! {
     /// Why the engine refuses. No money has moved when it does. An outcome that is unknown is no

@@ -1,0 +1,1429 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-e5e82f8d9322",
+  "key": "merchant-tools",
+  "name": "Shop tools",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "SH",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-a0f416b3f026",
+  "pages": [
+    "01d0c450-6c00-7000-9000-a0f416b3f026",
+    "01d0c450-6c00-7000-9000-f03e2b945998",
+    "01d0c450-6c00-7000-9000-8a1272b4aad3",
+    "01d0c450-6c00-7000-9000-ae65887500ee",
+    "01d0c450-6c00-7000-9000-1f43189405ba",
+    "01d0c450-6c00-7000-9000-895a4c15a6b6",
+    "01d0c450-6c00-7000-9000-6b96d28b4882",
+    "01d0c450-6c00-7000-9000-cd5d0895e2ce",
+    "01d0c450-6c00-7000-9000-eb6d4c6c89cf"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-3106ee9048b2",
+      "name": "merchantListPayments",
+      "kind": "rest",
+      "type": "list<MerchantToolsMerchantListPayments>",
+      "mock": [
+        {
+          "reference": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MerchantService/ListPayments",
+        "select": "payments",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-071dada4c60a",
+      "name": "merchantListLinks",
+      "kind": "rest",
+      "type": "list<MerchantToolsMerchantListLinks>",
+      "mock": [
+        {
+          "description": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MerchantService/ListLinks",
+        "select": "links",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-5d9cbd15f660",
+      "name": "merchantListDisputes",
+      "kind": "rest",
+      "type": "list<MerchantToolsMerchantListDisputes>",
+      "mock": [
+        {
+          "deadlineAt": "2026-01-01T00:00:00Z",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "id": "mock",
+          "reasonCode": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MerchantService/ListDisputes",
+        "select": "disputes",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-88f801a71523",
+      "name": "merchant",
+      "kind": "rest",
+      "type": "MerchantToolsMerchantAcceptContractOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MerchantService/AcceptContract",
+        "operations": {
+          "acceptContract": {
+            "auth": true,
+            "input": "MerchantToolsMerchantAcceptContractIn",
+            "output": "MerchantToolsMerchantAcceptContractOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/AcceptContract"
+          },
+          "acceptDispute": {
+            "auth": true,
+            "input": "MerchantToolsMerchantAcceptDisputeIn",
+            "output": "MerchantToolsMerchantAcceptDisputeOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/AcceptDispute"
+          },
+          "addCashier": {
+            "auth": true,
+            "input": "MerchantToolsMerchantAddCashierIn",
+            "output": "MerchantToolsMerchantAddCashierOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/AddCashier"
+          },
+          "addShop": {
+            "auth": true,
+            "input": "MerchantToolsMerchantAddShopIn",
+            "output": "MerchantToolsMerchantAddShopOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/AddShop"
+          },
+          "addTill": {
+            "auth": true,
+            "input": "MerchantToolsMerchantAddTillIn",
+            "output": "MerchantToolsMerchantAddTillOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/AddTill"
+          },
+          "apply": {
+            "auth": true,
+            "input": "MerchantToolsMerchantApplyIn",
+            "output": "MerchantToolsMerchantApplyOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/Apply"
+          },
+          "cancelLink": {
+            "auth": true,
+            "input": "MerchantToolsMerchantCancelLinkIn",
+            "output": "MerchantToolsMerchantCancelLinkOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/CancelLink"
+          },
+          "checkReceipt": {
+            "auth": true,
+            "input": "MerchantToolsMerchantCheckReceiptIn",
+            "output": "MerchantToolsMerchantCheckReceiptOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/CheckReceipt"
+          },
+          "closeShift": {
+            "auth": true,
+            "input": "MerchantToolsMerchantCloseShiftIn",
+            "output": "MerchantToolsMerchantCloseShiftOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/CloseShift"
+          },
+          "createDynamicCode": {
+            "auth": true,
+            "input": "MerchantToolsMerchantCreateDynamicCodeIn",
+            "output": "MerchantToolsMerchantCreateDynamicCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/CreateDynamicCode"
+          },
+          "createLink": {
+            "auth": true,
+            "input": "MerchantToolsMerchantCreateLinkIn",
+            "output": "MerchantToolsMerchantCreateLinkOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/CreateLink"
+          },
+          "getMerchant": {
+            "auth": true,
+            "input": "MerchantToolsMerchantGetMerchantIn",
+            "output": "MerchantToolsMerchantGetMerchantOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/GetMerchant"
+          },
+          "getPayment": {
+            "auth": true,
+            "input": "MerchantToolsMerchantGetPaymentIn",
+            "output": "MerchantToolsMerchantGetPaymentOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/GetPayment"
+          },
+          "getPoster": {
+            "auth": true,
+            "input": "MerchantToolsMerchantGetPosterIn",
+            "output": "MerchantToolsMerchantGetPosterOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/GetPoster"
+          },
+          "getReport": {
+            "auth": true,
+            "input": "MerchantToolsMerchantGetReportIn",
+            "output": "MerchantToolsMerchantGetReportOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/GetReport"
+          },
+          "getSettlement": {
+            "auth": true,
+            "input": "MerchantToolsMerchantGetSettlementIn",
+            "output": "MerchantToolsMerchantGetSettlementOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/GetSettlement"
+          },
+          "openShift": {
+            "auth": true,
+            "input": "MerchantToolsMerchantOpenShiftIn",
+            "output": "MerchantToolsMerchantOpenShiftOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/OpenShift"
+          },
+          "prepareRefund": {
+            "auth": true,
+            "input": "MerchantToolsMerchantPrepareRefundIn",
+            "output": "MerchantToolsMerchantPrepareRefundOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/PrepareRefund"
+          },
+          "removeAccess": {
+            "auth": true,
+            "input": "MerchantToolsMerchantRemoveAccessIn",
+            "output": "MerchantToolsMerchantRemoveAccessOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/RemoveAccess"
+          },
+          "replaceCode": {
+            "auth": true,
+            "input": "MerchantToolsMerchantReplaceCodeIn",
+            "output": "MerchantToolsMerchantReplaceCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/ReplaceCode"
+          },
+          "requestByCustomerCode": {
+            "auth": true,
+            "input": "MerchantToolsMerchantRequestByCustomerCodeIn",
+            "output": "MerchantToolsMerchantRequestByCustomerCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/RequestByCustomerCode"
+          },
+          "startCardPayment": {
+            "auth": true,
+            "input": "MerchantToolsMerchantStartCardPaymentIn",
+            "output": "MerchantToolsMerchantStartCardPaymentOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/StartCardPayment"
+          },
+          "submitEvidence": {
+            "auth": true,
+            "input": "MerchantToolsMerchantSubmitEvidenceIn",
+            "output": "MerchantToolsMerchantSubmitEvidenceOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/SubmitEvidence"
+          },
+          "updateTill": {
+            "auth": true,
+            "input": "MerchantToolsMerchantUpdateTillIn",
+            "output": "MerchantToolsMerchantUpdateTillOut",
+            "method": "POST",
+            "path": "/wallet.v1.MerchantService/UpdateTill"
+          }
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-7f53e9d573a1",
+      "name": "movement",
+      "kind": "rest",
+      "type": "MerchantToolsMovementSubmitOut",
+      "mock": {
+        "movement": {
+          "movementId": "mock"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/Submit",
+        "operations": {
+          "submit": {
+            "auth": true,
+            "input": "MerchantToolsMovementSubmitIn",
+            "output": "MerchantToolsMovementSubmitOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Submit"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "MerchantToolsMerchantListPayments",
+      "fields": [
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantListLinks",
+      "fields": [
+        {
+          "name": "description",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantListDisputes",
+      "fields": [
+        {
+          "name": "deadlineAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAcceptContractIn",
+      "fields": [
+        {
+          "name": "documentRef",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "version",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAcceptContractOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAcceptDisputeIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "noticeId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAcceptDisputeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAddCashierIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "partyId",
+          "type": "string?"
+        },
+        {
+          "name": "refundDayLimit",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "refundLimit",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "role",
+          "type": "string?"
+        },
+        {
+          "name": "shopId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAddCashierOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAddShopIn",
+      "fields": [
+        {
+          "name": "addressText",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "name",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAddShopOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAddTillIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "shopId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantAddTillOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantApplyIn",
+      "fields": [
+        {
+          "name": "addressText",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "category",
+          "type": "string?"
+        },
+        {
+          "name": "kind",
+          "type": "string?"
+        },
+        {
+          "name": "publicName",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "shopName",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantApplyOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCancelLinkIn",
+      "fields": [
+        {
+          "name": "linkId",
+          "type": "string?"
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCancelLinkOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCheckReceiptIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "receiptCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCheckReceiptOut",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCloseShiftIn",
+      "fields": [
+        {
+          "name": "cashEntered",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "shiftId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCloseShiftOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCreateDynamicCodeIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCreateDynamicCodeOutCode",
+      "fields": [
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCreateDynamicCodeOut",
+      "fields": [
+        {
+          "name": "code",
+          "type": "MerchantToolsMerchantCreateDynamicCodeOutCode"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCreateLinkIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "description",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "kind",
+          "type": "string?"
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "shopId",
+          "type": "string?"
+        },
+        {
+          "name": "uses",
+          "type": "int?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCreateLinkOutLink",
+      "fields": [
+        {
+          "name": "address",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantCreateLinkOut",
+      "fields": [
+        {
+          "name": "link",
+          "type": "MerchantToolsMerchantCreateLinkOutLink"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetMerchantIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetMerchantOutShops",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "addressText",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetMerchantOutTills",
+      "fields": [
+        {
+          "name": "number",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "shopId",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetMerchantOutPersons",
+      "fields": [
+        {
+          "name": "partyId",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "string"
+        },
+        {
+          "name": "shopId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetMerchantOutMerchant",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "publicName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "reasonCode",
+          "type": "string"
+        },
+        {
+          "name": "contractRef",
+          "type": "string"
+        },
+        {
+          "name": "contractVersion",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetMerchantOut",
+      "fields": [
+        {
+          "name": "shops",
+          "type": "list<MerchantToolsMerchantGetMerchantOutShops>"
+        },
+        {
+          "name": "tills",
+          "type": "list<MerchantToolsMerchantGetMerchantOutTills>"
+        },
+        {
+          "name": "persons",
+          "type": "list<MerchantToolsMerchantGetMerchantOutPersons>"
+        },
+        {
+          "name": "merchant",
+          "type": "MerchantToolsMerchantGetMerchantOutMerchant"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetPaymentIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "paymentId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetPaymentOutPayment",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "fee",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "net",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "refundedTotal",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "finalAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetPaymentOut",
+      "fields": [
+        {
+          "name": "payment",
+          "type": "MerchantToolsMerchantGetPaymentOutPayment"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetPosterIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetPosterOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetReportIn",
+      "fields": [
+        {
+          "name": "asFile",
+          "type": "bool?"
+        },
+        {
+          "name": "fromDate",
+          "type": "string?"
+        },
+        {
+          "name": "group",
+          "type": "string?"
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "toDate",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetReportOutTotal",
+      "fields": [
+        {
+          "name": "gross",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "fees",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "refunds",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "net",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetReportOutRows",
+      "fields": [
+        {
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "name": "gross",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetReportOut",
+      "fields": [
+        {
+          "name": "total",
+          "type": "MerchantToolsMerchantGetReportOutTotal"
+        },
+        {
+          "name": "rows",
+          "type": "list<MerchantToolsMerchantGetReportOutRows>"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetSettlementIn",
+      "fields": [
+        {
+          "name": "batchId",
+          "type": "string?"
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetSettlementOutBatches",
+      "fields": [
+        {
+          "name": "businessDate",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "payout",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "batchId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetSettlementOutLines",
+      "fields": [
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "orderReference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "net",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantGetSettlementOut",
+      "fields": [
+        {
+          "name": "reserve",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "held",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "batches",
+          "type": "list<MerchantToolsMerchantGetSettlementOutBatches>"
+        },
+        {
+          "name": "lines",
+          "type": "list<MerchantToolsMerchantGetSettlementOutLines>"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantOpenShiftIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantOpenShiftOutShift",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantOpenShiftOut",
+      "fields": [
+        {
+          "name": "shift",
+          "type": "MerchantToolsMerchantOpenShiftOutShift"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantPrepareRefundIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "paymentId",
+          "type": "string?"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantPrepareRefundOutRefund",
+      "fields": [
+        {
+          "name": "left",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "fromUnsettled",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "fromWallet",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantPrepareRefundOut",
+      "fields": [
+        {
+          "name": "refund",
+          "type": "MerchantToolsMerchantPrepareRefundOutRefund"
+        },
+        {
+          "name": "quoteId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantRemoveAccessIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "partyId",
+          "type": "string?"
+        },
+        {
+          "name": "shopId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantRemoveAccessOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantReplaceCodeIn",
+      "fields": [
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantReplaceCodeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantRequestByCustomerCodeIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "payerCode",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantRequestByCustomerCodeOutPayment",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantRequestByCustomerCodeOut",
+      "fields": [
+        {
+          "name": "payment",
+          "type": "MerchantToolsMerchantRequestByCustomerCodeOutPayment"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantStartCardPaymentIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantStartCardPaymentOutPayment",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantStartCardPaymentOut",
+      "fields": [
+        {
+          "name": "payment",
+          "type": "MerchantToolsMerchantStartCardPaymentOutPayment"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantSubmitEvidenceIn",
+      "fields": [
+        {
+          "name": "evidence",
+          "type": "list<string>?",
+          "sensitive": true
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "noticeId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantSubmitEvidenceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantUpdateTillIn",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool?"
+        },
+        {
+          "name": "merchantId",
+          "type": "string?"
+        },
+        {
+          "name": "tillId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMerchantUpdateTillOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMovementSubmitIn",
+      "fields": [
+        {
+          "name": "quoteId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMovementSubmitOutMovement",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MerchantToolsMovementSubmitOut",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "MerchantToolsMovementSubmitOutMovement"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

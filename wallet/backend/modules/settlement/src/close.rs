@@ -7,6 +7,7 @@
 
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant as At;
 use kit_money::Ppm;
 use serde_json::{Value, json};
@@ -86,6 +87,8 @@ impl<O: Outside> SettlementModule<O> {
     ) -> Result<Open, Fault> {
         let fresh = kit_ids::SettlementBatchId::new(&*self.clock, &*self.random).to_string();
         let fresh = fresh.as_str();
+        let boundary = Boundary::new("settlement.Open", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(cause("settlement.Open"), |tx| {
             Box::pin(async move {
                 let party = tx
@@ -167,6 +170,8 @@ impl<O: Outside> SettlementModule<O> {
         let sums = calc::sums(&seen.statement.lines)?;
         let open = &open;
         let (seen, sums) = (&seen, &sums);
+        let boundary = Boundary::new("settlement.Preview", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let figures = ctx
             .transaction_boxed(cause("settlement.Preview"), |tx| {
                 Box::pin(async move {
@@ -202,6 +207,8 @@ impl<O: Outside> SettlementModule<O> {
         let next = kit_ids::SettlementBatchId::new(&*self.clock, &*self.random).to_string();
         let (open, seen, next) = (&open, &seen, next.as_str());
         let this = self;
+        let boundary = Boundary::new("settlement.Close", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let closed = ctx.transaction_boxed(cause("settlement.Close"), |tx| {
             Box::pin(async move {
                 let found = tx

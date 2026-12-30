@@ -18,7 +18,7 @@ import { RISK } from './risk';
 import { SERVICE } from './service';
 import { SETUP } from './setup';
 import { SYSTEM } from './system';
-import { fieldsOf } from './wire';
+import { fieldsOf, statesOf } from './wire';
 
 export { MOST_REQUESTS } from '@wallet/portal-kit/engine/engine';
 export const DESCRIPTIONS: readonly Description[] = [
@@ -34,9 +34,10 @@ export const DESCRIPTIONS: readonly Description[] = [
   ...SYSTEM,
   ...ACCESS,
 ];
-export const { cardOf, requestOf, opens, visibleReads, load } = engineOf({
+export const { cardOf, pagesOf, requestOf, askable, opens, visibleReads, load } = engineOf({
   operationOf,
   fieldsOf,
+  statesOf,
   blockOf,
   pages: PORTAL_PAGES,
   openedBy: OPENED_BY,

@@ -294,7 +294,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | WIP |
 | `TRS-045` | The module **MUST** report per warning and week: shown, stopped, told by someone, gone on, later reported as fraud. If more than `trust.warningShare` of all payments of a day carry a warning, then staff **MUST** be told, because a warning that is seen often is not read. | I, U | Medium | WIP |
 | `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the first language of the institution, never none. | U, E, A | High | WIP |
-| `TRS-047` | On USSD the question of the warning **MUST** be a step of its own before the PIN, with "Stop" as choice 1. | E | High | SPEC |
+| `TRS-047` | On USSD the question of the warning **MUST** be a step of its own before the PIN, with "Stop" as choice 1. | E | High | WIP |
 
 ### 5.5 Reports
 
@@ -495,6 +495,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 |---|---|---|
 | No PIN and no proof for a stop | Seconds count, and a false stop costs only time | `TRS-014` |
 | A stop code on paper | A person without a phone has no other proof at hand; the code can do no harm | `trust.CreateStopCode` |
+| `trust.firstPaymentWait` and `trust.warningPause` have one value for the institution, whatever the age, level or warning | Values by age, level or warning have no written format yet | A format in §15 of configuration.md |
 | A lift waits 4 h | A thief with phone and PIN could otherwise lift it at once | `trust.liftWait` |
 | The app checks the signature of the watch | A stop that is only claimed is worse than none | `TRS-013` |
 | No score for security | A number invites comparison and hides what has to be done | — |

@@ -80,6 +80,8 @@ message wallet.v1.MerchantServiceGetMerchantRequest
 message wallet.v1.MerchantServiceGetMerchantResponse
 message wallet.v1.MerchantServiceGetOnlinePaymentRequest
 message wallet.v1.MerchantServiceGetOnlinePaymentResponse
+message wallet.v1.MerchantServiceGetOwnMerchantRequest
+message wallet.v1.MerchantServiceGetOwnMerchantResponse
 message wallet.v1.MerchantServiceGetPaymentRequest
 message wallet.v1.MerchantServiceGetPaymentResponse
 message wallet.v1.MerchantServiceGetPosterRequest
@@ -418,6 +420,7 @@ wallet.v1.MerchantService rpc DecideApplication ( MerchantServiceDecideApplicati
 wallet.v1.MerchantService rpc EndPayoutAccount ( MerchantServiceEndPayoutAccountRequest ) returns ( MerchantServiceEndPayoutAccountResponse )
 wallet.v1.MerchantService rpc GetMerchant ( MerchantServiceGetMerchantRequest ) returns ( MerchantServiceGetMerchantResponse )
 wallet.v1.MerchantService rpc GetOnlinePayment ( MerchantServiceGetOnlinePaymentRequest ) returns ( MerchantServiceGetOnlinePaymentResponse )
+wallet.v1.MerchantService rpc GetOwnMerchant ( MerchantServiceGetOwnMerchantRequest ) returns ( MerchantServiceGetOwnMerchantResponse )
 wallet.v1.MerchantService rpc GetPayment ( MerchantServiceGetPaymentRequest ) returns ( MerchantServiceGetPaymentResponse )
 wallet.v1.MerchantService rpc GetPoster ( MerchantServiceGetPosterRequest ) returns ( MerchantServiceGetPosterResponse )
 wallet.v1.MerchantService rpc GetPriceList ( MerchantServiceGetPriceListRequest ) returns ( MerchantServiceGetPriceListResponse )
@@ -585,6 +588,7 @@ wallet.v1.MerchantServiceGetMerchantResponse.tills 3 repeated MerchantTill
 wallet.v1.MerchantServiceGetOnlinePaymentRequest.order_reference 2 optional string
 wallet.v1.MerchantServiceGetOnlinePaymentRequest.payment_id 1 optional string
 wallet.v1.MerchantServiceGetOnlinePaymentResponse.payment 1 MerchantOnlinePayment
+wallet.v1.MerchantServiceGetOwnMerchantResponse.merchant_id 1 string
 wallet.v1.MerchantServiceGetPaymentRequest.merchant_id 1 string
 wallet.v1.MerchantServiceGetPaymentRequest.payment_id 2 optional string
 wallet.v1.MerchantServiceGetPaymentRequest.reference 3 optional string

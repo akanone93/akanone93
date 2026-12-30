@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Halt};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use serde_json::json;
 
@@ -77,6 +78,8 @@ impl ConnectorModule {
             Some(GateAnswer::Done(report)) => report,
         };
         let change = change.as_str();
+        let boundary = Boundary::new("connector.Rotate", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.RotateCredential"), |tx| {
             let report = &report;
             Box::pin(async move {
@@ -124,6 +127,8 @@ impl ConnectorModule {
         };
         let steps = self.ports().settings().credential_warning.clone();
         let now = self.0.clock.now();
+        let boundary = Boundary::new("connector.Watched", "store", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(boundary);
         let done = ctx.transaction_boxed(Cause::operation("connector.WatchCredentials"), |tx| {
             let (reports, steps) = (&reports, &steps);
             Box::pin(async move {

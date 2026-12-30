@@ -296,7 +296,10 @@ impl Outside for Fake {
         Ok(ProviderState::Closed)
     }
 
-    async fn certificate(&self, id: SavingsId) -> Answer<[u8; 16]> {
+    async fn certificate(&self, id: SavingsId, _: PartyId, content: &str) -> Answer<[u8; 16]> {
+        // The program adds the name; the form knows everything else.
+        let named = content.replacen('{', "{\"holder\":\"A\",", 1);
+        kit_document::filled(&savings::forms::CERTIFICATE, &named).unwrap();
         Ok(id.to_bytes())
     }
 

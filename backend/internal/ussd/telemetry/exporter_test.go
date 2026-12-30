@@ -85,8 +85,10 @@ const (
 
 // play runs a session that handles the planted values.
 func play(r *Recorder) {
-	r.Start()
+	ctx := context.Background()
+	r.Emit(ctx, textrt.Event{Name: "session_start"})
 	r.Screen("bank", "pay")
+	r.Emit(ctx, textrt.Event{Name: "screen_view", Plugin: "bank", Page: "pay"})
 	r.Action(textrt.RunTrace{
 		RunID: "r1", GraphID: "g", Route: "pay", Plugin: "bank", Status: textrt.TraceFailed, ErrorCode: "PLX-1",
 		Steps: []textrt.StepTrace{{
@@ -95,9 +97,9 @@ func play(r *Recorder) {
 			Output: typed,
 		}},
 	})
-	r.Error("PLX-1", "bank", "pay", false)
-	r.Emit(context.Background(), textrt.Event{Name: "custom", Plugin: "bank", Attributes: map[string]string{"name": "to " + number}})
-	r.End()
+	r.Emit(ctx, textrt.Event{Name: "error", Plugin: "bank", Page: "pay", Attributes: map[string]string{"code": "PLX-1"}})
+	r.Emit(ctx, textrt.Event{Name: "custom", Plugin: "bank", Attributes: map[string]string{"name": "to " + number}})
+	r.End(time.Minute)
 }
 
 // session is a session of a person who has not granted consent, in an app
@@ -190,8 +192,8 @@ func TestFullBufferDropsAndCounts_CHN_022(t *testing.T) {
 	t.Parallel()
 	_, e := setup(t)
 	r := e.Session(session(false))
-	for range queueSize {
-		r.Screen("p", "r")
+	for range queueSize/2 + 1 {
+		r.Emit(context.Background(), textrt.Event{Name: "error", Plugin: "p", Page: "r"})
 	}
 	if e.Dropped() == 0 {
 		t.Error("nothing was counted as dropped")

@@ -21,6 +21,36 @@ func (noKeys) OpenMessageKey(context.Context, string, string, string) ([]byte, e
 	return nil, errors.New("the signing backend is away")
 }
 
+// Verifies: CHN-030, USSD-030.
+//
+// A message is metered with its segments when the operator took it.
+func TestSegmentsAreMetered_CHN_030(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.send("metered")
+	segments := 0
+	s, err := messaging.NewSender(messaging.SenderOptions{
+		DB: w.DB, Keys: w.keys, Adapters: w.operator, Now: w.Clock,
+		Sent: func(at messaging.Scope, n int) {
+			if at.Organization != w.Org || at.App != w.App || at.Environment != w.Envs["production"] {
+				t.Errorf("the message was metered for %+v", at)
+			}
+			segments += n
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err := s.Pass(w.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if segments != 1 {
+		t.Errorf("%d segments were metered, want 1", segments)
+	}
+}
+
 // Verifies: USSD-030.
 // A message whose key cannot be opened for now is tried again, not dropped,
 // and the operator never sees it.

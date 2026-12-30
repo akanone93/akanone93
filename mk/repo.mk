@@ -4,7 +4,7 @@
 # Included by the Makefile. A change to this file runs only the repository
 # checks every change runs on a pull request (ci/affected.json, ADR-0043).
 
-.PHONY: docs-site release-binaries release-notes repo-check spec-lint trace secrets workflows-lint reuse-lint hygiene
+.PHONY: docs-site release-binaries release-notes repo-check spec-lint trace readiness secrets workflows-lint reuse-lint hygiene
 
 REQTRACE      := $(GO) run ./tools/cmd/reqtrace
 HYGIENE_HOOKS := trailing-whitespace end-of-file-fixer mixed-line-ending check-yaml check-toml \
@@ -58,6 +58,9 @@ spec-lint: ## Check the specification's internal consistency (QA-073)
 # Verifies: QA-070.
 trace: ## Generate the traceability report; fail on violations (QA-070)
 	$(REQTRACE) report -strict -md reqtrace.md -json reqtrace.json
+
+readiness: ## Check the plan for pre-production and show what can start next; OWNER=<role> lists its tasks
+	@$(GO) run ./tools/cmd/readiness $(if $(OWNER),-owner "$(OWNER)")
 
 secrets: ## Scan the full git history for secrets
 	"$(GITLEAKS)" git --config=.gitleaks.toml --redact --verbose

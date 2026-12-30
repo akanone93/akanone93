@@ -9,7 +9,11 @@
 //! Without the feature `crash`, which only tests use, a call does nothing.
 
 #[cfg(feature = "crash")]
-use std::{panic::Location, sync::Arc};
+use std::{
+    panic::{Location, resume_unwind},
+    sync::Arc,
+    sync::atomic::{AtomicU32, Ordering},
+};
 
 /// Where at a step the program can stop (testing.md §6.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +64,34 @@ impl Boundary {
 pub trait Watch: Send + Sync {
     /// The program is at this boundary.
     fn reached(&self, boundary: Boundary, place: &'static Location<'static>);
+}
+
+/// Ends the work at one boundary, as a program that is killed there.
+#[cfg(feature = "crash")]
+#[derive(Debug, Default)]
+pub struct StopAt(AtomicU32);
+
+#[cfg(feature = "crash")]
+impl StopAt {
+    /// Stops at the `nth` boundary from now on, once; 0 for never.
+    pub fn arm(&self, nth: u32) {
+        self.0.store(nth, Ordering::SeqCst);
+    }
+
+    /// Takes the stop back, for work that only prepares; answers what it was.
+    pub fn disarm(&self) -> u32 {
+        self.0.swap(0, Ordering::SeqCst)
+    }
+}
+
+#[cfg(feature = "crash")]
+impl Watch for StopAt {
+    fn reached(&self, boundary: Boundary, _: &'static Location<'static>) {
+        let count = |left: u32| left.checked_sub(1);
+        if self.0.try_update(Ordering::SeqCst, Ordering::SeqCst, count) == Ok(1) {
+            resume_unwind(Box::new(boundary.step));
+        }
+    }
 }
 
 /// The boundaries of a program. It is handed to each flow from outside.

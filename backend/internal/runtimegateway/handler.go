@@ -41,6 +41,9 @@ type Registry interface {
 
 // Functions runs functions; function.Invoker is it.
 type Functions interface {
+	// InvokeServer runs a delegate, with nobody's privileges.
+	function.ServerInvoker
+	// Invoke runs a function for the person of a session.
 	Invoke(ctx context.Context, c function.Caller, call function.Call) (function.Result, error)
 }
 
@@ -58,6 +61,8 @@ type Options struct {
 	// Functions is nil in a process that runs none, such as the gateway role:
 	// only the api role reaches the function runner.
 	Functions Functions
+	// Delegates is nil in a process that calls no delegate.
+	Delegates Delegates
 	// Configs is nil in a process that has no configuration to read.
 	Configs Configs
 	// Limits bounds a message; the zero value is the registry's defaults.

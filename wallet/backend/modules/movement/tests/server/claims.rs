@@ -21,7 +21,11 @@ use crate::world::{Person, World, code, key, money};
 
 /// Who has the number now, as `transfers` would say.
 #[derive(Default)]
-pub(crate) struct Phones(Mutex<BTreeSet<PartyId>>);
+pub(crate) struct Phones(
+    Mutex<BTreeSet<PartyId>>,
+    /// What is offered to whom, into which wallet.
+    pub(crate) Mutex<Vec<(PartyId, MovementId, WalletId)>>,
+);
 
 impl Claims for Phones {
     fn claimant<'t>(
@@ -33,6 +37,17 @@ impl Claims for Phones {
     ) -> Work<'t, bool, DbError> {
         let has = self.0.lock().unwrap().contains(&person);
         Box::pin(async move { Ok(has) })
+    }
+
+    fn offered<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        person: PartyId,
+    ) -> Work<'t, Vec<(MovementId, WalletId)>, DbError> {
+        let all = self.1.lock().unwrap();
+        let own = all.iter().filter(|one| one.0 == person);
+        let own = own.map(|one| (one.1, one.2)).collect();
+        Box::pin(async move { Ok(own) })
     }
 }
 

@@ -12,6 +12,7 @@ use aws_lc_rs::digest;
 use kit_contract::{Admitted, Hash, Token};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::BusinessDate;
 use serde_json::{Value, json};
 
@@ -238,6 +239,8 @@ impl ReportModule {
         // The same day and file give the same reference, so a repeat has no second effect.
         let reference = format!("gl.{day}.{}", sum.get(..32).unwrap_or_default());
         let way = &self.outside.general_ledger;
+        let boundary = Boundary::new("report.SendDay", "send", Moment::BeforeSending);
+        self.boundaries.step_boundary(boundary);
         let sent = way.send(&reference, LEDGER, file).await.checked();
         if let Sent::Receipt(receipt) = sent {
             let business_date = date(day)?;

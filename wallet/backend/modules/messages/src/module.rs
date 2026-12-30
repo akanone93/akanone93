@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
 use crate::inbox::{TOP, cursor, next_page};
@@ -44,6 +45,7 @@ pub struct MessageModule {
     pub(crate) documents: Option<Arc<dyn Documents>>,
     pub(crate) audience: Option<Arc<dyn Audience>>,
     pub(crate) cards: Option<Arc<dyn Cards>>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl core::fmt::Debug for MessageModule {
@@ -53,6 +55,13 @@ impl core::fmt::Debug for MessageModule {
 }
 
 impl MessageModule {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// The module with what it needs from other parts.
     #[must_use]
     pub fn new(
@@ -74,6 +83,7 @@ impl MessageModule {
             documents: None,
             audience: None,
             cards: None,
+            boundaries: Boundaries::default(),
         }
     }
 

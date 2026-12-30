@@ -163,7 +163,7 @@ async fn a_document_goes_only_to_its_owner_and_only_unchanged() {
     assert!(document(&world, true, id).await.contains("NotFound"));
     world.files.0.lock().unwrap().insert("doc-1".into(), 'b');
     let damaged = document(&world, false, id).await;
-    assert!(damaged.contains("2257"), "{damaged}");
+    assert!(damaged.contains("WLT-2257"), "{damaged}");
     let alerts = "SELECT count(*) FROM message.kit_jobs WHERE key LIKE 'document:%'";
     assert_eq!(world.db.ask(alerts), "1");
 

@@ -262,3 +262,39 @@ fn under_any_other_stop_of_a_person_reading_is_refused_too() {
         }
     }
 }
+
+// Verifies: CFG-012, OPS-036.
+#[test]
+fn on_old_settings_nothing_changes_but_the_start_of_what_stops() {
+    let world = world("old-settings");
+    assert_eq!(
+        world.give(&order(statement(&world.watch, CELL, 1, stop("key:abc")))),
+        Some(1)
+    );
+    world.orders.while_current(Arc::new(|| false));
+    let refused = |one: &Operation| world.orders.refusal(home(), one, None);
+    for one in configuration::OPERATIONS {
+        let reads = one.effect == Effect::Reads;
+        assert_eq!(refused(one).is_none(), reads, "{}", one.full_name);
+    }
+    let changing = configuration::OPERATIONS.iter();
+    let changing = changing
+        .copied()
+        .find(|one| one.effect == Effect::Acts)
+        .unwrap();
+    for (name, open) in [
+        ("ops.OpenCustomer", true),
+        ("ops.PrepareAction", true),
+        ("ops.ApproveAction", false),
+        ("ops.DecideItem", false),
+        ("ops.ApproveAdjustment", false),
+        ("ops.ApproveBulk", false),
+    ] {
+        assert!(Module::Operations.purposes().contains(&name), "{name}");
+        let one = Operation {
+            full_name: name,
+            ..changing
+        };
+        assert_eq!(refused(&one).is_none(), open, "{name}");
+    }
+}

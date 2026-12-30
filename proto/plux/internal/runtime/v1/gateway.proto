@@ -38,6 +38,12 @@ service RuntimeGatewayService {
   // a sensitive or a server-bound value does not exist here, and neither that
   // nor an unknown key is told apart (PLX-6068).
   rpc ReadConfig(ReadConfigRequest) returns (ReadConfigResponse) {}
+  // CallDelegate calls the auth delegate or the storage delegate of the app
+  // where that is a Plux Function (USSD-020, CHN-017). The server looks the
+  // function up itself: a runtime cannot name one. A delegate that is an
+  // endpoint is not called here; the runtime reaches it directly. A failure is
+  // PLX-6311 or PLX-5600 and says nothing of what the function answered.
+  rpc CallDelegate(CallDelegateRequest) returns (CallDelegateResponse) {}
 }
 
 // Session is the session a call is made for. Its identifier is in the proof and
@@ -141,6 +147,21 @@ message ReadConfigResponse {
   string type = 1;
   // value is JSON; a decimal is a string.
   bytes value = 2;
+}
+
+message CallDelegateRequest {
+  Session session = 1;
+  // purpose is "auth" or "storage".
+  string purpose = 2;
+  // request is the JSON of the delegate's contract, the same an endpoint
+  // receives. Its member "op" names the operation.
+  bytes request = 3;
+}
+
+message CallDelegateResponse {
+  // reply is the JSON of the delegate's contract, which the runtime checks as
+  // it checks that of an endpoint.
+  bytes reply = 1;
 }
 
 // BusinessError is an error the function declares itself (FN-022).

@@ -35,6 +35,8 @@
   {"name": "GetMerchant answers a second request", "operation": "GetMerchant", "given": "shop",
     "request": {"merchantId": "mer_01jv000000e00800000000000m", "withOpenItems": true},
     "answer": {"merchant": {"category": "5411", "categoryClass": "MERCHANT_CATEGORY_CLASS_ALLOWED", "currency": "ETB", "etag": "5", "feePlan": "micro", "id": "mer_01jv000000e00800000000000m", "kind": "MERCHANT_KIND_MICRO", "nameState": "MERCHANT_NAME_STATE_APPROVED", "partyId": "pty_01jv000000e00800000000000a", "publicName": "Corner Shop", "reasonCode": "approved", "settlementTiming": "MERCHANT_TIMING_DELAYED", "state": "MERCHANT_STATE_ACTIVE", "walletId": "wal_01jv000000e00800000000000w"}, "shops": [{"active": true, "addressText": "Street 1", "id": "sto_01jv000000e00800000000000s", "language": "en", "merchantId": "mer_01jv000000e00800000000000m", "name": "Main shop"}], "tills": [{"active": true, "id": "til_01jv000000e00800000000000t", "number": "20000011", "shopId": "sto_01jv000000e00800000000000s", "sound": true}]}},
+  {"name": "GetOwnMerchant answers", "operation": "GetOwnMerchant", "given": "shop",
+    "request": {}, "answer": {"merchantId": "mer_01jv000000e00800000000000m"}},
   {"name": "GetMerchant for a merchant of somebody else", "operation": "GetMerchant", "given": "shop+rival", "foreign": true,
     "request": {"merchantId": "mer_01jv000000e00900000000000m"},
     "refusal": {"code": "WLT-0004"}},

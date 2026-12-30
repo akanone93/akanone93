@@ -16,7 +16,7 @@ pub(crate) struct Period<'a> {
     pub(crate) to: &'a str,
 }
 
-fn decimal(currency: Currency, units: i64) -> String {
+pub(crate) fn decimal(currency: Currency, units: i64) -> String {
     Money::new(currency, units).to_decimal_text()
 }
 

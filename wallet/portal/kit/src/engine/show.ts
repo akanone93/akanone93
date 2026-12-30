@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Values of an answer as a page shows them: money with its currency, long lists cut and said so. */
+
 import { moneyText } from '../money/format';
 import type { Record_, Value } from './wire';
+import { wordsOf } from './words';
 
 /** No part draws more entries than this at once (PRT-542). */
 export const MOST_SHOWN = 200;
@@ -16,13 +18,17 @@ export function amountOf(value: Value): string | null {
 }
 
 /** The text of one cell. */
+/** A state or kind of the interface is said in words; every other text stays as it is. */
+export const readable = (text: string): string =>
+  /^[A-Z][A-Z0-9]*(_[A-Z0-9]+){2,}$/.test(text) ? wordsOf(text) : text;
+
 export function cellOf(value: Value | undefined): string {
   if (value === undefined || value === null) return 'Not known';
   const amount = amountOf(value);
   if (amount !== null) return amount;
   if (Array.isArray(value)) return value.map(cellOf).join(', ').slice(0, 300);
-  if (typeof value === 'object') return JSON.stringify(value).slice(0, 300);
-  return String(value).slice(0, 300);
+  if (typeof value === 'object') return Object.values(value).map(cellOf).join(' · ').slice(0, 300);
+  return readable(String(value)).slice(0, 300);
 }
 
 /** An open change of this action that a page holds, which stands in place of the action (PRT-042). */

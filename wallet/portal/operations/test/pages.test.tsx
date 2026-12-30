@@ -3,7 +3,7 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Client, newSessionKey, operationOf } from '../src/client';
-import { cardOf, DESCRIPTIONS, load, MOST_REQUESTS } from '../src/engine';
+import { cardOf, DESCRIPTIONS, load, MOST_REQUESTS, visibleReads } from '../src/engine';
 import { may, PORTAL_PAGES } from '../src/guard';
 import type { Part } from '../src/parts';
 import { PageView } from '../src/view-page';
@@ -108,4 +108,89 @@ test('every column of a list is a member of its rows', () => {
     return d.columns.filter((column) => !fieldsOf(rows)?.has(column)).map((column) => `${d.id} ${column}`);
   });
   expect(wrong).toEqual([]);
+});
+
+// Verifies: PRT-011.
+test('opening a page sends only complete requests, and starts nothing that a person has to decide', async () => {
+  const started = new Set<string>();
+  const asked = new Set<string>();
+  const incomplete: string[] = [];
+  const all = new Set([...roles().values()].flatMap((rights) => [...rights]));
+  for (const card of PORTAL_PAGES) {
+    const description = DESCRIPTIONS.find((d) => d.id === card.id);
+    if (!description) continue;
+    const client = new Client(key, async (path, { body }) => {
+      const [, service = '', method = ''] = path.split('/');
+      const op = `${service.replace(/^wallet\.v1\.|Service$/g, '').toLowerCase()}.${method}`;
+      const operation = operationOf(op);
+      const needed = [...(fieldsOf(operation?.input ?? '') ?? [])].filter(
+        ([, f]) => !f.optional && !f.repeated && f.type !== 'bool',
+      );
+      asked.add(op);
+      const sent = JSON.parse(body);
+      if (needed.some(([name]) => sent[name] === undefined)) incomplete.push(`${card.id} ${op}`);
+      if (operation?.effect !== 'READS') started.add(op);
+      return new Response('{}');
+    });
+    for (const prefix of ['pty', 'mov', 'acc', 'rec', 'cfg']) {
+      await load(client, description, all, { id: `${prefix}_01m8qedc00e008000000000001` }, () => {});
+    }
+    await load(client, description, all, { id: '00000000-0000-4000-8000-000000000001' }, () => {});
+  }
+  expect(incomplete).toEqual([]);
+  expect(asked.size).toBeGreaterThan(100);
+  // What is recorded or changed needs a press; the client would refuse it without the key of an intention.
+  const changes = DESCRIPTIONS.flatMap((d) => d.reads.filter((r) => operationOf(r.op)?.effect !== 'READS'));
+  expect(changes.map((read) => read.op)).toEqual(['ops.GetCustomerSection']);
+  expect([...started].sort()).toEqual([]);
+});
+
+// Verifies: PRT-011.
+test('a part that the address does not name is found in the others, chosen or said, never asked for blindly', async () => {
+  const description = DESCRIPTIONS.find((d) => d.id === 'OP-29');
+  if (!description) throw new Error('OP-29');
+  const rights = new Set(['wallet.market.view']);
+  const partner = 'ptn_01m8qedc00e008000000000001';
+  const app = (n: number) => ({ miniAppId: `mna_01m8qedc00e00800000000000${n}`, kind: 'MARKET_MINI_APP_KIND_WEB' });
+  const versions = async (apps: object[], params: Record<string, string>) => {
+    const asked: string[] = [];
+    let part: Part = { state: 'loading' };
+    const client = new Client(key, async (path, { body }) => {
+      if (path.endsWith('/ListVersions')) asked.push(JSON.parse(body).miniAppId);
+      const value = path.endsWith('/GetPartner') ? { partner: { partnerId: partner, miniApps: apps } } : {};
+      return new Response(JSON.stringify(value));
+    });
+    await load(client, description, rights, params, (name, state) => {
+      if (name === 'List Versions') part = state;
+    });
+    return { asked, part: part as Part };
+  };
+  expect((await versions([app(1)], { id: partner })).asked).toEqual([app(1).miniAppId]);
+  const several = await versions([app(1), app(2)], { id: partner });
+  expect(several.asked).toEqual([]);
+  const choices = [{ miniAppId: app(1).miniAppId }, { miniAppId: app(2).miniAppId }];
+  expect(several.part).toMatchObject({ state: 'empty', why: 'unnamed', choices });
+  expect((await versions([app(1), app(2)], { id: partner, miniAppId: app(2).miniAppId })).asked).toEqual([
+    app(2).miniAppId,
+  ]);
+  const none = await versions([], { id: partner });
+  expect(none.part).toMatchObject({ why: 'unnamed', choices: [], typed: [{ name: 'miniAppId' }] });
+});
+
+// Verifies: PRT-012.
+test('every part that a role sees gets a state, whatever the address names', async () => {
+  const waiting: string[] = [];
+  for (const [role, rights] of roles()) {
+    const client = new Client(key, standIn(rights, 't'));
+    for (const description of DESCRIPTIONS) {
+      const arrived = new Set<string>();
+      const params = { id: 'pty_01m8qedc00e008000000000001' };
+      await load(client, description, rights, params, (name) => arrived.add(name));
+      const card = cardOf(description.id);
+      if (!card || !may(card, rights)) continue;
+      const missing = visibleReads(description, rights).filter((read) => !arrived.has(read.part));
+      waiting.push(...missing.map((read) => `${role} ${description.id} ${read.op}`));
+    }
+  }
+  expect(waiting).toEqual([]);
 });

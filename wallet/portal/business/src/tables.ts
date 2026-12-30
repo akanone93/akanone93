@@ -12,7 +12,7 @@ import { listsOf } from '@wallet/portal-kit/engine/lists';
 import { type Record_, wireOf } from '@wallet/portal-kit/engine/wire';
 import { ENUMS, MESSAGES, OPERATIONS } from './client.gen';
 import { ERRORS } from './errors.gen';
-import { NAVIGATION, OPENS } from './navigation';
+import { NAVIGATION, OPENS, OPENS_RECORD } from './navigation';
 import { PAGES } from './pages.gen';
 import { OPENED_BY } from './rights.gen';
 
@@ -48,15 +48,18 @@ export class Client extends PortalClient {
   }
 }
 
-export const guard = guardOf({ pages: PAGES, navigation: NAVIGATION, opensId: OPENS });
+export const guard = guardOf({ pages: PAGES, navigation: NAVIGATION, opensId: OPENS, opensRecord: OPENS_RECORD });
 export const lists = listsOf(operationOf, wire);
 export const inputsOf = inputsFor(operationOf, wire);
 export const engine = engineOf({
   operationOf,
   fieldsOf: wire.fieldsOf,
+  statesOf: wire.statesOf,
   blockOf: lists.blockOf,
   pages: PAGES,
   openedBy: OPENED_BY,
+  ownRule: 'mer_',
+  kinds: { 'BP-53': 'sto', 'BP-59': 'sto' },
   // The own sessions and phones belong to every signed-in person; every other unnamed call to nobody.
   opensUnnamed: (op) => op.startsWith('identity.'),
 });

@@ -6,7 +6,7 @@
 //! asked, which is never a yes: the debits are off.
 
 use kit_db::Work;
-use kit_ids::{MovementId, PartyId, WalletId};
+use kit_ids::{CalendarDate, MovementId, PartyId, WalletId};
 use kit_money::Money;
 
 use crate::{Container, Unavailable};
@@ -70,6 +70,34 @@ pub enum DebitOutcome {
     },
 }
 
+/// An uploaded mandate as the network and the payer hear of it.
+#[derive(Clone, Debug)]
+pub struct AskedMandate {
+    /// The same for every attempt.
+    pub id: String,
+    /// The payer account in the vault.
+    pub payer: String,
+    /// Reference of the mandate.
+    pub reference: String,
+    /// The largest amount of one debit.
+    pub largest: Money,
+    /// When the payer signed it.
+    pub signed_on: CalendarDate,
+}
+
+/// What the payer or the bank of the payer said of a mandate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PayerSays {
+    /// This network has no way to ask.
+    NotAsked,
+    /// They were asked and have not answered.
+    Waiting,
+    /// They allow it.
+    Yes,
+    /// They do not.
+    No,
+}
+
 fn silent<'a, T: Send + 'a>() -> Work<'a, T, Unavailable> {
     Box::pin(core::future::ready(Err(Unavailable)))
 }
@@ -86,6 +114,31 @@ pub trait Debits: Send + Sync {
         _organisation: PartyId,
         _debits: &'a Container,
     ) -> Work<'a, Money, Unavailable> {
+        silent()
+    }
+    /// The customer whose account this is, or nothing where the wallet does not know.
+    fn payer_of<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _account: &'a str,
+    ) -> Work<'a, Option<PartyId>, Unavailable> {
+        silent()
+    }
+    /// Asks the payer or the bank of the payer, once for each ID, and says what is known.
+    fn ask_payer<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _mandate: &'a AskedMandate,
+    ) -> Work<'a, PayerSays, Unavailable> {
+        silent()
+    }
+    /// Tells this customer of a mandate that now holds and how to end it, once for each ID.
+    fn tell_payer<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _payer: PartyId,
+        _mandate: &'a AskedMandate,
+    ) -> Work<'a, (), Unavailable> {
         silent()
     }
     /// Tells the payer of the debit that comes.

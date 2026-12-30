@@ -30,6 +30,7 @@ func TestNameOnEveryScreen_USSD_029(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	w.allOn()
+	w.acted(ownNumber)
 	for i, c := range []struct {
 		name     string
 		use      push.Use
@@ -46,7 +47,7 @@ func TestNameOnEveryScreen_USSD_029(t *testing.T) {
 	} {
 		w.sessions.first = c.screen
 		r := w.request(c.name)
-		r.Use, r.PIN, r.ActedAt = c.use, c.pin, w.Now
+		r.Use, r.PIN = c.use, c.pin
 		id := w.send(r)
 		w.pass()
 		w.wantRow(id, row{State: push.StateSent})
@@ -102,8 +103,10 @@ func TestDeliveryDecidesAgain_USSD_029(t *testing.T) {
 	w.wantRow(id, row{State: push.StateFailed, Reason: "pinWindow"})
 
 	// The window closes while the push waits.
+	w.acted(ownNumber)
+	w.later(w.window - time.Second)
 	late := w.request("late")
-	late.PIN, late.ActedAt = true, w.Now.Add(-w.window+time.Second)
+	late.PIN = true
 	id = w.send(late)
 	w.later(time.Second)
 	w.pass()
@@ -174,6 +177,36 @@ func TestHandOver_USSD_029(t *testing.T) {
 	wantClean(t, "the log", w.logs.String())
 }
 
+// Verifies: CHN-030, USSD-029.
+//
+// A push is metered when the operator took it, and only then.
+func TestWhatTheOperatorTookIsMetered_CHN_030(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.allOn()
+	var sent []push.Scope
+	s, err := push.NewSender(push.SenderOptions{
+		DB: w.DB, Keys: w.keys, Consents: w.consents, Adapters: w.operator, Sessions: w.sessions, Now: w.Clock,
+		Sent: func(at push.Scope) { sent = append(sent, at) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.operator.fail = func(int) error { return adapter.Missing("push") }
+	w.send(w.request("refused"))
+	if _, err := s.Pass(w.ctx); err != nil {
+		t.Fatal(err)
+	}
+	w.operator.fail = nil
+	w.send(w.request("taken"))
+	if _, err := s.Pass(w.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(sent) != 1 || sent[0] != w.scope() {
+		t.Errorf("the pushes %v were metered, want one of the app", sent)
+	}
+}
+
 // Verifies: USSD-029.
 func TestNumberIsSealedAndForgotten_USSD_029(t *testing.T) {
 	t.Parallel()
@@ -184,9 +217,7 @@ func TestNumberIsSealedAndForgotten_USSD_029(t *testing.T) {
 		return w.text(tenant, `SELECT coalesce((SELECT string_agg(p::text, E'\n') FROM ussd_pushes p), '') || coalesce((SELECT string_agg(a::text, E'\n') FROM ussd_push_actions a), '')
 			|| coalesce((SELECT string_agg(l::text, E'\n') FROM audit_log l), '')`)
 	}
-	if err := w.svc.Acted(w.ctx, w.scope(), ownNumber); err != nil {
-		t.Fatal(err)
-	}
+	w.acted(ownNumber)
 	sent, waiting, dead := w.send(w.request("sent")), "", ""
 	wantClean(t, "the database while a push waits", stored())
 	if hidden := w.text(tenant, `SELECT encode(sealed, 'escape') FROM ussd_pushes`); hidden == "" {
@@ -225,9 +256,7 @@ func TestSweepAndList_USSD_029(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	w.allOn()
-	if err := w.svc.Acted(w.ctx, w.scope(), ownNumber); err != nil {
-		t.Fatal(err)
-	}
+	w.acted(ownNumber)
 	first := w.send(w.request("1"))
 	w.pass()
 	second := w.send(w.request("2"))
@@ -311,6 +340,7 @@ func TestPrompt_USSD_029(t *testing.T) {
 		{"nobody", func(p *push.Prompt) { p.To = "" }, plxerr.InvalidFormat},
 		{"two people", func(p *push.Prompt) { p.EndUser = "customer-7" }, plxerr.InvalidFormat},
 		{"an unknown end user", func(p *push.Prompt) { p.To, p.EndUser = "", "customer-8" }, plxerr.ResourceNotFound},
+		{"an unknown use", func(p *push.Prompt) { p.Use = "advertising" }, plxerr.InvalidEnumValue},
 	} {
 		wantRefusal(t, c.what, attempt(c.change), c.want, "")
 	}

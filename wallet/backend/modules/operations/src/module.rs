@@ -5,6 +5,7 @@
 //! the list when its function is written.
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_flow::Boundaries;
 use std::sync::{Arc, Mutex};
 
 use kit_contract::Principal;
@@ -61,6 +62,7 @@ pub struct OpsModule<P> {
     pub(crate) pending: Mutex<Vec<(Principal, Pending)>>,
     /// Entries of refusals whose transaction was rolled back.
     pub(crate) unwritten: Mutex<Vec<Entry>>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl<P> core::fmt::Debug for OpsModule<P> {
@@ -70,6 +72,13 @@ impl<P> core::fmt::Debug for OpsModule<P> {
 }
 
 impl<P: Peers> OpsModule<P> {
+    /// Hands the module boundaries that tell a test of each step (`VER-050`).
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
     /// The module over the parts it asks, its clock and its source of random values.
     pub fn new(peers: Arc<P>, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
         Self {
@@ -78,6 +87,7 @@ impl<P: Peers> OpsModule<P> {
             random,
             pending: Mutex::new(Vec::new()),
             unwritten: Mutex::new(Vec::new()),
+            boundaries: Boundaries::default(),
         }
     }
 }

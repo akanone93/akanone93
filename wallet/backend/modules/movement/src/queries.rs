@@ -21,6 +21,10 @@ kit_db::queries! {
     read OriginalOf = "queries/original_of.sql": (&'a str, &'a str) -> (RowId, RowId, String, i64);
     write LinkReturn = "queries/link_return.sql": (RowId, &'a str) -> (bool);
     write LockReturn = "queries/lock_return.sql": (RowId,) -> (bool);
+    /// Money received that is decided and not booked.
+    read Arriving = "queries/arriving.sql": (i64, i64, i64, RowId) -> (
+        RowId, i64, String, String, Digest
+    );
     read Incoming = "queries/incoming.sql": (RowId) -> (Option<String>, Option<String>);
     write Receive = "queries/receive.sql": (
         RowId, &'a str, &'a str, RowId, RowId, bool, Option<RowId>, &'a str, RowId, &'a str,
@@ -71,10 +75,56 @@ kit_db::queries! {
     /// Ties the debit of a network to a quote.
     write PutQuoteDebit = "queries/put_quote_debit.sql": (RowId, &'a str) -> (bool);
     /// Whether this debit of a network has paid.
+    /// Whether the debit of this quote has been paid.
+    read DebitPaid = "queries/debit_paid.sql": (RowId) -> (bool);
     read DebitUsed = "queries/debit_used.sql": (&'a str) -> (bool);
     /// A mandate by its ID.
     read FindMandate = "queries/mandate.sql":
-        (RowId) -> (String, String, RowId, String, i64, String, String, i32, Digest);
+        (RowId) -> (String, String, RowId, String, i64, String, String, i32, Option<String>);
+    /// For which company a mandate is, who made it and whom it still needs.
+    read CompanyOf = "queries/company_of.sql": (RowId) -> (
+        String, Option<String>, i32, i64, Option<i64>, Option<i32>, Option<String>
+    );
+    write PutCompany = "queries/put_company.sql":
+        (RowId, &'a str, Option<&'a str>, i32, i64) -> (bool);
+    /// Keeps the approvals of a company; false if others stand there.
+    write PutApprovals = "queries/put_approvals.sql": (
+        Option<RowId>, Option<RowId>, &'a [RowId], &'a [String], &'a [String], Digest
+    ) -> (bool);
+    write DeclineMandate = "queries/decline_mandate.sql": (RowId) -> (String);
+    write AgreeMandate = "queries/agree_mandate.sql": (RowId, i64) -> (String);
+    /// Keeps the items of a container that lead to its root.
+    write KeepContainer = "queries/keep_container.sql": (
+        RowId, &'a str, i32, i64, Digest, &'a [Vec<u8>], &'a [Vec<u8>], i64
+    ) -> (bool);
+    /// Begins the movement of a container; false for one that has begun.
+    write OrderContainer = "queries/order_container.sql": (
+        &'a [RowId], &'a str, &'a str, Digest, i64, &'a [String], &'a [RowId],
+        &'a [Option<String>], &'a [RowId], &'a [String], &'a [String], i64
+    ) -> (bool);
+    /// Holds an item that waits and says what it becomes.
+    write BeginItem = "queries/begin_item.sql": (RowId, i32) -> (
+        Option<bool>, Option<String>, Option<String>, Option<RowId>, Option<String>,
+        Option<String>, Option<RowId>, Option<String>, Option<i64>
+    );
+    write BindItem = "queries/bind_item.sql": (RowId, RowId, i32) -> (Digest);
+    write RefuseItem = "queries/refuse_item.sql": (RowId, i32, &'a str) -> (bool);
+    write StopContainer = "queries/stop_container.sql": (RowId, &'a str, i64) -> (Option<RowId>);
+    write CloseContainer = "queries/close_container.sql": (RowId, i64) -> (bool);
+    /// Items that wait, the next of each open container.
+    read ItemsDue = "queries/items_due.sql": (RowId, i64, i64) -> (
+        RowId, i32, RowId, String, RowId
+    );
+    read ContainersOpen = "queries/containers_open.sql": (RowId, i64) -> (RowId);
+    read ContainerOf = "queries/container.sql": (RowId) -> (
+        String, RowId, Digest, String, i32, String, i64
+    );
+    read ContainerSums = "queries/container_sums.sql": (RowId) -> (String, i64, i64);
+    read ContainerLines = "queries/container_lines.sql": (RowId, i32, i64) -> (
+        i32, String, Option<RowId>, Option<String>
+    );
+    /// The container movement of each of these movements that is an item.
+    read ItemsOf = "queries/items_of.sql": (&'a [RowId]) -> (RowId, RowId, Digest);
     /// Ended mandates that the guard has not ended yet.
     read Untold = "queries/untold.sql": (i64) -> (RowId);
     /// The mandate for which a quote was made.
@@ -125,6 +175,11 @@ kit_db::queries! {
     read Changes = "queries/changes.sql": (RowId) -> (Option<String>, String);
     /// The movement with a reference.
     read ByReference = "queries/by_reference.sql": (&'a str) -> (RowId);
+    /// What waits for the decision of this person: under the rules of these payers, from these
+    /// joint wallets, and these claims.
+    read AskedOf = "queries/asked_of.sql": (
+        &'a str, i64, &'a [String], &'a [String], &'a [RowId], &'a [RowId], i64, RowId, i64
+    ) -> (RowId);
     /// The movements of a party, the newest first.
     read ListOwn = "queries/list.sql": (
         &'a str, i64, RowId, i64, Option<&'a str>, Option<&'a str>, Option<&'a str>,
@@ -221,13 +276,19 @@ kit_db::queries! {
     /// The discount of a quote.
     read Discount = "queries/discount.sql": (RowId) -> (i64);
     /// Contradictions for which no exception is open yet.
-    read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (RowId, String, bool, Digest);
+    read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (
+        RowId, String, bool, Digest, String, i64, i64
+    );
+    /// Whether the customer is told now that it waits; true once.
+    write TellPending = "queries/tell_pending.sql": (RowId, i64, i64) -> (bool);
     /// Notes that the exception is open.
     write Excepted = "queries/excepted.sql": (RowId) -> ();
     /// Movements that are neither final nor in a staff queue, the oldest first.
     read Unaccounted = "queries/unaccounted.sql": (i64, i64, RowId, i64) -> (RowId, i64);
     /// Movements of a party that are not final.
     read Obligations = "queries/obligations.sql": (i64, String, i64, RowId) -> (RowId, i64);
+    /// What a person owes, by owner and currency.
+    read DebtsOf = "queries/debts_of.sql": (i64, &'a str, &'a str, &'a str) -> (String, String, i64);
     /// Movements whose outcome has stayed unknown too long, the oldest first.
     read UnknownQueue = "queries/unknown_queue.sql": (i64, i64, RowId) -> (RowId, i64, i64);
     /// Movements that may leave or have left, the oldest first.
@@ -236,5 +297,33 @@ kit_db::queries! {
     read Travel = "queries/travel.sql": (&'a [RowId]) -> (
         RowId, String, i64, Option<String>, Option<RowId>, Option<i64>, Option<i64>,
         Option<i64>, Option<i32>, Option<bool>, Option<String>, Option<String>
+    );
+    /// Stores the quote of a movement on a rule or a statement.
+    write PutOwedQuote = "queries/put_owed_quote.sql": (
+        RowId, &'a str, &'a str, &'a str, RowId, RowId, &'a str, Option<&'a str>,
+        Option<&'a str>, &'a str, Option<RowId>, Option<RowId>, &'a str, i64, i64, i64
+    ) -> (bool);
+    /// Stores the movement of such a quote with its basis, or says why not.
+    write PutOwed = "queries/put_owed.sql": (
+        RowId, &'a str, RowId, &'a str, RowId, &'a str, Option<&'a str>, Option<i32>,
+        Option<&'a str>, Option<&'a str>, Option<&'a str>, &'a str, i64, i64, i64
+    ) -> (String);
+    /// Fails unless the booking is what is owed.
+    write CheckOwed = "queries/check_owed.sql": (RowId) -> (bool);
+    /// Such a quote of this module.
+    read OwedOf = "queries/owed_of.sql": (RowId, &'a str) -> (
+        String, Option<String>, Option<String>, String, Option<RowId>, RowId, RowId, String, i64,
+        Digest
+    );
+    /// The accounts that pay, in their order.
+    read OwedPayers = "queries/owed_payers.sql": (&'a str, &'a str, RowId, Option<&'a str>)
+        -> (String, i64);
+    /// What an owner owes.
+    read DebtOf = "queries/debt_of.sql": (&'a str, &'a str) -> (i64);
+    /// The owner of a wallet.
+    read OwnerOf = "queries/owner_of.sql": (RowId) -> (Option<String>);
+    /// On what these movements rest.
+    read OwedShown = "queries/owed_shown.sql": (&'a [RowId]) -> (
+        RowId, Option<String>, Option<String>, Option<RowId>, Option<RowId>, String, Digest, i64
     );
 }

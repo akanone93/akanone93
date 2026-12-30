@@ -8,7 +8,9 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"crypto/x509"
+	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -70,6 +72,8 @@ type fixture struct {
 	engine *approval.Service
 	bank   *delegatetest.Server
 	app    registry.AppTarget
+	// function is what a delegate that is a Plux Function does.
+	function func(ctx context.Context, f registry.DelegateFunction, op string, request []byte) ([]byte, error)
 }
 
 // newFixture builds the world with the data-residency region ET; perApp
@@ -89,6 +93,11 @@ func newFixture(t *testing.T, perApp int64) *fixture {
 	f.svc, err = registry.New(registry.Options{
 		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: f.engine, Drafts: drafts{}, ResidencyRegion: "ET", Now: w.Clock,
 		Policy: httpx.Policy{AllowLoopback: true},
+		Functions: func(to registry.DelegateFunction) delegate.Transport {
+			return delegate.TransportFunc(func(ctx context.Context, op string, request []byte) ([]byte, error) {
+				return f.function(ctx, to, op, request)
+			})
+		},
 		Limits: func(ctx context.Context, tx pgx.Tx, org, _ string) (limits.Set, error) {
 			set, err := w.Limits(ctx, tx, org)
 			if err == nil && perApp > 0 {
@@ -367,8 +376,8 @@ func TestDelegateSettings_USSD_020(t *testing.T) {
 	if d := f.put(t, fn, 0); d.OutsideResidencyRegion {
 		t.Error("a function of the installation is outside its region")
 	}
-	_, err = f.svc.TestDelegate(f.ctx, f.Owner, f.app, "+251911000001")
-	wantCode(t, err, plxerr.PreconditionFailed, "a test call to a function")
+	_, err = strict.TestDelegate(f.ctx, f.Owner, f.app, "+251911000001")
+	wantCode(t, err, plxerr.PreconditionFailed, "a test call to a function without a runner")
 }
 
 // Verifies: USSD-020.
@@ -498,4 +507,73 @@ func TestDelegateTestCall_USSD_020(t *testing.T) {
 	wantCode(t, err, plxerr.PermissionDenied, "a test by a viewer")
 	_, err = f.svc.TestDelegate(f.ctx, f.Owner, f.app, "0911234567")
 	wantCode(t, err, plxerr.InvalidFormat, "a number without its country")
+}
+
+// Verifies: USSD-020, STU-147.
+// The test call of a delegate that is a Plux Function takes the same steps. The
+// function runs for the app and the environment by their identifiers and is
+// told the environment by its key, as in a session, within the time a session
+// gives it.
+func TestDelegateTestCallToAFunction_STU_147(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, 0)
+	const number, told = "+251911234567", "canary-reply"
+	f.put(t, registry.DelegateSettings{Transport: registry.TransportFunction, Function: "auth.verify"}, 0)
+	client, err := f.bank.Client(time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bank, err := delegate.NewHTTPS(f.bank.Endpoint(), client, 1<<16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer := func(ctx context.Context, to registry.DelegateFunction, op string, request []byte) ([]byte, error) {
+		var r delegate.WireRequest
+		if err := json.Unmarshal(request, &r); err != nil {
+			t.Error("the function got no request of the contract")
+		}
+		if want := (registry.DelegateFunction{Organization: f.Org, App: f.App, Environment: f.env(), Name: "auth.verify"}); to != want {
+			t.Errorf("the call is for %+v, want %+v", to, want)
+		}
+		if r.Op != op || r.App != f.App || r.Environment != production {
+			t.Errorf("the function is told the operation %q in the environment %q", r.Op, r.Environment)
+		}
+		if at, ok := ctx.Deadline(); !ok || time.Until(at) > time.Duration(limits.Defaults().Get(limits.UssdAPIBudget))*time.Millisecond {
+			t.Error("the function has more time than in a session")
+		}
+		return bank.Do(ctx, op, request)
+	}
+	call := func() registry.TestResult {
+		t.Helper()
+		r, err := f.svc.TestDelegate(f.ctx, f.Owner, f.app, number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	f.function = answer
+	if r := call(); !r.OK || len(r.Steps) != 2 || !r.Steps[0].OK || !r.Steps[1].OK {
+		t.Errorf("the test of a sound function says %+v", r)
+	}
+	f.function = func(ctx context.Context, to registry.DelegateFunction, op string, request []byte) ([]byte, error) {
+		if op == delegate.OpVerify {
+			return []byte(`{"v": 1, "outcome": "` + told + `"}`), nil
+		}
+		return answer(ctx, to, op, request)
+	}
+	if r := call(); r.OK || len(r.Steps) != 2 || r.Steps[1].OK || r.Steps[1].Problem == "" || strings.Contains(fmt.Sprintf("%+v", r), told) {
+		t.Error("the test of a function that breaks the contract passed, or repeats the reply")
+	}
+	f.function = func(context.Context, registry.DelegateFunction, string, []byte) ([]byte, error) {
+		return nil, errors.New("the function could not be run (PLX-7001)")
+	}
+	if r := call(); r.OK || len(r.Steps) != 1 || !strings.Contains(r.Steps[0].Problem, "PLX-7001") {
+		t.Errorf("the test of a function that fails says %+v", r)
+	}
+	if strings.Contains(f.database(t), strings.TrimPrefix(number, "+")) {
+		t.Error("the number of the test is in the database")
+	}
+	if entries := f.Audit(t, audit.USSDDelegateTested); len(entries) != 3 {
+		t.Errorf("the audit log has %d tests, want 3", len(entries))
+	}
 }

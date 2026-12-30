@@ -123,7 +123,7 @@ Common behaviour, meaning of the rows and navigation: [business portal](../busin
 | Shows | The next payout: sum, day, account; money not yet paid out and reserve as `BalanceBar`; payouts. One payout as `Waterfall`: sales, refunds, charges, tax, reserve, payout; its lines |
 | Filters | Period, state |
 | Columns | Day, period, payments, sum, charges, paid out, state |
-| Actions | "File for the accounting" `settlement.ExportBatch`; "Pay out now" `settlement.PreparePayOutNow`, then `settlement.PayOutNow` (`phone`) with `shop.owner` |
+| Actions | "File for the accounting" `settlement.ExportBatch`; "Pay out now" `settlement.PreparePayOutNow`, then `settlement.PayOutNow` (`phone`) with `shop.owner`; "End the payout account" `merchant.EndPayoutAccount` with `shop.owner` |
 | Rules | The lines add up to the payout to the last unit, and the page shows the line of light when they do (`MER-097`). "Pay out now" says charge, account and arrival first. A payout that is held names the reason and who can end it |
 
 ### BP-58 Disputes of customers

@@ -28,9 +28,9 @@ export const SERVICE = [
   describe(
     'OP-75',
     'The module creates what stands here.',
-    'Search Customers ops.SearchCustomers;List movement.List;List Cases support.ListCases',
+    'List movement.List;List Cases support.ListCases',
     '',
-    '',
+    'Find the customer ops.SearchCustomers;Register the complaint support.RegisterComplaint',
   ),
   describe('OP-76', 'The module creates what stands here.', 'List Cases support.ListCases', '', ''),
   describe(

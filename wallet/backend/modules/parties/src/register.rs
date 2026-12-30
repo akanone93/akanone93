@@ -92,7 +92,7 @@ fn fits(request: &CreateRequest) -> Result<(), Fault> {
 }
 
 impl Parties {
-    fn today(&self) -> String {
+    pub(crate) fn today(&self) -> String {
         let now = self.clock.now().to_string();
         now.chars().take(10).collect()
     }

@@ -4,6 +4,7 @@
 //! What happens to a closing without a request: restrictions, the second check, and the steps
 //! of the end. Everything is saved before it is asked, so a stopped program asks again.
 
+use kit_contract::Module;
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, Instant};
@@ -12,10 +13,10 @@ use crate::app::instant;
 use crate::closing::{Closure, lock_closure};
 use crate::fault::Fault;
 use crate::module::OnboardingModule;
-use crate::ports::{EndStep, Notice, Pack, Ports};
+use crate::ports::{EndStep, Notice, Pack, Ports, Silent};
 use crate::queries::{
     AddClosureSteps, AskRestriction, AskStep, DoneStep, DueClosures, EndReviews, ListClosureSteps,
-    TryClosure,
+    NoteSilent, TryClosure,
 };
 use crate::{OnboardingClosureState as State, OnboardingInitiator, tell};
 
@@ -98,11 +99,19 @@ impl<P: Ports> OnboardingModule<P> {
             return Ok(());
         }
         let clear = match self.ports.obligations(closure.party).await {
-            Some(found) => found.is_empty(),
+            Ok(found) => {
+                self.note_silent(ctx, pack, closure.id, &[]).await?;
+                found.is_empty()
+            }
             // Silence closes nothing, and it is no obligation either: a customer's request is
             // asked about again in the next round.
-            None if customer => return Ok(()),
-            None => false,
+            Err(Silent(modules)) => {
+                self.note_silent(ctx, pack, closure.id, &modules).await?;
+                if customer {
+                    return Ok(());
+                }
+                false
+            }
         };
         if !clear {
             return self.blocked(ctx, pack, closure.id).await;
@@ -138,9 +147,55 @@ impl<P: Ports> OnboardingModule<P> {
     }
 
     /// Whether every participant has answered that nothing is open.
-    async fn clear_of(&self, closure: &Closure) -> bool {
-        let found = self.ports.obligations(closure.party).await;
-        found.is_some_and(|found| found.is_empty())
+    async fn clear_of(
+        &self,
+        ctx: &mut Context,
+        pack: &Pack,
+        closure: &Closure,
+    ) -> Result<bool, Fault> {
+        match self.ports.obligations(closure.party).await {
+            Ok(found) => Ok(found.is_empty()),
+            Err(Silent(modules)) => {
+                self.note_silent(ctx, pack, closure.id, &modules).await?;
+                Ok(false)
+            }
+        }
+    }
+
+    /// Keeps which modules are silent. Each one is told to staff once, `flow.staffAfter` after
+    /// the closing began; the closing stays open (`ONB-081`).
+    async fn note_silent(
+        &self,
+        ctx: &mut Context,
+        pack: &Pack,
+        id: CaseId,
+        modules: &[Module],
+    ) -> Result<(), Fault> {
+        let mut names: Vec<String> = modules.iter().map(|m| m.name().to_owned()).collect();
+        names.sort_unstable();
+        names.dedup();
+        let (names, after) = (&names, pack.settings.staff_after);
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "note_silent 1",
+            Moment::BeforeChange,
+        ));
+        let late = ctx
+            .transaction_boxed(Cause::job(CAUSE), |tx| {
+                Box::pin(async move {
+                    let Some(closure) = lock_closure(tx, id).await? else {
+                        return Ok::<_, Fault>(Vec::new());
+                    };
+                    let row = closure.row();
+                    let noted = tx.optional::<NoteSilent>((row, names, after)).await?;
+                    Ok::<_, Fault>(noted.map_or_else(Vec::new, |(late,)| late))
+                })
+            })
+            .await?;
+        for module in late {
+            self.ports.closure_silent(id, &module).await;
+        }
+        Ok(())
     }
 
     /// Asks for the restriction, and says whether it is on and the closing still goes on.
@@ -309,11 +364,12 @@ impl<P: Ports> OnboardingModule<P> {
                 continue;
             }
             if HOLDING.contains(&step)
-                && (!self.restrict(ctx, &closure).await? || !self.clear_of(&closure).await)
+                && (!self.restrict(ctx, &closure).await?
+                    || !self.clear_of(ctx, pack, &closure).await?)
             {
                 return self.stuck(ctx, id).await;
             }
-            if !self.ask_end(ctx, &closure, step, key).await? {
+            if !self.ask_end(ctx, pack, &closure, step, key).await? {
                 return Ok(());
             }
         }
@@ -324,6 +380,7 @@ impl<P: Ports> OnboardingModule<P> {
     async fn ask_end(
         &self,
         ctx: &mut Context,
+        pack: &Pack,
         closure: &Closure,
         step: EndStep,
         key: RowId,
@@ -347,7 +404,8 @@ impl<P: Ports> OnboardingModule<P> {
             .ports
             .end(step, closure.party, closure.id, key, until)
             .await;
-        if answered.is_none() {
+        if let Err(Silent(modules)) = answered {
+            self.note_silent(ctx, pack, closure.id, &modules).await?;
             return Ok(false);
         }
         self.boundaries.step_boundary(Boundary::new(

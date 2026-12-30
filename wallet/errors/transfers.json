@@ -12,7 +12,12 @@
       "customer": "This number cannot be reached in this way, with the other ways",
       "note": null,
       "described": true,
-      "values": [],
+      "values": [
+        {
+          "name": "ways",
+          "kind": "names"
+        }
+      ],
       "alarm": false
     },
     {
@@ -112,7 +117,12 @@
       "customer": "The fields are marked",
       "note": null,
       "described": true,
-      "values": [],
+      "values": [
+        {
+          "name": "missing",
+          "kind": "names"
+        }
+      ],
       "alarm": false
     },
     {

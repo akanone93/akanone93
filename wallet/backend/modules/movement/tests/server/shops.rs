@@ -21,7 +21,7 @@ use movement::{
 use crate::world::{Person, World, code, key, money};
 
 #[derive(Default)]
-struct Shops(Mutex<BTreeMap<[u8; 16], Merchant>>);
+pub(crate) struct Shops(Mutex<BTreeMap<[u8; 16], Merchant>>);
 
 impl Merchants for Shops {
     fn merchant<'t>(
@@ -42,12 +42,12 @@ pub(crate) fn uuid_of(id: MovementId) -> String {
     text
 }
 
-struct Bench {
-    world: World,
+pub(crate) struct Bench {
+    pub(crate) world: World,
     shops: Arc<Shops>,
 }
 
-fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEndpoint {
+pub(crate) fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEndpoint {
     MovementEndpoint {
         kind,
         reference: reference.map(|text| EntityRef::parse(&text).unwrap()),
@@ -57,7 +57,7 @@ fn endpoint(kind: MovementEndpointKind, reference: Option<String>) -> MovementEn
 }
 
 impl Bench {
-    async fn merchant(&self) -> (MerchantId, Person) {
+    pub(crate) async fn merchant(&self) -> (MerchantId, Person) {
         let mut owner = self.world.person(0).await;
         let id = MerchantId::new(&*self.world.clock, &*self.world.random);
         let kind = wallets::WalletKind::Merchant;
@@ -78,7 +78,20 @@ impl Bench {
         (id, owner)
     }
 
-    async fn quote(&self, who: &Person, request: QuoteRequest) -> Result<MovementQuote, Fault> {
+    pub(crate) fn shop(&self, id: MerchantId) -> Merchant {
+        self.shops.0.lock().unwrap()[&id.to_bytes()]
+    }
+
+    pub(crate) fn put_shop(&self, shop: Merchant) {
+        let mut shops = self.shops.0.lock().unwrap();
+        shops.insert(shop.merchant.to_bytes(), shop);
+    }
+
+    pub(crate) async fn quote(
+        &self,
+        who: &Person,
+        request: QuoteRequest,
+    ) -> Result<MovementQuote, Fault> {
         let number = key(self.world.next());
         let admitted = self.world.admitted::<op::Quote>(who, None, number).unwrap();
         let engine = &self.world.engine;
@@ -86,7 +99,7 @@ impl Bench {
         Ok(engine.quote(context, &admitted, request).await?.quote)
     }
 
-    fn payment(who: &Person, merchant: MerchantId, units: i64) -> QuoteRequest {
+    pub(crate) fn payment(who: &Person, merchant: MerchantId, units: i64) -> QuoteRequest {
         QuoteRequest {
             movement_type: code("merchant_payment"),
             source: endpoint(MovementEndpointKind::Wallet, Some(who.wallet.to_string())),
@@ -103,7 +116,7 @@ impl Bench {
         }
     }
 
-    fn refund(shop: &Person, original: MovementId, units: i64) -> QuoteRequest {
+    pub(crate) fn refund(shop: &Person, original: MovementId, units: i64) -> QuoteRequest {
         QuoteRequest {
             movement_type: code("refund"),
             source: endpoint(MovementEndpointKind::Wallet, Some(shop.wallet.to_string())),
@@ -119,7 +132,7 @@ impl Bench {
     }
 
     /// Merchants, and a day in which they can refund.
-    async fn refunding() -> Self {
+    pub(crate) async fn refunding() -> Self {
         let (mut world, shops) = (World::new().await, Arc::new(Shops::default()));
         world.engine = world.engine.with_merchants(shops.clone());
         world
@@ -131,7 +144,11 @@ impl Bench {
         Self { world, shops }
     }
 
-    async fn send(&self, who: &Person, request: QuoteRequest) -> Result<Movement, Fault> {
+    pub(crate) async fn send(
+        &self,
+        who: &Person,
+        request: QuoteRequest,
+    ) -> Result<Movement, Fault> {
         let quote = self.quote(who, request).await?;
         self.world
             .submit(who, &quote, key(self.world.next()), false)

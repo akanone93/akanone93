@@ -143,13 +143,16 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
 -- Claims due deliveries with a lease: next_attempt_at moves past the time
 -- the attempt may take, so a crash retries once the lease runs out.
 -- name: ClaimDueDeliveries :many
-UPDATE notification_deliveries d SET next_attempt_at = $2
- WHERE d.id IN (
+WITH due AS MATERIALIZED (
     SELECT s.id FROM notification_deliveries s
      WHERE s.state = 'pending' AND s.next_attempt_at <= $1
      ORDER BY s.next_attempt_at, s.id
      LIMIT $3
-     FOR UPDATE SKIP LOCKED)
+     FOR UPDATE SKIP LOCKED
+)
+UPDATE notification_deliveries d SET next_attempt_at = $2
+  FROM due
+ WHERE d.id = due.id
 RETURNING d.*;
 
 -- name: MarkDeliveryDelivered :exec

@@ -84,15 +84,20 @@ UPDATE user_data
 -- name: SweepUserData :execrows
 -- Removes a batch of expired records. One that a writer holds is about to be
 -- current again and is skipped.
-DELETE FROM user_data
- WHERE user_data.organization_id = sqlc.arg(organization_id) AND user_data.expires_at <= sqlc.arg(now)
-   AND (user_data.app_id, user_data.environment_id, user_data.user_hash, user_data.collection, user_data.key_hash) IN (
-       SELECT d.app_id, d.environment_id, d.user_hash, d.collection, d.key_hash
-         FROM user_data d
-        WHERE d.organization_id = sqlc.arg(organization_id) AND d.expires_at <= sqlc.arg(now)
-        ORDER BY d.expires_at
-        LIMIT sqlc.arg(batch)
-          FOR UPDATE SKIP LOCKED);
+-- The batch is chosen once: a plan that runs a locking subquery again for each
+-- row would take more.
+WITH due AS MATERIALIZED (
+    SELECT d.app_id, d.environment_id, d.user_hash, d.collection, d.key_hash
+      FROM user_data d
+     WHERE d.organization_id = sqlc.arg(organization_id) AND d.expires_at <= sqlc.arg(now)
+     ORDER BY d.expires_at
+     LIMIT sqlc.arg(batch)
+       FOR UPDATE SKIP LOCKED
+)
+DELETE FROM user_data u
+ USING due
+ WHERE u.organization_id = sqlc.arg(organization_id) AND u.app_id = due.app_id AND u.environment_id = due.environment_id
+   AND u.user_hash = due.user_hash AND u.collection = due.collection AND u.key_hash = due.key_hash;
 
 -- name: UserDataEnvironments :many
 SELECT id FROM environments WHERE organization_id = $1 AND app_id = $2 ORDER BY id;

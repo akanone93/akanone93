@@ -46,6 +46,7 @@ impl<O: Outside> TransferModule<O> {
         amount: Money,
     ) -> Result<Endpoint, Fault> {
         let target = self.load(ctx, party, payee).await?;
+        let mut to_bank = None;
         let end = match (&target.wallet, &target.details) {
             (Some(wallet), _) if !wallet.may_receive => {
                 return Err(TransferError::PayeeNotUsable.into());
@@ -60,6 +61,7 @@ impl<O: Outside> TransferModule<O> {
                 if rule == TransferDayRule::SameDay && route != "instant_out" {
                     return Err(TransferError::ScheduleInvalid.into());
                 }
+                to_bank = Some(route);
                 let reference = target.payee.external_ref.as_deref();
                 target_end(reference.ok_or(Fault::Damaged("payee"))?)
             }
@@ -67,7 +69,12 @@ impl<O: Outside> TransferModule<O> {
         };
         let check = self.name_check(ctx, party, once, &target, None).await?;
         match check.result {
-            TransferNameResult::Match | TransferNameResult::NotPossible => Ok(end),
+            TransferNameResult::Match | TransferNameResult::NotPossible => {
+                if let Some(route) = to_bank {
+                    self.complete(party, (route, amount), &check).await?;
+                }
+                Ok(end)
+            }
             _ => Err(TransferError::NameConfirmationNeeded.into()),
         }
     }
@@ -95,11 +102,11 @@ impl<O: Outside> TransferModule<O> {
             }
             Err(fault) => return Err(fault),
         };
+        let amount = Money::new(currency_of(row)?, row.number("schedule_amount")?);
         let (reference, movement_type) = match (&target.wallet, &target.details) {
             (Some(wallet), _) if !wallet.may_receive => return Ok(Err("payee_not_usable")),
             (Some(wallet), _) => (Some(wallet.wallet_id.as_str()), "p2p_transfer"),
             (None, Details::Account(account)) => {
-                let amount = Money::new(currency_of(row)?, row.number("schedule_amount")?);
                 let bank = &account.bank_code;
                 let (route, _) = self.to_bank(ctx, party, bank, amount, None).await?;
                 let closed = self.outside.closed_days(&[&now.date]).contains(&now.date);
@@ -118,9 +125,23 @@ impl<O: Outside> TransferModule<O> {
         let identity = [row.text("schedule_id")?.as_bytes(), &number, &attempt];
         let once = Once::job(&self.keys, NAME, &identity);
         let check = self.name_check(ctx, party, &once, &target, None).await?;
-        Ok(match check.result {
-            TransferNameResult::Match | TransferNameResult::NotPossible => Ok(movement_type),
-            _ => Err("name_changed"),
-        })
+        let same = matches!(
+            check.result,
+            TransferNameResult::Match | TransferNameResult::NotPossible
+        );
+        if !same {
+            return Ok(Err("name_changed"));
+        }
+        if target.wallet.is_some() {
+            return Ok(Ok(movement_type));
+        }
+        // The law may ask for more than when the schedule was made (TRF-085).
+        match self.complete(party, (movement_type, amount), &check).await {
+            Ok(()) => Ok(Ok(movement_type)),
+            Err(Fault::Own(TransferError::SenderReceiverDataMissing { .. })) => {
+                Ok(Err("data_missing"))
+            }
+            Err(fault) => Err(fault),
+        }
     }
 }

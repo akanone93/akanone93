@@ -50,6 +50,24 @@ flutter test test/bank_test.dart       # host tests of the configuration, the au
 The end-to-end driver (`TestPluxBankAgainstTheServer`) builds [`test/refapi`](../../test/refapi),
 publishes the fixture with its environment URLs pointed at it, and runs the flows.
 
+## The same bank on USSD (CHN-001)
+
+The fixture has a USSD channel, so the published release also answers people who dial a short code
+from any phone. No page is written twice: `channels.ussd` in the documents says what the channel
+leaves out (the page `login`, the identity check, the notifications, the reference, the date and the
+fee), and what it puts in the place of a control it cannot show. A person signs in with the PIN that
+the institution's auth delegate verifies, and confirms a transfer with the PIN on a screen that
+shows its amount and payee. Dial it in the simulator, where every PIN is right and the data is the
+fixture's mock data ([guide](../../docs/guides/ussd-simulator.md)):
+
+```bash
+cd backend && go run ./cmd/plux ussd simulate -C ../schema/testdata/documents/plux_bank --dial '*847#' --locale en
+```
+
+The sessions in [`test/ussd/plux_bank`](../../test/ussd/plux_bank) say every screen, key by key.
+`TestPluxBankOnUSSD_X1` in `backend/internal/server` plays them against a server that has the bank
+published, with an institution and an operator's gateway of its own.
+
 ## P9 scenarios (DX-004)
 
 The app's security profile is `maximum`. [`tool/p9_bank.sh`](tool/p9_bank.sh) runs the server side

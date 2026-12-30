@@ -359,9 +359,11 @@ wallet.v1.WalletServiceRunSafeguardingRequest.currency 1 string
 wallet.v1.WalletServiceRunSafeguardingResponse.proof 1 WalletSafeguardProof
 wallet.v1.WalletServiceSetHoldersRequest.etag 2 string
 wallet.v1.WalletServiceSetHoldersRequest.holders 3 repeated WalletHolderProposal
+wallet.v1.WalletServiceSetHoldersRequest.no_other_holder 5 optional bool
 wallet.v1.WalletServiceSetHoldersRequest.signing 4 WalletSigning
 wallet.v1.WalletServiceSetHoldersRequest.wallet_id 1 string
 wallet.v1.WalletServiceSetHoldersResponse.holders 2 repeated WalletHolder
+wallet.v1.WalletServiceSetHoldersResponse.waiting_for 3 repeated string
 wallet.v1.WalletServiceSetHoldersResponse.wallet 1 Wallet
 wallet.v1.WalletServiceSetRestrictionRequest.amount 4 optional Money
 wallet.v1.WalletServiceSetRestrictionRequest.ends_at 9 optional string

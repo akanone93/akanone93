@@ -28,9 +28,9 @@ export const PEOPLE = [
   describe(
     'OP-14',
     'The application stands here.',
-    'Application onboarding.GetApplication;Pictures onboarding.OpenImage+wallet.onboarding.view_documents',
+    'Application onboarding.GetApplication',
     '',
-    'Decide onboarding.DecideApplication;Link a bank customer onboarding.LinkCustomer',
+    'Open a picture onboarding.OpenImage;Decide onboarding.DecideApplication;Link a bank customer onboarding.LinkCustomer',
   ),
   describe(
     'OP-15',
@@ -56,9 +56,9 @@ export const PEOPLE = [
   describe(
     'OP-18',
     'Start with the presence of the person.',
-    'Section ops.GetCustomerSection',
     '',
-    'Open ops.OpenCustomer;Record the presence ops.ConfirmPresence;Confirm the person identity.ConfirmPerson;Emergency stop trust.SetEmergencyStop',
+    '',
+    'Open ops.OpenCustomer;Open a section ops.GetCustomerSection;Record the presence ops.ConfirmPresence;Confirm the person identity.ConfirmPerson;Emergency stop trust.SetEmergencyStop',
   ),
   describe(
     'OP-19',

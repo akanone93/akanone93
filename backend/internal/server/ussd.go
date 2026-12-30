@@ -25,12 +25,14 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/config"
 	"github.com/nightCode42/plux3/backend/internal/document"
+	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/release"
+	"github.com/nightCode42/plux3/backend/internal/runtimegateway"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/security/settings"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -39,7 +41,10 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
+	"github.com/nightCode42/plux3/backend/internal/ussd/operators"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
@@ -82,13 +87,19 @@ func buildConnections(k *serviceKit, ten *tenancy.Service) (*connections.Service
 }
 
 // buildIdentities builds the control plane of what an app says about identity
-// on a text channel (USSD-020, USSD-026).
-func buildIdentities(k *serviceKit, ten *tenancy.Service, drafts registry.Drafts) (*registry.Service, error) {
+// on a text channel (USSD-020, USSD-026). The function runtime is built after
+// it, so a test call looks for the runner when it is made.
+func buildIdentities(k *serviceKit, svc *Services) (*registry.Service, error) {
 	s, err := registry.New(registry.Options{
-		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals, Drafts: drafts,
+		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals, Drafts: svc.Documents,
 		ResidencyRegion: k.cfg.USSD.DataResidencyRegion,
 		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
-			return ten.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
+			return svc.Tenancy.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
+		},
+		Functions: func(f registry.DelegateFunction) delegate.Transport {
+			return runtimegateway.FunctionDelegate(svc.serverInvoker(), function.ServerCall{
+				OrganizationID: f.Organization, AppID: f.App, EnvironmentID: f.Environment, Function: f.Name,
+			})
 		},
 	})
 	if err != nil {
@@ -162,11 +173,12 @@ func (u messagingUsers) claims(ctx context.Context, d messaging.Device, token st
 }
 
 // buildUSSDPush builds the service that keeps what an app may push and queues
-// its pushes (USSD-029). The ussd role sends them. Until the profiles of the text
-// channels are there to tell who has agreed, it refuses every push.
+// its pushes (USSD-029). The ussd role sends them. A prompt names a person by
+// their number: Plux keeps no number, so it cannot find one by an end-user ID.
 func buildUSSDPush(k *serviceKit, svc *Services) (*ussdpush.Service, error) {
 	s, err := ussdpush.New(ussdpush.Options{
 		DB: k.db, Audit: k.log, IDs: k.gen, Keys: keyring.Keys{DB: k.db, Crypter: k.backend}, Approvals: k.approvals, Documents: svc.Documents,
+		Consents: profiles.PushConsents{},
 		Limits: func(ctx context.Context, tx pgx.Tx, s ussdpush.Scope) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, s.Organization, s.App, "") //nolint:wrapcheck // a domain error
 		},
@@ -208,9 +220,8 @@ func openUSSD(ctx context.Context, cfg *config.Config, log *slog.Logger, shared 
 
 // buildUSSD prepares the ussd role on its database (USSD-001).
 //
-// The session engine and the configured connections are not part of the role
-// yet: it runs with no adapter, and with a handler that ends every session as
-// unavailable.
+// A runtime that has no identifier yet runs no adapter: it answers its probes
+// and writes the request it is enrolled with to the log (USSD-031).
 func (s *Server) buildUSSD(db *storage.DB) error {
 	u := s.cfg.USSD
 	routes, err := routing.NewResolver(db, audit.NewLog(NewIDs(), nil), nil)
@@ -225,16 +236,8 @@ func (s *Server) buildUSSD(db *storage.DB) error {
 	if s.metrics != nil {
 		reg = s.metrics.Registry()
 	}
-	// Without the connections and the keys of the messages, which the engine
-	// brings, the sender hands nothing over: it ends what expires and records
-	// the operators' reports.
-	sender, err := messaging.NewSender(messaging.SenderOptions{DB: db, Log: s.log.With("component", "sms")})
-	if err != nil {
-		return fmt.Errorf("server: ussd: %w", err)
-	}
-	role, err := ussd.New(ussd.Options{
+	o := ussd.Options{
 		Listen: u.Listen, TLS: tlsConfig,
-		Handler: noSessions{routes: routes, reports: sender}, Adapters: noAdapters{},
 		DrainTimeout: u.DrainTimeout.Duration(),
 		// The customers' APIs have their time on top of Plux's own (USSD-019).
 		ResponseBudget: time.Duration(s.limits.Get(limits.UssdResponseBudget)+s.limits.Get(limits.UssdAPIBudget)) * time.Millisecond,
@@ -242,7 +245,12 @@ func (s *Server) buildUSSD(db *storage.DB) error {
 		Probes:         s.ussdProbes(),
 		Log:            s.log.With("component", "ussd"),
 		Registerer:     reg,
-	})
+	}
+	below, above, err := s.ussdComponents(db, routes, reg, &o)
+	if err != nil {
+		return err
+	}
+	role, err := ussd.New(o)
 	if err != nil {
 		return fmt.Errorf("server: %w", err)
 	}
@@ -250,8 +258,44 @@ func (s *Server) buildUSSD(db *storage.DB) error {
 		s.health.Register("ussdPostgres", db.Ping)
 	}
 	s.health.Register("ussd", role.Ready)
-	s.components = append(s.components, role, sender)
+	s.components = append(append(append(s.components, below...), role), above...)
 	return nil
+}
+
+// ussdComponents sets the handler and the adapters of the role and returns what
+// runs below it, which stops after it, and what runs above it.
+func (s *Server) ussdComponents(db *storage.DB, routes *routing.Resolver, reg prometheus.Registerer, o *ussd.Options) (below, above []Component, err error) {
+	runtime, err := s.newServerRuntime()
+	if err != nil {
+		return nil, nil, err
+	}
+	if runtime.id == "" {
+		// Without the keys of the messages, which an enrolled runtime is given,
+		// the sender hands nothing over: it ends what expires.
+		sender, err := messaging.NewSender(messaging.SenderOptions{DB: db, Log: s.log.With("component", "sms")})
+		if err != nil {
+			return nil, nil, fmt.Errorf("server: ussd: %w", err)
+		}
+		o.Handler, o.Adapters = noSessions{}, noAdapters{}
+		s.requireEnrolment(func(context.Context) error { return errNotEnrolled })
+		return []Component{enrolmentNotice{runtime: runtime, log: s.log.With("component", "ussd-runtime")}}, []Component{sender}, nil
+	}
+	e, err := s.buildUSSDEngine(db, runtime, routes, reg)
+	if err != nil {
+		return nil, nil, err
+	}
+	o.Handler, o.Adapters, o.Poll = e.sessions, e.operators, operators.Poll
+	s.requireEnrolment(e.watch.Ready)
+	return []Component{e.watch, e}, []Component{e.sender, e.pushes}, nil
+}
+
+// requireEnrolment makes the enrolment part of the readiness of the process. A
+// process that runs the api role too stays ready without it: the administrator
+// who enrols the runtime calls that role.
+func (s *Server) requireEnrolment(check func(context.Context) error) {
+	if !s.cfg.Has(config.RoleAPI) {
+		s.health.Register("ussdRuntime", check)
+	}
 }
 
 // ussdProbes returns the health endpoints for the role's listener when the
@@ -293,41 +337,30 @@ func gatewayTLS(t config.USSDTLS) (*tls.Config, error) {
 	return c, nil
 }
 
-// noAdapters is a source without a connection.
+// noAdapters is the source of a runtime that is not enrolled: the secrets of a
+// connection are only given to one that is.
 type noAdapters struct{}
 
 // Adapters returns none.
 func (noAdapters) Adapters(context.Context) ([]ussd.Configured, error) { return nil, nil }
 
-// noSessions records a dial that proves a short code and ends every session
-// with PLX-4501, for which an adapter shows its neutral text.
-type noSessions struct {
-	routes *routing.Resolver
-	// reports takes the operators' reports on SMS; nil refuses them.
-	reports *messaging.Sender
-}
+// noSessions is the handler of a runtime that is not enrolled. It ends every
+// session with PLX-4501, for which an adapter shows its neutral text.
+type noSessions struct{}
 
 // HandleUSSD ends the session.
-func (h noSessions) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Reply, error) {
-	if e.Kind == adapter.EventBegin {
-		if _, err := h.routes.Resolve(ctx, routing.Dial{Adapter: e.Adapter, Code: e.ShortCode, SubCode: e.SubCode}); err != nil {
-			return adapter.Reply{}, err //nolint:wrapcheck // a domain error
-		}
-	}
+func (noSessions) HandleUSSD(context.Context, adapter.Event) (adapter.Reply, error) {
 	return adapter.Reply{}, unavailableSession()
 }
 
-// HandleDelivery records what became of an SMS (USSD-030).
-func (h noSessions) HandleDelivery(ctx context.Context, r adapter.DeliveryReport) error {
-	if h.reports == nil {
-		return unavailableSession()
-	}
-	return h.reports.Report(ctx, r.Adapter, r) //nolint:wrapcheck // a domain error
+// HandleDelivery refuses a report.
+func (noSessions) HandleDelivery(context.Context, adapter.DeliveryReport) error {
+	return unavailableSession()
 }
 
-// unavailableSession is the refusal of a process without a session engine.
+// unavailableSession is the refusal of a runtime that is not enrolled.
 func unavailableSession() error {
-	return plxerr.New(plxerr.TextSessionStateUnavailable, "this process keeps no sessions")
+	return plxerr.New(plxerr.TextSessionStateUnavailable, "this server runtime is not enrolled")
 }
 
 // buildUssdTelemetry serves the metering and the test numbers of the text

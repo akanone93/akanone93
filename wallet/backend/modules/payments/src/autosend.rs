@@ -325,6 +325,10 @@ impl<O: Outside> PaymentModule<O> {
             Err(RunRefusal::Unfunded) => return self.unfunded(ctx, rules, run).await,
         };
         verify(&quoted, &ask.quote)?;
+        // Nobody sees this quote: with its charges it stays within what the person confirmed.
+        if above(quoted.quote.total.minor_units(), run.limit()?) {
+            return self.end_run(ctx, rules, run, "failed", "above_limit").await;
+        }
         if !self
             .hold_run(ctx, rules, run, &ask, &quoted, whole, bill)
             .await?

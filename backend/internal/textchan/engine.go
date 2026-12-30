@@ -31,9 +31,11 @@ type Options struct {
 	Keys     Keys
 	Hosts    HostFactory
 	Results  ResultSender
-	Limits   limits.Set
-	Now      func() time.Time
-	Log      *slog.Logger
+	// Limits are those of the installation. A contact may bring the lower ones
+	// of its app.
+	Limits limits.Set
+	Now    func() time.Time
+	Log    *slog.Logger
 	// Registerer takes the metrics; the engines of several channels may
 	// share it.
 	Registerer prometheus.Registerer
@@ -52,9 +54,38 @@ type Engine struct {
 	log      *slog.Logger
 	metrics  *metrics
 	busy     tracker
+	// bounds are those of a contact that brings no limits.
+	bounds bounds
+}
 
+// bounds are the limits of an app as the engine counts with them.
+type bounds struct {
 	responseBudget, apiBudget, runTimeout time.Duration
-	maxScreens                            int
+	// lifetime is how long a session waits for a reply.
+	lifetime time.Duration
+	// maxBytes is the size of a stored session, and maxScreens is how many
+	// screens it may have.
+	maxBytes, maxScreens int
+}
+
+func boundsOf(set limits.Set) bounds {
+	duration := func(k limits.Key) time.Duration { return time.Duration(set.Get(k)) * time.Millisecond }
+	return bounds{
+		responseBudget: duration(limits.UssdResponseBudget),
+		apiBudget:      duration(limits.UssdAPIBudget),
+		runTimeout:     duration(limits.ActionRunTimeout),
+		lifetime:       duration(limits.UssdSessionLifetime),
+		maxBytes:       int(set.Get(limits.UssdSessionStateBytes)),
+		maxScreens:     int(set.Get(limits.UssdScreensPerSession)),
+	}
+}
+
+// within returns the bounds of a contact.
+func (e *Engine) within(c Contact) bounds {
+	if c.Limits.IsZero() {
+		return e.bounds
+	}
+	return boundsOf(c.Limits)
 }
 
 // New returns an engine.
@@ -75,24 +106,16 @@ func New(o Options) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	duration := func(k limits.Key) time.Duration { return time.Duration(o.Limits.Get(k)) * time.Millisecond }
 	return &Engine{
 		channel:  o.Channel,
 		executor: o.Executor,
 		hosts:    o.Hosts,
 		results:  o.Results,
-		store: &store{
-			cache: o.Cache, keys: o.Keys, channel: o.Channel.Key(), now: o.Now,
-			lifetime: duration(limits.UssdSessionLifetime),
-			maxBytes: int(o.Limits.Get(limits.UssdSessionStateBytes)),
-		},
-		now:            o.Now,
-		log:            o.Log.With("channel", o.Channel.Key()),
-		metrics:        m,
-		responseBudget: duration(limits.UssdResponseBudget),
-		apiBudget:      duration(limits.UssdAPIBudget),
-		runTimeout:     duration(limits.ActionRunTimeout),
-		maxScreens:     int(o.Limits.Get(limits.UssdScreensPerSession)),
+		store:    &store{cache: o.Cache, keys: o.Keys, channel: o.Channel.Key(), now: o.Now},
+		now:      o.Now,
+		log:      o.Log.With("channel", o.Channel.Key()),
+		metrics:  m,
+		bounds:   boundsOf(o.Limits),
 	}, nil
 }
 
@@ -119,6 +142,21 @@ func (e *Engine) Handle(ctx context.Context, c Contact) (Text, error) {
 		return Text{}, e.end(ctx, c)
 	}
 	return e.notice(NoticeError, c.Start.Locale, c.Budget), fmt.Errorf("textchan: contact kind %d is not known", c.Kind)
+}
+
+// Occupied reports whether the person of a contact is in a session with the
+// app, which one that begins now would end (CHN-031).
+func (e *Engine) Occupied(ctx context.Context, c Contact) (bool, error) {
+	p, err := e.store.place(ctx, c, e.within(c))
+	if err != nil || p.person == "" {
+		return false, err
+	}
+	other, found, err := e.store.held(ctx, p)
+	if err != nil || !found {
+		return false, err
+	}
+	r, _, err := e.store.load(ctx, other)
+	return r != nil && r.State == live, err
 }
 
 // Drain waits until no step is running and every detached run has reported,
@@ -173,7 +211,8 @@ func (j *job) next(now time.Time) *record {
 
 // answer handles Begin and Step.
 func (e *Engine) answer(base context.Context, c Contact) (Text, error) {
-	budget := e.responseBudget + e.apiBudget
+	within := e.within(c)
+	budget := within.responseBudget + within.apiBudget
 	if !c.Deadline.IsZero() {
 		budget = min(budget, c.Deadline.Sub(e.now()))
 	}
@@ -182,13 +221,13 @@ func (e *Engine) answer(base context.Context, c Contact) (Text, error) {
 	}
 	// The run gets the budget less what it takes to close the session in
 	// time when the run does not end.
-	reserve := min(budget, e.responseBudget) / 4
+	reserve := min(budget, within.responseBudget) / 4
 	limit := time.NewTimer(budget - reserve)
 	defer limit.Stop()
 	ctx, cancel := context.WithTimeout(base, budget)
 	defer cancel()
 
-	j, text, err := e.take(ctx, c, limit.C, budget+reserve)
+	j, text, err := e.take(ctx, c, within, limit.C, budget+reserve)
 	if j == nil {
 		return text, err
 	}
@@ -203,7 +242,7 @@ func (e *Engine) answer(base context.Context, c Contact) (Text, error) {
 			e.over(ctx, j.place, reasonUnavailable)
 			return e.unavailable(c, err)
 		}
-	} else if j.before.Screens >= e.maxScreens {
+	} else if j.before.Screens >= within.maxScreens {
 		return e.close(ctx, base, j, NoticeExpired, reasonScreens, j.interrupted())
 	}
 
@@ -246,8 +285,8 @@ func (e *Engine) answer(base context.Context, c Contact) (Text, error) {
 // answered already: it repeats an earlier one, or there is nothing to go on
 // with. Such a contact claims nothing, so that a claim stands for a step
 // that runs (see finish).
-func (e *Engine) take(ctx context.Context, c Contact, limit <-chan time.Time, ttl time.Duration) (*job, Text, error) {
-	p, err := e.store.place(ctx, c)
+func (e *Engine) take(ctx context.Context, c Contact, within bounds, limit <-chan time.Time, ttl time.Duration) (*job, Text, error) {
+	p, err := e.store.place(ctx, c, within)
 	if err != nil {
 		text, err := e.unavailable(c, err)
 		return nil, text, err
@@ -458,9 +497,10 @@ func (e *Engine) over(ctx context.Context, p place, reason string) {
 // end handles End and Abort. A session that is not known has nothing to end:
 // gateways also report the end of sessions the engine closed.
 func (e *Engine) end(base context.Context, c Contact) error {
-	ctx, cancel := context.WithTimeout(base, e.responseBudget)
+	within := e.within(c)
+	ctx, cancel := context.WithTimeout(base, within.responseBudget)
 	defer cancel()
-	p, err := e.store.place(ctx, c)
+	p, err := e.store.place(ctx, c, within)
 	if err != nil {
 		return err
 	}

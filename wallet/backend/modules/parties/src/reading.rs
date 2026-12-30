@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use kit_contract::{Caller, Code, Language, PersonalText, Principal};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::keys::{DataKey, KeyKind};
@@ -95,12 +96,13 @@ pub(crate) fn personal(text: String) -> PersonalText {
     PersonalText::new(text)
 }
 
-/// Whether a person may change the data of the party: itself, or one it manages.
+/// Whether a person may change the data of the party: itself, or one it manages, as guardian or
+/// with the right of the table of `business` §10.2.
 pub(crate) fn manages(caller: &Principal, party: &str) -> bool {
     caller.party().is_some_and(|p| p.to_string() == party)
-        || caller
-            .acting_for()
-            .is_some_and(|a| a.whom().as_str() == party && a.holds("manage"))
+        || caller.acting_for().is_some_and(|a| {
+            a.whom().as_str() == party && (a.holds("manage") || a.holds("company.manage"))
+        })
 }
 
 /// The party that a person calls for: itself, or the one it acts for.
@@ -168,6 +170,8 @@ impl Parties {
         request: &GetRequest,
     ) -> Result<GetResponse, Fault> {
         let name = caller.name();
+        let boundary = Boundary::new("party.GetIn", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let result = ctx
             .transaction_boxed(Cause::operation("party.Get"), |tx| {
                 let name = &name;
@@ -195,6 +199,8 @@ impl Parties {
         principal: &str,
         operation: &'static str,
     ) -> Result<(), Fault> {
+        let boundary = Boundary::new("party.Alert", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("party.Alert"), |tx| {
             Box::pin(async move {
                 tx.optional::<RaiseAlert>((kind, principal, operation))
@@ -279,7 +285,7 @@ impl Parties {
             purpose,
             reason,
             &fields[..],
-            self.settings.time_zone,
+            &*self.settings.time_zone,
             i64::from(self.settings.staff_reveal_daily_max),
         );
         match tx.optional::<Reveal>(params).await? {

@@ -61,14 +61,19 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, sqlc.arg(at), $1
 -- name: ClaimUssdPushes :many
 -- Takes due pushes for one sender. The lease ends at next_attempt_at: a push
 -- that is still being sent then belongs to a sender that died.
-UPDATE ussd_pushes p
-   SET state = 'sending', attempts = p.attempts + 1, next_attempt_at = sqlc.arg(lease_until), updated_at = sqlc.arg(at)
- WHERE p.id IN (
+-- The due ones are chosen once: a plan that runs a locking subquery again for
+-- each row would take more than the batch.
+WITH due AS MATERIALIZED (
     SELECT s.id FROM ussd_pushes s
      WHERE s.state = 'queued' AND s.next_attempt_at <= sqlc.arg(at) AND s.expires_at > sqlc.arg(at)
      ORDER BY s.next_attempt_at, s.id
      LIMIT sqlc.arg(batch_size)
-     FOR UPDATE SKIP LOCKED)
+     FOR UPDATE SKIP LOCKED
+)
+UPDATE ussd_pushes p
+   SET state = 'sending', attempts = p.attempts + 1, next_attempt_at = sqlc.arg(lease_until), updated_at = sqlc.arg(at)
+  FROM due
+ WHERE p.id = due.id
 RETURNING p.*;
 
 -- name: EndUssdPush :execrows

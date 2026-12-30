@@ -175,7 +175,7 @@ async fn billers_are_searched_and_a_stopped_one_is_not_offered() {
     assert_eq!(count(&world, "stopped"), 1);
 }
 
-async fn stop(world: &World, biller: &str, state: PaymentBillerState) {
+pub(crate) async fn stop(world: &World, biller: &str, state: PaymentBillerState) {
     let mut ctx = world.context();
     let request = SetBillerStateRequest {
         biller_id: biller.parse().unwrap(),

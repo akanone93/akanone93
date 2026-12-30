@@ -89,3 +89,16 @@ Common behaviour, meaning of the rows and navigation: [business portal](../busin
 | Columns | Other side, amount, for what, state, until |
 | Actions | With `company.payments.create`: "Ask for money" `transfer.CreateRequest`, "Remind" `transfer.RemindRequest`, "Take back" `transfer.CancelRequest`; for a request to the company "Decline" `transfer.AnswerRequest`, "Pay" BP-14 |
 | Rules | A request of somebody with whom the company has never had a payment is marked (`TRF-061`). Paying a request goes through the check and the approvals like every payment. The link of a request is shown once, when it is made. The text of a request never opens an address |
+
+### BP-33 Debit mandates of payers
+
+`/mandates`, `/mandates/:id` · List · `company.files.view`
+
+| | |
+|---|---|
+| Reads | `business.ListMandates`, `business.GetMandate` |
+| Shows | The mandates that the company has uploaded; one mandate with its signed document |
+| Filters | State |
+| Columns | Reference, account with its last four digits, largest amount, day of signing, state |
+| Actions | With `company.files.create`: "Upload a mandate" `business.AddMandate` (`phone`), "End" `business.EndMandate`; with `company.files.approve`: "Confirm" `business.ConfirmMandate` (`phone+`) |
+| Rules | A mandate counts only after a second person has confirmed the digest of its document (`BUS-084`). It is never changed, only ended; the payer can end it as well |

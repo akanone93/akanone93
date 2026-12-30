@@ -48,13 +48,16 @@ func (q *Queries) AdvanceFunctionTrigger(ctx context.Context, arg AdvanceFunctio
 }
 
 const claimDueDeliveries = `-- name: ClaimDueDeliveries :many
-UPDATE notification_deliveries d SET next_attempt_at = $2
- WHERE d.id IN (
+WITH due AS MATERIALIZED (
     SELECT s.id FROM notification_deliveries s
      WHERE s.state = 'pending' AND s.next_attempt_at <= $1
      ORDER BY s.next_attempt_at, s.id
      LIMIT $3
-     FOR UPDATE SKIP LOCKED)
+     FOR UPDATE SKIP LOCKED
+)
+UPDATE notification_deliveries d SET next_attempt_at = $2
+  FROM due
+ WHERE d.id = due.id
 RETURNING d.id, d.organization_id, d.kind, d.channel_id, d.endpoint_id, d.event_id, d.event_type, d.recipient, d.payload, d.state, d.attempts, d.next_attempt_at, d.expires_at, d.last_status, d.last_error, d.created_at, d.delivered_at
 `
 

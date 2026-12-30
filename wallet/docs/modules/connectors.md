@@ -525,7 +525,7 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `CNX-110` | A call and its enquiries, callbacks, files and returns **MUST** stay with the connector that the caller chose until the call is final, also after another one has taken over. | P, F | High | WIP |
 | `CNX-111` | When a release makes one connector `active` and another `draining`, both **MUST** take effect in one step, and a call **MUST NOT** be refused or sent twice because of it. | F, E | High | WIP |
 | `CNX-112` | If a connector has open calls, callbacks not handled or files not processed, or has been `draining` for less than `connector.drainMinimum`, then its change to `retired` **MUST** be refused with `WLT-1616`. | I | High | WIP |
-| `CNX-113` | The type `registry` **MUST** be able to look up, enter and withdraw accounts and numbers reported as fraud, as the feature `fraud_entries`. It **MUST** send only the number, the institution, the reason code and the reference, never a name or a story. | C, S | High | SPEC |
+| `CNX-113` | The type `registry` **MUST** be able to look up, enter and withdraw accounts and numbers reported as fraud, as the feature `fraud_entries`. It **MUST** send only the number, the institution, the reason code and the reference, never a name or a story. | C, S | High | WIP |
 | `CNX-114` | Where a network asks for a structured address, the connector **MUST** send town and country in fields of their own and **MUST** refuse before sending when one is missing. It **MUST NOT** hide them in free lines. | C, U | Medium | SPEC |
 | `CNX-115` | The document of every connector **MUST** name the supplier, the function, the classes and places of the data, subcontractors, whether a service stops without it, and the plan for leaving with the day of its last test. The report `suppliers` **MUST** list them for the authority. Without them the connector **MUST NOT** become active in `live`. | U, I | High | SPEC |
 
@@ -687,6 +687,7 @@ The external system is `wallet-sim` (contract §9).
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A direct or stored call to a model (`RequestDecision`, `ScorePayment`) is refused with `WLT-1601` while its last check is older than `aml.modelReviewMonths`, each month counted as 30 days, or while this number is not known | `RSK-112`: one place holds for every module that asks a model; its caller then has no answer and decides by its own rules | — |
 | `connector.ReceiveCallback` and `Deliver` are open to `system` (`connectors`) only, not yet to the `callback` program | The interface generator knows no caller that runs no module; the narrower list refuses more | Teach the generator the parts of module-map §4, then name `callback` again |
 | Until the snapshot reaches it, `wallet-connector` takes at most one connector, from a release file signed by two persons and by the release line; callbacks, files, translations, hours and operations with money in it end the start; it has no owner of calls; every program counts as a simulator, which `live` refuses | A registry from unsigned settings would let whoever writes the file open a way out | Take the registry from the snapshot and the other transports |
 | `connector.v1` is carried as JSON over one request each; an operation of a type is answered with `request_key` beside its fields, and an answer that names another request is no answer | The contract has no messages of the types yet, and nothing else binds an answer to its request | Add the services of the types to the protocol files |
@@ -744,6 +745,8 @@ The external system is `wallet-sim` (contract §9).
 | `operations`, `currencies`, `largest_amounts`, `hours`, `limits` | no | Can only narrow the manifest; `limits` holds the values of §9 |
 | `callback_sender` | no | Method, headers, signed parts, algorithm, key that only checks, sender addresses |
 | `files`, `translations` | no | Per kind of file: days, time, name, folder; per external code: reason, text key |
+| `supplier` | no | `name`, `function`, `data_classes`, `places`, `subcontractors` (an empty list says none), `service_stops`, and `leaving` with `plan` and `tested_on`; asked for `active` in `live` (`CNX-115`) |
+| `model` | no | For `scoring` and `fraud_monitoring`: `owner`, `version`, `checked_on`, and in whole percent `hits`, `false_alarms`, `change`, `group_difference` of the last check against the own results (`RSK-112`) |
 | `register_entries` | no | For each entry of `personal_data` its entry in the register of processing |
 
 No field holds a credential or the place of one. A change of a field that needs a new report, of an address or of `callback_sender` is of class `S4`; one that only narrows or stops is `S2`.
@@ -761,6 +764,8 @@ No field holds a credential or the place of one. A change of a field that needs 
 | Addresses are complete, without wildcard, private ones marked | `WLT-1617` |
 | Every entry of `personal_data` is in the register, and every receiver in a permitted place | `WLT-1611`, `WLT-1507` |
 | `identity_verification` has the declaration of `ONB-024`; `scoring` asks for no value that `LND-021` forbids | `WLT-1611` |
+| With `use: active` in `live`: `supplier` is complete and the last test of the plan for leaving is not in the future | `WLT-1611` |
+| An active connector of the type `scoring` or `fraud_monitoring` names the last check of its model, and the registration holds the same owner, version and day | `WLT-1611` |
 | In `live`: no simulator; with `use: active` a passed report | `WLT-1614`, `WLT-1610` |
 | The change of `use` follows §3.1; a type that the institution cannot do without keeps one active connector | `WLT-1613`, `WLT-1616`, `WLT-1611` |
 

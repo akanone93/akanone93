@@ -21,6 +21,8 @@ kit_contract::interface! {
         acts Upgrade(operations::UPGRADE) fn upgrade(UpgradeRequest) -> UpgradeResponse;
         /// The record with shops, tills and persons.
         reads GetMerchant(operations::GET_MERCHANT) fn get_merchant(GetMerchantRequest) -> GetMerchantResponse;
+        /// The merchant of whoever asks: the one acted for, or the own one.
+        reads GetOwnMerchant(operations::GET_OWN_MERCHANT) fn get_own_merchant(GetOwnMerchantRequest) -> GetOwnMerchantResponse;
         /// Merchants by state, category, place and reason, in pages.
         reads ListMerchants(operations::LIST_MERCHANTS) fn list_merchants(ListMerchantsRequest) -> ListMerchantsResponse;
         /// The owner accepts the contract.

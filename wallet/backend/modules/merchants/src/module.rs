@@ -22,22 +22,22 @@ use crate::{
     CreateLinkRequest, CreateLinkResponse, CreateOnlinePaymentRequest, CreateOnlinePaymentResponse,
     DecideApplicationRequest, DecideApplicationResponse, EndPayoutAccountRequest,
     EndPayoutAccountResponse, GetMerchantRequest, GetMerchantResponse, GetOnlinePaymentRequest,
-    GetOnlinePaymentResponse, GetPaymentRequest, GetPaymentResponse, GetPosterRequest,
-    GetPosterResponse, GetPriceListRequest, GetPriceListResponse, GetReportRequest,
-    GetReportResponse, GetSettlementRequest, GetSettlementResponse, ListDisputesRequest,
-    ListDisputesResponse, ListKeysRequest, ListKeysResponse, ListLinksRequest, ListLinksResponse,
-    ListMerchantsRequest, ListMerchantsResponse, ListPaymentsRequest, ListPaymentsResponse,
-    ListWebhooksRequest, ListWebhooksResponse, MerchantApi, MerchantError, OpenCheckoutRequest,
-    OpenCheckoutResponse, OpenShiftRequest, OpenShiftResponse, Outside, PrepareRefundRequest,
-    PrepareRefundResponse, PutPriceListRequest, PutPriceListResponse, PutWebhookRequest,
-    PutWebhookResponse, RefundOnlinePaymentRequest, RefundOnlinePaymentResponse,
-    RemoveAccessRequest, RemoveAccessResponse, RepeatNoticesRequest, RepeatNoticesResponse,
-    ReplaceCodeRequest, ReplaceCodeResponse, RequestByCustomerCodeRequest,
-    RequestByCustomerCodeResponse, ResolveCodeRequest, ResolveCodeResponse, RevokeKeyRequest,
-    RevokeKeyResponse, SetStatusRequest, SetStatusResponse, StartCardPaymentRequest,
-    StartCardPaymentResponse, SubmitEvidenceRequest, SubmitEvidenceResponse, UpdateAccessRequest,
-    UpdateAccessResponse, UpdateShopRequest, UpdateShopResponse, UpdateTillRequest,
-    UpdateTillResponse, UpgradeRequest, UpgradeResponse, op,
+    GetOnlinePaymentResponse, GetOwnMerchantRequest, GetOwnMerchantResponse, GetPaymentRequest,
+    GetPaymentResponse, GetPosterRequest, GetPosterResponse, GetPriceListRequest,
+    GetPriceListResponse, GetReportRequest, GetReportResponse, GetSettlementRequest,
+    GetSettlementResponse, ListDisputesRequest, ListDisputesResponse, ListKeysRequest,
+    ListKeysResponse, ListLinksRequest, ListLinksResponse, ListMerchantsRequest,
+    ListMerchantsResponse, ListPaymentsRequest, ListPaymentsResponse, ListWebhooksRequest,
+    ListWebhooksResponse, MerchantApi, MerchantError, OpenCheckoutRequest, OpenCheckoutResponse,
+    OpenShiftRequest, OpenShiftResponse, Outside, PrepareRefundRequest, PrepareRefundResponse,
+    PutPriceListRequest, PutPriceListResponse, PutWebhookRequest, PutWebhookResponse,
+    RefundOnlinePaymentRequest, RefundOnlinePaymentResponse, RemoveAccessRequest,
+    RemoveAccessResponse, RepeatNoticesRequest, RepeatNoticesResponse, ReplaceCodeRequest,
+    ReplaceCodeResponse, RequestByCustomerCodeRequest, RequestByCustomerCodeResponse,
+    ResolveCodeRequest, ResolveCodeResponse, RevokeKeyRequest, RevokeKeyResponse, SetStatusRequest,
+    SetStatusResponse, StartCardPaymentRequest, StartCardPaymentResponse, SubmitEvidenceRequest,
+    SubmitEvidenceResponse, UpdateAccessRequest, UpdateAccessResponse, UpdateShopRequest,
+    UpdateShopResponse, UpdateTillRequest, UpdateTillResponse, UpgradeRequest, UpgradeResponse, op,
 };
 
 /// The module over its database and what it needs from others.
@@ -109,6 +109,7 @@ operations! {
     built_acts apply(op::Apply, ApplyRequest) -> ApplyResponse = apply_for;
     built_acts upgrade(op::Upgrade, UpgradeRequest) -> UpgradeResponse = ask_upgrade;
     built_reads get_merchant(op::GetMerchant, GetMerchantRequest) -> GetMerchantResponse = merchant;
+    built_reads get_own_merchant(op::GetOwnMerchant, GetOwnMerchantRequest) -> GetOwnMerchantResponse = own;
     built_reads list_merchants(op::ListMerchants, ListMerchantsRequest) -> ListMerchantsResponse = merchants;
     built_acts accept_contract(op::AcceptContract, AcceptContractRequest) -> AcceptContractResponse = take_contract;
     built_acts decide_application(op::DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse = decide_on;

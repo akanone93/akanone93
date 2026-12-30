@@ -39,6 +39,7 @@
     "merchant.Apply",
     "merchant.Upgrade",
     "merchant.GetMerchant",
+    "merchant.GetOwnMerchant",
     "merchant.ListMerchants",
     "merchant.AcceptContract",
     "merchant.DecideApplication",

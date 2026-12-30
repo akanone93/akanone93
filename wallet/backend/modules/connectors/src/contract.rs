@@ -44,7 +44,7 @@ const MUST_OFFER: [(&str, &str); 27] = [
         "StartPayment GetPayment RefundPayment PaymentFinished",
     ),
     ("identity_verification", "StartCheck GetCheck"),
-    ("registry", "LookUpPerson|LookUpBusiness"),
+    ("registry", "LookUpPerson|LookUpBusiness|LookUpReported"),
     ("credit_bureau", "RequestReport"),
     ("scoring", "RequestDecision"),
     (

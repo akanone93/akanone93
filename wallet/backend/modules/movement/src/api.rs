@@ -35,7 +35,7 @@ fn failed(error: DbError) -> Refused {
 }
 
 /// How the engine's refusal or failure reaches the caller.
-fn refusal(fault: Fault) -> Refusal<MovementError> {
+pub(crate) fn refusal(fault: Fault) -> Refusal<MovementError> {
     use wallets::Fault as Wallet;
     let passed = match fault {
         Fault::Refused(error) => return Refusal::Module(error),
@@ -76,20 +76,6 @@ macro_rules! later_acts {
             _: $request,
         ) -> impl Future<Output = Result<$answer, Halt<MovementError>>> + Send {
             ready(Err(Halt::Passed(LATER.into())))
-        }
-    )+};
-}
-
-/// Operations that read and are built later.
-macro_rules! later_reads {
-    ($($method:ident($request:ty) -> $answer:ty = $op:ident;)+) => {$(
-        fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Refusal<MovementError>>> + Send {
-            ready(Err(Refusal::Passed(LATER.into())))
         }
     )+};
 }
@@ -245,7 +231,6 @@ impl MovementApi for Engine {
     }
 
     later_acts! {
-        submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
         approve_online_card(ApproveOnlineCardRequest) -> ApproveOnlineCardResponse = ApproveOnlineCard;
     }
 
@@ -260,8 +245,26 @@ impl MovementApi for Engine {
             .map_err(refusal)
     }
 
-    later_reads! {
-        get_container(GetContainerRequest) -> GetContainerResponse = GetContainer;
+    async fn submit_container(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SubmitContainer>,
+        request: SubmitContainerRequest,
+    ) -> Result<SubmitContainerResponse, Halt<MovementError>> {
+        Engine::submit_container(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
+    async fn get_container(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetContainer>,
+        request: GetContainerRequest,
+    ) -> Result<GetContainerResponse, Refusal<MovementError>> {
+        Engine::get_container(self, ctx, admitted, request)
+            .await
+            .map_err(refusal)
     }
 
     async fn resolve(

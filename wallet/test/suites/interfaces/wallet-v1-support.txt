@@ -17,6 +17,7 @@ enum wallet.v1.SupportUnit
 message wallet.v1.SupportArticle
 message wallet.v1.SupportAttachment
 message wallet.v1.SupportCase
+message wallet.v1.SupportClaim
 message wallet.v1.SupportComplaint
 message wallet.v1.SupportContext
 message wallet.v1.SupportConversation
@@ -49,6 +50,8 @@ message wallet.v1.SupportServiceClaimComplaintRequest
 message wallet.v1.SupportServiceClaimComplaintResponse
 message wallet.v1.SupportServiceCompensateRequest
 message wallet.v1.SupportServiceCompensateResponse
+message wallet.v1.SupportServiceDecideClaimRequest
+message wallet.v1.SupportServiceDecideClaimResponse
 message wallet.v1.SupportServiceDecideDisputeRequest
 message wallet.v1.SupportServiceDecideDisputeResponse
 message wallet.v1.SupportServiceEndNoticeRequest
@@ -95,6 +98,8 @@ message wallet.v1.SupportServiceRateArticleRequest
 message wallet.v1.SupportServiceRateArticleResponse
 message wallet.v1.SupportServiceRecordRootCauseRequest
 message wallet.v1.SupportServiceRecordRootCauseResponse
+message wallet.v1.SupportServiceRegisterClaimRequest
+message wallet.v1.SupportServiceRegisterClaimResponse
 message wallet.v1.SupportServiceRegisterComplaintRequest
 message wallet.v1.SupportServiceRegisterComplaintResponse
 message wallet.v1.SupportServiceReleaseCallCheckRequest
@@ -171,6 +176,17 @@ wallet.v1.SupportChannel.SUPPORT_CHANNEL_APP 1
 wallet.v1.SupportChannel.SUPPORT_CHANNEL_BUSINESS 3
 wallet.v1.SupportChannel.SUPPORT_CHANNEL_UNSPECIFIED 0
 wallet.v1.SupportChannel.SUPPORT_CHANNEL_USSD 2
+wallet.v1.SupportClaim.claim_id 1 string
+wallet.v1.SupportClaim.claimant 3 string
+wallet.v1.SupportClaim.claimed 7 Money
+wallet.v1.SupportClaim.due_at 9 string
+wallet.v1.SupportClaim.granted 10 optional Money
+wallet.v1.SupportClaim.most 8 Money
+wallet.v1.SupportClaim.movement_id 5 string
+wallet.v1.SupportClaim.number 2 string
+wallet.v1.SupportClaim.reason_code 11 optional string
+wallet.v1.SupportClaim.received 6 Money
+wallet.v1.SupportClaim.reference 4 string
 wallet.v1.SupportComplaint.answers 13 repeated SupportStatement
 wallet.v1.SupportComplaint.category 5 string
 wallet.v1.SupportComplaint.complaint_id 1 string
@@ -296,6 +312,7 @@ wallet.v1.SupportService rpc BookProvisionalCredit ( SupportServiceBookProvision
 wallet.v1.SupportService rpc CheckCallCode ( SupportServiceCheckCallCodeRequest ) returns ( SupportServiceCheckCallCodeResponse )
 wallet.v1.SupportService rpc ClaimComplaint ( SupportServiceClaimComplaintRequest ) returns ( SupportServiceClaimComplaintResponse )
 wallet.v1.SupportService rpc Compensate ( SupportServiceCompensateRequest ) returns ( SupportServiceCompensateResponse )
+wallet.v1.SupportService rpc DecideClaim ( SupportServiceDecideClaimRequest ) returns ( SupportServiceDecideClaimResponse )
 wallet.v1.SupportService rpc DecideDispute ( SupportServiceDecideDisputeRequest ) returns ( SupportServiceDecideDisputeResponse )
 wallet.v1.SupportService rpc EndNotice ( SupportServiceEndNoticeRequest ) returns ( SupportServiceEndNoticeResponse )
 wallet.v1.SupportService rpc Escalate ( SupportServiceEscalateRequest ) returns ( SupportServiceEscalateResponse )
@@ -319,6 +336,7 @@ wallet.v1.SupportService rpc OpenDispute ( SupportServiceOpenDisputeRequest ) re
 wallet.v1.SupportService rpc PublishNotice ( SupportServicePublishNoticeRequest ) returns ( SupportServicePublishNoticeResponse )
 wallet.v1.SupportService rpc RateArticle ( SupportServiceRateArticleRequest ) returns ( SupportServiceRateArticleResponse )
 wallet.v1.SupportService rpc RecordRootCause ( SupportServiceRecordRootCauseRequest ) returns ( SupportServiceRecordRootCauseResponse )
+wallet.v1.SupportService rpc RegisterClaim ( SupportServiceRegisterClaimRequest ) returns ( SupportServiceRegisterClaimResponse )
 wallet.v1.SupportService rpc RegisterComplaint ( SupportServiceRegisterComplaintRequest ) returns ( SupportServiceRegisterComplaintResponse )
 wallet.v1.SupportService rpc ReleaseCallCheck ( SupportServiceReleaseCallCheckRequest ) returns ( SupportServiceReleaseCallCheckResponse )
 wallet.v1.SupportService rpc ReleaseFile ( SupportServiceReleaseFileRequest ) returns ( SupportServiceReleaseFileResponse )
@@ -373,6 +391,11 @@ wallet.v1.SupportServiceCompensateRequest.amount 2 Money
 wallet.v1.SupportServiceCompensateRequest.complaint_id 1 string
 wallet.v1.SupportServiceCompensateResponse.movement_id 2 optional string
 wallet.v1.SupportServiceCompensateResponse.state 1 string
+wallet.v1.SupportServiceDecideClaimRequest.amount 2 Money
+wallet.v1.SupportServiceDecideClaimRequest.claim_id 1 string
+wallet.v1.SupportServiceDecideClaimRequest.reason_code 3 string
+wallet.v1.SupportServiceDecideClaimRequest.text 4 string
+wallet.v1.SupportServiceDecideClaimResponse.claim 1 SupportClaim
 wallet.v1.SupportServiceDecideDisputeRequest.amount 3 Money
 wallet.v1.SupportServiceDecideDisputeRequest.dispute_id 1 string
 wallet.v1.SupportServiceDecideDisputeRequest.reason_code 4 string
@@ -453,6 +476,7 @@ wallet.v1.SupportServiceOpenDisputeRequest.kind 2 string
 wallet.v1.SupportServiceOpenDisputeRequest.movement_id 1 string
 wallet.v1.SupportServiceOpenDisputeRequest.note 4 optional string
 wallet.v1.SupportServiceOpenDisputeRequest.party_id 5 optional string
+wallet.v1.SupportServiceOpenDisputeRequest.related_movement_ids 6 repeated string
 wallet.v1.SupportServiceOpenDisputeResponse.dispute 1 SupportDispute
 wallet.v1.SupportServicePublishNoticeRequest.channels 3 repeated string
 wallet.v1.SupportServicePublishNoticeRequest.expected_until 6 string
@@ -468,6 +492,11 @@ wallet.v1.SupportServiceRateArticleRequest.version 2 uint32
 wallet.v1.SupportServiceRecordRootCauseRequest.complaint_id 1 string
 wallet.v1.SupportServiceRecordRootCauseRequest.root_cause 2 string
 wallet.v1.SupportServiceRecordRootCauseResponse.complaint 1 SupportComplaint
+wallet.v1.SupportServiceRegisterClaimRequest.amount 4 Money
+wallet.v1.SupportServiceRegisterClaimRequest.claimant 1 string
+wallet.v1.SupportServiceRegisterClaimRequest.movement_id 3 string
+wallet.v1.SupportServiceRegisterClaimRequest.reference 2 string
+wallet.v1.SupportServiceRegisterClaimResponse.claim 1 SupportClaim
 wallet.v1.SupportServiceRegisterComplaintRequest.category 3 string
 wallet.v1.SupportServiceRegisterComplaintRequest.description 4 string
 wallet.v1.SupportServiceRegisterComplaintRequest.movement_id 6 optional string

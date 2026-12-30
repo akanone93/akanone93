@@ -127,6 +127,16 @@ pub const MIGRATIONS: &[Migration] = &[
         "0423_risk_deadline_recheck",
         include_str!("../../../migrations/0423_risk_deadline_recheck.sql"),
     ),
+    Migration::new(
+        462,
+        "0462_risk_alert_time",
+        include_str!("../../../migrations/0462_risk_alert_time.sql"),
+    ),
+    Migration::new(
+        467,
+        "0467_risk_joined_parties",
+        include_str!("../../../migrations/0467_risk_joined_parties.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

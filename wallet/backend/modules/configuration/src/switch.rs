@@ -13,6 +13,7 @@ use std::time::Duration;
 use kit_contract::{Admitted, Approval, Halt, PersonalText, Refusal, Wire};
 use kit_db::{Cause, Context, DbError, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, StaffChangeId};
 
 use crate::activate::halt;
@@ -207,6 +208,8 @@ impl Configuration {
             let after = Duration::from_secs(5);
             Halt::from(Refusal::from(GeneralError::DependencyUnavailable { after }))
         })?;
+        let boundary = Boundary::new("config.AskSignatures", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.SetFeature"), move |tx| {
                 let asked = asked.clone();
@@ -248,6 +251,8 @@ impl Configuration {
             reason: read(&request.reason).to_owned(),
         });
         let first = asked.clone();
+        let boundary = Boundary::new("config.Switch", "store", Moment::BeforeChange);
+        self.boundaries.step_boundary(boundary);
         let done: Result<_, Fault> = ctx
             .transaction_boxed(Cause::operation("config.SetFeature"), move |tx| {
                 let asked = first.clone();
@@ -323,6 +328,8 @@ impl Configuration {
                 }
             };
             let shared = Arc::new((name, signatures));
+            let boundary = Boundary::new("config.CollectClearings", "store", Moment::BeforeChange);
+            self.boundaries.step_boundary(boundary);
             let done: Result<_, Fault> = ctx
                 .transaction_boxed(Cause::operation("config.SetFeature"), move |tx| {
                     let shared = shared.clone();

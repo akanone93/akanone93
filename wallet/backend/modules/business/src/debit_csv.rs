@@ -20,7 +20,7 @@ pub(crate) struct Named {
     signed: String,
 }
 
-fn mandate_reference(text: &str) -> bool {
+pub(crate) fn mandate_reference(text: &str) -> bool {
     (1..=35).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 

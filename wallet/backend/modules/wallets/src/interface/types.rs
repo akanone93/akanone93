@@ -584,10 +584,12 @@ kit_contract::message! {
         wallet_id: kit_ids::WalletId,
         /// Version that the caller has seen.
         etag: kit_contract::Token,
-        /// All further holders after the change.
+        /// All further holders after the change; empty: they stay as they are.
         holders: Vec<super::WalletHolderProposal>,
         /// Who approves a debit.
         signing: super::WalletSigning,
+        /// Nobody but the owner holds the wallet after the change. `holders` is empty then.
+        no_other_holder: Option<bool>,
     }
     /// Answer of `SetHolders`.
     pub struct SetHoldersResponse {
@@ -595,6 +597,8 @@ kit_contract::message! {
         wallet: super::Wallet,
         /// Its holders.
         holders: Vec<super::WalletHolder>,
+        /// Holders who still have to confirm the same change. Empty: the change is made.
+        waiting_for: Vec<kit_ids::PartyId>,
     }
     /// Request of Get.
     pub struct GetRequest {

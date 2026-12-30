@@ -161,7 +161,7 @@ async fn personal_data_never_reaches_a_model() {
         let done = call(&world, direct(&world, n, "LookUpBill", content)).await;
         let done = done.unwrap_err();
         assert!(
-            done.contains("ContentNotRedacted") || done.contains("1618"),
+            done.contains("ContentNotRedacted") || done.contains("WLT-1618"),
             "{content} {done}"
         );
     }
@@ -169,4 +169,67 @@ async fn personal_data_never_reaches_a_model() {
     let clean = "{\"text\":\"why was my payment of 12.50 held?\"}";
     drop(call(&world, direct(&world, 20, "LookUpBill", clean)).await);
     assert_eq!(world.around.sim.received.lock().unwrap().len(), 1);
+}
+
+// Verifies: CNX-113 (C, S).
+#[tokio::test]
+async fn a_register_of_reported_numbers_gets_the_number_and_never_a_name_or_a_story() {
+    use connectors::OperationKind::{Effect, Reading};
+    let mut register = translating();
+    register.types = vec!["registry".to_owned()];
+    for (name, kind) in [
+        ("LookUpReported", Reading),
+        ("EnterReported", Effect),
+        ("WithdrawReported", Effect),
+    ] {
+        register
+            .operations
+            .push(crate::world::operation(name, kind));
+    }
+    let world = ready(register).await;
+    let sent = || world.around.sim.received.lock().unwrap().len();
+    let look = r#"{"institution":"BANKXX","number":"1000204"}"#;
+    let whole = r#"{"institution":"BANKXX","number":"1000204000","reason":"used_for_fraud","reference":"cas_01m8qedc00e008000000000001"}"#;
+    let more = |member: &str| whole.replace('}', &format!(",{member}}}"));
+    let other = |from: &str, to: &str| whole.replace(from, to);
+    let wrong = [
+        ("LookUpReported", whole.to_owned()),
+        (
+            "LookUpReported",
+            r#"{"institution":"BANKXX","number":"Jane Doe"}"#.to_owned(),
+        ),
+        (
+            "LookUpReported",
+            r#"{"institution":"BANKXX","number":"JaneDoeSmith"}"#.to_owned(),
+        ),
+        ("LookUpReported", "[]".to_owned()),
+        ("EnterReported", look.to_owned()),
+        ("EnterReported", more(r#""name":"Jane Doe""#)),
+        ("EnterReported", more(r#""text":"took money""#)),
+        (
+            "EnterReported",
+            other("used_for_fraud", "She took my money"),
+        ),
+        (
+            "EnterReported",
+            other("cas_01m8qedc00e008000000000001", "Jane Doe"),
+        ),
+        ("WithdrawReported", other("BANKXX", "Bank of Jane")),
+    ];
+    for (n, (operation, content)) in (1..).zip(&wrong) {
+        let done = call(&world, direct(&world, n, operation, content)).await;
+        let refused = done.unwrap_err();
+        assert!(refused.contains("WLT-0002"), "{content}: {refused}");
+    }
+    assert_eq!(sent(), 0, "nothing left");
+    for (n, operation, content) in [
+        (20, "LookUpReported", look),
+        (21, "EnterReported", whole),
+        (22, "WithdrawReported", whole),
+    ] {
+        call(&world, direct(&world, n, operation, content))
+            .await
+            .unwrap();
+    }
+    assert_eq!(sent(), 3);
 }

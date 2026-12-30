@@ -86,7 +86,11 @@ impl<O: Outside> AgentModule<O> {
             .await?;
         let lines = found.and_then(|(lines,)| lines);
         let lines = lines.ok_or(GeneralError::InvalidRequest { field: "period" })?;
-        let document = self.outside.statement(agent, &period, &lines).await?;
+        let items = serde_json::from_str(&lines).map_err(|_| DAMAGED)?;
+        let items: serde_json::Value = items;
+        let month = month(&period, self.clock.now(), offset).ok_or(DAMAGED)?;
+        let content = serde_json::json!({"period": month, "lines": items}).to_string();
+        let document = self.outside.statement(agent, &content).await?;
         Ok(GetStatementResponse {
             document_id: kit_contract::EntityRef::parse(&document).map_err(|_| DAMAGED)?,
         })
@@ -182,5 +186,42 @@ impl<O: Outside> AgentModule<O> {
             })
         })
         .await
+    }
+}
+
+/// The month that a statement is about, in words of the calendar: `lastmonth` is the one before
+/// the day of the institution.
+fn month(period: &str, now: kit_ids::Instant, offset_seconds: i64) -> Option<String> {
+    if period != "lastmonth" {
+        return Some(period.to_owned());
+    }
+    let ahead = offset_seconds.checked_mul(1_000)?;
+    let local = now.unix_millis().checked_add(ahead)?;
+    let today = kit_ids::Instant::from_unix_millis(local).ok()?.to_string();
+    let year: u32 = today.get(..4)?.parse().ok()?;
+    let month: u32 = today.get(5..7)?.parse().ok()?;
+    let (year, month) = match month.checked_sub(1) {
+        Some(before) if before > 0 => (year, before),
+        _ => (year.checked_sub(1)?, 12),
+    };
+    Some(format!("{year:04}-{month:02}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::month;
+    use kit_ids::Instant;
+
+    #[test]
+    fn the_month_before_is_that_of_the_institution() {
+        let at = |text| Instant::parse(text).ok();
+        let new_year = at("2026-12-31T22:30:00.000Z").and_then(|at| month("lastmonth", at, 7_200));
+        assert_eq!(new_year.as_deref(), Some("2026-12"));
+        let still = at("2026-12-31T21:30:00.000Z").and_then(|at| month("lastmonth", at, 7_200));
+        assert_eq!(still.as_deref(), Some("2026-11"));
+        let january = at("2027-01-15T00:00:00.000Z").and_then(|at| month("lastmonth", at, 0));
+        assert_eq!(january.as_deref(), Some("2026-12"));
+        let named = at("2027-01-15T00:00:00.000Z").and_then(|at| month("2026-03", at, 0));
+        assert_eq!(named.as_deref(), Some("2026-03"));
     }
 }

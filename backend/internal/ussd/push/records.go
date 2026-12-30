@@ -32,7 +32,8 @@ const (
 	// that it holds no lock for long.
 	sweepBatch = 1000
 	// actionLife is how long the last action of a person is remembered. It is
-	// far beyond the longest window ussdPushPinWindowSeconds allows.
+	// far beyond the longest window ussdPushPinWindowSeconds allows and the
+	// expiry a confirmation looks back, whatever the setting is.
 	actionLife = 24 * time.Hour
 )
 
