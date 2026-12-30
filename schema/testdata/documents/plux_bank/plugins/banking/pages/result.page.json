@@ -2,6 +2,34 @@
   "id": "01d0c450-6c00-7000-8000-000000000213",
   "key": "result",
   "kind": "page",
+  "lifecycle": {
+    "onDispose": {
+      "steps": [
+        {
+          "action": "delay",
+          "channels": {
+            "ussd": {
+              "alternative": {
+                "action": "refreshData",
+                "input": {
+                  "source": "accounts"
+                }
+              }
+            }
+          },
+          "id": "accounts",
+          "input": {
+            "duration": 0
+          },
+          "onError": "end"
+        },
+        {
+          "action": "stop",
+          "id": "end"
+        }
+      ]
+    }
+  },
   "pageKind": "screen",
   "params": [
     {
@@ -180,48 +208,6 @@
                 "type": "SizedBox"
               },
               {
-                "channels": {
-                  "ussd": {
-                    "alternative": {
-                      "events": {
-                        "onPressed": {
-                          "steps": [
-                            {
-                              "action": "refreshData",
-                              "id": "accounts",
-                              "input": {
-                                "source": "accounts"
-                              },
-                              "onError": "go",
-                              "onSuccess": "go"
-                            },
-                            {
-                              "action": "navigate",
-                              "id": "go",
-                              "input": {
-                                "mode": "popUntil",
-                                "route": "dashboard"
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "id": "01d0c450-6c00-7000-8000-00000000a004",
-                      "slots": {
-                        "child": {
-                          "id": "01d0c450-6c00-7000-8000-00000000a005",
-                          "props": {
-                            "data": {
-                              "$t": "01d0c450-6c00-7000-8000-000000000293"
-                            }
-                          },
-                          "type": "Text"
-                        }
-                      },
-                      "type": "FilledButton"
-                    }
-                  }
-                },
                 "events": {
                   "onPressed": {
                     "steps": [

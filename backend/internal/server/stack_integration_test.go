@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/cache"
@@ -93,6 +94,8 @@ type stackOptions struct {
 	// log, when set, receives everything the server logs, from debug on, for
 	// a test that says what must not be in it. The log is then not printed.
 	log io.Writer
+	// spans, when set, records every span of the stack's processes.
+	spans *tracetest.SpanRecorder
 }
 
 // stackFunctions stands in for the builder role of a stack that runs
@@ -214,6 +217,7 @@ func startStackWith(t *testing.T, addr string, o stackOptions) *stack {
 		cancel()
 		t.Fatalf("Build: %v", err)
 	}
+	recordSpans(built.Server.tracer, o.spans)
 	done := make(chan error, 1)
 	// Closed after the result, so the cleanup returns when a check took it.
 	go func() { done <- built.Server.Run(ctx); close(done) }()
@@ -229,7 +233,7 @@ func startStackWith(t *testing.T, addr string, o stackOptions) *stack {
 
 	var runner fnpbconnect.FunctionRunnerServiceClient
 	if o.functions != nil {
-		runner = roles.startRunner(t)
+		runner = roles.startRunner(t, o.spans)
 	}
 
 	// An administrator with a token, an organisation and an app, made

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/nightCode42/plux3/backend/internal/fnpb"
 	"github.com/nightCode42/plux3/backend/internal/fnpb/fnpbconnect"
@@ -90,8 +91,8 @@ func (f functionRoles) runnerYAML() string {
 
 // startRunner runs the fnrunner and egress roles until the test ends and
 // returns a client of the runner with the api role's identity. It returns
-// once the runner answers.
-func (f functionRoles) startRunner(t *testing.T) fnpbconnect.FunctionRunnerServiceClient {
+// once the runner answers. spans, when not nil, records its spans.
+func (f functionRoles) startRunner(t *testing.T, spans *tracetest.SpanRecorder) fnpbconnect.FunctionRunnerServiceClient {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	built, err := Build(ctx, testConfig(t, f.runnerYAML()), discard(), "test")
@@ -99,6 +100,7 @@ func (f functionRoles) startRunner(t *testing.T) fnpbconnect.FunctionRunnerServi
 		cancel()
 		t.Fatalf("Build the fnrunner and egress roles: %v", err)
 	}
+	recordSpans(built.Server.tracer, spans)
 	done := make(chan error, 1)
 	// Closed after the result, so the cleanup returns when a check took it.
 	go func() { done <- built.Server.Run(ctx); close(done) }()

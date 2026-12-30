@@ -92,7 +92,7 @@ checks a file without starting.
 | `allowSimulator` | Never in production |
 | `drainTimeout` | Time to finish running requests on stop |
 
-Pin the roots in production. `sha256sum 1.root.json` prints the value for `trustedRoots`.
+An environment needs its signing root on the server before a runtime can serve it (`plux-server metadata upload-root`, see the [key-compromise runbook](../runbooks/key-compromise.md)); until then callers hear that the service is not available. Pin the roots in production. `sha256sum 1.root.json` prints the value for `trustedRoots`.
 
 Sizes, rates and time budgets are limits of the registry (`ussd.*`, `sms.*`), not settings.
 A lower value that an administrator sets for an organisation or an app is in force on USSD within

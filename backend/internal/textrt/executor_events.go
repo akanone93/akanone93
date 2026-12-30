@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strconv"
@@ -110,7 +111,7 @@ func (c *Conversation) tell(ctx context.Context) {
 		if !ok {
 			code = plxerr.InternalServerError
 		}
-		c.o.Log.WarnContext(ctx, "textrt: a problem in a text session", "code", code.String(), "page", where.Page)
+		c.o.Log.Log(ctx, c.s.levelOf(code), "textrt: a problem in a text session", "code", code.String(), "page", where.Page)
 		if code == plxerr.TranslationFallback {
 			continue // It has an event of its own.
 		}
@@ -196,4 +197,14 @@ func (c *Conversation) viewedPage() {
 		Name: eventScreenView, Plugin: top.model.plugin.key, Page: top.model.route, Attributes: map[string]string{"source_route": c.state.From},
 	})
 	c.state.Seen, c.state.From = seen, top.model.route
+}
+
+// levelOf is how loud a problem is logged. A page that reads the data of a
+// person nobody has named yet is refused each time it is shown: that is how an
+// app looks before its sign-in, and no sign of a fault.
+func (s *Session) levelOf(code plxerr.Code) slog.Level {
+	if code == plxerr.DataUnauthorised && !s.authenticated {
+		return slog.LevelDebug
+	}
+	return slog.LevelWarn
 }
