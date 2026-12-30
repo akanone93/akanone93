@@ -273,3 +273,13 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - `CNX-115` stays `SPEC`: the document of a connector names its supplier and without it nothing goes
   active in `live`, but the report `suppliers` is missing. The read models of `reporting` hold codes
   and amounts, no texts (`RPT-055`); a data set with names of suppliers is a decision on its form.
+- F15, built: `RSK-112` (the module `connectors` takes no answer of a model without a check in
+  time) and `CNX-113`. For the engine: `model_review_months` of the settings of `connectors` is
+  `aml.modelReviewMonths` of the pack; until it is set no model answers.
+- F16, built: `QLT-064`. The day in `portal/operations/src/release.ts` is a placeholder of 24
+  months; the maker of the product has to name the real one with the first release.
+- `TRF-084` waits: a suspected entry has to reach the rules of `risk`, which needs a new field in
+  the requests of `movement` and `risk`. `RSK-111`: `risk` holds hashed numbers only, so the module
+  that knows the account has to enter it. `CNX-114`: no program of a payment network exists yet
+  that could send an address (`tools/wallet-sim` and the sample only). `LED-064`: the result has to
+  be signed with a key of the key service, which has no client yet (F3 above).

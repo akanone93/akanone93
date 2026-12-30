@@ -106,6 +106,8 @@ struct Instance {
     scenarios: Vec<(u64, Match, Scenario, u32)>,
     payments: BTreeMap<String, system::Payment>,
     holds: BTreeMap<String, String>,
+    /// Numbers that were entered as reported for fraud.
+    reported: BTreeMap<String, String>,
     events: events::Queue,
     /// How often a passing scenario has acted on a request key.
     acted: BTreeMap<String, u32>,

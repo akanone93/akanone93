@@ -8,6 +8,7 @@ import { Button } from '@wallet/portal-kit/ui/primitives';
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { supportNotice } from './action';
 import { browserTransport } from './client';
 import { useCounts } from './counts';
 import { views } from './customer';
@@ -15,6 +16,7 @@ import { DESCRIPTIONS, opens, pagesOf } from './engine';
 import { addressOf, addressOfPage, may, navigation, open, PORTAL_PAGES } from './guard';
 import { places } from './lists';
 import { looksPersonal } from './parts';
+import { SECURITY_UNTIL } from './release';
 import { PageSwitch, Refused, SignInPage } from './screens';
 import { IDLE_LIFE, RENEW_EVERY, renew, type Signed, same, securityKey, signIn } from './session';
 import { useVersion } from './version';
@@ -94,6 +96,7 @@ function useSession() {
 export function App() {
   const { signed, notice, online, enter } = useSession();
   const version = useVersion();
+  const ending = supportNotice(SECURITY_UNTIL, Date.now());
   if (signed) signed.client.frozen = version === 'refuses';
   const count = useCounts(signed, signed ? navigation(signed.rights).map((e) => e.label) : []);
   const [finding, setFinding] = useState(false);
@@ -167,6 +170,7 @@ export function App() {
         commands={commands}
       />
       {notice && <p role="status">{notice}</p>}
+      {ending && <p role="status">{ending}</p>}
       {version !== 'current' && (
         <div role="alert">
           <p>

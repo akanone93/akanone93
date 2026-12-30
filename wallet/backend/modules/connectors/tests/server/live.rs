@@ -4,7 +4,7 @@
 //! Registration: two signatures over the digest, every check of §15.2, and in `live` a report
 //! for exactly this build and these settings.
 
-use connectors::{ConnectorUse, OperationKind, Registration, Signed};
+use connectors::{ConnectorApi as _, ConnectorUse, OperationKind, Registration, Signed};
 use proofs::Env;
 use serde_json::{Value, json};
 
@@ -237,6 +237,92 @@ async fn live_needs_a_passed_report_for_exactly_this_build_and_these_settings() 
     // The age counts only when the connector becomes active.
     world.advance(181 * day);
     assert_eq!(plain(&world, registration("net-a"), active).await, "taken");
+}
+
+// Verifies: RSK-112 (U, I).
+#[tokio::test(flavor = "multi_thread")]
+async fn an_outside_model_without_a_check_in_time_gives_no_answer() {
+    let world = World::new().await;
+    let day = 86_400_000;
+    let model = |checked_on: &str| connectors::ModelCheck {
+        owner: "head_of_risk".to_owned(),
+        version: "7".to_owned(),
+        checked_on: checked_on.to_owned(),
+    };
+    let with = |check: Option<connectors::ModelCheck>| {
+        let mut r = registration("net-a");
+        let scores = operation("ScorePayment", OperationKind::Reading);
+        r.operations.push(scores);
+        r.rules.model = check;
+        r
+    };
+    let signed = |d: &mut Value| {
+        d["model"] = json!({"owner": "head_of_risk", "version": "7", "checked_on": "2026-11-01",
+            "hits": 61, "false_alarms": 9, "change": 3, "group_difference": 4});
+    };
+    // Active without a check, with another one than was signed, or with one that found nothing.
+    let active = ConnectorUse::Active;
+    let checked = || with(Some(model("2026-11-01")));
+    let without = plain(&world, with(None), active).await;
+    assert!(without.contains("1611"), "{without}");
+    let other = take(
+        &world,
+        with(Some(model("2026-11-02"))),
+        signed,
+        |_| (),
+        active,
+    )
+    .await;
+    assert!(other.contains("1611"), "{other}");
+    for name in [
+        "hits",
+        "false_alarms",
+        "change",
+        "group_difference",
+        "owner",
+        "version",
+    ] {
+        let less = |d: &mut Value| {
+            signed(d);
+            d["model"].as_object_mut().unwrap().remove(name);
+        };
+        let refused = take(&world, checked(), less, |_| (), active).await;
+        assert!(refused.contains("1611"), "{name}: {refused}");
+    }
+    assert_eq!(
+        take(&world, checked(), signed, |_| (), active).await,
+        "taken"
+    );
+    world
+        .by_hand("UPDATE connector.health SET state = 'healthy'")
+        .unwrap();
+
+    let ask = async |n: u8, operation: &str| {
+        let caller =
+            crate::calls::admitted::<connectors::op::CallDirect>(kit_contract::Module::Identity);
+        let request = crate::calls::direct(&world, n, operation, crate::calls::BODY);
+        let mut ctx = world.context();
+        let done = world.module.call_direct(&mut ctx, &caller, request).await;
+        done.map(drop).map_err(|refused| format!("{refused:?}"))
+    };
+    let sent = || world.around.sim.received.lock().unwrap().len();
+    let before = sent();
+    // Nobody said how old a check may be.
+    let refused = ask(1, "ScorePayment").await.unwrap_err();
+    assert!(refused.contains("CONNECTOR_CLOSED"), "{refused}");
+    world.around.settings.lock().unwrap().model_review_months = Some(12);
+    assert_eq!(sent(), before);
+    ask(2, "ScorePayment").await.unwrap();
+    assert_eq!(sent(), before + 1);
+    // A check that has become too old: the model is silent, the rest of the connector works.
+    world.advance(332 * day);
+    world
+        .by_hand("UPDATE connector.health SET state = 'healthy'")
+        .unwrap();
+    let refused = ask(3, "ScorePayment").await.unwrap_err();
+    assert!(refused.contains("CONNECTOR_CLOSED"), "{refused}");
+    ask(4, "LookUpBill").await.unwrap();
+    assert_eq!(sent(), before + 2);
 }
 
 // Verifies: CNX-115 (U, I).

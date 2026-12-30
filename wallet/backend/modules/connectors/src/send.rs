@@ -187,7 +187,10 @@ impl ConnectorModule {
             .content_parts
             .iter()
             .any(|p| crate::foreign::personal(p.reveal_for(&crate::classify::Passing).as_str()));
-        if personal && self.is_assistant(ctx, &connector).await? {
+        let parts = built.content_parts.iter();
+        let parts = parts.map(|p| p.reveal_for(&crate::classify::Passing).as_str());
+        let more = !crate::foreign::only_reported(&call.text("operation")?, parts);
+        if more || personal && self.is_assistant(ctx, &connector).await? {
             let fault = Some(ConnectorError::ContentNotRedacted);
             self.end(ctx, id, fault, None).await?;
             return Ok(None);

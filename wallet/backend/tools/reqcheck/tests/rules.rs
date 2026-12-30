@@ -19,7 +19,7 @@ use reqcheck::tree::Tree;
 
 /// Lengths of the lists. A list only shrinks: lower its number with it, never raise it.
 const REAL_DATA: usize = 136;
-const UNTESTED_ERRORS: usize = 82;
+const UNTESTED_ERRORS: usize = 81;
 const NOT_RUN: usize = 13;
 const IDLE_KEYS: usize = 384;
 const UNPROVEN_KEYS: usize = 329;

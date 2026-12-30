@@ -183,15 +183,16 @@ export function engineOf(portal: EngineTables) {
     const card = cardOf(description.id);
     if (!card || !may(card, rights)) return;
     const call = client.forPage(card);
-    const answers: Record_[] = [];
+    const answers = new Map<string, Record_>();
     const ask = async (read: Read, all: Params) => {
       const outcome = await call(read.op, requestOf(read.op, all));
-      if (outcome.kind === 'ok') answers.push(outcome.value);
+      if (outcome.kind === 'ok') answers.set(read.part, outcome.value);
       arrived(read.part, partOf({ state: 'loading' }, outcome, { filtered: false }));
     };
     const reads = visibleReads(description, rights);
     await Promise.all(reads.filter((read) => askable(read.op, params)).map((read) => ask(read, params)));
-    const known = [...answers];
+    // In the order of the page, not of their arrival: the choices never stand in another order.
+    const known = reads.flatMap((read) => answers.get(read.part) ?? []);
     await Promise.all(
       reads
         .filter((read) => !askable(read.op, params))

@@ -64,7 +64,7 @@ for (const portal of ['operations', 'business'] as Portal[]) {
           }
         }
       }
-      if (approve) writeFileSync(APPROVED, `${JSON.stringify(approved, null, 1)}\n`);
+      if (approve) writeFileSync(APPROVED, `${JSON.stringify(approved, null, 2)}\n`);
       expect(differs).toEqual([]);
     });
   }

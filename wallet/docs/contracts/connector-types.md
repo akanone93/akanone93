@@ -278,24 +278,28 @@ An official register of persons or businesses. Used by `onboarding`, also for ag
 
 | | |
 |---|---|
-| Must offer | `LookUpPerson` or `LookUpBusiness` |
-| Main operations | `LookUpPerson`; for a register of businesses `LookUpBusiness` |
+| Must offer | `LookUpPerson`, `LookUpBusiness` or `LookUpReported` |
+| Main operations | `LookUpPerson`; for a register of businesses `LookUpBusiness`; for a register of reported numbers `LookUpReported` |
 | Time-outs | 15 s |
-| Features | `proofs`: `none`/`one_time_code`/`sign_in`/`face`; `gives`: list of fields returned; `identity_kinds`: codes |
-| Selector | `identity_number`, `registration_number` |
+| Features | `proofs`: `none`/`one_time_code`/`sign_in`/`face`; `gives`: list of fields returned; `identity_kinds`: codes; `fraud_entries`: the register takes and gives entries of accounts and phone numbers reported as fraud |
+| Selector | `identity_number`, `registration_number`, `number` |
 
 | Operation | Request | Answer | Repeat | Enquiry |
 |---|---|---|---|---|
 | `LookUpPerson` | `consent_id` `cns_` ID; `purpose`: `registration`/`upgrade`/`review`/`recovery`; `identity_kind` code; `identity_number` text(50)?; `birth_date` date?; `name` Name?; `phone` phone?; `proof` code; `session_ref` text(64)?; `proof_value` text(2000)?, *secret*; `face` Upload?; `return_url` text(500)?; `subject` `pty_` ID?, `content_hash` bytes(32)? | `next_step`: `none`/`enter_code`/`sign_in`; `session_ref` text(64)?; `sign_in_url` text(2000)?; `expires_at` instant?; `found` boolean; `number_state`: `valid`/`expired`/`blocked`/`deceased`; `matches` list of field, `equal`/`similar`/`different`/`not_checked`; `person` PartyDetails?; `face` ObjectInfo? | `new session` | — |
 | `LookUpBusiness` | `country` country; `registration_number`, `tax_number` text(50)?; `name` text(140)? | `found` boolean; `legal_name` text(140); `trading_name` text(140)?; `legal_form` code; `state`: `active`/`suspended`/`dissolved`; `registered_on` date; `activity_codes` text(10)[]; `address` Address; `directors` PartyDetails[]; `owners` list of PartyDetails, `share` Ppm?; `licence_expires_on` date?; `documents` ObjectInfo[] | `free` | — |
+| `LookUpReported` | `institution` text(35), `number` text(35) | `state`: `none`/`suspected`/`confirmed`; `reason` code?; `entered_on` date? | `free` | — |
+| `EnterReported` | `institution` text(35), `number` text(35), `reason` code, `reference` text(30) | `entry_ref` text(64) | `first answer` | `LookUpReported` |
+| `WithdrawReported` | `institution` text(35), `number` text(35), `reason` code, `reference` text(30) | — | `first answer` | `LookUpReported` |
 
 - A look-up with a proof takes two calls. The first answers `accepted` with `next_step` and `session_ref`. The second carries the same `session_ref` and `proof_value`: the code that the register sent to the person, or the authorisation code of the sign-in at the register.
 - A look-up with a proof of the person ends with the signed statement `person`, for which `subject` and `content_hash` are given as in §6.
 - For a sign-in the program makes state, nonce and code verifier itself and binds them to `session_ref`; the gate adds the credential of the client. The page is opened by the platform's runtime in the browser of the system, never inside a plugin.
 - The connector returns only the fields that the consent and `gives` cover. `found: false` is an answer, not a refusal.
+- The three operations of `fraud_entries` carry the members named above and nothing else: `reference` is the ID of the record in the wallet system, never a name or a story. The module `connectors` refuses every other content before it leaves (`CNX-113`). `state: none` says only that the register has no entry.
 - A look-up can cost money and leaves a trace in the register. The wallet system does not repeat it by itself.
 
-**Special values:** `9921` not found · `9922` date of birth differs · `9923` deceased · `9924` name similar · `9925` code or sign-in refused · `9926` business dissolved · `9927` business with four owners of 25%.
+**Special values:** `9921` not found · `9922` date of birth differs · `9923` deceased · `9924` name similar · `9925` code or sign-in refused · `9926` business dissolved · `9927` business with four owners of 25% · `9928` number with a confirmed entry · `9929` number with a suspected entry.
 
 ## 8. `credit_bureau`
 
