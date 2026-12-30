@@ -42,7 +42,7 @@ const org = `/o/${orgA}`;
 const app = `${org}/apps/app1`;
 
 /** One entry per area route of router.tsx; detail routes use ids the fixtures do not know, which render the area's empty or not-found state. */
-const routes: readonly { name: string; path: string; ready?: (p: Page) => Promise<void>; exclude?: string }[] = [
+const routes: readonly { name: string; path: string; ready?: (p: Page) => Promise<void> }[] = [
   { name: "shell", path: org },
   { name: "notifications", path: `${org}/notifications` },
   { name: "profile", path: "/me" },
@@ -135,9 +135,7 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
     "/runtimes",
   ].map((suffix) => ({ name: `ussd${suffix}`, path: `${org}/ussd${suffix}` })),
   { name: "installation/ussd", path: "/installation/ussd" },
-  // The page is here for its channel card. The limits disclosure's summary is 2.68:1 in dark: not a channel feature,
-  // left out here until it is fixed where it lives.
-  { name: "app settings", path: `${app}/settings`, exclude: ".settings-more > summary" },
+  { name: "app settings", path: `${app}/settings` },
   { name: "library", path: `${org}/library` },
   { name: "library component", path: `${org}/library/components/c1` },
   { name: "library template", path: `${org}/library/templates/t1` },
@@ -240,8 +238,7 @@ async function check(p: Page, route: (typeof routes)[number]): Promise<void> {
       .getAnimations()
       .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY),
   );
-  const axe = new AxeBuilder({ page: p }).withTags(axeTags);
-  const { violations } = await (route.exclude === undefined ? axe : axe.exclude(route.exclude)).analyze();
+  const { violations } = await new AxeBuilder({ page: p }).withTags(axeTags).analyze();
   expect(
     violations.map(
       (v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`,
