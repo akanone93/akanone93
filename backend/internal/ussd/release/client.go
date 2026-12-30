@@ -52,7 +52,8 @@ type ClientOptions struct {
 	BaseURL   string
 	RuntimeID string
 	Prover    Prover
-	// Limits bounds what is read of an answer; the zero value is the
+	// Limits are those of the installation. They bound what is read of an
+	// answer, and an app can only have lower ones; the zero value is the
 	// registry's defaults.
 	Limits limits.Set
 	// Now is the clock; nil is time.Now.
@@ -67,6 +68,7 @@ type Client struct {
 	runtimeID string
 	prover    Prover
 	now       func() time.Time
+	limits    limits.Set
 	places    places
 
 	mu sync.Mutex
@@ -96,7 +98,7 @@ func NewClient(o ClientOptions) (*Client, error) {
 	return &Client{
 		rpc: runtimepbconnect.NewRuntimeSyncServiceClient(o.HTTP, o.BaseURL,
 			connect.WithReadMaxBytes(int(o.Limits.Get(limits.APIRequestSize)))),
-		runtimeID: o.RuntimeID, prover: o.Prover, now: o.Now,
+		runtimeID: o.RuntimeID, prover: o.Prover, now: o.Now, limits: o.Limits,
 	}, nil
 }
 

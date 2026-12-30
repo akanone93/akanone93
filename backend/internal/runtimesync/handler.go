@@ -16,6 +16,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
 	"github.com/nightCode42/plux3/backend/internal/runtimeproof"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
 // Secrets opens the secrets of connections.
@@ -42,7 +43,8 @@ func (Connection) String() string { return "connection:redacted" }
 // GoString hides the secrets from %#v.
 func (Connection) GoString() string { return "connection:redacted" }
 
-// Options are what a Handler answers with. Runtimes and Releases are required.
+// Options are what a Handler answers with. Runtimes, Releases, Installation and
+// Limits are required.
 type Options struct {
 	// Runtimes authenticates the calls; it must have a replay cache.
 	Runtimes *runtimes.Service
@@ -50,6 +52,10 @@ type Options struct {
 	// Secrets are the kinds of connections this server knows. A connection of
 	// another kind does not exist.
 	Secrets map[runtimepb.ConnectionKind]Secrets
+	// Installation are the limits of the installation, and Limits returns those
+	// in force for an app, which its administrators may have lowered (LIM-002).
+	Installation limits.Set
+	Limits       func(ctx context.Context, organization, app string) (limits.Set, error)
 	// Connect are the options of the handler, such as the interceptors that
 	// translate domain errors.
 	Connect []connect.HandlerOption
@@ -66,8 +72,8 @@ var _ runtimepbconnect.RuntimeSyncServiceHandler = (*Handler)(nil)
 
 // New returns the handler.
 func New(o Options) (*Handler, error) {
-	if o.Runtimes == nil || o.Releases == nil {
-		return nil, errors.New("runtimesync: the registry of runtimes and the releases are required")
+	if o.Runtimes == nil || o.Releases == nil || o.Installation.IsZero() || o.Limits == nil {
+		return nil, errors.New("runtimesync: the registry of runtimes, the releases and the limits are required")
 	}
 	h := &Handler{o: o}
 	h.path, h.rpc = runtimepbconnect.NewRuntimeSyncServiceHandler(h, o.Connect...)

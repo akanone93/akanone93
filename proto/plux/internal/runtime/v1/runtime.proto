@@ -67,6 +67,10 @@ message Environment {
   // production makes the runtime refuse what a development key signed
   // (SEC-056).
   bool production = 5;
+  // limits are the limits in force for the app that differ from the
+  // installation's, by their keys: what its organisation or the app itself has
+  // lowered (LIM-002). The runtime cannot read them in the database.
+  map<string, int64> limits = 6;
 }
 
 message GetManifestRequest {

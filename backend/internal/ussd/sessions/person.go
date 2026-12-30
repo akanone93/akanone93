@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
@@ -33,6 +34,8 @@ type Step struct {
 	// User is the institution's identifier of the person, for the user-data
 	// store; empty when it does not know them.
 	User string
+	// Limits are those in force for the app (LIM-002).
+	Limits limits.Set
 	// Serving is the release the step runs on; nil before it was found.
 	Serving *release.Serving
 }
@@ -114,6 +117,7 @@ func (v *visit) person(ctx context.Context, known *entry) (context.Context, *cal
 	step := Step{
 		Scope:  textchan.Scope{Organization: app.Organization, App: app.App, Environment: app.Environment},
 		Number: v.event.MSISDN, Adapter: v.event.Adapter, Network: v.event.Network, Region: v.connection.Region,
+		Limits: v.limits,
 	}
 	if step.Number == "" {
 		step.Number = known.Number

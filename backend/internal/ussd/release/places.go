@@ -6,6 +6,7 @@ package release
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -33,6 +34,11 @@ type places struct {
 	byEnvironment map[string]place
 	// next is when an unknown environment is worth another question.
 	next time.Time
+
+	// bounds are the limits of the apps that have any of their own. They stay
+	// when the rest is dropped: what was lowered is lowered until the api role
+	// says otherwise.
+	bounds atomic.Pointer[map[appRef]bounds]
 }
 
 func (p *places) clear() {
@@ -86,11 +92,13 @@ func (c *Client) list(ctx context.Context) error {
 	for _, e := range res.GetEnvironments() {
 		all[e.GetEnvironmentId()] = place{organization: e.GetOrganizationId(), app: e.GetAppId(), environment: e.GetEnvironmentId(), key: e.GetKey(), production: e.GetProduction()}
 	}
+	lowered := boundsOf(c.limits, res.GetEnvironments())
 	c.places.mu.Lock()
 	defer c.places.mu.Unlock()
 	// The epoch is read under the lock clear takes after it has changed.
 	if c.holds(epoch) {
 		c.places.byEnvironment, c.places.next = all, c.now().Add(retryAfter)
+		c.places.bounds.Store(&lowered)
 	}
 	return nil
 }

@@ -119,7 +119,7 @@ func (h *Handler) Open(ctx context.Context, o push.Opening, show func(ctx contex
 		Number: o.Number, Began: h.o.Now(), Seed: name, Pushed: &pushed{Session: name, Heading: o.Heading, PINUntil: o.PINUntil},
 	}
 	h.metrics.codes.Store(o.ShortCode, nil)
-	v.budget = known.Pushed.below(h.lowered(v.connection.Limits))
+	v.within(known)
 	ctx, who, err := v.person(ctx, known)
 	if err != nil {
 		return err
@@ -166,7 +166,7 @@ func (v *visit) present(ctx context.Context, o push.Opening, known *entry, text 
 	}
 	if err == nil && !text.End {
 		var created bool
-		if created, err = h.index.create(kept, h.index.name(o.Adapter, session), known); err == nil && !created {
+		if created, err = h.index.create(kept, h.index.name(o.Adapter, session), known, lifetimeOf(v.limits)); err == nil && !created {
 			err = plxerr.New(plxerr.TextSessionStateUnavailable, "the operator gave the push the identifier of a session that is running")
 		}
 	}

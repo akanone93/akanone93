@@ -577,6 +577,49 @@ func TestReleasesEndToEnd_USSD_034(t *testing.T) {
 	}
 }
 
+// Verifies: LIM-002, USSD-034.
+// Each environment comes with the limits its organisation or its app has
+// lowered, and with no other. Nothing of a neighbouring app is among them.
+func TestLimitsOfTheApps_LIM_002(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := newWorld(t)
+	second, err := w.Tenancy.CreateApp(ctx, w.Owner, "second", "Second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := w.enrol(t, "one", runtimes.Scope{OrganizationID: w.Org})
+	c := d.client(t, d.http, w.url, nil)
+	check := func(when string, want map[string]map[string]int64) {
+		t.Helper()
+		res, err := c.ListEnvironments(ctx, connect.NewRequest(&runtimepb.ListEnvironmentsRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen := map[string]bool{}
+		for _, e := range res.Msg.GetEnvironments() {
+			seen[e.GetAppId()] = true
+			if !maps.Equal(e.GetLimits(), want[e.GetAppId()]) {
+				t.Errorf("%s: %s of app %s comes with %v, want %v", when, e.GetKey(), e.GetAppId(), e.GetLimits(), want[e.GetAppId()])
+			}
+		}
+		if !seen[w.App] || !seen[second.ID] {
+			t.Fatalf("%s: the environments of an app are missing", when)
+		}
+	}
+	check("nothing is lowered", nil)
+	if _, err := w.Tenancy.SetAppLimit(ctx, w.Owner, w.App, "ussd.screensPerSession", 5); err != nil {
+		t.Fatal(err)
+	}
+	check("one app has a limit", map[string]map[string]int64{w.App: {"ussd.screensPerSession": 5}})
+	if _, err := w.Tenancy.SetOrganizationLimit(ctx, w.Owner, "ussd.sessionsPerNumberPerHour", 7); err != nil {
+		t.Fatal(err)
+	}
+	check("the organisation has one too", map[string]map[string]int64{
+		w.App: {"ussd.screensPerSession": 5, "ussd.sessionsPerNumberPerHour": 7}, second.ID: {"ussd.sessionsPerNumberPerHour": 7},
+	})
+}
+
 // Verifies: USSD-033.
 func TestNew_USSD_033(t *testing.T) {
 	t.Parallel()

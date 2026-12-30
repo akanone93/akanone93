@@ -18,13 +18,15 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
 )
 
 // chunkBytes is how much of a bundle one message of a stream carries.
 const chunkBytes = 256 << 10
 
-// ListEnvironments lists the environments in the runtime's scopes.
+// ListEnvironments lists the environments in the runtime's scopes, each with
+// the limits that its app has lowered (LIM-002).
 func (h *Handler) ListEnvironments(ctx context.Context, r *connect.Request[runtimepb.ListEnvironmentsRequest]) (*connect.Response[runtimepb.ListEnvironmentsResponse], error) {
 	rt, err := h.authenticate(ctx, r)
 	if err != nil {
@@ -35,12 +37,35 @@ func (h *Handler) ListEnvironments(ctx context.Context, r *connect.Request[runti
 		return nil, err //nolint:wrapcheck // a domain error
 	}
 	out := &runtimepb.ListEnvironmentsResponse{Environments: make([]*runtimepb.Environment, len(all))}
+	lowered := map[string]map[string]int64{}
 	for i, e := range all {
+		if _, ok := lowered[e.AppID]; !ok {
+			if lowered[e.AppID], err = h.lowered(ctx, e.OrganizationID, e.AppID); err != nil {
+				return nil, err
+			}
+		}
 		out.Environments[i] = &runtimepb.Environment{
 			OrganizationId: e.OrganizationID, AppId: e.AppID, EnvironmentId: e.ID, Key: e.Key, Production: e.Production,
+			Limits: lowered[e.AppID],
 		}
 	}
 	return connect.NewResponse(out), nil
+}
+
+// lowered returns the limits in force for an app that differ from the
+// installation's.
+func (h *Handler) lowered(ctx context.Context, organization, app string) (map[string]int64, error) {
+	set, err := h.o.Limits(ctx, organization, app)
+	if err != nil {
+		return nil, fmt.Errorf("runtimesync: the limits of an app: %w", err)
+	}
+	out := map[string]int64{}
+	for _, d := range limits.Definitions() {
+		if v := set.Get(d.Key); v != h.o.Installation.Get(d.Key) {
+			out[string(d.Key)] = v
+		}
+	}
+	return out, nil
 }
 
 // GetManifest returns the manifest that applies to a caller (USSD-034).

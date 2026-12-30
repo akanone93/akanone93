@@ -554,6 +554,35 @@ func TestScreensPerSession_CHN_012(t *testing.T) {
 	}
 }
 
+// TestLimitsOfAContact_LIM_002 answers the sessions of two apps with one
+// engine. A contact with limits of its app has those, and the other has the
+// engine's.
+//
+// Verifies: LIM-002, CHN-012.
+func TestLimitsOfAContact_LIM_002(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, &textchantest.App{}, nil)
+	of := func(c textchan.Contact, key limits.Key, value int64) textchan.Contact {
+		set, err := limits.Defaults().Tighten(key, limits.ScopeApp, value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.App, c.Limits = "tight", set
+		return c
+	}
+	b.sees(of(begin("s"), limits.UssdScreensPerSession, 1), "2=Transfer", 0)
+	b.sees(begin("s"), "2=Transfer", 0)
+	b.sees(of(step("s", 2, "2"), limits.UssdScreensPerSession, 1), notice(textchan.NoticeExpired), 0)
+	b.sees(step("s", 2, "2"), "P:Amount", 0)
+
+	b.sees(of(begin("t"), limits.UssdSessionLifetime, 30_000), "2=Transfer", 0)
+	b.clock.advance(30 * time.Second)
+	b.sees(of(step("t", 2, "2"), limits.UssdSessionLifetime, 30_000), notice(textchan.NoticeExpired), plxerr.TextSessionUnknown)
+	b.sees(step("s", 3, "50"), "P:PIN", 0)
+
+	b.sees(of(begin("u"), limits.UssdSessionStateBytes, 1), notice(textchan.NoticeUnavailable), plxerr.TextSessionStateUnavailable)
+}
+
 // TestMetrics_USSD_019 reads the series after sessions that ended in several
 // ways. No label names an app or a person.
 //
