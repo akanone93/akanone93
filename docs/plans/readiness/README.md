@@ -20,6 +20,7 @@ works from it.
 | [testing.md](testing.md) | Stage 4: tests by a person on the screens, tests by machine and agent on the interfaces |
 | [test-cases.md](test-cases.md) | The form of a test case, with samples, and the handbook of the tester |
 | [pre-production.md](pre-production.md) | Stage 5: hosting, load, recovery, stores, launch |
+| [findings.md](findings.md) | Which task closes which open finding |
 | [sessions.md](sessions.md) | For each session: its tasks in order, its borders, and the text to start it |
 
 ## 1. Goal
@@ -61,8 +62,9 @@ What the numbers do not show:
   calls, the secret input for the PIN, proven keys, and a form for money. This is the critical path.
 - **USSD:** most of the code is merged, but no row is closed yet: Studio's part, evidence, deployment and guides are left.
 - **AI:** A0 to A5 are done with a stand-in for the model. No real model has answered yet.
-- **Nobody but its author has checked the wallet.** The independent review of 2,208 rows is the largest single
-  piece of work in this plan.
+- **Almost nothing in the wallet was checked by somebody else.** Eight early steps had an independent review; all others
+  were put off until the functions exist (maintainer, 2026-12-24). The review of 2,208 rows is the largest single piece
+  of work in this plan.
 
 ## 3. Order: one gate after the other
 
@@ -79,8 +81,8 @@ flowchart LR
 
 | Gate | It opens when all of this holds |
 |---|---|
-| **G0** Common base | All finished work is on `plux3_cld`; every check of both products is green on one commit; no session holds work that is not pushed; the decisions D-01 to D-07 are answered |
-| **G1** Features complete | Every task of stage 0 and 1 is done, the test cases are written. No call between programs is refused because its other side is missing. One command starts the whole system. The 83 journeys pass by machine. From here on only faults are corrected; a new feature needs a decision of the maintainer |
+| **G0** Common base | All finished work is on `plux3_cld`; every check of both products is green on one commit; no session holds work that is not pushed; the decisions D-01 to D-07 and D-21 are answered |
+| **G1** Features complete | Every task of stage 0 and 1 is done, the test cases are written. No call between programs is refused because its other side is missing. One command starts the whole system. The 83 journeys pass by machine. From here on only faults are corrected, and the forms of bundles, documents and interfaces only grow; a new feature needs a decision of the maintainer |
 | **G2** Security closed | The first test round is corrected. Every row was reviewed by somebody who did not write it. No critical or high finding is open, including those of the outside penetration test |
 | **G3** Documents complete | Every manual was followed from start to end by a person who did not write it, on the frozen release |
 | **G4** Accepted | The final round passed: all cases of priority 1 and 2 by the tester, and the suite for the interfaces on seven nights in a row |
@@ -119,6 +121,8 @@ that check each other have different authors, so that one mistake does not stand
 
 **With fewer accounts.** In stage 1 six sessions are enough: `LEAD`, `W-CORE`, `W-GUARD`, `P-RUNTIME`, `P-USSD` and
 `P-AI`. `W-APP` follows when `P-RUNTIME` delivers its first function; `P-STUDIO` and `P-OPS` can share a session.
+The former leading session of the wallet had both sides written by its helpers. It fits `W-CORE` or `W-APP`, not
+`W-GUARD` and not a review. `W-GUARD` and the reviews need sessions that are new to the wallet.
 
 ## 5. How the plan is used
 
@@ -128,7 +132,8 @@ that check each other have different authors, so that one mistake does not stand
 2. **States:** `open`, `doing`, `done`. A session sets `doing` when it starts and `done` in the same commit as the
    last piece of evidence. Nobody else changes the line, except the lead.
 3. **Only the copy on `plux3_cld` counts.** Before starting a task, fetch it and look at the line.
-4. **Take the first task whose `After` is fulfilled.** `make readiness OWNER=P-AI` prints the list for one role.
+4. **Take the first task whose `After` is fulfilled.** `make readiness OWNER=P-AI` prints the list for one role. Parts
+   that need nothing of it may begin earlier; `done` waits for all of it.
 5. **Done means proven:** code, tests of refusals, limits, repeats, races and crashes, the row's status in the
    specification, and the documents that describe the behaviour. The rules of `AGENTS.md` and `wallet/AGENTS.md`
    apply to every task and are not repeated here.
@@ -137,8 +142,8 @@ that check each other have different authors, so that one mistake does not stand
    and new libraries go to the maintainer.
 7. **A need between products** is a request in the letter box, never a change in the other's area.
 8. **Findings of security** never go into a public file. They are given to the maintainer and to the owner directly.
-9. **Every requirement that is open belongs to exactly one task** or to the parked list. A new row without a task
-   makes `make readiness` fail.
+9. **Every requirement that is open belongs to exactly one task** or to the parked list, and every section of the
+   wallet's open findings to a task in [findings.md](findings.md). A new one without a task makes `make readiness` fail.
 10. **Numbers for work side by side:**
 
 | Session | ADR | Server migrations | Wallet |
@@ -165,13 +170,13 @@ answer stands in this table or in the file it names.
 | D-02 | The repository is public. It holds the wallet system, which is not open source, and its list of open points. Make it private? | Yes, now. The open part of the platform can be published later from a clean export | G0 | open |
 | D-03 | May CI run for `plux3_cld`, and may the wallet get its own workflow? | Yes to both. A private repository pays for its minutes, so a runner of your own is worth it | G0 | open |
 | D-04 | When does `plux3_cld` go to `main`? | Once at G0, then once at each gate. `main` is more than 2,200 commits behind | G0 | open |
-| D-05 | The questions in CR-0009, CR-0010, CR-0012 and CR-0013: confirmation, sealed calls, secret input, proven keys | As recommended there, and first of all features. No payment in the app works without them | G0 | open |
-| D-06 | The questions in CR-0007: who receives a PIN typed over USSD | As recommended there: a small gateway program that only passes it on sealed | G0 | open |
-| D-07 | The questions in CR-0005, CR-0008 and CR-0011: links between Studio and portals, mini apps, signals for the watch | As recommended there | G0 | open |
-| D-08 | The ten points in [p12.md §6.2](../p12.md), and an account with a key for the evaluation (`PLUX_AI_EVAL_KEY`) | Confirm the ten points; one hosted model with an open licence and one local model | FPL-34 | open |
-| D-09 | The 24 points of the [end-to-end audit](../e2e-audit/README.md), the missing Studio screens (`AUD-DEAD-01`) and build log row 525 | As recommended there; answer them in one sitting | FPL-41 | open |
+| D-05 | Confirmation, sealed calls, secret input, proven keys: nine questions, listed below | As recommended, and before all other features. No payment in the app works without them | G0 | open |
+| D-06 | Who receives a PIN typed over USSD: three questions, listed below | As recommended: a small gateway program that only passes it on sealed | G0 | open |
+| D-07 | Links between Studio and portals, mini apps, signals for the watch: three requests, listed below | As recommended | G0 | open |
+| D-08 | The ten points in [p12.md §6.2](../p12.md), and an account with a key for the evaluation (`PLUX_AI_EVAL_KEY`) | Confirm the ten points; one hosted model with an open licence and one local model | FPL-34 FPL-45 | open |
+| D-09 | The 24 points of the [end-to-end audit](../e2e-audit/README.md), the missing Studio screens (`AUD-DEAD-01`), build log row 525, and the language of native parts (ADR-0066), open since P9 | As recommended there; answer them in one sitting | FPL-08 FPL-41 | open |
 | D-10 | May `payments` and `transfers` ask `agents` whether an outlet may serve a customer in cash (`AGT-081`, `AGT-082`)? | Yes, one new operation, `agent.ServeFromFloat` | FWA-16 | open |
-| D-11 | One sheet with the last open questions of the wallet's documents, prepared by the lead in FWA-01 | Answer the sheet in one sitting | FWA-02 | open |
+| D-11 | One sheet with the last open questions of the wallet: access rights, PIN, stop orders, gaps of the documents. The lead prepares it in FWA-01, each question with a recommendation | Answer the sheet in one sitting | FWA-02 FWA-04 FWA-08 FWA-11 FWA-12 FWA-13 FWA-16 FWA-21 | open |
 | D-12 | `libfuzzer-sys` as a library for tests only (`VER-092`) | Yes. It reaches no product | HRD-15 | open |
 | D-13 | A server on which the tester and the agents work | One Linux machine: 8 vCPU, 32 GB memory, 200 GB disk, a public name, reachable only for named people | RUN-04 | open |
 | D-14 | Test phones and store accounts | A Pixel 6a or newer, an iPhone with iOS 17 or newer, a phone without Google Play, a small phone with 2 GB; accounts of an organisation at Google and Apple | RUN-05 | open |
@@ -182,8 +187,31 @@ answer stands in this table or in the file it names.
 | D-19 | Where the wallet's manuals are published, and in which languages | A site of its own with sign-in; English first, then Amharic, Arabic and German | DOC-01 | open |
 | D-20 | Legal work: licence texts, contributor agreement, privacy notice, terms | One lawyer for all; the list stands in PRE-12 | PRE-12 | open |
 | D-21 | Which accounts and sessions work on this, and may the lead start sessions or helpers itself? | Six in stage 1 (see §4). The lead starts none without your word | G0 | open |
-| D-22 | People who speak the languages and read the texts: German, Arabic, Amharic | One for each language, two days each round | DOC-14 | open |
+| D-22 | People who speak the languages and read the texts: German, Arabic, Amharic | One for each language, for the screens in stage 1 and the manuals in stage 3 | FPL-44 FWA-23 DOC-14 | open |
 | D-23 | May the review of a module begin before G1, once no open task touches it? | Yes. It keeps your order for each module and shortens the longest stage. The plan does not assume it | — | open |
+
+**What "as recommended" means for D-05 to D-07.** The rules of the letter box ask for a yes in the conversation of the
+session that builds it; the start texts in [sessions.md](sessions.md) therefore carry a line for it.
+
+| Request | Question | Recommended |
+|---|---|---|
+| [CR-0009](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0009-general-confirmation.md) D1 | May the application check the signature of a confirmation itself, not only the platform? | Yes, as an addition; today's way stays the default |
+| CR-0009 D2 | Does the signature also cover the release of the plugin and the lines that were shown? | Yes |
+| [CR-0010](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0010-sealed-calls.md) D1 | Does the runtime encrypt itself, instead of a hook for code of the application? | Yes: one well tested form for everybody |
+| CR-0010 D2 | Are `direct` and `sealed` allowed in every security profile, and may `maximum` demand `sealed`? | Yes |
+| CR-0010 D3 | May a sealed call use a second address that does not pass the gateway? | Yes, only if the application sets it |
+| [CR-0012](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0012-session-secret-input-and-device-key.md) D1 | Does the runtime get session, secret input and request key, switched off by default? | Yes |
+| CR-0012 D2 | Is the request key a key of its own beside the DPoP key? | Yes: one key, one purpose |
+| [CR-0013](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0013-proven-keys-in-the-assertion.md) D1 | May the assertion name the keys that the phone has proven? | Yes, as an addition |
+| CR-0013 D2 | Does the request key become part of the binding value? | Yes, before the first release |
+| [CR-0007](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0007-ussd-delegates.md) D1 | Does a small gateway of the institution receive the PIN, instead of the role `ussd`? | Yes, as an option; without it today's way stays |
+| CR-0007 D2 | Does it belong to the present USSD phase? | Yes, its contract first |
+| CR-0007 D3 | Is the text pack a published format of the platform? | Yes |
+| [CR-0005](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0005-portal-shell-and-look.md) | A link and one sign-in between Studio and the portals. Does Studio also take over their look? | Link and sign-in: yes. The look: not before the release |
+| [CR-0008](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0008-mini-app-host-hooks.md) | May the host app offer functions to mini apps, each with its form, permission and rate? | Yes, with the plan of P16 |
+| [CR-0011](https://github.com/akanone93/akanone93/blob/coordination/coordination/requests/CR-0011-signals-for-the-watch.md) | Does an outside watch receive releases, marks of the audit log and the use of keys, and may a key of the application's owner stop a plugin, but never start one? | Yes |
+
+CR-0006 belongs to the parked phase P13 and needs no answer now.
 
 ## 7. Begin now, because others need time
 
@@ -195,7 +223,8 @@ answer stands in this table or in the file it names.
 | Contact for compliance in the first country | MAINTAINER | Fees, limits, retention and reports come from the country pack |
 | Access to a test network of one USSD operator and one SMS provider | MAINTAINER | `docs/guides/ussd-operators.md` says what to ask for |
 | Native readers | MAINTAINER | Texts of money and security must not be machine translations |
-| Lawyer | MAINTAINER | Six reviews of licences are a condition of the release |
+| At least five people with disabilities for TST-03 | MAINTAINER | They are found through associations, not in a week |
+| Lawyer | MAINTAINER | Six reviews of licences are a condition of the first release (ADR-0013, ADR-0014) |
 
 ## 8. Risks
 

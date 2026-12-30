@@ -55,7 +55,7 @@ whoever found it, after a test exists that fails without the correction.
 
 ### HRD-01 to HRD-08 — Independent review
 
-**Now:** 2,208 rows of the wallet are built and have a test, but only their authors have looked at them. 1,692 carry
+**Now:** 2,208 rows of the wallet are built and have a test, but nearly all were looked at by their authors only. 1,692 carry
 a high risk. **Do**, for each module: read the document, the code and the tests, not the author's reasons; go through the 33 points of
 [testing.md §13.2](../../../wallet/docs/testing.md); for each row of high risk break the rule in the code once and see the named test
 fail; run the checks yourself; write the record into `wallet/test/reviews/`. A row becomes `DONE` with its record.
@@ -137,7 +137,7 @@ sign-in and watch ([security.md §9](../../../wallet/docs/security.md)). **Order
 ### HRD-25 — Release line
 
 **Do:** two builders under separate administration give the same digest; a release is refused while a condition is open; the merge rules; agents work without keys, without a way to `live`, and cannot change
-their own checks. **Done when:** a release with one missing condition cannot be signed.
+their own checks. The jobs that build the images of Studio and of the render worker run for the first time. **Done when:** a release with one missing condition cannot be signed.
 
 ### HRD-26 — Ready for an incident
 

@@ -91,7 +91,7 @@ not known yet, and after switching it on there is exactly one payment. Send 5,00
 
 **At the end:** the customer has 20.00 more, and in the app a clear line for it. The audit log shows three persons with times.
 
-**Also try:** *Signer 1* types `200.00` in step 6 — the page refuses and says that another person must decide. Use one key for two accounts — refused.
+**Also try:** *Signer 1* types `200.00` in step 6, as often as the page allows — then it says that another person must decide, and this person can no longer sign. Use one key for two accounts — refused.
 
 ## 7. Sample: the interface, for the suites and the agent
 

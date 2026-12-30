@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Stage 1: features of the platform
 
-All of this belongs to gate **G1**. It may begin as soon as BAS-03 is done. The first block is the critical path: without it no payment in the wallet app
-works. The blocks run side by side.
+All of this belongs to gate **G1** and may begin as soon as BAS-03 is done. The first block is the critical path:
+without it no payment in the wallet app works. The blocks run side by side.
 
 ## Functions the wallet waits for, and mini apps
 
@@ -52,8 +52,8 @@ works. The blocks run side by side.
 | FPL-41 | Carry out the decisions of the end-to-end audit | P-STUDIO | BAS-03 D-09 | L | open | GOV-023 |
 | FPL-42 | The canvas looks like the device and stays fast | P-STUDIO | BAS-03 | L | open | NFR-031 STU-005 STU-120 |
 | FPL-43 | Missing screens: usage and limits, publishing, security of the profile, app settings | P-STUDIO | FPL-41 | L | open | LIM-005 STU-100 |
-| FPL-44 | Studio in German and Arabic, and links to an outside portal (CR-0005) | P-STUDIO | FPL-43 D-07 | M | open | STU-012 |
-| FPL-45 | Server: metrics of every role, visible jobs | P-OPS | BAS-03 | M | open | SRV-001 SRV-024 |
+| FPL-44 | Studio in German and Arabic, and links to an outside portal (CR-0005) | P-STUDIO | FPL-43 D-07 D-22 | M | open | STU-012 |
+| FPL-45 | Server: metrics of every role, visible jobs | P-OPS | BAS-03 D-08 | M | open | SRV-001 SRV-024 |
 | FPL-46 | One command starts the full stack, for work and for a single machine | P-OPS | BAS-03 | M | open | DEP-002 DEP-020 |
 | FPL-47 | The gaps no walk has touched yet | P-STUDIO | FPL-41 | L | open | — |
 
@@ -198,7 +198,7 @@ decisions has no row without a commit.
 ### FPL-42 — Canvas
 
 **Do:** build log rows 131, 146, 214, 270, 293, 295 and 524 (the check of a large app takes minutes); second look
-at the categories C2, C4, C7 and C11 of the [systematic audit](../systematic-audit/README.md). **Done when:** 100
+at the categories C2, C4, C7 and C11 of the [systematic audit](../systematic-audit/README.md); a proposal for the three rules of the design gate that are switched off. **Done when:** 100
 screens and 200 plugins pan at 60 frames a second on the reference laptop.
 
 ### FPL-43 — Missing screens
@@ -216,7 +216,7 @@ untranslated and no broken text.
 
 **Do:** a role without `api` serves no metrics today, and the depth of the job queue is never recorded; repair both
 (opening a port is part of D-08, point 10); jobs with their failures in the admin pages; the lint findings in
-`compiler/media/av.go`. **Done when:** each role shows its metrics on the dashboards.
+`compiler/media/av.go`; limits of the render worker above their default values; the follow-ups in §10 of the P9 hand-off, each checked and then built or closed. **Done when:** each role shows its metrics on the dashboards.
 
 ### FPL-46 — One command
 

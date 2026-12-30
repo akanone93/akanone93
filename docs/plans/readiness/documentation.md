@@ -78,7 +78,7 @@ First call in ten minutes, sign-in of a partner, consent, payments, webhooks wit
 
 ### DOC-10 — Developers
 
-**Do:** the quick start with a person who has never seen Plux, measured from an empty folder to a page on a phone: ten minutes. Check every example in the 44 guides by running it. Upgrade and support policy.
+**Do:** the quick start with a person who has never seen Plux, measured from an empty folder to a page on a phone: ten minutes. Check every example in the guides by running it. Upgrade and support policy.
 
 ### DOC-11 — Reference
 

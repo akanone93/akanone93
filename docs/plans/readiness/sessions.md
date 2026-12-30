@@ -6,7 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 # The sessions: order of work, borders, start text
 
 Each session finds here its tasks in the order in which it takes them. A task that cannot start yet is skipped and taken
-later. What each task means stands in the stage files.
+later. What each task means stands in the stage files. In the letter box the sessions `P-…` are
+`platform` and the sessions `W-…` are `wallet`; name your role in the text.
 
 ## 1. Start text for a new session
 
@@ -45,8 +46,8 @@ Both continue where they stopped. They keep their branch and their own plan; thi
 ```text
 Continue where you stopped. From now on your role is P-AI in the lead's plan for the whole project.
 
-1. First save your work: commit and push everything you have of the app skeleton (A6.3), also what is unfinished,
-   then merge the newest plux3_cld into it (task BAS-01).
+1. First save your work: commit everything you have of the app skeleton (A6.3), also what is unfinished, and push it to
+   a branch of your own. Then merge the newest plux3_cld into it (task BAS-01).
 2. Read docs/plans/readiness/README.md (§3 to §5) and the section P-AI in docs/plans/readiness/sessions.md on plux3_cld.
    If the folder is not there yet, read it from the branch feat/m5-finish, for example:
    git fetch origin feat/m5-finish && git show FETCH_HEAD:docs/plans/readiness/sessions.md
@@ -61,15 +62,16 @@ Continue where you stopped. From now on your role is P-AI in the lead's plan for
 
 - **Branch:** as before; finished slices go to `plux3_cld`.
 - **First:** push what is not pushed. Then the contract of the small PIN gateway (first part of FPL-21) as soon as D-06 is
-  answered, because the wallet builds against it; its program follows after FPL-23.
+  answered, because the wallet builds against it; its program follows after FPL-23. Line 4 of the text is your answer to
+  D-06: delete it if you do not agree.
 - **Others wait for you:** the AI session with FPL-35, the wallet over USSD with FWA-25, the test cases with CAS-07.
 - **Not yours:** menus of the wallet, AI.
 
 ```text
 Continue where you stopped. From now on your role is P-USSD in the lead's plan for the whole project.
 
-1. First save your work: commit and push everything you have, also what is unfinished, then merge the newest plux3_cld
-   into it (task BAS-02).
+1. First save your work: commit everything you have, also what is unfinished, and push it to your own branch. Then merge
+   the newest plux3_cld into it (task BAS-02).
 2. Read docs/plans/readiness/README.md (§3 to §5) and the section P-USSD in docs/plans/readiness/sessions.md on plux3_cld.
    If the folder is not there yet, read it from the branch feat/m5-finish, for example:
    git fetch origin feat/m5-finish && git show FETCH_HEAD:docs/plans/readiness/sessions.md
@@ -77,7 +79,8 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
    request CR-0007), FPL-24 (deployment, chaos test, runbooks, reference app, close). Your own plan
    docs/plans/pre-12-full-ussd.md stays the source of the details. Set the state of each task in features-platform.md in the
    commit that finishes it.
-4. All rows of P17 still say SPEC although most of the code is merged: set a row to WIP or DONE only when a test that you ran
+4. My answer to the three questions of CR-0007 (D1 to D3): as recommended there.
+5. All rows of P17 still say SPEC although most of the code is merged: set a row to WIP or DONE only when a test that you ran
    proves it. Put the questions that only I can answer on one list with your recommendation.
 ```
 
@@ -85,7 +88,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 ### `LEAD`
 
-**Order:** BAS-03 BAS-08 CAS-01 FWA-01 FWA-06 FWA-03 FWA-05 FWA-20 FWA-08 RUN-01 RUN-06 ONE-03 HRD-28 TST-05 PRE-15
+**Order:** BAS-03 FWA-01 CAS-01 BAS-08 FWA-06 FWA-03 FWA-05 FWA-20 FWA-08 RUN-01 RUN-06 ONE-03 HRD-28 TST-05 PRE-15
 
 - **Branch:** `feat/ready-lead`; joins on `plux3_cld`.
 - **Also:** keeps this plan, answers requests, watches the gates, reports to the maintainer once at each gate.
@@ -137,12 +140,14 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 - **Branch:** `feat/ready-runtime`. **Read:** the requests CR-0009 to CR-0013 in the letter box, `packages/AGENTS.md`, `docs/engineering/security-practices.md`.
 - **Others wait for you:** the whole wallet app. After each function, tell the letter box and set the file in `wallet/plugins/platform` through a request.
+- **Add to the start text**, if you agree: `My answers to CR-0009, CR-0010, CR-0012 and CR-0013: as recommended there. I also agree to CR-0008 and CR-0011.`
 
 ### `P-STUDIO`
 
 **Order:** FPL-41 FPL-43 FPL-42 FPL-47 FPL-44 FPL-11
 
 - **Branch:** `feat/ready-studio`. **Read:** `studio/AGENTS.md`, the end-to-end audit, the build log.
+- **Add to the start text**, if you agree: `I agree to the link and the sign-in of CR-0005; the look of Studio stays.`
 
 ### `P-OPS`
 

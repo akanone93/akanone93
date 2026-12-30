@@ -6,8 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 # Stage 0: one common, green base
 
 All sessions build on `plux3_cld`. Today it lacks finished work, nobody has run all checks on it, and CI has not
-seen it. This stage ends with gate **G0**. It is short.
-Other sessions may begin as soon as BAS-03 is done, but stage 1 cannot end before G0.
+seen it. This stage is short and ends with gate **G0**. Other sessions may begin as soon as BAS-03 is done, but stage 1
+cannot end before G0.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
@@ -82,4 +82,4 @@ changes: a hook before the commit, and CI with BAS-06. **Done when:** a new requ
 
 About 40 old branches are merged. Four hold something of their own and are read first: `work/frame-22` (sign-in by
 SMS, for FWA-03), `work/model-1` (money model, for HRD-10), and small rests in `feat/phase-12` and `p11/s46c-rest`.
-Only the maintainer can delete branches.
+Only the maintainer can delete branches. **Done when:** every branch that is left belongs to open work.

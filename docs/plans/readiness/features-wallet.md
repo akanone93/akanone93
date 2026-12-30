@@ -13,14 +13,14 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FWA-01 | Sheet of open questions, and the rows for four approved products | LEAD | BAS-03 | M | open | — |
+| FWA-01 | Sheet of open questions, and the rows for four approved products | LEAD | — | M | open | — |
 | FWA-02 | Build the four products | W-CORE | FWA-01 D-11 FWA-10 | XL | open | — |
 | FWA-03 | Registration of the phone, sign-in and PIN through the real programs | LEAD | FPL-01 FPL-02 FPL-03 FPL-04 | XL | open | IDN-001 IDN-011 IDN-024 PLT-010 PLT-073 PLT-076–078 TRF-033 |
-| FWA-04 | PIN service: enrolment bound to the phone's key | W-GUARD | BAS-03 | M | open | PRF-021 |
+| FWA-04 | PIN service: enrolment bound to the phone's key | W-GUARD | BAS-03 D-11 | M | open | PRF-021 |
 | FWA-05 | Approvals over the network, rights that end at once, sign-in to the business portal | LEAD | FWA-03 FWA-04 | XL | open | ACC-011 BUS-110 PRT-520–526 SCR-090 SCR-094 SCR-173 STF-062 |
 | FWA-06 | Money leaves, side of the engine | LEAD | BAS-03 | XL | open | CNX-006 MOV-095 MOV-111–120 |
 | FWA-07 | Money leaves, side of guard and gates | W-GUARD | BAS-03 | L | open | CNX-075 GRD-052 GRD-053 |
-| FWA-08 | The person's own emergency stop, and its lifting | LEAD | FWA-05 FWA-09 | L | open | TRS-013 TRS-020 |
+| FWA-08 | The person's own emergency stop, and its lifting | LEAD | FWA-05 FWA-09 D-11 | L | open | TRS-013 TRS-020 |
 | FWA-09 | The watch runs in the cell, with its console | W-GUARD | BAS-03 | L | open | PRT-080 PRT-081 UIX-060 |
 
 ## The programs among each other
@@ -28,9 +28,9 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FWA-10 | Give every call between programs its other side | W-CORE | BAS-03 | XL | open | ARC-102 ARC-105 |
-| FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 | L | open | ARC-061 ARC-106–108 MOV-031 MOV-091 |
-| FWA-12 | The missing programs at the edge | W-CORE | FWA-10 | XL | open | ARC-062 ARC-073 ARC-075 ARC-080 MKT-125 SCR-004 SCR-061 SCR-070 SCR-071 |
-| FWA-13 | Every setting has an effect | W-CORE | FWA-10 | L | open | BUS-016 CFG-113–115 QLT-053 |
+| FWA-11 | Events, jobs and messages reach everybody they should | W-CORE | FWA-10 D-11 | L | open | ARC-061 ARC-106–108 MOV-031 MOV-091 |
+| FWA-12 | The missing programs at the edge | W-CORE | FWA-10 D-11 | XL | open | ARC-062 ARC-073 ARC-075 ARC-080 MKT-125 SCR-004 SCR-061 SCR-070 SCR-071 |
+| FWA-13 | Every setting has an effect | W-CORE | FWA-10 D-11 | L | open | BUS-016 CFG-113–115 QLT-053 |
 | FWA-14 | Refund after a deception, and claims between institutions | W-CORE | FWA-10 | L | open | MOV-026 MOV-043 PTY-110 SUP-093 SUP-095–099 |
 | FWA-15 | Payments through networks: data of the parties, registers, reports | W-CORE | FWA-06 FWA-10 | L | open | CNX-114 CNX-115 RPT-061 RPT-062 RSK-111 TRF-024 TRF-083–086 |
 | FWA-16 | Open points of single products | W-CORE | FWA-10 D-10 D-11 | L | open | AGT-081 AGT-082 BUS-102 CRD-066 MER-100 |
@@ -38,14 +38,14 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 | FWA-18 | Papers with seal, fonts and words; the pack for a failed institution | W-CORE | FWA-11 | M | open | WAL-093 WAL-095 |
 | FWA-19 | Helpers for staff that use a model, and where data may lie | W-CORE | FWA-12 | M | open | SCR-116 SCR-162 SCR-163 STF-051 |
 | FWA-20 | The same input gives the same books; code shared with the phone | LEAD | FWA-06 | M | open | ARC-092 ARC-096 |
-| FWA-21 | Procedures: replace, roll back, restore, replay, compare, change of version | W-CORE | FWA-10 | L | open | ARC-013 RCV-013 |
+| FWA-21 | Procedures: replace, roll back, restore, replay, compare, change of version | W-CORE | FWA-10 D-11 | L | open | ARC-013 RCV-013 |
 
 ## App, portals and USSD
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FWA-22 | The wallet app | W-APP | FPL-01 FPL-02 FPL-03 FPL-05 | XL | open | ACC-024 ACC-063–065 ARC-104 ONB-015 PLT-022 PLT-023 PMT-023 PMT-067–069 SCR-062 SCR-073 SCR-074 SCR-080–085 TRF-005 TRF-009 TRF-032 TRF-077 TRS-004 TRS-021 TRS-077 TRS-078 |
-| FWA-23 | The app for everyone: languages, large text, simple and light mode | W-APP | FWA-22 | L | open | RCH-006 RCH-010 RCH-013 RCH-032 RCH-034–037 RCH-040 RCH-041 RCH-043–045 RCV-011 |
+| FWA-22 | The wallet app | W-APP | FPL-05 FWA-03 FWA-08 | XL | open | ACC-024 ACC-063–065 ARC-104 ONB-015 PLT-022 PLT-023 PMT-023 PMT-067–069 SCR-062 SCR-073 SCR-074 SCR-080–085 TRF-005 TRF-009 TRF-032 TRF-077 TRS-004 TRS-021 TRS-077 TRS-078 |
+| FWA-23 | The app for everyone: languages, large text, simple and light mode | W-APP | FWA-22 D-22 | L | open | RCH-006 RCH-010 RCH-013 RCH-032 RCH-034–037 RCH-040 RCH-041 RCH-043–045 RCV-011 |
 | FWA-24 | Both portals against the running programs | W-APP | FWA-05 FWA-12 | XL | open | OPS-093 OPS-110 OPS-112 PRT-023 PRT-041 PRT-042 PRT-071 PRT-072 PRT-500 PRT-533 PRT-541 PRT-542 PRT-551 PRT-552 PRT-565 PRT-570 PRT-571 PRT-580 PRT-582 PRT-583 QLT-045 STF-007 |
 | FWA-25 | The wallet over USSD | W-APP | FPL-24 FWA-03 | L | open | ONB-057 PLT-089 |
 | FWA-26 | Releasing and switching off services of the app | W-APP | FPL-06 FWA-22 | M | open | PLT-035 PLT-036 PLT-038 PLT-075 |
@@ -56,7 +56,7 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 |---|---|---|---|---|---|---|
 | RUN-01 | The whole cell with one command | LEAD | FWA-05 FWA-07 FWA-08 FWA-11 FWA-12 | L | open | ARC-044 CFG-116 VER-113 |
 | RUN-02 | Persons and data for tests | W-CORE | RUN-01 | L | open | VER-003 VER-021–023 |
-| RUN-03 | The 83 journeys by machine | TEST-AI | RUN-02 CAS-08 | XL | open | VER-060–062 |
+| RUN-03 | The 83 journeys by machine | TEST-AI | RUN-02 CAS-08 FWA-02 FWA-13 FWA-14 FWA-15 FWA-16 FWA-18 FWA-24 FWA-25 | XL | open | VER-060–062 |
 | RUN-04 | The test server: wallet, platform, portals and simulators together | P-OPS | RUN-01 D-13 FPL-46 | L | open | — |
 | RUN-05 | App builds for the tester | W-APP | FWA-23 RUN-04 D-14 | M | open | — |
 | RUN-06 | Accounts, keys and a reset button for the tester | LEAD | RUN-02 RUN-04 | M | open | — |
@@ -67,11 +67,20 @@ documents in `wallet/docs` decide every detail; `wallet/notes/m5-handoff.md` hol
 
 **Now:** four products are approved but have no requirement yet
 ([W-0028](../../../wallet/docs/adr/w-0028-one-running-system.md)): cash from a machine without a card, one payment
-for several sellers, an adult acting for another adult, and a program that pays by itself. A few questions of the
-documents are open. **Do:** write about 30 rows; put on one sheet, each with a recommendation: who decides about money
-that a network asks back (`TRF-083`), the way to the tax authority (`MER-100`), the source of the card margin (`CRD-066`), names of suppliers in reports
-(`CNX-115`, `RPT-061`), form of encryption and of the insurer's file (`WAL-094`, `WAL-095`), the delivery of stop orders under
-the levels `read_only` and `closed` (`OPS-036`), the purpose `permit`, `PTY-093` and `consent.SubmitPart`.
+for several sellers, an adult acting for another adult, and a program that pays by itself. The notes of the building
+sessions name questions that waited for the maintainer. **Do:** write about 30 rows. Search all documents for each
+question first, drop what they answer, and put the rest on one sheet, each with a recommendation:
+
+- **Access rights:** `config.PutTrial` for `risk`; `connector.ReceiveCallback` for the program `callback`; `movement.Replay`; an operation with
+  two persons for the change of mode (`MIG-080`); the purpose `permit`; callers of `consent.SubmitPart`; how often a purpose may read (`ARC-088`).
+- **PIN, stop, keys:** removing the old reading of an enrolment in the PIN service; the menu "Change PIN" on USSD; who checks that a person lifts the
+  own stop; the stop code on the stop page of a company (BP-94 against `PRT-561`); the delivery of stop orders under `read_only` and `closed`
+  (`OPS-036`); the key of the portals for browser sessions; the HPKE steps that `api` and the PIN service calculate themselves.
+- **Money:** who decides about money that a network asks back (`TRF-083`); the way to the tax authority (`MER-100`); the source of the card margin
+  (`CRD-066`); the check of an heir's outside account (`WAL-072`); who sells paid places (`MKT-060`).
+- **Data:** names of suppliers in reports (`CNX-115`, `RPT-061`); encryption and the insurer's file (`WAL-094`, `WAL-095`); two events that name
+  personal data; undoing a wrongly recorded death (`PTY-093`); what happens to entries after the legal time; the largest size of the guard (`GRD-044`).
+
 **Done when:** the maintainer has the sheet, and every new row has a task here.
 
 ### FWA-02 — Build the four products
@@ -194,18 +203,18 @@ WebAssembly. **Done when:** a day of 200,000 steps replays without a difference.
 **Now:** 17 plugins with 158 pages are built and checked, but the app that carries them (`wallet/app/superapp`)
 does not exist, and no page has run on a phone. **Do:** the host app with the platform's runtime; sign-in, home, navigation, the plugins; stored data encrypted; pages for
 PIN and codes closed while the screen is shared; stop and fraud report within two steps. **Done when:** J-01, J-06, J-12, J-30 and J-57 pass on
-an Android phone and an iPhone against the test system.
+an Android phone and an iPhone against the running programs.
 
 ### FWA-23 — The app for everyone
 
 **Do:** change of language without restart, right to left, line heights for each script, 200 % text, screen readers, read aloud,
-simple mode, light mode; the texts of each service level on the phone. **Done when:** the automatic rules pass on all 158 pages; people test it in ONE-01 and TST-03.
+simple mode, light mode; the texts of each service level on the phone; a native reader reads every text about money and security (D-22). **Done when:** the automatic rules pass on all 158 pages; people test it in ONE-01 and TST-03.
 
 ### FWA-24 — Both portals
 
 **Now:** 132 operations pages and 78 business pages work against a stand-in. **Do:** run them against the programs; sign-in with
 security keys and by QR code; amounts, lists and files in forms; training mode; wall display; help in every language; the package for support; the rules of each page in a browser test.
-**Done when:** each page has run once against the test system with its real answers and refusals.
+**Done when:** each page has run once against the running programs, with its answers and its refusals.
 
 ### FWA-25 — The wallet over USSD
 

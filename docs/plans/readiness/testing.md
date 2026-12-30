@@ -59,7 +59,7 @@ is why the suites carry the proof and the agent searches.
 ### CAS-02 to CAS-06 — Cases for the screens of the wallet
 
 **Source:** the 83 journeys in [testing.md §7](../../../wallet/docs/testing.md), the page cards in `wallet/docs/ui/pages`, the 17 plugins in `wallet/plugins`, the rules of each module.
-Never the code: a case says what the document promises. **Three layers:** first each journey as one case; then each page once with its states (filled, empty, wrong
+Never the code: a case says what the document promises. Staff of the institution work only in the portals; the app has pages for customers, agents, merchants and the employees of a company. **Three layers:** first each journey as one case; then each page once with its states (filled, empty, wrong
 input, no connection, not allowed); then variants (language, large text, small phone). Places: `wallet/test/cases/<suite>.md`.
 
 | Suite | Pages | Journeys |
@@ -113,7 +113,7 @@ correction. **Done when:** ten planted mistakes were given to it and at least ei
 
 ### ONE-01 — First round by the tester
 
-**Order:** the journeys of priority 1, then those of priority 2, then the pages. The first two days measure how many cases a day are realistic. **Done when:** all cases of
+**Order:** the journeys of priority 1, then those of priority 2, then the pages, and the 100 marked checks of the platform. The first two days measure how many cases a day are realistic. **Done when:** all cases of
 priority 1 and 2 were tried once, also those that failed.
 
 ### ONE-02 — First round on the interfaces
@@ -126,7 +126,7 @@ Each fault gets a test that fails, then the correction, then the tester repeats 
 
 ### TST-01 and TST-02 — Final round
 
-The frozen release and the final manuals. The tester takes every case of priority 1 and 2 and a third of priority 3, drawn by lot. The suites run seven nights in a row.
+The frozen release and the final manuals. The tester takes every case of priority 1 and 2, a third of priority 3 drawn by lot, and the checks of layer 1 to 3 of the platform. The suites run seven nights in a row.
 **Done when:** no fault of class A or B, and at most ten of class C, each with a date.
 
 ### TST-03 — People with disabilities

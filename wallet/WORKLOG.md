@@ -13,9 +13,9 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Item | Value |
 |---|---|
-| Stage | Last part. **Start with [areas/finish.md](areas/finish.md)**: tasks F1 to F16 for the building session, L1 to L8 for the leading one |
-| Next | F1 on `feat/m5-finish`; the leading session joins and keeps the critical work for the end |
-| Built | 2,171 of 2,553 rows are built (85 %), three of them `DONE`. 41 rows were added on 2026-12-29 ([W-0028](docs/adr/w-0028-one-running-system.md)) |
+| Stage | Tasks F1 to F16 of [areas/finish.md](areas/finish.md) are worked through; what was blocked stands in [m5-handoff](notes/m5-handoff.md). **Go on with the [readiness plan](../docs/plans/readiness/README.md)** of both products: it holds every open row of the wallet, also what stood under "Reserved" |
+| Next | `make readiness` at the root of the repository; first the join of `feat/m5-finish` (BAS-03) |
+| Built | On 2026-12-30: 2,211 of 2,553 rows (87 %), three of them `DONE`; `make readiness` counts again |
 
 ## Packages in work
 
@@ -27,6 +27,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Date | Decision | Consequence |
 |---|---|---|
+| 2026-12-30 | The session that built the modules leads both products until they are ready for pre-production. Order: features, then security, then the documents for people, then the final tests. Payments and collaboration inside the platform stay out | [Readiness plan](../docs/plans/readiness/README.md) with tasks, owners, gates and open decisions |
 | 2026-12-29 | Four more products are approved: cash from a machine without a card, one payment for several sellers, an adult who acts for another adult, a program that pays for a person. Their requirements are written later, on the word of the maintainer | [W-0028](docs/adr/w-0028-one-running-system.md), "Approved, rows to follow"; nothing is built before its rows exist |
 | 2026-12-29 | The missing requirements that finish the system are looked for and added; products beyond that are decided by the maintainer | [W-0028](docs/adr/w-0028-one-running-system.md), [audit-2](notes/audit-2.md) |
 | 2026-12-29 | One building session gets a fixed list of scoped tasks and works through it alone; the most critical work stays with the leading session and is done at the end | [finish.md](areas/finish.md), [W-0027](docs/adr/w-0027-answers-money-and-products.md) |
