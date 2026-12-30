@@ -89,12 +89,22 @@ type People struct {
 var _ sessions.People = (*People)(nil)
 
 // line is the connection to a delegate. It is made anew when the delegate or
-// its secret has changed, or the time the app gives it.
+// its secret has changed, or a limit it was made with.
 type line struct {
-	version int64
-	// budget is the ussd.apiBudget it was made with.
-	budget    int64
+	version   int64
+	bounds    bounds
 	transport delegate.Transport
+}
+
+// bounds are the limits a connection is made with.
+type bounds struct{ timeout, reply int64 }
+
+// boundsOf returns the limits registry.Dial and registry.DialStorage take.
+func boundsOf(kind runtimepb.ConnectionKind, set limits.Set) bounds {
+	if kind == runtimepb.ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE {
+		return bounds{timeout: set.Get(limits.UserDataDelegateTimeout), reply: set.Get(limits.UserDataDelegateResponseBytes)}
+	}
+	return bounds{timeout: set.Get(limits.UssdAPIBudget), reply: set.Get(limits.UssdDelegateResponseBytes)}
 }
 
 // linesKept bounds the memory; one that was dropped is made again.
@@ -234,8 +244,8 @@ func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runt
 	p.mu.Lock()
 	known, ok := p.lines[d.ID]
 	p.mu.Unlock()
-	budget := set.Get(limits.UssdAPIBudget)
-	if ok && known.version == d.Version && known.budget == budget {
+	in := boundsOf(kind, set)
+	if ok && known.version == d.Version && known.bounds == in {
 		return known.transport, nil
 	}
 	var clientKey string
@@ -259,7 +269,7 @@ func (p *People) line(ctx context.Context, d registry.ServiceDelegate, kind runt
 	if len(p.lines) >= linesKept {
 		clear(p.lines)
 	}
-	p.lines[d.ID] = line{version: d.Version, budget: budget, transport: transport}
+	p.lines[d.ID] = line{version: d.Version, bounds: in, transport: transport}
 	return transport, nil
 }
 

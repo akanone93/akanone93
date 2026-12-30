@@ -435,8 +435,8 @@ func TestFunctionDelegateWithoutASession(t *testing.T) {
 	}
 }
 
-// A connection is kept until the delegate or the time the app gives it
-// changes, so that a changed secret is read again.
+// A connection is kept until the delegate or a limit it was made with changes,
+// so that a changed secret is read again.
 func TestAConnectionIsKeptUntilItChanges(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
@@ -460,6 +460,50 @@ func TestAConnectionIsKeptUntilItChanges(t *testing.T) {
 	}
 	fetched(3, s)
 	fetched(3, s)
+	if s.Limits, err = s.Limits.Tighten(limits.UssdDelegateResponseBytes, limits.ScopeInstallation, 2048); err != nil {
+		t.Fatal(err)
+	}
+	fetched(4, s)
+}
+
+// Verifies: CHN-017, LIM-002.
+//
+// A limit an app tightens holds for the storage delegate that is already
+// connected; one of the auth delegate changes nothing there.
+func TestATightenedLimitReachesTheStorageDelegate_CHN_017(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	set := limits.Defaults()
+	for i, c := range []struct {
+		key   limits.Key
+		value int64
+		want  int
+	}{
+		{limits.UssdAPIBudget, 500, 1},
+		{limits.UserDataDelegateTimeout, 1000, 2},
+		{limits.UserDataDelegateResponseBytes, 1024, 3},
+	} {
+		s := step("s-1")
+		if i == 0 {
+			s.Limits = set
+			if _, err := r.people.Storage(t.Context(), s); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var err error
+		if set, err = set.Tighten(c.key, limits.ScopeApp, c.value); err != nil {
+			t.Fatal(err)
+		}
+		s.Limits = set
+		if _, err := r.people.Storage(t.Context(), s); err != nil {
+			t.Fatal(err)
+		}
+		r.mu.Lock()
+		if r.fetched != c.want {
+			t.Errorf("after %s the secret was read %d times, want %d", c.key, r.fetched, c.want)
+		}
+		r.mu.Unlock()
+	}
 }
 
 // Verifies: CHN-017.
