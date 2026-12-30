@@ -131,33 +131,9 @@ func channelFlow(u *unit) {
 		}
 	}
 	u.checkChannelLabels(settings)
-	// The entry points first, so that flows start where a person starts.
-	for _, pl := range on {
-		id := pl.doc.Channels.Ussd.EntryPage
-		if id == "" {
-			id = pl.doc.EntryPage
-		}
-		if pg := u.pages[id]; pg != nil && pg.plugin == pl {
-			w.enqueue(pg, nil)
-		}
-	}
-	if settings != nil {
-		for _, m := range settings.HomeMenu {
-			if r := u.routes[m.Route]; r != nil && r.page != nil {
-				w.enqueue(r.page, nil)
-			}
-		}
-	}
+	w.entries(on, settings)
 	w.drain()
-	for _, pl := range on {
-		w.pl, w.flow = pl, nil
-		if pg := u.pages[pl.doc.EntryPage]; pg != nil && !pageExcluded(pg) {
-			w.flow = []string{pg.doc.Key}
-		}
-		for _, tr := range pl.triggers {
-			w.graph(tr.graph)
-		}
-	}
+	w.triggers(on)
 	w.drain()
 	// Every other page that is not excluded can be opened by a sub-code or
 	// another plugin.
@@ -176,6 +152,40 @@ func channelFlow(u *unit) {
 			return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Pointer, b.Pointer))
 		})
 		u.channelReports = append(u.channelReports, *r)
+	}
+}
+
+// entries enqueues the pages a person can start at, first, so that flows start
+// there too.
+func (w *flowWalker) entries(on []*plugin, settings *schema.AppChannel) {
+	for _, pl := range on {
+		id := pl.doc.Channels.Ussd.EntryPage
+		if id == "" {
+			id = pl.doc.EntryPage
+		}
+		if pg := w.u.pages[id]; pg != nil && pg.plugin == pl {
+			w.enqueue(pg, nil)
+		}
+	}
+	if settings != nil {
+		for _, m := range settings.HomeMenu {
+			if r := w.u.routes[m.Route]; r != nil && r.page != nil {
+				w.enqueue(r.page, nil)
+			}
+		}
+	}
+}
+
+// triggers walks the graphs that run by themselves on a plugin's entry page.
+func (w *flowWalker) triggers(on []*plugin) {
+	for _, pl := range on {
+		w.pl, w.flow = pl, nil
+		if pg := w.u.pages[pl.doc.EntryPage]; pg != nil && !pageExcluded(pg) {
+			w.flow = []string{pg.doc.Key}
+		}
+		for _, tr := range pl.triggers {
+			w.graph(tr.graph)
+		}
 	}
 }
 
@@ -475,16 +485,7 @@ func (w *flowWalker) step(g *graph, i int) {
 	}
 	switch a.Name {
 	case "submitForm":
-		o := graphOwner(g)
-		if o.page == nil && o.component == nil {
-			return // a flow has no forms
-		}
-		file := o.file()
-		if w.submitted[file] == nil {
-			w.submitted[file] = map[string]bool{}
-			w.owners[file] = o
-		}
-		w.submitted[file][literalString(input["form"])] = true
+		w.submits(graphOwner(g), literalString(input["form"]))
 	case "navigate", "openDialog", "openBottomSheet":
 		if r := w.u.routes[literalString(input["route"])]; r != nil && r.page != nil {
 			w.open(r.page, g.file, at+"/input/route")
@@ -497,6 +498,19 @@ func (w *flowWalker) step(g *graph, i int) {
 			}
 		}
 	}
+}
+
+// submits notes that a step sends a form of its owner.
+func (w *flowWalker) submits(o owner, form string) {
+	if o.page == nil && o.component == nil {
+		return // a flow has no forms
+	}
+	file := o.file()
+	if w.submitted[file] == nil {
+		w.submitted[file] = map[string]bool{}
+		w.owners[file] = o
+	}
+	w.submitted[file][form] = true
 }
 
 func graphOwner(g *graph) owner { return owner{page: g.page, component: g.component} }
@@ -613,20 +627,20 @@ func (u *unit) checkChannelLabels(app *schema.AppChannel) {
 		}
 		u.checkLabel(pl.file, "/channels/ussd/label", pl.doc.Channels.Ussd.Label, 0)
 		for _, pg := range pl.pages {
-			for _, n := range pg.nodes {
-				u.checkNodeLabel(n)
-			}
+			u.checkNodeLabels(pg.nodes)
 		}
 		for _, c := range pl.components {
-			for _, n := range c.nodes {
-				u.checkNodeLabel(n)
-			}
+			u.checkNodeLabels(c.nodes)
 		}
 	}
 	for _, c := range u.shared {
-		for _, n := range c.nodes {
-			u.checkNodeLabel(n)
-		}
+		u.checkNodeLabels(c.nodes)
+	}
+}
+
+func (u *unit) checkNodeLabels(nodes []*node) {
+	for _, n := range nodes {
+		u.checkNodeLabel(n)
 	}
 }
 
@@ -652,13 +666,8 @@ func (u *unit) checkLabel(file, ptr string, raw json.RawMessage, room int) {
 	case json.Unmarshal(raw, &literal) == nil:
 		texts[""] = literal
 	case json.Unmarshal(raw, &ref) == nil && ref.ID != "":
-		for _, t := range u.project.Translations {
-			if t.Doc != nil {
-				if s, ok := t.Doc.Messages[ref.ID]; ok && !strings.Contains(s, "{") {
-					texts[t.Doc.Locale] = s
-				}
-			}
-		}
+		texts = u.messages(ref.ID)
+		maps.DeleteFunc(texts, func(_, s string) bool { return strings.Contains(s, "{") })
 	}
 	for _, locale := range slices.Sorted(maps.Keys(texts)) {
 		n, unicode := screenLength(texts[locale])

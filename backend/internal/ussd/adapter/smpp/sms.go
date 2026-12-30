@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf16"
 
@@ -57,7 +58,7 @@ func (a *Adapter) segments(text string, enc adapter.Encoding) (parts [][]byte, g
 }
 
 // sender types a sender: a number, or a name.
-func (a *Adapter) sender(s string) Address {
+func (*Adapter) sender(s string) Address {
 	digits := strings.TrimPrefix(s, "+")
 	if strings.Trim(digits, "0123456789") != "" {
 		return Address{TON: 5, Addr: s}
@@ -72,7 +73,7 @@ func (a *Adapter) sender(s string) Address {
 // operator's ID of the last, the one a receipt is asked for.
 func (a *Adapter) SendSMS(ctx context.Context, m adapter.SMS) (string, error) {
 	if !a.p.Capabilities.Has(adapter.CapabilitySMS) {
-		return "", adapter.Missing("SMS")
+		return "", adapter.Missing("SMS") //nolint:wrapcheck // a domain error
 	}
 	parts, gsm, coding := a.segments(m.Text, m.Encoding)
 	if len(parts) > maxSegments {
@@ -89,12 +90,12 @@ func (a *Adapter) SendSMS(ctx context.Context, m adapter.SMS) (string, error) {
 		if long && a.p.SAR {
 			out.TLVs = []TLV{
 				{Tag: TagSarMsgRefNum, Value: ref[:2]},
-				{Tag: TagSarTotalSegments, Value: []byte{byte(len(parts))}},
+				{Tag: TagSarTotalSegments, Value: []byte{byte(len(parts))}}, //nolint:gosec // G115: at most 255 parts, checked above
 				{Tag: TagSarSegmentSeqnum, Value: []byte{byte(i + 1)}},
 			}
 		} else if long {
 			out.ESMClass = esmUDH
-			udh = []byte{5, 0, 3, ref[0], byte(len(parts)), byte(i + 1)}
+			udh = []byte{5, 0, 3, ref[0], byte(len(parts)), byte(i + 1)} //nolint:gosec // G115: at most 255 parts, checked above
 		}
 		if gsm && a.p.Packed {
 			// The header takes 48 bits; one more aligns the septets.
@@ -104,7 +105,7 @@ func (a *Adapter) SendSMS(ctx context.Context, m adapter.SMS) (string, error) {
 			}
 			part = pack(part, fill)
 		}
-		out.ShortMessage = append(udh, part...)
+		out.ShortMessage = slices.Concat(udh, part)
 		if i == len(parts)-1 {
 			out.RegisteredDelivery = 1
 		}

@@ -42,20 +42,20 @@ func blankBoxes(data []byte, from, to int) error {
 				return fmt.Errorf("media: an MP4 box header is cut at byte %d", p)
 			}
 			large := binary.BigEndian.Uint64(data[p+8:])
-			if large > uint64(to-p) {
+			if large > uint64(to-p) { //nolint:gosec // G115: at least 16, checked above
 				return fmt.Errorf("media: an MP4 box at byte %d runs past its parent", p)
 			}
-			size, head = int(large), 16
+			size, head = int(large), 16 //nolint:gosec // G115: at most to-p, checked above
 		}
 		if size < head || size > to-p {
 			return fmt.Errorf("media: an MP4 box at byte %d has a bad size", p)
 		}
-		kind := string(data[p+4 : p+8])
+		kind := data[p+4 : p+8]
 		switch {
-		case mp4Metadata[kind]:
-			copy(data[p+4:p+8], "free")
+		case mp4Metadata[string(kind)]:
+			copy(kind, "free")
 			clear(data[p+head : p+size])
-		case mp4Containers[kind]:
+		case mp4Containers[string(kind)]:
 			if err := blankBoxes(data, p+head, p+size); err != nil {
 				return err
 			}

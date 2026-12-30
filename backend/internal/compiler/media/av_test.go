@@ -13,7 +13,7 @@ import (
 // box builds an MP4 box of kind with payload.
 func box(kind string, payload ...[]byte) []byte {
 	body := bytes.Join(payload, nil)
-	out := binary.BigEndian.AppendUint32(nil, uint32(8+len(body)))
+	out := binary.BigEndian.AppendUint32(nil, uint32(8+len(body))) //nolint:gosec // G115: a small test box
 	return append(append(out, kind...), body...)
 }
 

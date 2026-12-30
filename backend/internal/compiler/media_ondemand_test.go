@@ -16,7 +16,7 @@ import (
 
 // IDs of the media assets mediaProject adds.
 const (
-	clipAsset  = "01a0c450-6c00-700d-8000-0000000193a1"
+	clipAsset  = "01a0c450-6c00-700d-8000-0000000193a1" //nolint:gosec // G101: an identifier of a fixture
 	soundAsset = "01a0c450-6c00-700d-8000-0000000193a2"
 	photoAsset = "01a0c450-6c00-700d-8000-0000000193a3"
 )

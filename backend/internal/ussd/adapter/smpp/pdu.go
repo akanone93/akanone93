@@ -297,7 +297,7 @@ func (w *writer) tlvs(tlvs []TLV) {
 			return
 		}
 		w.b = binary.BigEndian.AppendUint16(w.b, uint16(t.Tag))
-		w.b = binary.BigEndian.AppendUint16(w.b, uint16(len(t.Value)))
+		w.b = binary.BigEndian.AppendUint16(w.b, uint16(len(t.Value))) //nolint:gosec // G115: at most MaxPDU, checked above
 		w.byte(t.Value...)
 	}
 }
@@ -314,7 +314,7 @@ func (p *PDU) Marshal() ([]byte, error) {
 	if w.err != nil {
 		return nil, fmt.Errorf("smpp: command %#x: %w", uint32(p.ID), w.err)
 	}
-	binary.BigEndian.PutUint32(w.b, uint32(len(w.b)))
+	binary.BigEndian.PutUint32(w.b, uint32(len(w.b))) //nolint:gosec // G115: at most MaxPDU, checked above
 	binary.BigEndian.PutUint32(w.b[4:], uint32(p.ID))
 	binary.BigEndian.PutUint32(w.b[8:], uint32(p.Status))
 	binary.BigEndian.PutUint32(w.b[12:], p.Sequence)
@@ -343,7 +343,7 @@ func (p *PDU) body(w *writer) {
 			w.err = ErrString
 			return
 		}
-		w.byte(p.RegisteredDelivery, p.ReplaceIfPresent, p.DataCoding, p.DefaultMsgID, byte(len(p.ShortMessage)))
+		w.byte(p.RegisteredDelivery, p.ReplaceIfPresent, p.DataCoding, p.DefaultMsgID, byte(len(p.ShortMessage))) //nolint:gosec // G115: at most 254, checked above
 		w.byte(p.ShortMessage...)
 		w.tlvs(p.TLVs)
 	case DataSM:

@@ -16,7 +16,7 @@ func pack(septets []byte, fill int) []byte {
 	bit := fill
 	for _, s := range septets {
 		v := uint16(s&0x7F) << (bit % 8)
-		out[bit/8] |= byte(v)
+		out[bit/8] |= byte(v) //nolint:gosec // G115: the low octet is meant
 		if v > 0xFF {
 			out[bit/8+1] |= byte(v >> 8)
 		}
@@ -46,7 +46,7 @@ func ucs2Encode(s string) []byte {
 	units := utf16.Encode([]rune(s))
 	out := make([]byte, 0, 2*len(units))
 	for _, u := range units {
-		out = append(out, byte(u>>8), byte(u))
+		out = append(out, byte(u>>8), byte(u)) //nolint:gosec // G115: the two octets of a unit
 	}
 	return out
 }

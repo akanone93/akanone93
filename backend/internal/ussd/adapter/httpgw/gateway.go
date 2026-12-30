@@ -62,11 +62,11 @@ var _ adapter.Served = (*Gateway)(nil)
 func New(cfg adapter.Config, opts Options) (*Gateway, error) {
 	p := opts.Profile
 	if err := profile.Validate(p, cfg.Values, cfg.Secrets); err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	mapping, err := p.Mapping(cfg.Values)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // a domain error
 	}
 	if err := check(mapping); err != nil {
 		return nil, err
@@ -194,13 +194,13 @@ func (g *Gateway) Capabilities() adapter.Capability { return g.caps }
 func (g *Gateway) Limits() adapter.Limits { return g.limits }
 
 // Run waits for ctx to end: the operator does the calling.
-func (g *Gateway) Run(ctx context.Context, _ adapter.Handler) error {
+func (*Gateway) Run(ctx context.Context, _ adapter.Handler) error {
 	<-ctx.Done()
 	return nil
 }
 
 // Ready reports that the connection can serve; it holds no link of its own.
-func (g *Gateway) Ready() error { return nil }
+func (*Gateway) Ready() error { return nil }
 
 // HTTPHandler answers the operator's requests.
 func (g *Gateway) HTTPHandler(h adapter.Handler) http.Handler {
@@ -261,7 +261,7 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, h adapter.Handle
 		return
 	}
 	if isDelivery {
-		g.delivery(w, r.Context(), h, body)
+		g.delivery(r.Context(), w, h, body)
 		return
 	}
 	values, err := parseBody(format, body)
@@ -275,12 +275,12 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request, h adapter.Handle
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	g.answer(w, r.Context(), h, event)
+	g.answer(r.Context(), w, h, event)
 }
 
 // answer asks the handler within the response budget and ends the session in
 // the operator's own form when there is no answer in time.
-func (g *Gateway) answer(w http.ResponseWriter, ctx context.Context, h adapter.Handler, e adapter.Event) {
+func (g *Gateway) answer(ctx context.Context, w http.ResponseWriter, h adapter.Handler, e adapter.Event) {
 	ctx, cancel := context.WithTimeout(ctx, g.budget)
 	defer cancel()
 	type result struct {
@@ -330,36 +330,27 @@ func (g *Gateway) event(v fields, endCallback bool) (adapter.Event, error) {
 	}
 	over := e.Kind == adapter.EventEnd || e.Kind == adapter.EventAbort
 	if number := v[m.MSISDN]; number != "" || !over {
-		msisdn, ok := phone.E164(number, g.country)
-		if !ok {
-			// Some gateways send the international form without its plus.
-			msisdn, ok = phone.E164("+"+number, g.country)
-		}
+		msisdn, ok := g.msisdn(number)
 		if !ok {
 			return adapter.Event{}, errMalformed
 		}
 		e.MSISDN = msisdn
 	}
-	if m.Sequence != "" && v[m.Sequence] != "" {
-		n, err := strconv.ParseUint(v[m.Sequence], 10, 64)
-		if err != nil {
-			return adapter.Event{}, errMalformed
-		}
-		e.Sequence = n
+	var err error
+	if e.Sequence, err = sequence(v, m.Sequence); err != nil {
+		return adapter.Event{}, err
 	}
 	switch {
 	case e.Kind == adapter.EventBegin:
-		dialled := text
 		if m.Code != "" && v[m.Code] != "" {
-			dialled = v[m.Code]
+			e.Text = v[m.Code]
 		}
-		e.Text = dialled
-		e.ShortCode, e.SubCode, _ = strings.Cut(strings.TrimSuffix(strings.TrimPrefix(dialled, "*"), "#"), "*")
+		e.ShortCode, e.SubCode = codeOf(e.Text)
 	case g.mapping.TextMode == "cumulative" && text != "":
 		parts := strings.Split(text, "*")
 		e.Text, e.History = parts[len(parts)-1], text
 		if m.Code != "" {
-			e.ShortCode, _, _ = strings.Cut(strings.TrimSuffix(strings.TrimPrefix(v[m.Code], "*"), "#"), "*")
+			e.ShortCode, _ = codeOf(v[m.Code])
 		}
 		// The count tells "1" then "1" from one reply delivered twice.
 		if e.Sequence == 0 {
@@ -367,6 +358,34 @@ func (g *Gateway) event(v fields, endCallback bool) (adapter.Event, error) {
 		}
 	}
 	return e, nil
+}
+
+// msisdn returns a number in its international form. Some gateways send that
+// form without its plus.
+func (g *Gateway) msisdn(number string) (string, bool) {
+	if out, ok := phone.E164(number, g.country); ok {
+		return out, true
+	}
+	return phone.E164("+"+number, g.country)
+}
+
+// sequence reads the number of an event from a field; 0 when the gateway
+// sends none.
+func sequence(v fields, name string) (uint64, error) {
+	if name == "" || v[name] == "" {
+		return 0, nil
+	}
+	n, err := strconv.ParseUint(v[name], 10, 64)
+	if err != nil {
+		return 0, errMalformed
+	}
+	return n, nil
+}
+
+// codeOf splits what was dialled into the short code and what follows it.
+func codeOf(dialled string) (code, sub string) {
+	code, sub, _ = strings.Cut(strings.TrimSuffix(strings.TrimPrefix(dialled, "*"), "#"), "*")
+	return code, sub
 }
 
 // kind tells what happened; zero when the request does not say.
@@ -406,7 +425,7 @@ func (g *Gateway) kind(v fields, endCallback bool) adapter.EventKind {
 }
 
 // delivery passes a delivery report on (USSD-030).
-func (g *Gateway) delivery(w http.ResponseWriter, ctx context.Context, h adapter.Handler, body []byte) {
+func (g *Gateway) delivery(ctx context.Context, w http.ResponseWriter, h adapter.Handler, body []byte) {
 	m := g.mapping.Delivery
 	v, err := parseForm(string(body))
 	if err != nil || v[m.ID] == "" {

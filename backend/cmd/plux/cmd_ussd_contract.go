@@ -179,7 +179,7 @@ func tells(p profile.Profile, conn connectionFile, k adapter.EventKind) bool {
 // case runs in its own goroutine, which Fatalf and Skip end.
 type recorder struct{ result, detail string }
 
-func (r *recorder) Helper() {}
+func (*recorder) Helper() {}
 
 func (r *recorder) Errorf(format string, args ...any) {
 	if r.result != "fail" {
@@ -299,12 +299,12 @@ func (o *simOperator) Do(s adaptertest.Step) (adapter.Reply, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), o.wait)
 	defer cancel()
 	var err error
-	switch {
-	case s.Kind == adapter.EventBegin:
+	switch s.Kind {
+	case adapter.EventBegin:
 		o.session, o.last, err = o.sim.Dial(ctx, o.subject.MSISDN, o.subject.Code)
-	case s.Kind == adapter.EventContinue:
+	case adapter.EventContinue:
 		o.last, err = o.sim.Send(ctx, o.session, s.Replies[len(s.Replies)-1])
-	case s.Kind == adapter.EventEnd:
+	case adapter.EventEnd:
 		return adapter.Reply{}, o.sim.Hang(ctx, o.session) //nolint:wrapcheck // the simulator's error
 	default:
 		return adapter.Reply{}, o.sim.Abort(ctx, o.session) //nolint:wrapcheck // the simulator's error
@@ -350,7 +350,7 @@ func (o *personOperator) Do(s adaptertest.Step) (adapter.Reply, error) {
 	say(o.e.stderr, "Does the phone show %q? [y/N]", reply.Text)
 	answer, err := readLine(o.e.stdin)
 	if err != nil || !strings.EqualFold(strings.TrimSpace(answer), "y") {
-		return adapter.Reply{Text: "(the screen did not show)"}, nil
+		return adapter.Reply{Text: "(the screen did not show)"}, nil //nolint:nilerr // no answer is a no
 	}
 	return reply, nil
 }

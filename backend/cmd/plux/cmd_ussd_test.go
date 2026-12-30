@@ -41,7 +41,7 @@ func (f fakeUssd) RegisterShortCode(_ context.Context, r *connect.Request[pluxv1
 	return connect.NewResponse(&pluxv1.RegisterShortCodeResponse{ShortCode: shortCode(pluxv1.ShortCodeState_SHORT_CODE_STATE_UNPROVEN)}), nil
 }
 
-func (f fakeUssd) ListShortCodes(context.Context, *connect.Request[pluxv1.ListShortCodesRequest]) (*connect.Response[pluxv1.ListShortCodesResponse], error) {
+func (fakeUssd) ListShortCodes(context.Context, *connect.Request[pluxv1.ListShortCodesRequest]) (*connect.Response[pluxv1.ListShortCodesResponse], error) {
 	return connect.NewResponse(&pluxv1.ListShortCodesResponse{ShortCodes: []*pluxv1.ShortCode{shortCode(pluxv1.ShortCodeState_SHORT_CODE_STATE_ACTIVE)}}), nil
 }
 
@@ -60,7 +60,7 @@ func (f fakeUssd) ReleaseShortCode(_ context.Context, r *connect.Request[pluxv1.
 	return connect.NewResponse(&pluxv1.ReleaseShortCodeResponse{}), nil
 }
 
-func (f fakeUssd) GetShortCodeRoutes(context.Context, *connect.Request[pluxv1.GetShortCodeRoutesRequest]) (*connect.Response[pluxv1.GetShortCodeRoutesResponse], error) {
+func (fakeUssd) GetShortCodeRoutes(context.Context, *connect.Request[pluxv1.GetShortCodeRoutesRequest]) (*connect.Response[pluxv1.GetShortCodeRoutesResponse], error) {
 	return connect.NewResponse(&pluxv1.GetShortCodeRoutesResponse{Routes: &pluxv1.ShortCodeRoutes{
 		ShortCodeId: "sc1", Version: 4, SubCodes: []*pluxv1.UssdSubCode{{Code: "1", App: &pluxv1.UssdAppTarget{AppId: "a1", Environment: "production"}, Plugin: "loans"}},
 	}}), nil
@@ -78,13 +78,13 @@ func connection() *pluxv1.UssdAdapter {
 	}
 }
 
-func (f fakeUssd) ListGatewayProfiles(context.Context, *connect.Request[pluxv1.ListGatewayProfilesRequest]) (*connect.Response[pluxv1.ListGatewayProfilesResponse], error) {
+func (fakeUssd) ListGatewayProfiles(context.Context, *connect.Request[pluxv1.ListGatewayProfilesRequest]) (*connect.Response[pluxv1.ListGatewayProfilesResponse], error) {
 	return connect.NewResponse(&pluxv1.ListGatewayProfilesResponse{Profiles: []*pluxv1.GatewayProfile{{
 		Id: "africastalking", Kind: "africastalking", Fields: []*pluxv1.GatewayProfileField{{Name: "pathSecret", Type: "secret", Required: true}},
 	}}}), nil
 }
 
-func (f fakeUssd) ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error) {
+func (fakeUssd) ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error) {
 	return connect.NewResponse(&pluxv1.ListUssdAdaptersResponse{Adapters: []*pluxv1.UssdAdapter{connection()}}), nil
 }
 
@@ -117,11 +117,11 @@ func runtimeMsg() *pluxv1.ServerRuntime {
 	}
 }
 
-func (f fakeUssd) ListServerRuntimes(context.Context, *connect.Request[pluxv1.ListServerRuntimesRequest]) (*connect.Response[pluxv1.ListServerRuntimesResponse], error) {
+func (fakeUssd) ListServerRuntimes(context.Context, *connect.Request[pluxv1.ListServerRuntimesRequest]) (*connect.Response[pluxv1.ListServerRuntimesResponse], error) {
 	return connect.NewResponse(&pluxv1.ListServerRuntimesResponse{ServerRuntimes: []*pluxv1.ServerRuntime{runtimeMsg()}}), nil
 }
 
-func (f fakeUssd) GetServerRuntime(context.Context, *connect.Request[pluxv1.GetServerRuntimeRequest]) (*connect.Response[pluxv1.GetServerRuntimeResponse], error) {
+func (fakeUssd) GetServerRuntime(context.Context, *connect.Request[pluxv1.GetServerRuntimeRequest]) (*connect.Response[pluxv1.GetServerRuntimeResponse], error) {
 	return connect.NewResponse(&pluxv1.GetServerRuntimeResponse{ServerRuntime: runtimeMsg()}), nil
 }
 
