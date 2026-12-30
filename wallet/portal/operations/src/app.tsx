@@ -17,6 +17,7 @@ import { addressOf, addressOfPage, may, navigation, open, PORTAL_PAGES } from '.
 import { places } from './lists';
 import { looksPersonal } from './parts';
 import { SECURITY_UNTIL } from './release';
+import { addressOfSaved, useSaved } from './saved';
 import { PageSwitch, Refused, SignInPage } from './screens';
 import { IDLE_LIFE, RENEW_EVERY, renew, type Signed, same, securityKey, signIn } from './session';
 import { useVersion } from './version';
@@ -99,6 +100,7 @@ export function App() {
   const ending = supportNotice(SECURITY_UNTIL, Date.now());
   if (signed) signed.client.frozen = version === 'refuses';
   const count = useCounts(signed, signed ? navigation(signed.rights).map((e) => e.label) : []);
+  const saved = useSaved(signed);
   const [finding, setFinding] = useState(false);
   const { pathname, search } = useLocation();
   const go = useNavigate();
@@ -124,6 +126,23 @@ export function App() {
       icon: Search,
       run: () => go(address(p.id)),
     }));
+  const filters = saved.filters.flatMap((f) => {
+    const to = addressOfSaved(f, rights);
+    if (!to) return [];
+    const note = PORTAL_PAGES.find((p) => p.id === f.page)?.title ?? '';
+    const label = `Filter ${f.name}`;
+    return [
+      {
+        key: `filter-${f.filterId}`,
+        group: 'open' as const,
+        right: true,
+        label,
+        note,
+        icon: Search,
+        run: () => go(to),
+      },
+    ];
+  });
   const opening = open(pathname === '/sign-in' ? '/' : pathname, rights);
   const page = opening.kind === 'page' ? opening.match : null;
   const here = entries.find((e) => [e.page, ...e.tabs.map(([id]) => id)].includes(page?.card.id ?? ''));
@@ -167,7 +186,7 @@ export function App() {
             run: () => go(p.address),
           }))
         }
-        commands={commands}
+        commands={[...filters, ...commands]}
       />
       {notice && <p role="status">{notice}</p>}
       {ending && <p role="status">{ending}</p>}
@@ -183,7 +202,14 @@ export function App() {
         </div>
       )}
       {page ? (
-        <PageSwitch key={`${signed.sessionId}${pathname}`} signed={signed} page={page} query={search} online={online} />
+        <PageSwitch
+          key={`${signed.sessionId}${pathname}`}
+          signed={signed}
+          page={page}
+          query={search}
+          online={online}
+          {...(rights.has('wallet.ops.daily') ? { save: saved.save } : {})}
+        />
       ) : (
         <Refused key={pathname} signed={signed} opening={opening} />
       )}

@@ -4,13 +4,14 @@
 //! Questions to `parties` and `consent`.
 
 use kit_contract::Value;
+use kit_contract::Wire as _;
 use kit_program::ask::NotDone;
 use serde_json::json;
 
 use super::{
-    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, END_RELATION, FIND_BY_VALUE, GET_ACCOUNT, GET_MASKED,
-    GET_NOTE, GET_PARTY, LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed, step, text,
-    unread,
+    ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, END_RELATION, FIND_BY_VALUE, GET_ACCOUNT, GET_CARE,
+    GET_MASKED, GET_NOTE, GET_PARTY, LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed,
+    step, text, unread,
 };
 
 /// What everybody may see of a party.
@@ -98,6 +99,14 @@ impl Net {
             Err(fault) if fault.is(1300) => Ok(None),
             Err(fault) => Err(fault),
         }
+    }
+
+    /// Whether a mark is in force that the person needs more care; what the mark says is not read.
+    pub(crate) async fn needs_care(&self, party: &str) -> Result<bool, NotDone> {
+        let body = json!({"partyId": party, "purpose": "more_care"});
+        let answer = self.read(GET_CARE, body).await?;
+        let fields = answer.as_object().ok_or_else(unread)?;
+        Ok(fields.get("care").is_some_and(|care| !care.is_null()))
     }
 
     /// The registered fields of a party for a purpose.
@@ -247,6 +256,21 @@ impl Net {
         let body = json!({"kind": "RISK_CASE_KIND_FRAUD", "subjectId": subject,
             "partyIds": parties, "reasonCode": reason});
         self.act(OPEN_CASE, &key, body).await.map(|_| ())
+    }
+
+    /// Opens the case of a report of a customer and gives its number; the same key again gives
+    /// the same case.
+    pub(crate) async fn report_case(&self, order: &trust::ReportOrder) -> Result<String, NotDone> {
+        let key = step(&["report_case", &order.key])?;
+        let movements: Vec<String> = order.movements.iter().map(ToString::to_string).collect();
+        let mut body = json!({"kind": "RISK_CASE_KIND_CUSTOMER_REPORT",
+            "subjectId": order.report.to_string(), "partyIds": [order.party.to_string()],
+            "movementIds": movements, "dueAt": order.decide_by.to_string()});
+        if let (Some(words), Some(fields)) = (&order.text, body.as_object_mut()) {
+            fields.insert("text".to_owned(), words.write());
+        }
+        let answer = self.act(OPEN_CASE, &key, body).await?;
+        text(&answer, "caseId").ok_or_else(unread)
     }
 
     /// Keeps the details of an account outside and gives their reference.

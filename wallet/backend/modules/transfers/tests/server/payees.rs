@@ -206,6 +206,20 @@ async fn a_saved_number_that_changed_hands_pays_nobody_unseen() {
     assert_eq!(world.count("prepared"), 1);
 }
 
+/// `risk` judges a payment by its receiver, never by the number of a saved payee.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_payee_is_told_with_the_receiver_that_risk_knows() {
+    let world = World::new().await;
+    let customer = json!({"receiver": {"walletNumber": "100000000002"}});
+    world.add(1, customer).await.unwrap();
+    let account = json!({"bankAccount": {"bankCode": "BANKA", "number": "100200301"}});
+    world.prepare(2, payment(account, 500)).await.unwrap();
+    let named = "SELECT count(*) FROM transfer.payee AS p JOIN transfer.kit_outbox AS o \
+         ON o.kind LIKE 'transfer.payeeAdded.%' \
+         AND o.data::jsonb ->> 'receiverRef' = coalesce(p.target_party_id, p.external_ref)";
+    assert_eq!(world.db.ask(named), "2");
+}
+
 // Verifies: TRF-003, TRF-013 (S).
 #[tokio::test(flavor = "multi_thread")]
 async fn no_name_and_no_number_is_stored_or_told() {

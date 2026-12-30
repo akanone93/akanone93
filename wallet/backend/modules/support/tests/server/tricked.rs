@@ -29,7 +29,7 @@ fn xu() -> TrickedRule {
 }
 
 /// The records of a payment at which the institution did everything right.
-const FAULTLESS: [&str; 4] = ["name_check", "warnings", "alerts", "care"];
+const FAULTLESS: [&str; 3] = ["name_check", "warnings", "alerts"];
 
 impl World {
     async fn place(law: TrickedRule, sent: &[(u8, i64)]) -> Self {
@@ -116,7 +116,7 @@ async fn a_place_without_a_refund_takes_the_case_and_staff_decide() {
         .unwrap();
     let words = done.statements.last().unwrap();
     let words = said(words);
-    for part in ["reason: proof", "proof: name_check", "The ombudsman"] {
+    for part in ["reason: proof", "proof: care, name_check", "The ombudsman"] {
         assert!(words.contains(part), "{words}");
     }
 }
@@ -234,6 +234,39 @@ async fn a_failing_of_the_institution_forbids_the_reason_of_negligence() {
             assert!(why.contains("the institution failed"), "{why}");
         }
     }
+}
+
+// Verifies: SUP-099 (S).
+#[tokio::test]
+async fn a_person_who_needs_more_care_is_never_called_negligent() {
+    let place = || World::place(xu(), &[(1, 90_000), (4, 5_000)]);
+    let why = ("refused", "gross_negligence");
+    let words = "SELECT string_agg(DISTINCT kind, ' ' ORDER BY kind)
+        FROM support.dispute_evidence WHERE kind LIKE '%care'";
+    let world = place().await;
+    // The word of any other part does not stand for the mark.
+    world.stub.state().dispute.records = vec!["name_check", "warnings", "alerts", "care"];
+    world.stub.state().dispute.care = Some(true);
+    let made = world.tricked(1, &[1, 4]).await.unwrap();
+    world.work().await;
+    assert_eq!(world.number(words), "more_care");
+    let two = signed(CLERK, true, 2);
+    let answer = world.settle_for(two, made.dispute_id, why, 0).await;
+    assert!(answer.is_err(), "{answer:?}");
+    // Not known is not "no": the case waits, and after its time the reason stays closed.
+    let world = place().await;
+    world.stub.state().dispute.care = None;
+    let made = world.tricked(1, &[1]).await.unwrap();
+    world.work().await;
+    let state = "SELECT state FROM support.dispute";
+    assert_eq!(world.number(state), "collecting");
+    world.stub.state().dispute.care = Some(false);
+    world.work().await;
+    assert_eq!(world.number(state), "deciding");
+    assert_eq!(world.number(words), "care");
+    let two = signed(CLERK, true, 2);
+    let answer = world.settle_for(two, made.dispute_id, why, 0).await;
+    assert!(answer.is_ok(), "{answer:?}");
 }
 
 #[tokio::test]

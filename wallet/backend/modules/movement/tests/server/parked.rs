@@ -20,7 +20,7 @@ use crate::world::World;
 const NOW: i64 = i64::MAX / 2;
 
 /// What must hold after every attack, whichever way the money went.
-fn settled(world: &World) {
+pub(crate) fn settled(world: &World) {
     for check in [
         "SELECT coalesce(sum(CASE WHEN side = 'debit' THEN amount ELSE -amount END), 0) \
          FROM ledger.line",
@@ -101,7 +101,7 @@ async fn a_report_survives_a_stop_at_every_step() {
 }
 
 /// A door whose statements name a currency that the wallet does not have.
-struct Foreign(Arc<Door>);
+pub(crate) struct Foreign(pub(crate) Arc<Door>);
 
 impl Arrivals for Foreign {
     fn read(&self, connector: &str, statement: &str) -> Option<Arrival> {

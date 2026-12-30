@@ -439,7 +439,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | Event | When | Content |
 |---|---|---|
-| `transfer.payeeAdded` | A payee was created | Payee ID, party ID, kind |
+| `transfer.payeeAdded` | A payee was created | Payee ID, party ID, kind, receiver as `risk` knows it: party or account outside |
 | `transfer.payeeChecked` | A name check ended | Payee ID, result, check ID |
 | `transfer.requestReceived` | A request reached a payer | Request ID, payer ID, origin, amount |
 | `transfer.requestAnswered` | Paid, declined, expired or cancelled | Request ID, answer, movement ID |

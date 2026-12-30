@@ -52,7 +52,11 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         reserved_names: Vec::new(),
         contract_version: String::new(),
         settles_at_once: false,
-        presented_max: None,
+        presented_max: chosen.minor_at(
+            "merchant.presentedNoApprovalMax",
+            0,
+            house.currency.decimals(),
+        ),
         national: Vec::new(),
         shops_max: count("merchant.shopsMax")?,
         tills_max: count("merchant.tillsMax")?,

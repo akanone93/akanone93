@@ -85,8 +85,12 @@ pub(crate) fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
         && quoted.tip == ask.tip
         && quote.movement_type.as_str() == ask.movement_type
         && quote.amount == ask.amount;
+    // Nothing leaves the source that the quote does not name as an amount or a charge.
+    let mut charges = quote.charges.iter().map(|c| c.amount.minor_units());
+    let named = charges.try_fold(asked, i64::checked_add);
     let sums = quote.total.currency() == currency
         && quote.total.minor_units() >= asked
+        && named.is_some_and(|named| quote.total.minor_units() <= named)
         && quote.received.currency() == currency
         && (1..=asked).contains(&quote.received.minor_units())
         && quote

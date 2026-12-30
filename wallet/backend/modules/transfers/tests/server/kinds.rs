@@ -109,6 +109,7 @@ async fn a_quote_for_something_else_is_never_shown() {
         (2, Engine::OtherAmount),
         (3, Engine::OtherReceiver),
         (4, Engine::OldQuote),
+        (5, Engine::HiddenCharge),
     ];
     for (key, engine) in hostile {
         world.around.state().engine = engine;

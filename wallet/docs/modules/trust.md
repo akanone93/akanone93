@@ -495,6 +495,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 |---|---|---|
 | No PIN and no proof for a stop | Seconds count, and a false stop costs only time | `TRS-014` |
 | A stop code on paper | A person without a phone has no other proof at hand; the code can do no harm | `trust.CreateStopCode` |
+| `trust.firstPaymentWait` and `trust.warningPause` have one value for the institution, whatever the age, level or warning | Values by age, level or warning have no written format yet | A format in §15 of configuration.md |
 | A lift waits 4 h | A thief with phone and PIN could otherwise lift it at once | `trust.liftWait` |
 | The app checks the signature of the watch | A stop that is only claimed is worse than none | `TRS-013` |
 | No score for security | A number invites comparison and hides what has to be done | — |

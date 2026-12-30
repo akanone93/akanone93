@@ -77,6 +77,8 @@ pub(crate) struct Parts {
     /// The movement that the person owns; its twin ending in 3 is equal.
     pub(crate) movement: DisputedMovement,
     pub(crate) evidence_up: bool,
+    /// Whether `parties` holds the mark that more care is needed, if it answers.
+    pub(crate) care: Option<bool>,
     /// The records that the other parts hold.
     pub(crate) records: Vec<&'static str>,
     /// Whether the movement of an event is without a completed payment.
@@ -119,6 +121,7 @@ impl Parts {
                 outside: false,
             },
             evidence_up: true,
+            care: Some(false),
             records: vec!["approval"],
             unpaid: true,
             protect_up: true,
@@ -191,6 +194,11 @@ impl DisputePorts for Stub {
         });
         let items: Vec<Evidence> = items.collect();
         ready(state.dispute.evidence_up.then_some(items))
+    }
+
+    fn needs_care(&self, party: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        assert_eq!(party.to_string(), PERSON);
+        ready(self.state().dispute.care)
     }
 
     fn protect(&self, step: Protection) -> impl Future<Output = Option<()>> + Send {

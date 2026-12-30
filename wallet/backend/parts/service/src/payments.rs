@@ -64,8 +64,13 @@ fn rules(chosen: &Chosen, house: &House) -> Result<Rules, StartFault> {
             .unwrap_or(false),
         debit_refund_days: term("debits.refundDays"),
         debit_unauthorised_months: term("debits.unauthorisedMonths"),
-        debit_max: 0,
-        debit_notice_days: term("debits.noticeDays").max(1),
+        debit_max: chosen
+            .minor_at("payment.debitMax", 0, house.currency.decimals())
+            .unwrap_or(0),
+        // The longer of both: the customer is told earlier, never later.
+        debit_notice_days: term("debits.noticeDays")
+            .max(u16::try_from(chosen.count("payment.debitNotice")?).unwrap_or(1))
+            .max(1),
         catalogue_refresh: chosen.span("payment.catalogueRefresh")?,
         catalogue_max_removal: chosen.count("payment.catalogueMaxRemoval")?,
         lookup_timeout: chosen.span("payment.lookupTimeout")?,

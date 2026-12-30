@@ -20,6 +20,7 @@ mod catalogue;
 mod debits;
 mod interface;
 mod interface_debits;
+mod parked;
 mod paying;
 mod privacy;
 mod proofs;

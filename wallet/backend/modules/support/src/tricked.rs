@@ -239,6 +239,29 @@ impl<P: Ports> SupportModule<P> {
                 None => return Ok(None),
             }
         }
+        // What another part says about care does not count: only `parties` holds the mark.
+        for one in &mut all {
+            one.retain(|e| e.kind.as_str() != "care");
+        }
+        match self.ports.needs_care(row.party()?).await {
+            Some(needs) => {
+                let word = if needs { "more_care" } else { "care" };
+                let code = |text| Code::parse(text).map_err(|_| Fault::Damaged("evidence"));
+                let own = Evidence {
+                    kind: code(word)?,
+                    source: code("parties")?,
+                    at: self.clock.now(),
+                    reference: "party.GetCare".to_owned(),
+                };
+                for one in &mut all {
+                    one.push(own.clone());
+                }
+            }
+            // Without an answer the case waits, but never beyond its time; then the missing
+            // word counts against the institution.
+            None if row.text("overdue_at").is_none() => return Ok(None),
+            None => {}
+        }
         Ok(Some(all))
     }
 

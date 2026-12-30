@@ -464,6 +464,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | A new legal bound applies on its date even without a new release | An institution must never operate outside the law because a release is late | §5.3 |
 | The first documents of a cell get an empty trial and are active at once; a cell is finished when one release exists | An empty cell has no day on which a trial could be played; everything else is checked as for every release | `first.rs` of the module |
 | `staff-configuration` starts only with a pack signed by the release line, and refuses prices and limits that nobody can read | It hands both on to every program; each of them checks the signature again | — |
+| A setting of a module that is an amount is read in minor units where it is a bare number, and in the main unit only where the value says `in the main unit` | Money is a whole number of minor units everywhere else; read the other way, a limit would be a hundred times too high | — |
 | The `rates` document holds sources and margins, not live rates | Rates change too often for approval; `pricing` watches them | — |
 | Going back is a new version | History stays complete and the checks run again | `CFG-052` |
 | Each part checks the signatures of a release itself | A program that only stores and delivers rules cannot make one | [ADR W-0015](../adr/w-0015-cells-and-parts.md) |

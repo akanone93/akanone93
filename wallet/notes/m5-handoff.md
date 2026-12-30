@@ -175,9 +175,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   needs `common.receives` for the two events of `risk`. `ARC-106` stays `SPEC` until then.
 - F4, `messages` gets no events yet: no document gives the rules and texts of an institution to
   its program (`Book`), so it would take an event over and send nothing.
-- `transfer.payeeAdded` names the saved payee (`pye_`), `risk.Decide` the receiver of the money. So
-  `payee_added_age` is never known, and its rule never fires. Proposed: one more field, the
-  receiver, in the event. `risk` does not read yet: `party.merged`, `party.erased`,
+- F4, `risk` does not read yet: `party.merged`, `party.erased`,
   `onboarding.started`, `trust.*`, `support.disputeDecided`, `agent.*`, `merchant.*`, `ops.*`.
 - F4, `ARC-105` stays `SPEC`: ports without another side stand in `absent!` of each file of
   `parts/service/src`. The largest: purposes for changing calls to connectors are not
@@ -198,12 +196,18 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
   `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
   delivered values and takes no released one until this is decided.
-- F13: `registers/readers/idle.txt` names the 379 keys and settings that no program reads,
+- F13: `registers/readers/idle.txt` names the 344 keys and settings that no program reads,
   `unproven.txt` the 329 with a reader that no test names; `reqcheck` holds both lists exact and
   lets them only shrink. `CFG-113` stays `SPEC` until both are empty, `CFG-114` until a test
   refuses `live` for one of them. Of the unread ones, those of sign-in, sessions and devices
   (`identity`), of `guard`, `ledger`, `movement`, `pricing-limits` and `wallets` belong to
   programs that are reserved.
+- F13, second round: `trust`, `cards`, `merchants`, `agents`, `payments` and `support` read 35 more
+  keys. The case of a fraud report now reaches `risk`; its other steps (dispute, recall, notice,
+  evidence, sessions, blocks, keeping) stay "not yet done" until those parts answer.
+- Tests, for the lead: `free_port` in `parts/identity`, `parts/staff`, `parts/staffing` and
+  `parts/engine` looks for a port and lets it go before the program starts; under load another
+  connection can take it ("the address cannot be used"). `parts/service/tests/harness` shows the cure.
 - F13, not built: `CFG-115` for the kinds of §15 beyond the ten in `schema.rs`, and `CFG-116`.
 - F14: `settlement` has no operation for a claim against another institution (`settlement.md` §6),
   and nothing that pays one. The ports `claim_share`, `set_against`, `arrived_movement` and
@@ -214,8 +218,9 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   hold for it. Unknown counts against the institution, so `gross_negligence` is refused always.
   Nobody calls `Support::money_returned` yet: the recall in `transfers` has to.
 - F14: `SUP-093`: `trust` must open the dispute `tricked` with `related_movement_ids`; `SUP-095`:
-  the report of a passed time by the watch is reserved. `SUP-099`: the evidence `more_care` needs
-  `support` to ask `party.GetCare`; the line in the register of calls is not made.
+  the report of a passed time by the watch is reserved. `SUP-099`: `support` asks
+  `party.GetCare` itself; the other words (name check, warnings, open alerts) still wait for
+  `movement` and `risk`.
 - F14: `PTY-110`: clearer warnings, the offer of a longer wait and the human contact are not built
   in `trust` and `support`; until then the mark is stored and told, and changes nothing.
 - F5, rows that stay `SPEC`: `SCR-123` needs the official technique list, which is not in the
@@ -244,7 +249,8 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   `PRT-541`, `PRT-542`, `PRT-551`, `PRT-552`, `PRT-570`, `PRT-571`, `PRT-580` and `PRT-583` (see
   §2 of `business-portal.md`: no test proves the whole row), `OPS-093` (the help of each page is
   built, in English only: the release has no texts of the portal in other languages), `OPS-110`
-  (palette and keyboard are built, saved filters are not drawn), `QLT-045` (no operation answers the
+  (palette, keyboard and saved filters are built and played against the stand-in; the
+  journey against running programs is missing), `QLT-045` (no operation answers the
   error budget), `VER-102` (the pictures are compared for 360, 768 and 1280 px in both directions;
   no job of the CI runs `bun run pictures`).
 - F7: the forms take text, numbers, choices and yes or no. An action that needs an amount, a list or
@@ -253,9 +259,9 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   (`onboarding.OpenImage`): `DocumentView` needs the parts put together.
 - F7: the pages of a partner ask for the number of the partner, because no operation names the
   partner of whoever asks; `merchant.GetOwnMerchant` is the pattern.
-- F7: `refunds_side_by_side_never_pass_the_amount` once saw `WLT-0010` for one of four refunds while
-  the browser tests ran beside it, and passed in three other runs. No amount was passed. The step
-  that answers this is not found yet (F10).
+- F7: `refunds_side_by_side_never_pass_the_amount` once saw `WLT-0010`. Most likely, not proven: a
+  request that waits longer than 1 s for a lock is told to ask again (`DbError::Locked`). The test now asks again with the
+  same key, as the answer says; the sum is checked as before.
 - F7: `portal/e2e/pictures.json` holds the first pictures as the program drew them. No person has
   looked at them yet; `VER-102` asks for that before they count as approved.
 - F9, built: `parts/service/tests/leaks` starts each of the 17 modules of the program and sends

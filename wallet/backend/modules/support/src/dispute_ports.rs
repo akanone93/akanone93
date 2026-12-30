@@ -329,6 +329,12 @@ pub trait DisputePorts: Send + Sync + 'static {
         ready(None)
     }
 
+    /// Whether the person has a mark in force that more care is needed (`party.GetCare`,
+    /// purpose `more_care`).
+    fn needs_care(&self, _party: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+
     /// Carries out a protective step.
     fn protect(&self, _step: Protection) -> impl Future<Output = Option<()>> + Send {
         ready(None)

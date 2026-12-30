@@ -55,6 +55,13 @@ fn cash_step(chosen: &Chosen, house: &House) -> Result<i64, StartFault> {
 fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
     let seconds = |key| Ok::<i64, StartFault>(chosen.seconds(key)?.into());
     let count = |key| chosen.count(key);
+    let minor = |key, at| chosen.minor_at(key, at, house.currency.decimals());
+    // Without a value every payer shows an identity and every difference is told.
+    let least = |key| minor(key, 0).unwrap_or(0);
+    let class = "agent.cashClassThresholds";
+    let classes = minor(class, 0)
+        .zip(minor(class, 1))
+        .filter(|(low, high)| low < high);
     Ok(Values {
         // The classes, their contract and what only a country can say come with the documents
         // of `configuration`; until then nobody can be taken on as an agent.
@@ -63,11 +70,11 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         one_institution: chosen.law_flag("agents.exclusive").unwrap_or(true),
         narrowings: Vec::new(),
         float_loans: false,
-        float_low_minimum: 0,
-        difference_alert: 0,
-        payer_id_threshold: 0,
-        cash_out_id_threshold: 0,
-        cash_class_thresholds: (0, i64::MAX),
+        float_low_minimum: least("agent.floatLowMinimum"),
+        difference_alert: least("agent.differenceAlert"),
+        payer_id_threshold: least("agent.payerIdThreshold"),
+        cash_out_id_threshold: least("agent.cashOutIdThreshold"),
+        cash_class_thresholds: classes.unwrap_or((0, i64::MAX)),
         cash_step_minor: cash_step(chosen, house)?,
         pass_mark: count("agent.passMark")?,
         test_attempts: count("agent.testAttempts")?,

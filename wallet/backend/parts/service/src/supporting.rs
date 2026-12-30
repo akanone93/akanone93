@@ -6,13 +6,16 @@
 
 use core::future::{Future, ready};
 use core::time::Duration;
+use std::sync::Arc;
 
 use kit_contract::Code;
-use kit_ids::{CalendarDate, Clock as _, SystemClock};
+use kit_ids::{CalendarDate, Clock as _, PartyId, SystemClock};
 use kit_money::Money;
 use kit_program::config::ConfigFault;
 use standing::{Chosen, House};
 use support::{Calendar, Deadline, DisputeSettings, KindRule, Settings, Team, TrickedRule};
+
+use crate::net::Net;
 
 const DAY: u64 = 86_400;
 const HOUR: u64 = 3_600;
@@ -37,14 +40,21 @@ const KINDS: &[Kind] = &[
     ("atm_no_cash", 90, 10, true, Some(120), false),
 ];
 
-/// The settings as the port of the module hands them out.
-pub(crate) struct Settled(pub(crate) Settings);
+/// What the module is told: its settings, and the answers of the parts that it may ask.
+pub(crate) struct Settled {
+    pub(crate) settings: Settings,
+    pub(crate) net: Arc<Net>,
+}
 
-impl support::DisputePorts for Settled {}
+impl support::DisputePorts for Settled {
+    async fn needs_care(&self, party: PartyId) -> Option<bool> {
+        self.net.needs_care(&party.to_string()).await.ok()
+    }
+}
 
 impl support::Ports for Settled {
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
-        ready(Some(self.0.clone()))
+        ready(Some(self.settings.clone()))
     }
 }
 
@@ -267,9 +277,12 @@ pub(crate) fn settings(chosen: &Chosen, house: &House) -> Result<Settings, Confi
         notice_before: chosen.span("support.noticeBefore")?,
         customer_reply_time: chosen.span("support.customerReplyTime")?,
         reopen_window: chosen.span("support.reopenWindow")?,
-        reopen_days: None,
+        reopen_days: chosen.count_at("support.reopenTime", 0).ok(),
         // None is allowed until an institution has said how much.
-        compensation_max: None,
+        compensation_max: chosen
+            .minor_at("support.compensationMax", 0, house.currency.decimals())
+            .filter(|units| *units > 0)
+            .map(|units| Money::new(house.currency, units)),
         case_rate: chosen.count("support.caseRate")?,
         disputes: disputes(chosen, house)?,
     })

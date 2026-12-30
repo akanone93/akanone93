@@ -40,7 +40,27 @@ struct Peers {
 fn settings(chosen: &Chosen, house: &House) -> Result<Settings, StartFault> {
     let count = |key| chosen.count(key);
     let country = &house.country;
+    // An amount that nobody has set allows nothing.
+    let minor = |key| {
+        chosen
+            .minor_at(key, 0, house.currency.decimals())
+            .unwrap_or(0)
+    };
+    let credit = chosen.word("card.provisionalCredit")?;
+    let credit = (credit != "off").then(|| chosen.span("card.provisionalCredit"));
+    let topup_card_max = minor("card.topupCardMax");
     Ok(Settings {
+        online_fallback: chosen.word("card.onlineFallback")?.to_owned(),
+        provisional_credit: credit.transpose()?,
+        topup_day_max: minor("card.topupDayMax"),
+        topup_card_max,
+        new_card_max: minor("card.newCardMax").min(topup_card_max),
+        stand_in_payment_max: minor("card.standInPaymentMax"),
+        stand_in_day_max: minor("card.standInDayMax"),
+        max_per_person: count("card.maxPerPerson")?.into(),
+        activation_attempts: count("card.activationAttempts")?,
+        delayed_categories: chosen.words("card.delayedCategories"),
+        long_hold_categories: chosen.words("card.longHoldCategories"),
         online_approval_lifetime: chosen.span("card.onlineApprovalLifetime")?,
         dispute_window: chosen.span("card.disputeWindow")?,
         evidence_reminder: chosen.span("card.evidenceReminder")?,

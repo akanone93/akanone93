@@ -145,7 +145,11 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
             observe(tx, e.mark(e.text("partyId")?, "limit_raise", "", false)).await?;
         }
         "transfer.payeeAdded" => {
-            let name = format!("payee_added:{}", e.text("payeeId")?);
+            // An older sender names only the saved payee, by which no payment is judged.
+            let receiver = e
+                .some("receiverRef")
+                .map_or_else(|| e.text("payeeId"), Ok)?;
+            let name = format!("payee_added:{receiver}");
             observe(tx, e.mark(e.text("partyId")?, &name, "", true)).await?;
         }
         "movement.completed" | "movement.received" => movement(tx, e).await?,

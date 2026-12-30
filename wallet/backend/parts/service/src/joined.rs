@@ -4,11 +4,12 @@
 //! The modules `trust`, `support`, `reach` and `insights` with the values of the institution. No
 //! other part is reachable yet, so every operation that needs an answer of one is refused.
 
-use core::future::Future;
+use core::future::{Future, ready};
 use core::pin::Pin;
+use core::time::Duration;
 use std::sync::Arc;
 
-use kit_contract::{Code, Module};
+use kit_contract::{Code, EntityRef, Module};
 use kit_db::{Database, Tx};
 use kit_ids::{Clock as _, PartyId, Random, SystemClock};
 use kit_jobs::Step;
@@ -20,8 +21,13 @@ use kit_program::run::StartFault;
 use reach::window::{Asked, Portfolio};
 use reach::{Configuration, GapSettings, LanguageEntry, UssdSettings, WindowSettings};
 use standing::{Chosen, House};
+use trust::{
+    KeepRules, NoticeLimits, Protective, ReportAction, ReportDone, ReportOrder, ReportSettings,
+    TrustWarningCode,
+};
 
 use crate::around::Around;
+use crate::net::Net;
 use crate::supporting::{Settled, settings};
 
 /// How many persons one page of a job holds.
@@ -68,27 +74,103 @@ fn reached(chosen: &Chosen) -> Result<Reached, StartFault> {
     })
 }
 
-/// What `trust` is told. No other part is joined to it.
-struct Trusted(trust::Settings);
+/// What `trust` is told, and the parts that it asks.
+struct Trusted {
+    settings: trust::Settings,
+    protective: Protective,
+    notices: NoticeLimits,
+    reports: ReportSettings,
+    /// `trust.warningPause`, the same for every warning.
+    pause: Duration,
+    /// `trust.warningShare` in hundredths of a percent.
+    share: u32,
+    /// `trust.firstPaymentWait` of the institution, the same for every customer.
+    floor: Duration,
+    net: Arc<Net>,
+}
 
-impl trust::ReportPorts for Trusted {}
+impl trust::ReportPorts for Trusted {
+    fn report_settings(&self) -> impl Future<Output = Option<ReportSettings>> + Send {
+        ready(Some(self.reports))
+    }
 
-impl trust::Ports for Trusted {
-    fn settings(&self) -> impl Future<Output = Option<trust::Settings>> + Send {
-        core::future::ready(Some(self.0))
+    /// The case goes to `risk`; every other step waits for a part that does not answer yet.
+    async fn act(&self, order: &ReportOrder) -> Option<ReportDone> {
+        if order.action != ReportAction::Case {
+            return None;
+        }
+        let case = self.net.report_case(order).await.ok()?;
+        EntityRef::parse(&case).ok().map(ReportDone::Referenced)
     }
 }
 
-fn trusted(chosen: &Chosen) -> Result<Trusted, StartFault> {
-    Ok(Trusted(trust::Settings {
-        undo_time: chosen.span("trust.undoTime")?,
-        lift_wait: chosen.span("trust.liftWait")?,
-        stop_cancel_age: chosen.span("trust.stopCancelAge")?,
-        stop_code_tries: chosen.count("trust.stopCodeTries")?,
-        stops_per_network: chosen.count("trust.stopsPerNetwork")?,
-        trusted_answer_time: chosen.span("trust.trustedAnswerTime")?,
-        hint_max_age: chosen.span("trust.hintMaxAge")?,
-    }))
+impl trust::Ports for Trusted {
+    fn settings(&self) -> impl Future<Output = Option<trust::Settings>> + Send {
+        ready(Some(self.settings))
+    }
+    fn protective(&self) -> impl Future<Output = Option<Protective>> + Send {
+        ready(Some(self.protective))
+    }
+    fn first_payment_floor(&self, _: PartyId) -> impl Future<Output = Option<Duration>> + Send {
+        ready(Some(self.floor))
+    }
+    fn notice_limits(&self) -> impl Future<Output = Option<NoticeLimits>> + Send {
+        ready(Some(self.notices))
+    }
+    fn warning_pause(&self, _: TrustWarningCode) -> impl Future<Output = Option<Duration>> + Send {
+        ready(Some(self.pause))
+    }
+    fn warning_share(&self) -> impl Future<Output = Option<u32>> + Send {
+        ready(Some(self.share))
+    }
+}
+
+fn trusted(chosen: &Chosen, house: &House, net: Arc<Net>) -> Result<Trusted, StartFault> {
+    let small = |key| {
+        let found = chosen.count(key)?;
+        u8::try_from(found).map_err(|_| ConfigFault::Invalid(key, "a small number"))
+    };
+    let keep = chosen.word("trust.keepAtReceiver")? == "on";
+    let rules = KeepRules {
+        window: chosen.span("trust.keepWindow")?,
+        time: chosen.span("trust.keepTime")?,
+        per_reporter: chosen.count("trust.keepPerReporter")?,
+    };
+    // The delivered value is a bare zero.
+    let floor = chosen.span("trust.firstPaymentWait").or_else(|fault| {
+        let none = chosen.word("trust.firstPaymentWait")? == "0";
+        none.then_some(Duration::ZERO).ok_or(fault)
+    });
+    Ok(Trusted {
+        settings: trust::Settings {
+            undo_time: chosen.span("trust.undoTime")?,
+            lift_wait: chosen.span("trust.liftWait")?,
+            stop_cancel_age: chosen.span("trust.stopCancelAge")?,
+            stop_code_tries: chosen.count("trust.stopCodeTries")?,
+            stops_per_network: chosen.count("trust.stopsPerNetwork")?,
+            trusted_answer_time: chosen.span("trust.trustedAnswerTime")?,
+            hint_max_age: chosen.span("trust.hintMaxAge")?,
+        },
+        protective: Protective {
+            loosen_wait: chosen.span("trust.loosenWait")?,
+            trusted_min_level: small("trust.trustedMinLevel")?,
+            trusted_for: small("trust.trustedFor")?,
+            currency: house.currency,
+        },
+        notices: NoticeLimits {
+            most: small("trust.noticeMax")?,
+            life: chosen.span("trust.noticeLife")?,
+        },
+        reports: ReportSettings {
+            window: chosen.span("trust.reportWindow")?,
+            deadline: chosen.span("trust.reportDeadline")?,
+            keep: keep.then_some(rules),
+        },
+        pause: chosen.span("trust.warningPause")?,
+        share: chosen.tenths("trust.warningShare")?.saturating_mul(10),
+        floor: floor?,
+        net,
+    })
 }
 
 fn insight(chosen: &Chosen, house: &House) -> Result<insights::Settings, StartFault> {
@@ -144,9 +226,9 @@ pub(crate) async fn trust(
     }
     let register = include_str!("../../../../registers/settings/trust.json");
     let (keys, random_of) = (keys.clone(), random.clone());
-    let module = around.live(register, move |_, chosen, _| {
+    let module = around.live(register, move |around, chosen, house| {
         Ok(trust::TrustModule::new(
-            Arc::new(trusted(chosen)?),
+            Arc::new(trusted(chosen, &house, around.net.clone())?),
             random_of.clone(),
             trust::Keys::new(&keys.mark),
             trust::Timing::default(),
@@ -181,11 +263,14 @@ pub(crate) async fn support(
         .await?;
     let register = include_str!("../../../../registers/settings/support.json");
     let (keys, random_of, database_of) = (keys.clone(), random.clone(), database.clone());
-    let module = around.live(register, move |_, chosen, house| {
+    let module = around.live(register, move |around, chosen, house| {
         let sealed = support::Keys::new(&keys.mark, &keys.seal)
             .ok_or(StartFault::Keys("the keys of the module"))?;
         Ok(support::SupportModule::new(
-            Arc::new(Settled(settings(chosen, &house)?)),
+            Arc::new(Settled {
+                settings: settings(chosen, &house)?,
+                net: around.net.clone(),
+            }),
             sealed,
             Arc::new(SystemClock),
             random_of.clone(),

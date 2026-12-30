@@ -74,6 +74,7 @@ called! {
     GET_ACCOUNT = "party.GetExternalAccount", Parties, false;
     PUT_NOTE = "party.PutNote", Parties, true;
     GET_NOTE = "party.GetNote", Parties, false;
+    GET_CARE = "party.GetCare", Parties, false;
     CALL_DIRECT = "connector.CallDirect", Connectors, true;
     CHECK_CONSENT = "consent.Check", Consent, false;
     OPEN_CASE = "risk.OpenCase", Risk, true;

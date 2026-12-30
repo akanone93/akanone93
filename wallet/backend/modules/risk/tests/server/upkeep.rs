@@ -86,6 +86,29 @@ async fn events_of_other_modules_become_signals_once() {
     );
 }
 
+// Verifies: RSK-012.
+#[tokio::test]
+async fn a_payment_to_a_payee_of_this_minute_meets_its_rule() {
+    let world = World::new(&[rule(
+        "young_payee",
+        r#"{"field":"payee_added_age","operator":"below","value":1800}"#,
+        r#""decision":"hold""#,
+        10,
+    )])
+    .await;
+    // A payee that was saved, but not the one that is paid.
+    let mut added = serde_json::json!({"partyId": PARTY, "kind": "TRANSFER_PAYEE_KIND_WALLET",
+        "payeeId": "pye_01m8qedc00e008000000000001",
+        "receiverRef": "pty_01m8qedc00e008000000000008"});
+    event(&world, "transfer.payeeAdded", "evt-1", added.clone()).await;
+    let paid = world.outcome(1, &payment(1, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Allow);
+    added["receiverRef"] = PAYEE.into();
+    event(&world, "transfer.payeeAdded", "evt-2", added).await;
+    let paid = world.outcome(2, &payment(2, 100, PAYEE)).await;
+    assert_eq!(paid, RiskOutcome::Hold);
+}
+
 // Verifies: RSK-014, RSK-051.
 #[tokio::test]
 async fn background_work_folds_reports_and_recalculates() {

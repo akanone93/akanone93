@@ -76,6 +76,8 @@ pub(crate) enum Engine {
     Unknown,
     OtherAmount,
     OtherReceiver,
+    /// More leaves the source than the amount and the charges say.
+    HiddenCharge,
     OldQuote,
     /// The quote holds every field that movement can give.
     Full,

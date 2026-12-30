@@ -11,6 +11,7 @@ import { cardOf, DESCRIPTIONS, load, requestOf, visibleReads } from './engine';
 import type { Match, Opening } from './guard';
 import { ListView } from './list-view';
 import { lost, type Part, sentence } from './parts';
+import type { Saved } from './saved';
 import type { Signed } from './session';
 import { ChangeActions } from './signing';
 import { PageView } from './view-page';
@@ -69,9 +70,9 @@ export function Refused({ signed, opening }: { signed: Signed; opening: Opening 
   );
 }
 
-type Props = { signed: Signed; page: Match; query: string; online: boolean };
+type Props = { signed: Signed; page: Match; query: string; online: boolean; save?: Saved['save'] };
 
-export function PageSwitch({ signed, page, query, online }: Props) {
+export function PageSwitch({ signed, page, query, online, save }: Props) {
   const [parts, setParts] = useState<ReadonlyMap<string, Part>>(new Map());
   const [round, setRound] = useState(0);
   const description = DESCRIPTIONS.find((d) => d.id === page.card.id);
@@ -97,6 +98,8 @@ export function PageSwitch({ signed, page, query, online }: Props) {
     };
   }, [description, online, query, signed.client, signed.rights, fixed, round]);
   const card = cardOf(page.card.id);
+  // The queue is filtered and saved as every list, until one item is open.
+  const queue = page.card.id === 'OP-03' && Object.keys(page.params).length === 0;
   const [acting, setActing] = useState<string | null>(null);
   // While an action is prepared the record is read again, so that a change is seen (PRT-033).
   useEffect(() => {
@@ -123,7 +126,7 @@ export function PageSwitch({ signed, page, query, online }: Props) {
           parts={parts}
           online={online}
           onAct={setActing}
-          {...(card.layout === 'List' && description.reads[0]
+          {...((card.layout === 'List' || queue) && description.reads[0]
             ? {
                 list: (first: Record_) => (
                   <ListView
@@ -135,6 +138,9 @@ export function PageSwitch({ signed, page, query, online }: Props) {
                     columns={description.columns}
                     rights={signed.rights}
                     empty={description.creates}
+                    {...(save && Object.keys(page.params).length === 0
+                      ? { save: (name, chosen) => save(page.card.id, name, chosen) }
+                      : {})}
                   />
                 ),
               }

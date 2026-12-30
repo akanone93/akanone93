@@ -271,6 +271,31 @@ impl Chosen {
         Ok(found.0)
     }
 
+    /// The amount at this place in minor units: a bare number is one already, as everywhere in
+    /// the pack; `1,000 in the main unit` is one of a currency with so many places. Nothing
+    /// where the value is no number, as `country value`.
+    #[must_use]
+    pub fn minor_at(&self, key: &str, at: usize, decimals: u8) -> Option<i64> {
+        let (units, unit) = self.part(key, at).and_then(number)?;
+        match unit {
+            "" => Some(units.into()),
+            "in the main unit" => {
+                let whole = 10_i64.checked_pow(decimals.into())?;
+                i64::from(units).checked_mul(whole)
+            }
+            _ => None,
+        }
+    }
+
+    /// All words of a list; a value that is only described, as `delivered list`, has none.
+    #[must_use]
+    pub fn words(&self, key: &str) -> Vec<String> {
+        let all = self.values.get(key).map_or(&[][..], Vec::as_slice);
+        let word = |part: &&String| !part.starts_with("delivered ");
+        let snake = |part: &String| part.replace(' ', "_");
+        all.iter().filter(word).map(snake).collect()
+    }
+
     /// The first count.
     ///
     /// # Errors
@@ -418,5 +443,81 @@ mod tests {
         assert_eq!(without.law_flag("fees.yearlyStatement"), Some(false));
         let none = without.law_words("transfers.partyData");
         assert!(none.iter().all(|word| word == "none"));
+    }
+
+    fn delivered(register: &str) -> Chosen {
+        Chosen::delivered(register).unwrap()
+    }
+
+    #[test]
+    fn the_delivered_values_of_trust_are_read() {
+        let trust = delivered(include_str!("../../../../registers/settings/trust.json"));
+        let hours = |key| trust.span(key).unwrap().as_secs().div_euclid(3600);
+        assert_eq!(hours("trust.loosenWait"), 24);
+        assert_eq!(hours("trust.reportWindow"), 400 * 24);
+        assert_eq!(hours("trust.reportDeadline"), 2);
+        assert_eq!(hours("trust.keepWindow"), 24);
+        assert_eq!(hours("trust.keepTime"), 24);
+        assert_eq!(hours("trust.noticeLife"), 30 * 24);
+        assert_eq!(trust.seconds("trust.warningPause").unwrap(), 10);
+        assert_eq!(trust.count("trust.trustedMinLevel").unwrap(), 2);
+        assert_eq!(trust.count("trust.trustedFor").unwrap(), 5);
+        assert_eq!(trust.count("trust.keepPerReporter").unwrap(), 2);
+        assert_eq!(trust.count("trust.noticeMax").unwrap(), 2);
+        assert_eq!(trust.tenths("trust.warningShare").unwrap(), 20);
+        // Nothing is kept at a receiver and nobody waits until somebody says so.
+        assert_eq!(trust.word("trust.keepAtReceiver").unwrap(), "off");
+        assert_eq!(trust.word("trust.firstPaymentWait").unwrap(), "0");
+    }
+
+    #[test]
+    fn amounts_are_read_in_minor_units_and_words_are_no_amount() {
+        let of = |text| delivered(text);
+        let payments = of(include_str!("../../../../registers/settings/payments.json"));
+        assert_eq!(payments.minor_at("payment.debitMax", 0, 2), Some(100_000));
+        assert_eq!(payments.minor_at("payment.debitMax", 0, 0), Some(1_000));
+        assert_eq!(payments.count("payment.debitNotice").unwrap(), 1);
+        let own = r#"{"settings": [{"keys": ["a.most"], "default": "2 500"},
+            {"keys": ["a.odd"], "default": "5 crates"}]}"#;
+        assert_eq!(of(own).minor_at("a.most", 0, 2), Some(2_500));
+        assert_eq!(of(own).minor_at("a.odd", 0, 2), None);
+        // What a country or a product has to say is not known until it is said.
+        let agents = of(include_str!("../../../../registers/settings/agents.json"));
+        for key in [
+            "agent.floatLowMinimum",
+            "agent.differenceAlert",
+            "agent.payerIdThreshold",
+            "agent.cashOutIdThreshold",
+            "agent.cashClassThresholds",
+        ] {
+            assert_eq!(agents.minor_at(key, 0, 2), None, "{key}");
+        }
+        let merchants = of(include_str!(
+            "../../../../registers/settings/merchants.json"
+        ));
+        let key = "merchant.presentedNoApprovalMax";
+        assert_eq!(merchants.minor_at(key, 0, 2), None);
+        let support = of(include_str!("../../../../registers/settings/support.json"));
+        let none = support.minor_at("support.compensationMax", 0, 2);
+        assert_eq!(none, None);
+        assert!(support.count("support.reopenTime").is_err());
+    }
+
+    #[test]
+    fn the_delivered_values_of_cards_allow_no_money() {
+        let cards = delivered(include_str!("../../../../registers/settings/cards.json"));
+        for key in ["card.standInPaymentMax", "card.standInDayMax"] {
+            assert_eq!(cards.minor_at(key, 0, 2), Some(0), "{key}");
+        }
+        for key in ["card.topupDayMax", "card.topupCardMax", "card.newCardMax"] {
+            assert_eq!(cards.minor_at(key, 0, 2), None, "{key}");
+        }
+        assert_eq!(cards.count("card.maxPerPerson").unwrap(), 5);
+        assert_eq!(cards.count("card.activationAttempts").unwrap(), 3);
+        assert_eq!(cards.word("card.onlineFallback").unwrap(), "refuse");
+        assert_eq!(cards.word("card.provisionalCredit").unwrap(), "off");
+        assert_eq!(cards.words("card.delayedCategories"), ["gambling"]);
+        let long = cards.words("card.longHoldCategories");
+        assert_eq!(long, ["hotels", "car_hire"]);
     }
 }
