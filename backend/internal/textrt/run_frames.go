@@ -448,7 +448,7 @@ func (r *graphRunner) attempt(ctx context.Context, x *run, f *frame, st *stepMod
 		return actionResult{}, &stepScope{note: "the action is silent on the channel"}, nil
 	}
 	call := r.callOf(x, f, st, action)
-	if err := f.exec.inputs(call); err != nil {
+	if err := f.exec.inputs(call, !f.graph.personalEvent || f.sensitive); err != nil {
 		return actionResult{}, nil, err
 	}
 	if err := f.exec.optimistic(call); err != nil {
@@ -488,8 +488,11 @@ func (r *graphRunner) owner(x *run, g *graphModel) *pluginModel {
 }
 
 // inputs evaluates the inputs of a step. The condition of dbQuery is
-// evaluated once per record by its handler (DB-006).
-func (x *execution) inputs(c *actionCall) error {
+// evaluated once per record by its handler (DB-006). strict says that what the
+// compiler keeps out of records is sensitive as well. It is not where the
+// reason may be a typed value that is no secret: only what reads a sensitive
+// value at run time is then.
+func (x *execution) inputs(c *actionCall, strict bool) error {
 	c.input, c.sensitive = make(pxl.Map, len(c.step.input)), map[string]bool{}
 	for i := range c.action.Inputs {
 		in := &c.action.Inputs[i]
@@ -497,7 +500,7 @@ func (x *execution) inputs(c *actionCall) error {
 		if v == nil {
 			continue
 		}
-		if c.env.readsSensitive(v) || slices.Contains(c.step.redact, in.ID) {
+		if c.env.readsSensitive(v) || (strict && slices.Contains(c.step.redact, in.ID)) {
 			c.sensitive[in.Name] = true
 		}
 		if c.action.Name == "dbQuery" && in.Name == "where" {

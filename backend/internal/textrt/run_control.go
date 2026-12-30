@@ -181,7 +181,7 @@ func runSwitch(_ context.Context, c *actionCall) (actionResult, error) {
 func runStop(_ context.Context, c *actionCall) (actionResult, error) {
 	text, failed := c.input["error"].(string)
 	switch {
-	case failed && c.sensitive["error"]:
+	case failed && !c.recorded("error"):
 		return actionResult{}, fail(plxerr.ActionCustomError, "stop: "+Redacted)
 	case failed:
 		return actionResult{}, fail(plxerr.ActionCustomError, "stop: %s", text)

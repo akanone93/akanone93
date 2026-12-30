@@ -52,7 +52,7 @@ func runTrackEvent(ctx context.Context, c *actionCall) (actionResult, error) {
 	props, _ := c.input["props"].(pxl.Map)
 	raw := c.raw("props")
 	for key, v := range props {
-		if !c.sensitive["props"] || (raw != nil && !secretEntry(c.env, raw, key)) {
+		if c.recorded("props") || (raw != nil && !secretEntry(c.env, raw, key)) {
 			e.Attributes["props."+key] = textOf(v)
 		}
 	}
@@ -60,12 +60,13 @@ func runTrackEvent(ctx context.Context, c *actionCall) (actionResult, error) {
 	return actionResult{}, nil
 }
 
-// secretEntry says whether a field of an object reads a sensitive value, or
+// secretEntry says whether a field of an object of which something is never
+// recorded reads a sensitive value, the event or what a step made of it, or
 // cannot be told from the others.
 func secretEntry(env evalEnv, v *valueModel, name string) bool {
 	for _, x := range v.entries {
 		if x.name == name {
-			return env.readsSensitive(x.value)
+			return env.readsSensitive(x.value) || x.value.readsRoot("event", "steps")
 		}
 	}
 	return true
