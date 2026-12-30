@@ -3,11 +3,12 @@
 /** The described lists as the operations portal draws them. */
 import { ListView as KitList, type Lists } from '@wallet/portal-kit/pages/ListView';
 import type { ComponentProps } from 'react';
-import { addressOf } from './guard';
+import { addressOf, addressOfRecord } from './guard';
 import { blockOf, filtersOf, fromAddress, toAddress } from './lists';
 
 const LISTS: Lists = {
   addressOf,
+  addressOfRecord,
   blockOf,
   filtersOf,
   fromAddress,

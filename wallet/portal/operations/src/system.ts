@@ -42,9 +42,9 @@ export const SYSTEM = [
   describe(
     'OP-125',
     'The module creates what stands here.',
-    'List Calls connector.ListCalls;Get Call connector.GetCall;Open Message connector.OpenMessage+wallet.connector.message',
+    'List Calls connector.ListCalls;Get Call connector.GetCall',
     '',
-    'Hand the result over again connector.RepeatHandOver',
+    'Open the message connector.OpenMessage;Hand the result over again connector.RepeatHandOver',
   ),
   describe(
     'OP-126',

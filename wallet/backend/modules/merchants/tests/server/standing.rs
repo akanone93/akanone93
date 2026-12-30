@@ -8,7 +8,7 @@ use merchants::{Disputed, MerchantState, Stand};
 use serde_json::{Value, json};
 
 use crate::help::{sale, told};
-use crate::seed::{CASHIER, ME, MERCHANT, NOTICE, movement};
+use crate::seed::{CASHIER, ME, MERCHANT, NOTICE, RIVAL, movement};
 use crate::stage::{money, stage};
 use crate::world::World;
 
@@ -375,4 +375,22 @@ async fn a_price_list_has_an_end() {
         world.does(ME, "PutPriceList", 3, list(1, &first)).await,
         Err("WLT-0006".to_owned())
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_own_merchant_is_the_one_acted_for_and_no_other() {
+    let world = opened("shop+rival").await;
+    for whom in [None, Some(ME), Some(MERCHANT)] {
+        let found = world.acting("GetOwnMerchant", whom, json!({})).await;
+        assert_eq!(found, Ok(json!({"merchantId": MERCHANT})), "{whom:?}");
+    }
+    // Acting for somebody without a merchant does not fall back to the own one.
+    let nobody = world
+        .acting("GetOwnMerchant", Some(CASHIER), json!({}))
+        .await;
+    assert_eq!(nobody, Err("WLT-0004".to_owned()));
+    // Finding a merchant gives no right in it.
+    world.outside.state().turned.insert("has_right");
+    let refused = world.acting("GetOwnMerchant", Some(RIVAL), json!({})).await;
+    assert_eq!(refused, Err("WLT-0004".to_owned()));
 }

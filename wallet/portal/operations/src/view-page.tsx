@@ -4,7 +4,7 @@
 import { PageView as KitPage, type Looks, type PageProps } from '@wallet/portal-kit/pages/PageView';
 import { whoSigns } from './action';
 import { opens, visibleReads } from './engine';
-import { addressOf } from './guard';
+import { addressOf, addressOfRecord } from './guard';
 import type { Record_, Value } from './wire';
 import { wordsOf } from './words';
 
@@ -20,6 +20,7 @@ const LOOKS: Looks = {
   opens,
   visibleReads,
   addressOf,
+  addressOfRecord,
   ask: 'Ask your head of unit.',
   below: (value: Record_) => (value.change ? <Signers change={value.change} /> : null),
 };

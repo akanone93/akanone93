@@ -544,7 +544,7 @@ kit_contract::message! {
     }
     /// Request of `GetProof`.
     pub struct GetProofRequest {
-        /// Number of the proof.
+        /// Number of the proof. 0 is the newest that has a result.
         number: u64,
     }
     /// Answer of `GetProof`.

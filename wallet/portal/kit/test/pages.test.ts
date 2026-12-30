@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 import { expect, test } from 'bun:test';
+import { approvalsOf, markFaults, outsideCalls } from '../tools/marks.ts';
 import { cardFaults, generate, load } from '../tools/pages.ts';
 import { callsOf, emptyProto, readCards, readProto } from '../tools/sources.ts';
 
@@ -42,4 +43,52 @@ test('the register is made from the cards, without a page of the console', async
   const { cards } = load();
   expect(cards.filter((card) => card.file === 'console.md')).toEqual([]);
   expect(cards.length).toBeGreaterThan(100);
+});
+
+// Verifies: PRT-001.
+test('a message without fields is in the tables, so that its operation can be called', () => {
+  const proto = emptyProto();
+  readProto(proto, 'message NothingRequest {}\nmessage OneRequest {\n  // Name. Type: code.\n  string name = 1;\n}\n');
+  expect(proto.messages.get('NothingRequest')?.size).toBe(0);
+  expect(proto.messages.get('OneRequest')?.size).toBe(1);
+  const { files } = generate();
+  for (const [name, text] of Object.entries(files).filter(([file]) => file.endsWith('client.gen.ts'))) {
+    for (const [, op = '', input = ''] of text.matchAll(/^ {2}"([a-z]+\.\w+)": "(\w+) /gm)) {
+      expect(text.includes(`"${input}": `), `${name} ${op}`).toBe(true);
+    }
+  }
+});
+
+// Verifies: PRT-501 (C). Example: PRT-501/a.
+test('a mark that differs from the approval of the module, and an operation without a place, are faults', () => {
+  const approvals = approvalsOf(
+    `service BusinessService {
+  rpc SuspendUser(A) returns (B) {
+    option (declaration) = {
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+    };
+  }
+  rpc ListUsers(A) returns (B) {
+    option (declaration) = {
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+}`,
+  );
+  const card = (calls: { op: string; cls?: string }[]) => {
+    const { cards } = load();
+    const [first] = cards.filter((found) => found.id === 'BP-75');
+    if (!first) throw new Error('BP-75');
+    return [{ ...first, calls }];
+  };
+  const [suspend, list] = ['business.SuspendUser', 'business.ListUsers'];
+  expect(markFaults(card([{ op: suspend, cls: 'phone' }, { op: list }]), approvals, [], [])).toEqual([]);
+  expect(markFaults(card([{ op: suspend }]), approvals, [], [])).toHaveLength(1);
+  expect(markFaults(card([{ op: list, cls: 'phone' }]), approvals, [], [])).toHaveLength(1);
+  const table = '| `business.ListUsers`, `SuspendUser` | `business`, `system` (`merchant`) | All | `session` |';
+  expect(outsideCalls(table)).toEqual([list, suspend]);
+  expect(outsideCalls(table.replace('`business`, ', ''))).toEqual([]);
+  expect(markFaults([], approvals, [list, suspend], [suspend])).toHaveLength(1);
+  // The real cards and tables have none, and the check runs wherever the tables are made or compared.
+  expect(load().faults).toEqual([]);
 });

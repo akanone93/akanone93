@@ -12,6 +12,7 @@ kit_contract::fake! {
         acts Apply fn apply(ApplyRequest) -> ApplyResponse;
         acts Upgrade fn upgrade(UpgradeRequest) -> UpgradeResponse;
         reads GetMerchant fn get_merchant(GetMerchantRequest) -> GetMerchantResponse;
+        reads GetOwnMerchant fn get_own_merchant(GetOwnMerchantRequest) -> GetOwnMerchantResponse;
         reads ListMerchants fn list_merchants(ListMerchantsRequest) -> ListMerchantsResponse;
         acts AcceptContract fn accept_contract(AcceptContractRequest) -> AcceptContractResponse;
         acts DecideApplication fn decide_application(DecideApplicationRequest) -> DecideApplicationResponse;

@@ -228,3 +228,26 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F8: `ONB-057` stays refused: the request layer hands no number of the operator to a call over
   USSD (`onboarding/src/start.rs`). The menus stand in the document and run in the simulator; the
   platform does not render the wallet plugins as menus yet.
+- F7, for the lead (sign-in): `STF-007` and `PRT-072`. A screen for a room needs `staff.StartDisplay`
+  to open a session, and the training mode needs `ops.GetSystemState` with the area `training`, which
+  answers `WLT-2517`. The wall itself is built (`PRT-073`) and opens with the rights of its person.
+- F7, rows that stay `SPEC`: `PRT-071` and `PRT-582` (every page has its test for full and empty
+  answers, refusals, lost answers and pictures, but not for each rule of its card), `PRT-023`,
+  `PRT-041` and `PRT-042` (rules are built, no test in the browser), `PRT-500`, `PRT-533`,
+  `PRT-541`, `PRT-542`, `PRT-551`, `PRT-552`, `PRT-570`, `PRT-571`, `PRT-580` and `PRT-583` (see
+  §2 of `business-portal.md`: no test proves the whole row), `OPS-093` (the help of each page is
+  built, in English only: the release has no texts of the portal in other languages), `OPS-110`
+  (palette and keyboard are built, saved filters are not drawn), `QLT-045` (no operation answers the
+  error budget), `VER-102` (the pictures are compared for 360, 768 and 1280 px in both directions;
+  no job of the CI runs `bun run pictures`).
+- F7: the forms take text, numbers, choices and yes or no. An action that needs an amount, a list or
+  a file says so and sends nothing (`kit/src/engine/inputs.ts`), so `business.AddMandate` is not
+  sent from BP-33. Pictures and files of an application are shown as their data, not drawn
+  (`onboarding.OpenImage`): `DocumentView` needs the parts put together.
+- F7: the pages of a partner ask for the number of the partner, because no operation names the
+  partner of whoever asks; `merchant.GetOwnMerchant` is the pattern.
+- F7: `refunds_side_by_side_never_pass_the_amount` once saw `WLT-0010` for one of four refunds while
+  the browser tests ran beside it, and passed in three other runs. No amount was passed. The step
+  that answers this is not found yet (F10).
+- F7: `portal/e2e/pictures.json` holds the first pictures as the program drew them. No person has
+  looked at them yet; `VER-102` asks for that before they count as approved.

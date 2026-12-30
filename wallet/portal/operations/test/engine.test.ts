@@ -89,6 +89,8 @@ test('each state of a part has its own words and a lost source keeps the value w
   const ready = partOf(start, { ...none, value: { items: [1] } }, { filtered: false });
   const stale = partOf(ready, { kind: 'unknown', at: '' }, { filtered: false });
   expect(sentence(stale, 'x')).toBe('Not known, last value 14:02:11.');
+  // An empty list is current: the first entry can be made there.
+  expect(actionsAllowed(true, { state: 'empty', why: 'nothing' })).toBe(true);
   expect([actionsAllowed(true, ready), actionsAllowed(true, stale), actionsAllowed(false, ready)]).toEqual([
     true,
     false,

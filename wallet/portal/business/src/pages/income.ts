@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Invoices, collections and requests: pages/biz-income.md (§5.3). */
 import { describe } from '@wallet/portal-kit/engine/describe';
-import { LACKS } from './lacks';
 
 export const INCOME = [
   describe(
@@ -47,5 +46,18 @@ export const INCOME = [
     'payerRef amount paid reference',
     'Change the collection business.ChangeCollection;Close business.CloseCollection',
   ),
-  describe('BP-32', LACKS, '', '', ''),
+  describe(
+    'BP-32',
+    'Requests for money appear here.',
+    'Requests transfer.ListRequests',
+    'amount dueDate state unknownRequester note expiresAt',
+    'Ask for money transfer.CreateRequest;Remind transfer.RemindRequest;Take back transfer.CancelRequest;Decline transfer.AnswerRequest',
+  ),
+  describe(
+    'BP-33',
+    'Mandates appear here once a signed one is uploaded.',
+    'Mandates business.ListMandates;Mandate business.GetMandate',
+    'externalRef masked largest signedOn state',
+    'Upload a mandate business.AddMandate;Confirm business.ConfirmMandate;End business.EndMandate',
+  ),
 ];

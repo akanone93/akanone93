@@ -72,6 +72,27 @@ pub(super) const GET_MERCHANT: Operation = Operation {
     takes_id: true,
 };
 
+/// `merchant.GetOwnMerchant`.
+#[rustfmt::skip]
+pub(super) const GET_OWN_MERCHANT: Operation = Operation {
+    name: "GetOwnMerchant",
+    full_name: "merchant.GetOwnMerchant",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Customer, &[Approval::Session]),
+        Access::new(Caller::Merchant, &[Approval::Session]),
+        Access::new(Caller::Business, &[Approval::Session]),
+    ],
+    permissions: &["shop.user"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `merchant.ListMerchants`.
 #[rustfmt::skip]
 pub(super) const LIST_MERCHANTS: Operation = Operation {

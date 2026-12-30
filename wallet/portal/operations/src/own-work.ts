@@ -56,7 +56,5 @@ export const OWN_WORK = [
     'OP-09',
     'The wall shows the state of the institution.',
     'State ops.GetSystemState;Queues ops.GetQueueStats;Day ops.GetDay;Proof line ledger.GetProof',
-    '',
-    'Start on this screen staff.StartDisplay',
   ),
 ];

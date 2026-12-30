@@ -191,6 +191,8 @@ kit_db::queries! {
     /// A proof.
     read FindProof = "queries/find_proof.sql":
         (i64) -> (String, String, String, String, i64, Option<i64>);
+    /// The newest proof that has a result.
+    read NewestProof = "queries/newest_proof.sql": () -> (i64);
     /// What a proof has found.
     read Differences = "queries/differences.sql": (i64) -> (
         String, Option<i64>, Option<RowId>, Option<String>, Option<i64>, Option<i64>

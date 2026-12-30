@@ -101,6 +101,11 @@ async function signedBy(key: string, pass: Record<string, string>, body: string)
   return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, found, bytes(sig), text);
 }
 
+/** An answer of a module that refuses. */
+export class Refuse {
+  constructor(readonly code: string) {}
+}
+
 export type World = {
   rights: Set<string>;
   /** Operations that were asked, with their bodies. */
@@ -148,6 +153,7 @@ export function modules(state: World): Transport {
       // A function answers by what was asked.
       const answer = typeof set === 'function' ? set(JSON.parse(init.body)) : set;
       if (answer === null) throw new Error('lost');
+      if (answer instanceof Refuse) return refuse(answer.code);
       return reply(answer);
     }
     return reply(answerOf(op) ?? {});

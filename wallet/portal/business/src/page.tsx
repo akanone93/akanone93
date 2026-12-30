@@ -8,7 +8,7 @@ import type { Record_ } from '@wallet/portal-kit/engine/wire';
 import { type Lists, ListView } from '@wallet/portal-kit/pages/ListView';
 import { type Looks, PageView } from '@wallet/portal-kit/pages/PageView';
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Act } from './act';
 import { DESCRIPTIONS } from './pages/all';
 import { Stop } from './protection';
@@ -21,11 +21,11 @@ const LOOKS: Looks = {
   opens: engine.opens,
   visibleReads: engine.visibleReads,
   addressOf: guard.addressOf,
+  addressOfRecord: guard.addressOfRecord,
   ask: 'An administrator of the company gives it.',
   // An empty list is current: the first supplier or invoice is made on it.
-  allows: (part) => part.state === 'ready' || part.state === 'empty',
 };
-const LISTS: Lists = { ...lists, addressOf: guard.addressOf };
+const LISTS: Lists = { ...lists, addressOf: guard.addressOf, addressOfRecord: guard.addressOfRecord };
 
 type Props = {
   signed: Signed;
@@ -36,11 +36,14 @@ type Props = {
   onNotMe: () => void;
 };
 
+const ownOf = (signed: Signed): Record<string, string> => (signed.merchantId ? { merchantId: signed.merchantId } : {});
+
 function useParts({ signed, page, query, online }: Props, round: number) {
   const [parts, setParts] = useState<ReadonlyMap<string, Part>>(new Map());
   const description = DESCRIPTIONS.find((d) => d.id === page.card.id);
   const fixed = JSON.stringify(page.params);
   const { client, organisation } = signed;
+  const own = useMemo(() => ownOf(signed), [signed]);
   useEffect(() => {
     if (!online) setParts((all) => new Map([...all].map(([name, part]) => [name, lost(part)])));
   }, [online]);
@@ -48,7 +51,8 @@ function useParts({ signed, page, query, online }: Props, round: number) {
   useEffect(() => {
     let current = true;
     if (!description || !online) return;
-    const params = { ...Object.fromEntries(new URLSearchParams(query)), ...(JSON.parse(fixed) as object) };
+    // The merchant comes from the session, never from the address.
+    const params = { ...Object.fromEntries(new URLSearchParams(query)), ...(JSON.parse(fixed) as object), ...own };
     engine.load(client, description, organisation.rights, params, (name, state) => {
       const safe = state.state === 'ready' ? { ...state, value: redacted(state.value, organisation.rights) } : state;
       if (current) setParts((all) => new Map(all).set(name, safe));
@@ -56,7 +60,7 @@ function useParts({ signed, page, query, online }: Props, round: number) {
     return () => {
       current = false;
     };
-  }, [description, online, query, client, organisation, fixed, round]);
+  }, [description, online, query, client, organisation, own, fixed, round]);
   return { parts, description };
 }
 
@@ -85,6 +89,7 @@ export function Page(props: Props) {
       client={client.forPage(card)}
       op={description?.reads[0]?.op ?? ''}
       first={redacted(first, organisation.rights)}
+      fixed={engine.requestOf(description?.reads[0]?.op ?? '', { ...page.params, ...ownOf(signed) })}
       columns={description?.columns ?? []}
       rights={organisation.rights}
       empty={description?.creates ?? ''}
@@ -110,7 +115,7 @@ export function Page(props: Props) {
           op={act.op}
           client={client}
           company={organisation.name}
-          known={engine.requestOf(act.op, page.params)}
+          known={engine.requestOf(act.op, { ...page.params, ...ownOf(signed) })}
           record={() => record.current}
           current={props.current}
           onNotMe={props.onNotMe}

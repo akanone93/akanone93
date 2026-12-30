@@ -1,18 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Sign-in, refusal and the described pages. */
+import { Wall } from '@wallet/portal-kit/pages/Wall';
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
 import { useEffect, useState } from 'react';
 import { ActSheet } from './act-sheet';
 import { Dossier, Search } from './customer';
-import { cardOf, DESCRIPTIONS, load, requestOf } from './engine';
+import { cardOf, DESCRIPTIONS, load, requestOf, visibleReads } from './engine';
 import type { Match, Opening } from './guard';
 import { ListView } from './list-view';
 import { lost, type Part, sentence } from './parts';
 import type { Signed } from './session';
 import { ChangeActions } from './signing';
 import { PageView } from './view-page';
+
 import type { Record_ } from './wire';
 import { WorkCase } from './work-case';
 
@@ -106,6 +108,10 @@ export function PageSwitch({ signed, page, query, online }: Props) {
   const record = recordOf(parts);
   if (page.card.id === 'OP-10') return <Search signed={signed} />;
   if (page.card.id === 'OP-11') return <Dossier signed={signed} partyId={page.params.id ?? ''} />;
+  if (page.card.id === 'OP-09') {
+    const shows = description ? visibleReads(description, signed.rights).map((read) => read.part) : [];
+    return <Wall parts={parts} shows={shows} />;
+  }
   return (
     <>
       <title>{`${page.card.title}${page.params.id ? ` ${page.params.id}` : ''} · Operations`}</title>
@@ -125,6 +131,7 @@ export function PageSwitch({ signed, page, query, online }: Props) {
                     client={signed.client.forPage(card)}
                     op={description.reads[0]?.op ?? ''}
                     first={first}
+                    fixed={requestOf(description.reads[0]?.op ?? '', { ...page.params })}
                     columns={description.columns}
                     rights={signed.rights}
                     empty={description.creates}

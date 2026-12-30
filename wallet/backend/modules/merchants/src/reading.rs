@@ -18,14 +18,14 @@ use crate::ports::BatchAsk;
 use crate::queries::{File, Orders, Picture, Target};
 use crate::{
     CheckReceiptRequest, CheckReceiptResponse, EndPayoutAccountRequest, EndPayoutAccountResponse,
-    GetMerchantRequest, GetMerchantResponse, GetPaymentRequest, GetPaymentResponse,
-    GetPosterRequest, GetPosterResponse, GetPriceListRequest, GetPriceListResponse,
-    GetReportRequest, GetReportResponse, GetSettlementRequest, GetSettlementResponse,
-    ListDisputesRequest, ListDisputesResponse, ListKeysRequest, ListKeysResponse, ListLinksRequest,
-    ListLinksResponse, ListMerchantsRequest, ListMerchantsResponse, ListPaymentsRequest,
-    ListPaymentsResponse, ListWebhooksRequest, ListWebhooksResponse, MerchantModule, Outside,
-    PutPriceListRequest, PutPriceListResponse, ResolveCodeRequest, ResolveCodeResponse, codes, op,
-    receipt,
+    GetMerchantRequest, GetMerchantResponse, GetOwnMerchantRequest, GetOwnMerchantResponse,
+    GetPaymentRequest, GetPaymentResponse, GetPosterRequest, GetPosterResponse,
+    GetPriceListRequest, GetPriceListResponse, GetReportRequest, GetReportResponse,
+    GetSettlementRequest, GetSettlementResponse, ListDisputesRequest, ListDisputesResponse,
+    ListKeysRequest, ListKeysResponse, ListLinksRequest, ListLinksResponse, ListMerchantsRequest,
+    ListMerchantsResponse, ListPaymentsRequest, ListPaymentsResponse, ListWebhooksRequest,
+    ListWebhooksResponse, MerchantModule, Outside, PutPriceListRequest, PutPriceListResponse,
+    ResolveCodeRequest, ResolveCodeResponse, codes, op, receipt,
 };
 
 /// Rows of a report in one file. A longer one is asked for in shorter times.
@@ -42,6 +42,21 @@ fn sum(currency: &str, minor: i64) -> Result<Value, Fault> {
 }
 
 impl<O: Outside> MerchantModule<O> {
+    /// The merchant of the caller. The rights in it are asked for as for the record itself.
+    pub(crate) async fn own(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetOwnMerchant>,
+        _: GetOwnMerchantRequest,
+    ) -> Result<GetOwnMerchantResponse, Fault> {
+        let merchant_id = self.own_merchant(ctx, admitted.principal()).await?;
+        let request = json!({"merchantId": merchant_id.to_string()});
+        let who = self.who(ctx, admitted, &request).await?;
+        self.read_as(ctx, "get_merchant", (&who.json, &request, &Value::Null))
+            .await?;
+        Ok(GetOwnMerchantResponse { merchant_id })
+    }
+
     pub(crate) async fn merchant(
         &self,
         ctx: &mut Context,

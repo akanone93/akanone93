@@ -4,7 +4,9 @@
 //! What other modules tell this one, and what `movement` and `settlement` ask it. Whoever repeats
 //! a piece of news changes nothing.
 
+use kit_contract::Principal;
 use kit_db::Context;
+use kit_errors::GeneralError;
 use kit_ids::{ApplicationId, Instant, MerchantId, MovementId, PartyId, WalletId};
 use serde_json::{Value, json};
 
@@ -268,6 +270,31 @@ impl<O: Outside> MerchantModule<O> {
                 .await?;
         }
         Ok(())
+    }
+
+    /// The merchant of whoever asks without naming one: the one signed in for, or the open one of
+    /// the party. It says nothing about rights; those are asked for this merchant afterwards.
+    pub(crate) async fn own_merchant(
+        &self,
+        ctx: &mut Context,
+        principal: &Principal,
+    ) -> Result<MerchantId, Fault> {
+        let missing = GeneralError::InvalidRequest {
+            field: "merchantId",
+        };
+        let whom = principal.acting_for().map(|acting| acting.whom().as_str());
+        if let Some(found) = whom.and_then(|whom| whom.parse().ok()) {
+            return Ok(found);
+        }
+        let party = match whom {
+            // Acting for somebody else never falls back to an own merchant.
+            Some(whom) => whom.parse().map_err(|_| missing)?,
+            None => principal.party().ok_or(missing)?,
+        };
+        let found = self.merchant_of(ctx, party).await?;
+        found
+            .and_then(|id| id.parse().ok())
+            .ok_or(GeneralError::NotFound.into())
     }
 
     async fn merchant_of(

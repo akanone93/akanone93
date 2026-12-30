@@ -9,7 +9,7 @@ use kit_ids::{BusinessDate, LedgerAccountId};
 
 use crate::queries::{
     AccountsOfBlock, AccountsOfJournals, CheckBooks, Differences, FindProof, FinishProof,
-    FirstBlockSince, RunningProofs, StartProof, TakeProof,
+    FirstBlockSince, NewestProof, RunningProofs, StartProof, TakeProof,
 };
 use crate::source::Source;
 use crate::values::{Key, code, count, date, instant, known, money};
@@ -52,6 +52,19 @@ impl Ledger {
         let started = tx.optional::<StartProof>(params).await?;
         let number = started.and_then(|row| row.0);
         count(number.ok_or(Fault::invalid("from_date"))?)
+    }
+
+    /// The number of the newest proof that has a result.
+    ///
+    /// # Errors
+    /// `NotFound` if no proof has ended.
+    pub async fn newest_proof<'a, 'env: 'a>(
+        &self,
+        source: impl Into<Source<'a, 'env>>,
+    ) -> Result<u64, Fault> {
+        let row = source.into().optional::<NewestProof>(()).await?;
+        let (number,) = row.ok_or(Fault::General(kit_errors::GeneralError::NotFound))?;
+        count(number)
     }
 
     /// A proof with everything that it has found.

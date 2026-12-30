@@ -17,6 +17,7 @@ import { Plain } from '../text/Plain';
 /** What differs between the portals. */
 export type Lists = {
   addressOf: (text: string, rights: Rights) => string | null;
+  addressOfRecord?: (record: Record_, rights: Rights) => string | null;
   blockOf: (op: string, chosen: Readonly<Record<string, string>>, token?: string) => Record_;
   filtersOf: (op: string) => Filter[];
   fromAddress: (op: string, query: string) => Record<string, string>;
@@ -26,6 +27,8 @@ export type Lists = {
 };
 
 const idOf = (row: Record_, rights: Rights, lists: Lists): string | null => {
+  const own = lists.addressOfRecord?.(row, rights);
+  if (own) return own;
   for (const value of Object.values(row)) {
     const to = typeof value === 'string' ? lists.addressOf(value, rights) : null;
     if (to) return to;
@@ -50,12 +53,14 @@ type Props = {
   client: Client['call'];
   op: string;
   first: Record_;
+  /** What the page has fixed, such as the record it is about; every block asks for it again. */
+  fixed?: Record_;
   columns: readonly string[];
   rights: Rights;
   empty: string;
 };
 
-export function ListView({ client, op, first, columns, rights, empty, lists }: Props) {
+export function ListView({ client, op, first, fixed = {}, columns, rights, empty, lists }: Props) {
   const { pathname, search } = useLocation();
   const go = useNavigate();
   const key = `${pathname}${search}`;
@@ -68,7 +73,7 @@ export function ListView({ client, op, first, columns, rights, empty, lists }: P
   const read = async () => {
     if (!next || reading) return;
     setReading(true);
-    const found = await client(op, lists.blockOf(op, chosen, next));
+    const found = await client(op, { ...fixed, ...lists.blockOf(op, chosen, next) });
     setReading(false);
     if (found.kind !== 'ok') return;
     const block = blockRead(found.value);
