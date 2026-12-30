@@ -19,6 +19,7 @@ pub mod checks;
 mod contrast;
 pub mod features;
 mod files;
+pub mod first;
 pub mod institution;
 mod interface;
 pub mod json;

@@ -145,7 +145,8 @@ pub fn context(database: &Database, random: &dyn Random, principal: &str) -> Opt
 }
 
 /// [`context`] for work that may take this long.
-pub(crate) fn context_for(
+#[must_use]
+pub fn context_for(
     database: &Database,
     random: &dyn Random,
     principal: &str,

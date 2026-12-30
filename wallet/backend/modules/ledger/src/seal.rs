@@ -264,6 +264,21 @@ impl Ledger {
         Ok(handed)
     }
 
+    /// The number and the root of the last block, which name the state of the whole ledger.
+    ///
+    /// # Errors
+    /// Every `DbError` as `Database`.
+    pub async fn chain_head(&self, ctx: &mut Context) -> Result<Option<(u64, [u8; 32])>, Fault> {
+        let read = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.optional::<ChainHead>(()).await?) })
+        });
+        let head = read.await?.map(|(number, root)| {
+            let root = <[u8; 32]>::try_from(root).map_err(|_| Fault::Damaged("root"))?;
+            Ok((count(number)?, root))
+        });
+        head.transpose()
+    }
+
     /// Whether the seal or the roots are late.
     ///
     /// # Errors

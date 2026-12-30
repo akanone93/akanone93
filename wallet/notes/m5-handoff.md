@@ -281,8 +281,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - `TRF-084` waits: a suspected entry has to reach the rules of `risk`, which needs a new field in
   the requests of `movement` and `risk`. `RSK-111`: `risk` holds hashed numbers only, so the module
   that knows the account has to enter it. `CNX-114`: no program of a payment network exists yet
-  that could send an address (`tools/wallet-sim` and the sample only). `LED-064`: the result has to
-  be signed with a key of the key service, which has no client yet (F3 above).
+  that could send an address (`tools/wallet-sim` and the sample only).
 - F10, built: a step boundary stands before every write and every call of all modules and parts of
   this session; `tools/crash/lacking.txt` fell to 64. What is left belongs to the leading session
   (`guard`, `watch`, `proofs`) or to the kits, where `kit-flow` needs `kit-db` and `kit-jobs`, so
@@ -314,3 +313,29 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - F11: `VER-131`, `VER-132`: the register, its 7 days and the refusal for money, identity and access
   are tested; that a flaky test is found and the merge is stopped needs CI. `VER-133`: `make` does
   not call `test/suites/run.sh` (outside `wallet/`).
+- F12, built: `walletctl cell create <file>` (databases, roles, migrations, keys, staff key list,
+  first documents, all from a signed release; a stopped set-up continues, a finished cell is
+  refused) and `walletctl ledger prove <file>` (`LED-064`: any copy, with a signed result; the key
+  is a file of the person who proves, until the key service has a client). One command from an
+  empty machine to a payment: `wallet/scripts/cell/up.sh` builds everything, creates the cell,
+  starts `staff-configuration`, `people`, `risk-program` and `wallet-engine` over mutual TLS and
+  pays; `up.sh once` ends after it. `CFG-090` is `WIP`.
+- F12, fault corrected: `staff-configuration` took any country pack without looking at its signature
+  and refused every release with prices or limits, so no cell could have used it. It checks the
+  signature of pack and base now (`pack.base` is a new setting of its file).
+- F12, not built: `ARC-044` stays `SPEC`: guard, watch, portals, simulators of the outside and
+  seeded data are not in that cell, and `make wallet-dev` needs a file in `mk/` (outside
+  `wallet/`). The confirmation of the simulated payment is made by the tool, since app and guard
+  are missing; the payment runs in the process of the tool, through the engine as its program
+  composes it, because `wallet-engine` takes customers only through the gateway.
+- F12, for the leading session: no procedure puts the first release of the rules of `risk` in force;
+  the simulated cell writes it by SQL. Without it `risk` refuses every payment. `CFG-116` (a signed
+  set of first documents for each test country) is not built.
+- F12, replay: `modules/movement/tests/server/replay.rs` plays one recorded day twice into two empty
+  databases; journals, accounts, states and events are equal except the columns that the database
+  fills from its own clock (`posted_at`, `cause_id`, event `id`, ...; listed in the test).
+  `ARC-092` stays `SPEC`: for every byte the engine would have to give these times itself, which
+  changes the tables of `ledger`, `movement` and `wallets`; the day has 60 steps, not 200,000.
+- F12: `VER-054`, `VER-055` stay `SPEC`. The simulated cell of [testing](../docs/testing.md) §6.2 runs
+  all programs in one process with a simulated network, disk and clock; the programs open real
+  sockets and PostgreSQL has no simulated form. That is a step of its own.

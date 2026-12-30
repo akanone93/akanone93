@@ -463,6 +463,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "cell-sim"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "engine-part",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "kit-request",
+ "kit-testdb",
+ "ledger",
+ "movement",
+ "parties",
+ "pricing-limits",
+ "proofs",
+ "risk",
+ "serde_json",
+ "tokio",
+ "walletctl",
+ "wallets",
+ "zeroize",
+]
+
+[[package]]
 name = "cfb"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3831,6 +3859,7 @@ dependencies = [
  "kit-request",
  "kit-sandbox",
  "kit-testdb",
+ "pricing-limits",
  "proofs",
  "rustix",
  "rustls",
@@ -4495,6 +4524,59 @@ name = "wallet-verify"
 version = "0.0.0"
 dependencies = [
  "proofs",
+]
+
+[[package]]
+name = "walletctl"
+version = "0.0.0"
+dependencies = [
+ "accounts",
+ "agents",
+ "aws-lc-rs",
+ "business",
+ "cards",
+ "cell-sim",
+ "configuration",
+ "connectors",
+ "consent",
+ "engine-part",
+ "identity",
+ "insights",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-testdb",
+ "ledger",
+ "lending",
+ "marketplace",
+ "merchants",
+ "messages",
+ "migration",
+ "movement",
+ "onboarding",
+ "operations",
+ "parties",
+ "payments",
+ "pricing-limits",
+ "reach",
+ "reporting",
+ "risk",
+ "savings",
+ "serde_json",
+ "settlement",
+ "staff",
+ "support",
+ "thiserror",
+ "tokio",
+ "transfers",
+ "trust",
+ "wallets",
+ "zeroize",
 ]
 
 [[package]]

@@ -24,12 +24,13 @@ use kit_sandbox::Rules;
 use proofs::Word as _;
 
 const SERVICE: &str = "wallet.v1.ConfigService";
-const OWN: [&str; 2] = ["cell.institution", "pack.file"];
+const OWN: [&str; 3] = ["cell.institution", "pack.file", "pack.base"];
 
 pub(crate) struct Staff {
     common: Common,
     institution: String,
     pack: PathBuf,
+    base: Option<PathBuf>,
 }
 
 fn configured(settings: &Settings) -> Result<Staff, ConfigFault> {
@@ -38,6 +39,10 @@ fn configured(settings: &Settings) -> Result<Staff, ConfigFault> {
         common: Common::read(settings, part, "staff")?,
         institution: settings.text("cell.institution")?.to_owned(),
         pack: settings.path("pack.file")?,
+        base: match settings.text("pack.base") {
+            Ok(_) => Some(settings.path("pack.base")?),
+            Err(_) => None,
+        },
     })
 }
 
@@ -72,19 +77,47 @@ fn trust(folder: &Path, cell: Cell) -> Option<KeyList> {
     })
 }
 
-/// No compiler of rules is linked: documents that need one are refused.
-struct NoRules;
+/// This program hands the documents on and carries out no movement, so it makes no rules of
+/// them. It refuses prices and limits that `pricing-limits` cannot read: no program that
+/// follows it could use them.
+struct Readable;
 
-impl Compile for NoRules {
+impl Compile for Readable {
     fn compile(&self, documents: &Documents) -> Result<Rulebook, String> {
-        let needed = documents
-            .keys()
-            .find(|(kind, _)| !matches!(kind.as_str(), "institution" | "brand"));
-        match needed {
-            Some((kind, name)) => Err(format!("{kind}/{name}")),
-            None => Ok(Rulebook::new()),
+        for ((kind, name), document) in documents {
+            let read = match kind.as_str() {
+                "fees" => pricing_limits::fees(document).is_ok(),
+                "limits" => pricing_limits::limits(document).is_ok(),
+                _ => true,
+            };
+            if !read {
+                return Err(format!("{kind}/{name}"));
+            }
         }
+        Ok(Rulebook::new())
     }
+}
+
+/// The signature beside a file of the release.
+fn signature(file: &Path) -> PathBuf {
+    let mut name = file.as_os_str().to_owned();
+    name.push(".sig");
+    name.into()
+}
+
+/// The country pack, only with the signature of the release line beside each file.
+fn pack(own: &Path, base: Option<&Path>, trust: &KeyList) -> Option<Pack> {
+    let read = |file: &Path| {
+        let signed = std::fs::read_to_string(signature(file)).ok()?;
+        Some((std::fs::read(file).ok()?, hex(signed.trim_end())?))
+    };
+    let own = read(own)?;
+    let base = match base {
+        Some(file) => Some(read(file)?),
+        None => None,
+    };
+    let base = base.as_ref().map(|(b, s)| (b.as_slice(), s.as_slice()));
+    Pack::load_signed((&own.0, &own.1), base, trust).ok()
 }
 
 /// The module `staff` is not reachable: no change is opened or counted as signed.
@@ -119,7 +152,7 @@ impl Staff {
         let started = Reader::start(
             &mut ctx,
             pack,
-            Arc::new(NoRules),
+            Arc::new(Readable),
             clock.clone(),
             Arc::new(trust),
         );
@@ -142,7 +175,9 @@ impl Program for Staff {
     }
 
     fn rules(&self) -> Rules {
-        self.common.rules(std::slice::from_ref(&self.pack))
+        let files = std::iter::once(&self.pack).chain(&self.base);
+        let files: Vec<_> = files.flat_map(|f| [f.clone(), signature(f)]).collect();
+        self.common.rules(&files)
     }
 
     async fn serve(mut self) -> Result<(), StartFault> {
@@ -154,9 +189,7 @@ impl Program for Staff {
         };
         let trust =
             trust(&self.common.keys, cell).ok_or(StartFault::Keys("the list of trusted keys"))?;
-        let pack = std::fs::read(&self.pack)
-            .ok()
-            .and_then(|bytes| Pack::read(&bytes).ok())
+        let pack = pack(&self.pack, self.base.as_deref(), &trust)
             .ok_or(StartFault::Keys("the country pack"))?;
         let database = self.common.database(random.as_ref())?;
         let (module, reader) = self.module(&database, random.clone(), trust, pack).await?;

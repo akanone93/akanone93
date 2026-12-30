@@ -296,7 +296,7 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-090` | `walletctl cell create` **MUST** build an empty cell from the release line with databases, keys, first staff key list and first documents of the country pack, without manual work on a database, within the time that [recovery](../recovery.md) §1 sets for an empty cell. | E | Medium | SPEC |
+| `CFG-090` | `walletctl cell create` **MUST** build an empty cell from the release line with databases, keys, first staff key list and first documents of the country pack, without manual work on a database, within the time that [recovery](../recovery.md) §1 sets for an empty cell. | E | Medium | WIP |
 | `CFG-091` | If the set-up stops halfway, then a repeat with the same code **MUST** continue it and create nothing twice. A code that is used by a finished cell **MUST** be refused with `WLT-1567`. | F, I | High | WIP |
 | `CFG-092` | The checklist **MUST** contain: country pack chosen, connectors passed, terms uploaded, limits verified, staff roles filled, reports set, policy of the guard signed with `guard.staffStep` not below `staff.moneyStep`, watch running with its drills passed, second place for the roots named, restore and replay test passed. The module **MUST** work out every item itself, from its own documents and from what the owner modules, the guard, the watch and the recovery report; no operation sets an item by hand. A change to `live` with an item not `passed` **MUST** be refused with `WLT-1559`. | E, S | High | WIP |
 | `CFG-093` | Every change of institution state **MUST** follow §3.3; any other **MUST** be refused with `WLT-1560`. A change to `live`, `suspended` or `closing` **MUST** need two people. | M, S | High | WIP |
@@ -462,6 +462,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | A state `scheduled` stands between `approved` and `active` | The approved content and the chosen time are separate facts | §3.1 |
 | Activation is at one database time with every instance preloading, not by restart | Changes take effect within 10 s without downtime | `config.pollInterval` |
 | A new legal bound applies on its date even without a new release | An institution must never operate outside the law because a release is late | §5.3 |
+| The first documents of a cell get an empty trial and are active at once; a cell is finished when one release exists | An empty cell has no day on which a trial could be played; everything else is checked as for every release | `first.rs` of the module |
+| `staff-configuration` starts only with a pack signed by the release line, and refuses prices and limits that nobody can read | It hands both on to every program; each of them checks the signature again | — |
 | The `rates` document holds sources and margins, not live rates | Rates change too often for approval; `pricing` watches them | — |
 | Going back is a new version | History stays complete and the checks run again | `CFG-052` |
 | Each part checks the signatures of a release itself | A program that only stores and delivers rules cannot make one | [ADR W-0015](../adr/w-0015-cells-and-parts.md) |
