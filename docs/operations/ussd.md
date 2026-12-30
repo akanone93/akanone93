@@ -6,17 +6,14 @@ enrol it, and where to keep its data. Operator contracts are in the
 
 ## What this build does not do yet
 
-Read this first. The role, its configuration, its database user and its deployment exist. These
-parts do not yet work together:
-
-- The role loads no gateway connection and runs no session. A connection you configure is stored,
-  but no operator traffic is answered.
-- The role does not write its enrolment request to its log.
-- The `api` role does not yet serve the role's release calls on its internal listener, nor the
-  `gateway` calls.
-- A process with only the `ussd` role cannot be given a function runner.
-
-Do not put operator traffic on the role until these are gone from this list.
+- An auth delegate or a storage delegate must be an HTTPS service. One that is a Plux Function is
+  not called (`PLX-6311`, `PLX-5600`).
+- No session can ask for an approval in the registered app. A transaction that needs one is refused.
+- A push names a person by their number. Plux keeps only a hash of it, so a push cannot name an
+  end-user ID.
+- A plugin has no action that pushes, so no session asks for a confirmation by itself.
+- Inside the role, the limits are those of the installation. An organisation's or an app's own
+  lower value is applied by the `api` role only.
 
 ## Switching it on
 
@@ -112,7 +109,7 @@ Kubernetes Secret with Vault or PKCS#11.
 | Backend | Use | Notes |
 |---|---|---|
 | File | Development only | Never for a production environment. In the chart the keys are lost with the pod |
-| Vault | Production | The proof key is a Transit key. The agreement key is kept wrapped, because Transit cannot agree on keys. Give the role its own token, limited to these keys: `ussd.vaultTokenSecret` |
+| Vault | Production | The proof key is a Transit key. The agreement key is kept wrapped in `signing.directory`, because Transit cannot agree on keys; all replicas must share that directory. Give the role its own token, limited to these keys: `ussd.vaultTokenSecret` |
 | PKCS#11 | Production | Run `plux-pkcs11-helper` beside the role with `--agreement-key plux-runtime-agreement`. The token's agreement key needs `CKA_DERIVE` |
 
 The chart does not ship the PKCS#11 helper. Add it with `ussd.extraContainers`,
@@ -124,8 +121,9 @@ and `ussd.config.signing.pkcs11.socket` at its socket.
 You need to be an installation administrator who holds `ussd.runtimes.manage`, with a step-up.
 The calls are `plux.v1.ServerRuntimeService`.
 
-1. Get the role's enrolment request. It holds public data only. (This build does not write it
-   yet.)
+1. Start the role without `ussd.runtimeID` and take its enrolment request from the log: the
+   attribute `enrolmentRequest`. It holds public data only. A role whose runtime is not accepted,
+   for example after its keys changed, writes the request again.
 2. Call `EnrolServerRuntime` with the request, a name (1 to 64 lower-case letters, digits and
    hyphens), and the scopes: the organisations and apps it may serve. Name a workload identity
    from the request's certificate if a renewed certificate must not need a rotation.
@@ -149,9 +147,22 @@ refuses new sessions, finishes running requests within `drainTimeout`, then clos
 `server.shutdownGrace` with it. SMPP operators limit binds; each instance binds as the
 connection's `connections` value says.
 
-`/readyz` is ready when the adapters are loaded and, if there are any, at least one is connected.
-Metrics: `plux_ussd_requests_total`, `plux_ussd_release_updates_total`,
-`plux_ussd_releases_cached`.
+`/readyz` is ready when the adapters are loaded and, if there are any, at least one is connected,
+and when the runtime is enrolled (`ussdRuntime`). A process that also runs the `api` role leaves
+the second check out: the administrator enrols the runtime through that very process.
+
+Metrics: `plux_ussd_events_total` (by adapter, short code and outcome),
+`plux_ussd_events_running`, `plux_ussd_answer_duration_seconds`, `plux_ussd_requests_total`,
+`plux_ussd_release_updates_total`, `plux_ussd_releases_cached` and
+`plux_ussd_telemetry_dropped_total` (events lost to a full buffer or a failed write).
+
+## Telemetry and metering
+
+The role writes the events of the sessions to the analytics, with `ussd` as their channel. Of a
+person who has not agreed it records only that a session began and ended, errors by their code and
+the remote control it met, without the hash of their number. Sessions, screens, pushes and SMS
+segments are metered per app and day; a process that crashes loses at most ten seconds of counts.
+The sessions of a test number go to the dev tools as well (`plux ussd debug`).
 
 ## What fails closed
 
@@ -165,10 +176,13 @@ Metrics: `plux_ussd_requests_total`, `plux_ussd_release_updates_total`,
 
 ## Push, SMS and SIM swap
 
-These follow the [plan](../plans/pre-12-full-ussd.md) and are not all built. Push is off until a
-sub-feature is switched on; it needs consent, respects quiet hours and has a per-number daily
-limit. SMS uses declared templates and has limits per number and per app. A SIM-swap query goes to
-the adapter before a sensitive action.
+Push is off until a sub-feature is switched on. It respects quiet hours and has a daily limit per
+number. It reaches only people who agreed on the channel to the use of their data, so the app must
+ask (`channels.ussd.consent`), and it does not end a session the person is in. A push asks for a
+PIN only shortly after the person did something in a session they dialled.
+
+SMS uses declared templates and has limits per number and per app. A SIM-swap query goes to the
+adapter before a sensitive action.
 
 ## Runbooks
 

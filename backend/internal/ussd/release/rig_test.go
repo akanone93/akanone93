@@ -653,6 +653,9 @@ func (g *rig) want(c Caller, sequence int64) *Serving {
 	if s.Sequence != sequence || s.Release.Sequence() != sequence {
 		g.t.Fatalf("release %d (%d), want %d", s.Sequence, s.Release.Sequence(), sequence)
 	}
+	if s.Environment != testKey {
+		g.t.Fatalf("the release is of the environment %q, want its key %q", s.Environment, testKey)
+	}
 	return s
 }
 

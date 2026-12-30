@@ -2263,6 +2263,18 @@ type TextChannelKeyDelivery struct {
 	AuditedAt      pgtype.Timestamptz
 }
 
+type TextChannelProfile struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Channel        string
+	PersonHash     string
+	UserHash       []byte
+	Locale         string
+	Consent        string
+	UpdatedAt      pgtype.Timestamptz
+}
+
 type TranslationLock struct {
 	DraftID         pgtype.UUID
 	Locale          string

@@ -43,6 +43,40 @@ installation's data-residency region carries a warning (PLX-6312) and still work
 Choose an app and environment to **Pause USSD for this app** and write what people are told
 (`ussd.manage`).
 
+## Exceptions
+
+Choose an app and environment to see the exceptions that let an app under the `maximum` profile act
+on USSD. **Request exception** takes the factors a session must have, optionally the guards, a reason
+and an end date (`ussd.exceptions.request`). The page warns that an exception lowers the security
+profile. Another person approves it; **Revoke** ends it, with a reason.
+
+## Delegates
+
+Set up the **Auth delegate** and **Storage delegate** of an app (`ussd.manage`): an HTTPS endpoint or
+a Plux Function, server roots, client certificate and region. A private key is written only and never
+shown; leave it empty to keep it. An endpoint outside the data-residency region carries a warning.
+For the auth delegate, add and retire the institution's PIN and approval keys, and **Run test**. The
+test carries no real PIN; never type one.
+
+## User-data store
+
+Choose per app where plugins' stored data lives on text channels: hosted by Plux or held by the
+institution. The page lists the plugins that use device storage. Switching moves no data. USSD must
+be turned on in the app's settings first.
+
+## Text sessions
+
+Usage per day and channel for the last 30 days, and drop-off by screen from a funnel of the app
+(create it under **Analytics**). With `ussd.debug`, allow a test number for some hours and watch the
+events of its sessions, with the same redaction as device sessions.
+
+## Push
+
+Each use of network-initiated USSD has its own switch (`ussd.push.manage`): confirmations, prompts
+from the app's server, and a PIN inside a push. Set the registered name and the quiet hours, then
+**Save**. Switching on waits for another person's approval; save again after it is given. The page
+shows the consent, rate-limit, quiet-hour and PIN rules in force.
+
 ## Server runtimes
 
 For installation administrators with `ussd.runtimes.manage`. Paste the enrolment request that the
@@ -54,5 +88,5 @@ runtime's scope are kept as they are.
 
 ## Not yet in Studio
 
-USSD exceptions, push settings, the connection test and the data-residency region have no API that
-Studio can call yet; set the region in the server's configuration.
+The connection test and the data-residency region have no API that Studio can call yet; set the
+region in the server's configuration.

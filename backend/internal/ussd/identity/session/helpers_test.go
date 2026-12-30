@@ -32,13 +32,15 @@ import (
 
 // What must never leave the package, and what stands for it.
 const (
-	number     = "+251911234567"
-	numberHash = "7f3a0c55e1"
-	goodPIN    = "73519"
-	wrongPIN   = "90462"
-	userID     = "cust-8841"
-	proofKey   = "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"
-	maxReply   = 64 << 10
+	number = "+251911234567"
+	// environmentID is what Plux calls the environment the bank knows as production.
+	environmentID = "0192f000-0000-7000-8000-0000000000e1"
+	numberHash    = "7f3a0c55e1"
+	goodPIN       = "73519"
+	wrongPIN      = "90462"
+	userID        = "cust-8841"
+	proofKey      = "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"
+	maxReply      = 64 << 10
 )
 
 // clock is a time the test moves.
@@ -337,7 +339,8 @@ func newWorld(t *testing.T, o delegatetest.Options) *world {
 
 func scope(name string) session.Scope {
 	return session.Scope{
-		Organization: "org", App: "com.example.bank", Environment: "production", Session: name, MSISDN: number,
+		Organization: "org", App: "com.example.bank", Environment: environmentID, EnvironmentKey: "production", Session: name,
+		MSISDN:     number,
 		NumberHash: numberHash, Channel: "ussd", Locale: "en", Network: "63601",
 	}
 }

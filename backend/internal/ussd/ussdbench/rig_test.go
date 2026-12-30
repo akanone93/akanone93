@@ -22,14 +22,10 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
-	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
-	"github.com/nightCode42/plux3/backend/internal/textchan/textchantest"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/textrun"
-	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/release"
-	"github.com/nightCode42/plux3/backend/internal/ussd/render"
 )
 
 // pin is what the person types; workSteps is the length of the graph behind
@@ -76,6 +72,10 @@ func bankRelease(t testing.TB) *textrt.Release {
 	})
 	edit("plugins/shop/plugin.json", func(doc map[string]any) {
 		doc["channels"] = map[string]any{"ussd": map[string]any{"enabled": true, "label": "Tasks"}}
+		// The list is there before the person gives their PIN.
+		for _, source := range doc["dataSources"].([]any) {
+			delete(source.(map[string]any)["config"].(map[string]any), "auth")
+		}
 	})
 	edit("plugins/shop/pages/tasks.page.json", func(doc map[string]any) {
 		column := doc["root"].(map[string]any)["slots"].(map[string]any)["body"].(map[string]any)
@@ -139,10 +139,16 @@ func (r releases) Pinned(context.Context, release.Ref, int64) (*release.Serving,
 // not Plux's time (NFR-052). It travels in the context.
 type waited struct{}
 
+// gated marks the events whose first call waits at the gate.
+type gated struct{}
+
 // upstream is the institution behind the gateway: it answers after delay,
 // does what carries an idempotency key once, and counts.
 type upstream struct {
 	delay time.Duration
+	// gate holds the first call of an event whose context has gated; nil for
+	// none.
+	gate func()
 
 	mu sync.Mutex
 	// sent and done count the requests and the effects of each key.
@@ -161,6 +167,9 @@ var answers = map[string]string{
 }
 
 func (u *upstream) call(ctx context.Context, c textrt.Call, stall func()) (textrt.Response, error) {
+	if once, ok := ctx.Value(gated{}).(*sync.Once); ok && u.gate != nil {
+		once.Do(u.gate)
+	}
 	start := time.Now()
 	if u.delay > 0 {
 		time.Sleep(u.delay)
@@ -201,17 +210,17 @@ func (u *upstream) counts() (effects, requests int) {
 	return effects, requests
 }
 
-// host is what one step of a session reaches. Its identifiers follow from
+// host is what one step of a session reaches in the benchmark of the executor,
+// which has no session handler around it. Its identifiers follow from
 // the scope, so that a step that is run again repeats them (CHN-014).
 type host struct {
 	upstream *upstream
-	stall    func()
 	scope    textchan.Scope
 	ids      int
 }
 
 func (h *host) Call(ctx context.Context, c textrt.Call) (textrt.Response, error) {
-	return h.upstream.call(ctx, c, h.stall)
+	return h.upstream.call(ctx, c, nil)
 }
 
 func (*host) Invoke(context.Context, textrt.Invocation) (json.RawMessage, error) {
@@ -246,22 +255,10 @@ func (noStore) Delete(context.Context, string, string, int64) error             
 func (noStore) List(context.Context, string, string, int) ([]textrt.Record, error) { return nil, nil }
 
 // hosts makes the host of every step.
-type hosts struct {
-	upstream *upstream
-	stall    func()
-}
+type hosts struct{ upstream *upstream }
 
 func (h hosts) Host(_ context.Context, s textchan.Scope) (textrt.Host, error) {
-	return &host{upstream: h.upstream, stall: h.stall, scope: s}, nil
-}
-
-func ussdChannel(t testing.TB) textchan.Channel {
-	t.Helper()
-	ussd, ok := registry.LookupChannel(registry.ChannelUSSD)
-	if !ok {
-		t.Fatal("there is no USSD channel")
-	}
-	return render.New(ussd)
+	return &host{upstream: h.upstream, scope: s}, nil
 }
 
 func executor(t testing.TB, rel *textrt.Release) textchan.Executor {
@@ -277,42 +274,6 @@ func executor(t testing.TB, rel *textrt.Release) textchan.Executor {
 	}
 	return x
 }
-
-// handler is the stand-in for the session handler of the role: it turns an
-// event of an operator into a contact of one engine. Everything that drives
-// it sees only adapter.Handler, so the real handler takes its place without
-// another change.
-type handler struct{ engine *textchan.Engine }
-
-var _ adapter.Handler = handler{}
-
-func newHandler(t testing.TB, o textchan.Options) handler {
-	t.Helper()
-	o.Channel = ussdChannel(t)
-	return handler{textchantest.NewEngine(t, o)}
-}
-
-func (h handler) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Reply, error) {
-	c := textchan.Contact{
-		Organization: "org", App: appID, Environment: "production",
-		Session: e.Session, Person: e.MSISDN, Sequence: e.Sequence, Sent: e.Text,
-		Budget: textchan.Budget{Chars: map[string]int{"gsm7": 182, "ucs2": 80}, Items: 20},
-	}
-	switch e.Kind {
-	case adapter.EventBegin:
-		c.Kind, c.Start = textchan.Begin, textchan.StartOptions{Plugin: "shop", Subject: "subject", Identity: textrt.Identity{Authenticated: true}}
-	case adapter.EventContinue:
-		c.Kind = textchan.Step
-	case adapter.EventEnd:
-		c.Kind = textchan.End
-	default:
-		c.Kind = textchan.Abort
-	}
-	t, err := h.engine.Handle(ctx, c)
-	return adapter.Reply{Text: t.Body, End: t.End}, err //nolint:wrapcheck // the engine's own error
-}
-
-func (handler) HandleDelivery(context.Context, adapter.DeliveryReport) error { return nil }
 
 // option returns the number of the choice with this label.
 func option(screen, label string) (string, error) {

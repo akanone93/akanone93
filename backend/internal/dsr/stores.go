@@ -6,6 +6,7 @@ package dsr
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 )
 
 // exportFunc reads at most limit documents of a subject from one store.
@@ -37,6 +39,8 @@ type UserData interface {
 	// Pseudonym names an end user without saying who they are, always the
 	// same; it is nil when the app holds nothing about anybody.
 	Pseudonym(ctx context.Context, q *dbgen.Queries, organization, app, user string) ([]byte, error)
+	// Hashes returns every hash an end user may be stored under.
+	Hashes(ctx context.Context, q *dbgen.Queries, organization, app, user string) ([][]byte, error)
 	// Export returns at most limit records of an end user as JSON.
 	Export(ctx context.Context, q *dbgen.Queries, organization, app, user string, limit int32) ([][]byte, error)
 	// Erase deletes the records of an end user and returns how many.
@@ -73,7 +77,10 @@ type Institutions interface {
 func executors(kind Kind, o Options) []executor {
 	switch kind {
 	case KindEndUser:
-		return slices.Concat(endUserExecutors(o.UserData), numberExecutors(o.NumberHash), approvalExecutors(personOf(o.PersonHash)))
+		return slices.Concat(
+			endUserExecutors(o.UserData), []executor{profileExecutor(o.UserData, o.NumberHash)},
+			numberExecutors(o.NumberHash), approvalExecutors(personOf(o.PersonHash)),
+		)
 	case KindUser:
 		return userExecutors()
 	default:
@@ -92,6 +99,58 @@ func endUserExecutors(users UserData) []executor {
 			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
 				return users.Erase(ctx, q, storage.ID(s.org), s.app, s.user)
 			},
+		},
+	}
+}
+
+// profileExecutor is the store of what a person chose on a text channel. Its
+// rows have the hash of the number and, once the institution knew the person,
+// that of its identity for them, so a request that has either finds them.
+func profileExecutor(users UserData, hash NumberHash) executor {
+	who := func(ctx context.Context, q *dbgen.Queries, s resolved) (profiles.Subject, error) {
+		org := storage.ID(s.org)
+		known, err := users.Hashes(ctx, q, org, s.app, s.user)
+		if err != nil {
+			return profiles.Subject{}, fmt.Errorf("dsr: find the person: %w", err)
+		}
+		out := profiles.Subject{UserHashes: known}
+		if !numberForm.MatchString(s.user) {
+			return out, nil
+		}
+		number, err := hash(ctx, q, org, s.app, s.user)
+		if err != nil {
+			return profiles.Subject{}, fmt.Errorf("dsr: find the number: %w", err)
+		}
+		if number != nil {
+			out.NumberHashes = []string{hex.EncodeToString(number)}
+		}
+		return out, nil
+	}
+	return executor{
+		store: "text_channel_profiles",
+		export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+			subject, err := who(ctx, q, s)
+			if err != nil {
+				return nil, err
+			}
+			records, err := profiles.Export(ctx, q, storage.ID(s.org), s.app, subject, limit)
+			if err != nil {
+				return nil, err //nolint:wrapcheck // the caller names the store
+			}
+			out := make([][]byte, len(records))
+			for i, r := range records {
+				if out[i], err = json.Marshal(r); err != nil {
+					return nil, fmt.Errorf("dsr: %w", err)
+				}
+			}
+			return out, nil
+		},
+		erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+			subject, err := who(ctx, q, s)
+			if err != nil {
+				return 0, err
+			}
+			return profiles.Erase(ctx, q, storage.ID(s.org), s.app, subject) //nolint:wrapcheck // the caller names the store
 		},
 	}
 }

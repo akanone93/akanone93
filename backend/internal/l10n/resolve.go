@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // index is the part of index.json that locale resolution needs.
@@ -18,7 +19,11 @@ type index struct {
 	likelyScripts map[string]string
 }
 
-func loadIndex() (*index, error) {
+// loadIndex returns the index, which nobody changes. It is read once: a text
+// session resolves its language at every step.
+var loadIndex = sync.OnceValues(readIndex)
+
+func readIndex() (*index, error) {
 	b, err := dataFS.ReadFile("data/index.json")
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidData, err)

@@ -28,6 +28,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/studioevents"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/ussd/profiles"
 )
 
 // HooksRoute is where inbound function hooks are served (FN-025).
@@ -114,6 +115,12 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 		}},
 		scheduler.JobFunc{Label: "user data retention", F: func(ctx context.Context, org string) error {
 			_, err := userdata.Sweep(ctx, db, org, time.Now())
+			return err //nolint:wrapcheck // a domain error
+		}},
+		scheduler.JobFunc{Label: "text channel profiles", F: func(ctx context.Context, org string) error {
+			_, err := profiles.Purge(ctx, db, func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+				return svc.Tenancy.Effective(ctx, tx, org, app, "") //nolint:wrapcheck // a domain error
+			}, org, time.Now())
 			return err //nolint:wrapcheck // a domain error
 		}},
 	}

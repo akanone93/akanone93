@@ -162,3 +162,51 @@ func TestExceptionFailsClosed_USSD_026(t *testing.T) {
 		t.Errorf("recorded %q", got)
 	}
 }
+
+// Verifies: USSD-026.
+//
+// What a call can rely on at the gateway is an exception for the whole app,
+// first of all one whose factors are verified. The operator is asked before
+// its silence counts.
+func TestReliance_USSD_026(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 12, 23, 9, 30, 0, 0, time.UTC)
+	exception := func(id string, factors ...session.Factor) session.Exception {
+		return session.Exception{ID: id, Channel: "ussd", Factors: factors, ExpiresAt: at.Add(time.Hour)}
+	}
+	guarded, expired := exception("guarded", session.FactorSIM), exception("expired", session.FactorSIM)
+	guarded.Guards, expired.ExpiresAt = []string{"limits"}, at
+	for _, c := range []struct {
+		name       string
+		exceptions []session.Exception
+		swap       adapter.SIMSwap
+		want       string
+		unknown    bool
+	}{
+		{name: "none"},
+		{name: "none for the app", exceptions: []session.Exception{guarded, expired}},
+		{name: "one that lacks a factor", exceptions: []session.Exception{exception("pin", session.FactorPIN), exception("inapp", session.FactorInApp)}, want: "pin"},
+		{name: "a later one that lacks none", exceptions: []session.Exception{exception("pin", session.FactorPIN), exception("sim", session.FactorSIM)}, swap: adapter.SIMSwap{Known: true}, want: "sim"},
+		{name: "an operator that does not say", exceptions: []session.Exception{exception("sim", session.FactorSIM)}, want: "sim", unknown: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newWorld(t, delegatetest.Options{})
+			w.registry.exceptions, w.operator.swap = c.exceptions, c.swap
+			i, err := session.New(w.deps, scope("s-1"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if i.SIMUnknown() {
+				t.Error("nobody has asked the operator yet")
+			}
+			got, err := i.Reliance(t.Context())
+			if err != nil || got != c.want {
+				t.Errorf("the session relies on %q (%v), want %q", got, err, c.want)
+			}
+			if i.SIMUnknown() != c.unknown {
+				t.Errorf("the SIM is unknown: %t, want %t", i.SIMUnknown(), c.unknown)
+			}
+		})
+	}
+}

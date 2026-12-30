@@ -6,6 +6,7 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,14 +20,30 @@ import (
 // debugKept is how long dev events wait to be read.
 const debugKept = time.Hour
 
+// numbersKept is how long the test numbers of an app are used without asking
+// again: every session of the app is looked up, and hardly any app has one.
+const numbersKept = 5 * time.Second
+
 // Postgres keeps test numbers and dev events.
 type Postgres struct {
 	db  *storage.DB
 	now func() time.Time
+
+	mu      sync.Mutex
+	numbers map[app]testNumbers
+}
+
+// testNumbers are when the test numbers of an app end, by their hashes, as they
+// were at a time.
+type testNumbers struct {
+	at   time.Time
+	ends map[string]time.Time
 }
 
 // NewPostgres returns the store.
-func NewPostgres(db *storage.DB, now func() time.Time) *Postgres { return &Postgres{db: db, now: now} }
+func NewPostgres(db *storage.DB, now func() time.Time) *Postgres {
+	return &Postgres{db: db, now: now, numbers: map[app]testNumbers{}}
+}
 
 func ids(organization, app, environment string) (org, a, env pgtype.UUID, err error) {
 	for _, p := range []struct {
@@ -40,22 +57,43 @@ func ids(organization, app, environment string) (org, a, env pgtype.UUID, err er
 	return org, a, env, nil
 }
 
-// IsTestNumber implements Dev.
-func (p *Postgres) IsTestNumber(ctx context.Context, organization, app, environment, userHash string) (bool, error) {
-	org, a, env, err := ids(organization, app, environment)
-	if err != nil {
-		return false, err
+// IsTestNumber implements Dev. A number that was added or removed a moment ago
+// may not be known yet; one that has expired is.
+func (p *Postgres) IsTestNumber(ctx context.Context, organization, appID, environment, userHash string) (bool, error) {
+	at, now := app{organization, appID, environment}, p.now()
+	p.mu.Lock()
+	known, ok := p.numbers[at]
+	p.mu.Unlock()
+	if !ok || now.Sub(known.at) >= numbersKept {
+		ends, err := p.testNumbers(ctx, at, now)
+		if err != nil {
+			return false, err
+		}
+		known = testNumbers{at: now, ends: ends}
+		p.mu.Lock()
+		p.numbers[at] = known
+		p.mu.Unlock()
 	}
-	var out bool
-	err = p.db.InTx(ctx, storage.Tenant{OrganizationID: organization}, func(ctx context.Context, tx pgx.Tx) error {
-		var err error
-		out, err = dbgen.New(tx).IsTestNumber(ctx, dbgen.IsTestNumberParams{
-			OrganizationID: org, AppID: a, EnvironmentID: env, NumberHash: userHash, Now: storage.Timestamp(p.now()),
+	return now.Before(known.ends[userHash]), nil
+}
+
+func (p *Postgres) testNumbers(ctx context.Context, at app, now time.Time) (map[string]time.Time, error) {
+	org, a, env, err := ids(at.organization, at.app, at.environment)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]time.Time{}
+	err = p.db.InTx(ctx, storage.Tenant{OrganizationID: at.organization}, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := dbgen.New(tx).ListTestNumberHashes(ctx, dbgen.ListTestNumberHashesParams{
+			OrganizationID: org, AppID: a, EnvironmentID: env, Now: storage.Timestamp(now),
 		})
+		for _, r := range rows {
+			out[r.NumberHash] = storage.Time(r.ExpiresAt)
+		}
 		return err //nolint:wrapcheck // wrapped below
 	})
 	if err != nil {
-		return false, fmt.Errorf("telemetry: %w", err)
+		return nil, fmt.Errorf("telemetry: %w", err)
 	}
 	return out, nil
 }

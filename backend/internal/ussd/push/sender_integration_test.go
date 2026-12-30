@@ -174,6 +174,36 @@ func TestHandOver_USSD_029(t *testing.T) {
 	wantClean(t, "the log", w.logs.String())
 }
 
+// Verifies: CHN-030, USSD-029.
+//
+// A push is metered when the operator took it, and only then.
+func TestWhatTheOperatorTookIsMetered_CHN_030(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.allOn()
+	var sent []push.Scope
+	s, err := push.NewSender(push.SenderOptions{
+		DB: w.DB, Keys: w.keys, Consents: w.consents, Adapters: w.operator, Sessions: w.sessions, Now: w.Clock,
+		Sent: func(at push.Scope) { sent = append(sent, at) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.operator.fail = func(int) error { return adapter.Missing("push") }
+	w.send(w.request("refused"))
+	if _, err := s.Pass(w.ctx); err != nil {
+		t.Fatal(err)
+	}
+	w.operator.fail = nil
+	w.send(w.request("taken"))
+	if _, err := s.Pass(w.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(sent) != 1 || sent[0] != w.scope() {
+		t.Errorf("the pushes %v were metered, want one of the app", sent)
+	}
+}
+
 // Verifies: USSD-029.
 func TestNumberIsSealedAndForgotten_USSD_029(t *testing.T) {
 	t.Parallel()

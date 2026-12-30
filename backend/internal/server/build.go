@@ -133,8 +133,8 @@ func newTracer(ctx context.Context, cfg *config.Config, version string) (*observ
 // newNoDataServer assembles a process without the main database, object
 // storage or a signing credential. Its roles are fnrunner, egress and builder,
 // which hold no credential at all (FN-013, FN-016, ADR-0063, ADR-0064), and
-// ussd, which has a database user of its own and the shared cache (L-8,
-// DEP-063).
+// ussd, which has a database user of its own, the shared cache and the keys of
+// its server runtime (L-8, DEP-063, USSD-032).
 func newNoDataServer(ctx context.Context, cfg *config.Config, log *slog.Logger, metrics *observability.Metrics, tracer *observability.Tracer, closers *closeStack) (*Server, error) {
 	limitSet, err := cfg.LimitSet()
 	if err != nil {
@@ -150,7 +150,7 @@ func newNoDataServer(ctx context.Context, cfg *config.Config, log *slog.Logger, 
 		}
 		closers.push(func() { _ = d.Cache.Close() })
 	}
-	return New(d)
+	return New(d) //nolint:contextcheck // the keys of the ussd role have a time limit of their own
 }
 
 // openDatabases connects the process to the main database, migrates it when
@@ -237,10 +237,10 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, version st
 		closers.push(services.DevSessions.Close)
 	}
 
-	srv, err := New(Deps{
+	srv, err := New(Deps{ //nolint:contextcheck // the keys of the ussd role have a time limit of their own
 		Config: cfg, Log: log, Metrics: metrics, Tracer: tracer,
 		DB: db, USSDDB: ussdDB, Objects: store, Cache: shared, Jobs: jobClient, Limits: limitSet,
-		KMS: services.KMS, Edition: o.edition,
+		KMS: services.KMS, Edition: o.edition, Analytics: o.analytics,
 	})
 	if err != nil {
 		return fail(err)

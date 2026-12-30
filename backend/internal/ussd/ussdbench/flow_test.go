@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"os"
 	"slices"
 	"strconv"
@@ -17,7 +16,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/sim"
 )
@@ -33,10 +31,10 @@ type press func(ctx context.Context, send func(context.Context) (adapter.Reply, 
 
 // flow is one person's whole session: dial, the list of tasks, the call to
 // the backend, the PIN, the result and the end.
-func flow(ctx context.Context, op *sim.Adapter, msisdn string, do press) error {
+func flow(ctx context.Context, op *sim.Adapter, msisdn, code string, do press) error {
 	var id string
 	reply, err := do(ctx, func(ctx context.Context) (r adapter.Reply, err error) {
-		id, r, err = op.Dial(ctx, msisdn, "*847#")
+		id, r, err = op.Dial(ctx, msisdn, "*"+code+"#")
 		return r, err
 	})
 	if err != nil {
@@ -78,9 +76,9 @@ func simulator(t testing.TB, h adapter.Handler) *sim.Adapter {
 func TestFullFlow_NFR_052(t *testing.T) {
 	t.Parallel()
 	u := newUpstream(time.Millisecond)
-	op := simulator(t, newHandler(t, textchan.Options{Log: slog.New(slog.NewTextHandler(t.Output(), nil)), Executor: executor(t, bankRelease(t)), Hosts: hosts{upstream: u}}))
+	op := simulator(t, newHandler(t, instance{release: bankRelease(t), upstream: u}))
 	var presses int
-	err := flow(t.Context(), op, "+251900000001", func(ctx context.Context, send func(context.Context) (adapter.Reply, error)) (adapter.Reply, error) {
+	err := flow(t.Context(), op, "+251900000001", "847", func(ctx context.Context, send func(context.Context) (adapter.Reply, error)) (adapter.Reply, error) {
 		presses++
 		return send(ctx)
 	})
@@ -115,7 +113,7 @@ func TestBenchKeyPresses_NFR_050(t *testing.T) {
 	rate, seconds := setting("PLUX_BENCH_USSD_RATE", wantRate), setting("PLUX_BENCH_USSD_SECONDS", 20)
 	delay := time.Duration(setting("PLUX_BENCH_USSD_UPSTREAM_MS", 100)) * time.Millisecond
 	u := newUpstream(delay)
-	op := simulator(t, newHandler(t, textchan.Options{Executor: executor(t, bankRelease(t)), Hosts: hosts{upstream: u}}))
+	op := simulator(t, newHandler(t, instance{release: bankRelease(t), upstream: u}))
 
 	// A token is one key press that is due.
 	due := make(chan struct{}, rate)
@@ -158,11 +156,15 @@ func TestBenchKeyPresses_NFR_050(t *testing.T) {
 		return reply, err
 	}
 	started := time.Now()
-	for worker := range setting("PLUX_BENCH_USSD_PEOPLE", 200) {
+	// Everybody is new, on one of ten codes: the limits per number and per
+	// code are not what is measured (USSD-040).
+	var people atomic.Int64
+	for range setting("PLUX_BENCH_USSD_PEOPLE", 200) {
 		wg.Go(func() {
 			// A flow that has begun is finished, also after the last token.
 			for ctx.Err() == nil {
-				if err := flow(context.WithoutCancel(ctx), op, fmt.Sprintf("+2519%08d", worker), do); err != nil {
+				n := people.Add(1)
+				if err := flow(context.WithoutCancel(ctx), op, fmt.Sprintf("+2519%08d", n), strconv.FormatInt(840+n%10, 10), do); err != nil {
 					t.Error(err)
 					return
 				}

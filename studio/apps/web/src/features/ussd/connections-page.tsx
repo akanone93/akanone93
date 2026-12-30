@@ -180,7 +180,7 @@ function ConnectionForm({
     }
   };
   return (
-    <form className="flex flex-col gap-3" aria-label={title} onSubmit={submit}>
+    <form className="ussd-form flex flex-col gap-3" aria-label={title} onSubmit={submit}>
       <h2 className="text-label font-medium">{title}</h2>
       {connection === undefined && (
         <Field label={m.profile}>
