@@ -77,6 +77,8 @@ type Server struct {
 	runtimeSync *runtimesync.Handler
 	// runtimeGateway makes their calls; nil without the gateway.
 	runtimeGateway *runtimegateway.Handler
+	// institutions is Deps.InstitutionPolicy.
+	institutions httpx.Policy
 	// hsts is the Strict-Transport-Security value; empty disables it.
 	hsts string
 	// edition answers what the installation's licence allows (GOV-030);
@@ -108,6 +110,11 @@ type Deps struct {
 	// Analytics is the store the text sessions are recorded in; nil is
 	// PostgreSQL (CHN-022).
 	Analytics analytics.Store
+	// InstitutionPolicy says which addresses the ussd role may call an
+	// institution at beside public ones (SEC-105). The zero value is right
+	// for every installation, and Build sets no other; tests whose institution
+	// stands on this machine allow loopback.
+	InstitutionPolicy httpx.Policy
 }
 
 // New assembles a process from its dependencies. It opens no
@@ -123,6 +130,7 @@ func New(d Deps) (*Server, error) {
 		cfg: d.Config, log: d.Log, metrics: d.Metrics, tracer: d.Tracer,
 		db: d.DB, objects: d.Objects, cache: d.Cache, jobs: d.Jobs, limits: d.Limits, analytics: d.Analytics,
 		health: NewHealth(), mux: http.NewServeMux(), internalMux: http.NewServeMux(), kms: d.KMS,
+		institutions: d.InstitutionPolicy,
 	}
 	if s.limits.IsZero() {
 		s.limits = limits.Defaults()
