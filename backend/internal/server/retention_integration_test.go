@@ -6,6 +6,8 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
 	"path/filepath"
 	"testing"
 
@@ -13,6 +15,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/cache"
 	"github.com/nightCode42/plux3/backend/internal/governancetest"
+	"github.com/nightCode42/plux3/backend/internal/scheduler"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
@@ -55,7 +58,12 @@ func TestWorkerSweepsTextChannels_SEC_162(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	jobs, err := buildScheduler(svc, discard(), w.DB)
+	// The leader lock is one for the whole database, which other tests with a
+	// worker of their own use as well.
+	o := schedulerOptions(svc, discard(), w.DB)
+	own := sha256.Sum256([]byte(w.Org))
+	o.LockKey = int64(binary.BigEndian.Uint64(own[:8]) >> 1) //nolint:gosec // 63 bits
+	jobs, err := scheduler.New(o)
 	if err != nil {
 		t.Fatal(err)
 	}

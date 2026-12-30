@@ -88,6 +88,15 @@ func attachTriggerInvoker(functions *function.Service, rt *functionRuntime, d fu
 // notification and webhook queues and fires function schedules on the
 // elected leader (SRV-062, SRV-063, FN-025).
 func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler.Scheduler, error) {
+	s, err := scheduler.New(schedulerOptions(svc, log, db))
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
+}
+
+// schedulerOptions are the jobs of the scheduler and whom they run for.
+func schedulerOptions(svc *Services, log *slog.Logger, db *storage.DB) scheduler.Options {
 	jobs := []scheduler.Job{
 		scheduler.JobFunc{Label: "approval decision signatures", F: func(ctx context.Context, org string) error {
 			_, err := svc.Approvals.SignDecisions(ctx, org)
@@ -148,13 +157,7 @@ func buildScheduler(svc *Services, log *slog.Logger, db *storage.DB) (*scheduler
 	if svc.Rollouts != nil {
 		jobs = append(jobs, scheduler.JobFunc{Label: "rollouts", F: svc.Rollouts.Job()})
 	}
-	s, err := scheduler.New(scheduler.Options{
-		Locker: db, Organizations: svc.Tenancy.ForEachOrganization, Jobs: jobs, Log: log,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("server: %w", err)
-	}
-	return s, nil
+	return scheduler.Options{Locker: db, Organizations: svc.Tenancy.ForEachOrganization, Jobs: jobs, Log: log}
 }
 
 // notifyRegistrations lists the notification, webhook and trigger services
