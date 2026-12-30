@@ -1,0 +1,52 @@
+# USSD sandbox — sends one SMS through the Africa's Talking sandbox with the
+# adapter's own code (USSD-006). It runs when the repository has the sandbox
+# secrets; without them the job ends green and says that nothing was run.
+# USSD sessions cannot be automated there (docs/guides/ussd-operators.md).
+
+name: USSD sandbox
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # nightly
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+# Every run step is bash with -eo pipefail, so a failing command fails its
+# step even when piped (into tee, say); the runner's default shell has no
+# pipefail.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  africastalking:
+    name: Africa's Talking sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.mod
+      # Verifies: USSD-006.
+      - name: Send one SMS to the sandbox
+        env:
+          PLUX_AT_SANDBOX_API_KEY: ${{ secrets.PLUX_AT_SANDBOX_API_KEY }}
+          PLUX_AT_SANDBOX_NUMBER: ${{ secrets.PLUX_AT_SANDBOX_NUMBER }}
+        working-directory: backend
+        run: |
+          if [ -z "$PLUX_AT_SANDBOX_API_KEY" ]; then
+            echo "::notice::PLUX_AT_SANDBOX_API_KEY is not set: nothing was run"
+            exit 0
+          fi
+          go test -count=1 -v -run '^TestSandboxSMS_USSD_006$' ./internal/ussd/adapter/africastalking
