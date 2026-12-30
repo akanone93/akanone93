@@ -37,8 +37,14 @@ import {
   ReplayService,
   RolloutService,
   SecurityAdminService,
+  ServerRuntimeService,
   TemplateService,
   TestRunService,
+  UssdAdapterService,
+  UssdIdentityService,
+  UssdPushService,
+  UssdService,
+  UssdSimulatorService,
 } from "@plux/api";
 import { createUpstream, type UpstreamData } from "../apps/web/src/test-upstream.ts";
 
@@ -76,8 +82,15 @@ const services = [
   ReplayService,
   RolloutService,
   SecurityAdminService,
+  ServerRuntimeService,
   TemplateService,
   TestRunService,
+  // The text channel services, faked by test-ussd.ts inside createUpstream.
+  UssdAdapterService,
+  UssdIdentityService,
+  UssdPushService,
+  UssdService,
+  UssdSimulatorService,
 ];
 
 /**
