@@ -9,6 +9,7 @@ The Plux compiler turns a project in the [Git layout](document-model.md#1-projec
 | `Compile(fsys, opts)` | `Result`: the app bundle, one bundle per plugin (sorted by key), the reference graph and every diagnostic. Bundles are produced only when no error is reported. |
 | `NewValidator(fsys, opts)` | A `Validator` holding the loaded project, and the project's structural diagnostics. |
 | `(*Validator).ValidatePage(file, data)` | The diagnostics of an edited or new page (§5). |
+| `(*Validator).ValidateChannels(pages)` | What a text channel cannot run, over the whole project with edited pages in place of the loaded ones (§5). |
 | `PromoteWinner(fsys, experiment, variant)` | The project with the experiment resolved to the winning variant: each `Variant` node of the experiment replaced by the winner's subtree (the control's when the winner has none), `experiment.<key>` bindings inlined as the variant's name and `experiment.<key>.<prop>` as its prop value, and the experiment's document dropped. Compiling it gives the bytes of a project written with the winner (`ABT-005`, `CMP-002`). `PLX-2300` for an unknown experiment, `PLX-2301` when the winner is not one of its variants. |
 | `NativeUses(res, keep)` | The native routes, slots and custom actions the compiled project uses, in the files `keep` accepts, each with the types the project's catalogue declares for it (`NativeUse`) ([ADR-0041](../adr/0041-native-catalogue-and-host-builds.md)). |
 | `HostBuildIncompatibilities(res, keep, build, catalogue)` | A `PLX-8054` warning at the JSON path of each use of a native entry that a host build's catalogue lacks or declares with other types (`WGT-032`). |
@@ -87,6 +88,8 @@ The optimiser rewrites the checked trees without changing what they render (`CMP
 ## 5. Incremental validation
 
 `ValidatePage` serves Studio as the user types (`SCH-042`): the project is loaded once by `NewValidator`, and each call re-parses only the edited page, puts it in a copy of the project and runs the checking stages with the edited page in **focus** — only that page, its lifecycle and inline graphs and its page-scoped action graphs are checked. Other pages contribute their IDs, keys and routes, so a duplicate is still found and is reported in the edited page even when the other declaration comes first, and their lifecycle graphs, so redirect loops are still followed through every page; their node trees are not built. It returns the diagnostics located in the page and in the graphs it owns, which an edit of its state or parameters can break. The loaded project is never modified. A file outside a plugin's `pages/` directory is refused with `PLX-1020`, as is a new page until its `plugin.json` lists it.
+
+One page does not show what a text channel reaches, so `ValidatePage` reports nothing of the channel's flows (`CHN-005`). `ValidateChannels` does: it puts every edited page in a copy of the project, runs the checking stages over the whole of it and returns only what the channel's walk reported in pages and action graphs. Studio calls it once the edits pause, never per keystroke, and only for a project on USSD (`STU-136`).
 
 ## 6. Encoding and determinism
 

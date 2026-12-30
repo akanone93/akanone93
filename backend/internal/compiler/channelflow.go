@@ -99,11 +99,14 @@ type flowWalker struct {
 
 // channelFlow reports what the text channel cannot run on the flows it can
 // reach (CHN-005, CHN-008, CHN-015). It needs the whole project, so it does
-// nothing when only some documents are checked.
+// nothing when only some documents are checked. What it reports is marked as
+// its own (fromChannelFlow).
 func channelFlow(u *unit) {
 	if u.focus != nil {
 		return
 	}
+	u.flowDiags.from = len(u.diags)
+	defer func() { u.flowDiags.to = len(u.diags) }()
 	app := u.project.App.Doc
 	var settings *schema.AppChannel
 	if app.Channels != nil {
@@ -174,6 +177,12 @@ func channelFlow(u *unit) {
 		})
 		u.channelReports = append(u.channelReports, *r)
 	}
+}
+
+// fromChannelFlow reports whether the i-th diagnostic of the unit is one
+// channelFlow reported; the stages after it only add more.
+func (u *unit) fromChannelFlow(i int) bool {
+	return u.flowDiags.from <= i && i < u.flowDiags.to
 }
 
 // enqueue adds a page the channel opens from the flow.

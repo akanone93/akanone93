@@ -16,6 +16,11 @@ import validatorWorkerURL from "./validator-worker.ts?worker&url";
 export interface ValidatorClient {
   load(files: readonly ProjectFile[]): Promise<readonly Problem[]>;
   validatePage(file: string, data: string): Promise<readonly Problem[]>;
+  /**
+   * What the text channels cannot run, over the whole project with `pages` (texts by file) in place of the loaded ones
+   * (CHN-005); absent in a stub without it.
+   */
+  validateChannels?(pages: Readonly<Record<string, string>>): Promise<readonly Problem[]>;
   /** One request of the PXL language service (PXL-007); absent in a stub without the module. */
   pxl?(op: PxlOp, scope: string, src: string, offset: number): Promise<unknown>;
   /** The expression sites of a page of the loaded project with the scope each reads. */

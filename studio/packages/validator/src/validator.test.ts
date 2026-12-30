@@ -106,6 +106,24 @@ describe("ValidatorHost", () => {
     expect(results.map((r) => r.length)).toEqual([1, 1]);
   });
 
+  test("a channel check sends the edited pages, and a newer one supersedes it [CHN-005]", async () => {
+    const asked: string[] = [];
+    const { host } = await pair({
+      ...engine([]),
+      validateChannels: (pages) => {
+        asked.push(pages);
+        return diag;
+      },
+    });
+    const old = host.validateChannels({ "a.page.json": "1" });
+    const now = host.validateChannels({ "a.page.json": "2" });
+    await expect(old).rejects.toBeInstanceOf(ValidatorCancelled);
+    expect((await now)[0]?.code).toBe("PLX-0001");
+    expect(asked).toEqual(['{"a.page.json":"2"}']);
+    const bare = await pair(engine([]));
+    await expect(bare.host.validateChannels({})).rejects.toThrow("does not check text channels");
+  });
+
   test("an engine failure rejects only that request", async () => {
     const { host } = await pair({
       load: () => "[]",

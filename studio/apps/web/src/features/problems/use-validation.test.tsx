@@ -105,3 +105,24 @@ describe("the function list (build log rows 133, 184)", () => {
     await v.release();
   });
 });
+
+test("a project on USSD has a channel check, with the open plugin's findings only [CHN-005]", async () => {
+  const found = (file: string): Problem => ({ code: "PLX-2400", severity: "error", file, path: "/root", message: "m" });
+  const factory: ValidatorFactory = () => ({
+    load: async () => [],
+    validatePage: async () => [],
+    validateChannels: async (pages) => [...Object.keys(pages), "plugins/b/pages/p.page.json"].map(found),
+    dispose: () => undefined,
+  });
+  const plugin = [doc("plugins/a/plugin.json", "{}"), doc("plugins/a/pages/p.page.json", "{}")];
+  const { result, rerender } = renderHook(({ app }) => useValidation(factory, app, plugin, NO_ASSETS), {
+    initialProps: { app: [doc("app.json", "{}")] },
+  });
+  const channels = () => (result.current.state === "done" ? result.current.channels : undefined);
+  await waitFor(() => expect(result.current.state).toBe("done"));
+  expect(channels() === undefined).toBe(true);
+  rerender({ app: [doc("app.json", '{"channels":{"ussd":{}}}')] });
+  await waitFor(() => expect(channels() === undefined).toBe(false));
+  const page = "plugins/a/pages/p.page.json";
+  expect(await channels()?.validate({ [page]: "{}" })).toEqual([found(page)]);
+});

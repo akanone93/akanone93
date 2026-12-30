@@ -12,7 +12,7 @@ cannot end before G0.
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | BAS-01 | Save the unfinished work of the AI session | P-AI | — | S | open | — |
-| BAS-02 | Save the unfinished work of the USSD session | P-USSD | — | S | open | — |
+| BAS-02 | Save the unfinished work of the USSD session | P-USSD | — | S | done | — |
 | BAS-03 | Bring the wallet's last branch to `plux3_cld` | LEAD | D-01 | S | done | — |
 | BAS-04 | Close the known weaknesses of libraries | P-OPS | BAS-03 | M | open | — |
 | BAS-05 | Make every check green on one commit | P-OPS | BAS-01 BAS-02 BAS-03 BAS-04 | L | open | QA-072 |

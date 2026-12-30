@@ -23,6 +23,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,6 +31,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
@@ -37,6 +39,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/observability"
+	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -70,12 +73,15 @@ const (
 // callerPrefix starts the number of every caller; two digits follow.
 const callerPrefix = "2519110077"
 
-// Verifies: CHN-001, USSD-001, USSD-002, USSD-011, USSD-020, USSD-022, USSD-027, USSD-031, USSD-032.
+// bankAccounts are the numbers of the accounts that every caller has.
+var bankAccounts = []string{"DE89370400440532013000", "DE02120300000000202051"}
+
+// Verifies: CHN-001, USSD-001, USSD-002, USSD-011, USSD-020, USSD-022, USSD-027, USSD-031, USSD-032, SEC-092.
 // Exit criterion X1: the app the devices run is published once, and people use
 // it from any phone. The server, the gateway, the function roles and the ussd
 // role run in this process; everything is set up as an administrator does it,
 // and an operator's gateway calls the role over HTTPS. The customers' PINs
-// reach the institution and stay in no log, no row and no cache entry.
+// reach the institution and stay in no log, no row, no cache entry and no span.
 func TestPluxBankOnUSSD_X1(t *testing.T) {
 	t.Parallel()
 	bank := newUSSDBank(t)
@@ -115,6 +121,7 @@ func TestPluxBankOnUSSD_X1(t *testing.T) {
 		t.Errorf("%d cache entries were written, one with a PIN: %t", n, found)
 	}
 	bank.checkRows(t)
+	bank.checkSpans(t, role)
 }
 
 // holdsPIN reports whether data has one of the PINs, as it is or in one of the
@@ -150,6 +157,7 @@ func (l *logged) warnings() string {
 type ussdBank struct {
 	st          *stack
 	log         *logged
+	spans       *tracetest.SpanRecorder
 	server      string
 	upstream    *recordingBank
 	institution *delegatetest.Server
@@ -166,12 +174,13 @@ func newUSSDBank(t *testing.T) *ussdBank {
 	}
 	t.Cleanup(institution.Close)
 	upstream := newRecordingBank(t, institution)
-	addr, examples, log := freeAddr(t), loadExampleFunctions(t), &logged{}
+	addr, examples, log, spans := freeAddr(t), loadExampleFunctions(t), &logged{}, tracetest.NewSpanRecorder()
 	st := startStackWith(t, addr, stackOptions{
 		extraYAML:    "gateway:\n  upstreamCAFile: \"" + upstream.caFile + "\"\n",
 		identityHTTP: upstream.http.Client(),
 		functions:    &stackFunctions{Builder: examples, Linker: examples},
 		log:          log,
+		spans:        spans,
 	})
 	project := st.project(t, "plux_bank")
 	pointAtReferenceAPI(t, project, upstream.http.URL)
@@ -189,7 +198,7 @@ func newUSSDBank(t *testing.T) *ussdBank {
 		t.Fatal("the bank was not published")
 	}
 	return &ussdBank{
-		st: st, log: log, server: "http://" + addr, upstream: upstream, institution: institution,
+		st: st, log: log, spans: spans, server: "http://" + addr, upstream: upstream, institution: institution,
 		app: registry.AppTarget{App: st.app.ID, Environment: bankEnvironment},
 	}
 }
@@ -400,6 +409,9 @@ type bankRole struct {
 	// what it signs its requests with.
 	url, path, secret string
 	sessions          int
+	// typed are the answers people gave that are longer than the number of a
+	// choice: PINs, account numbers and amounts.
+	typed []string
 }
 
 // startRole starts a process of its own for the role, as `plux-server` does for
@@ -435,6 +447,7 @@ func (b *ussdBank) startRole(t *testing.T, keys, database, id string) *bankRole 
 		cancel()
 		t.Fatal(err)
 	}
+	recordSpans(tracer, b.spans)
 	db, err := openUSSD(ctx, cfg, log, nil, closers)
 	if err != nil {
 		cancel()
@@ -543,6 +556,8 @@ func (c *bankCall) tell(t *testing.T, key string) (screen string, ended bool) {
 	kind, text := "continue", key
 	if c.sequence == 0 {
 		kind, text = "begin", ""
+	} else if len(key) > 2 {
+		c.role.typed = append(c.role.typed, key)
 	}
 	var reply struct{ Message, Action string }
 	if err := json.Unmarshal(c.send(t, kind, text), &reply); err != nil {
@@ -758,6 +773,40 @@ func (b *ussdBank) checkRows(t *testing.T) {
 	// The search saw what the sessions wrote.
 	if !approved {
 		t.Error("no row tells of the approved transfer")
+	}
+}
+
+// checkSpans looks in every span of the server, the function roles and the role
+// for what identifies a caller and for what the callers typed.
+func (b *ussdBank) checkSpans(t *testing.T, role *bankRole) {
+	t.Helper()
+	private := append([]string{callerPrefix}, bankAccounts...)
+	for _, typed := range role.typed {
+		if !slices.Contains(private, typed) {
+			private = append(private, typed)
+		}
+	}
+	served := map[string]int{}
+	// Those that have not ended, such as the role's open streams, count too.
+	for _, span := range b.spans.Started() {
+		served[span.Name()]++
+		text := spanText(span)
+		if holdsPIN([]byte(text)) {
+			t.Errorf("a PIN is in a span %s", withoutPIN(span.Name()))
+		}
+		for i, value := range private {
+			if strings.Contains(text, value) {
+				t.Errorf("the private value %d is in a span %s", i, withoutPIN(span.Name()))
+			}
+		}
+	}
+	// The search saw the calls and the confirmations of the sessions.
+	for _, procedure := range []string{
+		runtimepbconnect.RuntimeGatewayServiceCallProcedure, runtimepbconnect.RuntimeGatewayServiceCreateChallengeProcedure,
+	} {
+		if served[procedure] == 0 {
+			t.Errorf("no span of %s was recorded", procedure)
+		}
 	}
 }
 

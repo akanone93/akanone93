@@ -30,9 +30,9 @@ without it no payment in the wallet app works. The blocks run side by side.
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 BAS-02 | L | open | — |
-| FPL-22 | Studio's part of USSD (rest of U14) | P-USSD | BAS-02 | XL | doing | CHN-029 STU-135–150 USSD-039 |
+| FPL-22 | Studio's part of USSD (rest of U14) | P-USSD | BAS-02 | XL | done | CHN-029 STU-135–150 USSD-039 |
 | FPL-23 | Evidence for every row whose code is merged | P-USSD | BAS-02 | L | doing | CHN-002–028 CHN-030–033 CLI-009–013 USSD-001–006 USSD-008 USSD-010–036 USSD-038 |
-| FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | open | DEP-061 DEP-063 DEP-064 NFR-053 NFR-054 USSD-037 USSD-040 |
+| FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | doing | DEP-061 DEP-063 DEP-064 NFR-053 NFR-054 USSD-037 USSD-040 |
 
 ## AI generation (P12), by the AI session
 

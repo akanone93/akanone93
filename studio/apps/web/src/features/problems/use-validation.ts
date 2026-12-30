@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { projectFiles } from "./project-files.ts";
+import { type ChannelCheck, channelCheckOf } from "./use-channel-check.ts";
 import type { ValidatorClient, ValidatorFactory } from "./validator-client.ts";
 
 /** The PXL language service of the loaded project (PXL-007, S5.2): the service and the scope of each expression site. */
@@ -34,6 +35,8 @@ export type Validation =
       readonly problems: readonly Problem[];
       /** Validates one page of the loaded project with an edit applied (F9); the Properties panel uses it. */
       readonly validatePage: (file: string, data: string) => Promise<readonly Problem[]>;
+      /** The check of the text channels' flows (CHN-005); undefined when the project is on none, or in a stub without it. */
+      readonly channels?: ChannelCheck | undefined;
       /** Undefined when the validator has no language service. */
       readonly language: PxlLanguage | undefined;
       /** The Go module's pure tools (importers, migration preview; L-12); undefined in a stub without them. */
@@ -229,6 +232,12 @@ export function useValidation(
             state: "done",
             problems: inFiles(problems, plugin),
             validatePage: (file, data) => validator.validatePage(file, data),
+            channels:
+              validator.validateChannels === undefined
+                ? undefined
+                : channelCheckOf(files, async (pages) =>
+                    inFiles((await validator.validateChannels?.(pages)) ?? [], plugin),
+                  ),
             language: languageOf(validator),
             ...evaluatorOf(validator, evaluators.current),
             tool:
