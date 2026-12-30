@@ -25,6 +25,7 @@ func MessageBytes(set limits.Set) int64 {
 	return min(max(
 		set.Get(limits.GatewayRequestBytes), set.Get(limits.GatewayResponseBytes),
 		set.Get(limits.FunctionInputSize), set.Get(limits.FunctionOutputSize),
+		set.Get(limits.UssdDelegateResponseBytes), set.Get(limits.UserDataDelegateResponseBytes),
 	)+envelopeBytes, 1<<31-1)
 }
 

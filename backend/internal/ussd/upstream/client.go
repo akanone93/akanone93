@@ -68,7 +68,9 @@ func NewClient(o ClientOptions) (*Client, error) {
 	client := *o.HTTP
 	client.Transport = &transport{next: o.HTTP.Transport, runtimeID: o.RuntimeID, prover: o.Prover}
 	most := connect.WithReadMaxBytes(int(min(max(
-		o.Limits.Get(limits.GatewayResponseBytes), o.Limits.Get(limits.FunctionOutputSize))+envelopeBytes, 1<<31-1)))
+		o.Limits.Get(limits.GatewayResponseBytes), o.Limits.Get(limits.FunctionOutputSize),
+		o.Limits.Get(limits.UssdDelegateResponseBytes), o.Limits.Get(limits.UserDataDelegateResponseBytes),
+	)+envelopeBytes, 1<<31-1)))
 	return &Client{
 		gateway:   runtimepbconnect.NewRuntimeGatewayServiceClient(&client, o.GatewayURL, most),
 		functions: runtimepbconnect.NewRuntimeGatewayServiceClient(&client, o.APIURL, most),

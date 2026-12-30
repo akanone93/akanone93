@@ -43,7 +43,16 @@ type role struct {
 	call      func(context.Context, *runtimepb.CallRequest) (*runtimepb.CallResponse, error)
 	challenge *runtimepb.CreateChallengeResponse
 	config    func(*runtimepb.ReadConfigRequest) (*runtimepb.ReadConfigResponse, error)
+	delegate  func(context.Context, *runtimepb.CallDelegateRequest) (*runtimepb.CallDelegateResponse, error)
 	invoked   int
+}
+
+func (r *role) CallDelegate(ctx context.Context, q *connect.Request[runtimepb.CallDelegateRequest]) (*connect.Response[runtimepb.CallDelegateResponse], error) {
+	res, err := r.delegate(ctx, q.Msg)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(res), nil
 }
 
 func (r *role) ReadConfig(_ context.Context, q *connect.Request[runtimepb.ReadConfigRequest]) (*connect.Response[runtimepb.ReadConfigResponse], error) {
@@ -362,5 +371,71 @@ func TestReadConfig_DAT_090(t *testing.T) {
 	}
 	if v, err := h.ReadConfig(t.Context(), "other"); err == nil || strings.Contains(err.Error(), "SECRET") || v.Value != nil {
 		t.Errorf("a failed read: %v", err)
+	}
+}
+
+// The delegate of an app that is a function is called through the api role, in
+// the proven name of the session and without what the session knows of its
+// person. A failure is its code and no more, and a call ends in the time an
+// endpoint would have.
+//
+// Verifies: USSD-020, CHN-017, CHN-020.
+func TestDelegate_USSD_020(t *testing.T) {
+	t.Parallel()
+	const told = "ROLE-SECRET"
+	reply, failure := []byte(`{"v":1}`), error(nil)
+	hang := false
+	var got []*runtimepb.CallDelegateRequest
+	apiRole := &role{delegate: func(ctx context.Context, q *runtimepb.CallDelegateRequest) (*runtimepb.CallDelegateResponse, error) {
+		got = append(got, q)
+		if hang {
+			<-ctx.Done()
+			return nil, ctx.Err()
+		}
+		return &runtimepb.CallDelegateResponse{Reply: reply}, failure
+	}}
+	apiURL, atAPI := start(t, apiRole)
+	set, err := limits.Defaults().Tighten(limits.UserDataDelegateTimeout, limits.ScopeInstallation, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := upstream.NewClient(upstream.ClientOptions{
+		HTTP: &http.Client{Transport: &http.Transport{}}, GatewayURL: "http://127.0.0.1:1", APIURL: apiURL, RuntimeID: "runtime-1", Prover: spy{}, Limits: set,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := c.Session(upstream.Session{
+		ID: "session-1", AppID: "app-1", EnvironmentID: "env-1", Channel: "ussd",
+		Evidence: func(context.Context) (upstream.Evidence, error) { return upstream.Evidence{}, errors.New("asked") },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for purpose, d := range map[string]delegate.Transport{"auth": h.AuthDelegate(), "storage": h.StorageDelegate()} {
+		out, err := d.Do(t.Context(), "get", []byte(`{"op":"get"}`))
+		if err != nil || string(out) != string(reply) {
+			t.Errorf("%s: %s, %v", purpose, out, err)
+		}
+		q := got[len(got)-1]
+		if s := q.GetSession(); q.GetPurpose() != purpose || string(q.GetRequest()) != `{"op":"get"}` || s.GetAppId() != "app-1" || s.GetEnvironmentId() != "env-1" || s.GetChannel() != "ussd" {
+			t.Errorf("%s: the call changed on its way", purpose)
+		}
+		header, hash := atAPI()
+		if want := runtimepbconnect.RuntimeGatewayServiceCallDelegateProcedure + " session-1 " + hash; header.Get(runtimeproof.Header) != want {
+			t.Errorf("%s: the proof is over %q", purpose, header.Get(runtimeproof.Header))
+		}
+	}
+	reply = []byte(strings.Repeat("1", int(set.Get(limits.UssdDelegateResponseBytes))+1))
+	if out, err := h.AuthDelegate().Do(t.Context(), "identify", nil); err == nil || out != nil {
+		t.Error("a reply over the limit was taken")
+	}
+	failure = connect.NewError(connect.CodeUnavailable, errors.New(told))
+	if _, err := h.AuthDelegate().Do(t.Context(), "identify", nil); err == nil || strings.Contains(err.Error(), told) {
+		t.Errorf("a failure repeats what the role said, or is none: %v", err)
+	}
+	hang = true
+	if _, err := h.StorageDelegate().Do(t.Context(), "get", nil); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("a role that does not answer: %v", err)
 	}
 }

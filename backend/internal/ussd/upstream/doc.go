@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package upstream makes the calls of a text-channel session from a server
-// runtime: to customers' APIs through the secure gateway, and to functions
-// (CHN-019, CHN-025). It is the part of a textrt.Host that leaves the process.
+// runtime: to customers' APIs through the secure gateway, and to functions,
+// among them the delegates of an app that are one (CHN-019, CHN-025, USSD-020).
+// It is the part of a textrt.Host that leaves the process.
 //
 // The runtime holds no signing key of the platform and reaches no customer
 // itself. It asks the gateway, over mutual TLS, with a proof signed by its own

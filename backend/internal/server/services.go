@@ -173,6 +173,8 @@ type Services struct {
 	// Identities keeps the delegates and keys of institutions and the
 	// exceptions of apps on a text channel (USSD-020, USSD-026).
 	Identities *registry.Service
+	// Registered reads which delegates, keys and exceptions are in service.
+	Registered *registry.Reader
 	// Messaging decides on the SMS of apps and queues them for the ussd role
 	// (CHN-027, USSD-030).
 	Messaging *messaging.Service
@@ -706,7 +708,8 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 	if svc.Connections, err = buildConnections(k, svc.Tenancy); err != nil {
 		return err
 	}
-	if svc.Identities, err = buildIdentities(k, svc.Tenancy, svc.Documents); err != nil {
+	svc.Registered = k.registered
+	if svc.Identities, err = buildIdentities(k, svc); err != nil {
 		return err
 	}
 	if svc.Runtimes, err = k.buildRuntimes(svc); err != nil {

@@ -6,8 +6,6 @@ enrol it, and where to keep its data. Operator contracts are in the
 
 ## What this build does not do yet
 
-- An auth delegate or a storage delegate must be an HTTPS service. One that is a Plux Function is
-  not called (`PLX-6311`, `PLX-5600`).
 - No session can ask for an approval in the registered app. A transaction that needs one is refused.
 - A push names a person by their number. Plux keeps only a hash of it, so a push cannot name an
   end-user ID.
@@ -72,7 +70,9 @@ Secret: `ussd.database.existingSecret`.
 
 **Outbound.** The network policy lets the role reach PostgreSQL, Valkey, the `api` role and the
 function runner. List each operator's SMPP host in `ussd.smpp` (address range and port). Any
-other destination, such as your auth delegate, goes into `networkPolicy.extraEgress.ussd`.
+other destination, such as your auth delegate, goes into `networkPolicy.extraEgress.ussd`. An auth
+or storage delegate that is a Plux Function needs no entry: the role asks the `api` role, which
+runs it. That role then has to reach a function runner.
 
 ## Settings
 

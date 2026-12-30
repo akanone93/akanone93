@@ -169,16 +169,16 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 	if err != nil {
 		return fail(err)
 	}
-	persons, err := s.ussdPeople(ctx, b, ops, shared)
-	if err != nil {
-		return sessions.Parts{}, err
-	}
 	calls, err := upstream.NewClient(upstream.ClientOptions{
 		HTTP: b.runtime.http, GatewayURL: b.runtime.gatewayURL, APIURL: b.runtime.apiURL, RuntimeID: b.runtime.id,
 		Prover: sessionProver{b.runtime}, Limits: b.limits,
 	})
 	if err != nil {
 		return fail(err)
+	}
+	persons, err := s.ussdPeople(ctx, b, ops, shared, calls)
+	if err != nil {
+		return sessions.Parts{}, err
 	}
 	ofApp := parts.Limits(b.limits)
 	hosted, err := userdata.New(userdata.Options{DB: b.db, Keys: b.keys, Limits: ofApp})
@@ -229,7 +229,7 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 
 // ussdPeople knows who calls. An approval in the registered app (USSD-028) has
 // no way to a session yet, so a transaction that needs one is refused.
-func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set, shared textchan.Cache) (*people.People, error) {
+func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set, shared textchan.Cache, calls *upstream.Client) (*people.People, error) {
 	reader, err := registry.NewReader(b.db, nil)
 	if err != nil {
 		return nil, fmt.Errorf("server: ussd: %w", err)
@@ -239,7 +239,7 @@ func (s *Server) ussdPeople(ctx context.Context, b ussdBase, ops *operators.Set,
 		return nil, err
 	}
 	out, err := people.New(people.Options{
-		Registry: reader, Keys: b.keys, SIM: ops.SIMSwap, Cache: shared, Auditor: parts.NewAuditor(b.db, b.log),
+		Registry: reader, Keys: b.keys, Functions: calls, SIM: ops.SIMSwap, Cache: shared, Auditor: parts.NewAuditor(b.db, b.log),
 		Policy: httpx.Policy{}, ProofKey: proof, Limits: b.limits, Log: s.log.With("component", "ussd-people"),
 	})
 	if err != nil {

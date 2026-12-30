@@ -56,23 +56,30 @@ type institution struct {
 	// refuse is what the gateway says to the next call.
 	refuse error
 
+	// functions says that its delegates are Plux Functions, which the api role
+	// runs.
+	functions *functionRole
+
 	// people is the identity part of the last instance.
 	people *people.People
 }
 
 func (b *institution) AuthDelegate(context.Context, string, string) (registry.ServiceDelegate, bool, error) {
-	return registered("auth", b.server.Listener), !b.none, nil
+	return b.registered("auth", b.server.Listener), !b.none, nil
 }
 
 func (b *institution) StorageDelegate(context.Context, string, string) (registry.ServiceDelegate, bool, error) {
 	if b.storage == nil {
 		return registry.ServiceDelegate{}, false, nil
 	}
-	return registered("storage", b.storage.Listener), true, nil
+	return b.registered("storage", b.storage.Listener), true, nil
 }
 
 // registered is a delegate as Plux has it.
-func registered(id string, l *delegatetest.Listener) registry.ServiceDelegate {
+func (b *institution) registered(id string, l *delegatetest.Listener) registry.ServiceDelegate {
+	if b.functions.serve {
+		return registry.ServiceDelegate{ID: id, Transport: registry.TransportFunction, Function: "bank." + id, Version: 1}
+	}
 	return registry.ServiceDelegate{
 		ID: id, Transport: registry.TransportHTTPS, Endpoint: l.Endpoint(), ServerRoots: string(l.RootPEM()),
 		ClientCertificate: string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: l.ClientCertificate().Certificate[0]})), Version: 1,
@@ -163,10 +170,12 @@ func withInstitution(t *testing.T) (*institution, func(*sessions.Options)) {
 	t.Cleanup(server.Close)
 	server.SetAccount(number, delegatetest.Account{PIN: goodPIN, UserID: "cust-8841", Locale: "en", User: map[string]any{"tier": 2}})
 	b := &institution{server: server, swap: adapter.SIMSwap{Known: true}}
+	b.functions = &functionRole{t: t, bank: b}
+	functions := b.functions.client(t)
 	shared := cache.NewMemory(nil)
 	return b, func(o *sessions.Options) {
 		who, err := people.New(people.Options{
-			Registry: b, Keys: secrets{bank: b}, Cache: shared, Auditor: b, Policy: httpx.Policy{AllowLoopback: true}, ProofKey: proofKey,
+			Registry: b, Keys: secrets{bank: b}, Functions: functions, Cache: shared, Auditor: b, Policy: httpx.Policy{AllowLoopback: true}, ProofKey: proofKey,
 			SIM:    func(context.Context, string, string) (adapter.SIMSwap, error) { return b.swap, nil },
 			Limits: o.Limits, Log: o.Log,
 		})
