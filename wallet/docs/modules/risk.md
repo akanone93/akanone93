@@ -774,6 +774,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| What is known of a merged party is added to the one that stays and is not removed from the other | History is never deleted, and nobody loses a sign by a merger | §19 |
 | A program without a base amount knows no threshold of money, and one outside its bounds keeps the earlier release in force | A rule that names an unknown threshold is refused, never guessed | `risk.baseAmount` |
 | The severity of an alert is that of its case: `fraud`, `insider` and every person rated `high` or not rated at all count as high, the rest of `aml` as medium; the earlier of this time and the deadline of the kind holds. An alert that joins an open case may make its deadline earlier, nothing makes it later | `RSK-113` names no scale; the stricter reading | A field for the severity in the rules |
 | The program of `risk` reads the newest release every 4 s and checks both signatures against the lines `staff` of the file `trust` in its folder of keys; a missing or unreadable file trusts nobody | `RSK-032`; a key that two persons share is refused | Settings of the installation |

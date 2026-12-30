@@ -175,8 +175,10 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   needs `common.receives` for the two events of `risk`. `ARC-106` stays `SPEC` until then.
 - F4, `messages` gets no events yet: no document gives the rules and texts of an institution to
   its program (`Book`), so it would take an event over and send nothing.
-- F4, `risk` does not read yet: `party.merged`, `party.erased`,
-  `onboarding.started`, `trust.*`, `support.disputeDecided`, `agent.*`, `merchant.*`, `ops.*`.
+- F4, `risk` reads `party.merged`, `trust.fraudReported` and `trust.fraudReportDecided` since
+  `0467`. Not yet: `party.erased` (signals are history, which the database never deletes; no
+  document says what stays), `onboarding.started` (it names no device, which the signal counts by),
+  `support.disputeDecided`, `agent.*`, `merchant.*`, `ops.*` (no signal of `risk.md` is made of them).
 - F4, `ARC-105` stays `SPEC`: ports without another side stand in `absent!` of each file of
   `parts/service/src`. The largest: purposes for changing calls to connectors are not
   registered; phone numbers are not readable for `transfers` and `payments`; `movement.Get`
@@ -196,8 +198,20 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
   only `risk.Decide` as itself. So it cannot call `config.WatchSnapshots`, although
   `configuration.md` §6 names every part of the system as its caller. `operations` runs with its
   delivered values and takes no released one until this is decided.
+- F13, fault corrected: `Place::offset_seconds` never gave an answer, because it read a time without
+  milliseconds. `agents` refused for it, and `risk`, `insights` and `support` counted by the time of
+  the world. It answers now, and a zone that cannot be read stops the start instead.
+- F13, fault corrected: a bare `0` is a span (`market.benefitHold`, `business.supplierWait`).
+- F13: `idle.txt` counts a key as read when any crate names it, also one that only checks its
+  bounds. Read by no program although not in the list: the settings of `connectors` (the program
+  `connector` takes the delivered ones; it refuses every real connector today and follows no
+  release), of `staff` and the keys `identity.external`, `keyOverlap`, `confirmers` (reserved),
+  `insights`, `ledger` and `pricing-limits` (no program serves them), `consent.retention`,
+  `wallet.mode` and `wallet.numberFormat`. For the lead: the rule should count programs only.
+- F13, last round: the programs `business` (15) and `marketplace` (23) read their settings; both
+  took the delivered values before. Opening hours of shops follow the zone of the institution.
 - F13: `registers/readers/idle.txt` names the 314 keys and settings that no program reads,
-  `unproven.txt` the 329 with a reader that no test names; `reqcheck` holds both lists exact and
+  `unproven.txt` the 308 with a reader that no test names; `reqcheck` holds both lists exact and
   lets them only shrink. `CFG-113` stays `SPEC` until both are empty, `CFG-114` until a test
   refuses `live` for one of them. Of the unread ones, those of sign-in, sessions and devices
   (`identity`), of `guard`, `ledger`, `movement`, `pricing-limits` and `wallets` belong to
@@ -211,6 +225,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 - Tests, for the lead: `free_port` in `parts/identity`, `parts/staff`, `parts/staffing` and
   `parts/engine` looks for a port and lets it go before the program starts; under load another
   connection can take it ("the address cannot be used"). `parts/service/tests/harness` shows the cure.
+- F11, changed code (`cargo mutants --in-place -p <crate>` on `345b34305`): `kit-money` 100 of 102
+  found (the two others, `instant.rs:65` and `split.rs:43`, change nothing); the pure files of
+  `pricing-limits` 585 of 639, 91.5%; `ledger` shard 0/8 17 of 18 (the other is a list of the
+  test helper). `VER-140` stays `SPEC`: not every shard of `ledger` and `movement` was run, and
+  `guard`, `proofs`, `pin` and `gate` are reserved.
 - F13, not built: `CFG-115` for the kinds of §15 beyond the ten in `schema.rs`, and `CFG-116`.
 - F14: `settlement` has no operation for a claim against another institution (`settlement.md` §6),
   and nothing that pays one. The ports `claim_share`, `set_against`, `arrived_movement` and

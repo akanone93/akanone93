@@ -22,15 +22,12 @@ parked_facts,arriving,receiving,claims,claim_faults,parked_ends,companies,compan
 - Receive: the approval rules of the receiver for money that comes in.
 - A return with two originals under one reference.
 - The path rule of the database against trees of every size from 1 to some hundreds.
-- Hostile `Merchants`: `2210` in another currency; a refund while `2210` is drained between the
-  split and the booking.
+- Hostile `Merchants`: `2210` in another currency.
 - A journal added to a reversal or refund after its commit by `ledger_write`: only the role of
   movement is proven refused.
-- Payment and debit outside: the payee removed or renamed before sending.
 - A recovery twice at once and below zero (once `debt_recovery` is built).
 
 ## Payments
-- Automatic payment: a biller replaced in the catalogue between the plan and the run.
 - Hostile answers of `parties` and `wallets`, of the calendar (`notice_until`) and of the debit
   ports; hostile quotes and states of `movement`.
 

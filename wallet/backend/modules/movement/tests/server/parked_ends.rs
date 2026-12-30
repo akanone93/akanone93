@@ -221,3 +221,99 @@ async fn a_merchant_that_is_described_wrongly_is_paid_nothing() {
         money(world.available(shop.wallet).await)
     );
 }
+
+/// The money of a merchant that is not settled yet.
+async fn unsettled(world: &World, merchant: kit_ids::MerchantId) {
+    let request = ledger::OpenAccountRequest {
+        code: crate::world::code("2210"),
+        currency: money(0).currency(),
+        owner_ref: Some(kit_contract::EntityRef::parse(&merchant.to_string()).unwrap()),
+        policy: None,
+        overdraft_limit: None,
+        busy: false,
+    };
+    let cause = kit_db::Cause::operation("merchants.Test");
+    let mut context = world.context();
+    let opened = context.transaction(cause, async |tx| {
+        world.ledger.open_account(tx, &request).await
+    });
+    opened.await.unwrap();
+}
+
+// Verifies: MOV-044 (C).
+#[tokio::test(flavor = "multi_thread")]
+async fn refunds_that_drain_the_unsettled_money_together_take_none_twice() {
+    for _ in 0..3 {
+        let bench = Bench::refunding().await;
+        let world = &bench.world;
+        let payer = world.person(100_000).await;
+        let (id, shop) = bench.merchant().await;
+        let mut account = bench.shop(id);
+        account.account = MerchantAccount::Unsettled;
+        bench.put_shop(account);
+        unsettled(world, id).await;
+        let mut paid = Vec::new();
+        for units in [10_000, 9_000, 8_000] {
+            let payment = Bench::payment(&payer, id, units);
+            paid.push(bench.send(&payer, payment).await.unwrap());
+        }
+        // Half of it was settled in the meantime: the rest does not reach for all refunds, and
+        // the wallet of the merchant holds a little.
+        world.fund(shop.wallet, 1_000).await;
+        let had = world.available(payer.wallet).await;
+        let refund = |nth: usize| {
+            let got = paid[nth].received.minor_units();
+            bench.send(&shop, Bench::refund(&shop, paid[nth].movement_id, got))
+        };
+        let done = tokio::join!(refund(0), refund(1), refund(2), refund(0), refund(1));
+        let done = [done.0, done.1, done.2, done.3, done.4];
+        let back: i64 = [0, 1, 2, 0, 1]
+            .iter()
+            .zip(&done)
+            .filter(|(_, answer)| answer.is_ok())
+            .map(|(nth, _)| paid[*nth].received.minor_units())
+            .sum();
+        let whole: i64 = paid.iter().map(|one| one.received.minor_units()).sum();
+        assert!(back > 0 && back <= whole, "{back}: {done:?}");
+        // The payer gets the charges of a refunded payment back as well.
+        let gross: i64 = [10_000, 9_000, 8_000, 10_000, 9_000]
+            .iter()
+            .zip(&done)
+            .filter(|(_, answer)| answer.is_ok())
+            .map(|(units, _)| units)
+            .sum();
+        assert_eq!(world.available(payer.wallet).await, had + gross);
+        let sums = "SELECT coalesce(sum(CASE WHEN l.side = 'credit' THEN l.amount \
+            ELSE -l.amount END), 0) FROM ledger.line AS l \
+            JOIN ledger.account AS a ON a.id = l.account_id WHERE a.code = '2210'";
+        let left = world.number(sums);
+        assert!(left >= 0, "{left}");
+        let wallet = world.available(shop.wallet).await;
+        assert_eq!(left + wallet, whole + 1_000 - back, "{done:?}");
+        settled(world);
+    }
+}
+
+// Verifies: MOV-020 (F).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_payee_that_is_removed_after_the_approval_gets_nothing_and_the_money_comes_back() {
+    let world = World::new().await;
+    let sea = &world.outside.sea;
+    let alice = world.person(100_000).await;
+    let before = world.available(alice.wallet).await;
+    sea.shut.store(true, std::sync::atomic::Ordering::SeqCst);
+    let waits = world.send_out(&alice, 10_000).await;
+    sea.payees.lock().unwrap().clear();
+    sea.shut.store(false, std::sync::atomic::Ordering::SeqCst);
+    for _ in 0..3 {
+        world.work().await;
+    }
+    assert_eq!(sea.sent.lock().unwrap().len(), 0);
+    assert!(world.available(alice.wallet).await <= before - 10_000);
+    let ended = crate::cancel::cancel(&world, &alice, &waits).await;
+    assert_eq!(ended.unwrap().state, movement::MovementState::Cancelled);
+    assert_eq!(world.available(alice.wallet).await, before);
+    world.work().await;
+    assert_eq!(sea.sent.lock().unwrap().len(), 0);
+    sent_settled(&world);
+}

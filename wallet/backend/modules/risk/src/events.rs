@@ -10,7 +10,7 @@ use kit_ids::Instant;
 use serde_json::Value;
 
 use crate::fault::{Fault, refusal};
-use crate::queries::AddCompleted;
+use crate::queries::{AddCompleted, JoinParty};
 use crate::signals::{Observation, observe};
 use crate::{RiskError, RiskModule};
 
@@ -152,12 +152,41 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
             let name = format!("payee_added:{receiver}");
             observe(tx, e.mark(e.text("partyId")?, &name, "", true)).await?;
         }
+        "party.merged" => merged(tx, e).await?,
+        "trust.fraudReported" | "trust.fraudReportDecided" => fraud_report(tx, e).await?,
         "movement.completed" | "movement.received" => movement(tx, e).await?,
         "movement.failed" | "movement.refused" | "movement.cancelled" | "movement.expired" => {
             let source = e.text("movementId")?;
             observe(tx, Observation::TakenBack { source }).await?;
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// Two parties are one person: the one that stays carries what is known of both, and is screened
+/// and rated anew.
+async fn merged(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
+    let (gone, stays) = (e.text("aliasId")?, e.text("survivingId")?);
+    tx.optional::<JoinParty>((gone, stays)).await?;
+    RiskModule::queue_screening(tx, stays, "name_change").await?;
+    RiskModule::queue_rating(tx, stays).await
+}
+
+/// Reports against one receiver, each reporter counted once. Only a false report counts no more:
+/// one that was merely not confirmed stays a sign.
+async fn fraud_report(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
+    let report = e.text("reportId")?;
+    if e.kind == "trust.fraudReportDecided" {
+        if e.text("result")? == "TRUST_REPORT_RESULT_FALSE_REPORT" {
+            observe(tx, Observation::TakenBack { source: report }).await?;
+        }
+        return Ok(());
+    }
+    let reporter = e.text("partyId")?;
+    let payee = e.some("payeePartyId").filter(|payee| *payee != reporter);
+    if let Some(payee) = payee {
+        observe(tx, e.act(report, "payee_reports", payee, reporter)).await?;
     }
     Ok(())
 }

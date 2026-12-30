@@ -174,7 +174,7 @@ fn trusted(chosen: &Chosen, house: &House, net: Arc<Net>) -> Result<Trusted, Sta
 }
 
 fn insight(chosen: &Chosen, house: &House) -> Result<insights::Settings, StartFault> {
-    let offset = house.offset_seconds(SystemClock.now()).unwrap_or(0);
+    let offset = house.offset_seconds(SystemClock.now())?;
     let days = |key| Ok::<u32, StartFault>(chosen.seconds(key)?.div_euclid(86_400));
     Ok(insights::Settings {
         erase_within_seconds: chosen.seconds("insight.eraseWithin")?,

@@ -40,6 +40,8 @@ pub(crate) struct Says {
     pub(crate) ended: Vec<String>,
     /// Why a run gets no quote.
     pub(crate) no_quote: Option<RunRefusal>,
+    /// What a quote of a run charges on top.
+    pub(crate) run_charge: i64,
     /// What movement says to the sending of a run; taken where nothing is set.
     pub(crate) sending: Option<RunSent>,
     /// Every sending: the key and the quote.
@@ -306,7 +308,15 @@ impl Mandates for Stub {
             }
             let next = u32::try_from(s.quotes.len()).unwrap() + 1;
             let number = *s.quotes.entry(key).or_insert(next);
-            Ok(quoted(number, &ask.quote))
+            let mut quoted = quoted(number, &ask.quote);
+            if s.run_charge > 0 {
+                let mut value = quoted.quote.write();
+                let total = ask.quote.amount.minor_units() + s.run_charge;
+                value["total"] = money(total).write();
+                value["charges"] = json!([{"code": "fee", "payer": "source", "amount": money(s.run_charge).write()}]);
+                quoted.quote = PaymentQuote::accept(value).unwrap();
+            }
+            Ok(quoted)
         })
     }
 

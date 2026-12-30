@@ -81,9 +81,10 @@ fn minute(text: &str) -> Option<u16> {
         .flatten()
 }
 
-fn offset(house: &House) -> i32 {
-    let seconds = house.offset_seconds(SystemClock.now()).unwrap_or(0);
-    i32::try_from(seconds.div_euclid(60)).unwrap_or(0)
+fn offset(house: &House) -> Result<i32, ConfigFault> {
+    let seconds = house.offset_seconds(SystemClock.now())?;
+    let wrong = |_| ConfigFault::Invalid("calendar.timeZone", "a time zone");
+    i32::try_from(seconds.div_euclid(60)).map_err(wrong)
 }
 
 /// One team, open on every day of business.
@@ -104,7 +105,7 @@ fn team(chosen: &Chosen, house: &House) -> Result<Team, ConfigFault> {
     Ok(Team {
         code: code("first_line")?,
         week,
-        utc_offset: offset(house),
+        utc_offset: offset(house)?,
         holidays: holidays(house),
     })
 }
@@ -266,7 +267,7 @@ pub(crate) fn settings(chosen: &Chosen, house: &House) -> Result<Settings, Confi
         offline_articles: chosen.count("support.offlineArticles")?,
         wait_sample: chosen.count("support.waitSample")?,
         calendar: Some(Calendar {
-            utc_offset: offset(house),
+            utc_offset: offset(house)?,
             weekend: weekend.map(i8::unsigned_abs).collect(),
             holidays: holidays(house),
             closes: closes.unwrap_or(0),

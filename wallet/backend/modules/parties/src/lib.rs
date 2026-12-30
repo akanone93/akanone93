@@ -57,6 +57,7 @@ kit_events::published!(PartyEvent: source = "parties", module = crate::Storage, 
         "party.levelChanged.v1",
         "party.relationAdded.v1",
         "party.relationEnded.v1",
+        "party.merged.v1",
     ],
 ]);
 

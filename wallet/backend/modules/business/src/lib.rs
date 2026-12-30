@@ -83,7 +83,7 @@ pub use interface::*;
 pub use module::BusinessModule;
 pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
 pub use seal::Secrets;
-pub use settings::{FileSettings, Settings};
+pub use settings::{FileSettings, ReminderPlan, Settings};
 pub use software_api::SoftwareCall;
 
 use kit_db::Migration;

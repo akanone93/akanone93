@@ -511,6 +511,7 @@ Billers, their state and service level, catalogue documents, purchases and token
 |---|---|---|
 | Own billers are configuration documents; imported ones are data of the module | One approval path for what staff write; a daily import cannot wait for approval | — |
 | An import that removes many billers is rejected | A faulty answer of a supplier must not empty the catalogue | `payment.catalogueMaxRemoval` |
+| The charges of an automatic payment count towards its limit; above it nothing is paid and `payment.autoPayFailed` tells it | Nobody sees the quote of a run, and the person confirmed the most that leaves the account | `PMT-044` |
 | Automatic payment only for billers that read bills | The limit and the rule of one payment per bill need a bill | Specify fixed schedules under `transfers` |
 | One bill is blocked while in payment, for all parties | Two relatives must not pay the same bill | `PMT-022` |
 | The tip is part of one payment, recorded apart | One approval and one journal | Specify a second movement |

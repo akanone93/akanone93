@@ -125,7 +125,7 @@ pub(crate) fn settings(
     place: &Place,
     currency: Currency,
 ) -> Result<Settings, ConfigFault> {
-    let offset = place.offset_seconds(SystemClock.now()).unwrap_or(0);
+    let offset = place.offset_seconds(SystemClock.now())?;
     let life = |name| named(chosen, "risk.listEntryLife", name).map(u64::from);
     let review = |name| {
         let seconds = named(chosen, "risk.ratingReview", name)?;

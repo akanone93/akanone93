@@ -245,6 +245,12 @@ impl Around {
         );
         if state.engine == Engine::HiddenCharge {
             quote.total = birr(ask.amount.minor_units().saturating_add(1));
+            // A charge that the receiver pays takes nothing from the sender.
+            let mut other = quote.write();
+            let charge = json!([{"code": "fee", "payer": "receiver", "amount": birr(1).write()}]);
+            let fields = other.as_object_mut().unwrap();
+            fields.insert("charges".to_owned(), charge);
+            quote = TransferQuote::accept(other).unwrap();
         }
         if state.lasting {
             quote.expires_at = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();

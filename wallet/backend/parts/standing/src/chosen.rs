@@ -59,6 +59,10 @@ const DAY: u64 = 86_400;
 
 fn span(text: &str) -> Option<Duration> {
     let (count, unit) = number(text)?;
+    // Nothing is nothing in every unit: `0–7 d` allows a bare zero.
+    if (count, unit) == (0, "") {
+        return Some(Duration::ZERO);
+    }
     let unit = unit.split_whitespace().next()?;
     let count = u64::from(count);
     let seconds = match unit {
@@ -329,6 +333,38 @@ impl Chosen {
         self.count_at(key, 0)
     }
 
+    /// Every number of a value, for example the days of `3, 10 and 20 days after due date`;
+    /// `none` has none.
+    ///
+    /// # Errors
+    /// If the value names neither a number nor `none`.
+    pub fn numbers(&self, key: &'static str) -> Result<Vec<u32>, ConfigFault> {
+        let all = self
+            .values
+            .get(key)
+            .ok_or(ConfigFault::Invalid(key, "numbers"))?;
+        let words = all.iter().flat_map(|part| part.split_whitespace());
+        let found: Vec<u32> = words.filter_map(|word| word.parse().ok()).collect();
+        if found.is_empty() && all.first().is_none_or(|word| word != "none") {
+            return Err(ConfigFault::Invalid(key, "numbers"));
+        }
+        Ok(found)
+    }
+
+    /// A size in bytes, given in `KB` or `MB` of 1,024.
+    ///
+    /// # Errors
+    /// If the value is not of this kind.
+    pub fn bytes(&self, key: &'static str) -> Result<u64, ConfigFault> {
+        let read = |text: &str| match number(text)? {
+            (count, "KB") => u64::from(count).checked_mul(1_024),
+            (count, "MB") => u64::from(count).checked_mul(1_024 * 1_024),
+            _ => None,
+        };
+        let found = self.part(key, 0).and_then(read);
+        found.ok_or(ConfigFault::Invalid(key, "a size"))
+    }
+
     /// All spans of a plan, as far as they are spans.
     #[must_use]
     pub fn spans(&self, key: &'static str) -> Vec<Duration> {
@@ -380,16 +416,26 @@ mod tests {
             {"keys": ["a.both", "a.too"], "default": "0"},
             {"keys": ["a.word"], "default": "`stop`"},
             {"keys": ["a.times"], "default": "06:00, 18:30"},
-            {"keys": ["a.plan"], "default": "5 s, 2 min, then every 30 min"}]}"#;
+            {"keys": ["a.plan"], "default": "5 s, 2 min, then every 30 min"},
+            {"keys": ["a.size"], "default": "10 MB"},
+            {"keys": ["a.none"], "default": "none"},
+            {"keys": ["a.days"], "default": "3, 10 and 20 days after due date"}]}"#;
         let chosen = Chosen::delivered(register).unwrap();
         assert_eq!(chosen.seconds("a.span").unwrap(), 15_552_000);
         assert_eq!(chosen.count_at("a.limit", 1).unwrap(), 50);
         assert_eq!(chosen.count("a.first").unwrap(), 3);
         assert_eq!(chosen.seconds("a.second").unwrap(), 86_400);
         assert_eq!(chosen.count("a.too").unwrap(), 0);
+        assert_eq!(chosen.span("a.too").unwrap(), Duration::ZERO);
+        assert!(chosen.span("a.first").is_err());
         assert_eq!(chosen.word("a.word").unwrap(), "stop");
         assert_eq!(chosen.minutes("a.times").unwrap(), [360, 1110]);
         assert_eq!(chosen.spans("a.plan").len(), 2);
+        assert_eq!(chosen.bytes("a.size").unwrap(), 10_485_760);
+        assert!(chosen.bytes("a.span").is_err());
+        assert_eq!(chosen.numbers("a.days").unwrap(), [3, 10, 20]);
+        assert_eq!(chosen.numbers("a.none").unwrap(), [0; 0]);
+        assert!(chosen.numbers("a.word").is_err());
         assert!(chosen.span("a.word").is_err());
         assert!(chosen.count("a.unknown").is_err());
     }

@@ -168,7 +168,7 @@ impl Outside for Peers {
     async fn values(&self) -> Answer<Values> {
         let offset = self.house.offset_seconds(SystemClock.now());
         let values = Values {
-            utc_offset_seconds: offset.ok_or(Unanswered)?,
+            utc_offset_seconds: offset.map_err(|_| Unanswered)?,
             ..self.values.clone()
         };
         core::future::ready(Ok(values)).await

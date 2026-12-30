@@ -25,8 +25,12 @@ pub(crate) fn verify(quoted: &Quoted, plan: &Plan) -> Result<(), Fault> {
         && quoted.destination == ask.destination
         && quote.movement_type.as_str() == ask.movement_type
         && quote.amount == ask.amount;
-    // Nothing leaves the source that the quote does not name as an amount or a charge.
-    let mut lines = quote.charges.iter().map(|c| c.amount.minor_units());
+    // Nothing leaves the source that the quote does not name as its amount or its charge.
+    let own = quote
+        .charges
+        .iter()
+        .filter(|c| c.payer.as_str() == "source");
+    let mut lines = own.map(|c| c.amount.minor_units());
     let named = lines.try_fold(ask.amount.minor_units(), i64::checked_add);
     let total = quote.total.currency() == currency
         && quote.total.minor_units() >= ask.amount.minor_units()

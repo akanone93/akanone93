@@ -5,10 +5,13 @@
 
 use kit_contract::{Caller, Wire as _};
 use kit_ids::PartyId;
-use payments::{CancelAutoPayRequest, PaymentApi, op};
+use kit_money::{Currency, Money};
+use payments::{BillFound, CancelAutoPayRequest, PaymentApi, PaymentBillerState, op};
 use serde_json::json;
 
-use crate::auto::{at, notice, run, sends, set, set_up};
+use crate::auto::{ACCOUNT, at, events, notice, run, run_state, sends, set, set_up};
+use crate::bills::{bill, set_bill};
+use crate::catalogue::stop;
 use crate::world::World;
 
 /// One sending is one submitted run; without one nothing says that it was paid.
@@ -93,5 +96,57 @@ async fn a_closing_beside_the_confirmation_leaves_no_mandate_in_force() {
         );
         run(&world).await;
         assert_eq!(sends(&world), 0);
+    }
+}
+
+// Verifies: PMT-044 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_charges_of_an_automatic_payment_stay_within_its_limit() {
+    // The bill is 500 and the limit 1,000.
+    for (charge, paid) in [(500, 1), (501, 0), (i64::MAX - 500, 0)] {
+        let (world, _, _) = due().await;
+        world.stub.set(|s| s.run_charge = charge);
+        run(&world).await;
+        assert_eq!(sends(&world), paid, "{charge}");
+        agree(&world);
+        if paid == 0 {
+            assert!(run_state(&world).contains("above_limit"), "{charge}");
+            // It is told, and a later quote without charges changes nothing.
+            assert_eq!(events(&world, "payment.autoPayFailed"), "1");
+            world.stub.set(|s| s.run_charge = 0);
+            stays_ended(&world).await;
+        }
+    }
+}
+
+// Verifies: PMT-002, PMT-045 (S).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_biller_that_is_stopped_or_changes_the_bill_before_the_run_gets_nothing() {
+    let (world, biller, _) = set_up().await;
+    at(&world, "2026-12-02", 600);
+    notice(&world).await;
+    stop(&world, &biller, PaymentBillerState::Stopped).await;
+    at(&world, "2026-12-04", 600);
+    run(&world).await;
+    assert_eq!(sends(&world), 0);
+    assert!(run_state(&world).contains("biller_stopped"));
+    stays_ended(&world).await;
+    // Between the notice and the run the biller says something else.
+    let mut foreign = bill(ACCOUNT, Some("a"), 500);
+    foreign.amount_due = Money::new(Currency::parse("XAF").unwrap(), 500);
+    let mut other = bill(ACCOUNT, Some("a"), 500);
+    other.reference = "account=99999999".to_owned();
+    let mut twisted = vec![foreign, other];
+    for units in [-500, 0, i64::MAX] {
+        twisted.push(bill(ACCOUNT, Some("a"), units));
+    }
+    twisted.push(bill(ACCOUNT, Some("b"), 500));
+    for (nth, said) in twisted.into_iter().enumerate() {
+        let (world, _, _) = due().await;
+        set_bill(&world, ACCOUNT, BillFound::Due(said));
+        run(&world).await;
+        run(&world).await;
+        assert_eq!(sends(&world), 0, "{nth}");
+        agree(&world);
     }
 }

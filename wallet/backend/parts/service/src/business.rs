@@ -9,8 +9,9 @@ use std::sync::Arc;
 use aws_lc_rs::hmac;
 use business::{
     Application, Authority, Billing, BusinessModule, BusinessNameCheck, BusinessRequirement,
-    BusinessSignIn, Debits, Denied, Engine, Facts, FileWork, Incoming, Notice, Others,
-    OutsideAccount, Parcel, Quoted, Secrets, Settings, Statement, Taken, TaxRule, Unavailable,
+    BusinessSignIn, Debits, Denied, Engine, Facts, FileSettings, FileWork, Incoming, Notice,
+    Others, OutsideAccount, Parcel, Quoted, ReminderPlan, Secrets, Settings, Statement, Taken,
+    TaxRule, Unavailable,
 };
 use kit_contract::{EntityRef, KeptApproval, Masked, Module};
 use kit_db::{Database, Tx, Work};
@@ -25,6 +26,7 @@ use kit_program::config::ConfigFault;
 use kit_program::jobs::done;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
+use standing::Chosen;
 
 use crate::absent::absent_boxed;
 use crate::around::Around;
@@ -37,10 +39,35 @@ struct Peers {
     accounts: hmac::Key,
 }
 
-/// The settings of the document. `reminder_days` is fixed there for as long as the module
-/// takes it as a list of the program itself.
-fn settings() -> Settings {
-    Settings::default()
+/// The settings in force. How far the clock of company software may be off is no setting.
+fn settings(chosen: &Chosen) -> Result<Settings, ConfigFault> {
+    let wrong = |key| ConfigFault::Invalid(key, "a value within its bounds");
+    let days = chosen.numbers("business.reminderPlan")?.into_iter();
+    let days: Vec<i32> = days.map(|day| i32::try_from(day).unwrap_or(0)).collect();
+    let lines = chosen.count("business.maxFileLines")?;
+    let reserve = chosen.count("business.debitReserve")?;
+    let similar = chosen.span("business.similarPaymentDays")?.as_secs() / 86_400;
+    Ok(Settings {
+        files: FileSettings {
+            max_lines: usize::try_from(lines).map_err(|_| wrong("business.maxFileLines"))?,
+            max_size: chosen.bytes("business.maxFileSize")?,
+            similar_days: u32::try_from(similar)
+                .map_err(|_| wrong("business.similarPaymentDays"))?,
+        },
+        invite_lifetime: chosen.span("business.inviteLifetime")?,
+        owner_change_delay: chosen.span("business.ownerChangeDelay")?,
+        approval_lifetime: chosen.span("business.approvalLifetime")?,
+        supplier_wait: chosen.span("business.supplierWait")?,
+        reminder_after: chosen.span("business.reminderAfter")?,
+        urgent_reminder_after: chosen.span("business.urgentReminderAfter")?,
+        reminder_plan: ReminderPlan::new(&days).ok_or(wrong("business.reminderPlan"))?,
+        delivery_retry: chosen.span("business.deliveryRetry")?,
+        late_shift: chosen.span("business.lateShift")?,
+        debit_reserve: u8::try_from(reserve).map_err(|_| wrong("business.debitReserve"))?,
+        user_review_period: chosen.span("business.userReviewPeriod")?,
+        user_review_grace: chosen.span("business.userReviewGrace")?,
+        signature_skew: Settings::default().signature_skew,
+    })
 }
 
 fn down(_: NotDone) -> Unavailable {
@@ -267,7 +294,7 @@ pub(crate) async fn serve(
     let register = include_str!("../../../../registers/settings/business.json");
     let keys = keys.clone();
     let random_of = random.clone();
-    let module = around.live(register, move |around, _, house| {
+    let module = around.live(register, move |around, chosen, house| {
         let peers = Arc::new(Peers {
             net: around.net.clone(),
             currency: house.currency,
@@ -276,11 +303,12 @@ pub(crate) async fn serve(
         let secrets = Secrets::new(&keys.mark, &keys.seal);
         let secrets = Arc::new(secrets.ok_or(ConfigFault::Invalid("keys", "a module key"))?);
         let clock = Arc::new(SystemClock);
-        let module = BusinessModule::new(clock, random_of.clone(), settings(), peers.clone())
-            .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?
-            .with_billing(peers.clone(), secrets.clone())
-            .with_files(peers.clone(), secrets)
-            .with_debits(peers);
+        let module =
+            BusinessModule::new(clock, random_of.clone(), settings(chosen)?, peers.clone())
+                .map_err(|key| ConfigFault::Invalid(key, "a value within its bounds"))?
+                .with_billing(peers.clone(), secrets.clone())
+                .with_files(peers.clone(), secrets)
+                .with_debits(peers);
         Ok(module)
     })?;
     let work = kit_program::jobs!(jobs, module;
@@ -303,4 +331,84 @@ pub(crate) async fn serve(
         door: move |host| business::DbDoor(module.now(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
+
+    use super::*;
+
+    const REGISTER: &str = include_str!("../../../../registers/settings/business.json");
+
+    // Verifies: CFG-116 (U).
+    #[test]
+    fn the_program_reads_every_setting_of_companies() {
+        let read = settings(&Chosen::delivered(REGISTER).unwrap()).unwrap();
+        assert_eq!(read, Settings::default());
+        read.check().unwrap();
+        // Another value in force is another value of the module, never the delivered one.
+        let changed = [
+            (r#""24 h""#, r#""30 h""#),
+            (r#""7 d""#, r#""9 d""#),
+            (r#""4 h""#, r#""5 h""#),
+            (r#""1 h""#, r#""2 h""#),
+            (r#""48 h""#, r#""50 h""#),
+            (r#""14 d""#, r#""15 d""#),
+            (r#""365 d""#, r#""100 d""#),
+            (r#""30 d""#, r#""31 d""#),
+            (r#""10,000""#, r#""2,000""#),
+            (r#""10 MB""#, r#""2 MB""#),
+            (r#""10% of"#, r#""20% of"#),
+            ("3, 10 and 20 days", "4, 5 and 6 days"),
+        ];
+        let mut register = REGISTER.to_owned();
+        for (from, to) in changed {
+            assert!(register.contains(from), "{from}");
+            register = register.replace(from, to);
+        }
+        let read = settings(&Chosen::delivered(&register).unwrap()).unwrap();
+        read.check().unwrap();
+        let hours = |count: u64| std::time::Duration::from_secs(count * 3600);
+        assert_eq!(read.approval_lifetime, hours(30));
+        assert_eq!(read.owner_change_delay, hours(30));
+        assert_eq!(read.supplier_wait, hours(30));
+        assert_eq!(read.invite_lifetime, hours(9 * 24));
+        assert_eq!(read.files.similar_days, 9);
+        assert_eq!(read.files.max_lines, 2_000);
+        assert_eq!(read.files.max_size, 2 * 1024 * 1024);
+        assert_eq!(read.reminder_after, hours(5));
+        assert_eq!(read.urgent_reminder_after, hours(2));
+        assert_eq!(read.delivery_retry, hours(50));
+        assert_eq!(read.late_shift, hours(15 * 24));
+        assert_eq!(read.user_review_period, hours(100 * 24));
+        assert_eq!(read.user_review_grace, hours(31 * 24));
+        assert_eq!(read.debit_reserve, 20);
+        assert_eq!(read.reminder_plan, ReminderPlan::new(&[4, 5, 6]).unwrap());
+    }
+
+    // Verifies: CFG-116 (U).
+    #[test]
+    fn a_plan_of_reminders_that_makes_no_sense_stops_the_program() {
+        let plan = |days: &str| {
+            let register = REGISTER.replace("3, 10 and 20 days after due date", days);
+            settings(&Chosen::delivered(&register).unwrap())
+        };
+        assert_eq!(
+            plan("none").unwrap().reminder_plan,
+            ReminderPlan::new(&[]).unwrap()
+        );
+        assert!(plan("1, 2, 3, 4, 5").is_ok());
+        for wrong in [
+            "",
+            "0",
+            "5, 5",
+            "9, 3",
+            "1, 2, 3, 4, 5, 6",
+            "sometimes",
+            "3000000000",
+        ] {
+            assert!(plan(wrong).is_err(), "{wrong}");
+        }
+    }
 }

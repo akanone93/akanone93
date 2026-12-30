@@ -17,7 +17,7 @@ use crate::stubs::money;
 use crate::world::World;
 
 const WALLET: &str = "wal_01m8qedc00e008000000000001";
-const ACCOUNT: &str = "12345678";
+pub(crate) const ACCOUNT: &str = "12345678";
 
 async fn save(world: &World, biller: &str, account: &str) -> String {
     let mut ctx = world.context();

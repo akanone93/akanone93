@@ -6,7 +6,6 @@
 use std::collections::BTreeSet;
 
 use configuration::values::Setting;
-use kit_contract::Wire as _;
 use kit_ids::{BusinessZone, CalendarDate, Instant};
 use kit_money::Currency;
 use kit_program::config::{ConfigFault, Settings};
@@ -154,12 +153,17 @@ impl Place {
     }
 
     /// How far the local clock is ahead of the world time at the beginning of this day.
-    #[must_use]
-    pub fn offset_seconds(&self, at: Instant) -> Option<i64> {
+    ///
+    /// # Errors
+    /// If it cannot be told: nobody may take the world time instead.
+    pub fn offset_seconds(&self, at: Instant) -> Result<i64, ConfigFault> {
         let (day, _) = self.now(at);
-        let start = self.starts(day)?.unix_millis();
-        let world = Instant::accept(format!("{day}T00:00:00Z").into()).ok()?;
-        world.unix_millis().checked_sub(start)?.checked_div(1000)
+        let ahead = || {
+            let start = self.starts(day)?.unix_millis();
+            let world = Instant::parse(&format!("{day}T00:00:00.000Z")).ok()?;
+            world.unix_millis().checked_sub(start)?.checked_div(1000)
+        };
+        ahead().ok_or(ConfigFault::Invalid("calendar.timeZone", "a time zone"))
     }
 
     /// The first moment of a day.
@@ -202,5 +206,37 @@ impl Place {
             }
         }
         Some(day)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "a test fails loudly")]
+
+    use super::*;
+
+    // Verifies: CFG-003 (U).
+    #[test]
+    fn the_clock_of_the_institution_is_ahead_by_its_zone() {
+        let ahead = |zone: &str, at: &str| {
+            let place = Place {
+                country: "XX".to_owned(),
+                language: "en".to_owned(),
+                zone: BusinessZone::parse(zone).unwrap(),
+                zone_name: zone.to_owned(),
+                weekend: BTreeSet::new(),
+                holidays: BTreeSet::new(),
+            };
+            place.offset_seconds(Instant::parse(at).unwrap()).unwrap()
+        };
+        for (zone, at, seconds) in [
+            ("Africa/Addis_Ababa", "2026-03-10T09:00:00.000Z", 10_800),
+            ("Africa/Addis_Ababa", "2026-03-10T22:30:00.000Z", 10_800),
+            ("America/New_York", "2026-01-10T03:00:00.000Z", -18_000),
+            ("America/New_York", "2026-07-10T12:00:00.000Z", -14_400),
+            ("Asia/Kathmandu", "2026-03-10T09:00:00.000Z", 20_700),
+        ] {
+            assert_eq!(ahead(zone, at), seconds, "{zone} {at}");
+        }
     }
 }
