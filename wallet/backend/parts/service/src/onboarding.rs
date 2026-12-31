@@ -1,0 +1,359 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module `onboarding` and what it asks of `parties`, `risk`, `wallets` and `messages`.
+//! No register and no supplier of identity checks is joined yet, so that no application gets
+//! past its proof of identity: it waits, and nothing is taken for passed.
+
+use core::future::Future;
+use std::sync::Arc;
+
+use kit_contract::shared::closure::Obligation;
+use kit_contract::{Module, UuidText};
+use kit_db::Database;
+use kit_ids::{
+    ApplicationId, BusinessDate, CaseId, Clock as _, Instant, OutletId, PartyId, Random, StaffId,
+    SystemClock,
+};
+use kit_program::alerts::Alerts;
+use kit_program::jobs::done;
+use kit_program::part::{Common, ModuleKeys, Offer};
+use kit_program::run::StartFault;
+use onboarding::{
+    Agents, BankCustomer, BankLink, Business, CheckAnswer, CheckRequest, Checks, Consents, EndStep,
+    Identity, Leaving, Messages, Notice, OnboardingLinkFactor, OnboardingModule, Pack, Parties,
+    Relations, ReviewRating, Rules, ScreenResult, Screening, Secrets, Silent, Staff, Vault,
+    Wallets,
+};
+use standing::{House, Live, absent};
+
+use crate::around::Around;
+use crate::journeys::Country;
+use crate::net::{Net, Opening, step};
+
+/// What the release says: the country and the institution.
+struct Known {
+    country: Country,
+    house: House,
+}
+
+/// Everything around `onboarding`.
+struct Peers {
+    net: Arc<Net>,
+    known: Arc<Live<Known>>,
+    alerts: Alerts,
+}
+
+impl Peers {
+    fn once(&self) -> Option<UuidText> {
+        self.net.fresh()
+    }
+}
+
+impl Rules for Peers {
+    async fn pack(&self) -> Option<Pack> {
+        let known = self.known.now();
+        let pack = known.country.pack(&known.house, SystemClock.now());
+        core::future::ready(pack).await
+    }
+}
+
+impl Checks for Peers {
+    fn certified(&self) -> bool {
+        false
+    }
+
+    async fn check(&self, _: CheckRequest) -> CheckAnswer {
+        core::future::ready(CheckAnswer::Unavailable).await
+    }
+}
+
+impl Parties for Peers {
+    /// The key holds what the applicant wrote: after a stop another spelling makes a new
+    /// prospect and does not meet the answer to the old one.
+    async fn prospect(
+        &self,
+        application: ApplicationId,
+        name: &str,
+        born: &str,
+    ) -> Option<PartyId> {
+        let key = step(&["prospect", &application.to_string(), name, born]).ok()?;
+        let made = self.net.prospect(&key, name, born).await.ok()?;
+        PartyId::parse(&made).ok()
+    }
+
+    async fn holder_of(&self, number: &str, except: PartyId) -> Option<Option<PartyId>> {
+        let known = self.known.now();
+        let registers = known.country.registers();
+        if registers.is_empty() {
+            return None;
+        }
+        for register in registers {
+            let found = self.net.by_identity(register, number).await.ok()?;
+            for party in found {
+                let party = PartyId::parse(&party).ok()?;
+                if party != except {
+                    return Some(Some(party));
+                }
+            }
+        }
+        Some(None)
+    }
+
+    async fn level_of(&self, party: PartyId) -> Option<String> {
+        let found = self.net.masked(&party.to_string()).await.ok()??;
+        Some(format!("level{}", found.level))
+    }
+
+    /// Only a prospect becomes active here: a stop of the relationship is lifted by who set it.
+    async fn activate(&self, party: PartyId) -> Option<()> {
+        let party = party.to_string();
+        let found = self.net.masked(&party).await.ok()??;
+        match found.state.as_str() {
+            "ACTIVE" => Some(()),
+            "PROSPECT" => {
+                let key = step(&["activate", &party]).ok()?;
+                self.net.activate(&key, &party).await.ok()
+            }
+            _ => None,
+        }
+    }
+
+    /// A new key each time: a level can go down and up again, and setting it twice is once.
+    async fn set_level(&self, party: PartyId, level: &str) -> Option<()> {
+        let key = self.once()?;
+        let done = self.net.set_level(&key, &party.to_string(), level).await;
+        done.ok()
+    }
+
+    absent! { None =>
+        record_register(PartyId, &Identity) -> Option<()>;
+    }
+}
+
+impl Screening for Peers {
+    /// `risk` does not say whether a list was matched, so that every open hit needs two persons.
+    async fn screen(&self, party: PartyId) -> ScreenResult {
+        let Some(key) = self.once() else {
+            return ScreenResult::Unavailable;
+        };
+        match self.net.screened(&key, &party.to_string()).await {
+            Ok(true) => ScreenResult::Clear,
+            Ok(false) => ScreenResult::Unclear { list: true },
+            Err(_) => ScreenResult::Unavailable,
+        }
+    }
+
+    async fn rating(&self, party: PartyId) -> Option<ReviewRating> {
+        let rating = self.net.rating(&party.to_string()).await.ok()?;
+        match rating.as_str() {
+            "LOW" => Some(ReviewRating::Low),
+            "MEDIUM" => Some(ReviewRating::Medium),
+            "HIGH" | "PROHIBITED" => Some(ReviewRating::High),
+            _ => None,
+        }
+    }
+
+    async fn high_rating(&self, party: PartyId) -> Option<bool> {
+        let rating = self.rating(party).await?;
+        Some(rating == ReviewRating::High)
+    }
+}
+
+impl Wallets for Peers {
+    async fn open_first(&self, party: PartyId, application: ApplicationId) -> Option<String> {
+        let level = self.level_of(party).await?;
+        let owner = party.to_string();
+        let known = self.known.now();
+        let opening = Opening {
+            kind: "CUSTOMER",
+            purpose: "MAIN",
+            currency: known.house.currency.code(),
+            owner: &owner,
+            party: Some(&owner),
+            owner_kind: "customer",
+            level: &level,
+        };
+        let key = step(&["open_first", &application.to_string()]).ok()?;
+        let made = self.net.open_wallet(&key, &opening).await.ok()?;
+        Some(made.id)
+    }
+}
+
+impl Consents for Peers {
+    /// Only the version in force can be accepted (`CNS-003`). The key holds what is accepted, so
+    /// that a repetition is one record.
+    async fn give(
+        &self,
+        party: PartyId,
+        application: ApplicationId,
+        language: Option<&str>,
+        what: &str,
+        terms: bool,
+    ) -> Option<()> {
+        let known = self.known.now();
+        let text = known.country.terms(&known.house, SystemClock.now())?;
+        let language = language.filter(|language| text.speaks(language))?;
+        if !terms || text.version.as_str() != what {
+            return None;
+        }
+        let application = application.to_string();
+        let key = step(&["terms", &application, text.text.as_str(), what]).ok()?;
+        let party = party.to_string();
+        let done = self
+            .net
+            .accept_terms(&key, &party, (text, language), &application);
+        done.await.ok()
+    }
+}
+
+impl Messages for Peers {
+    /// The answer to the applicant is the same whether or not the code has left (`ONB-013`).
+    async fn send_code(&self, phone: &str, code: &str) {
+        let sent = match self.once() {
+            Some(key) => self.net.send_code(&key, phone, code).await.is_ok(),
+            None => false,
+        };
+        if !sent {
+            self.alerts.raise("onboarding.codeNotSent");
+        }
+    }
+
+    // The port names the application and not the person; no text of a closing is needed before
+    // a closing can be asked for.
+    absent! { () =>
+        notify(ApplicationId, Notice) -> ();
+        notify_party(PartyId, Notice) -> ();
+    }
+}
+
+impl Vault for Peers {
+    fn watermark(&self, _: &[u8], _: StaffId) -> Option<Vec<u8>> {
+        None
+    }
+
+    absent! { None =>
+        put(Vec<u8>) -> Option<String>;
+        get(&str) -> Option<Vec<u8>>;
+        delete(&str) -> Option<()>;
+        delete_after() -> Option<BusinessDate>;
+    }
+}
+
+impl Staff for Peers {
+    async fn overdue(&self, _: ApplicationId) {
+        self.alerts.raise("onboarding.reviewOverdue");
+        core::future::ready(()).await;
+    }
+
+    async fn closure_held(&self, _: CaseId) {
+        self.alerts.raise("onboarding.closureHeld");
+        core::future::ready(()).await;
+    }
+
+    async fn closure_silent(&self, _: CaseId, _: &str) {
+        self.alerts.raise("onboarding.closureSilent");
+        core::future::ready(()).await;
+    }
+
+    absent! { None =>
+        conflicted(StaffId, Option<PartyId>, ApplicationId) -> Option<bool>;
+        queue(ApplicationId, Option<PartyId>, i64) -> Option<()>;
+        related(StaffId, PartyId) -> Option<bool>;
+    }
+}
+
+/// The modules that can hold something of a customer (onboarding.md §4).
+const HOLDING: &[Module] = &[
+    Module::Wallets,
+    Module::Movement,
+    Module::Transfers,
+    Module::Payments,
+    Module::Cards,
+    Module::Lending,
+    Module::Savings,
+    Module::Agents,
+    Module::Merchants,
+    Module::Business,
+    Module::Marketplace,
+    Module::Support,
+    Module::Reach,
+];
+
+impl Leaving for Peers {
+    absent! { Err(Silent(HOLDING.to_vec())) =>
+        obligations(PartyId) -> Result<Vec<Obligation>, Silent>;
+        end(EndStep, PartyId, CaseId, [u8; 16], Option<Instant>) -> Result<(), Silent>;
+    }
+
+    absent! { None =>
+        restrict(PartyId, CaseId, bool) -> Option<()>;
+    }
+}
+
+impl BankLink for Peers {
+    absent! { None =>
+        find_customers(&str, Option<&str>) -> Option<Vec<BankCustomer>>;
+        factor(OnboardingLinkFactor, Option<&str>, Option<&str>) -> Option<bool>;
+        record_bank_reference(PartyId, &str) -> Option<()>;
+    }
+}
+
+impl Agents for Peers {
+    absent! { None =>
+        works_at(PartyId, OutletId) -> Option<bool>;
+        own_number(&str, Option<OutletId>, &str) -> Option<bool>;
+    }
+}
+
+impl Relations for Peers {
+    absent! { None =>
+        look_up_business(&str, &str) -> Option<Option<Business>>;
+        organisation(ApplicationId, &str) -> Option<PartyId>;
+        guardian_proven(PartyId, Option<PartyId>) -> Option<bool>;
+        add_guardian(PartyId, PartyId) -> Option<()>;
+    }
+}
+
+pub(crate) async fn serve(
+    mut common: Common,
+    database: Database,
+    around: Around,
+    keys: &ModuleKeys,
+    random: Arc<dyn Random>,
+) -> Result<(), StartFault> {
+    common.delivers::<onboarding::OnboardingEvent>(&database, &around.alerts)?;
+    let jobs = common.jobs(Module::Onboarding, &database, &around.alerts, &random);
+    let queries = onboarding::QUERIES;
+    common
+        .check(onboarding::Storage, &database, random.as_ref(), queries)
+        .await?;
+    let secrets = Secrets::new(&keys.mark, &keys.seal);
+    let secrets = secrets.ok_or(StartFault::Keys("the keys of the module"))?;
+    let register = include_str!("../../../../registers/settings/onboarding.json");
+    let known = around.live_released(register, |around, chosen, release| {
+        Ok(Known {
+            country: Country::of(chosen, release)?,
+            house: House::of(&around.own, release)?,
+        })
+    })?;
+    let peers = Peers {
+        net: around.net.clone(),
+        known: Arc::new(known),
+        alerts: around.alerts.clone(),
+    };
+    let clock = Arc::new(SystemClock);
+    let module = OnboardingModule::new(Arc::new(peers), clock, random.clone(), secrets);
+    let module = Arc::new(module);
+    let work = kit_program::jobs!(jobs, module;
+        sweep => |ctx| done(Box::pin(module.sweep(&mut ctx)).await);
+    );
+    let offer = Offer {
+        database,
+        module: onboarding::Storage,
+        service: "wallet.v1.OnboardingService",
+        operations: onboarding::OPERATIONS,
+        door: move |host| onboarding::DbDoor(module.clone(), host),
+    };
+    Box::pin(common.serve(offer, random, work)).await
+}

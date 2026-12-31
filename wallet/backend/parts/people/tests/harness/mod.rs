@@ -5,6 +5,9 @@
 
 #[path = "../../../../kit/program/tests/all/authority.rs"]
 mod authority;
+#[allow(dead_code, reason = "only the tests with a release")]
+#[path = "../../../service/tests/harness/configured.rs"]
+pub mod configured;
 
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -23,6 +26,7 @@ use kit_testdb::TestDb;
 use proofs::Env;
 
 pub const CELL: &str = "cel_01m8qedc00e008000000000001";
+pub const INSTITUTION: &str = "ins_01m8qedc00e008000000000001";
 pub const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 
@@ -101,7 +105,7 @@ impl Installation {
             "consent.listen = {consent}\nconsent.health = {consent_health}\n\
              cell.id = {CELL}\ncell.environment = test\n\
              server.listen = {listen}\nserver.health = {health}\nserver.shutdownGrace = 5s\n\
-             database.address = {database}\ndatabase.name = {name}\ninstitution = ins_01m8qedc00e008000000000001\n\
+             database.address = {database}\ndatabase.name = {name}\ninstitution = {INSTITUTION}\n\
              certificates.folder = {at}/certificates\nkeys.folder = {at}/keys\n",
         );
         std::fs::write(folder.join("people.conf"), file).unwrap();
@@ -137,18 +141,23 @@ impl Installation {
             std::thread::sleep(Duration::from_millis(50));
         }
         let log = std::fs::read_to_string(self.folder.join("log")).unwrap();
-        panic!("not ready: {log}");
+        panic!("not ready: {}\n{log}", self.state());
     }
 
     pub fn ready(&self) -> bool {
+        self.state().starts_with("HTTP/1.1 200")
+    }
+
+    /// What the program says of its dependencies.
+    fn state(&self) -> String {
         let Ok(mut socket) = TcpStream::connect(self.health) else {
-            return false;
+            return String::new();
         };
         drop(socket.set_read_timeout(Some(Duration::from_secs(5))));
         let mut answer = String::new();
         drop(socket.write_all(b"GET /readyz HTTP/1.1\r\nhost: a\r\n\r\n"));
         drop(socket.read_to_string(&mut answer));
-        answer.starts_with("HTTP/1.1 200")
+        answer
     }
 
     pub async fn ask(

@@ -53,14 +53,15 @@ impl Served {
         module: Module,
         (alerts, register): (&Alerts, &'static str),
         without: impl FnOnce() -> T,
-        make: impl Fn(&Chosen, &Place) -> Result<T, StartFault> + Send + Sync + 'static,
+        make: impl Fn(&Chosen, &Place, &Release) -> Result<T, StartFault> + Send + Sync + 'static,
     ) -> Result<Arc<Live<T>>, StartFault> {
         let Some(standing) = self.standing.take() else {
             return Ok(Arc::new(Live::fixed(without())));
         };
         let standing = Arc::new(standing);
         standing.begin(&mut self.common, module, alerts).await?;
-        let make = move |chosen: &Chosen, release: &Release| make(chosen, &Place::of(release)?);
+        let make =
+            move |chosen: &Chosen, release: &Release| make(chosen, &Place::of(release)?, release);
         Live::new(standing, register, alerts.clone(), make).map(Arc::new)
     }
 }
@@ -141,7 +142,7 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     };
     let first = made.clone();
     let without = move || first(parties::Settings::default());
-    let told_of = move |chosen: &Chosen, place: &Place| {
+    let told_of = move |chosen: &Chosen, place: &Place, _: &Release| {
         let institution = institution.as_deref();
         let institution = institution.ok_or(ConfigFault::Missing("institution"))?;
         Ok(made(persons(chosen, place, institution)?))
@@ -176,7 +177,8 @@ async fn consent(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
         .ok_or(StartFault::Keys("the keys of the module"))?;
     let alerts = common.alerts(Module::Consent, &random)?;
     let register = include_str!("../../../../registers/settings/consent.json");
-    let make = |chosen: &Chosen, place: &Place| Ok(Known::of(chosen, place)?);
+    let make =
+        |chosen: &Chosen, place: &Place, release: &Release| Ok(Known::of(chosen, place, release)?);
     let told = (&alerts, register);
     let known = served.live(Module::Consent, told, Known::nothing, make);
     let absent = Absent(known.await?);
@@ -191,7 +193,7 @@ async fn consent(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     let swept = Arc::new((module.clone(), absent));
     let jobs = common.jobs(Module::Consent, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, swept;
-        sweep => |ctx| done(swept.0.sweep(&mut ctx, &swept.1).await);
+        sweep => |ctx| done(swept.0.tend(&mut ctx, &swept.1.accepted(), &swept.1).await);
     );
     let offer = Offer {
         database,

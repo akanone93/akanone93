@@ -108,25 +108,35 @@ impl<P: Ports> OnboardingModule<P> {
         party: PartyId,
         steps: &[Step],
     ) -> Result<Option<()>, Fault> {
-        for (code, field, terms) in [
-            ("terms", "termsVersion", true),
-            ("consents", "purposes", false),
-        ] {
+        let read = |code: &str| {
             let data = steps.iter().find(|s| s.code == code);
             let Some(data) = data.and_then(|s| s.data.as_deref()) else {
-                continue;
+                return Ok(None);
             };
             let bound = format!("step:{}:{code}", app.id);
             let written = self.secrets.open_text(&bound, data)?;
             let value: kit_contract::Value =
                 serde_json::from_str(&written).map_err(|_| Fault::Damaged("consent"))?;
+            Ok::<_, Fault>(Some(value))
+        };
+        let chosen = read("language")?;
+        let chosen = chosen.as_ref().and_then(|value| value.get("language"));
+        let language = chosen.and_then(kit_contract::Value::as_str);
+        for (code, field, terms) in [
+            ("terms", "termsVersion", true),
+            ("consents", "purposes", false),
+        ] {
+            let Some(value) = read(code)? else {
+                continue;
+            };
             let given = match value.get(field) {
                 Some(kit_contract::Value::Array(list)) => list.clone(),
                 Some(one) => vec![one.clone()],
                 None => Vec::new(),
             };
             for what in given.iter().filter_map(kit_contract::Value::as_str) {
-                if self.ports.give(party, app.id, what, terms).await.is_none() {
+                let given = self.ports.give(party, app.id, language, what, terms);
+                if given.await.is_none() {
                     return Ok(None);
                 }
             }

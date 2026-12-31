@@ -175,29 +175,42 @@ async fn terms_are_not_withdrawn_and_a_passed_date_counts() {
         id
     );
     assert!(code(&gone).contains("WLT-1500"));
-    assert!(!world.check(PERSON, "TERMS", None, "x").await);
+    assert!(world.check(PERSON, "TERMS", None, "").await);
 
     // Verifies: CNS-031.
     // Example: CNS-031/a.
-    let passed = serde_json::from_value::<serde_json::Value>(json!({"textId": "terms",
-        "textVersion": "5", "purpose": "CONSENT_PURPOSE_TERMS",
-        "mode": "CONSENT_TERMS_MODE_MUST_ACCEPT", "effectiveFrom": "2026-01-01T00:00:00.000Z",
-        "acceptBy": "2026-01-02T00:00:00.000Z"}))
-    .unwrap();
-    let passed = <consent::ConsentTermsRequirement as kit_contract::Wire>::accept(passed).unwrap();
+    let must = json!({"textId": "terms", "textVersion": "5",
+        "purpose": "CONSENT_PURPOSE_TERMS", "mode": "CONSENT_TERMS_MODE_MUST_ACCEPT",
+        "effectiveFrom": "2026-01-01T00:00:00.000Z", "acceptBy": "2026-01-02T00:00:00.000Z"});
+    published(&world, must).await;
+    assert!(!world.check(PERSON, "TERMS", None, "").await);
+    // Whoever has accepted the version after it needs no text that is no longer in force.
+    let newer = json!({"textId": "terms", "textVersion": "4", "purpose": "CONSENT_PURPOSE_TERMS",
+        "mode": "CONSENT_TERMS_MODE_NOTICE", "effectiveFrom": "2026-02-01T00:00:00.000Z"});
+    published(&world, newer).await;
+    assert!(world.check(PERSON, "TERMS", None, "").await);
+    let mine = crate::world::request::<op::List>(json!({"partyId": PERSON}));
+    let mut context = world.context();
+    let own = world.as_(Caller::Customer);
+    let listed = consent::ConsentApi::list(&world.module, &mut context, &own, mine);
+    let listed = listed.await.unwrap();
+    assert!(listed.pending_terms.is_empty(), "{listed:?}");
+}
+
+async fn published(world: &World, terms: serde_json::Value) {
+    let terms = <consent::ConsentTermsRequirement as kit_contract::Wire>::accept(terms).unwrap();
     let mut context = world.context();
     let module = world.module.clone();
-    let published: Result<(), crate::world::Failed> = context
+    let done: Result<(), crate::world::Failed> = context
         .transaction_boxed(kit_db::Cause::operation("consent.Test"), |tx| {
-            let (module, passed) = (&module, &passed);
+            let (module, terms) = (&module, &terms);
             Box::pin(async move {
-                module.publish_terms(tx, passed).await.unwrap();
+                module.publish_terms(tx, terms).await.unwrap();
                 Ok(())
             })
         })
         .await;
-    published.unwrap();
-    assert!(!world.check(PERSON, "TERMS", None, "x").await);
+    done.unwrap();
 }
 
 #[tokio::test]

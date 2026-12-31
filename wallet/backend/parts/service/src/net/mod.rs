@@ -9,6 +9,7 @@ mod connector;
 mod message;
 mod movement;
 mod party;
+mod registration;
 mod settlement;
 mod wallet;
 
@@ -76,12 +77,17 @@ called! {
     LIST_RELATIONS = "party.ListRelations", Parties, false;
     PUT_ACCOUNT = "party.PutExternalAccount", Parties, true;
     GET_ACCOUNT = "party.GetExternalAccount", Parties, false;
+    CREATE_PARTY = "party.Create", Parties, true;
+    SET_LEVEL = "party.SetLevel", Parties, true;
+    SET_STATUS = "party.SetStatus", Parties, true;
     PUT_NOTE = "party.PutNote", Parties, true;
     GET_NOTE = "party.GetNote", Parties, false;
     GET_CARE = "party.GetCare", Parties, false;
     CALL_DIRECT = "connector.CallDirect", Connectors, true;
     CHECK_CONSENT = "consent.Check", Consent, false;
+    GIVE_CONSENT = "consent.Give", Consent, true;
     OPEN_CASE = "risk.OpenCase", Risk, true;
+    SCREEN = "risk.Screen", Risk, true;
     GET_RATING = "risk.GetPartyRating", Risk, false;
     RESOLVE_CODE = "merchant.ResolveCode", Merchants, false;
     LIST_BATCHES = "settlement.ListBatches", Settlement, false;

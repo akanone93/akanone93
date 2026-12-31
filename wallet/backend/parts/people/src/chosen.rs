@@ -5,12 +5,13 @@
 
 use std::sync::Arc;
 
-use consent::{Due, StepRule};
+use configuration::terms::{self, Terms};
+use consent::{ConsentPurpose, ConsentTermsMode, ConsentTermsRequirement, Due, StepRule, Text};
 use kit_contract::Code;
 use kit_ids::Instant;
 use kit_program::config::ConfigFault;
 use parties::PartyNameScript;
-use standing::{Chosen, Place};
+use standing::{Chosen, Place, Release};
 
 fn small<T: TryFrom<u32>>(chosen: &Chosen, key: &'static str) -> Result<T, ConfigFault> {
     let found = T::try_from(chosen.count(key)?);
@@ -69,6 +70,7 @@ pub(crate) struct Known {
     steps: Vec<(String, StepRule)>,
     place: Option<Place>,
     locations: Vec<String>,
+    terms: Terms,
 }
 
 impl Known {
@@ -79,10 +81,15 @@ impl Known {
             steps: Vec::new(),
             place: None,
             locations: Vec::new(),
+            terms: Terms::default(),
         }
     }
 
-    pub(crate) fn of(chosen: &Chosen, place: &Place) -> Result<Self, ConfigFault> {
+    pub(crate) fn of(
+        chosen: &Chosen,
+        place: &Place,
+        release: &Release,
+    ) -> Result<Self, ConfigFault> {
         let point = |at| {
             let found = u8::try_from(chosen.count_at("consent.reminderPoints", at)?);
             found.map_err(|_| ConfigFault::Invalid("consent.reminderPoints", "percent"))
@@ -115,6 +122,7 @@ impl Known {
             settings,
             steps: steps.ok_or(ConfigFault::Invalid("incidents.steps", "steps"))?,
             place: Some(place.clone()),
+            terms: Terms::of(release.all()).ok_or(ConfigFault::Invalid(terms::KIND, "texts"))?,
             locations: if locations.is_empty() {
                 vec![place.country.clone()]
             } else {
@@ -134,6 +142,50 @@ impl Known {
 
     pub(crate) fn ends(&self, from: Instant, days: u32) -> Option<Instant> {
         self.place.as_ref()?.ends(from, u16::try_from(days).ok()?)
+    }
+
+    /// The text of a purpose that is in force at a moment, if it exists in this language.
+    pub(crate) fn text(
+        &self,
+        purpose: ConsentPurpose,
+        language: &str,
+        at: Instant,
+    ) -> Option<Text> {
+        let today = self.place.as_ref()?.now(at).0;
+        let version = self.terms.on(purpose.code(), today)?;
+        version.speaks(language).then(|| Text {
+            id: version.text.as_str().to_owned(),
+            version: version.version.as_str().to_owned(),
+        })
+    }
+
+    /// The version of what is accepted that is in force at a moment, for each of its purposes.
+    pub(crate) fn accepted(&self, at: Instant) -> Vec<ConsentTermsRequirement> {
+        let Some(place) = self.place.as_ref() else {
+            return Vec::new();
+        };
+        let today = place.now(at).0;
+        let both = [ConsentPurpose::Terms, ConsentPurpose::PrivacyNotice].into_iter();
+        let both = both.filter_map(|purpose| {
+            let version = self.terms.on(purpose.code(), today)?;
+            // The last day counts to its end.
+            let accept_by = match version.accept_by {
+                Some(last) => Some(place.starts(last.plus_days(1)?)?),
+                None => None,
+            };
+            Some(ConsentTermsRequirement {
+                text_id: version.text.clone(),
+                text_version: version.version.clone(),
+                purpose,
+                mode: match accept_by {
+                    Some(_) => ConsentTermsMode::MustAccept,
+                    None => ConsentTermsMode::Notice,
+                },
+                effective_from: place.starts(version.from)?,
+                accept_by,
+            })
+        });
+        both.collect()
     }
 
     pub(crate) fn locations(&self) -> Vec<String> {

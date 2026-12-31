@@ -318,6 +318,37 @@ impl ConsentModule {
         .await
     }
 
+    /// The whole work of the job: puts the versions of terms in force, which the database keeps
+    /// once each, and then sweeps.
+    ///
+    /// # Errors
+    ///
+    /// As of its two parts; what was not done stays to be done.
+    pub async fn tend(
+        &self,
+        ctx: &mut Context,
+        terms: &[crate::ConsentTermsRequirement],
+        outside: &dyn Outside,
+    ) -> Result<(), kit_errors::GeneralError> {
+        for terms in terms {
+            let published = ctx.transaction_boxed(cause("consent.PublishTerms"), |tx| {
+                Box::pin(async move {
+                    let published = self.publish_terms(tx, terms).await;
+                    published.map_err(Fault::General)
+                })
+            });
+            if let Err(fault) = published.await {
+                return Err(match fault {
+                    Fault::General(error) => error,
+                    _ => kit_errors::GeneralError::DependencyUnavailable {
+                        after: core::time::Duration::from_secs(1),
+                    },
+                });
+            }
+        }
+        self.sweep(ctx, outside).await
+    }
+
     /// Ends records whose time has passed, refuses requests whose identity was never
     /// confirmed, and deletes files that are no longer kept. The program calls it again and
     /// again; each part can be repeated.

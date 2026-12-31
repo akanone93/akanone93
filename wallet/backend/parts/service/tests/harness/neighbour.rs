@@ -60,12 +60,17 @@ impl Audit for Unrecorded {
     }
 }
 
-/// What `messages` may read of a person without one, and no more (`ARC-088`).
+/// What `messages` and the job of `onboarding` may ask about a person without one, and no more
+/// (`ARC-088`).
 const PURPOSES: &str = "instances 1\n\
     party.GetMasked messages message.Send 6000 \
     party.partyId,party.kind,party.state,party.level,party.language,party.phone,party.email\n\
     party.Get messages message.Send 6000 partyId,data.contacts\n\
-    consent.Check messages message.Send 6000 allowed\n";
+    consent.Check messages message.Send 6000 allowed\n\
+    party.GetMasked onboarding onboarding.SubmitStep 6000 \
+    party.partyId,party.kind,party.state,party.level\n\
+    party.SetLevel onboarding onboarding.SubmitStep 6000 partyId,level\n\
+    consent.Give onboarding onboarding.SubmitStep 6000 record\n";
 
 /// One part that runs in the test itself.
 pub struct Neighbour {

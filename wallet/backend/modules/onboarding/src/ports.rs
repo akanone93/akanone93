@@ -25,6 +25,8 @@ pub struct Pack {
     pub levels_used: Vec<String>,
     /// Rules of the journeys.
     pub journeys: Vec<JourneyRule>,
+    /// Languages in which the applicant can be spoken to and the terms exist.
+    pub languages: Vec<String>,
     /// Version of the terms that are in force.
     pub terms_version: String,
     /// Purposes of consent that may be asked for.
@@ -270,11 +272,13 @@ pub trait Wallets {
 
 /// The module `consent`.
 pub trait Consents {
-    /// Records the acceptance of the terms of this version, or one consent (`ONB-042`).
+    /// Records the acceptance of the terms of this version, or one consent (`ONB-042`), in the
+    /// language that the applicant chose; nothing if they chose none.
     fn give(
         &self,
         party: PartyId,
         application: ApplicationId,
+        language: Option<&str>,
         what: &str,
         terms: bool,
     ) -> impl Future<Output = Option<()>> + Send;

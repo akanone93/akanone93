@@ -444,6 +444,10 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | Decision | Reason | How to change it |
 |---|---|---|
 | Each call of a deletion or of a retention claim is made in a transaction that holds the lock of the holds shared; `consent.PlaceHold` answers only when the running calls are made, and each next call reads the holds anew (`CNS-063`) | Nothing under a hold may be deleted after its answer | Looking at the holds only when a claim is taken |
+| The document `terms` of a release names the ID of a text (its name), one purpose, and its versions with first day, languages and the SHA-256 of the words in each. The wording itself belongs to the platform. One purpose has one text | An acceptance then says for good which words were shown, and nobody has to ask which of two texts is in force | `configuration/src/terms.rs` |
+| The job puts the version in force of `terms` and `privacy_notice` into the table; a version that was replaced before it came into force there is left out | Customers accept what is in force (`CNS-003`) | — |
+| Whoever has accepted a later version of one purpose needs no earlier one, and only the newest is shown as open | An earlier version can no longer be accepted, so its passed date would block for good | `check.sql`, `pending_terms.sql` |
+| `accept_by` is the end of the last day in the zone of the institution | The date that customers were told counts whole | — |
 | Acceptance and consent are one table with a `kind` | Same proof and history; different rules by kind | — |
 | A passed `must_accept` date blocks only new money actions | A customer must still reach own money and rights | `CNS-031` |
 | The module asks other modules by events and `consent.SubmitPart` | The module may call only `parties` | Module map |

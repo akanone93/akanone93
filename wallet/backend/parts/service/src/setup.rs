@@ -29,6 +29,7 @@ const SERVED: &[(&str, Module, &str)] = &[
     ("lending", Module::Lending, "lending"),
     ("marketplace", Module::Marketplace, "market"),
     ("merchants", Module::Merchants, "merchants"),
+    ("onboarding", Module::Onboarding, "onboarding"),
     ("payments", Module::Payments, "payments"),
     ("savings", Module::Savings, "savings"),
     ("transfers", Module::Transfers, "transfers"),
@@ -139,6 +140,12 @@ async fn join(
         }
         Module::Merchants => {
             Box::pin(crate::merchants::serve(
+                common, database, around, keys, random,
+            ))
+            .await
+        }
+        Module::Onboarding => {
+            Box::pin(crate::onboarding::serve(
                 common, database, around, keys, random,
             ))
             .await

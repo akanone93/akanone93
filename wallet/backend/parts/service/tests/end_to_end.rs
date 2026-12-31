@@ -45,6 +45,7 @@ async fn database(module: Module, schema: &str) -> TestDb {
         Module::Insights => insights::MIGRATIONS,
         Module::Accounts => accounts::MIGRATIONS,
         Module::Transfers => transfers::MIGRATIONS,
+        Module::Onboarding => onboarding::MIGRATIONS,
         Module::Payments => payments::MIGRATIONS,
         Module::Cards => cards::MIGRATIONS,
         Module::Lending => lending::MIGRATIONS,
@@ -313,6 +314,11 @@ const fn asked(
 }
 
 const ASKED: &[Asked] = &[
+    asked(
+        (Module::Onboarding, "onboarding"),
+        ("wallet.v1.OnboardingService", "Start"),
+        (None, "{}", 401),
+    ),
     asked(
         (Module::Accounts, "accounts"),
         ("wallet.v1.AccountService", "RebuildIndex"),

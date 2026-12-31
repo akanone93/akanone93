@@ -353,12 +353,20 @@ impl Net {
     /// Whether `risk` rates the party low or medium and nobody still has to accept that. Every
     /// other word is no.
     pub(crate) async fn rated_low(&self, party: &str) -> Result<bool, NotDone> {
+        let rating = self.rating(party).await?;
+        Ok(["LOW", "MEDIUM"].contains(&rating.as_str()))
+    }
+
+    /// The word of the rating of a party, such as `LOW`. One that somebody still has to accept
+    /// is `HIGH`.
+    pub(crate) async fn rating(&self, party: &str) -> Result<String, NotDone> {
         let answer = self.read(GET_RATING, json!({"partyId": party})).await?;
         let rating = answer.get("rating").ok_or_else(unread)?;
-        let low = ["RISK_RATING_LOW", "RISK_RATING_MEDIUM"];
         let named = text(rating, "rating").ok_or_else(unread)?;
+        let named = named.strip_prefix("RISK_RATING_").ok_or_else(unread)?;
         let state = text(rating, "state").ok_or_else(unread)?;
-        Ok(low.contains(&&*named) && state == "RISK_RATING_STATE_CURRENT")
+        let current = state == "RISK_RATING_STATE_CURRENT";
+        Ok(if current { named } else { "HIGH" }.to_owned())
     }
 
     /// The owner and the text of a note, or nothing if it is gone.

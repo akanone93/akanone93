@@ -14,7 +14,12 @@ use crate::ports::Pack;
 pub(crate) fn written(pack: &Pack, step: &str, data: &OnboardingStepData) -> Result<String, Fault> {
     use OnboardingStepData as D;
     let value = match (step, data) {
-        ("language", D::Language(x)) => x.write(),
+        ("language", D::Language(x)) => {
+            if !pack.languages.iter().any(|l| l == x.language.as_str()) {
+                return Err(Fault::invalid("language"));
+            }
+            x.write()
+        }
         ("terms", D::Terms(x)) => {
             if x.terms_version.as_str() != pack.terms_version {
                 return Err(Fault::invalid("terms_version"));

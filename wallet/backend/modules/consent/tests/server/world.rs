@@ -316,8 +316,9 @@ impl World {
         scope: &str,
     ) -> bool {
         let admitted = self.as_::<op::Check>(Caller::System);
+        let scope: Vec<&str> = Some(scope).filter(|s| !s.is_empty()).into_iter().collect();
         let mut value = json!({"partyId": party, "purpose": format!("CONSENT_PURPOSE_{purpose}"),
-            "scope": [scope]});
+            "scope": scope});
         if let Some(receiver) = receiver {
             value["receiver"] = receiver.into();
         }

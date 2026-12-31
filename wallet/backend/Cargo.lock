@@ -2911,6 +2911,7 @@ name = "people-part"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "configuration",
  "consent",
  "kit-contract",
  "kit-db",
@@ -2920,6 +2921,7 @@ dependencies = [
  "kit-record",
  "kit-request",
  "kit-sandbox",
+ "kit-telemetry",
  "kit-testdb",
  "parties",
  "proofs",
@@ -3677,6 +3679,7 @@ dependencies = [
  "merchants",
  "messages",
  "movement",
+ "onboarding",
  "operations",
  "parties",
  "payments",

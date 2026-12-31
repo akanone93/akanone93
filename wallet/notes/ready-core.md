@@ -47,9 +47,9 @@ measure of this task: it may only become shorter.
   whose level is not known yet.
 - `cargo test -p engine-part --test e2e` has one failing test on `plux3_cld`, `a_movement_from_quote_to_completed`: its
   release has no document `institution`. It fails without the changes of this role; it belongs to `W-ENGINE`.
-- 21 of the 31 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
+- 13 of the 32 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
   module never gets its rules. `message_rules`, `releases`, `agent_classes`,
-  `merchant_categories`, `savings_products`, `card_products`, `loan_products` and `billers` are added, each with its reader in `parts/rulings`; the others follow with their modules.
+  `merchant_categories`, `savings_products`, `card_products`, `loan_products`, `billers` and `terms` are added, each with its reader in `parts/rulings`; the others follow with their modules.
 - The program of `configuration` attaches no owner of prices (`PRL-050`), so a release with fees, limits, commission or
   rates always ends with `trial_missing` and cannot start. `parts/books/src/prices.rs` answers all but the movements to try.
 - The program of `configuration` does not reach `staff` (`NoChanges` in `parts/staff/src/setup.rs`): no change is opened
@@ -71,3 +71,15 @@ other banks. `Clearing` of settlement holds the release: shares, business day an
 without a source: `terms` (`staff.moneyStep` is "1 daily product limit" with no product for a counterparty, and no
 document says when a payout at once arrives), `scheduled` and `next_payout` (no document says how a schedule is
 written).
+
+**Registration (2026-12-31).** `onboarding` was served by no program; `parts/service` serves it now. Its job carries
+applications on, `parties` gives and takes persons, levels and states, `risk` screens and rates, `wallets` opens the
+first wallet, `messages` sends the code; the rules come from the pack and the settings. The terms come from the documents `terms` of the release,
+which `people` puts into force for `consent`, and the acceptance goes there in the version and language of the
+applicant. Not joined: the registers and the
+supplier of identity checks (no contract data), the store of pictures, the queue of staff, the end of a relationship.
+An application therefore ends in the review at best and is never approved by itself. `parties` needs in its file
+`purposes` the lines of the job (`party.GetMasked`, `party.SetLevel`, `party.SetStatus`, `consent.Give` for `onboarding.SubmitStep`);
+`tests/harness/neighbour.rs` shows three of them. Open in the module: when the terms change between the step and the
+activation, the application waits and nobody asks for the new version. Open: A-08 and Q-20 of the sheet. The register of ports has grown by the
+22 ports of this module, which were missing in it because the module ran nowhere.

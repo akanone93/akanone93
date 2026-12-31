@@ -17,6 +17,7 @@ use ::cards::ports::Product;
 use ::merchants::{Category, RiskValues};
 use ::savings::{DayCount, ProductTerms, Protection, Tier};
 use configuration::checks::Documents;
+use configuration::terms;
 use jiff::civil::Date;
 use kit_ids::Instant;
 use kit_money::{Currency, Money};
@@ -477,6 +478,7 @@ pub fn unusable(all: &Documents) -> Vec<&'static str> {
         ("loan_products", loans(all).is_ok()),
         ("message_rules", rules(all).is_ok()),
         ("releases", approved(all).is_ok()),
+        (terms::KIND, terms::Terms::of(all).is_some()),
     ];
     let wrong = tried.into_iter().filter(|(_, usable)| !usable);
     wrong.map(|(kind, _)| kind).collect()
@@ -646,6 +648,7 @@ mod tests {
             ("loan_products", "a"),
             ("message_rules", "a"),
             ("releases", "inbox"),
+            ("terms", "general"),
         ];
         for (kind, name) in kinds {
             let wrong = json!({"rules": 1});

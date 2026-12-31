@@ -230,7 +230,14 @@ impl Wallets for Fake {
 }
 
 impl Consents for Fake {
-    async fn give(&self, _: PartyId, _: ApplicationId, what: &str, terms: bool) -> Option<()> {
+    async fn give(
+        &self,
+        _: PartyId,
+        _: ApplicationId,
+        _: Option<&str>,
+        what: &str,
+        terms: bool,
+    ) -> Option<()> {
         self.state().consents.push((what.to_owned(), terms));
         Some(())
     }
@@ -447,6 +454,7 @@ pub(crate) fn pack() -> Pack {
         ],
         link_levels: vec![("full".to_owned(), "level2".to_owned())],
         review_fallback_level: "level1".to_owned(),
+        languages: owned(&["en"]),
         terms_version: "t1".to_owned(),
         purposes: owned(&["marketing", "statistics"]),
         minimum_age: 18,

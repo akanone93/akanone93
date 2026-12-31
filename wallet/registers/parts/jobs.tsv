@@ -45,6 +45,7 @@ marketplace	service	send_notices	market.RequestPayment	10 s	1 h	partners get no 
 marketplace	service	settle_referrals	market.PutOffer	10 min	26 h	rewards for referrals do not come
 marketplace	service	suspend_overdue	market.DecidePartner	1 h	26 h	partners without a review go on
 marketplace	service	wind_down	market.Close	1 h	26 h	ended partners keep open payments
+onboarding	service	sweep	onboarding.SubmitStep	10 s	1 h	registrations and closings do not go on
 support	service	sweep	support.ListCases	10 s	15 min	answers and deadlines of complaints are missed
 insights	service	sync_due	insight.Recalculate	10 min	26 h	overviews of spending are old
 insights	service	sweep	insight.Recalculate	10 min	6 h	deleted analyses stay longer than promised

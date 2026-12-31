@@ -9,7 +9,7 @@ use std::sync::Arc;
 use consent::{
     Answer, ConsentPurpose, Outside, Person, Ports, Processing, Settings, StepRule, Text,
 };
-use kit_ids::{Instant, PartyId};
+use kit_ids::{Clock as _, Instant, PartyId, SystemClock};
 use standing::Live;
 
 use crate::chosen::Known;
@@ -22,8 +22,8 @@ impl Ports for Absent {
     fn settings(&self) -> Settings {
         self.0.now().settings
     }
-    fn current_text(&self, _: ConsentPurpose, _: &str) -> Option<Text> {
-        None
+    fn current_text(&self, purpose: ConsentPurpose, language: &str) -> Option<Text> {
+        self.0.now().text(purpose, language, SystemClock.now())
     }
     fn person(&self, _: PartyId) -> Option<Person> {
         None
@@ -63,6 +63,13 @@ impl Ports for Absent {
     }
     fn holders(&self) -> Vec<String> {
         Vec::new()
+    }
+}
+
+impl Absent {
+    /// The versions that customers have to know now.
+    pub(crate) fn accepted(&self) -> Vec<consent::ConsentTermsRequirement> {
+        self.0.now().accepted(SystemClock.now())
     }
 }
 

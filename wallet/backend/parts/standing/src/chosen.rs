@@ -72,6 +72,8 @@ fn span(text: &str) -> Option<Duration> {
         "min" => count.checked_mul(60)?,
         "h" => count.checked_mul(3600)?,
         "d" => count.checked_mul(DAY)?,
+        // Its longest length, as for a month.
+        "y" => count.checked_mul(366)?.checked_mul(DAY)?,
         _ => return None,
     };
     Some(Duration::from_secs(seconds))
@@ -416,6 +418,7 @@ mod tests {
             {"keys": ["a.first", "a.second"], "default": "3, 24 h"},
             {"keys": ["a.both", "a.too"], "default": "0"},
             {"keys": ["a.word"], "default": "`stop`"},
+            {"keys": ["a.years"], "default": "high 1 y, low 5 y"},
             {"keys": ["a.times"], "default": "06:00, 18:30"},
             {"keys": ["a.plan"], "default": "5 s, 2 min, then every 30 min"},
             {"keys": ["a.size"], "default": "10 MB"},
@@ -432,6 +435,8 @@ mod tests {
         assert_eq!(chosen.seconds("a.wait").unwrap(), 14_400);
         assert!(chosen.span("a.first").is_err());
         assert_eq!(chosen.word("a.word").unwrap(), "stop");
+        let years = chosen.span_of("a.years", "low").unwrap();
+        assert_eq!(years, Duration::from_secs(1830 * DAY));
         assert_eq!(chosen.minutes("a.times").unwrap(), [360, 1110]);
         assert_eq!(chosen.spans("a.plan").len(), 2);
         assert_eq!(chosen.bytes("a.size").unwrap(), 10_485_760);

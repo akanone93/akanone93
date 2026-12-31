@@ -107,6 +107,29 @@ async fn a_journey_is_versioned_and_a_started_application_keeps_its_version() {
     assert_eq!(world.state_of(id), "approved");
 }
 
+// Verifies: ONB-042.
+#[tokio::test]
+async fn only_a_language_with_terms_can_be_chosen_and_it_stands_with_the_acceptance() {
+    let world = World::new().await;
+    let kind = "ONBOARDING_KIND_NEW_CUSTOMER";
+    let all = ["phone", "language", "terms", "register"];
+    world
+        .journey("new", "level1", &all, kind, Some("1"))
+        .await
+        .unwrap();
+    let id = world.begun(MINE, PHONE).await;
+    let language = |code: &str| {
+        let value = serde_json::json!({"language": {"language": code}});
+        Some(crate::world::text(&value))
+    };
+    refused_with(
+        world.submit(MINE, id, "language", language("fr")).await,
+        "INVALID_REQUEST",
+    );
+    let done = world.submit(MINE, id, "language", language("en")).await;
+    assert_eq!(done.unwrap().next_step, Some(code("terms")));
+}
+
 // Verifies: ONB-003, ONB-004, ONB-005, ONB-010.
 // Example: ONB-004/a.
 #[tokio::test]
