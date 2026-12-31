@@ -88,7 +88,7 @@ does not show yet. The eight reviews of the first steps in `wallet/test/reviews/
 | [P11, open items](../p11-handoff/open.md): usage, wizard, laptop, languages, screen reader | FPL-42 FPL-43 FPL-44 TST-03 |
 | The same: image jobs that never ran, limits of the render worker | HRD-25 FPL-45 |
 | The same: six legal reviews; [work log](../../WORKLOG.md), open decisions: ADR-0022, contributor agreement, `ee/LICENSE` | PRE-12 |
-| Work log, open decisions: runs on real devices from P6 to P8 | HRD-20 PRE-06 TST-04 |
+| Work log, open decisions: runs on real devices from P6 to P8 | HRD-20 PRE-06 PRE-19 |
 | [P9 hand-off](../p9-handoff/README.md) §10: follow-ups; each is checked, then built or closed | FPL-45 |
 | [P17](../pre-12-full-ussd.md) and [P12](../p12.md): what each session noted in its own plan | FPL-22 FPL-23 FPL-24 FPL-31 FPL-36 |
 | [Manual checks](../../manual-checks/README.md) without a result | CAS-07 ONE-01 TST-01 |

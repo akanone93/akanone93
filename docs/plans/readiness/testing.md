@@ -47,8 +47,7 @@ is why the suites carry the proof and the agent searches.
 | TST-01 | Final round by the tester, with the manuals in hand | TESTER | G3 | XL | open | — |
 | TST-02 | Final round of the suites, seven nights in a row, and of the agent | TEST-AI | G3 | L | open | — |
 | TST-03 | People with disabilities, and screen readers | TESTER | G3 | M | open | RCH-031 RCH-038 STU-011 VER-101 |
-| TST-04 | List of phones, systems and browsers | TESTER | G3 D-14 | M | open | DEV-001 QA-006 QLT-060–062 RT-002 VER-103 |
-| TST-05 | Report of the acceptance | LEAD | TST-01 TST-02 TST-03 TST-04 | S | open | — |
+| TST-05 | Report of the acceptance | LEAD | TST-01 TST-02 TST-03 | S | open | — |
 
 ## Details
 
@@ -133,10 +132,6 @@ The frozen release and the final manuals. The tester takes every case of priorit
 
 The journeys marked ◆ with TalkBack, VoiceOver and the screen readers of the portals; at least five people who are blind, see badly, move with difficulty or read little; Studio by keyboard and screen reader. **Done when:** each obstacle is
 removed or has a decision.
-
-### TST-04 — Phones, systems, browsers
-
-The list of `testing.md` §11.3 for the wallet; Android 7 and iOS 15 upwards for the runtime; the two latest versions of four browsers for portals and Studio. A device farm is a decision of cost.
 
 ### TST-05 — Report
 

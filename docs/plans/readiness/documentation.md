@@ -27,7 +27,7 @@ the test system, so that a new version makes them again.
 | DOC-11 | Reference of all interfaces and settings, made from the source | DOCS | G2 DOC-01 | M | open | — |
 | DOC-12 | Security and compliance pack | P-SEC | G2 DOC-01 | L | open | — |
 | DOC-13 | Presentation set: overview, architecture, answers, demonstration | DOCS | DOC-02 DOC-05 DOC-09 DOC-12 | M | open | — |
-| DOC-14 | Languages, read by native speakers | DOCS | DOC-02 DOC-03 DOC-04 DOC-05 D-22 | L | open | — |
+| DOC-14 | Languages | DOCS | DOC-02 DOC-03 DOC-04 DOC-05 | L | open | — |
 | DOC-15 | Each manual followed by somebody who did not write it | TESTER | DOC-02 DOC-03 DOC-04 DOC-05 DOC-06 DOC-07 DOC-08 DOC-09 DOC-10 DOC-11 | L | open | — |
 
 ## Details
@@ -95,7 +95,7 @@ Two pages for a decision maker; twenty pages for an architect; a demonstration o
 
 ### DOC-14 — Languages
 
-English first; then the languages of D-19. A machine may draft, a native speaker reads every text about money, security and law.
+English first; then the languages of D-19. A machine may draft, native speakers read every text about money, security and law in PRE-18.
 
 ### DOC-15 — Followed by somebody else
 
