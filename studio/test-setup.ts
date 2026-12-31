@@ -3,6 +3,7 @@
 
 /** Registers happy-dom globally so component tests run under `bun test` (studio-development §12). */
 
+import { afterEach } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 // Keep Bun's own network and binary globals: the BFF tests serve files through them.
@@ -36,3 +37,10 @@ Bun.plugin({
 // test failed though nothing was wrong. It reads the document when it loads, so it loads after happy-dom.
 const { configure } = await import("@testing-library/react");
 configure({ asyncUtilTimeout: 5000 });
+
+// All test files share one process. A test that puts its own object URLs in the place of the browser's must not change
+// what the next file sees.
+const { createObjectURL, revokeObjectURL } = URL;
+afterEach(() => {
+  Object.assign(URL, { createObjectURL, revokeObjectURL });
+});
