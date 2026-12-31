@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/security_admin.proto.
  */
 export const file_plux_v1_security_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChxwbHV4L3YxL3NlY3VyaXR5X2FkbWluLnByb3RvEgdwbHV4LnYxIoUBChhTZXRTZWN1cml0eUNvbmZpZ1JlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSFgoOb3ZlcnJpZGVzX2pzb24YBCABKAwSGAoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoAyIsChlTZXRTZWN1cml0eUNvbmZpZ1Jlc3BvbnNlEg8KB3ZlcnNpb24YASABKAMiSwohR2V0RWZmZWN0aXZlU2VjdXJpdHlDb25maWdSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgCIAEoCSKGAQoiR2V0RWZmZWN0aXZlU2VjdXJpdHlDb25maWdSZXNwb25zZRIPCgdwcm9maWxlGAEgASgJEg8KB3ZlcnNpb24YAiABKAMSFgoOZWZmZWN0aXZlX2pzb24YAyABKAwSDgoGc2hhMjU2GAQgASgMEhYKDm92ZXJyaWRlc19qc29uGAUgASgMIrIDCghVcHN0cmVhbRIKCgJpZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFgoOZW52aXJvbm1lbnRfaWQYAyABKAkSDAoEbmFtZRgEIAEoCRIQCghiYXNlX3VybBgFIAEoCRIlCgRtdGxzGAYgASgLMhUucGx1eC52MS5VcHN0cmVhbU10bHNIABJLChhvYXV0aF9jbGllbnRfY3JlZGVudGlhbHMYByABKAsyJy5wbHV4LnYxLlVwc3RyZWFtT0F1dGhDbGllbnRDcmVkZW50aWFsc0gAEioKB2FwaV9rZXkYCCABKAsyFy5wbHV4LnYxLlVwc3RyZWFtQXBpS2V5SAASHwoXYWxsb3dfcHJpdmF0ZV9hZGRyZXNzZXMYCSABKAgSEgoKdGltZW91dF9tcxgKIAEoBRIXCg9hbGxvd2VkX21ldGhvZHMYCyADKAkSGgoScmVxdWlyZXNfYXNzdXJhbmNlGAwgASgJEi4KCm9wZXJhdGlvbnMYDSADKAsyGi5wbHV4LnYxLlVwc3RyZWFtT3BlcmF0aW9uEhAKCGF1ZGllbmNlGA4gASgJQgYKBGF1dGgi0QEKEVVwc3RyZWFtT3BlcmF0aW9uEgwKBG5hbWUYASABKAkSDwoHbWV0aG9kcxgCIAMoCRITCgtwYXRoX3ByZWZpeBgDIAEoCRIaChJyZXF1aXJlc19hc3N1cmFuY2UYBCABKAkSMQoLdHJhbnNhY3Rpb24YBSABKAsyHC5wbHV4LnYxLlVwc3RyZWFtVHJhbnNhY3Rpb24SDwoHcGx1Z2lucxgGIAMoCRIoCghiaW5kaW5ncxgHIAMoCzIWLnBsdXgudjEuQ29uZmlnQmluZGluZyKfAQoNQ29uZmlnQmluZGluZxILCgNrZXkYASABKAkSFgoManNvbl9wb2ludGVyGAIgASgJSAASEAoGaGVhZGVyGAMgASgJSAASFAoKcGF0aF9wYXJhbRgEIAEoCUgAEhUKC3F1ZXJ5X3BhcmFtGAUgASgJSAASDwoHZGlzcGxheRgGIAEoCBINCgVsYWJlbBgHIAEoCUIKCghsb2NhdGlvbiJXChNVcHN0cmVhbVRyYW5zYWN0aW9uEg4KBmFtb3VudBgBIAEoCRIQCghjdXJyZW5jeRgCIAEoCRINCgVwYXllZRgDIAEoCRIPCgdzdW1tYXJ5GAQgASgJIi4KDFVwc3RyZWFtTXRscxIeChZjbGllbnRfY2VydF9zZWNyZXRfcmVmGAEgASgJInEKHlVwc3RyZWFtT0F1dGhDbGllbnRDcmVkZW50aWFscxIRCgl0b2tlbl91cmwYASABKAkSEQoJY2xpZW50X2lkGAIgASgJEhkKEWNsaWVudF9zZWNyZXRfcmVmGAMgASgJEg4KBnNjb3BlcxgEIAMoCSI0Cg5VcHN0cmVhbUFwaUtleRIOCgZoZWFkZXIYASABKAkSEgoKc2VjcmV0X3JlZhgCIAEoCSI8ChVDcmVhdGVVcHN0cmVhbVJlcXVlc3QSIwoIdXBzdHJlYW0YASABKAsyES5wbHV4LnYxLlVwc3RyZWFtIj0KFkNyZWF0ZVVwc3RyZWFtUmVzcG9uc2USIwoIdXBzdHJlYW0YASABKAsyES5wbHV4LnYxLlVwc3RyZWFtIiAKEkdldFVwc3RyZWFtUmVxdWVzdBIKCgJpZBgBIAEoCSI6ChNHZXRVcHN0cmVhbVJlc3BvbnNlEiMKCHVwc3RyZWFtGAEgASgLMhEucGx1eC52MS5VcHN0cmVhbSJbChRMaXN0VXBzdHJlYW1zUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSGwoEcGFnZRgDIAEoCzINLnBsdXgudjEuUGFnZSJgChVMaXN0VXBzdHJlYW1zUmVzcG9uc2USJAoJdXBzdHJlYW1zGAEgAygLMhEucGx1eC52MS5VcHN0cmVhbRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjwKFVVwZGF0ZVVwc3RyZWFtUmVxdWVzdBIjCgh1cHN0cmVhbRgBIAEoCzIRLnBsdXgudjEuVXBzdHJlYW0iPQoWVXBkYXRlVXBzdHJlYW1SZXNwb25zZRIjCgh1cHN0cmVhbRgBIAEoCzIRLnBsdXgudjEuVXBzdHJlYW0iIwoVRGVsZXRlVXBzdHJlYW1SZXF1ZXN0EgoKAmlkGAEgASgJIhgKFkRlbGV0ZVVwc3RyZWFtUmVzcG9uc2UiiwEKFFVzZXJJZGVudGl0eVByb3ZpZGVyEg4KBmFwcF9pZBgBIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgCIAEoCRIOCgZpc3N1ZXIYAyABKAkSEAoIandrc191cmwYBCABKAkSEQoJYXVkaWVuY2VzGAUgAygJEhYKDmZvcndhcmRfY2xhaW1zGAYgAygJIlEKHlNldFVzZXJJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBIvCghwcm92aWRlchgBIAEoCzIdLnBsdXgudjEuVXNlcklkZW50aXR5UHJvdmlkZXIiIQofU2V0VXNlcklkZW50aXR5UHJvdmlkZXJSZXNwb25zZSJICh5HZXRVc2VySWRlbnRpdHlQcm92aWRlclJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJIlIKH0dldFVzZXJJZGVudGl0eVByb3ZpZGVyUmVzcG9uc2USLwoIcHJvdmlkZXIYASABKAsyHS5wbHV4LnYxLlVzZXJJZGVudGl0eVByb3ZpZGVyIksKIURlbGV0ZVVzZXJJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkiJAoiRGVsZXRlVXNlcklkZW50aXR5UHJvdmlkZXJSZXNwb25zZSKKAQoPQXVkaXRDaGVja3BvaW50EhAKCHNlcXVlbmNlGAEgASgDEhIKCmVudHJ5X2hhc2gYAiABKAwSEQoJc2lnbmF0dXJlGAMgASgMEg4KBmtleV9pZBgEIAEoCRIuCgpjcmVhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI6ChtMaXN0QXVkaXRDaGVja3BvaW50c1JlcXVlc3QSGwoEcGFnZRgBIAEoCzINLnBsdXgudjEuUGFnZSJwChxMaXN0QXVkaXRDaGVja3BvaW50c1Jlc3BvbnNlEi0KC2NoZWNrcG9pbnRzGAEgAygLMhgucGx1eC52MS5BdWRpdENoZWNrcG9pbnQSIQoEcGFnZRgCIAEoCzITLnBsdXgudjEuUGFnZVJlc3VsdCLTAQoLQ29uZmlnVmFsdWUSCwoDa2V5GAEgASgJEiEKBHRpZXIYAiABKA4yEy5wbHV4LnYxLkNvbmZpZ1RpZXISEQoJc2Vuc2l0aXZlGAMgASgIEg4KBnN0cmljdBgEIAEoCBIhCgR0eXBlGAUgASgOMhMucGx1eC52MS5Db25maWdUeXBlEg0KBXZhbHVlGAYgASgJEg8KB3ZlcnNpb24YByABKAMSLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAimAEKFVNldENvbmZpZ1ZhbHVlUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSIwoFdmFsdWUYAyABKAsyFC5wbHV4LnYxLkNvbmZpZ1ZhbHVlEh0KEGV4cGVjdGVkX3ZlcnNpb24YBCABKANIAIgBAUITChFfZXhwZWN0ZWRfdmVyc2lvbiI9ChZTZXRDb25maWdWYWx1ZVJlc3BvbnNlEiMKBXZhbHVlGAEgASgLMhQucGx1eC52MS5Db25maWdWYWx1ZSJMChVHZXRDb25maWdWYWx1ZVJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEgsKA2tleRgDIAEoCSI9ChZHZXRDb25maWdWYWx1ZVJlc3BvbnNlEiMKBXZhbHVlGAEgASgLMhQucGx1eC52MS5Db25maWdWYWx1ZSJeChdMaXN0Q29uZmlnVmFsdWVzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSGwoEcGFnZRgDIAEoCzINLnBsdXgudjEuUGFnZSJyChhMaXN0Q29uZmlnVmFsdWVzUmVzcG9uc2USJAoGdmFsdWVzGAEgAygLMhQucGx1eC52MS5Db25maWdWYWx1ZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0Eg0KBWVwb2NoGAMgASgDIk8KGERlbGV0ZUNvbmZpZ1ZhbHVlUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSCwoDa2V5GAMgASgJIhsKGURlbGV0ZUNvbmZpZ1ZhbHVlUmVzcG9uc2UqXQoKQ29uZmlnVGllchIbChdDT05GSUdfVElFUl9VTlNQRUNJRklFRBAAEhwKGENPTkZJR19USUVSX1NFUlZFUl9CT1VORBABEhQKEENPTkZJR19USUVSX0xJVkUQAiqMAQoKQ29uZmlnVHlwZRIbChdDT05GSUdfVFlQRV9VTlNQRUNJRklFRBAAEhYKEkNPTkZJR19UWVBFX1NUUklORxABEhcKE0NPTkZJR19UWVBFX0lOVEVHRVIQAhIXChNDT05GSUdfVFlQRV9ERUNJTUFMEAMSFwoTQ09ORklHX1RZUEVfQk9PTEVBThAEMo8LChRTZWN1cml0eUFkbWluU2VydmljZRJaChFTZXRTZWN1cml0eUNvbmZpZxIhLnBsdXgudjEuU2V0U2VjdXJpdHlDb25maWdSZXF1ZXN0GiIucGx1eC52MS5TZXRTZWN1cml0eUNvbmZpZ1Jlc3BvbnNlEnUKGkdldEVmZmVjdGl2ZVNlY3VyaXR5Q29uZmlnEioucGx1eC52MS5HZXRFZmZlY3RpdmVTZWN1cml0eUNvbmZpZ1JlcXVlc3QaKy5wbHV4LnYxLkdldEVmZmVjdGl2ZVNlY3VyaXR5Q29uZmlnUmVzcG9uc2USUQoOQ3JlYXRlVXBzdHJlYW0SHi5wbHV4LnYxLkNyZWF0ZVVwc3RyZWFtUmVxdWVzdBofLnBsdXgudjEuQ3JlYXRlVXBzdHJlYW1SZXNwb25zZRJICgtHZXRVcHN0cmVhbRIbLnBsdXgudjEuR2V0VXBzdHJlYW1SZXF1ZXN0GhwucGx1eC52MS5HZXRVcHN0cmVhbVJlc3BvbnNlEk4KDUxpc3RVcHN0cmVhbXMSHS5wbHV4LnYxLkxpc3RVcHN0cmVhbXNSZXF1ZXN0Gh4ucGx1eC52MS5MaXN0VXBzdHJlYW1zUmVzcG9uc2USUQoOVXBkYXRlVXBzdHJlYW0SHi5wbHV4LnYxLlVwZGF0ZVVwc3RyZWFtUmVxdWVzdBofLnBsdXgudjEuVXBkYXRlVXBzdHJlYW1SZXNwb25zZRJRCg5EZWxldGVVcHN0cmVhbRIeLnBsdXgudjEuRGVsZXRlVXBzdHJlYW1SZXF1ZXN0Gh8ucGx1eC52MS5EZWxldGVVcHN0cmVhbVJlc3BvbnNlEmwKF1NldFVzZXJJZGVudGl0eVByb3ZpZGVyEicucGx1eC52MS5TZXRVc2VySWRlbnRpdHlQcm92aWRlclJlcXVlc3QaKC5wbHV4LnYxLlNldFVzZXJJZGVudGl0eVByb3ZpZGVyUmVzcG9uc2USbAoXR2V0VXNlcklkZW50aXR5UHJvdmlkZXISJy5wbHV4LnYxLkdldFVzZXJJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBooLnBsdXgudjEuR2V0VXNlcklkZW50aXR5UHJvdmlkZXJSZXNwb25zZRJ1ChpEZWxldGVVc2VySWRlbnRpdHlQcm92aWRlchIqLnBsdXgudjEuRGVsZXRlVXNlcklkZW50aXR5UHJvdmlkZXJSZXF1ZXN0GisucGx1eC52MS5EZWxldGVVc2VySWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEmMKFExpc3RBdWRpdENoZWNrcG9pbnRzEiQucGx1eC52MS5MaXN0QXVkaXRDaGVja3BvaW50c1JlcXVlc3QaJS5wbHV4LnYxLkxpc3RBdWRpdENoZWNrcG9pbnRzUmVzcG9uc2USUQoOU2V0Q29uZmlnVmFsdWUSHi5wbHV4LnYxLlNldENvbmZpZ1ZhbHVlUmVxdWVzdBofLnBsdXgudjEuU2V0Q29uZmlnVmFsdWVSZXNwb25zZRJRCg5HZXRDb25maWdWYWx1ZRIeLnBsdXgudjEuR2V0Q29uZmlnVmFsdWVSZXF1ZXN0Gh8ucGx1eC52MS5HZXRDb25maWdWYWx1ZVJlc3BvbnNlElcKEExpc3RDb25maWdWYWx1ZXMSIC5wbHV4LnYxLkxpc3RDb25maWdWYWx1ZXNSZXF1ZXN0GiEucGx1eC52MS5MaXN0Q29uZmlnVmFsdWVzUmVzcG9uc2USWgoRRGVsZXRlQ29uZmlnVmFsdWUSIS5wbHV4LnYxLkRlbGV0ZUNvbmZpZ1ZhbHVlUmVxdWVzdBoiLnBsdXgudjEuRGVsZXRlQ29uZmlnVmFsdWVSZXNwb25zZUI9WjtnaXRodWIuY29tL25pZ2h0Q29kZTQyL3BsdXgzL2JhY2tlbmQvaW50ZXJuYWwvcGx1eHYxO3BsdXh2MWIGcHJvdG8z", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChxwbHV4L3YxL3NlY3VyaXR5X2FkbWluLnByb3RvEgdwbHV4LnYxIoUBChhTZXRTZWN1cml0eUNvbmZpZ1JlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSFgoOb3ZlcnJpZGVzX2pzb24YBCABKAwSGAoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoAyIsChlTZXRTZWN1cml0eUNvbmZpZ1Jlc3BvbnNlEg8KB3ZlcnNpb24YASABKAMiSwohR2V0RWZmZWN0aXZlU2VjdXJpdHlDb25maWdSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgCIAEoCSKGAQoiR2V0RWZmZWN0aXZlU2VjdXJpdHlDb25maWdSZXNwb25zZRIPCgdwcm9maWxlGAEgASgJEg8KB3ZlcnNpb24YAiABKAMSFgoOZWZmZWN0aXZlX2pzb24YAyABKAwSDgoGc2hhMjU2GAQgASgMEhYKDm92ZXJyaWRlc19qc29uGAUgASgMIrIDCghVcHN0cmVhbRIKCgJpZBgBIAEoCRIOCgZhcHBfaWQYAiABKAkSFgoOZW52aXJvbm1lbnRfaWQYAyABKAkSDAoEbmFtZRgEIAEoCRIQCghiYXNlX3VybBgFIAEoCRIlCgRtdGxzGAYgASgLMhUucGx1eC52MS5VcHN0cmVhbU10bHNIABJLChhvYXV0aF9jbGllbnRfY3JlZGVudGlhbHMYByABKAsyJy5wbHV4LnYxLlVwc3RyZWFtT0F1dGhDbGllbnRDcmVkZW50aWFsc0gAEioKB2FwaV9rZXkYCCABKAsyFy5wbHV4LnYxLlVwc3RyZWFtQXBpS2V5SAASHwoXYWxsb3dfcHJpdmF0ZV9hZGRyZXNzZXMYCSABKAgSEgoKdGltZW91dF9tcxgKIAEoBRIXCg9hbGxvd2VkX21ldGhvZHMYCyADKAkSGgoScmVxdWlyZXNfYXNzdXJhbmNlGAwgASgJEi4KCm9wZXJhdGlvbnMYDSADKAsyGi5wbHV4LnYxLlVwc3RyZWFtT3BlcmF0aW9uEhAKCGF1ZGllbmNlGA4gASgJQgYKBGF1dGgihgIKEVVwc3RyZWFtT3BlcmF0aW9uEgwKBG5hbWUYASABKAkSDwoHbWV0aG9kcxgCIAMoCRITCgtwYXRoX3ByZWZpeBgDIAEoCRIaChJyZXF1aXJlc19hc3N1cmFuY2UYBCABKAkSMQoLdHJhbnNhY3Rpb24YBSABKAsyHC5wbHV4LnYxLlVwc3RyZWFtVHJhbnNhY3Rpb24SDwoHcGx1Z2lucxgGIAMoCRIoCghiaW5kaW5ncxgHIAMoCzIWLnBsdXgudjEuQ29uZmlnQmluZGluZxIzCgxjb25maXJtYXRpb24YCCABKAsyHS5wbHV4LnYxLlVwc3RyZWFtQ29uZmlybWF0aW9uIicKFFVwc3RyZWFtQ29uZmlybWF0aW9uEg8KB2NvbnRlbnQYASABKAkinwEKDUNvbmZpZ0JpbmRpbmcSCwoDa2V5GAEgASgJEhYKDGpzb25fcG9pbnRlchgCIAEoCUgAEhAKBmhlYWRlchgDIAEoCUgAEhQKCnBhdGhfcGFyYW0YBCABKAlIABIVCgtxdWVyeV9wYXJhbRgFIAEoCUgAEg8KB2Rpc3BsYXkYBiABKAgSDQoFbGFiZWwYByABKAlCCgoIbG9jYXRpb24iVwoTVXBzdHJlYW1UcmFuc2FjdGlvbhIOCgZhbW91bnQYASABKAkSEAoIY3VycmVuY3kYAiABKAkSDQoFcGF5ZWUYAyABKAkSDwoHc3VtbWFyeRgEIAEoCSIuCgxVcHN0cmVhbU10bHMSHgoWY2xpZW50X2NlcnRfc2VjcmV0X3JlZhgBIAEoCSJxCh5VcHN0cmVhbU9BdXRoQ2xpZW50Q3JlZGVudGlhbHMSEQoJdG9rZW5fdXJsGAEgASgJEhEKCWNsaWVudF9pZBgCIAEoCRIZChFjbGllbnRfc2VjcmV0X3JlZhgDIAEoCRIOCgZzY29wZXMYBCADKAkiNAoOVXBzdHJlYW1BcGlLZXkSDgoGaGVhZGVyGAEgASgJEhIKCnNlY3JldF9yZWYYAiABKAkiPAoVQ3JlYXRlVXBzdHJlYW1SZXF1ZXN0EiMKCHVwc3RyZWFtGAEgASgLMhEucGx1eC52MS5VcHN0cmVhbSI9ChZDcmVhdGVVcHN0cmVhbVJlc3BvbnNlEiMKCHVwc3RyZWFtGAEgASgLMhEucGx1eC52MS5VcHN0cmVhbSIgChJHZXRVcHN0cmVhbVJlcXVlc3QSCgoCaWQYASABKAkiOgoTR2V0VXBzdHJlYW1SZXNwb25zZRIjCgh1cHN0cmVhbRgBIAEoCzIRLnBsdXgudjEuVXBzdHJlYW0iWwoUTGlzdFVwc3RyZWFtc1JlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEhsKBHBhZ2UYAyABKAsyDS5wbHV4LnYxLlBhZ2UiYAoVTGlzdFVwc3RyZWFtc1Jlc3BvbnNlEiQKCXVwc3RyZWFtcxgBIAMoCzIRLnBsdXgudjEuVXBzdHJlYW0SIQoEcGFnZRgCIAEoCzITLnBsdXgudjEuUGFnZVJlc3VsdCI8ChVVcGRhdGVVcHN0cmVhbVJlcXVlc3QSIwoIdXBzdHJlYW0YASABKAsyES5wbHV4LnYxLlVwc3RyZWFtIj0KFlVwZGF0ZVVwc3RyZWFtUmVzcG9uc2USIwoIdXBzdHJlYW0YASABKAsyES5wbHV4LnYxLlVwc3RyZWFtIiMKFURlbGV0ZVVwc3RyZWFtUmVxdWVzdBIKCgJpZBgBIAEoCSIYChZEZWxldGVVcHN0cmVhbVJlc3BvbnNlIosBChRVc2VySWRlbnRpdHlQcm92aWRlchIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSDgoGaXNzdWVyGAMgASgJEhAKCGp3a3NfdXJsGAQgASgJEhEKCWF1ZGllbmNlcxgFIAMoCRIWCg5mb3J3YXJkX2NsYWltcxgGIAMoCSJRCh5TZXRVc2VySWRlbnRpdHlQcm92aWRlclJlcXVlc3QSLwoIcHJvdmlkZXIYASABKAsyHS5wbHV4LnYxLlVzZXJJZGVudGl0eVByb3ZpZGVyIiEKH1NldFVzZXJJZGVudGl0eVByb3ZpZGVyUmVzcG9uc2UiSAoeR2V0VXNlcklkZW50aXR5UHJvdmlkZXJSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgCIAEoCSJSCh9HZXRVc2VySWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEi8KCHByb3ZpZGVyGAEgASgLMh0ucGx1eC52MS5Vc2VySWRlbnRpdHlQcm92aWRlciJLCiFEZWxldGVVc2VySWRlbnRpdHlQcm92aWRlclJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJIiQKIkRlbGV0ZVVzZXJJZGVudGl0eVByb3ZpZGVyUmVzcG9uc2UiigEKD0F1ZGl0Q2hlY2twb2ludBIQCghzZXF1ZW5jZRgBIAEoAxISCgplbnRyeV9oYXNoGAIgASgMEhEKCXNpZ25hdHVyZRgDIAEoDBIOCgZrZXlfaWQYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiOgobTGlzdEF1ZGl0Q2hlY2twb2ludHNSZXF1ZXN0EhsKBHBhZ2UYASABKAsyDS5wbHV4LnYxLlBhZ2UicAocTGlzdEF1ZGl0Q2hlY2twb2ludHNSZXNwb25zZRItCgtjaGVja3BvaW50cxgBIAMoCzIYLnBsdXgudjEuQXVkaXRDaGVja3BvaW50EiEKBHBhZ2UYAiABKAsyEy5wbHV4LnYxLlBhZ2VSZXN1bHQi0wEKC0NvbmZpZ1ZhbHVlEgsKA2tleRgBIAEoCRIhCgR0aWVyGAIgASgOMhMucGx1eC52MS5Db25maWdUaWVyEhEKCXNlbnNpdGl2ZRgDIAEoCBIOCgZzdHJpY3QYBCABKAgSIQoEdHlwZRgFIAEoDjITLnBsdXgudjEuQ29uZmlnVHlwZRINCgV2YWx1ZRgGIAEoCRIPCgd2ZXJzaW9uGAcgASgDEi4KCnVwZGF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIpgBChVTZXRDb25maWdWYWx1ZVJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEiMKBXZhbHVlGAMgASgLMhQucGx1eC52MS5Db25maWdWYWx1ZRIdChBleHBlY3RlZF92ZXJzaW9uGAQgASgDSACIAQFCEwoRX2V4cGVjdGVkX3ZlcnNpb24iPQoWU2V0Q29uZmlnVmFsdWVSZXNwb25zZRIjCgV2YWx1ZRgBIAEoCzIULnBsdXgudjEuQ29uZmlnVmFsdWUiTAoVR2V0Q29uZmlnVmFsdWVSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgCIAEoCRILCgNrZXkYAyABKAkiPQoWR2V0Q29uZmlnVmFsdWVSZXNwb25zZRIjCgV2YWx1ZRgBIAEoCzIULnBsdXgudjEuQ29uZmlnVmFsdWUiXgoXTGlzdENvbmZpZ1ZhbHVlc1JlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEhsKBHBhZ2UYAyABKAsyDS5wbHV4LnYxLlBhZ2UicgoYTGlzdENvbmZpZ1ZhbHVlc1Jlc3BvbnNlEiQKBnZhbHVlcxgBIAMoCzIULnBsdXgudjEuQ29uZmlnVmFsdWUSIQoEcGFnZRgCIAEoCzITLnBsdXgudjEuUGFnZVJlc3VsdBINCgVlcG9jaBgDIAEoAyJPChhEZWxldGVDb25maWdWYWx1ZVJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhYKDmVudmlyb25tZW50X2lkGAIgASgJEgsKA2tleRgDIAEoCSIbChlEZWxldGVDb25maWdWYWx1ZVJlc3BvbnNlKl0KCkNvbmZpZ1RpZXISGwoXQ09ORklHX1RJRVJfVU5TUEVDSUZJRUQQABIcChhDT05GSUdfVElFUl9TRVJWRVJfQk9VTkQQARIUChBDT05GSUdfVElFUl9MSVZFEAIqjAEKCkNvbmZpZ1R5cGUSGwoXQ09ORklHX1RZUEVfVU5TUEVDSUZJRUQQABIWChJDT05GSUdfVFlQRV9TVFJJTkcQARIXChNDT05GSUdfVFlQRV9JTlRFR0VSEAISFwoTQ09ORklHX1RZUEVfREVDSU1BTBADEhcKE0NPTkZJR19UWVBFX0JPT0xFQU4QBDKPCwoUU2VjdXJpdHlBZG1pblNlcnZpY2USWgoRU2V0U2VjdXJpdHlDb25maWcSIS5wbHV4LnYxLlNldFNlY3VyaXR5Q29uZmlnUmVxdWVzdBoiLnBsdXgudjEuU2V0U2VjdXJpdHlDb25maWdSZXNwb25zZRJ1ChpHZXRFZmZlY3RpdmVTZWN1cml0eUNvbmZpZxIqLnBsdXgudjEuR2V0RWZmZWN0aXZlU2VjdXJpdHlDb25maWdSZXF1ZXN0GisucGx1eC52MS5HZXRFZmZlY3RpdmVTZWN1cml0eUNvbmZpZ1Jlc3BvbnNlElEKDkNyZWF0ZVVwc3RyZWFtEh4ucGx1eC52MS5DcmVhdGVVcHN0cmVhbVJlcXVlc3QaHy5wbHV4LnYxLkNyZWF0ZVVwc3RyZWFtUmVzcG9uc2USSAoLR2V0VXBzdHJlYW0SGy5wbHV4LnYxLkdldFVwc3RyZWFtUmVxdWVzdBocLnBsdXgudjEuR2V0VXBzdHJlYW1SZXNwb25zZRJOCg1MaXN0VXBzdHJlYW1zEh0ucGx1eC52MS5MaXN0VXBzdHJlYW1zUmVxdWVzdBoeLnBsdXgudjEuTGlzdFVwc3RyZWFtc1Jlc3BvbnNlElEKDlVwZGF0ZVVwc3RyZWFtEh4ucGx1eC52MS5VcGRhdGVVcHN0cmVhbVJlcXVlc3QaHy5wbHV4LnYxLlVwZGF0ZVVwc3RyZWFtUmVzcG9uc2USUQoORGVsZXRlVXBzdHJlYW0SHi5wbHV4LnYxLkRlbGV0ZVVwc3RyZWFtUmVxdWVzdBofLnBsdXgudjEuRGVsZXRlVXBzdHJlYW1SZXNwb25zZRJsChdTZXRVc2VySWRlbnRpdHlQcm92aWRlchInLnBsdXgudjEuU2V0VXNlcklkZW50aXR5UHJvdmlkZXJSZXF1ZXN0GigucGx1eC52MS5TZXRVc2VySWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEmwKF0dldFVzZXJJZGVudGl0eVByb3ZpZGVyEicucGx1eC52MS5HZXRVc2VySWRlbnRpdHlQcm92aWRlclJlcXVlc3QaKC5wbHV4LnYxLkdldFVzZXJJZGVudGl0eVByb3ZpZGVyUmVzcG9uc2USdQoaRGVsZXRlVXNlcklkZW50aXR5UHJvdmlkZXISKi5wbHV4LnYxLkRlbGV0ZVVzZXJJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBorLnBsdXgudjEuRGVsZXRlVXNlcklkZW50aXR5UHJvdmlkZXJSZXNwb25zZRJjChRMaXN0QXVkaXRDaGVja3BvaW50cxIkLnBsdXgudjEuTGlzdEF1ZGl0Q2hlY2twb2ludHNSZXF1ZXN0GiUucGx1eC52MS5MaXN0QXVkaXRDaGVja3BvaW50c1Jlc3BvbnNlElEKDlNldENvbmZpZ1ZhbHVlEh4ucGx1eC52MS5TZXRDb25maWdWYWx1ZVJlcXVlc3QaHy5wbHV4LnYxLlNldENvbmZpZ1ZhbHVlUmVzcG9uc2USUQoOR2V0Q29uZmlnVmFsdWUSHi5wbHV4LnYxLkdldENvbmZpZ1ZhbHVlUmVxdWVzdBofLnBsdXgudjEuR2V0Q29uZmlnVmFsdWVSZXNwb25zZRJXChBMaXN0Q29uZmlnVmFsdWVzEiAucGx1eC52MS5MaXN0Q29uZmlnVmFsdWVzUmVxdWVzdBohLnBsdXgudjEuTGlzdENvbmZpZ1ZhbHVlc1Jlc3BvbnNlEloKEURlbGV0ZUNvbmZpZ1ZhbHVlEiEucGx1eC52MS5EZWxldGVDb25maWdWYWx1ZVJlcXVlc3QaIi5wbHV4LnYxLkRlbGV0ZUNvbmZpZ1ZhbHVlUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp, file_plux_v1_common]);
 
 /**
  * @generated from message plux.v1.SetSecurityConfigRequest
@@ -335,6 +335,15 @@ export type UpstreamOperation = Message<"plux.v1.UpstreamOperation"> & {
    * @generated from field: repeated plux.v1.ConfigBinding bindings = 7;
    */
   bindings: ConfigBinding[];
+
+  /**
+   * confirmation, when set, makes the operation one that a person confirms by
+   * a content of codes and values, in place of a transaction (SEC-028,
+   * ADR-0145).
+   *
+   * @generated from field: plux.v1.UpstreamConfirmation confirmation = 8;
+   */
+  confirmation?: UpstreamConfirmation | undefined;
 };
 
 /**
@@ -343,6 +352,29 @@ export type UpstreamOperation = Message<"plux.v1.UpstreamOperation"> & {
  */
 export const UpstreamOperationSchema: GenMessage<UpstreamOperation> = /*@__PURE__*/
   messageDesc(file_plux_v1_security_admin, 5);
+
+/**
+ * UpstreamConfirmation says where the content a person confirms lies in the
+ * request body, which must be JSON.
+ *
+ * @generated from message plux.v1.UpstreamConfirmation
+ */
+export type UpstreamConfirmation = Message<"plux.v1.UpstreamConfirmation"> & {
+  /**
+   * content is a JSON Pointer (RFC 6901) to the content, which stands in the
+   * body as the text of its canonical form.
+   *
+   * @generated from field: string content = 1;
+   */
+  content: string;
+};
+
+/**
+ * Describes the message plux.v1.UpstreamConfirmation.
+ * Use `create(UpstreamConfirmationSchema)` to create a new message.
+ */
+export const UpstreamConfirmationSchema: GenMessage<UpstreamConfirmation> = /*@__PURE__*/
+  messageDesc(file_plux_v1_security_admin, 6);
 
 /**
  * ConfigBinding binds one server-held configuration value into the
@@ -425,7 +457,7 @@ export type ConfigBinding = Message<"plux.v1.ConfigBinding"> & {
  * Use `create(ConfigBindingSchema)` to create a new message.
  */
 export const ConfigBindingSchema: GenMessage<ConfigBinding> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 6);
+  messageDesc(file_plux_v1_security_admin, 7);
 
 /**
  * UpstreamTransaction maps the fields that dynamic linking signs to
@@ -463,7 +495,7 @@ export type UpstreamTransaction = Message<"plux.v1.UpstreamTransaction"> & {
  * Use `create(UpstreamTransactionSchema)` to create a new message.
  */
 export const UpstreamTransactionSchema: GenMessage<UpstreamTransaction> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 7);
+  messageDesc(file_plux_v1_security_admin, 8);
 
 /**
  * UpstreamMtls authenticates with a client certificate.
@@ -485,7 +517,7 @@ export type UpstreamMtls = Message<"plux.v1.UpstreamMtls"> & {
  * Use `create(UpstreamMtlsSchema)` to create a new message.
  */
 export const UpstreamMtlsSchema: GenMessage<UpstreamMtls> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 8);
+  messageDesc(file_plux_v1_security_admin, 9);
 
 /**
  * UpstreamOAuthClientCredentials authenticates with the OAuth 2.0 client
@@ -522,7 +554,7 @@ export type UpstreamOAuthClientCredentials = Message<"plux.v1.UpstreamOAuthClien
  * Use `create(UpstreamOAuthClientCredentialsSchema)` to create a new message.
  */
 export const UpstreamOAuthClientCredentialsSchema: GenMessage<UpstreamOAuthClientCredentials> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 9);
+  messageDesc(file_plux_v1_security_admin, 10);
 
 /**
  * UpstreamApiKey authenticates with a static key in a header.
@@ -550,7 +582,7 @@ export type UpstreamApiKey = Message<"plux.v1.UpstreamApiKey"> & {
  * Use `create(UpstreamApiKeySchema)` to create a new message.
  */
 export const UpstreamApiKeySchema: GenMessage<UpstreamApiKey> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 10);
+  messageDesc(file_plux_v1_security_admin, 11);
 
 /**
  * @generated from message plux.v1.CreateUpstreamRequest
@@ -569,7 +601,7 @@ export type CreateUpstreamRequest = Message<"plux.v1.CreateUpstreamRequest"> & {
  * Use `create(CreateUpstreamRequestSchema)` to create a new message.
  */
 export const CreateUpstreamRequestSchema: GenMessage<CreateUpstreamRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 11);
+  messageDesc(file_plux_v1_security_admin, 12);
 
 /**
  * @generated from message plux.v1.CreateUpstreamResponse
@@ -586,7 +618,7 @@ export type CreateUpstreamResponse = Message<"plux.v1.CreateUpstreamResponse"> &
  * Use `create(CreateUpstreamResponseSchema)` to create a new message.
  */
 export const CreateUpstreamResponseSchema: GenMessage<CreateUpstreamResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 12);
+  messageDesc(file_plux_v1_security_admin, 13);
 
 /**
  * @generated from message plux.v1.GetUpstreamRequest
@@ -603,7 +635,7 @@ export type GetUpstreamRequest = Message<"plux.v1.GetUpstreamRequest"> & {
  * Use `create(GetUpstreamRequestSchema)` to create a new message.
  */
 export const GetUpstreamRequestSchema: GenMessage<GetUpstreamRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 13);
+  messageDesc(file_plux_v1_security_admin, 14);
 
 /**
  * @generated from message plux.v1.GetUpstreamResponse
@@ -620,7 +652,7 @@ export type GetUpstreamResponse = Message<"plux.v1.GetUpstreamResponse"> & {
  * Use `create(GetUpstreamResponseSchema)` to create a new message.
  */
 export const GetUpstreamResponseSchema: GenMessage<GetUpstreamResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 14);
+  messageDesc(file_plux_v1_security_admin, 15);
 
 /**
  * @generated from message plux.v1.ListUpstreamsRequest
@@ -647,7 +679,7 @@ export type ListUpstreamsRequest = Message<"plux.v1.ListUpstreamsRequest"> & {
  * Use `create(ListUpstreamsRequestSchema)` to create a new message.
  */
 export const ListUpstreamsRequestSchema: GenMessage<ListUpstreamsRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 15);
+  messageDesc(file_plux_v1_security_admin, 16);
 
 /**
  * @generated from message plux.v1.ListUpstreamsResponse
@@ -669,7 +701,7 @@ export type ListUpstreamsResponse = Message<"plux.v1.ListUpstreamsResponse"> & {
  * Use `create(ListUpstreamsResponseSchema)` to create a new message.
  */
 export const ListUpstreamsResponseSchema: GenMessage<ListUpstreamsResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 16);
+  messageDesc(file_plux_v1_security_admin, 17);
 
 /**
  * @generated from message plux.v1.UpdateUpstreamRequest
@@ -688,7 +720,7 @@ export type UpdateUpstreamRequest = Message<"plux.v1.UpdateUpstreamRequest"> & {
  * Use `create(UpdateUpstreamRequestSchema)` to create a new message.
  */
 export const UpdateUpstreamRequestSchema: GenMessage<UpdateUpstreamRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 17);
+  messageDesc(file_plux_v1_security_admin, 18);
 
 /**
  * @generated from message plux.v1.UpdateUpstreamResponse
@@ -705,7 +737,7 @@ export type UpdateUpstreamResponse = Message<"plux.v1.UpdateUpstreamResponse"> &
  * Use `create(UpdateUpstreamResponseSchema)` to create a new message.
  */
 export const UpdateUpstreamResponseSchema: GenMessage<UpdateUpstreamResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 18);
+  messageDesc(file_plux_v1_security_admin, 19);
 
 /**
  * @generated from message plux.v1.DeleteUpstreamRequest
@@ -722,7 +754,7 @@ export type DeleteUpstreamRequest = Message<"plux.v1.DeleteUpstreamRequest"> & {
  * Use `create(DeleteUpstreamRequestSchema)` to create a new message.
  */
 export const DeleteUpstreamRequestSchema: GenMessage<DeleteUpstreamRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 19);
+  messageDesc(file_plux_v1_security_admin, 20);
 
 /**
  * @generated from message plux.v1.DeleteUpstreamResponse
@@ -735,7 +767,7 @@ export type DeleteUpstreamResponse = Message<"plux.v1.DeleteUpstreamResponse"> &
  * Use `create(DeleteUpstreamResponseSchema)` to create a new message.
  */
 export const DeleteUpstreamResponseSchema: GenMessage<DeleteUpstreamResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 20);
+  messageDesc(file_plux_v1_security_admin, 21);
 
 /**
  * UserIdentityProvider is the customer identity provider an environment's
@@ -790,7 +822,7 @@ export type UserIdentityProvider = Message<"plux.v1.UserIdentityProvider"> & {
  * Use `create(UserIdentityProviderSchema)` to create a new message.
  */
 export const UserIdentityProviderSchema: GenMessage<UserIdentityProvider> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 21);
+  messageDesc(file_plux_v1_security_admin, 22);
 
 /**
  * @generated from message plux.v1.SetUserIdentityProviderRequest
@@ -807,7 +839,7 @@ export type SetUserIdentityProviderRequest = Message<"plux.v1.SetUserIdentityPro
  * Use `create(SetUserIdentityProviderRequestSchema)` to create a new message.
  */
 export const SetUserIdentityProviderRequestSchema: GenMessage<SetUserIdentityProviderRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 22);
+  messageDesc(file_plux_v1_security_admin, 23);
 
 /**
  * @generated from message plux.v1.SetUserIdentityProviderResponse
@@ -820,7 +852,7 @@ export type SetUserIdentityProviderResponse = Message<"plux.v1.SetUserIdentityPr
  * Use `create(SetUserIdentityProviderResponseSchema)` to create a new message.
  */
 export const SetUserIdentityProviderResponseSchema: GenMessage<SetUserIdentityProviderResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 23);
+  messageDesc(file_plux_v1_security_admin, 24);
 
 /**
  * @generated from message plux.v1.GetUserIdentityProviderRequest
@@ -842,7 +874,7 @@ export type GetUserIdentityProviderRequest = Message<"plux.v1.GetUserIdentityPro
  * Use `create(GetUserIdentityProviderRequestSchema)` to create a new message.
  */
 export const GetUserIdentityProviderRequestSchema: GenMessage<GetUserIdentityProviderRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 24);
+  messageDesc(file_plux_v1_security_admin, 25);
 
 /**
  * @generated from message plux.v1.GetUserIdentityProviderResponse
@@ -859,7 +891,7 @@ export type GetUserIdentityProviderResponse = Message<"plux.v1.GetUserIdentityPr
  * Use `create(GetUserIdentityProviderResponseSchema)` to create a new message.
  */
 export const GetUserIdentityProviderResponseSchema: GenMessage<GetUserIdentityProviderResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 25);
+  messageDesc(file_plux_v1_security_admin, 26);
 
 /**
  * @generated from message plux.v1.DeleteUserIdentityProviderRequest
@@ -881,7 +913,7 @@ export type DeleteUserIdentityProviderRequest = Message<"plux.v1.DeleteUserIdent
  * Use `create(DeleteUserIdentityProviderRequestSchema)` to create a new message.
  */
 export const DeleteUserIdentityProviderRequestSchema: GenMessage<DeleteUserIdentityProviderRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 26);
+  messageDesc(file_plux_v1_security_admin, 27);
 
 /**
  * @generated from message plux.v1.DeleteUserIdentityProviderResponse
@@ -894,7 +926,7 @@ export type DeleteUserIdentityProviderResponse = Message<"plux.v1.DeleteUserIden
  * Use `create(DeleteUserIdentityProviderResponseSchema)` to create a new message.
  */
 export const DeleteUserIdentityProviderResponseSchema: GenMessage<DeleteUserIdentityProviderResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 27);
+  messageDesc(file_plux_v1_security_admin, 28);
 
 /**
  * AuditCheckpoint is a signed point in the audit log's hash chain
@@ -943,7 +975,7 @@ export type AuditCheckpoint = Message<"plux.v1.AuditCheckpoint"> & {
  * Use `create(AuditCheckpointSchema)` to create a new message.
  */
 export const AuditCheckpointSchema: GenMessage<AuditCheckpoint> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 28);
+  messageDesc(file_plux_v1_security_admin, 29);
 
 /**
  * @generated from message plux.v1.ListAuditCheckpointsRequest
@@ -960,7 +992,7 @@ export type ListAuditCheckpointsRequest = Message<"plux.v1.ListAuditCheckpointsR
  * Use `create(ListAuditCheckpointsRequestSchema)` to create a new message.
  */
 export const ListAuditCheckpointsRequestSchema: GenMessage<ListAuditCheckpointsRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 29);
+  messageDesc(file_plux_v1_security_admin, 30);
 
 /**
  * @generated from message plux.v1.ListAuditCheckpointsResponse
@@ -982,7 +1014,7 @@ export type ListAuditCheckpointsResponse = Message<"plux.v1.ListAuditCheckpoints
  * Use `create(ListAuditCheckpointsResponseSchema)` to create a new message.
  */
 export const ListAuditCheckpointsResponseSchema: GenMessage<ListAuditCheckpointsResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 30);
+  messageDesc(file_plux_v1_security_admin, 31);
 
 /**
  * ConfigValue is one server-held configuration value of an environment
@@ -1051,7 +1083,7 @@ export type ConfigValue = Message<"plux.v1.ConfigValue"> & {
  * Use `create(ConfigValueSchema)` to create a new message.
  */
 export const ConfigValueSchema: GenMessage<ConfigValue> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 31);
+  messageDesc(file_plux_v1_security_admin, 32);
 
 /**
  * @generated from message plux.v1.SetConfigValueRequest
@@ -1088,7 +1120,7 @@ export type SetConfigValueRequest = Message<"plux.v1.SetConfigValueRequest"> & {
  * Use `create(SetConfigValueRequestSchema)` to create a new message.
  */
 export const SetConfigValueRequestSchema: GenMessage<SetConfigValueRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 32);
+  messageDesc(file_plux_v1_security_admin, 33);
 
 /**
  * @generated from message plux.v1.SetConfigValueResponse
@@ -1107,7 +1139,7 @@ export type SetConfigValueResponse = Message<"plux.v1.SetConfigValueResponse"> &
  * Use `create(SetConfigValueResponseSchema)` to create a new message.
  */
 export const SetConfigValueResponseSchema: GenMessage<SetConfigValueResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 33);
+  messageDesc(file_plux_v1_security_admin, 34);
 
 /**
  * @generated from message plux.v1.GetConfigValueRequest
@@ -1134,7 +1166,7 @@ export type GetConfigValueRequest = Message<"plux.v1.GetConfigValueRequest"> & {
  * Use `create(GetConfigValueRequestSchema)` to create a new message.
  */
 export const GetConfigValueRequestSchema: GenMessage<GetConfigValueRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 34);
+  messageDesc(file_plux_v1_security_admin, 35);
 
 /**
  * @generated from message plux.v1.GetConfigValueResponse
@@ -1151,7 +1183,7 @@ export type GetConfigValueResponse = Message<"plux.v1.GetConfigValueResponse"> &
  * Use `create(GetConfigValueResponseSchema)` to create a new message.
  */
 export const GetConfigValueResponseSchema: GenMessage<GetConfigValueResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 35);
+  messageDesc(file_plux_v1_security_admin, 36);
 
 /**
  * @generated from message plux.v1.ListConfigValuesRequest
@@ -1178,7 +1210,7 @@ export type ListConfigValuesRequest = Message<"plux.v1.ListConfigValuesRequest">
  * Use `create(ListConfigValuesRequestSchema)` to create a new message.
  */
 export const ListConfigValuesRequestSchema: GenMessage<ListConfigValuesRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 36);
+  messageDesc(file_plux_v1_security_admin, 37);
 
 /**
  * @generated from message plux.v1.ListConfigValuesResponse
@@ -1208,7 +1240,7 @@ export type ListConfigValuesResponse = Message<"plux.v1.ListConfigValuesResponse
  * Use `create(ListConfigValuesResponseSchema)` to create a new message.
  */
 export const ListConfigValuesResponseSchema: GenMessage<ListConfigValuesResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 37);
+  messageDesc(file_plux_v1_security_admin, 38);
 
 /**
  * @generated from message plux.v1.DeleteConfigValueRequest
@@ -1235,7 +1267,7 @@ export type DeleteConfigValueRequest = Message<"plux.v1.DeleteConfigValueRequest
  * Use `create(DeleteConfigValueRequestSchema)` to create a new message.
  */
 export const DeleteConfigValueRequestSchema: GenMessage<DeleteConfigValueRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 38);
+  messageDesc(file_plux_v1_security_admin, 39);
 
 /**
  * @generated from message plux.v1.DeleteConfigValueResponse
@@ -1248,7 +1280,7 @@ export type DeleteConfigValueResponse = Message<"plux.v1.DeleteConfigValueRespon
  * Use `create(DeleteConfigValueResponseSchema)` to create a new message.
  */
 export const DeleteConfigValueResponseSchema: GenMessage<DeleteConfigValueResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_security_admin, 39);
+  messageDesc(file_plux_v1_security_admin, 40);
 
 /**
  * ConfigTier says how a configuration value reaches the code that uses it

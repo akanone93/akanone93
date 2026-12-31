@@ -70,13 +70,17 @@ without the tables of the normal forms leaves out the vectors marked `needsNorma
 In a key each `_` of a code is written `-`, because a translation key has no underscore: the title of `archive_delete` is
 `confirm.archive-delete`.
 
+The compiler puts these words, in every language of the app, into the bundle that declares the confirmation. The digest
+of this bundle is the `release` that is signed, so it is also the digest of the words.
+
 The runtime formats every value itself. A word has no placeholder, so a translation can neither hold a value nor replace it.
 
 ## 4. What is signed
 
 1. `lines`: SHA-256 of the title, then of each row its label and its value as they stood on the screen, each on a line of
    its own, joined by line feeds, in UTF-8.
-2. `shown`: the canonical object with `release` (digest of the plugin's release), `language` (BCP 47) and `lines`.
+2. `shown`: the canonical object with `release` (digest of the bundle that declares the confirmation,
+   `sha256:` and 64 hexadecimal digits, as the signed manifest names it), `language` (BCP 47) and `lines`.
 3. `challenge`, 32 bytes: with `challenge: platform` random bytes of the Plux server, used once; with
    `challenge: application` `SHA-256(purpose ‖ 0x00 ‖ application ‖ 0x00 ‖ content)`. Both texts stand in the configuration
    of the app. The purpose separates uses, the application one installation of it from another.
@@ -85,7 +89,46 @@ The runtime formats every value itself. A word has no placeholder, so a translat
 
 A sealed secret names the SHA-256 of the signed bytes, so that it opens nothing for another content.
 
-## 5. How an application checks
+## 5. In a data source
+
+A data source declares what a person confirms before one of its mutating operations is sent:
+
+```json
+{"name": "archive", "kind": "rest", "type": "Archive", "route": "direct",
+ "confirmation": {"content": "/content", "evidence": "/evidence",
+   "challenge": "application", "verify": "application", "obscured": "refuse",
+   "acts": [{"act": "archive_delete", "rows": [
+     {"key": "name", "type": "text"}, {"key": "files", "type": "number"},
+     {"key": "state", "type": "code", "codes": ["empty", "in_use"]}]}]},
+ "config": {"baseUrl": "apiBaseUrl",
+   "operations": {"delete": {"method": "POST", "path": "/deletions", "input": "Deletion"}}}}
+```
+
+| Member | Meaning |
+|---|---|
+| `content` | JSON Pointer to the content in the request body (the variables of a GraphQL mutation). The content stands there as the text of its canonical form |
+| `acts` | What may be confirmed: every act with its rows, their types and the codes a value may have. The compiler looks for every word in every language (`PLX-1616`); the runtime refuses anything else (`PLX-6072`) |
+| `challenge` | `platform` (default): the operation goes through the gateway, whose registered operation has a `confirmation` with the same pointer ([gateway guide](../guides/gateway.md)). `application`: the phone computes it from `PluxConfig.confirmationIdentity`; any route; the Plux server takes no part |
+| `verify` | `platform` (default): the gateway checks the signature and forwards its assertion. `application`: the application checks it with the evidence; required with `challenge: application` |
+| `evidence` | JSON Pointer where the runtime puts the evidence, with `verify: application`. A place that already holds something is refused |
+| `obscured` | `warn` (default) or `refuse`: what happens while another app may see or cover the sheet |
+
+The **evidence** is an object: `content` and `shown` as the texts that were signed, `challenge` and `signature` in base64url
+without padding, and `key`, the thumbprint (RFC 7638) of the public key.
+
+**The sheet** belongs to the runtime and lies above every plugin, in the language and direction of the app. The button
+works only after the last line was visible. On Android every touch tells whether it came through a window of another app,
+and the sheet stays out of recordings; on iOS a recorded or mirrored screen counts as watched. Where the platform does not
+answer, the screen counts as watched. The system prompt that follows shows only the title.
+
+**The key.** `Plux.confirmationKey()` returns the public key with its place (`strongbox`, `tee`, `secureEnclave`) and, on
+Android, the certificates of its Key Attestation. The application registers it with its own proof of who the person is, and
+compares the thumbprint in each evidence with the key it has registered.
+
+An operation with a confirmation is never queued in the outbox, and a file upload has none. An upstream that is called over
+USSD cannot be confirmed in this form yet.
+
+## 6. How an application checks
 
 In this order, and only against what it knows itself:
 

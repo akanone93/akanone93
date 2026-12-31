@@ -459,6 +459,37 @@ export interface ComponentSlot {
   readonly [extension: `x-${string}`]: unknown;
 }
 
+/** What may be confirmed. The title is the translation `confirm.<act>`. */
+export interface ConfirmationAct {
+  /** The code of what happens. */
+  readonly act: string;
+  /** The facts; a content with any other is refused. */
+  readonly rows: readonly ConfirmationRow[];
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** What happens while another app draws over a confirmation or the screen is recorded. */
+export type ConfirmationObscured = "warn" | "refuse";
+
+/** Who makes the challenge of a confirmation, or checks its signature: the Plux server or the application. */
+export type ConfirmationParty = "platform" | "application";
+
+/** A fact that a content of this act may hold. Its label is the translation `confirm.<key>`. */
+export interface ConfirmationRow {
+  /** The code of the label. */
+  readonly key: string;
+  /** The type of the value, by which the runtime formats it. */
+  readonly type: ConfirmationRowType;
+  /** The values a `code` may have, or the rhythms a `schedule` may have (absent: all). The word of each is the translation `confirm.<key>.<code>`. */
+  readonly codes?: readonly string[];
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The type of a value that a person confirms, by which the runtime formats it (ADR-0145). */
+export type ConfirmationRowType = "amount" | "account" | "text" | "name" | "number" | "phone" | "date" | "instant" | "percent" | "schedule" | "code";
+
 /** An animation curve (ANI-001, ANI-002). */
 export type Curve = "linear" | "easeIn" | "easeOut" | "easeInOut" | "fastOutSlowIn" | "decelerate" | "bounceIn" | "bounceOut" | "elasticOut" | "overshoot";
 
@@ -479,9 +510,29 @@ export interface DataSource {
   readonly route?: DataSourceRoute;
   /** JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler enforces that. */
   readonly transaction?: DataSourceTransaction;
+  /** The person confirms a content of codes and values before a mutating operation is sent (SEC-028, ADR-0145). It takes the place of `transaction`. */
+  readonly confirmation?: DataSourceConfirmation;
   readonly requiresAssurance?: AssuranceLevel;
   /** Human-readable description. */
   readonly description?: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The person confirms a content of codes and values before a mutating operation is sent (SEC-028, ADR-0145). It takes the place of `transaction`. */
+export interface DataSourceConfirmation {
+  /** Pointer into the operation's input to the text that holds the content in its canonical form. */
+  readonly content: string;
+  /** Pointer into the operation's input where the runtime puts the evidence. Required with `verify: application`. */
+  readonly evidence?: string;
+  /** Who makes the challenge. `platform` (default): the server, used once. `application`: the phone computes it from the app's configuration and the content. */
+  readonly challenge?: ConfirmationParty;
+  /** Who checks the signature. `platform` (default): the Plux server. `application`: the operation gets the evidence and checks it. */
+  readonly verify?: ConfirmationParty;
+  /** What happens while another app draws over the sheet or the screen is recorded: `warn` (default) or `refuse`. */
+  readonly obscured?: ConfirmationObscured;
+  /** What may be confirmed for the source's operations. */
+  readonly acts: readonly ConfirmationAct[];
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }

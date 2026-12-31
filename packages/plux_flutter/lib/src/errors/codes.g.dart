@@ -445,6 +445,9 @@ enum PluxErrorCode {
   /// Calendar outside its table.
   calendarOutOfTable(1615, 'CALENDAR_OUT_OF_TABLE', 'Calendar outside its table'),
 
+  /// Confirmation cannot be shown.
+  confirmationInvalid(1616, 'CONFIRMATION_INVALID', 'Confirmation cannot be shown'),
+
   /// Translation import invalid.
   translationImportInvalid(1620, 'TRANSLATION_IMPORT_INVALID', 'Translation import invalid'),
 

@@ -122,6 +122,8 @@ func (w *world) upstream(env, name string) gateway.Upstream {
 		Operations: []gateway.Operation{{
 			Name: "pay", Methods: []string{"POST"}, PathPrefix: "/payments", Assurance: "AL2",
 			Transaction: &gateway.Transaction{Amount: "/amount", Currency: "/currency", Payee: "/payee"},
+		}, {
+			Name: "delete", Methods: []string{"POST"}, PathPrefix: "/deletions", Confirmation: &gateway.Confirmation{Content: "/content"},
 		}},
 	}
 }

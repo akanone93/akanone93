@@ -981,6 +981,7 @@ final class PluxApiClient {
     String? userToken,
     String challengeId = '',
     Uint8List? signature,
+    Uint8List? shown,
     int? configVersion,
     void Function(Map<String, String> headers)? onHeaders,
   }) async {
@@ -997,6 +998,7 @@ final class PluxApiClient {
         if (challengeId.isNotEmpty) 'transactionChallengeId': challengeId,
         if (signature != null && signature.isNotEmpty)
           'transactionSignature': base64.encode(signature),
+        if (shown != null) 'transactionShown': base64.encode(shown),
       },
       token: token,
       extraHeaders: {

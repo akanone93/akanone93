@@ -66,6 +66,7 @@ func CheckSources(sources []compiler.GatewaySource, upstreams []Upstream) plxerr
 		candidates := candidateOperations(s, up, report)
 		checkSourceAssurance(s, up, candidates, report)
 		checkSourceTransaction(s, candidates, report)
+		checkSourceConfirmation(s, candidates, report)
 	}
 	return out
 }
@@ -136,6 +137,27 @@ func checkSourceTransaction(s compiler.GatewaySource, ops []Operation, report fu
 		for _, op := range registered {
 			if *op.Transaction != want {
 				report(plxerr.SCADynamicLinkingMismatch, "the transaction mapping of operation %q differs from data source %q: the fields that are signed and the fields that are checked must be the same", op.Name, s.Name)
+			}
+		}
+	}
+}
+
+// checkSourceConfirmation matches the confirmation the document has this server
+// check with the registered operations, both ways. One whose challenge the
+// phone computes is between the app and the application alone.
+func checkSourceConfirmation(s compiler.GatewaySource, ops []Operation, report func(plxerr.Code, string, ...any)) {
+	registered := slices.DeleteFunc(slices.Clone(ops), func(op Operation) bool { return op.Confirmation == nil })
+	switch {
+	case s.Confirmation == nil || s.Confirmation.OwnChallenge:
+		for _, op := range registered {
+			report(plxerr.SCADynamicLinkingMismatch, "operation %q is registered with a confirmation, and data source %q declares none that the server checks", op.Name, s.Name)
+		}
+	case len(registered) == 0:
+		report(plxerr.SCADynamicLinkingMismatch, "data source %q declares a confirmation, and no registered operation of upstream %q has one", s.Name, s.Name)
+	default:
+		for _, op := range registered {
+			if op.Confirmation.Content != s.Confirmation.Content {
+				report(plxerr.SCADynamicLinkingMismatch, "the confirmation of operation %q reads its content elsewhere than data source %q: what is signed and what is checked must be the same", op.Name, s.Name)
 			}
 		}
 	}

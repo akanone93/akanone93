@@ -1168,6 +1168,14 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Accept the tabular approximation, or use a date within the table's range.
 
+### PLX-1616
+
+`CONFIRMATION_INVALID` · error · Confirmation cannot be shown
+
+**Cause.** What a person is asked to confirm needs a title, a label for every row and a word for every code in each language of the app, without placeholders, and a way to check the signature. One of them is missing (SEC-028).
+
+**Fix.** Add the named translation in the named language, or correct the data source's confirmation.
+
 ### PLX-1620
 
 `TRANSLATION_IMPORT_INVALID` · error · Translation import invalid

@@ -33,6 +33,8 @@ import 'package:plux_flutter/src/platform/platform_services.dart'
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
+import 'package:plux_flutter/src/security/device_keys.dart'
+    show PluxConfirmationKey;
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
 import 'package:plux_flutter/src/sync/sync_event.dart';
@@ -134,6 +136,12 @@ abstract final class Plux {
   /// What debugging tools such as `plux_devtools` show: reported problems,
   /// the active release and the sync status. Empty in release builds.
   static PluxDiagnostics get diagnostics => _rt.diagnostics;
+
+  /// The public key that signs what the user confirms, or null while the
+  /// device has none (ADR-0145): for an application that checks the
+  /// signatures itself and registers the key first.
+  static Future<PluxConfirmationKey?> confirmationKey() =>
+      _rt.confirmationKey();
 
   /// The document path of node [index] of section [section] in the active
   /// release's development bundles (CMP-041, DEV-030), or null without one:

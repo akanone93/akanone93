@@ -370,13 +370,14 @@ type authDoc struct {
 
 // operationDoc is the stored form of Operation.
 type operationDoc struct {
-	Name        string          `json:"name"`
-	Methods     []string        `json:"methods,omitempty"`
-	PathPrefix  string          `json:"pathPrefix,omitempty"`
-	Assurance   string          `json:"assurance,omitempty"`
-	Transaction *transactionDoc `json:"transaction,omitempty"`
-	Plugins     []string        `json:"plugins,omitempty"`
-	Bindings    []bindingDoc    `json:"bindings,omitempty"`
+	Name         string           `json:"name"`
+	Methods      []string         `json:"methods,omitempty"`
+	PathPrefix   string           `json:"pathPrefix,omitempty"`
+	Assurance    string           `json:"assurance,omitempty"`
+	Transaction  *transactionDoc  `json:"transaction,omitempty"`
+	Confirmation *confirmationDoc `json:"confirmation,omitempty"`
+	Plugins      []string         `json:"plugins,omitempty"`
+	Bindings     []bindingDoc     `json:"bindings,omitempty"`
 }
 
 // bindingDoc is the stored form of Binding.
@@ -386,6 +387,11 @@ type bindingDoc struct {
 	Name     string `json:"name"`
 	Display  bool   `json:"display,omitempty"`
 	Label    string `json:"label,omitempty"`
+}
+
+// confirmationDoc is the stored form of Confirmation.
+type confirmationDoc struct {
+	Content string `json:"content"`
 }
 
 // transactionDoc is the stored form of Transaction.
@@ -412,6 +418,9 @@ func encode(u Upstream) (authJSON, operationsJSON []byte, err error) {
 		ops[i] = operationDoc{Name: op.Name, Methods: op.Methods, PathPrefix: op.PathPrefix, Assurance: op.Assurance, Plugins: op.Plugins}
 		for _, b := range op.Bindings {
 			ops[i].Bindings = append(ops[i].Bindings, bindingDoc{Key: b.Key, Location: string(b.Location), Name: b.Name, Display: b.Display, Label: b.Label})
+		}
+		if c := op.Confirmation; c != nil {
+			ops[i].Confirmation = &confirmationDoc{Content: c.Content}
 		}
 		if t := op.Transaction; t != nil {
 			ops[i].Transaction = &transactionDoc{Amount: t.Amount, Currency: t.Currency, Payee: t.Payee, Summary: t.Summary}
@@ -472,6 +481,9 @@ func upstreamOf(row dbgen.GatewayUpstream) (Upstream, error) {
 		ops[i] = Operation{Name: d.Name, Methods: d.Methods, PathPrefix: d.PathPrefix, Assurance: d.Assurance, Plugins: d.Plugins}
 		for _, b := range d.Bindings {
 			ops[i].Bindings = append(ops[i].Bindings, Binding{Key: b.Key, Location: BindingLocation(b.Location), Name: b.Name, Display: b.Display, Label: b.Label})
+		}
+		if c := d.Confirmation; c != nil {
+			ops[i].Confirmation = &Confirmation{Content: c.Content}
 		}
 		if t := d.Transaction; t != nil {
 			ops[i].Transaction = &Transaction{Amount: t.Amount, Currency: t.Currency, Payee: t.Payee, Summary: t.Summary}

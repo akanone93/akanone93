@@ -1208,6 +1208,14 @@
       "fix": "Accept the tabular approximation, or use a date within the table's range."
     },
     {
+      "code": "PLX-1616",
+      "reason": "CONFIRMATION_INVALID",
+      "severity": "error",
+      "title": "Confirmation cannot be shown",
+      "cause": "What a person is asked to confirm needs a title, a label for every row and a word for every code in each language of the app, without placeholders, and a way to check the signature. One of them is missing (SEC-028).",
+      "fix": "Add the named translation in the named language, or correct the data source's confirmation."
+    },
+    {
       "code": "PLX-1620",
       "reason": "TRANSLATION_IMPORT_INVALID",
       "severity": "error",

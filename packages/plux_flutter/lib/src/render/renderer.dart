@@ -265,6 +265,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           strings: string,
           plugin: bundle,
           limits: limits,
+          release: release.digest(bundle.bundle.key),
         ),
     ];
     try {

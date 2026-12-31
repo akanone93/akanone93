@@ -138,8 +138,10 @@ final class GatewayAgent {
           body: r.body,
           plugin: r.plugin,
           userToken: userToken,
-          challengeId: r.confirmation?.challengeId ?? '',
-          signature: r.confirmation?.signature,
+          challengeId:
+              r.confirmation?.challengeId ?? r.content?.challengeId ?? '',
+          signature: r.confirmation?.signature ?? r.content?.signature,
+          shown: r.content?.shown,
           configVersion: live.version,
           onHeaders: live.noteHeaders,
         );

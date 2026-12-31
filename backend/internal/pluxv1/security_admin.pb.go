@@ -635,7 +635,11 @@ type UpstreamOperation struct {
 	Plugins []string `protobuf:"bytes,6,rep,name=plugins,proto3" json:"plugins,omitempty"`
 	// bindings put server-held configuration values into the request the
 	// gateway forwards, at locations only this definition names (DAT-091).
-	Bindings      []*ConfigBinding `protobuf:"bytes,7,rep,name=bindings,proto3" json:"bindings,omitempty"`
+	Bindings []*ConfigBinding `protobuf:"bytes,7,rep,name=bindings,proto3" json:"bindings,omitempty"`
+	// confirmation, when set, makes the operation one that a person confirms by
+	// a content of codes and values, in place of a transaction (SEC-028,
+	// ADR-0145).
+	Confirmation  *UpstreamConfirmation `protobuf:"bytes,8,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -719,6 +723,61 @@ func (x *UpstreamOperation) GetBindings() []*ConfigBinding {
 	return nil
 }
 
+func (x *UpstreamOperation) GetConfirmation() *UpstreamConfirmation {
+	if x != nil {
+		return x.Confirmation
+	}
+	return nil
+}
+
+// UpstreamConfirmation says where the content a person confirms lies in the
+// request body, which must be JSON.
+type UpstreamConfirmation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// content is a JSON Pointer (RFC 6901) to the content, which stands in the
+	// body as the text of its canonical form.
+	Content       string `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpstreamConfirmation) Reset() {
+	*x = UpstreamConfirmation{}
+	mi := &file_plux_v1_security_admin_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpstreamConfirmation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpstreamConfirmation) ProtoMessage() {}
+
+func (x *UpstreamConfirmation) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_security_admin_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpstreamConfirmation.ProtoReflect.Descriptor instead.
+func (*UpstreamConfirmation) Descriptor() ([]byte, []int) {
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *UpstreamConfirmation) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
 // ConfigBinding binds one server-held configuration value into the
 // outgoing request of an operation (DAT-091). The device never sends,
 // chooses or sees a bound value, and a request that sets the bound
@@ -751,7 +810,7 @@ type ConfigBinding struct {
 
 func (x *ConfigBinding) Reset() {
 	*x = ConfigBinding{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[6]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -763,7 +822,7 @@ func (x *ConfigBinding) String() string {
 func (*ConfigBinding) ProtoMessage() {}
 
 func (x *ConfigBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[6]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -776,7 +835,7 @@ func (x *ConfigBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigBinding.ProtoReflect.Descriptor instead.
 func (*ConfigBinding) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{6}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ConfigBinding) GetKey() string {
@@ -892,7 +951,7 @@ type UpstreamTransaction struct {
 
 func (x *UpstreamTransaction) Reset() {
 	*x = UpstreamTransaction{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[7]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -904,7 +963,7 @@ func (x *UpstreamTransaction) String() string {
 func (*UpstreamTransaction) ProtoMessage() {}
 
 func (x *UpstreamTransaction) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[7]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -917,7 +976,7 @@ func (x *UpstreamTransaction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamTransaction.ProtoReflect.Descriptor instead.
 func (*UpstreamTransaction) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{7}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *UpstreamTransaction) GetAmount() string {
@@ -960,7 +1019,7 @@ type UpstreamMtls struct {
 
 func (x *UpstreamMtls) Reset() {
 	*x = UpstreamMtls{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[8]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -972,7 +1031,7 @@ func (x *UpstreamMtls) String() string {
 func (*UpstreamMtls) ProtoMessage() {}
 
 func (x *UpstreamMtls) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[8]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -985,7 +1044,7 @@ func (x *UpstreamMtls) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamMtls.ProtoReflect.Descriptor instead.
 func (*UpstreamMtls) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{8}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *UpstreamMtls) GetClientCertSecretRef() string {
@@ -1010,7 +1069,7 @@ type UpstreamOAuthClientCredentials struct {
 
 func (x *UpstreamOAuthClientCredentials) Reset() {
 	*x = UpstreamOAuthClientCredentials{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[9]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1022,7 +1081,7 @@ func (x *UpstreamOAuthClientCredentials) String() string {
 func (*UpstreamOAuthClientCredentials) ProtoMessage() {}
 
 func (x *UpstreamOAuthClientCredentials) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[9]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1035,7 +1094,7 @@ func (x *UpstreamOAuthClientCredentials) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamOAuthClientCredentials.ProtoReflect.Descriptor instead.
 func (*UpstreamOAuthClientCredentials) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{9}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpstreamOAuthClientCredentials) GetTokenUrl() string {
@@ -1079,7 +1138,7 @@ type UpstreamApiKey struct {
 
 func (x *UpstreamApiKey) Reset() {
 	*x = UpstreamApiKey{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[10]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1091,7 +1150,7 @@ func (x *UpstreamApiKey) String() string {
 func (*UpstreamApiKey) ProtoMessage() {}
 
 func (x *UpstreamApiKey) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[10]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1104,7 +1163,7 @@ func (x *UpstreamApiKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamApiKey.ProtoReflect.Descriptor instead.
 func (*UpstreamApiKey) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{10}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpstreamApiKey) GetHeader() string {
@@ -1131,7 +1190,7 @@ type CreateUpstreamRequest struct {
 
 func (x *CreateUpstreamRequest) Reset() {
 	*x = CreateUpstreamRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[11]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1143,7 +1202,7 @@ func (x *CreateUpstreamRequest) String() string {
 func (*CreateUpstreamRequest) ProtoMessage() {}
 
 func (x *CreateUpstreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[11]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1156,7 +1215,7 @@ func (x *CreateUpstreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUpstreamRequest.ProtoReflect.Descriptor instead.
 func (*CreateUpstreamRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{11}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateUpstreamRequest) GetUpstream() *Upstream {
@@ -1175,7 +1234,7 @@ type CreateUpstreamResponse struct {
 
 func (x *CreateUpstreamResponse) Reset() {
 	*x = CreateUpstreamResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[12]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1187,7 +1246,7 @@ func (x *CreateUpstreamResponse) String() string {
 func (*CreateUpstreamResponse) ProtoMessage() {}
 
 func (x *CreateUpstreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[12]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1200,7 +1259,7 @@ func (x *CreateUpstreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUpstreamResponse.ProtoReflect.Descriptor instead.
 func (*CreateUpstreamResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{12}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateUpstreamResponse) GetUpstream() *Upstream {
@@ -1219,7 +1278,7 @@ type GetUpstreamRequest struct {
 
 func (x *GetUpstreamRequest) Reset() {
 	*x = GetUpstreamRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[13]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1231,7 +1290,7 @@ func (x *GetUpstreamRequest) String() string {
 func (*GetUpstreamRequest) ProtoMessage() {}
 
 func (x *GetUpstreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[13]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1244,7 +1303,7 @@ func (x *GetUpstreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUpstreamRequest.ProtoReflect.Descriptor instead.
 func (*GetUpstreamRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{13}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetUpstreamRequest) GetId() string {
@@ -1263,7 +1322,7 @@ type GetUpstreamResponse struct {
 
 func (x *GetUpstreamResponse) Reset() {
 	*x = GetUpstreamResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[14]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1275,7 +1334,7 @@ func (x *GetUpstreamResponse) String() string {
 func (*GetUpstreamResponse) ProtoMessage() {}
 
 func (x *GetUpstreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[14]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1288,7 +1347,7 @@ func (x *GetUpstreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUpstreamResponse.ProtoReflect.Descriptor instead.
 func (*GetUpstreamResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{14}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetUpstreamResponse) GetUpstream() *Upstream {
@@ -1309,7 +1368,7 @@ type ListUpstreamsRequest struct {
 
 func (x *ListUpstreamsRequest) Reset() {
 	*x = ListUpstreamsRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[15]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1321,7 +1380,7 @@ func (x *ListUpstreamsRequest) String() string {
 func (*ListUpstreamsRequest) ProtoMessage() {}
 
 func (x *ListUpstreamsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[15]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1334,7 +1393,7 @@ func (x *ListUpstreamsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUpstreamsRequest.ProtoReflect.Descriptor instead.
 func (*ListUpstreamsRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{15}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListUpstreamsRequest) GetAppId() string {
@@ -1368,7 +1427,7 @@ type ListUpstreamsResponse struct {
 
 func (x *ListUpstreamsResponse) Reset() {
 	*x = ListUpstreamsResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[16]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1380,7 +1439,7 @@ func (x *ListUpstreamsResponse) String() string {
 func (*ListUpstreamsResponse) ProtoMessage() {}
 
 func (x *ListUpstreamsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[16]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1393,7 +1452,7 @@ func (x *ListUpstreamsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUpstreamsResponse.ProtoReflect.Descriptor instead.
 func (*ListUpstreamsResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{16}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListUpstreamsResponse) GetUpstreams() []*Upstream {
@@ -1420,7 +1479,7 @@ type UpdateUpstreamRequest struct {
 
 func (x *UpdateUpstreamRequest) Reset() {
 	*x = UpdateUpstreamRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[17]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1432,7 +1491,7 @@ func (x *UpdateUpstreamRequest) String() string {
 func (*UpdateUpstreamRequest) ProtoMessage() {}
 
 func (x *UpdateUpstreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[17]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1445,7 +1504,7 @@ func (x *UpdateUpstreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUpstreamRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUpstreamRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{17}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UpdateUpstreamRequest) GetUpstream() *Upstream {
@@ -1464,7 +1523,7 @@ type UpdateUpstreamResponse struct {
 
 func (x *UpdateUpstreamResponse) Reset() {
 	*x = UpdateUpstreamResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[18]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1476,7 +1535,7 @@ func (x *UpdateUpstreamResponse) String() string {
 func (*UpdateUpstreamResponse) ProtoMessage() {}
 
 func (x *UpdateUpstreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[18]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1489,7 +1548,7 @@ func (x *UpdateUpstreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUpstreamResponse.ProtoReflect.Descriptor instead.
 func (*UpdateUpstreamResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{18}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpdateUpstreamResponse) GetUpstream() *Upstream {
@@ -1508,7 +1567,7 @@ type DeleteUpstreamRequest struct {
 
 func (x *DeleteUpstreamRequest) Reset() {
 	*x = DeleteUpstreamRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[19]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1520,7 +1579,7 @@ func (x *DeleteUpstreamRequest) String() string {
 func (*DeleteUpstreamRequest) ProtoMessage() {}
 
 func (x *DeleteUpstreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[19]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1533,7 +1592,7 @@ func (x *DeleteUpstreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUpstreamRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUpstreamRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{19}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeleteUpstreamRequest) GetId() string {
@@ -1551,7 +1610,7 @@ type DeleteUpstreamResponse struct {
 
 func (x *DeleteUpstreamResponse) Reset() {
 	*x = DeleteUpstreamResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[20]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1563,7 +1622,7 @@ func (x *DeleteUpstreamResponse) String() string {
 func (*DeleteUpstreamResponse) ProtoMessage() {}
 
 func (x *DeleteUpstreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[20]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1576,7 +1635,7 @@ func (x *DeleteUpstreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUpstreamResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUpstreamResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{20}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{21}
 }
 
 // UserIdentityProvider is the customer identity provider an environment's
@@ -1601,7 +1660,7 @@ type UserIdentityProvider struct {
 
 func (x *UserIdentityProvider) Reset() {
 	*x = UserIdentityProvider{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[21]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1613,7 +1672,7 @@ func (x *UserIdentityProvider) String() string {
 func (*UserIdentityProvider) ProtoMessage() {}
 
 func (x *UserIdentityProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[21]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1626,7 +1685,7 @@ func (x *UserIdentityProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserIdentityProvider.ProtoReflect.Descriptor instead.
 func (*UserIdentityProvider) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{21}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UserIdentityProvider) GetAppId() string {
@@ -1680,7 +1739,7 @@ type SetUserIdentityProviderRequest struct {
 
 func (x *SetUserIdentityProviderRequest) Reset() {
 	*x = SetUserIdentityProviderRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[22]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1692,7 +1751,7 @@ func (x *SetUserIdentityProviderRequest) String() string {
 func (*SetUserIdentityProviderRequest) ProtoMessage() {}
 
 func (x *SetUserIdentityProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[22]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1705,7 +1764,7 @@ func (x *SetUserIdentityProviderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserIdentityProviderRequest.ProtoReflect.Descriptor instead.
 func (*SetUserIdentityProviderRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{22}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SetUserIdentityProviderRequest) GetProvider() *UserIdentityProvider {
@@ -1723,7 +1782,7 @@ type SetUserIdentityProviderResponse struct {
 
 func (x *SetUserIdentityProviderResponse) Reset() {
 	*x = SetUserIdentityProviderResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[23]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1735,7 +1794,7 @@ func (x *SetUserIdentityProviderResponse) String() string {
 func (*SetUserIdentityProviderResponse) ProtoMessage() {}
 
 func (x *SetUserIdentityProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[23]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1748,7 +1807,7 @@ func (x *SetUserIdentityProviderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserIdentityProviderResponse.ProtoReflect.Descriptor instead.
 func (*SetUserIdentityProviderResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{23}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{24}
 }
 
 type GetUserIdentityProviderRequest struct {
@@ -1761,7 +1820,7 @@ type GetUserIdentityProviderRequest struct {
 
 func (x *GetUserIdentityProviderRequest) Reset() {
 	*x = GetUserIdentityProviderRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[24]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1773,7 +1832,7 @@ func (x *GetUserIdentityProviderRequest) String() string {
 func (*GetUserIdentityProviderRequest) ProtoMessage() {}
 
 func (x *GetUserIdentityProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[24]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1786,7 +1845,7 @@ func (x *GetUserIdentityProviderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserIdentityProviderRequest.ProtoReflect.Descriptor instead.
 func (*GetUserIdentityProviderRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{24}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetUserIdentityProviderRequest) GetAppId() string {
@@ -1812,7 +1871,7 @@ type GetUserIdentityProviderResponse struct {
 
 func (x *GetUserIdentityProviderResponse) Reset() {
 	*x = GetUserIdentityProviderResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[25]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1824,7 +1883,7 @@ func (x *GetUserIdentityProviderResponse) String() string {
 func (*GetUserIdentityProviderResponse) ProtoMessage() {}
 
 func (x *GetUserIdentityProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[25]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1837,7 +1896,7 @@ func (x *GetUserIdentityProviderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserIdentityProviderResponse.ProtoReflect.Descriptor instead.
 func (*GetUserIdentityProviderResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{25}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetUserIdentityProviderResponse) GetProvider() *UserIdentityProvider {
@@ -1857,7 +1916,7 @@ type DeleteUserIdentityProviderRequest struct {
 
 func (x *DeleteUserIdentityProviderRequest) Reset() {
 	*x = DeleteUserIdentityProviderRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[26]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1869,7 +1928,7 @@ func (x *DeleteUserIdentityProviderRequest) String() string {
 func (*DeleteUserIdentityProviderRequest) ProtoMessage() {}
 
 func (x *DeleteUserIdentityProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[26]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1882,7 +1941,7 @@ func (x *DeleteUserIdentityProviderRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use DeleteUserIdentityProviderRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserIdentityProviderRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{26}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeleteUserIdentityProviderRequest) GetAppId() string {
@@ -1907,7 +1966,7 @@ type DeleteUserIdentityProviderResponse struct {
 
 func (x *DeleteUserIdentityProviderResponse) Reset() {
 	*x = DeleteUserIdentityProviderResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[27]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1919,7 +1978,7 @@ func (x *DeleteUserIdentityProviderResponse) String() string {
 func (*DeleteUserIdentityProviderResponse) ProtoMessage() {}
 
 func (x *DeleteUserIdentityProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[27]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1932,7 +1991,7 @@ func (x *DeleteUserIdentityProviderResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use DeleteUserIdentityProviderResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUserIdentityProviderResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{27}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{28}
 }
 
 // AuditCheckpoint is a signed point in the audit log's hash chain
@@ -1955,7 +2014,7 @@ type AuditCheckpoint struct {
 
 func (x *AuditCheckpoint) Reset() {
 	*x = AuditCheckpoint{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[28]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1967,7 +2026,7 @@ func (x *AuditCheckpoint) String() string {
 func (*AuditCheckpoint) ProtoMessage() {}
 
 func (x *AuditCheckpoint) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[28]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1980,7 +2039,7 @@ func (x *AuditCheckpoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditCheckpoint.ProtoReflect.Descriptor instead.
 func (*AuditCheckpoint) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{28}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AuditCheckpoint) GetSequence() int64 {
@@ -2027,7 +2086,7 @@ type ListAuditCheckpointsRequest struct {
 
 func (x *ListAuditCheckpointsRequest) Reset() {
 	*x = ListAuditCheckpointsRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[29]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2039,7 +2098,7 @@ func (x *ListAuditCheckpointsRequest) String() string {
 func (*ListAuditCheckpointsRequest) ProtoMessage() {}
 
 func (x *ListAuditCheckpointsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[29]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2052,7 +2111,7 @@ func (x *ListAuditCheckpointsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditCheckpointsRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditCheckpointsRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{29}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListAuditCheckpointsRequest) GetPage() *Page {
@@ -2072,7 +2131,7 @@ type ListAuditCheckpointsResponse struct {
 
 func (x *ListAuditCheckpointsResponse) Reset() {
 	*x = ListAuditCheckpointsResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[30]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2084,7 +2143,7 @@ func (x *ListAuditCheckpointsResponse) String() string {
 func (*ListAuditCheckpointsResponse) ProtoMessage() {}
 
 func (x *ListAuditCheckpointsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[30]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2097,7 +2156,7 @@ func (x *ListAuditCheckpointsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditCheckpointsResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditCheckpointsResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{30}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListAuditCheckpointsResponse) GetCheckpoints() []*AuditCheckpoint {
@@ -2141,7 +2200,7 @@ type ConfigValue struct {
 
 func (x *ConfigValue) Reset() {
 	*x = ConfigValue{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[31]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2153,7 +2212,7 @@ func (x *ConfigValue) String() string {
 func (*ConfigValue) ProtoMessage() {}
 
 func (x *ConfigValue) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[31]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2166,7 +2225,7 @@ func (x *ConfigValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigValue.ProtoReflect.Descriptor instead.
 func (*ConfigValue) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{31}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ConfigValue) GetKey() string {
@@ -2240,7 +2299,7 @@ type SetConfigValueRequest struct {
 
 func (x *SetConfigValueRequest) Reset() {
 	*x = SetConfigValueRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[32]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2252,7 +2311,7 @@ func (x *SetConfigValueRequest) String() string {
 func (*SetConfigValueRequest) ProtoMessage() {}
 
 func (x *SetConfigValueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[32]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2265,7 +2324,7 @@ func (x *SetConfigValueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetConfigValueRequest.ProtoReflect.Descriptor instead.
 func (*SetConfigValueRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{32}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetConfigValueRequest) GetAppId() string {
@@ -2306,7 +2365,7 @@ type SetConfigValueResponse struct {
 
 func (x *SetConfigValueResponse) Reset() {
 	*x = SetConfigValueResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[33]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2318,7 +2377,7 @@ func (x *SetConfigValueResponse) String() string {
 func (*SetConfigValueResponse) ProtoMessage() {}
 
 func (x *SetConfigValueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[33]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2331,7 +2390,7 @@ func (x *SetConfigValueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetConfigValueResponse.ProtoReflect.Descriptor instead.
 func (*SetConfigValueResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{33}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SetConfigValueResponse) GetValue() *ConfigValue {
@@ -2352,7 +2411,7 @@ type GetConfigValueRequest struct {
 
 func (x *GetConfigValueRequest) Reset() {
 	*x = GetConfigValueRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[34]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2364,7 +2423,7 @@ func (x *GetConfigValueRequest) String() string {
 func (*GetConfigValueRequest) ProtoMessage() {}
 
 func (x *GetConfigValueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[34]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2377,7 +2436,7 @@ func (x *GetConfigValueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigValueRequest.ProtoReflect.Descriptor instead.
 func (*GetConfigValueRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{34}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetConfigValueRequest) GetAppId() string {
@@ -2410,7 +2469,7 @@ type GetConfigValueResponse struct {
 
 func (x *GetConfigValueResponse) Reset() {
 	*x = GetConfigValueResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[35]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2422,7 +2481,7 @@ func (x *GetConfigValueResponse) String() string {
 func (*GetConfigValueResponse) ProtoMessage() {}
 
 func (x *GetConfigValueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[35]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2435,7 +2494,7 @@ func (x *GetConfigValueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigValueResponse.ProtoReflect.Descriptor instead.
 func (*GetConfigValueResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{35}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetConfigValueResponse) GetValue() *ConfigValue {
@@ -2456,7 +2515,7 @@ type ListConfigValuesRequest struct {
 
 func (x *ListConfigValuesRequest) Reset() {
 	*x = ListConfigValuesRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[36]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2468,7 +2527,7 @@ func (x *ListConfigValuesRequest) String() string {
 func (*ListConfigValuesRequest) ProtoMessage() {}
 
 func (x *ListConfigValuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[36]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2481,7 +2540,7 @@ func (x *ListConfigValuesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConfigValuesRequest.ProtoReflect.Descriptor instead.
 func (*ListConfigValuesRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{36}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListConfigValuesRequest) GetAppId() string {
@@ -2518,7 +2577,7 @@ type ListConfigValuesResponse struct {
 
 func (x *ListConfigValuesResponse) Reset() {
 	*x = ListConfigValuesResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[37]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2530,7 +2589,7 @@ func (x *ListConfigValuesResponse) String() string {
 func (*ListConfigValuesResponse) ProtoMessage() {}
 
 func (x *ListConfigValuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[37]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2543,7 +2602,7 @@ func (x *ListConfigValuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConfigValuesResponse.ProtoReflect.Descriptor instead.
 func (*ListConfigValuesResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{37}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListConfigValuesResponse) GetValues() []*ConfigValue {
@@ -2578,7 +2637,7 @@ type DeleteConfigValueRequest struct {
 
 func (x *DeleteConfigValueRequest) Reset() {
 	*x = DeleteConfigValueRequest{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[38]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2590,7 +2649,7 @@ func (x *DeleteConfigValueRequest) String() string {
 func (*DeleteConfigValueRequest) ProtoMessage() {}
 
 func (x *DeleteConfigValueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[38]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2603,7 +2662,7 @@ func (x *DeleteConfigValueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConfigValueRequest.ProtoReflect.Descriptor instead.
 func (*DeleteConfigValueRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{38}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *DeleteConfigValueRequest) GetAppId() string {
@@ -2635,7 +2694,7 @@ type DeleteConfigValueResponse struct {
 
 func (x *DeleteConfigValueResponse) Reset() {
 	*x = DeleteConfigValueResponse{}
-	mi := &file_plux_v1_security_admin_proto_msgTypes[39]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2647,7 +2706,7 @@ func (x *DeleteConfigValueResponse) String() string {
 func (*DeleteConfigValueResponse) ProtoMessage() {}
 
 func (x *DeleteConfigValueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_security_admin_proto_msgTypes[39]
+	mi := &file_plux_v1_security_admin_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2660,7 +2719,7 @@ func (x *DeleteConfigValueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConfigValueResponse.ProtoReflect.Descriptor instead.
 func (*DeleteConfigValueResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{39}
+	return file_plux_v1_security_admin_proto_rawDescGZIP(), []int{40}
 }
 
 var File_plux_v1_security_admin_proto protoreflect.FileDescriptor
@@ -2704,7 +2763,7 @@ const file_plux_v1_security_admin_proto_rawDesc = "" +
 	"operations\x18\r \x03(\v2\x1a.plux.v1.UpstreamOperationR\n" +
 	"operations\x12\x1a\n" +
 	"\baudience\x18\x0e \x01(\tR\baudienceB\x06\n" +
-	"\x04auth\"\x9f\x02\n" +
+	"\x04auth\"\xe2\x02\n" +
 	"\x11UpstreamOperation\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\amethods\x18\x02 \x03(\tR\amethods\x12\x1f\n" +
@@ -2713,7 +2772,10 @@ const file_plux_v1_security_admin_proto_rawDesc = "" +
 	"\x12requires_assurance\x18\x04 \x01(\tR\x11requiresAssurance\x12>\n" +
 	"\vtransaction\x18\x05 \x01(\v2\x1c.plux.v1.UpstreamTransactionR\vtransaction\x12\x18\n" +
 	"\aplugins\x18\x06 \x03(\tR\aplugins\x122\n" +
-	"\bbindings\x18\a \x03(\v2\x16.plux.v1.ConfigBindingR\bbindings\"\xe0\x01\n" +
+	"\bbindings\x18\a \x03(\v2\x16.plux.v1.ConfigBindingR\bbindings\x12A\n" +
+	"\fconfirmation\x18\b \x01(\v2\x1d.plux.v1.UpstreamConfirmationR\fconfirmation\"0\n" +
+	"\x14UpstreamConfirmation\x12\x18\n" +
+	"\acontent\x18\x01 \x01(\tR\acontent\"\xe0\x01\n" +
 	"\rConfigBinding\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12#\n" +
 	"\fjson_pointer\x18\x02 \x01(\tH\x00R\vjsonPointer\x12\x18\n" +
@@ -2875,7 +2937,7 @@ func file_plux_v1_security_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_plux_v1_security_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_plux_v1_security_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_plux_v1_security_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_plux_v1_security_admin_proto_goTypes = []any{
 	(ConfigTier)(0),                            // 0: plux.v1.ConfigTier
 	(ConfigType)(0),                            // 1: plux.v1.ConfigType
@@ -2885,109 +2947,111 @@ var file_plux_v1_security_admin_proto_goTypes = []any{
 	(*GetEffectiveSecurityConfigResponse)(nil), // 5: plux.v1.GetEffectiveSecurityConfigResponse
 	(*Upstream)(nil),                           // 6: plux.v1.Upstream
 	(*UpstreamOperation)(nil),                  // 7: plux.v1.UpstreamOperation
-	(*ConfigBinding)(nil),                      // 8: plux.v1.ConfigBinding
-	(*UpstreamTransaction)(nil),                // 9: plux.v1.UpstreamTransaction
-	(*UpstreamMtls)(nil),                       // 10: plux.v1.UpstreamMtls
-	(*UpstreamOAuthClientCredentials)(nil),     // 11: plux.v1.UpstreamOAuthClientCredentials
-	(*UpstreamApiKey)(nil),                     // 12: plux.v1.UpstreamApiKey
-	(*CreateUpstreamRequest)(nil),              // 13: plux.v1.CreateUpstreamRequest
-	(*CreateUpstreamResponse)(nil),             // 14: plux.v1.CreateUpstreamResponse
-	(*GetUpstreamRequest)(nil),                 // 15: plux.v1.GetUpstreamRequest
-	(*GetUpstreamResponse)(nil),                // 16: plux.v1.GetUpstreamResponse
-	(*ListUpstreamsRequest)(nil),               // 17: plux.v1.ListUpstreamsRequest
-	(*ListUpstreamsResponse)(nil),              // 18: plux.v1.ListUpstreamsResponse
-	(*UpdateUpstreamRequest)(nil),              // 19: plux.v1.UpdateUpstreamRequest
-	(*UpdateUpstreamResponse)(nil),             // 20: plux.v1.UpdateUpstreamResponse
-	(*DeleteUpstreamRequest)(nil),              // 21: plux.v1.DeleteUpstreamRequest
-	(*DeleteUpstreamResponse)(nil),             // 22: plux.v1.DeleteUpstreamResponse
-	(*UserIdentityProvider)(nil),               // 23: plux.v1.UserIdentityProvider
-	(*SetUserIdentityProviderRequest)(nil),     // 24: plux.v1.SetUserIdentityProviderRequest
-	(*SetUserIdentityProviderResponse)(nil),    // 25: plux.v1.SetUserIdentityProviderResponse
-	(*GetUserIdentityProviderRequest)(nil),     // 26: plux.v1.GetUserIdentityProviderRequest
-	(*GetUserIdentityProviderResponse)(nil),    // 27: plux.v1.GetUserIdentityProviderResponse
-	(*DeleteUserIdentityProviderRequest)(nil),  // 28: plux.v1.DeleteUserIdentityProviderRequest
-	(*DeleteUserIdentityProviderResponse)(nil), // 29: plux.v1.DeleteUserIdentityProviderResponse
-	(*AuditCheckpoint)(nil),                    // 30: plux.v1.AuditCheckpoint
-	(*ListAuditCheckpointsRequest)(nil),        // 31: plux.v1.ListAuditCheckpointsRequest
-	(*ListAuditCheckpointsResponse)(nil),       // 32: plux.v1.ListAuditCheckpointsResponse
-	(*ConfigValue)(nil),                        // 33: plux.v1.ConfigValue
-	(*SetConfigValueRequest)(nil),              // 34: plux.v1.SetConfigValueRequest
-	(*SetConfigValueResponse)(nil),             // 35: plux.v1.SetConfigValueResponse
-	(*GetConfigValueRequest)(nil),              // 36: plux.v1.GetConfigValueRequest
-	(*GetConfigValueResponse)(nil),             // 37: plux.v1.GetConfigValueResponse
-	(*ListConfigValuesRequest)(nil),            // 38: plux.v1.ListConfigValuesRequest
-	(*ListConfigValuesResponse)(nil),           // 39: plux.v1.ListConfigValuesResponse
-	(*DeleteConfigValueRequest)(nil),           // 40: plux.v1.DeleteConfigValueRequest
-	(*DeleteConfigValueResponse)(nil),          // 41: plux.v1.DeleteConfigValueResponse
-	(*Page)(nil),                               // 42: plux.v1.Page
-	(*PageResult)(nil),                         // 43: plux.v1.PageResult
-	(*timestamppb.Timestamp)(nil),              // 44: google.protobuf.Timestamp
+	(*UpstreamConfirmation)(nil),               // 8: plux.v1.UpstreamConfirmation
+	(*ConfigBinding)(nil),                      // 9: plux.v1.ConfigBinding
+	(*UpstreamTransaction)(nil),                // 10: plux.v1.UpstreamTransaction
+	(*UpstreamMtls)(nil),                       // 11: plux.v1.UpstreamMtls
+	(*UpstreamOAuthClientCredentials)(nil),     // 12: plux.v1.UpstreamOAuthClientCredentials
+	(*UpstreamApiKey)(nil),                     // 13: plux.v1.UpstreamApiKey
+	(*CreateUpstreamRequest)(nil),              // 14: plux.v1.CreateUpstreamRequest
+	(*CreateUpstreamResponse)(nil),             // 15: plux.v1.CreateUpstreamResponse
+	(*GetUpstreamRequest)(nil),                 // 16: plux.v1.GetUpstreamRequest
+	(*GetUpstreamResponse)(nil),                // 17: plux.v1.GetUpstreamResponse
+	(*ListUpstreamsRequest)(nil),               // 18: plux.v1.ListUpstreamsRequest
+	(*ListUpstreamsResponse)(nil),              // 19: plux.v1.ListUpstreamsResponse
+	(*UpdateUpstreamRequest)(nil),              // 20: plux.v1.UpdateUpstreamRequest
+	(*UpdateUpstreamResponse)(nil),             // 21: plux.v1.UpdateUpstreamResponse
+	(*DeleteUpstreamRequest)(nil),              // 22: plux.v1.DeleteUpstreamRequest
+	(*DeleteUpstreamResponse)(nil),             // 23: plux.v1.DeleteUpstreamResponse
+	(*UserIdentityProvider)(nil),               // 24: plux.v1.UserIdentityProvider
+	(*SetUserIdentityProviderRequest)(nil),     // 25: plux.v1.SetUserIdentityProviderRequest
+	(*SetUserIdentityProviderResponse)(nil),    // 26: plux.v1.SetUserIdentityProviderResponse
+	(*GetUserIdentityProviderRequest)(nil),     // 27: plux.v1.GetUserIdentityProviderRequest
+	(*GetUserIdentityProviderResponse)(nil),    // 28: plux.v1.GetUserIdentityProviderResponse
+	(*DeleteUserIdentityProviderRequest)(nil),  // 29: plux.v1.DeleteUserIdentityProviderRequest
+	(*DeleteUserIdentityProviderResponse)(nil), // 30: plux.v1.DeleteUserIdentityProviderResponse
+	(*AuditCheckpoint)(nil),                    // 31: plux.v1.AuditCheckpoint
+	(*ListAuditCheckpointsRequest)(nil),        // 32: plux.v1.ListAuditCheckpointsRequest
+	(*ListAuditCheckpointsResponse)(nil),       // 33: plux.v1.ListAuditCheckpointsResponse
+	(*ConfigValue)(nil),                        // 34: plux.v1.ConfigValue
+	(*SetConfigValueRequest)(nil),              // 35: plux.v1.SetConfigValueRequest
+	(*SetConfigValueResponse)(nil),             // 36: plux.v1.SetConfigValueResponse
+	(*GetConfigValueRequest)(nil),              // 37: plux.v1.GetConfigValueRequest
+	(*GetConfigValueResponse)(nil),             // 38: plux.v1.GetConfigValueResponse
+	(*ListConfigValuesRequest)(nil),            // 39: plux.v1.ListConfigValuesRequest
+	(*ListConfigValuesResponse)(nil),           // 40: plux.v1.ListConfigValuesResponse
+	(*DeleteConfigValueRequest)(nil),           // 41: plux.v1.DeleteConfigValueRequest
+	(*DeleteConfigValueResponse)(nil),          // 42: plux.v1.DeleteConfigValueResponse
+	(*Page)(nil),                               // 43: plux.v1.Page
+	(*PageResult)(nil),                         // 44: plux.v1.PageResult
+	(*timestamppb.Timestamp)(nil),              // 45: google.protobuf.Timestamp
 }
 var file_plux_v1_security_admin_proto_depIdxs = []int32{
-	10, // 0: plux.v1.Upstream.mtls:type_name -> plux.v1.UpstreamMtls
-	11, // 1: plux.v1.Upstream.oauth_client_credentials:type_name -> plux.v1.UpstreamOAuthClientCredentials
-	12, // 2: plux.v1.Upstream.api_key:type_name -> plux.v1.UpstreamApiKey
+	11, // 0: plux.v1.Upstream.mtls:type_name -> plux.v1.UpstreamMtls
+	12, // 1: plux.v1.Upstream.oauth_client_credentials:type_name -> plux.v1.UpstreamOAuthClientCredentials
+	13, // 2: plux.v1.Upstream.api_key:type_name -> plux.v1.UpstreamApiKey
 	7,  // 3: plux.v1.Upstream.operations:type_name -> plux.v1.UpstreamOperation
-	9,  // 4: plux.v1.UpstreamOperation.transaction:type_name -> plux.v1.UpstreamTransaction
-	8,  // 5: plux.v1.UpstreamOperation.bindings:type_name -> plux.v1.ConfigBinding
-	6,  // 6: plux.v1.CreateUpstreamRequest.upstream:type_name -> plux.v1.Upstream
-	6,  // 7: plux.v1.CreateUpstreamResponse.upstream:type_name -> plux.v1.Upstream
-	6,  // 8: plux.v1.GetUpstreamResponse.upstream:type_name -> plux.v1.Upstream
-	42, // 9: plux.v1.ListUpstreamsRequest.page:type_name -> plux.v1.Page
-	6,  // 10: plux.v1.ListUpstreamsResponse.upstreams:type_name -> plux.v1.Upstream
-	43, // 11: plux.v1.ListUpstreamsResponse.page:type_name -> plux.v1.PageResult
-	6,  // 12: plux.v1.UpdateUpstreamRequest.upstream:type_name -> plux.v1.Upstream
-	6,  // 13: plux.v1.UpdateUpstreamResponse.upstream:type_name -> plux.v1.Upstream
-	23, // 14: plux.v1.SetUserIdentityProviderRequest.provider:type_name -> plux.v1.UserIdentityProvider
-	23, // 15: plux.v1.GetUserIdentityProviderResponse.provider:type_name -> plux.v1.UserIdentityProvider
-	44, // 16: plux.v1.AuditCheckpoint.created_at:type_name -> google.protobuf.Timestamp
-	42, // 17: plux.v1.ListAuditCheckpointsRequest.page:type_name -> plux.v1.Page
-	30, // 18: plux.v1.ListAuditCheckpointsResponse.checkpoints:type_name -> plux.v1.AuditCheckpoint
-	43, // 19: plux.v1.ListAuditCheckpointsResponse.page:type_name -> plux.v1.PageResult
-	0,  // 20: plux.v1.ConfigValue.tier:type_name -> plux.v1.ConfigTier
-	1,  // 21: plux.v1.ConfigValue.type:type_name -> plux.v1.ConfigType
-	44, // 22: plux.v1.ConfigValue.updated_at:type_name -> google.protobuf.Timestamp
-	33, // 23: plux.v1.SetConfigValueRequest.value:type_name -> plux.v1.ConfigValue
-	33, // 24: plux.v1.SetConfigValueResponse.value:type_name -> plux.v1.ConfigValue
-	33, // 25: plux.v1.GetConfigValueResponse.value:type_name -> plux.v1.ConfigValue
-	42, // 26: plux.v1.ListConfigValuesRequest.page:type_name -> plux.v1.Page
-	33, // 27: plux.v1.ListConfigValuesResponse.values:type_name -> plux.v1.ConfigValue
-	43, // 28: plux.v1.ListConfigValuesResponse.page:type_name -> plux.v1.PageResult
-	2,  // 29: plux.v1.SecurityAdminService.SetSecurityConfig:input_type -> plux.v1.SetSecurityConfigRequest
-	4,  // 30: plux.v1.SecurityAdminService.GetEffectiveSecurityConfig:input_type -> plux.v1.GetEffectiveSecurityConfigRequest
-	13, // 31: plux.v1.SecurityAdminService.CreateUpstream:input_type -> plux.v1.CreateUpstreamRequest
-	15, // 32: plux.v1.SecurityAdminService.GetUpstream:input_type -> plux.v1.GetUpstreamRequest
-	17, // 33: plux.v1.SecurityAdminService.ListUpstreams:input_type -> plux.v1.ListUpstreamsRequest
-	19, // 34: plux.v1.SecurityAdminService.UpdateUpstream:input_type -> plux.v1.UpdateUpstreamRequest
-	21, // 35: plux.v1.SecurityAdminService.DeleteUpstream:input_type -> plux.v1.DeleteUpstreamRequest
-	24, // 36: plux.v1.SecurityAdminService.SetUserIdentityProvider:input_type -> plux.v1.SetUserIdentityProviderRequest
-	26, // 37: plux.v1.SecurityAdminService.GetUserIdentityProvider:input_type -> plux.v1.GetUserIdentityProviderRequest
-	28, // 38: plux.v1.SecurityAdminService.DeleteUserIdentityProvider:input_type -> plux.v1.DeleteUserIdentityProviderRequest
-	31, // 39: plux.v1.SecurityAdminService.ListAuditCheckpoints:input_type -> plux.v1.ListAuditCheckpointsRequest
-	34, // 40: plux.v1.SecurityAdminService.SetConfigValue:input_type -> plux.v1.SetConfigValueRequest
-	36, // 41: plux.v1.SecurityAdminService.GetConfigValue:input_type -> plux.v1.GetConfigValueRequest
-	38, // 42: plux.v1.SecurityAdminService.ListConfigValues:input_type -> plux.v1.ListConfigValuesRequest
-	40, // 43: plux.v1.SecurityAdminService.DeleteConfigValue:input_type -> plux.v1.DeleteConfigValueRequest
-	3,  // 44: plux.v1.SecurityAdminService.SetSecurityConfig:output_type -> plux.v1.SetSecurityConfigResponse
-	5,  // 45: plux.v1.SecurityAdminService.GetEffectiveSecurityConfig:output_type -> plux.v1.GetEffectiveSecurityConfigResponse
-	14, // 46: plux.v1.SecurityAdminService.CreateUpstream:output_type -> plux.v1.CreateUpstreamResponse
-	16, // 47: plux.v1.SecurityAdminService.GetUpstream:output_type -> plux.v1.GetUpstreamResponse
-	18, // 48: plux.v1.SecurityAdminService.ListUpstreams:output_type -> plux.v1.ListUpstreamsResponse
-	20, // 49: plux.v1.SecurityAdminService.UpdateUpstream:output_type -> plux.v1.UpdateUpstreamResponse
-	22, // 50: plux.v1.SecurityAdminService.DeleteUpstream:output_type -> plux.v1.DeleteUpstreamResponse
-	25, // 51: plux.v1.SecurityAdminService.SetUserIdentityProvider:output_type -> plux.v1.SetUserIdentityProviderResponse
-	27, // 52: plux.v1.SecurityAdminService.GetUserIdentityProvider:output_type -> plux.v1.GetUserIdentityProviderResponse
-	29, // 53: plux.v1.SecurityAdminService.DeleteUserIdentityProvider:output_type -> plux.v1.DeleteUserIdentityProviderResponse
-	32, // 54: plux.v1.SecurityAdminService.ListAuditCheckpoints:output_type -> plux.v1.ListAuditCheckpointsResponse
-	35, // 55: plux.v1.SecurityAdminService.SetConfigValue:output_type -> plux.v1.SetConfigValueResponse
-	37, // 56: plux.v1.SecurityAdminService.GetConfigValue:output_type -> plux.v1.GetConfigValueResponse
-	39, // 57: plux.v1.SecurityAdminService.ListConfigValues:output_type -> plux.v1.ListConfigValuesResponse
-	41, // 58: plux.v1.SecurityAdminService.DeleteConfigValue:output_type -> plux.v1.DeleteConfigValueResponse
-	44, // [44:59] is the sub-list for method output_type
-	29, // [29:44] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	10, // 4: plux.v1.UpstreamOperation.transaction:type_name -> plux.v1.UpstreamTransaction
+	9,  // 5: plux.v1.UpstreamOperation.bindings:type_name -> plux.v1.ConfigBinding
+	8,  // 6: plux.v1.UpstreamOperation.confirmation:type_name -> plux.v1.UpstreamConfirmation
+	6,  // 7: plux.v1.CreateUpstreamRequest.upstream:type_name -> plux.v1.Upstream
+	6,  // 8: plux.v1.CreateUpstreamResponse.upstream:type_name -> plux.v1.Upstream
+	6,  // 9: plux.v1.GetUpstreamResponse.upstream:type_name -> plux.v1.Upstream
+	43, // 10: plux.v1.ListUpstreamsRequest.page:type_name -> plux.v1.Page
+	6,  // 11: plux.v1.ListUpstreamsResponse.upstreams:type_name -> plux.v1.Upstream
+	44, // 12: plux.v1.ListUpstreamsResponse.page:type_name -> plux.v1.PageResult
+	6,  // 13: plux.v1.UpdateUpstreamRequest.upstream:type_name -> plux.v1.Upstream
+	6,  // 14: plux.v1.UpdateUpstreamResponse.upstream:type_name -> plux.v1.Upstream
+	24, // 15: plux.v1.SetUserIdentityProviderRequest.provider:type_name -> plux.v1.UserIdentityProvider
+	24, // 16: plux.v1.GetUserIdentityProviderResponse.provider:type_name -> plux.v1.UserIdentityProvider
+	45, // 17: plux.v1.AuditCheckpoint.created_at:type_name -> google.protobuf.Timestamp
+	43, // 18: plux.v1.ListAuditCheckpointsRequest.page:type_name -> plux.v1.Page
+	31, // 19: plux.v1.ListAuditCheckpointsResponse.checkpoints:type_name -> plux.v1.AuditCheckpoint
+	44, // 20: plux.v1.ListAuditCheckpointsResponse.page:type_name -> plux.v1.PageResult
+	0,  // 21: plux.v1.ConfigValue.tier:type_name -> plux.v1.ConfigTier
+	1,  // 22: plux.v1.ConfigValue.type:type_name -> plux.v1.ConfigType
+	45, // 23: plux.v1.ConfigValue.updated_at:type_name -> google.protobuf.Timestamp
+	34, // 24: plux.v1.SetConfigValueRequest.value:type_name -> plux.v1.ConfigValue
+	34, // 25: plux.v1.SetConfigValueResponse.value:type_name -> plux.v1.ConfigValue
+	34, // 26: plux.v1.GetConfigValueResponse.value:type_name -> plux.v1.ConfigValue
+	43, // 27: plux.v1.ListConfigValuesRequest.page:type_name -> plux.v1.Page
+	34, // 28: plux.v1.ListConfigValuesResponse.values:type_name -> plux.v1.ConfigValue
+	44, // 29: plux.v1.ListConfigValuesResponse.page:type_name -> plux.v1.PageResult
+	2,  // 30: plux.v1.SecurityAdminService.SetSecurityConfig:input_type -> plux.v1.SetSecurityConfigRequest
+	4,  // 31: plux.v1.SecurityAdminService.GetEffectiveSecurityConfig:input_type -> plux.v1.GetEffectiveSecurityConfigRequest
+	14, // 32: plux.v1.SecurityAdminService.CreateUpstream:input_type -> plux.v1.CreateUpstreamRequest
+	16, // 33: plux.v1.SecurityAdminService.GetUpstream:input_type -> plux.v1.GetUpstreamRequest
+	18, // 34: plux.v1.SecurityAdminService.ListUpstreams:input_type -> plux.v1.ListUpstreamsRequest
+	20, // 35: plux.v1.SecurityAdminService.UpdateUpstream:input_type -> plux.v1.UpdateUpstreamRequest
+	22, // 36: plux.v1.SecurityAdminService.DeleteUpstream:input_type -> plux.v1.DeleteUpstreamRequest
+	25, // 37: plux.v1.SecurityAdminService.SetUserIdentityProvider:input_type -> plux.v1.SetUserIdentityProviderRequest
+	27, // 38: plux.v1.SecurityAdminService.GetUserIdentityProvider:input_type -> plux.v1.GetUserIdentityProviderRequest
+	29, // 39: plux.v1.SecurityAdminService.DeleteUserIdentityProvider:input_type -> plux.v1.DeleteUserIdentityProviderRequest
+	32, // 40: plux.v1.SecurityAdminService.ListAuditCheckpoints:input_type -> plux.v1.ListAuditCheckpointsRequest
+	35, // 41: plux.v1.SecurityAdminService.SetConfigValue:input_type -> plux.v1.SetConfigValueRequest
+	37, // 42: plux.v1.SecurityAdminService.GetConfigValue:input_type -> plux.v1.GetConfigValueRequest
+	39, // 43: plux.v1.SecurityAdminService.ListConfigValues:input_type -> plux.v1.ListConfigValuesRequest
+	41, // 44: plux.v1.SecurityAdminService.DeleteConfigValue:input_type -> plux.v1.DeleteConfigValueRequest
+	3,  // 45: plux.v1.SecurityAdminService.SetSecurityConfig:output_type -> plux.v1.SetSecurityConfigResponse
+	5,  // 46: plux.v1.SecurityAdminService.GetEffectiveSecurityConfig:output_type -> plux.v1.GetEffectiveSecurityConfigResponse
+	15, // 47: plux.v1.SecurityAdminService.CreateUpstream:output_type -> plux.v1.CreateUpstreamResponse
+	17, // 48: plux.v1.SecurityAdminService.GetUpstream:output_type -> plux.v1.GetUpstreamResponse
+	19, // 49: plux.v1.SecurityAdminService.ListUpstreams:output_type -> plux.v1.ListUpstreamsResponse
+	21, // 50: plux.v1.SecurityAdminService.UpdateUpstream:output_type -> plux.v1.UpdateUpstreamResponse
+	23, // 51: plux.v1.SecurityAdminService.DeleteUpstream:output_type -> plux.v1.DeleteUpstreamResponse
+	26, // 52: plux.v1.SecurityAdminService.SetUserIdentityProvider:output_type -> plux.v1.SetUserIdentityProviderResponse
+	28, // 53: plux.v1.SecurityAdminService.GetUserIdentityProvider:output_type -> plux.v1.GetUserIdentityProviderResponse
+	30, // 54: plux.v1.SecurityAdminService.DeleteUserIdentityProvider:output_type -> plux.v1.DeleteUserIdentityProviderResponse
+	33, // 55: plux.v1.SecurityAdminService.ListAuditCheckpoints:output_type -> plux.v1.ListAuditCheckpointsResponse
+	36, // 56: plux.v1.SecurityAdminService.SetConfigValue:output_type -> plux.v1.SetConfigValueResponse
+	38, // 57: plux.v1.SecurityAdminService.GetConfigValue:output_type -> plux.v1.GetConfigValueResponse
+	40, // 58: plux.v1.SecurityAdminService.ListConfigValues:output_type -> plux.v1.ListConfigValuesResponse
+	42, // 59: plux.v1.SecurityAdminService.DeleteConfigValue:output_type -> plux.v1.DeleteConfigValueResponse
+	45, // [45:60] is the sub-list for method output_type
+	30, // [30:45] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_plux_v1_security_admin_proto_init() }
@@ -3001,20 +3065,20 @@ func file_plux_v1_security_admin_proto_init() {
 		(*Upstream_OauthClientCredentials)(nil),
 		(*Upstream_ApiKey)(nil),
 	}
-	file_plux_v1_security_admin_proto_msgTypes[6].OneofWrappers = []any{
+	file_plux_v1_security_admin_proto_msgTypes[7].OneofWrappers = []any{
 		(*ConfigBinding_JsonPointer)(nil),
 		(*ConfigBinding_Header)(nil),
 		(*ConfigBinding_PathParam)(nil),
 		(*ConfigBinding_QueryParam)(nil),
 	}
-	file_plux_v1_security_admin_proto_msgTypes[32].OneofWrappers = []any{}
+	file_plux_v1_security_admin_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_v1_security_admin_proto_rawDesc), len(file_plux_v1_security_admin_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   40,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

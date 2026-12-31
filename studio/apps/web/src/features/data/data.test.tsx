@@ -155,6 +155,7 @@ describe("[STU-113] A21 data source [DAT-080]", () => {
     fireEvent.change(screen.getByLabelText("Transaction pointers (JSON)"), {
       target: { value: '{"amount":"/a","currency":"/c","payee":"/p"}' },
     });
+    fireEvent.change(screen.getByLabelText("Confirmation (JSON)"), { target: { value: '{"content":"/content"}' } });
     fireEvent.click(screen.getByRole("button", { name: "Edit the mock" }));
     fireEvent.change(await screen.findByLabelText("Mock value (JSON)"), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Use this mock" }));
@@ -162,7 +163,12 @@ describe("[STU-113] A21 data source [DAT-080]", () => {
     await waitFor(() => expect(disabled(apply)).toBe(false));
     fireEvent.click(apply);
     const source = (content(edit)["dataSources"] as Record<string, unknown>[])[0];
-    expect(source).toMatchObject({ mock: 3, config: { baseUrl: "ratesUrl" }, transaction: { payee: "/p" } });
+    expect(source).toMatchObject({
+      mock: 3,
+      config: { baseUrl: "ratesUrl" },
+      transaction: { payee: "/p" },
+      confirmation: { content: "/content" },
+    });
   });
 });
 

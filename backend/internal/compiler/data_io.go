@@ -209,8 +209,9 @@ func (u *unit) checkOffline(pl *plugin, s *schema.DataSource, c *dataConfig, fil
 }
 
 // checkTransfer checks an operation that uploads or downloads a file
-// (DAT-031).
-func (u *unit) checkTransfer(pl *plugin, op *operationConfig, graphql bool, file, ptr string) {
+// (DAT-031). A source with a confirmation uploads none: no sheet can say what is
+// in a file.
+func (u *unit) checkTransfer(pl *plugin, op *operationConfig, graphql, confirmed bool, file, ptr string) {
 	t := op.Transfer
 	if t == nil {
 		return
@@ -226,6 +227,9 @@ func (u *unit) checkTransfer(pl *plugin, op *operationConfig, graphql bool, file
 	}
 	switch t.Kind {
 	case transferUpload:
+		if confirmed {
+			bad("/kind", "the data source asks for a confirmation, and nobody can confirm a file: upload it through another data source")
+		}
 		checkUpload(op, t, bad)
 	case transferDownload:
 		if op.Method != "GET" {

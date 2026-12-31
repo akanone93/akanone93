@@ -658,6 +658,93 @@ type ComponentSlot struct {
 	Description string `json:"description,omitempty"`
 }
 
+// ConfirmationAct — What may be confirmed. The title is the translation
+// `confirm.<act>`.
+type ConfirmationAct struct {
+	// Act: The code of what happens.
+	Act string `json:"act"`
+	// Rows: The facts; a content with any other is refused.
+	Rows []ConfirmationRow `json:"rows"`
+}
+
+// ConfirmationObscured — What happens while another app draws over a
+// confirmation or the screen is recorded.
+type ConfirmationObscured string
+
+// Values of ConfirmationObscured.
+const (
+	ConfirmationObscuredWarn   ConfirmationObscured = "warn"
+	ConfirmationObscuredRefuse ConfirmationObscured = "refuse"
+)
+
+// Valid reports whether v is one of the values of ConfirmationObscured.
+func (v ConfirmationObscured) Valid() bool {
+	switch v {
+	case ConfirmationObscuredWarn, ConfirmationObscuredRefuse:
+		return true
+	}
+	return false
+}
+
+// ConfirmationParty — Who makes the challenge of a confirmation, or checks
+// its signature: the Plux server or the application.
+type ConfirmationParty string
+
+// Values of ConfirmationParty.
+const (
+	ConfirmationPartyPlatform    ConfirmationParty = "platform"
+	ConfirmationPartyApplication ConfirmationParty = "application"
+)
+
+// Valid reports whether v is one of the values of ConfirmationParty.
+func (v ConfirmationParty) Valid() bool {
+	switch v {
+	case ConfirmationPartyPlatform, ConfirmationPartyApplication:
+		return true
+	}
+	return false
+}
+
+// ConfirmationRow — A fact that a content of this act may hold. Its label
+// is the translation `confirm.<key>`.
+type ConfirmationRow struct {
+	// Key: The code of the label.
+	Key string `json:"key"`
+	// Type: The type of the value, by which the runtime formats it.
+	Type ConfirmationRowType `json:"type"`
+	// Codes: The values a `code` may have, or the rhythms a `schedule` may have
+	// (absent: all). The word of each is the translation `confirm.<key>.<code>`.
+	Codes []string `json:"codes,omitempty"`
+}
+
+// ConfirmationRowType — The type of a value that a person confirms, by
+// which the runtime formats it (ADR-0145).
+type ConfirmationRowType string
+
+// Values of ConfirmationRowType.
+const (
+	ConfirmationRowTypeAmount   ConfirmationRowType = "amount"
+	ConfirmationRowTypeAccount  ConfirmationRowType = "account"
+	ConfirmationRowTypeText     ConfirmationRowType = "text"
+	ConfirmationRowTypeName     ConfirmationRowType = "name"
+	ConfirmationRowTypeNumber   ConfirmationRowType = "number"
+	ConfirmationRowTypePhone    ConfirmationRowType = "phone"
+	ConfirmationRowTypeDate     ConfirmationRowType = "date"
+	ConfirmationRowTypeInstant  ConfirmationRowType = "instant"
+	ConfirmationRowTypePercent  ConfirmationRowType = "percent"
+	ConfirmationRowTypeSchedule ConfirmationRowType = "schedule"
+	ConfirmationRowTypeCode     ConfirmationRowType = "code"
+)
+
+// Valid reports whether v is one of the values of ConfirmationRowType.
+func (v ConfirmationRowType) Valid() bool {
+	switch v {
+	case ConfirmationRowTypeAmount, ConfirmationRowTypeAccount, ConfirmationRowTypeText, ConfirmationRowTypeName, ConfirmationRowTypeNumber, ConfirmationRowTypePhone, ConfirmationRowTypeDate, ConfirmationRowTypeInstant, ConfirmationRowTypePercent, ConfirmationRowTypeSchedule, ConfirmationRowTypeCode:
+		return true
+	}
+	return false
+}
+
 // Curve — An animation curve (ANI-001, ANI-002).
 type Curve string
 
@@ -707,10 +794,38 @@ type DataSource struct {
 	// Transaction: JSON Pointers into the operation's input naming the fields
 	// that are signed for SCA dynamic linking (SEC-028). Requires route `plux`;
 	// the compiler enforces that.
-	Transaction       *DataSourceTransaction `json:"transaction,omitempty"`
-	RequiresAssurance AssuranceLevel         `json:"requiresAssurance,omitempty"`
+	Transaction *DataSourceTransaction `json:"transaction,omitempty"`
+	// Confirmation: The person confirms a content of codes and values before a
+	// mutating operation is sent (SEC-028, ADR-0145). It takes the place of
+	// `transaction`.
+	Confirmation      *DataSourceConfirmation `json:"confirmation,omitempty"`
+	RequiresAssurance AssuranceLevel          `json:"requiresAssurance,omitempty"`
 	// Description: Human-readable description.
 	Description string `json:"description,omitempty"`
+}
+
+// DataSourceConfirmation — The person confirms a content of codes and
+// values before a mutating operation is sent (SEC-028, ADR-0145). It takes
+// the place of `transaction`.
+type DataSourceConfirmation struct {
+	// Content: Pointer into the operation's input to the text that holds the
+	// content in its canonical form.
+	Content string `json:"content"`
+	// Evidence: Pointer into the operation's input where the runtime puts the
+	// evidence. Required with `verify: application`.
+	Evidence string `json:"evidence,omitempty"`
+	// Challenge: Who makes the challenge. `platform` (default): the server, used
+	// once. `application`: the phone computes it from the app's configuration
+	// and the content.
+	Challenge ConfirmationParty `json:"challenge,omitempty"`
+	// Verify: Who checks the signature. `platform` (default): the Plux server.
+	// `application`: the operation gets the evidence and checks it.
+	Verify ConfirmationParty `json:"verify,omitempty"`
+	// Obscured: What happens while another app draws over the sheet or the
+	// screen is recorded: `warn` (default) or `refuse`.
+	Obscured ConfirmationObscured `json:"obscured,omitempty"`
+	// Acts: What may be confirmed for the source's operations.
+	Acts []ConfirmationAct `json:"acts"`
 }
 
 // DataSourceKind — is generated from

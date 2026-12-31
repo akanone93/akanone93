@@ -21943,6 +21943,14 @@ components:
             plugin is the key of the plugin that makes the call, for the
              operation's plugin capability (SEC-080); empty when the operation
              names none.
+        transactionShown:
+          type: string
+          title: transaction_shown
+          format: byte
+          description: |-
+            transaction_shown describes what the person had before them when they
+             confirmed a content (ADR-0145): the canonical object of the release, the
+             language and the hash of the lines. transaction_signature covers it.
       title: CallRequest
       additionalProperties: false
     plux.v1.CallResponse:
@@ -43124,6 +43132,20 @@ components:
       title: UpstreamApiKey
       additionalProperties: false
       description: UpstreamApiKey authenticates with a static key in a header.
+    plux.v1.UpstreamConfirmation:
+      type: object
+      properties:
+        content:
+          type: string
+          title: content
+          description: |-
+            content is a JSON Pointer (RFC 6901) to the content, which stands in the
+             body as the text of its canonical form.
+      title: UpstreamConfirmation
+      additionalProperties: false
+      description: |-
+        UpstreamConfirmation says where the content a person confirms lies in the
+         request body, which must be JSON.
     plux.v1.UpstreamMtls:
       type: object
       properties:
@@ -43210,6 +43232,14 @@ components:
           description: |-
             bindings put server-held configuration values into the request the
              gateway forwards, at locations only this definition names (DAT-091).
+        confirmation:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UpstreamConfirmation'
+          title: confirmation
+          description: |-
+            confirmation, when set, makes the operation one that a person confirms by
+             a content of codes and values, in place of a transaction (SEC-028,
+             ADR-0145).
       title: UpstreamOperation
       additionalProperties: false
       description: |-

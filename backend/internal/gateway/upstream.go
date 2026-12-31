@@ -71,6 +71,8 @@ type Operation struct {
 	Assurance string
 	// Transaction, when set, requires strong customer authentication.
 	Transaction *Transaction
+	// Confirmation, when set, requires it for a content of codes and values.
+	Confirmation *Confirmation
 	// Plugins limits the operation to these plugins (SEC-080); empty means
 	// any plugin of the app.
 	Plugins []string
@@ -279,6 +281,11 @@ func (op Operation) validate(u Upstream) error {
 	if err := op.validatePolicy(); err != nil {
 		return err
 	}
+	if op.Confirmation != nil {
+		if err := op.validateConfirmation(u); err != nil {
+			return err
+		}
+	}
 	if op.Transaction != nil {
 		if err := op.validateTransaction(u); err != nil {
 			return err
@@ -320,6 +327,12 @@ func (op Operation) validateTransaction(u Upstream) error {
 	if t.Summary != "" && !pointerForm.MatchString(t.Summary) {
 		return invalid("the summary of operation %q is not a JSON Pointer", op.Name)
 	}
+	return op.needsBody(u)
+}
+
+// needsBody requires every method of an operation a person confirms to carry a
+// body: what they confirm is read from it.
+func (op Operation) needsBody(u Upstream) error {
 	allowed := u.Methods
 	if len(op.Methods) > 0 {
 		allowed = op.Methods

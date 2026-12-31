@@ -187,6 +187,25 @@ describe("[SEC-030] the gateway's upstreams (build log row 199)", () => {
       }),
     ]);
   });
+
+  test("confirms an operation in one form, a transaction or a content [SEC-028]", async () => {
+    const g = gateway({});
+    renderApp(base, { permissions: manage, security: { gateway: g } });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add operation" }));
+    type("Operation name", "delete");
+    const card = screen.getByRole("group", { name: "delete" });
+    fireEvent.click(within(card).getByRole("checkbox", { name: "POST" }));
+    fireEvent.click(within(card).getByRole("checkbox", { name: /^Transaction/ }));
+    fireEvent.click(within(card).getByRole("checkbox", { name: /^Confirmation/ }));
+    expect(within(card).queryByRole("textbox", { name: "Amount" })).toBeNull();
+    type("Content", "/content");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(g.calls).toEqual(["update:loans"]));
+    expect(g.upstreams[0]?.operations).toEqual([
+      create(UpstreamOperationSchema, { name: "delete", methods: ["POST"], confirmation: { content: "/content" } }),
+    ]);
+  });
 });
 
 describe("[DAT-090] the environment's configuration values (build log row 199)", () => {

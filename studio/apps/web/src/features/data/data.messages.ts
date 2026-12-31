@@ -143,6 +143,21 @@ export function dataMessages(i18n: I18n) {
       message: "The transaction must be empty or a JSON object.",
       comment: "Field error.",
     }),
+    confirmation: i18n._({
+      id: "data.confirmation",
+      message: "Confirmation (JSON)",
+      comment: "Field label of what a person confirms before an operation is sent.",
+    }),
+    confirmationHelp: i18n._({
+      id: "data.confirmationHelp",
+      message: "The pointer to the content and the acts with their rows; leave empty for none.",
+      comment: "Help text.",
+    }),
+    confirmationInvalid: i18n._({
+      id: "data.confirmationInvalid",
+      message: "The confirmation must be empty or a JSON object.",
+      comment: "Field error.",
+    }),
     operations: i18n._({ id: "data.operations", message: "Operations", comment: "Heading of the operations table." }),
     noOperations: i18n._({
       id: "data.noOperations",

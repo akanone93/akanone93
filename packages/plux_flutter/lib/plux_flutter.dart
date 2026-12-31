@@ -222,6 +222,9 @@ export 'src/render/plux_icon.dart' show PluxIcon;
 export 'src/render/widget_package.dart' show PluxWidgetPackage;
 export 'src/runtime_info.dart';
 export 'src/schema/limits.g.dart' show PluxLimit, PluxLimitUnit;
+export 'src/security/content_authoriser.dart' show PluxConfirmationIdentity;
+export 'src/security/device_keys.dart'
+    show EcPublicKey, KeyStorage, PluxConfirmationKey;
 export 'src/security/key_wrap.dart'
     show HardwareWrappedSecretStore, KeyWrapper, PlatformKeyWrapper;
 export 'src/security/rasp.dart' show PluxSecurityHost, PluxSecurityModule;

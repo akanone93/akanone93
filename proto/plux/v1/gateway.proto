@@ -58,6 +58,10 @@ message CallRequest {
   // operation's plugin capability (SEC-080); empty when the operation
   // names none.
   string plugin = 9;
+  // transaction_shown describes what the person had before them when they
+  // confirmed a content (ADR-0145): the canonical object of the release, the
+  // language and the hash of the lines. transaction_signature covers it.
+  bytes transaction_shown = 10;
 }
 
 message CallResponse {

@@ -282,6 +282,9 @@ func upstreamFromProto(m *pluxv1.Upstream) gateway.Upstream {
 		o := gateway.Operation{
 			Name: op.GetName(), Methods: op.GetMethods(), PathPrefix: op.GetPathPrefix(), Assurance: op.GetRequiresAssurance(), Plugins: op.GetPlugins(),
 		}
+		if c := op.GetConfirmation(); c != nil {
+			o.Confirmation = &gateway.Confirmation{Content: c.GetContent()}
+		}
 		if t := op.GetTransaction(); t != nil {
 			o.Transaction = &gateway.Transaction{Amount: t.GetAmount(), Currency: t.GetCurrency(), Payee: t.GetPayee(), Summary: t.GetSummary()}
 		}
@@ -314,6 +317,9 @@ func upstreamProto(u gateway.Upstream) *pluxv1.Upstream {
 	for _, op := range u.Operations {
 		o := &pluxv1.UpstreamOperation{
 			Name: op.Name, Methods: op.Methods, PathPrefix: op.PathPrefix, RequiresAssurance: op.Assurance, Plugins: op.Plugins,
+		}
+		if c := op.Confirmation; c != nil {
+			o.Confirmation = &pluxv1.UpstreamConfirmation{Content: c.Content}
 		}
 		if t := op.Transaction; t != nil {
 			o.Transaction = &pluxv1.UpstreamTransaction{Amount: t.Amount, Currency: t.Currency, Payee: t.Payee, Summary: t.Summary}

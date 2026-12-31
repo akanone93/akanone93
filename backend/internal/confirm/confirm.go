@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/schema/jcs"
 )
@@ -113,6 +114,15 @@ func text(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// End returns the moment after which the content cannot be confirmed.
+func (c Content) End() (time.Time, error) {
+	at, err := time.Parse(time.RFC3339, c.Until)
+	if err != nil {
+		return time.Time{}, refuse("the end is no moment")
+	}
+	return at, nil
 }
 
 // Canonical returns the bytes of a content, which are what is signed.

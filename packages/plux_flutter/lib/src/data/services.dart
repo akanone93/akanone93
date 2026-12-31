@@ -31,6 +31,7 @@ import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/db/service.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
+import 'package:plux_flutter/src/security/content_authoriser.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show PluxKeyValueStore;
 
@@ -62,6 +63,7 @@ final class DataServices implements DataContext {
     int Function()? assurance,
     this.gateway,
     this.authoriser,
+    this.contentAuthoriser,
     bool Function()? allowDirect,
     bool Function(String sourceId)? disabled,
   }) : _allowDirect = allowDirect ?? (() => true),
@@ -88,6 +90,10 @@ final class DataServices implements DataContext {
   /// Confirms transactions with the user (SEC-027); without one a
   /// transaction operation fails.
   final TransactionAuthoriser? authoriser;
+
+  /// Has a person confirm a content (ADR-0145); without one an operation
+  /// that asks for it fails.
+  final ContentAuthoriser? contentAuthoriser;
 
   /// Plain cached responses.
   final CacheStore? plainStore;
@@ -164,6 +170,7 @@ final class DataServices implements DataContext {
     onSuccess: () => outbox?.replaySoon(),
     gateway: gateway,
     authoriser: authoriser,
+    contentAuthoriser: contentAuthoriser,
     allowDirect: _allowDirect,
     disabled: _disabled,
   );
@@ -469,6 +476,13 @@ final class DataScope extends ChangeNotifier implements DataActions {
     if (refusal != null) throw refusal.toActionError();
     try {
       if (spec.transfer != null) {
+        // The compiler refuses this; a file is nothing the sheet can say.
+        if (c.spec.confirmation != null && spec.mutates(c.spec.kind)) {
+          throw DataFailure.unavailable(
+            '${c.spec.name}.${spec.name} sends a file, which nobody can '
+            'confirm',
+          );
+        }
         return await _transfer(c, spec, input, cancel, onProgress);
       }
       final Object? raw;
@@ -476,7 +490,8 @@ final class DataScope extends ChangeNotifier implements DataActions {
       // expires with its challenge, so a replay could not carry one.
       if ((spec.offlineCapable ?? c.spec.offlineCapable) &&
           spec.mutates(c.spec.kind) &&
-          c.spec.transaction == null) {
+          c.spec.transaction == null &&
+          c.spec.confirmation == null) {
         final r = await services.callOffline(c.spec, spec, c.caller, input);
         if (r.queued) return null;
         raw = r.json;

@@ -254,6 +254,7 @@ func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string
 			d.config = u.sourceConfigValue(literalCtx(pl, file, ptr+"/config"), s)
 		}
 		u.checkSourceRoute(s, file, ptr)
+		u.checkConfirmation(pl, s, file, ptr)
 		u.noteGatewaySource(s, file, ptr)
 		u.checkDirectAssurance(s, file, ptr)
 		out = append(out, d)

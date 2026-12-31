@@ -515,6 +515,36 @@
       ],
       "description": "Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it (SEC-030)."
     },
+    "confirmationRowType": {
+      "description": "The type of a value that a person confirms, by which the runtime formats it (ADR-0145).",
+      "enum": [
+        "amount",
+        "account",
+        "text",
+        "name",
+        "number",
+        "phone",
+        "date",
+        "instant",
+        "percent",
+        "schedule",
+        "code"
+      ]
+    },
+    "confirmationParty": {
+      "description": "Who makes the challenge of a confirmation, or checks its signature: the Plux server or the application.",
+      "enum": [
+        "platform",
+        "application"
+      ]
+    },
+    "confirmationObscured": {
+      "description": "What happens while another app draws over a confirmation or the screen is recorded.",
+      "enum": [
+        "warn",
+        "refuse"
+      ]
+    },
     "dataSource": {
       "type": "object",
       "description": "A data source with its value type and design-time mock (SCH-024, DAT-080).",
@@ -578,6 +608,109 @@
               "type": "string",
               "pattern": "^(/([^/~]|~[01])*)*$",
               "description": "Pointer to a human-readable summary."
+            }
+          },
+          "patternProperties": {
+            "^x-": true
+          },
+          "additionalProperties": false
+        },
+        "confirmation": {
+          "type": "object",
+          "x-plux-type": "DataSourceConfirmation",
+          "description": "The person confirms a content of codes and values before a mutating operation is sent (SEC-028, ADR-0145). It takes the place of `transaction`.",
+          "required": [
+            "content",
+            "acts"
+          ],
+          "properties": {
+            "content": {
+              "type": "string",
+              "pattern": "^(/([^/~]|~[01])*)+$",
+              "description": "Pointer into the operation's input to the text that holds the content in its canonical form."
+            },
+            "evidence": {
+              "type": "string",
+              "pattern": "^(/([^/~]|~[01])*)+$",
+              "description": "Pointer into the operation's input where the runtime puts the evidence. Required with `verify: application`."
+            },
+            "challenge": {
+              "$ref": "#/$defs/confirmationParty",
+              "description": "Who makes the challenge. `platform` (default): the server, used once. `application`: the phone computes it from the app's configuration and the content."
+            },
+            "verify": {
+              "$ref": "#/$defs/confirmationParty",
+              "description": "Who checks the signature. `platform` (default): the Plux server. `application`: the operation gets the evidence and checks it."
+            },
+            "obscured": {
+              "$ref": "#/$defs/confirmationObscured",
+              "description": "What happens while another app draws over the sheet or the screen is recorded: `warn` (default) or `refuse`."
+            },
+            "acts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "x-plux-type": "ConfirmationAct",
+                "description": "What may be confirmed. The title is the translation `confirm.<act>`.",
+                "required": [
+                  "act",
+                  "rows"
+                ],
+                "properties": {
+                  "act": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+                    "maxLength": 40,
+                    "description": "The code of what happens."
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "x-plux-type": "ConfirmationRow",
+                      "description": "A fact that a content of this act may hold. Its label is the translation `confirm.<key>`.",
+                      "required": [
+                        "key",
+                        "type"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+                          "maxLength": 40,
+                          "description": "The code of the label."
+                        },
+                        "type": {
+                          "$ref": "#/$defs/confirmationRowType",
+                          "description": "The type of the value, by which the runtime formats it."
+                        },
+                        "codes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+                            "maxLength": 40
+                          },
+                          "minItems": 1,
+                          "uniqueItems": true,
+                          "description": "The values a `code` may have, or the rhythms a `schedule` may have (absent: all). The word of each is the translation `confirm.<key>.<code>`."
+                        }
+                      },
+                      "patternProperties": {
+                        "^x-": true
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "The facts; a content with any other is refused."
+                  }
+                },
+                "patternProperties": {
+                  "^x-": true
+                },
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "description": "What may be confirmed for the source's operations."
             }
           },
           "patternProperties": {

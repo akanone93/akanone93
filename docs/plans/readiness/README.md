@@ -184,7 +184,7 @@ answer stands in this table or in the file it names.
 | D-02 | The repository is public. It holds the wallet system, which is not open source, and its list of open points. Make it private? | Yes, now. The open part of the platform can be published later from a clean export | G0 | open |
 | D-03 | May CI run for `plux3_cld`, and may the wallet get its own workflow? | Yes to both. A private repository pays for its minutes, so a runner of your own is worth it | G0 | open |
 | D-04 | When does `plux3_cld` go to `main`? | Once at G0, then once at each gate. `main` is more than 2,200 commits behind | G0 | open |
-| D-05 | Confirmation, sealed calls, secret input, proven keys: nine questions, listed below | As recommended, and before all other features. No payment in the app works without them | G0 | open |
+| D-05 | Confirmation, sealed calls, secret input, proven keys: nine questions, listed below | As recommended, and before all other features. No payment in the app works without them | G0 | answered: yes, 2026-12-31 |
 | D-06 | Who receives a PIN typed over USSD: three questions, listed below | As recommended: a small gateway program that only passes it on sealed | G0 | answered: yes, 2026-12-31 |
 | D-07 | Links between Studio and portals, mini apps, signals for the watch: three requests, listed below | As recommended | G0 | open |
 | D-08 | The ten points in [p12.md §6.2](../p12.md), and an account with a key for the evaluation (`PLUX_AI_EVAL_KEY`) | Confirm the ten points; one hosted model with an open licence and one local model | FPL-34 FPL-45 | open |

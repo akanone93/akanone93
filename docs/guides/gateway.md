@@ -99,6 +99,7 @@ curl -sS "$PLUX_SERVER/plux.v1.SecurityAdminService/CreateUpstream" \
 | `requiresAssurance` | The lowest level any call needs. An operation may ask for more, never less |
 | `operations` | If you list any, a call must name one; each narrows methods and path and carries its own policy |
 | `operations[].transaction` | Makes the operation a transaction: JSON Pointers to the amount, currency and payee in the request body ([SCA](sca.md)) |
+| `operations[].confirmation` | In place of a transaction: `content` is the JSON Pointer to the content that the person confirms ([confirmation](../reference/confirmation.md)) |
 | `operations[].plugins` | Limits the operation to named plugins that declare the capability (`SEC-080`) |
 | `allowPrivateAddresses` | Off by default. Needed when your API lives on a private network |
 | `timeoutMs` | One call's bound; `0` uses `gateway.timeout` (10 s) |
@@ -166,7 +167,7 @@ An access token is not an assertion.
 | `app`, `env`, `org` | App, environment, organisation |
 | `al` | The device's assurance level |
 | `usr` | `{sub, iss, claims}` of the verified end user, after a token exchange (§6) |
-| `sca` | `{cid, sh}`: the challenge ID and the base64url SHA-256 of the signed summary, for a transaction the server verified |
+| `sca` | `{cid, sh}`: the challenge ID and the base64url SHA-256 of the signed summary, for a transaction the server verified. For a confirmed content `sh` is its hash, and `shown: {rel, lang, lines}` names the digest of the release, the language and the hash of the lines the person had before them |
 | `jti`, `iat`, `exp`, `rh` | Uniqueness, time (60 s) and request hash |
 
 For a transaction your API sees `sca` and nothing else about the signature. **Do not verify
