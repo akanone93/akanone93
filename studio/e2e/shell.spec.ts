@@ -108,6 +108,12 @@ test.describe("dark", () => {
     await mockUpstream(page);
     await signIn(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // Entrances fade in from transparent and axe measures colours as drawn: check the page as it stays.
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY),
+    );
     expect((await new AxeBuilder({ page }).withTags(axeTags).analyze()).violations).toEqual([]);
   });
 });

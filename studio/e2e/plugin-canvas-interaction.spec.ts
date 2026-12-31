@@ -160,6 +160,8 @@ async function layerOrder(p: Page): Promise<string[]> {
 
 async function pickLayer(p: Page, nodeId: string): Promise<void> {
   await p.locator(`[data-item-id="${nodeId}"]`).first().click();
+  // The first selection of a cold canvas can take longer than the pause.
+  await expect(p.locator('.pc-outline[data-kind="selected"], .pc-outline[data-kind="screen"]').first()).toBeAttached();
   await p.waitForTimeout(400);
 }
 
@@ -554,7 +556,11 @@ async function screenActions(p: Page): Promise<void> {
   const moved = await overlayBox(p, "screen");
   await canvas(p).focus();
   await p.keyboard.press("Control+z");
-  await p.waitForTimeout(1200);
+  // On a slow machine the undo is drawn later than a fixed pause; the check below still reports a wrong place.
+  await expect
+    .poll(async () => near((await overlayBox(p, "screen")).x, s1.x, 3), { timeout: 10_000 })
+    .toBe(true)
+    .catch(() => undefined);
   const back = await overlayBox(p, "screen");
   check(
     "undo puts a moved screen back",
