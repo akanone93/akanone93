@@ -84,11 +84,14 @@ written).
 | `agents`, `merchants` | `onboarding`; `merchants` also `parties` | Goes on or ends with the registration; ends the work of a cashier |
 | `onboarding`, `trust` | `risk` | New due date of the review; the decision about a report of fraud |
 | `risk` | `onboarding` | Rates again after a new level |
+| `payments`, `transfers`, `agents`, `support`, `onboarding` | `movement` (sent once the engine sends) | Ends the purchase; joins the check of the payee with its movement; ends the cash service; closes what a dispute decided; the first use of a customer registered by an agent |
 
 Each sender names the addresses in `events.receivers`. What the documents name and what does not arrive yet stands in
 `registers/parts/events.tsv`; the test `events` of `standing` compares it with the source, and it may only become shorter.
 Most lines wait for the engine and `identity`, which send nothing. `business` does not hear of a finished registration,
 because nobody answers its question for the owners of an application (`Others::application`).
+`agents` took the ID of a quote as a plain UUID; `movement` names it `qte_…`, so every cash service would have been
+refused as damaged. The definition now says `qte_`, as those of all other modules do.
 
 **Age and guardians (2026-12-31).** `consent` asks `parties` inside the program `people` ([W-0036](../docs/adr/w-0036-calls-inside-a-program.md))
 and takes consents of adults and of active guardians; before, it refused everybody. The file `purposes` of `people`

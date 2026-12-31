@@ -8,11 +8,13 @@
 use std::pin::Pin;
 use std::sync::Arc;
 
-use kit_contract::EntityRef;
+use kit_contract::{EntityRef, Wire as _};
 use kit_db::{Cause, Context, DbError, Owner};
 use kit_events::News;
-use kit_ids::{CaseId, FraudReportId, PartnerId, PartyId, RelationId};
+use kit_ids::{CaseId, FraudReportId, MovementId, PartnerId, PartyId, QuoteId, RelationId};
+use kit_money::Money;
 use kit_program::news::{Inbox, Taking};
+use payments::MovementNews;
 use serde_json::Value;
 use standing::Live;
 
@@ -44,6 +46,20 @@ impl<'a> Fact<'a> {
         self.word(key)?.parse().ok()
     }
 
+    /// The quote, the movement and the end of a movement; nothing for one without a quote and
+    /// for another event.
+    fn moved(&self) -> Option<Moved> {
+        let end = match self.name {
+            "movement.completed" => MovementNews::Completed,
+            "movement.failed" => MovementNews::Failed,
+            "movement.refused" => MovementNews::Refused,
+            "movement.cancelled" => MovementNews::Cancelled,
+            "movement.expired" => MovementNews::Expired,
+            _ => return None,
+        };
+        Some((self.id("quoteId")?, self.id("movementId")?, end))
+    }
+
     /// The party whose state has changed, with the new state. A relation changes its state too,
     /// and it is no party.
     fn state(&self) -> Option<(Option<PartyId>, &'a str)> {
@@ -51,6 +67,8 @@ impl<'a> Fact<'a> {
         Some((self.word("entityId")?.parse().ok(), state))
     }
 }
+
+type Moved = (QuoteId, MovementId, MovementNews);
 
 /// Hands each event to a module and notes it in the inbox of its schema. The work is written so
 /// that a repeat changes nothing; what comes a second time after a crash is harmless.
@@ -117,13 +135,19 @@ pub(crate) fn to_accounts(module: Arc<Live<accounts::AccountModule>>) -> Arc<dyn
     })
 }
 
-/// The end of a registration as an agent (`AGT-001`).
+/// The end of a registration as an agent (`AGT-001`), and of a cash service or of the way of
+/// float, which only the quote names.
 pub(crate) fn to_agents<O: agents::Outside + 'static>(
     module: Arc<Live<agents::AgentModule<O>>>,
 ) -> Arc<dyn Inbox> {
     taker(agents::Storage, move |ctx, fact| {
         let module = module.now();
         Box::pin(async move {
+            if let Some((quote, movement, end)) = fact.moved() {
+                let completed = end == MovementNews::Completed;
+                let done = module.service_ended(ctx, quote, movement, completed);
+                return done.await.ok();
+            }
             let Some(completed) = completed(fact) else {
                 return Some(());
             };
@@ -246,7 +270,8 @@ pub(crate) fn to_merchants<O: merchants::Outside + 'static>(
     })
 }
 
-/// What a person has done at `identity`, and a new rating (`ONB-077`).
+/// What a person has done at `identity`, a new rating (`ONB-077`), and the first movement of a
+/// person whom an agent has registered (`ONB-056`).
 pub(crate) fn to_onboarding<P: onboarding::Ports + 'static>(
     module: Arc<onboarding::OnboardingModule<P>>,
 ) -> Arc<dyn Inbox> {
@@ -259,6 +284,13 @@ pub(crate) fn to_onboarding<P: onboarding::Ports + 'static>(
                     let party = fact.id("partyId")?;
                     module.device_registered(ctx, party).await.ok()
                 }
+                "movement.completed" => {
+                    // Money from outside has no payer here, and nobody has used anything.
+                    let Some(payer) = fact.id("sourcePartyId") else {
+                        return Some(());
+                    };
+                    module.movement_completed(ctx, payer).await.ok()
+                }
                 "risk.partyRatingChanged" => {
                     module.rating_changed(ctx, fact.id("partyId")?).await.ok()
                 }
@@ -268,14 +300,26 @@ pub(crate) fn to_onboarding<P: onboarding::Ports + 'static>(
     })
 }
 
-/// Automatic payments and reminders stop with the state of the person (`PMT-048`). Payments
-/// that were paused stay so until the customer or staff resume them.
+/// The end of the movement of a purchase (payments.md §3.2); automatic payments and reminders
+/// stop with the state of the person (`PMT-048`). Payments that were paused stay so until the
+/// customer or staff resume them.
 pub(crate) fn to_payments<O: payments::Outside + 'static>(
     module: Arc<Live<(Arc<payments::PaymentModule<O>>, bool)>>,
 ) -> Arc<dyn Inbox> {
     taker(payments::Storage, move |ctx, fact| {
         let module = module.now().0.clone();
         Box::pin(async move {
+            if let Some((quote_id, movement_id, news)) = fact.moved() {
+                let seen = payments::MovementSeen {
+                    quote_id,
+                    movement_id,
+                    movement_type: fact.word("movementType")?.to_owned(),
+                    amount: Money::accept(fact.data.get("amount")?.clone()).ok()?,
+                    source_party: fact.word("sourcePartyId").map(str::to_owned),
+                    news,
+                };
+                return module.movement_event(ctx, seen).await.ok();
+            }
             if fact.name != "party.statusChanged" {
                 return Some(());
             }
@@ -329,6 +373,43 @@ pub(crate) fn to_trust<P: trust::Ports + 'static>(
             let (report, case): (FraudReportId, CaseId) =
                 (fact.id("subjectId")?, fact.id("caseId")?);
             module.case_closed(ctx, report, case, result).await.ok()
+        })
+    })
+}
+
+/// Movements that carry out what a dispute has decided (`SUP-068`).
+pub(crate) fn to_support<P: support::Ports + 'static>(
+    module: Arc<Live<support::SupportModule<P>>>,
+) -> Arc<dyn Inbox> {
+    taker(support::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            if !matches!(fact.name, "movement.completed" | "movement.linked") {
+                return Some(());
+            }
+            let movement = fact.id("movementId")?;
+            module.movement_completed(ctx, movement).await.ok()
+        })
+    })
+}
+
+/// The movement of a transfer: it belongs to the check of its payee (`TRF-013`), and one that is
+/// completed counts for the payee.
+pub(crate) fn to_transfers<O: transfers::Outside + 'static>(
+    module: Arc<Live<transfers::TransferModule<O>>>,
+) -> Arc<dyn Inbox> {
+    taker(transfers::Storage, move |ctx, fact| {
+        let module = module.now();
+        Box::pin(async move {
+            match fact.moved() {
+                Some((quote, movement, MovementNews::Completed)) => {
+                    module.movement_completed(ctx, quote, movement).await.ok()
+                }
+                Some((quote, movement, _)) => {
+                    module.movement_created(ctx, quote, movement).await.ok()
+                }
+                None => Some(()),
+            }
         })
     })
 }

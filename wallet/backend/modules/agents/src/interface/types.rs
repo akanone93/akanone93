@@ -544,8 +544,8 @@ kit_contract::message! {
     }
     /// A quote of the engine with what the actor sees.
     pub struct AgentQuote {
-        /// Quote id.
-        quote_id: kit_contract::UuidText,
+        /// Quote ID.
+        quote_id: kit_ids::QuoteId,
         /// Amount.
         amount: kit_money::Money,
         /// Fee.

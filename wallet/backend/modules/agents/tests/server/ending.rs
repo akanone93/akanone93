@@ -4,8 +4,8 @@
 //! Suspension in the middle of a service, the end of a contract, closing a person, supervision
 //! and the lists of staff.
 
-use kit_contract::{Approval, Caller, UuidText};
-use kit_ids::{OutletId, PartyId};
+use kit_contract::{Approval, Caller};
+use kit_ids::{OutletId, PartyId, QuoteId};
 use serde_json::{Value, json};
 
 use crate::cash_in::{MOVEMENT, deposit};
@@ -49,9 +49,9 @@ async fn a_suspension_stops_the_open_quote_and_keeps_the_hand_over_due() {
         .agent_does("PrepareCashIn", 1, deposit(500))
         .await
         .unwrap();
-    let quote = UuidText::parse(quote["quote"]["quoteId"].as_str().unwrap()).unwrap();
+    let quote = QuoteId::parse(quote["quote"]["quoteId"].as_str().unwrap()).unwrap();
     let mut context = world.context();
-    let open = world.module.quote_stands(&mut context, quote.clone()).await;
+    let open = world.module.quote_stands(&mut context, quote).await;
     assert_eq!(open, Ok(true));
     world.by_hand(&[format!(
         "UPDATE agents.agent SET state = 'suspended' WHERE party_id = '{ME}'"

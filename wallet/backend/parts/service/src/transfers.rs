@@ -567,6 +567,8 @@ pub(crate) async fn serve(
             TransferModule::new(Arc::new(SystemClock), random_of.clone(), peers, &keys.mark);
         Ok(module)
     })?;
+    let inbox = crate::news::to_transfers(module.clone());
+    common.receives(Module::Transfers, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         run_schedules => |ctx| done(module.now().run_schedules(&mut ctx, PAGE).await);
         expire_requests => |ctx| done(module.now().expire_requests(&mut ctx, PAGE).await);

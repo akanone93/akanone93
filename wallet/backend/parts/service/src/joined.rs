@@ -282,6 +282,8 @@ pub(crate) async fn support(
     let alerts = around.alerts;
     common.delivers::<support::SupportEvent>(&database, &alerts)?;
     let jobs = common.jobs(Module::Support, &database, &alerts, &random);
+    let inbox = crate::news::to_support(module.clone());
+    common.receives(Module::Support, &database, inbox);
     let work = kit_program::jobs!(jobs, module;
         sweep => |ctx| {
             // The compiler cannot see that this work may change its thread, so it keeps one.

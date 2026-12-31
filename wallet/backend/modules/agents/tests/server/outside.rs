@@ -285,9 +285,9 @@ impl Outside for Fake {
             self.ask("quote", |s| {
                 Some(Quote {
                     id: if ask.service == agents::Service::Float {
-                        "00000000-0000-4000-8000-000000000077".to_owned()
+                        "qte_01m8qedc00e008000000000077".to_owned()
                     } else {
-                        format!("00000000-0000-4000-8000-{:012}", s.calls.len())
+                        format!("qte_01m8qedc00e008{:012}", s.calls.len())
                     },
                     commission_minor: 10,
                     commission_tax_minor: 1,

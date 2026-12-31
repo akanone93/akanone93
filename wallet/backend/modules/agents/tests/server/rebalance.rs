@@ -3,7 +3,6 @@
 
 //! Rebalancing: one helper wins, done only with the movement and both confirmations.
 
-use kit_contract::UuidText;
 use kit_ids::MovementId;
 use serde_json::json;
 
@@ -81,7 +80,7 @@ async fn a_request_has_one_helper_and_ends_with_the_movement() {
     assert_eq!(calls.iter().filter(|c| c.starts_with("review")).count(), 1);
     let refused = world.agent_does("CancelRequest", 5, request).await;
     assert!(refused.is_err(), "cash was said to be given");
-    let quote = UuidText::parse(quote["quote"]["quoteId"].as_str().unwrap()).unwrap();
+    let quote = kit_ids::QuoteId::parse(quote["quote"]["quoteId"].as_str().unwrap()).unwrap();
     let movement = MovementId::parse(MOVEMENT).unwrap();
     world
         .module

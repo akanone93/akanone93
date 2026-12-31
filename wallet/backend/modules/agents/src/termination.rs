@@ -50,11 +50,8 @@ impl<O: Outside> AgentModule<O> {
     ///
     /// # Errors
     /// Where the database does not answer.
-    pub async fn quote_stands(
-        &self,
-        ctx: &mut Context,
-        quote: kit_contract::UuidText,
-    ) -> Answer<bool> {
+    pub async fn quote_stands(&self, ctx: &mut Context, quote: kit_ids::QuoteId) -> Answer<bool> {
+        let quote = quote.to_string();
         let quote = quote.as_str();
         let found = ctx
             .read_boxed(|tx| {

@@ -371,7 +371,7 @@ impl<O: Outside> AgentModule<O> {
         }
         let shown = |m| money(&values.currency, m);
         Ok(AgentQuote {
-            quote_id: kit_contract::UuidText::parse(&quote.id).map_err(|_| DAMAGED)?,
+            quote_id: kit_ids::QuoteId::parse(&quote.id).map_err(|_| DAMAGED)?,
             amount,
             fee: shown(quote.fee_minor)?,
             tax: shown(quote.tax_minor)?,
@@ -417,9 +417,10 @@ impl<O: Outside> AgentModule<O> {
         let minor = r.amount.minor_units();
         let (from, into) = (&*from, &*into);
         change!(self, ctx, once, "agent.PrepareFloatTransfer", tx => {
-            let linked = (from, into, minor, quote.quote_id.as_str());
+            let id = quote.quote_id.to_string();
+            let linked = (from, into, minor, id.as_str());
             tx.optional::<RebalanceQuoted>(linked).await?;
-            tx.run::<KeepQuote>((quote.quote_id.as_str(), from)).await?;
+            tx.run::<KeepQuote>((id.as_str(), from)).await?;
             PrepareFloatTransferResponse { quote: quote.clone() }
         })
     }
@@ -470,7 +471,8 @@ impl<O: Outside> AgentModule<O> {
         let from = outlet.id.to_string();
         let from = &*from;
         change!(self, ctx, once, "agent.PrepareFloatWithdrawal", tx => {
-            tx.run::<KeepQuote>((quote.quote_id.as_str(), from)).await?;
+            let id = quote.quote_id.to_string();
+            tx.run::<KeepQuote>((id.as_str(), from)).await?;
             PrepareFloatWithdrawalResponse { quote: quote.clone() }
         })
     }

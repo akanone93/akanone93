@@ -9,7 +9,12 @@ identity	merchants
 identity	onboarding
 identity	risk
 merchants	risk
+movement	agents
+movement	onboarding
+movement	payments
 movement	risk
+movement	support
+movement	transfers
 operations	risk
 pricing-limits	risk
 risk	movement

@@ -1170,7 +1170,7 @@ message AgentPublicOutlet {
 
 // A quote of the engine with what the actor sees.
 message AgentQuote {
-  // Quote id. Type: uuid.
+  // Quote ID. Type: qte_.
   string quote_id = 1;
   // Amount.
   Money amount = 2;

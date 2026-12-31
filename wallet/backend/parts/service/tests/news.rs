@@ -33,6 +33,8 @@ use serde_json::{Value, json};
 const PERSON: &str = "pty_01jv000000e00800000000000a";
 const RELATION: &str = "rel_01jv000000e00800000000000b";
 const RECORD: &str = "cns_01jv000000e00800000000000c";
+const MOVEMENT: &str = "mov_01jv000000e00800000000000h";
+const QUOTE: &str = "qte_01jv000000e00800000000000j";
 const APPLICATION: &str = "app_01jv000000e00800000000000d";
 
 /// A module with its migrations and schema, and the events that it takes with their senders.
@@ -160,6 +162,60 @@ async fn payments_of_a_person_stop_with_the_event_and_only_with_the_true_one() {
     assert_eq!(stopped(), "0");
 }
 
+/// What `movement` tells of a movement with this quote.
+fn moved(number: u8, kind: &str, amount: &str) -> Value {
+    let data = json!({"movementId": MOVEMENT, "quoteId": QUOTE,
+        "movementType": "airtime_purchase", "state": "MOVEMENT_STATE_COMPLETED",
+        "channel": "app", "amount": {"currencyCode": "ETB", "minorUnits": amount},
+        "sourcePartyId": PERSON, "parentId": MOVEMENT, "reason": "route_down"});
+    let kind = format!("movement.{kind}");
+    event(Module::Movement, number, &kind, MOVEMENT, &data)
+}
+
+// Verifies: ARC-106, ARC-021.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_purchase_ends_with_its_movement_once_and_for_good() {
+    let own = start(Module::Payments, payments::MIGRATIONS, "payment").await;
+    let hash = format!("decode('{}', 'hex')", "07".repeat(32));
+    let row = format!(
+        "INSERT INTO payment.purchase (cause_id, id, party_id, kind, biller_id, returns_token, \
+         returns_receipt, target_ref, target_hash, target_masked, bill_key, numbered, partial, \
+         amount, currency, quote_id, quote_expires_at) VALUES (kit.current_cause(), \
+         gen_random_uuid(), '{PERSON}', 'airtime', 'bil_01jv000000e00800000000000m', false, \
+         false, 'xac_01jv000000e00800000000000n', {hash}, '•••1', {hash}, false, false, 500, \
+         'ETB', '{QUOTE}', now() + interval '1 hour')"
+    );
+    let biller = "INSERT INTO payment.biller (cause_id, id, source, external_code, version, \
+         details, category, region, kind, currency, partial_allowed, overpay_allowed, \
+         reads_bill, returns_token, returns_receipt) VALUES (kit.current_cause(), \
+         'bil_01jv000000e00800000000000m', 'institution', 'air', 1, '{}', 'phone', 'north', \
+         'airtime', 'ETB', false, false, false, false, false)";
+    let bare = "SET LOCAL session_replication_role = replica";
+    own.db
+        .psql("postgres", &["BEGIN", CAUSE, bare, biller, &row, "COMMIT"])
+        .unwrap();
+    let state = || own.db.ask("SELECT state FROM payment.purchase");
+    let paid = || {
+        own.db
+            .ask("SELECT count(*) FROM payment.kit_outbox WHERE kind = 'payment.billPaid.v1'")
+    };
+    // An amount that is not that of the purchase ends nothing.
+    let other = moved(1, "completed", "501");
+    assert_eq!(own.send(Module::Movement, &other).await, Some(200));
+    assert_eq!(state(), "prepared");
+    // Another module has no say about a movement.
+    let good = moved(2, "completed", "500");
+    assert_eq!(own.send(Module::Parties, &good).await, Some(403));
+    for _ in 0..2 {
+        assert_eq!(own.send(Module::Movement, &good).await, Some(200));
+        assert_eq!((state().as_str(), paid().as_str()), ("succeeded", "1"));
+    }
+    // What is paid does not fail afterwards.
+    let late = moved(3, "failed", "500");
+    assert_eq!(own.send(Module::Movement, &late).await, Some(200));
+    assert_eq!((state().as_str(), paid().as_str()), ("succeeded", "1"));
+}
+
 // Verifies: ARC-106, INS-003.
 #[tokio::test(flavor = "multi_thread")]
 async fn insights_hears_the_end_of_its_own_consent_and_of_no_other() {
@@ -184,7 +240,7 @@ async fn insights_hears_the_end_of_its_own_consent_and_of_no_other() {
     );
 }
 
-// Verifies: ARC-106, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077.
+// Verifies: ARC-106, TRF-013, SUP-068, ACC-022, AGT-001, MER-003, MER-015, MKT-003, SAV-052, TRS-058, ONB-077.
 #[tokio::test(flavor = "multi_thread")]
 async fn every_other_module_takes_what_its_document_names() {
     let shop = "shp_01jv000000e00800000000000e";
@@ -215,7 +271,19 @@ async fn every_other_module_takes_what_its_document_names() {
         "cas_01jv000000e00800000000000g",
         &case,
     );
-    let cases: [Case; 6] = [
+    let cases: [Case; 8] = [
+        (
+            Module::Support,
+            support::MIGRATIONS,
+            "support",
+            vec![(Module::Movement, moved(1, "linked", "500"))],
+        ),
+        (
+            Module::Transfers,
+            transfers::MIGRATIONS,
+            "transfer",
+            vec![(Module::Movement, moved(1, "completed", "500"))],
+        ),
         (
             Module::Accounts,
             accounts::MIGRATIONS,
@@ -226,7 +294,10 @@ async fn every_other_module_takes_what_its_document_names() {
             Module::Agents,
             agents::MIGRATIONS,
             "agents",
-            vec![(Module::Onboarding, refused.clone())],
+            vec![
+                (Module::Onboarding, refused.clone()),
+                (Module::Movement, moved(3, "completed", "500")),
+            ],
         ),
         (
             Module::Business,

@@ -3,8 +3,7 @@
 
 //! Cash-in: what is refused, what is recorded once and what is told.
 
-use kit_contract::UuidText;
-use kit_ids::{MovementId, PartyId};
+use kit_ids::{MovementId, PartyId, QuoteId};
 use serde_json::{Value, json};
 
 use crate::seed;
@@ -30,7 +29,7 @@ pub(crate) fn deposit(amount: i64) -> Value {
 }
 
 pub(crate) async fn ended(world: &World, quote: &Value, completed: bool) {
-    let quote = UuidText::parse(quote["quote"]["quoteId"].as_str().unwrap()).unwrap();
+    let quote = QuoteId::parse(quote["quote"]["quoteId"].as_str().unwrap()).unwrap();
     let failed = "mov_01m8qedc00e008000000000002";
     let movement = MovementId::parse(if completed { MOVEMENT } else { failed }).unwrap();
     let mut context = world.context();
@@ -148,7 +147,7 @@ async fn a_completed_deposit_is_counted_and_told_once() {
     assert_eq!(told, 1);
 }
 
-pub(crate) const QUOTE_ROW: &str = "00000000-0000-4000-8000-0000000000aa";
+pub(crate) const QUOTE_ROW: &str = "qte_01m8qedc00e0080000000000aa";
 
 /// A quoted service of the agent's outlet that waits for its end.
 pub(crate) fn service_row(kind: &str) -> String {

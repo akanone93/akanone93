@@ -4,11 +4,11 @@
 //! Cash-in (AGT-050..056, AGT-123). This module moves no money: it asks `movement` for a
 //! quote, records it, and learns from [`AgentModule::service_ended`] how it ended.
 
-use kit_contract::{Admitted, Principal, UuidText};
+use kit_contract::{Admitted, Principal};
 use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
-use kit_ids::{MovementId, PartyId};
+use kit_ids::{MovementId, PartyId, QuoteId};
 use kit_money::Money;
 
 use crate::change::change;
@@ -71,7 +71,7 @@ impl Record {
             .ok_or(DAMAGED)?;
         let shown = |minor| money(&self.currency, minor);
         Ok(AgentQuote {
-            quote_id: UuidText::parse(&q.id).map_err(|_| DAMAGED)?,
+            quote_id: QuoteId::parse(&q.id).map_err(|_| DAMAGED)?,
             amount: shown(self.amount)?,
             fee: shown(q.fee_minor)?,
             tax: shown(q.tax_minor)?,
@@ -427,11 +427,11 @@ impl<O: Outside> AgentModule<O> {
     pub async fn service_ended(
         &self,
         ctx: &mut Context,
-        quote: UuidText,
+        quote: QuoteId,
         movement: MovementId,
         completed: bool,
     ) -> Answer<()> {
-        let (quote, movement) = (quote.as_str(), movement.to_string());
+        let (quote, movement) = (quote.to_string(), movement.to_string());
         let now = At(self.clock.now());
         let timeout = self
             .values()
@@ -444,9 +444,9 @@ impl<O: Outside> AgentModule<O> {
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::operation("agent.ServiceEnded"), |tx| {
-            let movement = &movement;
+            let (quote, movement) = (&quote, &movement);
             Box::pin(async move {
-                let params = (quote, &**movement, completed, now, timeout);
+                let params = (&**quote, &**movement, completed, now, timeout);
                 tx.optional::<ServiceEnded>(params).await?;
                 if completed {
                     tx.optional::<RebalanceMoved>((quote, movement)).await?;
