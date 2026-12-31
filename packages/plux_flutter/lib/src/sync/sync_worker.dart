@@ -111,6 +111,25 @@ final class SyncWorkerConfig {
   final RootIsolateToken? rootIsolateToken;
 }
 
+/// What the sync isolate did to the store as the launch began.
+final class WorkerLaunch {
+  const WorkerLaunch._(this.before, this.pointer, this.baselineError);
+
+  /// The release that was active before the launch was counted (SYN-006).
+  final int? before;
+
+  /// The pointer afterwards: another active release than [before] means that
+  /// this one failed its trial.
+  final StorePointer pointer;
+
+  /// Why the baseline was refused, if it was (SYN-007).
+  final PluxException? baselineError;
+}
+
+/// The host's baseline as [SyncWorker.start] serves it: its [assets] port,
+/// and its index `baseline.json`, which the launch always reads.
+typedef _ServedBaseline = ({SendPort assets, Uint8List? index});
+
 /// A command to the sync isolate.
 sealed class _Command {
   const _Command(this.reply);
@@ -126,12 +145,6 @@ final class _Sync extends _Command {
 /// sync, whose finished downloads no record names yet.
 final class _CollectGarbage extends _Command {
   const _CollectGarbage(super.reply);
-}
-
-/// Imports the baseline; [assets] serves the host's asset files when set.
-final class _Baseline extends _Command {
-  const _Baseline(super.reply, this.assets);
-  final SendPort? assets;
 }
 
 /// Verifies and installs a reconstruction release (SEC-142).
@@ -203,7 +216,7 @@ final class _Control extends _AsideCall {
 }
 
 /// A change of the store's pointer.
-enum _PointerOp { activate, beginLaunch, markHealthy, recordFailure, revert }
+enum _PointerOp { activate, markHealthy, recordFailure, revert }
 
 /// Changes the store's pointer; replies the pointer afterwards. Each [op] is
 /// one step that a sync allows for: the sync adds the staged release to the
@@ -391,27 +404,68 @@ final class SyncWorker
     this._isolate,
     this._commands,
     this._asides,
-    this._baselineAssets,
     this._startSettings,
+    this.launched,
   );
 
-  /// Starts the sync isolate. [baselineAssets] is the directory of the
-  /// host's assets holding the baseline `plux pull` wrote, if any.
+  /// Starts the sync isolate and, with [launch], the launch in it: imports a
+  /// newer baseline (SYN-007), activates a staged release (SYN-004) and
+  /// counts the launch (SYN-006), in the one answer this isolate waits for;
+  /// each answer waits for the platform's main thread, which lays out the
+  /// window while an app starts (NFR-001).
+  ///
+  /// [baselineAssets] is the directory of the host's assets holding the
+  /// baseline `plux pull` wrote, if any, and [baselineIndex] its
+  /// `baseline.json`. The host's assets are readable only on this isolate:
+  /// `rootBundle` needs the services binding, which a background isolate
+  /// does not have. So this isolate serves each file the launch asks for,
+  /// moving its bytes across rather than copying them into a message; the
+  /// sync isolate verifies and stores them (L-6).
   static Future<SyncWorker> start(
     SyncWorkerConfig config, {
+    bool launch = false,
     String? baselineAssets,
+    Uint8List? baselineIndex,
   }) async {
     final ready = ReceivePort();
-    final isolate = await Isolate.spawn(_main, (
-      config,
-      ready.sendPort,
-    ), debugName: 'plux-sync');
-    // The isolate answers with its ports and the settings it read, so the
-    // launch needs no round trip of its own for them (QA-007).
-    final (commands, asides, settings) =
-        await ready.first as (SendPort, SendPort, Object?);
-    ready.close();
-    return SyncWorker._(isolate, commands, asides, baselineAssets, settings);
+    final assets = launch && baselineAssets != null ? ReceivePort() : null;
+    assets?.listen((m) async {
+      final (path, reply) = m as (String, SendPort);
+      reply.send(await _loadAsset('$baselineAssets/$path'));
+    });
+    try {
+      final isolate = await Isolate.spawn(_main, (
+        config,
+        launch: launch,
+        baseline: assets == null
+            ? null
+            : (assets: assets.sendPort, index: baselineIndex),
+        ready: ready.sendPort,
+      ), debugName: 'plux-sync');
+      // The isolate answers with its ports, the settings it read and the
+      // launch, so that none needs a round trip of its own (QA-007).
+      final (commands, asides, settings, launched) =
+          await ready.first as (SendPort, SendPort, Object?, Object?);
+      final worker = SyncWorker._(
+        isolate,
+        commands,
+        asides,
+        settings,
+        launched is WorkerLaunch ? launched : null,
+      );
+      switch (launched) {
+        case final PluxException e:
+          await worker.close();
+          throw e;
+        case _Failure(:final message):
+          await worker.close();
+          throw StateError(message);
+      }
+      return worker;
+    } finally {
+      ready.close();
+      assets?.close();
+    }
   }
 
   final Isolate _isolate;
@@ -419,8 +473,11 @@ final class SyncWorker
 
   /// Where an [_Aside] goes.
   final SendPort _asides;
-  final String? _baselineAssets;
   final Object? _startSettings;
+
+  /// The launch [start] began, or null when it was not asked for one.
+  final WorkerLaunch? launched;
+
   Future<SyncResult>? _running;
 
   /// Syncs once, reporting events to [onEvent]; a sync already running is
@@ -452,30 +509,6 @@ final class SyncWorker
   Future<ControlOutcome> control() async =>
       await _ask(_Control.new) as ControlOutcome;
 
-  /// Imports the embedded baseline; the sequence, or null.
-  ///
-  /// The host's assets are readable only on this isolate: `rootBundle`
-  /// needs the services binding, which a background isolate does not
-  /// have. So this isolate serves each file the sync isolate asks for,
-  /// moving its bytes across rather than copying them into a message; the
-  /// sync isolate verifies and stores them (L-6).
-  Future<int?> importBaseline() async {
-    final dir = _baselineAssets;
-    if (dir == null) {
-      return await _ask((p) => _Baseline(p, null)) as int?;
-    }
-    final assets = ReceivePort();
-    assets.listen((m) async {
-      final (path, reply) = m as (String, SendPort);
-      reply.send(await _loadAsset('$dir/$path'));
-    });
-    try {
-      return await _ask((p) => _Baseline(p, assets.sendPort)) as int?;
-    } finally {
-      assets.close();
-    }
-  }
-
   /// Verifies a reconstruction release and installs it as the store's
   /// active release (SEC-142, SEC-052); the moment its manifest describes.
   /// Throws the [PluxException] that failed verification.
@@ -501,9 +534,6 @@ final class SyncWorker
 
   /// Activates the staged release (SYN-004).
   Future<StorePointer> activate() => _change(_PointerOp.activate);
-
-  /// Starts a launch (SYN-006); the pointer afterwards.
-  Future<StorePointer> beginLaunch() => _change(_PointerOp.beginLaunch);
 
   /// Records that the launch reached a healthy point.
   Future<StorePointer> markHealthy() => _change(_PointerOp.markHealthy);
@@ -850,8 +880,11 @@ final class _FirstUseClient extends http.BaseClient {
   void close() => _client?.close();
 }
 
-Future<void> _main((SyncWorkerConfig, SendPort) args) async {
-  final (config, ready) = args;
+Future<void> _main(
+  (SyncWorkerConfig, {bool launch, _ServedBaseline? baseline, SendPort ready})
+  args,
+) async {
+  final (config, :launch, :baseline, :ready) = args;
   // The isolate's own part of `Plux.initialize` (NFR-001).
   final span = developer.TimelineTask()..start('plux.sync.start');
   final token = config.rootIsolateToken;
@@ -913,9 +946,20 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
   } finally {
     loading.finish();
   }
+  Object? launched;
+  if (launch) {
+    final launching = step('launch');
+    launched = await _launch(
+      config,
+      store,
+      engine,
+      baseline == null ? config.baseline : _servedBy(baseline),
+    );
+    launching.finish();
+  }
   span.finish();
   final asides = ReceivePort();
-  ready.send((commands.sendPort, asides.sendPort, settings));
+  ready.send((commands.sendPort, asides.sendPort, settings, launched));
   // Gateway work in flight, which a close waits for: a platform call left
   // without its isolate aborts the app on Android.
   final inFlight = <Future<void>>{};
@@ -1028,7 +1072,6 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
       case _Pointer(:final reply, :final op):
         _replyPointer(reply, store, switch (op) {
           _PointerOp.activate => engine.activate,
-          _PointerOp.beginLaunch => store.beginLaunch,
           _PointerOp.markHealthy => store.markHealthy,
           _PointerOp.recordFailure => store.recordFailure,
           _PointerOp.revert => store.revert,
@@ -1145,27 +1188,6 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
       case _Sync(:final reply, :final context):
         reply.send(await engine.run(reply.send, context: context));
         track(engine.sendPushToken());
-      case _Baseline(:final reply, :final assets):
-        final read = assets == null ? config.baseline : _servedBy(assets);
-        try {
-          reply.send(
-            read == null
-                ? null
-                : await importBaseline(
-                    read: read,
-                    store: store,
-                    keys: config.sync.keys,
-                    appId: config.sync.appId,
-                    environment: config.sync.environment,
-                    channel: config.sync.channel,
-                    limits: config.sync.verifierLimits,
-                    supportsFeature: config.sync.supportsFeature,
-                    heldBack: engine.holdsBack,
-                  ),
-          );
-        } on PluxException catch (e) {
-          reply.send(e);
-        }
       case _Reconstruction(:final reply, :final release):
         try {
           reply.send(
@@ -1188,6 +1210,47 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
       case _CollectGarbage(:final reply):
         _replyPointer(reply, store, store.collectGarbage);
     }
+  }
+}
+
+/// Begins the launch in [store], before any page shows: a baseline that is
+/// newer than the active release is imported; a release staged before the
+/// last exit activates (nextLaunch, or an app killed before its safe point);
+/// the launch is counted. Returns the [WorkerLaunch], or what it threw.
+Future<Object> _launch(
+  SyncWorkerConfig config,
+  ReleaseStore store,
+  SyncEngine engine,
+  BaselineReader? baseline,
+) async {
+  try {
+    PluxException? refused;
+    final kept = store.pointer;
+    if (baseline != null && (kept.active == null || kept.staged == null)) {
+      try {
+        await importBaseline(
+          read: baseline,
+          store: store,
+          keys: config.sync.keys,
+          appId: config.sync.appId,
+          environment: config.sync.environment,
+          channel: config.sync.channel,
+          limits: config.sync.verifierLimits,
+          supportsFeature: config.sync.supportsFeature,
+          heldBack: engine.holdsBack,
+        );
+      } on PluxException catch (e) {
+        refused = e;
+      }
+    }
+    if (store.pointer.staged != null) engine.activate();
+    final before = store.pointer.active;
+    store.beginLaunch();
+    return WorkerLaunch._(before, store.pointer, refused);
+  } on PluxException catch (e) {
+    return e;
+  } on Object catch (e) {
+    return _Failure('$e');
   }
 }
 
@@ -1260,10 +1323,11 @@ Future<Object?> _loadAsset(String key) async {
   }
 }
 
-/// Reads baseline files through [assets], which the UI isolate serves.
-BaselineReader _servedBy(SendPort assets) => (path) async {
+/// Reads the files of [baseline], which the UI isolate serves.
+BaselineReader _servedBy(_ServedBaseline baseline) => (path) async {
+  if (path == 'baseline.json' && baseline.index != null) return baseline.index;
   final reply = ReceivePort();
-  assets.send((path, reply.sendPort));
+  baseline.assets.send((path, reply.sendPort));
   final answer = await reply.first;
   reply.close();
   if (answer is _Failure) {

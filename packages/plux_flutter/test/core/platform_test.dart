@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/src/core/features.dart';
@@ -14,29 +15,59 @@ import 'package:plux_flutter/src/sync/api_client.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('dev.plux/runtime');
+  const secretsChannel = MethodChannel('dev.plux/secrets');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final secrets = <String, String>{};
+  final asked = <String>[];
   String? directory = '/data/plux';
 
   setUp(() {
     secrets.clear();
     directory = '/data/plux';
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          final args = (call.arguments as Map<Object?, Object?>?) ?? const {};
-          final name = args['name'] as String?;
-          return switch (call.method) {
-            'storageDirectory' => directory,
-            'secretRead' => secrets[name],
-            'secretWrite' => secrets[name!] = args['value']! as String,
-            'secretDelete' => secrets.remove(name),
-            _ => throw MissingPluginException(call.method),
-          };
-        });
+    asked.clear();
+    for (final c in [channel, secretsChannel]) {
+      messenger.setMockMethodCallHandler(c, (call) async {
+        asked.add('${c.name} ${call.method}');
+        final args = (call.arguments as Map<Object?, Object?>?) ?? const {};
+        final name = args['name'] as String?;
+        return switch (call.method) {
+          'storageDirectory' => directory,
+          'secretRead' => secrets[name],
+          'secretWrite' => secrets[name!] = args['value']! as String,
+          'secretDelete' => secrets.remove(name),
+          _ => throw MissingPluginException(call.method),
+        };
+      });
+    }
   });
-  tearDown(
-    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null),
-  );
+  tearDown(() {
+    messenger
+      ..setMockMethodCallHandler(channel, null)
+      ..setMockMethodCallHandler(secretsChannel, null);
+  });
+
+  // Android's main thread lays out the window while an app starts; a secret
+  // asked for there waited 87 ms on a Galaxy A34.
+  test('the secrets have a channel of their own on Android, and the '
+      "runtime's on iOS [NFR-001]", () async {
+    const store = PlatformSecretStore();
+    await store.write('a', 'b');
+    expect(await store.read('a'), 'b');
+    await store.delete('a');
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      expect(await store.read('a'), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+    expect(asked, [
+      'dev.plux/secrets secretWrite',
+      'dev.plux/secrets secretRead',
+      'dev.plux/secrets secretDelete',
+      'dev.plux/runtime secretRead',
+    ]);
+  });
 
   test(
     'the device credential is stored and read through the platform [SEC-092]',

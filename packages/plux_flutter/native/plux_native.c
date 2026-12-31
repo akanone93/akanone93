@@ -107,6 +107,15 @@ PLUX_EXPORT int64_t plux_store_lock_swap(int64_t expected, int64_t desired) {
   return expected;
 }
 
+// The directory of the release stores, which the Android plugin gives before
+// any Dart code runs; never freed, NULL on every other platform.
+static _Atomic(char*) plux_storage;
+
+// The storage directory as a NUL-terminated UTF-8 string, or NULL when no
+// plugin gave one. Asking the platform instead costs a turn of its main
+// thread, which lays out the window while an app starts (NFR-001).
+PLUX_EXPORT const char* plux_storage_directory(void) { return atomic_load(&plux_storage); }
+
 // Error results of the zstd functions; zstd's own error codes are
 // reported negated below these.
 enum {
@@ -176,6 +185,23 @@ PLUX_EXPORT jint JNI_OnLoad(JavaVM* vm, void* reserved) {
   (void)reserved;
   plux_vm = vm;
   return JNI_VERSION_1_6;
+}
+
+// PluxNative.setStorageDirectory. The first directory stays: every engine of
+// a process has the same one, and Dart may be reading it.
+PLUX_EXPORT void JNICALL Java_dev_plux_plux_1flutter_PluxNative_setStorageDirectory(
+    JNIEnv* env, jclass type, jbyteArray path) {
+  (void)type;
+  jsize length = (*env)->GetArrayLength(env, path);
+  char* copy = malloc((size_t)length + 1);
+  if (copy == NULL) return;
+  (*env)->GetByteArrayRegion(env, path, 0, length, (jbyte*)copy);
+  copy[length] = 0;
+  char* none = NULL;
+  if ((*env)->ExceptionCheck(env) ||
+      !atomic_compare_exchange_strong(&plux_storage, &none, copy)) {
+    free(copy);
+  }
 }
 
 #define PLUX_JNI_OK(env) (!(*(env))->ExceptionCheck(env))

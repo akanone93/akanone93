@@ -154,3 +154,7 @@ Rejected by `SEC-052` and `BND-006`.
 ## Revision (2026-10-07, P6 plan)
 
 Confidential bundles are accepted from P6: hashes cover the ciphertext and are verified before decryption, which happens into memory only (ADR-0055). Keys for encrypted stores are held in secure hardware (Keystore, Secure Enclave), as ADR-0058 describes.
+
+## Revision (2026-12-31, the first start)
+
+On Android the secrets have a channel of their own, `dev.plux/secrets`, which the plugin serves on a background task queue. The security settings are read at every start (`SEC-182`), and on the main thread that read waited behind the layout of the app's window (`NFR-001`). One lock for the whole process keeps the secrets in order, because the background sync's engine has a queue of its own: the key is made once, and one file has one writer. What is stored, the key and the checks are unchanged. The plugin also hands the storage directory to `plux_native` before any Dart code runs; where it did not, Dart asks the channel as before. iOS keeps the one channel.

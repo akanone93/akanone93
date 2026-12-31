@@ -121,9 +121,10 @@ void main() {
         ),
         baseline: (_) async => null,
       ),
+      launch: true,
     ).timeout(const Duration(seconds: 10));
     try {
-      expect((await worker.beginLaunch()).active, isNull);
+      expect(worker.launched!.pointer.active, isNull);
       final r = await worker.sync((_) {});
       expect(
         r.outcome,
@@ -180,10 +181,8 @@ void main() {
       final r = await a;
       expect(r.outcome, SyncOutcome.staged, reason: '${r.error}');
       expect(events.whereType<SyncStaged>().single.sequence, 10);
-      expect(await worker.importBaseline(), isNull);
       expect((await worker.activate()).active, 10);
       expect(checkComplete(root), 10);
-      expect((await worker.beginLaunch()).active, 10);
       await worker.markHealthy();
       await worker.recordFailure();
       await worker.collectGarbage();

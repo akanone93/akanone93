@@ -243,7 +243,7 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     const channel = MethodChannel('dev.plux/runtime');
     final stored = <String, String>{};
-    messenger.setMockMethodCallHandler(channel, (call) async {
+    Future<Object?> platform(MethodCall call) async {
       final args = call.arguments as Map<Object?, Object?>;
       switch (call.method) {
         case 'secretRead':
@@ -262,8 +262,13 @@ void main() {
           ]);
       }
       return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+
+    // Android's plugin serves the secrets on a channel of their own.
+    for (final c in [channel, const MethodChannel('dev.plux/secrets')]) {
+      messenger.setMockMethodCallHandler(c, platform);
+      addTearDown(() => messenger.setMockMethodCallHandler(c, null));
+    }
     final db = PluxDriftAdapter(path: '${dir.path}/wrapped.db');
     await db.open(requireEncryption: true);
     await db.close();

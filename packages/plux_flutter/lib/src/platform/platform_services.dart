@@ -14,6 +14,7 @@ import 'package:cronet_http/cronet_http.dart';
 import 'package:cupertino_http/cupertino_http.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:plux_flutter/src/native/plux_native.dart';
 import 'package:plux_flutter/src/platform/native_pinned_http.dart';
 import 'package:plux_flutter/src/platform/pinned_http.dart';
 import 'package:plux_flutter/src/platform/runtime_channel.dart';
@@ -26,7 +27,12 @@ import 'package:plux_flutter/src/sync/sync_engine.dart';
 const _channel = RuntimeChannel();
 
 /// The non-backed-up directory the platform gives the runtime.
+///
+/// Android's plugin hands it over before any Dart code runs, so it costs no
+/// turn of the platform's main thread: that thread lays out the window while
+/// an app starts, 87 ms on a Galaxy A34 (NFR-001).
 Future<String> platformStorageDirectory() async {
+  if (nativeStorageDirectory() case final path?) return utf8.decode(path);
   final dir = await _channel.invokeMethod<String>('storageDirectory');
   if (dir == null) {
     throw const FileSystemException('the platform gave no storage directory');
