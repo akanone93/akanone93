@@ -120,7 +120,8 @@ and `ussd.config.signing.pkcs11.socket` at its socket.
 ## Enrolling a runtime
 
 You need to be an installation administrator who holds `ussd.runtimes.manage`, with a step-up.
-The calls are `plux.v1.ServerRuntimeService`.
+The calls are `plux.v1.ServerRuntimeService`. The server takes them only from a browser session, never from a token: use
+Studio's page **Server runtimes**. `plux ussd runtimes` is refused for now (`CLI-012`).
 
 1. Start the role without `ussd.runtimeID` and take its enrolment request from the log: the
    attribute `enrolmentRequest`. It holds public data only. A role whose runtime is not accepted,

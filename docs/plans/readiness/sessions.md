@@ -65,7 +65,7 @@ Continue where you stopped. From now on your role is P-AI in the lead's plan for
 
 ### `P-USSD`
 
-**Order:** BAS-02 FPL-22 FPL-23 FPL-02 FPL-21 FPL-24 PRE-11
+**Order:** BAS-02 FPL-22 FPL-23 FPL-02 FPL-21 FPL-24 FPL-25 PRE-11
 
 - **Branch:** as before; finished slices go to `plux3_cld`.
 - **Why FPL-02:** the approval in the app, which this session has just built, stands on the same sheet and the same key. It takes one large task off the

@@ -29,7 +29,6 @@ trap 'failed_at="line $LINENO: $BASH_COMMAND"' ERR
 HELM=${HELM:-helm}
 KIND=${KIND:-kind}
 KUBECTL=${KUBECTL:-kubectl}
-GO=${GO:-go}
 CLUSTER=${E2E_CLUSTER:-plux-e2e}
 NAMESPACE=plux
 IMAGE=${E2E_IMAGE:-plux-server:e2e}
@@ -44,7 +43,7 @@ pids=()
 
 fail() { echo "✗ $*" >&2; exit 1; }
 
-for tool in docker "$KIND" "$HELM" "$KUBECTL" "$GO" openssl curl sha256sum; do
+for tool in docker "$KIND" "$HELM" "$KUBECTL" openssl curl sha256sum; do
 	command -v "$tool" >/dev/null || fail "$tool is required"
 done
 docker info >/dev/null 2>&1 || fail "the Docker daemon is not running"
@@ -148,29 +147,34 @@ seeded=$(k exec deploy/plux-worker -- /usr/local/bin/plux-server seed -config /e
 value() { printf '%s\n' "$seeded" | sed -n "s/^PLUX_DEV_$1=//p" | head -n 1; }
 ORG=$(value ORGANIZATION)
 APP=$(value APP)
-export PLUX_TOKEN
-PLUX_TOKEN=$(value TOKEN)
-[ -n "$ORG" ] && [ -n "$APP" ] && [ -n "$PLUX_TOKEN" ] || fail "seed did not print an organisation, an app and a token"
-(cd "$repo/backend" && "$GO" build -o "$work/plux" ./cmd/plux)
+[ -n "$ORG" ] && [ -n "$APP" ] || fail "seed did not print an organisation and an app"
 k port-forward svc/plux-api 18080:8080 >/dev/null 2>&1 &
 pids+=("$!")
 curl -fsS --retry 30 --retry-all-errors --retry-delay 2 -o /dev/null http://127.0.0.1:18080/livez
-# Enrolling needs a step-up (SEC-103). As in restore-drill.sh, a loop plays the
-# person at the browser; the CLI's side of the request runs for real.
+# Only an installation administrator enrols a runtime, in a browser session with
+# a fresh step-up (USSD-031, SEC-103); the server refuses every token. Nobody
+# holds a security key here, so the test writes that session into its own
+# database. The call itself runs for real.
+session=plux_ses_$(openssl rand -hex 16)
+csrf=$(openssl rand -hex 16)
 primary=$(k get pod -l cnpg.io/cluster=plux-pg,cnpg.io/instanceRole=primary -o jsonpath='{.items[0].metadata.name}')
-(
-	while :; do
-		k exec "$primary" -c postgres -- psql -qAt -d plux -c \
-			"update step_up_requests set state = 'approved', approved_at = now(), challenge = null where kind = 'cli' and state = 'pending'" >/dev/null 2>&1 || true
-		sleep 1
-	done
-) &
-approver=$!
-pids+=("$approver")
-PLUX_PUBLIC_URL=https://plux.example.com "$work/plux" ussd runtimes enrol --server http://127.0.0.1:18080 \
-	--name cluster-test --request "$work/enrolment" --scope "$ORG/$APP" --json >"$work/runtime.json"
-kill "$approver"
-runtime=$(sed -n 's/.*"id": *"\([^"]*\)".*/\1/p' "$work/runtime.json" | head -n 1)
+k exec -i "$primary" -c postgres -- psql -qAt -v ON_ERROR_STOP=1 -d plux >/dev/null <<SQL
+with person as (
+	update users set installation_admin = true
+	where id = (select user_id from access_tokens where organization_id = '$ORG' and source = 'seed' limit 1)
+	returning id)
+insert into sessions (id, user_id, secret_hash, csrf_token, mfa_at, step_up_at, expires_at)
+select gen_random_uuid(), id, sha256('$session'), '$csrf', now(), now(), now() + interval '10 minutes' from person;
+SQL
+enrol() { # headers...
+	curl -sS -o "$work/runtime.json" -w '%{http_code}' -H 'Content-Type: application/json' -H "X-Plux-Organization: $ORG" "$@" \
+		-d "{\"request\":\"$(cat "$work/enrolment")\",\"name\":\"cluster-test\",\"scopes\":[{\"orgId\":\"$ORG\",\"appId\":\"$APP\"}]}" \
+		http://127.0.0.1:18080/plux.v1.ServerRuntimeService/EnrolServerRuntime
+}
+[ "$(enrol -H "Authorization: Bearer $(value TOKEN)")" = 403 ] || fail "a token enrolled a server runtime"
+code=$(enrol -H "Cookie: __Host-plux_session=$session" -H "X-CSRF-Token: $csrf")
+[ "$code" = 200 ] || fail "the enrolment answered $code: $(cat "$work/runtime.json")"
+runtime=$(sed -n 's/.*"serverRuntime":{"id":"\([^"]*\)".*/\1/p' "$work/runtime.json")
 [ -n "$runtime" ] || fail "the enrolment returned no identifier"
 values+=(--set "ussd.runtimeID=$runtime")
 install

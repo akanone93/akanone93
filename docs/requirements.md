@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.41.0
+**Version:** 1.42.0
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-31
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -1905,7 +1905,7 @@ Studio's side of the live debugging of §20. The device, server and CLI capabili
 | `CLI-009` | P17 | MUST | `plux ussd simulate` **MUST** run a local or published app in the simulator, interactively or from a script that checks each screen, with a machine-readable result for CI. | DONE |
 | `CLI-010` | P17 | MUST | `plux ussd codes` **MUST** list and register short codes, run the proof of ownership, and show and change routes. | DONE |
 | `CLI-011` | P17 | MUST | `plux ussd adapters test` **MUST** run the adapter contract suite against a configured sandbox or live provider and write a report. | DONE |
-| `CLI-012` | P17 | MUST | `plux ussd runtimes` **MUST** enrol, list, rotate and revoke server runtimes. | DONE |
+| `CLI-012` | P17 | MUST | `plux ussd runtimes` **MUST** enrol, list, rotate and revoke server runtimes. | WIP |
 | `CLI-013` | P17 | MUST | `plux ussd debug` **MUST** follow the sessions of allowlisted test numbers with the redaction of `DEV-020`. | DONE |
 | `CLI-014` | P17 | MUST | `plux sms templates` **MUST** list and check the templates of an app: languages, parameters, encoding and segments. | DONE |
 
@@ -3449,11 +3449,12 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.42.0 |
+| Version | 1.43.0 |
 | Status | Draft (living document) |
 | Date | 2026-12-31 |
-| Supersedes | 1.41.0 |
-| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `SEC-145`, `SEC-146`, new: an independent watch and the owner's stop key (task FPL-06; ADR-0155). `DAT-005`, new: money in minor units (task FPL-05; ADR-0154). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
+| Supersedes | 1.42.0 |
+| 1.43.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `SEC-145`, `SEC-146`, new: an independent watch and the owner's stop key (task FPL-06; ADR-0155). `DAT-005`, new: money in minor units (task FPL-05; ADR-0154). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
+| 1.42.0 | 2026-12-31 | The institution's own gateway for the PIN (maintainer, 2026-12-31; CR-0007, ADR-0146): `USSD-021` lets the secret be sealed there, so that no program of the platform holds a digit; `USSD-020` lets the application end the running sessions of a person. `CLI-012` is `WIP`: the server refuses the command's token (D-34). |
 | 1.41.0 | 2026-12-31 | The general confirmation (maintainer, 2026-12-31; CR-0009, ADR-0145): `SEC-028` and `SEC-032` let the application check the signature where an operation declares `verify: application`, and `SEC-028` covers the release, the language and the shown lines of the general form. `SEC-028` is `WIP` until the sheet shows it; the present form is unchanged. The registry of limits (§30.4) gains `sca.contentRows` and `sca.contentBytes`. |
 | 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |
