@@ -302,6 +302,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "books"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "kit-contract",
+ "kit-db",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-telemetry",
+ "kit-testdb",
+ "ledger",
+ "movement",
+ "pricing-limits",
+ "proofs",
+ "serde_json",
+ "standing",
+ "tokio",
+ "wallets",
+]
+
+[[package]]
 name = "buffa"
 version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3104,6 +3130,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-flow",
  "kit-ids",
  "kit-money",

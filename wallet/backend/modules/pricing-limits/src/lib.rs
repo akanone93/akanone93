@@ -42,6 +42,7 @@ mod serve;
 mod shown;
 mod store;
 mod tariff;
+mod tell;
 mod trial;
 
 pub use book::CounterBook;
@@ -70,7 +71,7 @@ pub use interface::*;
 pub use judge::{Demand, Verdict};
 pub use limit::{Effect, Group, Limit, LimitHours, LimitSet, Measure, Owner, Scope, Side};
 pub use limit_rules::{LimitRules, ReferenceRates};
-pub use module::{Cell, Customer, Outbox, PricingModule, Work};
+pub use module::{Cell, Customer, Learned, Outbox, PricingModule, Work};
 pub use owner::{
     Checked, Documents, History, PRICE_KINDS, PastMovement, PriceDraft, PriceNotice, PriceOwner,
     Surroundings, Unknown,
@@ -89,6 +90,7 @@ pub use store::{
     UsableRate,
 };
 pub use tariff::{Band, BandValue, Tariff, TariffKind};
+pub use tell::{EventOutbox, Storage};
 pub use trial::{Priced, TRIAL_DAYS, Trial, TrialData, trial};
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.

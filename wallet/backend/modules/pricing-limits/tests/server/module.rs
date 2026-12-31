@@ -396,3 +396,42 @@ async fn a_rate_by_hand_needs_two_people_and_a_jump_waits_for_them() {
     .unwrap();
     assert_eq!(shown["rates"][0]["mid"], "5.71");
 }
+
+/// Tells the event and then fails, as a change does whose last step is refused.
+struct Broken;
+
+impl Outbox for Broken {
+    fn write<'t>(&'t self, tx: &'t mut Tx<'_>, subject: String, event: PricingEvent) -> Work<'t> {
+        Box::pin(async move {
+            pricing_limits::EventOutbox
+                .write(tx, subject, event)
+                .await?;
+            Err(DbError::Unavailable)
+        })
+    }
+}
+
+// Verifies: PRL-041, ARC-097.
+#[tokio::test]
+async fn an_event_is_kept_with_its_change_or_not_at_all() {
+    let db = migrated().await;
+    let mut context = db.context("part_core");
+    let told = "SELECT count(*), count(DISTINCT subject) FROM pricing.kit_outbox";
+    let with = |outbox: Arc<dyn Outbox>| {
+        PricingModule::new(Arc::new(FixedClock::new(at(NOON))), Arc::new(Known), outbox)
+    };
+    let broken = with(Arc::new(Broken));
+    assert!(own_limit(&mut context, &broken, 1, 1_000).await.is_err());
+    assert_eq!(
+        (stored(&db), db.ask(told)),
+        (String::new(), "0|0".to_owned())
+    );
+    let real = with(Arc::new(pricing_limits::EventOutbox));
+    // The same key after the fault, and once more.
+    for _ in 0..2 {
+        let done = own_limit(&mut context, &real, 1, 1_000).await;
+        assert_eq!(done, Ok(json!({})));
+    }
+    assert_eq!(stored(&db), "1000|");
+    assert_eq!(db.ask(told), "1|1");
+}

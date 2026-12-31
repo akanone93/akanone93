@@ -181,11 +181,30 @@ impl Configured {
 
     /// Activates a release in which the institution has these values, `"key":"value",…`.
     pub fn release(&self, values: &str) {
+        self.release_with(values, &[]);
+    }
+
+    /// The same with these documents beside that of the institution, each as kind, name and
+    /// content.
+    pub fn release_with(&self, values: &str, documents: &[(&str, &str, &str)]) {
         let mut all = self.releases.lock().unwrap();
         let number = u64::try_from(all.len()).unwrap() + 1;
         let content = format!(r#"{{"languages":["en"],"legalName":"A","values":{{{values}}}}}"#);
         let evidence = all.last().map_or_default(|s| s.evidence.clone());
-        all.push(snapshot(number, content.as_bytes(), evidence));
+        let own = ("institution", "default", content.as_str());
+        let mut documents = [&[own][..], documents].concat();
+        documents.sort_unstable();
+        all.push(snapshot(number, &documents, evidence));
+    }
+
+    /// The releases after this one, as a program that follows the server gets them.
+    pub fn after(&self, number: i64) -> WatchSnapshotsResponse {
+        let all = self.releases.lock().unwrap();
+        let newer = |s: &&ConfigSnapshot| i64::try_from(s.number).unwrap() > number;
+        WatchSnapshotsResponse {
+            snapshots: all.iter().filter(newer).cloned().collect(),
+            switches: Vec::new(),
+        }
     }
 
     /// From now on nobody answers, not even on an open connection.
@@ -202,22 +221,22 @@ impl Drop for Configured {
 
 fn snapshot(
     number: u64,
-    content: &[u8],
+    documents: &[(&str, &str, &str)],
     mut evidence: Vec<ConfigReleaseEvidence>,
 ) -> ConfigSnapshot {
     let id = format!("cfg_01jv000000e00800000000000{number}");
     let at = Instant::from_unix_millis(SystemClock.now().unix_millis() - 200_000).unwrap();
-    let (kind, name) = (
-        Code::parse("institution").unwrap(),
-        Code::parse("default").unwrap(),
-    );
-    let members = [Member {
-        kind: "institution".to_owned(),
-        name: "default".to_owned(),
+    let code = |text: &str| Code::parse(text).unwrap();
+    let sum =
+        |content: &str| Hash::parse(&hex(digest(&SHA256, content.as_bytes()).as_ref())).unwrap();
+    let member = |&(kind, name, content): &(&str, &str, &str)| Member {
+        kind: kind.to_owned(),
+        name: name.to_owned(),
         number: i64::try_from(number).unwrap(),
-        content: content.to_vec(),
+        content: content.as_bytes().to_vec(),
         author: AUTHOR.to_owned(),
-    }];
+    };
+    let members: Vec<Member> = documents.iter().map(member).collect();
     let signed = Content {
         release: id.clone(),
         digest: digest_of(&members),
@@ -235,7 +254,6 @@ fn snapshot(
         signature: base64(pair(seed).sign(&signed.message(&cell, who, at)).as_ref()),
         signed_at: at,
     });
-    let sum = Hash::parse(&hex(digest(&SHA256, content).as_ref())).unwrap();
     // The waiting time of a change that loosens has passed since it was signed.
     let since = Instant::from_unix_millis(at.unix_millis() + 100_000).unwrap();
     evidence.push(ConfigReleaseEvidence {
@@ -243,30 +261,36 @@ fn snapshot(
         cell_id: CELL.parse().unwrap(),
         change_id: "chg_01jv000000e00800000000000d".parse().unwrap(),
         signatures: signatures.to_vec(),
-        content_hashes: vec![sum.clone()],
+        content_hashes: documents.iter().map(|(.., content)| sum(content)).collect(),
         effective_at: since,
         effect: ConfigEffect::Loosens,
         not_before: at,
         preparer_id: AUTHOR.parse().unwrap(),
-        members: vec![ConfigReleaseMember {
-            kind: kind.clone(),
-            name: name.clone(),
-            number,
-            author_id: AUTHOR.parse().unwrap(),
-        }],
+        members: documents
+            .iter()
+            .map(|(kind, name, _)| ConfigReleaseMember {
+                kind: code(kind),
+                name: code(name),
+                number,
+                author_id: AUTHOR.parse().unwrap(),
+            })
+            .collect(),
     });
     ConfigSnapshot {
         number,
         created_at: since,
-        documents: vec![ConfigDocument {
-            version_id: id.parse().unwrap(),
-            kind,
-            name,
-            number,
-            schema_version: 1,
-            content: base64(content),
-            content_hash: sum,
-        }],
+        documents: documents
+            .iter()
+            .map(|(kind, name, content)| ConfigDocument {
+                version_id: id.parse().unwrap(),
+                kind: code(kind),
+                name: code(name),
+                number,
+                schema_version: 1,
+                content: base64(content.as_bytes()),
+                content_hash: sum(content),
+            })
+            .collect(),
         evidence,
     }
 }

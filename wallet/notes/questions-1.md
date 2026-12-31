@@ -49,3 +49,4 @@ Added here while the calls are built. Each stays refused until it is answered.
 
 | No. | Question | Recommendation | Read | Task |
 |---|---|---|---|---|
+| A-01 | A program opens a wallet for a customer (goal, group, float, merchant). `wallet.Open` takes only a person's approval as evidence; for a goal, wallets §15.1 asks for "Pass of the owner" only. What must the program bring? | For a goal: the owner's own pass, handed on by `savings` and checked again by `wallets`, only for a wallet of that same person. For every other kind: the approval of §15.1, handed on. A program's word alone stays a no | wallets §15.1, `WAL-003`, `ARC-087` | FWA-10 |

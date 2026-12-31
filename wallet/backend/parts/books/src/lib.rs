@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The other side of the calls to `ledger`, `wallets` and `pricing-limits` (`ARC-105`). They run
+//! in the program of the engine, whose own interface is that of `movement`. Each of them serves
+//! at an address of its own, checks every call itself and keeps its own records, as the two
+//! modules of `people` do.
+
+mod prices;
+
+use std::sync::Arc;
+
+use kit_contract::Module;
+use kit_db::Database;
+use kit_ids::Random;
+use kit_program::config::{ConfigFault, Settings};
+use kit_program::part::{Common, Offer};
+use kit_program::run::StartFault;
+use kit_request::Part;
+use ledger::Ledger;
+use pricing_limits::PricingModule;
+use wallets::{NativeWallets, Wallets};
+
+pub use prices::{HomeRules, Levels, Prices};
+
+/// Where each module serves and tells its health. All of them are needed: a module without an
+/// address would be missing without a word.
+pub const KEYS: [&str; 6] = [
+    "ledger.listen",
+    "ledger.health",
+    "wallets.listen",
+    "wallets.health",
+    "pricing.listen",
+    "pricing.health",
+];
+
+/// The modules as the program has composed them; the engine works with the same ones.
+pub struct Made {
+    /// The ledger.
+    pub ledger: Ledger,
+    /// The wallets over it.
+    pub wallets: Wallets,
+    /// Fees, rates and limits.
+    pub pricing: PricingModule,
+}
+
+/// The three servers before they serve.
+pub struct Books {
+    ledger: Common,
+    wallets: Common,
+    pricing: Common,
+}
+
+fn common(
+    settings: &Settings,
+    user: &str,
+    module: Module,
+    [listen, health]: [&'static str; 2],
+) -> Result<Common, ConfigFault> {
+    let part = Part::home(module).ok_or(ConfigFault::Invalid("server", "the part of a module"))?;
+    let mut common = Common::read(settings, part, user)?;
+    common.listen = settings.address(listen)?;
+    common.health = settings.local_address(health)?;
+    Ok(common)
+}
+
+impl Books {
+    /// Reads [`KEYS`] beside the settings of every program; `user` is the sign-in of the program
+    /// at the database.
+    ///
+    /// # Errors
+    /// The first setting that is missing or refused.
+    pub fn read(settings: &Settings, user: &str) -> Result<Self, ConfigFault> {
+        let of = |module, keys| common(settings, user, module, keys);
+        Ok(Self {
+            ledger: of(Module::Ledger, ["ledger.listen", "ledger.health"])?,
+            wallets: of(Module::Wallets, ["wallets.listen", "wallets.health"])?,
+            pricing: of(Module::PricingLimits, ["pricing.listen", "pricing.health"])?,
+        })
+    }
+
+    /// The ports on which it listens, for the rules of the program.
+    pub fn ports(&self) -> impl Iterator<Item = u16> {
+        let all = [&self.ledger, &self.wallets, &self.pricing];
+        all.into_iter()
+            .flat_map(|common| [common.listen.port(), common.health.port()])
+    }
+
+    /// Serves the three modules until the signal to stop. It ends with the first that cannot.
+    ///
+    /// # Errors
+    /// What keeps a module from serving.
+    pub async fn serve(
+        self,
+        made: Made,
+        database: Database,
+        random: Arc<dyn Random>,
+    ) -> Result<(), StartFault> {
+        let Made {
+            ledger,
+            wallets,
+            pricing,
+        } = made;
+        // All three sign in as the program, so one check holds for all.
+        let queries = [ledger::QUERIES, wallets::QUERIES, pricing_limits::QUERIES].concat();
+        self.ledger
+            .check(ledger::Storage, &database, random.as_ref(), &queries)
+            .await?;
+        let (books, pockets) = (Arc::new(ledger), Arc::new(NativeWallets::new(wallets)));
+        let pricing = Arc::new(pricing);
+        let ledger = Offer {
+            database: database.clone(),
+            module: ledger::Storage,
+            service: "wallet.v1.LedgerService",
+            operations: ledger::OPERATIONS,
+            door: move |host| ledger::DbDoor(books.clone(), host),
+        };
+        let wallets = Offer {
+            database: database.clone(),
+            module: wallets::Storage,
+            service: "wallet.v1.WalletService",
+            operations: wallets::OPERATIONS,
+            door: move |host| wallets::DbDoor(pockets.clone(), host),
+        };
+        let prices = Offer {
+            database,
+            module: pricing_limits::Storage,
+            service: "wallet.v1.PricingService",
+            operations: pricing_limits::OPERATIONS,
+            door: move |host| pricing_limits::DbDoor(pricing.clone(), host),
+        };
+        let idle = std::future::pending;
+        tokio::try_join!(
+            Box::pin(self.ledger.serve(ledger, random.clone(), idle())),
+            Box::pin(self.wallets.serve(wallets, random.clone(), idle())),
+            Box::pin(self.pricing.serve(prices, random, idle())),
+        )?;
+        Ok(())
+    }
+}

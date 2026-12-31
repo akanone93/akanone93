@@ -214,7 +214,9 @@ pub struct Release {
 }
 
 impl Release {
-    pub(crate) fn of(reader: &Arc<Reader>) -> Self {
+    /// What this reader holds now. Whether it is the newest, [`Reader::ready`] says.
+    #[must_use]
+    pub fn of(reader: &Arc<Reader>) -> Self {
         let now = SystemClock.now();
         let date = |text: String| text.chars().take(10).collect::<String>();
         // The day of the institution decides, not that of the world (`CFG-003`).

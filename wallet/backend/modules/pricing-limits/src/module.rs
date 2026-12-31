@@ -44,7 +44,11 @@ pub struct Customer {
 pub trait Cell: Surroundings {
     /// The documents of the active snapshot.
     fn documents(&self) -> Option<Documents>;
-    /// The facts of a customer.
+    /// Asks what it does not know about a customer yet, before a transaction (`ARC-024`).
+    fn learn<'t>(&'t self, _party: PartyId, _purpose: &'t str) -> Learned<'t> {
+        Box::pin(core::future::ready(()))
+    }
+    /// The facts of a customer, as they are known now.
     fn customer(&self, party: PartyId) -> Option<Customer>;
     /// `pricing.limitRaiseDelay` of a customer in milliseconds.
     fn raise_delay(&self, party: PartyId) -> Option<i64>;
@@ -56,6 +60,9 @@ pub trait Cell: Surroundings {
 
 /// Work that the host waits for.
 pub type Work<'t> = Pin<Box<dyn Future<Output = Result<(), DbError>> + Send + 't>>;
+
+/// A question that the module waits for; what it found, [`Cell::customer`] tells.
+pub type Learned<'t> = Pin<Box<dyn Future<Output = ()> + Send + 't>>;
 
 /// Writes an event of the module into the transaction of its change.
 pub trait Outbox: Send + Sync {
