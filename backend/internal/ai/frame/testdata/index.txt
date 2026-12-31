@@ -117,6 +117,7 @@ RadioListTile: A list tile with a radio button
 RangeSlider: Selects a range from a continuous or discrete set of values
 RatingInput: Stars the user taps to rate; each star is a button
 SearchField: A search box that reports the query once typing pauses, with optional suggestions
+SecretInput: A native keypad for a secret such as a PIN: the digits are sealed to a key of the application before anything leaves the keypad, and Dart, the page, logs and the clipboard get only the envelope
 SecurePinPad: PIN entry with an optional randomised layout and haptic-only key feedback
 SecureTextField: Hardened text entry: obscured, with no suggestions, autocorrect, clipboard or keyboard learning
 SegmentedButton: Selects one or more options from a small set of segments

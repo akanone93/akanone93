@@ -79,6 +79,10 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
         background = PluxBackgroundSync(context)
         channel = MethodChannel(binding.binaryMessenger, CHANNEL)
         channel.setMethodCallHandler(this)
+        binding.platformViewRegistry.registerViewFactory(
+            "dev.plux/secret_input",
+            PluxSecretInputFactory(binding.binaryMessenger) { activityBinding?.activity },
+        )
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {

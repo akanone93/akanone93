@@ -41,6 +41,7 @@ import 'package:plux_flutter/src/pxl/types.dart' show toJson;
 import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 
 /// The data limits in force (LIM-001): the app bundle's, else the
@@ -222,12 +223,17 @@ final class DataClient {
     this.allowDirect = _always,
     this.minimumTransport = _mapped,
     this.disabled = _never,
+    this.onUser,
     this.devTap,
   });
 
   static bool _always() => true;
   static PluxTransport _mapped() => PluxTransport.mapped;
   static bool _never(String sourceId) => false;
+
+  /// Told of a session with the application that a call started, changed or
+  /// ended, before the call completes (SEC-111).
+  final Future<void> Function(ApplicationUser user)? onUser;
 
   /// Receives one [DevNetworkCall] per request while a dev session listens
   /// (DEV-020); null otherwise, and then nothing is measured beyond the
@@ -477,6 +483,7 @@ final class DataClient {
       language: caller.language(),
       plugin: caller.pluginKey,
       digest: caller.digest,
+      withSession: withAuth,
     ),
   );
 
@@ -693,7 +700,6 @@ final class DataClient {
         '${s.kind.name}',
       );
     }
-    if (s.auth) throw unauthorised(s, 'no session with the application');
     final transport = gateway;
     if (transport == null) {
       throw DataFailure.unavailable(
@@ -713,6 +719,7 @@ final class DataClient {
           language: caller.language(),
           plugin: caller.pluginKey,
           digest: caller.digest,
+          withSession: s.auth,
         ),
         content: utf8.encode(jsonEncode(_json(params))),
         afresh: afresh,
@@ -863,12 +870,10 @@ final class DataClient {
       }
 
       String? token;
-      if (withAuth && application != null) {
-        // The user of such a call is known to the application by the session
-        // in its pass, never by a token that the gateway could read.
-        throw unauthorised(s, 'no session with the application');
-      }
-      if (withAuth) {
+      // The user of a direct or sealed call is known to the application by
+      // the session in its pass, never by a token that the gateway could
+      // read.
+      if (withAuth && application == null) {
         token = await auth.token();
         if (token == null) throw unauthorised(s, 'no signed-in user');
       }
@@ -896,7 +901,10 @@ final class DataClient {
 
       var res = await attempt(token);
       // A confirmation is single use: a transaction is never sent twice.
-      if (res.status == 401 && withAuth && confirmation == null) {
+      if (res.status == 401 &&
+          withAuth &&
+          application == null &&
+          confirmation == null) {
         token = await auth.refresh();
         if (token == null) {
           throw unauthorised(s, 'the token was not refreshed');
@@ -906,6 +914,7 @@ final class DataClient {
           throw unauthorised(s, 'the refreshed token was refused');
         }
       }
+      if (res.user case final user?) await onUser?.call(user);
       status = res.status;
       bytes = res.bytes;
       onStatus?.call(status);
@@ -923,6 +932,7 @@ final class DataClient {
       onSuccess?.call();
       return json;
     } on DataFailure catch (f) {
+      if (f.user case final user?) await onUser?.call(user);
       if (tap != null) failure = f.toException(const {});
       rethrow;
     } finally {

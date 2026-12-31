@@ -99,6 +99,7 @@ import 'package:plux_flutter/src/runtime_info.dart';
 import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/secure/secure_ui.dart';
 import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/security/app_approval.dart';
@@ -406,6 +407,9 @@ final class PluxRuntime with WidgetsBindingObserver {
             httpClient: httpClient,
             credentials: credentials,
             configSecrets: overrides.configSecrets ?? PlatformSecretStore.new,
+            sessionSecrets: config.application?.session == null
+                ? null
+                : _sessionSecrets(overrides),
             deviceKeys: overrides.deviceKeys ?? PlatformDeviceKeys.new,
             attestation: overrides.attestation ?? _platformAttestation(config),
             parallelism: config.downloadParallelism,
@@ -861,7 +865,24 @@ final class PluxRuntime with WidgetsBindingObserver {
     minimumTransport: _minimumTransport,
     disabled: (id) =>
         control.value.isOff(SwitchKind.dataSource, id, _targetingFacts),
+    onUser: (user) async => await onApplicationUser?.call(user),
   );
+
+  /// Told of each change of the session with the application (SEC-111);
+  /// `Plux` shows it to pages and clears what the last user left.
+  Future<void> Function(ApplicationUser user)? onApplicationUser;
+
+  /// The session that the last run left.
+  Future<ApplicationUser> applicationUser() async =>
+      config.application?.session == null
+      ? ApplicationUser.none
+      : await _worker.applicationUser();
+
+  /// The public half of the request key (SEC-110), or null.
+  Future<EcPublicKey?> requestKey() async =>
+      config.application?.requestKey ?? false
+      ? await _worker.requestKey()
+      : null;
 
   /// The weakest way of a data source's calls (SEC-033): the stricter of the
   /// host's and of the app's security settings. An unknown name counts as
@@ -1143,6 +1164,9 @@ final class PluxRuntime with WidgetsBindingObserver {
     settings: settings,
     report: _report,
     platforms: overrides.secure,
+    secretReceiver: config.application?.requestKey ?? false
+        ? _worker.secretReceiver
+        : null,
   );
 
   /// Evaluates feature flags and assigns experiment variants from the
@@ -2678,6 +2702,17 @@ final class PluxRuntime with WidgetsBindingObserver {
     } on FlutterError {
       return null;
     }
+  }
+
+  /// Where the session with the application is kept: the platform's secret
+  /// store, each value wrapped by a key in secure hardware (SEC-111).
+  static SecretStore Function() _sessionSecrets(RuntimeOverrides o) {
+    final inner = o.configSecrets ?? PlatformSecretStore.new;
+    final wrapper = o.keyWrapper;
+    return () => HardwareWrappedSecretStore(
+      inner(),
+      wrapper?.call() ?? const PlatformKeyWrapper(),
+    );
   }
 
   /// The platform's attestation, created on the sync isolate. This is the

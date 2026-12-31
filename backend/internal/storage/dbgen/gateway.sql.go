@@ -35,6 +35,25 @@ func (q *Queries) DeleteUserIdentityProvider(ctx context.Context, environmentID 
 	return result.RowsAffected(), nil
 }
 
+const getDeviceRequestKey = `-- name: GetDeviceRequestKey :one
+SELECT device_id, organization_id, public_key, jkt, key_storage, attestation_provider, enrolled_at FROM device_request_keys WHERE device_id = $1
+`
+
+func (q *Queries) GetDeviceRequestKey(ctx context.Context, deviceID pgtype.UUID) (DeviceRequestKey, error) {
+	row := q.db.QueryRow(ctx, getDeviceRequestKey, deviceID)
+	var i DeviceRequestKey
+	err := row.Scan(
+		&i.DeviceID,
+		&i.OrganizationID,
+		&i.PublicKey,
+		&i.Jkt,
+		&i.KeyStorage,
+		&i.AttestationProvider,
+		&i.EnrolledAt,
+	)
+	return i, err
+}
+
 const getDeviceSCAKey = `-- name: GetDeviceSCAKey :one
 SELECT device_id, organization_id, public_key, jkt, key_storage, attestation_provider, enrolled_at FROM device_sca_keys WHERE device_id = $1
 `
@@ -55,7 +74,7 @@ func (q *Queries) GetDeviceSCAKey(ctx context.Context, deviceID pgtype.UUID) (De
 }
 
 const getGatewayUpstream = `-- name: GetGatewayUpstream :one
-SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at FROM gateway_upstreams WHERE id = $1
+SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at, assert_keys FROM gateway_upstreams WHERE id = $1
 `
 
 func (q *Queries) GetGatewayUpstream(ctx context.Context, id pgtype.UUID) (GatewayUpstream, error) {
@@ -79,12 +98,13 @@ func (q *Queries) GetGatewayUpstream(ctx context.Context, id pgtype.UUID) (Gatew
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssertKeys,
 	)
 	return i, err
 }
 
 const getGatewayUpstreamByName = `-- name: GetGatewayUpstreamByName :one
-SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at FROM gateway_upstreams WHERE environment_id = $1 AND name = $2
+SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at, assert_keys FROM gateway_upstreams WHERE environment_id = $1 AND name = $2
 `
 
 type GetGatewayUpstreamByNameParams struct {
@@ -113,6 +133,7 @@ func (q *Queries) GetGatewayUpstreamByName(ctx context.Context, arg GetGatewayUp
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssertKeys,
 	)
 	return i, err
 }
@@ -140,9 +161,9 @@ func (q *Queries) GetUserIdentityProvider(ctx context.Context, environmentID pgt
 const insertGatewayUpstream = `-- name: InsertGatewayUpstream :one
 INSERT INTO gateway_upstreams
     (id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth,
-     allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-RETURNING id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at
+     allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, assert_keys)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+RETURNING id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at, assert_keys
 `
 
 type InsertGatewayUpstreamParams struct {
@@ -160,6 +181,7 @@ type InsertGatewayUpstreamParams struct {
 	RequiresAssurance     string
 	Operations            []byte
 	Audience              string
+	AssertKeys            bool
 }
 
 func (q *Queries) InsertGatewayUpstream(ctx context.Context, arg InsertGatewayUpstreamParams) (GatewayUpstream, error) {
@@ -178,6 +200,7 @@ func (q *Queries) InsertGatewayUpstream(ctx context.Context, arg InsertGatewayUp
 		arg.RequiresAssurance,
 		arg.Operations,
 		arg.Audience,
+		arg.AssertKeys,
 	)
 	var i GatewayUpstream
 	err := row.Scan(
@@ -198,12 +221,13 @@ func (q *Queries) InsertGatewayUpstream(ctx context.Context, arg InsertGatewayUp
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssertKeys,
 	)
 	return i, err
 }
 
 const listEnvironmentGatewayUpstreams = `-- name: ListEnvironmentGatewayUpstreams :many
-SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at FROM gateway_upstreams WHERE environment_id = $1 ORDER BY name
+SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at, assert_keys FROM gateway_upstreams WHERE environment_id = $1 ORDER BY name
 `
 
 func (q *Queries) ListEnvironmentGatewayUpstreams(ctx context.Context, environmentID pgtype.UUID) ([]GatewayUpstream, error) {
@@ -233,6 +257,7 @@ func (q *Queries) ListEnvironmentGatewayUpstreams(ctx context.Context, environme
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AssertKeys,
 		); err != nil {
 			return nil, err
 		}
@@ -245,7 +270,7 @@ func (q *Queries) ListEnvironmentGatewayUpstreams(ctx context.Context, environme
 }
 
 const listGatewayUpstreams = `-- name: ListGatewayUpstreams :many
-SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at FROM gateway_upstreams
+SELECT id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at, assert_keys FROM gateway_upstreams
  WHERE app_id = $1
    AND ($2::uuid IS NULL OR environment_id = $2::uuid)
    AND (environment_id, name) > ($3::uuid, $4::text)
@@ -294,6 +319,7 @@ func (q *Queries) ListGatewayUpstreams(ctx context.Context, arg ListGatewayUpstr
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AssertKeys,
 		); err != nil {
 			return nil, err
 		}
@@ -309,9 +335,9 @@ const updateGatewayUpstream = `-- name: UpdateGatewayUpstream :one
 UPDATE gateway_upstreams
    SET name = $2, base_url = $3, auth_kind = $4, auth = $5, allow_private_addresses = $6,
        timeout_ms = $7, allowed_methods = $8, requires_assurance = $9, operations = $10,
-       audience = $11, version = version + 1, updated_at = now()
+       audience = $11, assert_keys = $12, version = version + 1, updated_at = now()
  WHERE id = $1
-RETURNING id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at
+RETURNING id, organization_id, app_id, environment_id, name, base_url, auth_kind, auth, allow_private_addresses, timeout_ms, allowed_methods, requires_assurance, operations, audience, version, created_at, updated_at, assert_keys
 `
 
 type UpdateGatewayUpstreamParams struct {
@@ -326,6 +352,7 @@ type UpdateGatewayUpstreamParams struct {
 	RequiresAssurance     string
 	Operations            []byte
 	Audience              string
+	AssertKeys            bool
 }
 
 func (q *Queries) UpdateGatewayUpstream(ctx context.Context, arg UpdateGatewayUpstreamParams) (GatewayUpstream, error) {
@@ -341,6 +368,7 @@ func (q *Queries) UpdateGatewayUpstream(ctx context.Context, arg UpdateGatewayUp
 		arg.RequiresAssurance,
 		arg.Operations,
 		arg.Audience,
+		arg.AssertKeys,
 	)
 	var i GatewayUpstream
 	err := row.Scan(
@@ -361,8 +389,38 @@ func (q *Queries) UpdateGatewayUpstream(ctx context.Context, arg UpdateGatewayUp
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AssertKeys,
 	)
 	return i, err
+}
+
+const upsertDeviceRequestKey = `-- name: UpsertDeviceRequestKey :exec
+INSERT INTO device_request_keys (device_id, organization_id, public_key, jkt, key_storage, attestation_provider)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (device_id) DO UPDATE
+   SET public_key = EXCLUDED.public_key, jkt = EXCLUDED.jkt, key_storage = EXCLUDED.key_storage,
+       attestation_provider = EXCLUDED.attestation_provider, enrolled_at = now()
+`
+
+type UpsertDeviceRequestKeyParams struct {
+	DeviceID            pgtype.UUID
+	OrganizationID      pgtype.UUID
+	PublicKey           []byte
+	Jkt                 string
+	KeyStorage          string
+	AttestationProvider string
+}
+
+func (q *Queries) UpsertDeviceRequestKey(ctx context.Context, arg UpsertDeviceRequestKeyParams) error {
+	_, err := q.db.Exec(ctx, upsertDeviceRequestKey,
+		arg.DeviceID,
+		arg.OrganizationID,
+		arg.PublicKey,
+		arg.Jkt,
+		arg.KeyStorage,
+		arg.AttestationProvider,
+	)
+	return err
 }
 
 const upsertDeviceSCAKey = `-- name: UpsertDeviceSCAKey :exec

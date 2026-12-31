@@ -976,8 +976,9 @@ var matrix = map[string]entry{
 	"SecurityAdminService/DeleteConfigValue": atPerm(auth.GatewayManage, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.DeleteConfigValueRequest{AppId: f.app, EnvironmentId: f.dev, Key: "absent"}
 	})),
-	"ConfigService/GetLiveConfig": {kind: deviceRPC, build: anyone(&pluxv1.GetLiveConfigRequest{})},
-	"DeviceService/EnrolScaKey":   {kind: deviceRPC, build: anyone(&pluxv1.EnrolScaKeyRequest{})},
+	"ConfigService/GetLiveConfig":   {kind: deviceRPC, build: anyone(&pluxv1.GetLiveConfigRequest{})},
+	"DeviceService/EnrolScaKey":     {kind: deviceRPC, build: anyone(&pluxv1.EnrolScaKeyRequest{})},
+	"DeviceService/EnrolRequestKey": {kind: deviceRPC, build: anyone(&pluxv1.EnrolRequestKeyRequest{})},
 	"AuditService/CreateExportDestination": atPerm(auth.AuditExport, func(t *testing.T, f *matrixFixture) proto.Message {
 		return &pluxv1.CreateExportDestinationRequest{Name: "d" + f.name(), Kind: "syslog", Address: "siem.example.com:6514"}
 	}),

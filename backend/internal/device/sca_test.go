@@ -146,7 +146,7 @@ func TestVerifySCAAssertion(t *testing.T) {
 	if key.Storage != KeyStorageSecureEnclave || key.Provider != scaProviderAppAttest || key.JKT != scaJKT {
 		t.Errorf("verified key = %+v", key)
 	}
-	if want := binding.Hash(challenge, dpopJKT, kaJKT, scaJKT); assertor.ClientDataHash != want || assertor.LastCounter != 2 {
+	if want := binding.Hash(challenge, dpopJKT, kaJKT, scaJKT, ""); assertor.ClientDataHash != want || assertor.LastCounter != 2 {
 		t.Errorf("the assertion was checked against %x after %d, want %x", assertor.ClientDataHash, assertor.LastCounter, want)
 	}
 
@@ -155,7 +155,7 @@ func TestVerifySCAAssertion(t *testing.T) {
 	if _, _, err := s.verifyEnrolment(ctx, row, false, enrolment); err != nil {
 		t.Fatalf("no agreement key: %v", err)
 	}
-	if want := binding.Hash(challenge, dpopJKT, "", scaJKT); assertor.ClientDataHash != want {
+	if want := binding.Hash(challenge, dpopJKT, "", scaJKT, ""); assertor.ClientDataHash != want {
 		t.Error("an absent key-agreement key is not bound as the empty string")
 	}
 	row.AgreementPublicKey = agreement

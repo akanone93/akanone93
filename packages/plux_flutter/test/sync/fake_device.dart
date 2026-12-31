@@ -149,6 +149,7 @@ final class FakeAttestation implements Attestation {
       String jkt,
       String kaJkt,
       String scaJkt,
+      String requestJkt,
       List<Uint8List> chain,
     })
   >
@@ -173,6 +174,7 @@ final class FakeAttestation implements Attestation {
       String jkt,
       String kaJkt,
       String scaJkt,
+      String requestJkt,
       List<Uint8List> chain,
     })
   >
@@ -191,6 +193,7 @@ final class FakeAttestation implements Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> keyAttestationChain,
+    String requestJkt = '',
   }) async {
     final f = failure;
     if (f != null) throw f;
@@ -199,6 +202,7 @@ final class FakeAttestation implements Attestation {
       jkt: jkt,
       kaJkt: kaJkt,
       scaJkt: scaJkt,
+      requestJkt: requestJkt,
       chain: keyAttestationChain,
     ));
     return evidence;
@@ -211,12 +215,14 @@ final class FakeAttestation implements Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> scaKeyChain,
+    String requestJkt = '',
   }) async {
     enrolments.add((
       challenge: challenge,
       jkt: jkt,
       kaJkt: kaJkt,
       scaJkt: scaJkt,
+      requestJkt: requestJkt,
       chain: scaKeyChain,
     ));
     return scaEvidence;

@@ -251,6 +251,11 @@ type sealedVectors struct {
 		KeyID    string            `json:"keyId"`
 		Refused  []refusedDocument `json:"refused"`
 	} `json:"keyDocument"`
+	Releases struct {
+		Accepted statement         `json:"accepted"`
+		Permits  [2]string         `json:"permits"`
+		Refused  []refusedDocument `json:"refused"`
+	} `json:"releaseList"`
 }
 
 func scalar(t *testing.T, seed string) *ecdh.PrivateKey {
@@ -376,6 +381,7 @@ func makeSealedVectors(t *testing.T) sealedVectors {
 		v.Padding = append(v.Padding, [2]int{n, paddedSize(n)})
 	}
 	makeDocuments(t, &v, receiver)
+	makeReleaseLists(t, &v)
 	return v
 }
 
@@ -424,6 +430,37 @@ func makeDocuments(t *testing.T, v *sealedVectors, receiver *ecdh.PrivateKey) {
 		{"no key that has not ended", "ended", make(first, nil, set("keys", []string{ended}))},
 	}
 	_ = receiver
+}
+
+// makeReleaseLists adds the lists of permitted releases (SEC-036), read with
+// the roots, the time and the last number of the key document.
+func makeReleaseLists(t *testing.T, v *sealedVectors) {
+	t.Helper()
+	first, stranger := scalar(t, "root 1"), scalar(t, "stranger")
+	sum := sha256.Sum256([]byte("a bundle"))
+	d := &v.Releases
+	d.Permits = [2]string{"home", hex.EncodeToString(sum[:])}
+	list := func(k *ecdh.PrivateKey, typ, member string, value any) statement {
+		p := map[string]any{
+			"cell": v.Application, "env": v.Environment, "number": "8", "end": "1798786400000",
+			"releases": []string{d.Permits[0] + " " + d.Permits[1]},
+		}
+		if member != "" {
+			p[member] = value
+		}
+		return compactJWS(t, k, map[string]string{"alg": "ES256", "kid": "root-1", "typ": v.Label + typ}, p)
+	}
+	d.Accepted = list(first, "-releases", "", nil)
+	d.Refused = []refusedDocument{
+		{"signed by a stranger under the name of a root", "signature", list(stranger, "-releases", "", nil)},
+		{"a key document in its place", "form", list(first, "-keys", "", nil)},
+		{"another application", "application", list(first, "-releases", "cell", "app_other")},
+		{"another environment", "application", list(first, "-releases", "env", "live")},
+		{"a lower number than the last", "older", list(first, "-releases", "number", "6")},
+		{"one that has ended", "ended", list(first, "-releases", "end", "1798700000000")},
+		{"an unknown member", "form", list(first, "-releases", "note", "x")},
+		{"a release without its hash", "form", list(first, "-releases", "releases", []string{"home"})},
+	}
 }
 
 func change0(b []byte) []byte {

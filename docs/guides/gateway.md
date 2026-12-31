@@ -106,6 +106,7 @@ curl -sS "$PLUX_SERVER/plux.v1.SecurityAdminService/CreateUpstream" \
 | `operations[].plugins` | Limits the operation to named plugins that declare the capability (`SEC-080`) |
 | `allowPrivateAddresses` | Off by default. Needed when your API lives on a private network |
 | `timeoutMs` | One call's bound; `0` uses `gateway.timeout` (10 s) |
+| `assertKeys` | The assertion names the device's keys and whether each is proven to lie in secure hardware (`SEC-037`) |
 | `audience` | The `aud` of the assertion; the base URL when empty |
 
 Credentials are never in the upstream record. A `…Ref` names an **environment secret**
@@ -171,6 +172,7 @@ An access token is not an assertion.
 | `al` | The device's assurance level |
 | `usr` | `{sub, iss, claims}` of the verified end user, after a token exchange (§6) |
 | `sca` | `{cid, sh}`: the challenge ID and the base64url SHA-256 of the signed summary, for a transaction the server verified |
+| `keys` | With `assertKeys`: `[{use, jkt, proven}]`, `use` being `request` or `confirmation`, `jkt` the RFC 7638 thumbprint; `proven` is true only by the evidence of Apple or Google |
 | `jti`, `iat`, `exp`, `rh` | Uniqueness, time (60 s) and request hash |
 
 For a transaction your API sees `sca` and nothing else about the signature. **Do not verify

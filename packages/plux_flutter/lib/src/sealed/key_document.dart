@@ -81,32 +81,7 @@ final class KeyDocument {
     required DateTime now,
   }) {
     Never refuse(KeyDocumentFault f) => throw KeyDocumentRefused(f);
-    if (text.length > maxLength) refuse(KeyDocumentFault.form);
-    final parts = text.split('.');
-    if (parts.length != 3) refuse(KeyDocumentFault.form);
-    final Object? header;
-    final Uint8List payload;
-    final Uint8List signature;
-    try {
-      header = jsonDecode(utf8.decode(_decode(parts[0])));
-      payload = _decode(parts[1]);
-      signature = _decode(parts[2]);
-    } on FormatException {
-      refuse(KeyDocumentFault.form);
-    }
-    if (header is! Map<String, Object?> ||
-        header.length != 3 ||
-        header['alg'] != 'ES256' ||
-        header['typ'] != '$label-keys') {
-      refuse(KeyDocumentFault.form);
-    }
-    final root = roots[header['kid']];
-    final signed = ascii.encode('${parts[0]}.${parts[1]}');
-    if (root == null ||
-        !hasLowS(signature) ||
-        !p256Verify(root, signed, signature)) {
-      refuse(KeyDocumentFault.signature);
-    }
+    final payload = openSigned(text, type: '$label-keys', roots: roots);
     final _Payload p;
     try {
       p = _Payload.read(payload);
@@ -133,6 +108,9 @@ final class KeyDocument {
 
   /// The purpose of the keys that open sealed calls.
   static const String channel = 'channel';
+
+  /// The purpose of the key that seals a typed secret (SEC-112).
+  static const pin = 'pin';
 
   /// Its number, which only goes up.
   final int number;
@@ -217,6 +195,45 @@ final class _Payload {
   final List<String> versions;
   final List<String> methods;
   final List<ApplicationKey> keys;
+}
+
+/// The payload of [text], a compact JWS of [type] that one of [roots] signed
+/// with ES256 and the low form of s.
+///
+/// Throws [KeyDocumentRefused].
+Uint8List openSigned(
+  String text, {
+  required String type,
+  required Map<String, Uint8List> roots,
+}) {
+  Never refuse(KeyDocumentFault f) => throw KeyDocumentRefused(f);
+  if (text.length > KeyDocument.maxLength) refuse(KeyDocumentFault.form);
+  final parts = text.split('.');
+  if (parts.length != 3) refuse(KeyDocumentFault.form);
+  final Object? header;
+  final Uint8List payload;
+  final Uint8List signature;
+  try {
+    header = jsonDecode(utf8.decode(_decode(parts[0])));
+    payload = _decode(parts[1]);
+    signature = _decode(parts[2]);
+  } on FormatException {
+    refuse(KeyDocumentFault.form);
+  }
+  if (header is! Map<String, Object?> ||
+      header.length != 3 ||
+      header['alg'] != 'ES256' ||
+      header['typ'] != type) {
+    refuse(KeyDocumentFault.form);
+  }
+  final root = roots[header['kid']];
+  final signed = ascii.encode('${parts[0]}.${parts[1]}');
+  if (root == null ||
+      !hasLowS(signature) ||
+      !p256Verify(root, signed, signature)) {
+    refuse(KeyDocumentFault.signature);
+  }
+  return payload;
 }
 
 final _base64url = RegExp(r'^[A-Za-z0-9_-]*$');

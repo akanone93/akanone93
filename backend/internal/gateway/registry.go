@@ -437,6 +437,7 @@ func insertParams(id string, env dbgen.Environment, u Upstream) (dbgen.InsertGat
 		Name: u.Name, BaseUrl: u.BaseURL, AuthKind: string(u.Auth.Kind), Auth: authJSON,
 		AllowPrivateAddresses: u.AllowPrivate, TimeoutMs: int32(u.Timeout.Milliseconds()), //nolint:gosec // bounded by the limit that checks it
 		AllowedMethods: u.Methods, RequiresAssurance: assuranceOrDefault(u.Assurance), Operations: opsJSON, Audience: u.Audience,
+		AssertKeys: u.AssertKeys,
 	}, nil
 }
 
@@ -449,6 +450,7 @@ func updateParams(id pgtype.UUID, u Upstream) (dbgen.UpdateGatewayUpstreamParams
 		ID: id, Name: u.Name, BaseUrl: u.BaseURL, AuthKind: string(u.Auth.Kind), Auth: authJSON,
 		AllowPrivateAddresses: u.AllowPrivate, TimeoutMs: int32(u.Timeout.Milliseconds()), //nolint:gosec // bounded by the limit that checks it
 		AllowedMethods: u.Methods, RequiresAssurance: assuranceOrDefault(u.Assurance), Operations: opsJSON, Audience: u.Audience,
+		AssertKeys: u.AssertKeys,
 	}, nil
 }
 
@@ -488,6 +490,6 @@ func upstreamOf(row dbgen.GatewayUpstream) (Upstream, error) {
 			ClientSecretRef: a.ClientSecretRef, Scopes: a.Scopes, Header: a.Header, KeySecret: a.KeySecret,
 		},
 		AllowPrivate: row.AllowPrivateAddresses, Timeout: time.Duration(row.TimeoutMs) * time.Millisecond,
-		Methods: row.AllowedMethods, Assurance: row.RequiresAssurance, Operations: ops, Audience: row.Audience, Version: row.Version,
+		Methods: row.AllowedMethods, Assurance: row.RequiresAssurance, Operations: ops, Audience: row.Audience, AssertKeys: row.AssertKeys, Version: row.Version,
 	}, nil
 }

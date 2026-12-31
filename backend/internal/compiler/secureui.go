@@ -18,6 +18,7 @@ var secureWidgets = map[string]bool{
 	"SecureTextField":  true,
 	"SecurePinPad":     true,
 	"OtpInput":         true,
+	"SecretInput":      true,
 	"BiometricButton":  true,
 	"KycCameraCapture": true,
 }

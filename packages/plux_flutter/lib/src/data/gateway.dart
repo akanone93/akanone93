@@ -91,12 +91,22 @@ final class GatewayRequest {
   GatewayRequest keys(String path) =>
       _plain('GET', path, const {'accept': 'application/jose'}, null);
 
+  /// This request with [content] as its body, for a call that the runtime
+  /// makes of its own (SEC-111).
+  GatewayRequest withContent(Uint8List content) =>
+      _plain('POST', '/', const {}, content, call: application);
+
+  /// This request for [call].
+  GatewayRequest asCall(ApplicationCall call) =>
+      _plain('POST', '/', const {}, body, call: call);
+
   GatewayRequest _plain(
     String method,
     String path,
     Map<String, String> headers,
-    Uint8List? body,
-  ) => GatewayRequest(
+    Uint8List? body, {
+    ApplicationCall? call,
+  }) => GatewayRequest(
     upstream: upstream,
     operation: '',
     method: method,
@@ -106,6 +116,7 @@ final class GatewayRequest {
     maxRequestBytes: maxRequestBytes,
     maxResponseBytes: maxResponseBytes,
     timeout: timeout,
+    application: call,
   );
 
   @override
@@ -122,7 +133,11 @@ final class ApplicationCall {
     required this.language,
     required this.plugin,
     required this.digest,
+    this.withSession = false,
   });
+
+  /// Whether the pass needs the user's session (SEC-111).
+  final bool withSession;
 
   /// The operation's name in the application.
   final String name;

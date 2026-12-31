@@ -19,6 +19,7 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/attest/appattest"
 	"github.com/nightCode42/plux3/backend/internal/attest/appattest/receipt"
@@ -103,6 +104,11 @@ type AttestedRegistration struct {
 	// key-agreement key, DER certificates, leaf first; set on Android when
 	// the device has the key and on no other platform.
 	AgreementKeyChain [][]byte
+	// RequestKeyJWK is the key that signs the device's calls to the
+	// application (SEC-110), and RequestKeyChain its Android Key Attestation
+	// chain (SEC-037); empty when the host does not ask for one.
+	RequestKeyJWK   []byte
+	RequestKeyChain [][]byte
 }
 
 // subject is what an evidence check needs to know about the device and
@@ -117,13 +123,15 @@ type subject struct {
 	// and SCA keys, empty for a key it does not have; the evidence is bound
 	// to them with the DPoP key's (SEC-004).
 	kaJKT, scaJKT string
-	claim         KeyStorage
-	settings      Settings
+	// requestJKT is the thumbprint of the request key, empty without one.
+	requestJKT string
+	claim      KeyStorage
+	settings   Settings
 }
 
 // bindingHash is the value the platform evidence must be bound to.
 func (sub subject) bindingHash() [32]byte {
-	return binding.Hash(sub.challenge, sub.jkt, sub.kaJKT, sub.scaJKT)
+	return binding.Hash(sub.challenge, sub.jkt, sub.kaJKT, sub.scaJKT, sub.requestJKT)
 }
 
 // appAttestRecord is what is kept of an App Attest attestation.
@@ -170,16 +178,13 @@ func (s *Service) RegisterAttested(ctx context.Context, r AttestedRegistration) 
 	}
 	sub := subject{
 		appID: appID, envID: envID, production: found.Production, challenge: r.Challenge,
-		key: key, jkt: jkt, kaJKT: kaJKT, scaJKT: k.scaJKT, claim: r.KeyStorage, settings: conf,
+		key: key, jkt: jkt, kaJKT: kaJKT, scaJKT: k.scaJKT, requestJKT: k.requestJKT, claim: r.KeyStorage, settings: conf,
 	}
 	v, err := s.verify(ctx, sub, r.Evidence)
 	if err != nil {
 		return Device{}, err
 	}
-	if err := s.verifyAgreementKey(ctx, sub, v.proof, kaKey, r); err != nil {
-		return Device{}, err
-	}
-	sca, err := s.verifyRegistrationSCA(ctx, appID, found.Production, r)
+	keys, err := s.verifyOtherKeys(ctx, sub, v.proof, kaKey, r)
 	if err != nil {
 		return Device{}, err
 	}
@@ -207,10 +212,7 @@ func (s *Service) RegisterAttested(ctx context.Context, r AttestedRegistration) 
 			return fmt.Errorf("device: register: %w", err)
 		}
 		d = deviceOf(row)
-		if sca == nil {
-			return nil
-		}
-		return putSCAKey(ctx, tx, row.ID, row.OrganizationID, sca.der, sca.key)
+		return keys.put(ctx, tx, row.ID, row.OrganizationID)
 	})
 	if isUniqueViolation(err) {
 		return Device{}, plxerr.New(plxerr.AttestationFailed, "a device with this key is already registered")
@@ -219,6 +221,42 @@ func (s *Service) RegisterAttested(ctx context.Context, r AttestedRegistration) 
 		return Device{}, fmt.Errorf("device: %w", err)
 	}
 	return d, nil
+}
+
+// verifiedKeys are the keys that a registration brings beside the DPoP and
+// the key-agreement key, verified; nil for a key it does not bring.
+type verifiedKeys struct {
+	request *RequestKey
+	sca     *registeredSCA
+}
+
+// verifyOtherKeys verifies every key of a registration but the DPoP key,
+// whose evidence proved p.
+func (s *Service) verifyOtherKeys(ctx context.Context, sub subject, p Proof, kaKey *ecdsa.PublicKey, r AttestedRegistration) (verifiedKeys, error) {
+	var k verifiedKeys
+	if err := s.verifyAgreementKey(ctx, sub, p, kaKey, r); err != nil {
+		return k, err
+	}
+	var err error
+	k.request, err = s.verifyRequestKey(ctx, sub, p, requestKeyEvidence{jwk: r.RequestKeyJWK, chain: r.RequestKeyChain, android: r.Evidence.Android != nil})
+	if err != nil {
+		return k, err
+	}
+	k.sca, err = s.verifyRegistrationSCA(ctx, sub.appID, sub.production, r)
+	return k, err
+}
+
+// put stores the keys for a device.
+func (k verifiedKeys) put(ctx context.Context, tx pgx.Tx, device, organization pgtype.UUID) error {
+	if k.request != nil {
+		if err := putRequestKey(ctx, tx, device, organization, *k.request); err != nil {
+			return err
+		}
+	}
+	if k.sca == nil {
+		return nil
+	}
+	return putSCAKey(ctx, tx, device, organization, k.sca.der, k.sca.key)
 }
 
 // registrationKeys are the keys a registration submits, parsed.
@@ -230,6 +268,8 @@ type registrationKeys struct {
 	kaKey     *ecdsa.PublicKey
 	kaJKT     string
 	scaJKT    string
+	// requestJKT is empty for a device without a request key.
+	requestJKT string
 }
 
 // parseRegistrationKeys parses the DPoP, key-agreement and SCA keys of a
@@ -243,7 +283,10 @@ func parseRegistrationKeys(r AttestedRegistration) (registrationKeys, error) {
 	if k.agreement, k.kaKey, k.kaJKT, err = parseAgreementKey(r.AgreementKeyJWK); err != nil {
 		return k, err
 	}
-	k.scaJKT, err = registrationSCAThumbprint(r)
+	if k.scaJKT, err = registrationSCAThumbprint(r); err != nil || len(r.RequestKeyJWK) == 0 {
+		return k, err
+	}
+	_, k.requestJKT, err = parseRequestKey(r.RequestKeyJWK)
 	return k, err
 }
 
@@ -596,7 +639,7 @@ func (s *Service) verifyAndroid(ctx context.Context, sub subject, trust TrustCon
 		return verified{}, plxerr.New(plxerr.AttestationFailed, "the attested key is not the DPoP key")
 	}
 	verdict, err := s.attestors.PlayIntegrity.Verify(*trust.PlayIntegrity, e.PlayIntegrityToken, playintegrity.Expect{
-		PackageName: res.PackageName, RequestHash: binding.RequestHash(sub.challenge, sub.jkt, sub.kaJKT, sub.scaJKT),
+		PackageName: res.PackageName, RequestHash: binding.RequestHash(sub.challenge, sub.jkt, sub.kaJKT, sub.scaJKT, sub.requestJKT),
 		CertDigests: trust.AndroidCertDigests, MaxAge: integrityMaxAge,
 	})
 	if err != nil {

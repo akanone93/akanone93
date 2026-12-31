@@ -41,6 +41,12 @@ service DeviceService {
   // RevokeDevice withdraws a device's trust: its tokens stop working and
   // it can no longer refresh them. Administrators only (SEC-006).
   rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse) {}
+  // EnrolRequestKey stores the public half of the key that signs the device's
+  // calls to the application (SEC-110), after verifying its attestation, so
+  // that the assertion can name it as proven (SEC-037). A new key replaces
+  // the one before.
+  rpc EnrolRequestKey(EnrolRequestKeyRequest) returns (EnrolRequestKeyResponse) {}
+
   // EnrolScaKey stores the public half of the device's strong customer
   // authentication key after the server verifies its attestation, for a
   // device that created the key after it registered, or whose key was
@@ -195,6 +201,14 @@ message RegisterAttestedDeviceRequest {
   // device has no such key. The binding hash covers the thumbprints of
   // the DPoP, key-agreement and SCA keys (SEC-004, ADR-0012).
   repeated bytes key_agreement_key_attestation_chain = 14;
+  // request_public_key_jwk is the key that signs the device's calls to the
+  // application, as a JWK; empty when the host does not ask for one
+  // (SEC-110). Its thumbprint is then a fourth field of the binding hash.
+  bytes request_public_key_jwk = 15;
+  // request_key_attestation_chain is the Android Key Attestation chain of
+  // that key, created with the registration challenge; empty on other
+  // platforms (SEC-037).
+  repeated bytes request_key_attestation_chain = 16;
 }
 message RegisterAttestedDeviceResponse {
   Device device = 1;
@@ -226,6 +240,23 @@ message EnrolScaKeyRequest {
 message EnrolScaKeyResponse {
   // sca_jkt is the RFC 7638 thumbprint of the stored key.
   string sca_jkt = 1;
+}
+
+message EnrolRequestKeyRequest {
+  // challenge is a fresh challenge from CreateRegistrationChallenge; the
+  // evidence must be bound to it.
+  bytes challenge = 1;
+  // request_public_key_jwk is the public key as a JWK (RFC 7517).
+  bytes request_public_key_jwk = 2;
+  // evidence is an Android Key Attestation chain of the key, or an App
+  // Attest assertion over the binding hash that names its thumbprint.
+  AttestationEvidence evidence = 3;
+}
+message EnrolRequestKeyResponse {
+  // request_jkt is the RFC 7638 thumbprint of the stored key.
+  string request_jkt = 1;
+  // proven says whether the key is proven to lie in secure hardware.
+  bool proven = 2;
 }
 
 message RevokeDeviceRequest {

@@ -50,7 +50,7 @@ import {
   roleColor,
   shapePaint,
 } from "./paint.ts";
-import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
+import { pickerPaint, secretInputPaint, securePinPadPaint } from "./secure-pickers.ts";
 import { segmentedPaint } from "./segmented.ts";
 import { checkboxMark } from "./selection.ts";
 import { stepperPaint } from "./stepper.ts";
@@ -332,6 +332,7 @@ function table(props: Obj, r: Rect, theme: PaintTheme, part: (name: string) => R
 const painters: ReadonlyMap<string, Painter> = new Map<string, Painter>([
   ["Table", table],
   ["SegmentedButton", (props, r, theme) => segmentedPaint(props, r, theme) ?? {}],
+  ["SecretInput", secretInputPaint],
   ["SecurePinPad", securePinPadPaint],
   ["CurrencyPicker", (props, r, theme, part) => pickerPaint(props, r, theme, "currency", part)],
   ["CountryPicker", (props, r, theme, part) => pickerPaint(props, r, theme, "country", part)],

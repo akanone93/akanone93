@@ -16,11 +16,12 @@ type vector struct {
 	JKT          string `json:"jkt"`
 	KAJKT        string `json:"kaJkt"`
 	SCAJKT       string `json:"scaJkt"`
+	RequestJKT   string `json:"requestJkt"`
 	HashHex      string `json:"hashHex"`
 	RequestHash  string `json:"requestHash"`
 }
 
-// Verifies: SEC-004.
+// Verifies: SEC-004, SEC-037.
 // The binding reproduces the vectors shared with the Dart runtime.
 func TestSharedVectors(t *testing.T) {
 	t.Parallel()
@@ -39,11 +40,11 @@ func TestSharedVectors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := Hash(challenge, v.JKT, v.KAJKT, v.SCAJKT)
+		got := Hash(challenge, v.JKT, v.KAJKT, v.SCAJKT, v.RequestJKT)
 		if hex.EncodeToString(got[:]) != v.HashHex {
 			t.Errorf("%s: Hash = %x, want %s", v.Name, got, v.HashHex)
 		}
-		if rh := RequestHash(challenge, v.JKT, v.KAJKT, v.SCAJKT); rh != v.RequestHash {
+		if rh := RequestHash(challenge, v.JKT, v.KAJKT, v.SCAJKT, v.RequestJKT); rh != v.RequestHash {
 			t.Errorf("%s: RequestHash = %q, want %q", v.Name, rh, v.RequestHash)
 		}
 	}
@@ -54,14 +55,15 @@ func TestSharedVectors(t *testing.T) {
 // thumbprint cannot move from one field to its neighbour.
 func TestEveryInputIsCovered(t *testing.T) {
 	t.Parallel()
-	base := Hash([]byte("c"), "d", "k", "s")
+	base := Hash([]byte("c"), "d", "k", "s", "")
 	for name, other := range map[string][32]byte{
-		"challenge":     Hash([]byte("c2"), "d", "k", "s"),
-		"dpop":          Hash([]byte("c"), "d2", "k", "s"),
-		"agreement key": Hash([]byte("c"), "d", "k2", "s"),
-		"SCA key":       Hash([]byte("c"), "d", "k", "s2"),
-		"no SCA key":    Hash([]byte("c"), "d", "k", ""),
-		"shifted":       Hash([]byte("c"), "dk", "", "s"),
+		"challenge":     Hash([]byte("c2"), "d", "k", "s", ""),
+		"dpop":          Hash([]byte("c"), "d2", "k", "s", ""),
+		"agreement key": Hash([]byte("c"), "d", "k2", "s", ""),
+		"SCA key":       Hash([]byte("c"), "d", "k", "s2", ""),
+		"no SCA key":    Hash([]byte("c"), "d", "k", "", ""),
+		"request key":   Hash([]byte("c"), "d", "k", "s", "r"),
+		"shifted":       Hash([]byte("c"), "dk", "", "s", ""),
 	} {
 		if other == base {
 			t.Errorf("changing the %s does not change the binding", name)

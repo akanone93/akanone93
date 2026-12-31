@@ -3437,6 +3437,28 @@ var widgets = [...]Widget{
 		},
 	},
 	{
+		Type: "SecretInput", ID: 209, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.7.0"},
+		Category: "input", Icon: "dialpad", Description: "A native keypad for a secret such as a PIN: the digits are sealed to a key of the application before anything leaves the keypad, and Dart, the page, logs and the clipboard get only the envelope (SEC-112).",
+		Platforms: PlatformAndroid | PlatformIOS, Cost: 150, Role: RoleButton, Interactive: true,
+		Channels: []ChannelClass{{Channel: "ussd", Class: ClassMapped, Mapping: "input", Input: "pin"}},
+		Props: []Prop{
+			{Name: "purpose", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "What the secret is used for, sealed with it."},
+			{Name: "subject", ID: 2, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The hash of what the secret is for: base64url of 32 bytes, sealed with it."},
+			{Name: "nonce", ID: 3, Type: "string", Required: true, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The application's one-time number: base64url of 32 bytes, sealed with it."},
+			{Name: "party", ID: 4, Type: "string", Required: false, Default: "\"\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The person as the application knows them, sealed with the secret; empty while the application does not know them."},
+			{Name: "minLength", ID: 5, Type: "int", Required: false, Default: "4", Constraints: Constraints{Min: Bound{Value: 4, Set: true}, Max: Bound{Value: 12, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The fewest digits."},
+			{Name: "maxLength", ID: 6, Type: "int", Required: false, Default: "6", Constraints: Constraints{Min: Bound{Value: 4, Set: true}, Max: Bound{Value: 12, Set: true}}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The most digits; with the last one the secret is sealed."},
+			{Name: "mixed", ID: 7, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether the digits stand in another order each time."},
+			{Name: "confirmLabel", ID: 8, Type: "string", Required: false, Default: "\"Continue\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The accessibility label of the key that seals a secret shorter than `maxLength`."},
+			{Name: "backLabel", ID: 9, Type: "string", Required: false, Default: "\"Delete\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The accessibility label of the key that takes back a digit."},
+		},
+		Events: []Event{
+			{Name: "onSealed", ID: 1, Payload: "string", Sensitive: false, Revision: 1, Deprecated: nil, Description: "Fires with the envelope, canonical JSON, which only the application can open."},
+			{Name: "onChanged", ID: 2, Payload: "int", Sensitive: false, Revision: 1, Deprecated: nil, Description: "Fires with the number of digits entered."},
+			{Name: "onFailed", ID: 3, Payload: "string", Sensitive: false, Revision: 1, Deprecated: nil, Description: "Fires with a PLX code when the secret could not be sealed; the digits are gone."},
+		},
+	},
+	{
 		Type: "SecurePinPad", ID: 105, Layer: 2, Phase: "P6", Revision: 1, Runtimes: []string{"0.4.0"},
 		Category: "input", Icon: "dialpad", Description: "PIN entry with an optional randomised layout and haptic-only key feedback (SEC-090).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 150, Role: RoleButton, Interactive: true,

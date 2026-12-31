@@ -14,6 +14,7 @@ import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/config.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 
 /// Holds the runtime of the container.
@@ -137,6 +138,7 @@ final class PluxEnvironment {
     this.brand,
     this.consent = PluxConsent.necessaryOnly,
     this.user,
+    this.application,
     this.authDelegate,
     this.authRevision = 0,
   });
@@ -155,6 +157,10 @@ final class PluxEnvironment {
 
   /// The user context.
   final PluxUser? user;
+
+  /// The user as the application behind the gateway knows it (SEC-111); it
+  /// takes the place of [user] while someone is signed in there.
+  final ApplicationUser? application;
 
   /// The auth delegate (from P4).
   final PluxAuthDelegate? authDelegate;

@@ -246,5 +246,90 @@
         }
       }
     ]
+  },
+  "releaseList": {
+    "accepted": {
+      "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+      "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"test\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+      "signature": "asIk8os39SyyjtDTvbGT1Mdg+XTLZFnWGIlI9ly2aX89ORX4jQ/f88ktz5FkC6rASshVZ8qzCVY5ngZohubJdw=="
+    },
+    "permits": [
+      "home",
+      "cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f"
+    ],
+    "refused": [
+      {
+        "name": "signed by a stranger under the name of a root",
+        "reason": "signature",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"test\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "VfFoqufgUwXPYWiFDxafA/FLHip6THLG4J1qWFSFzlA88EVs9Y7mHMsrFkkgOiyJzysZ6aUb5K7J36qIGjXXmw=="
+        }
+      },
+      {
+        "name": "a key document in its place",
+        "reason": "form",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-keys\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"test\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "8cD0VWp4iCEaEqQwRUDEJX9vvfFC0S7r47l0LiEspXkO10RbMvZMd5FFETVshA7YkfZ7mI8K/9ZjrjAUVAw6Jw=="
+        }
+      },
+      {
+        "name": "another application",
+        "reason": "application",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_other\",\"end\":\"1798786400000\",\"env\":\"test\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "1yaT1M7yRjlS8xrWnRaNKbliEnrghzhQNyLkoCUje7snQkQYPX/wvXtpz0/K1nmhKz2nVM5ZArYBYnHZ4+Qunw=="
+        }
+      },
+      {
+        "name": "another environment",
+        "reason": "application",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"live\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "V/deR/6Th6g3Uea+6Tfgk8uKTfoDSDcu/BhIhvsFZahJscw8snVYTE5iUlZ8ao2G0G2z0lrj7vtd8HKq50kSPA=="
+        }
+      },
+      {
+        "name": "a lower number than the last",
+        "reason": "older",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"test\",\"number\":\"6\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "cObv/yrhRL3v//Kkxvq/H66WFvtBAJOLv/WJsTTK3Qh3TVqKFIGrMPOUx36ToQXrKSQJSIfeO3PN8iNgBa7PqQ=="
+        }
+      },
+      {
+        "name": "one that has ended",
+        "reason": "ended",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798700000000\",\"env\":\"test\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "uPNv+ZgHjWayP+XUOedw+Bmwz15+N4i/VUcGLakBS8kbE9ngNMVvmNUbGy4J37HWXrY+pMIEcx4TFsS6Ulr7SA=="
+        }
+      },
+      {
+        "name": "an unknown member",
+        "reason": "form",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"test\",\"note\":\"x\",\"number\":\"8\",\"releases\":[\"home cd98c950d629c66548537b4ecd68dab3e8cf59974ba6e40df5a1a7354b39db5f\"]}",
+          "signature": "1T9yLO8wvm7VVOG/AqKjRM4gFJ+0EOORY/VbrQinzjcnjrGzia4r5oyko1S+iQpeqAYZOaXGPIHBmq78FD7yOg=="
+        }
+      },
+      {
+        "name": "a release without its hash",
+        "reason": "form",
+        "document": {
+          "header": "{\"alg\":\"ES256\",\"kid\":\"root-1\",\"typ\":\"example-releases\"}",
+          "payload": "{\"cell\":\"app_example\",\"end\":\"1798786400000\",\"env\":\"test\",\"number\":\"8\",\"releases\":[\"home\"]}",
+          "signature": "HSokt/cVnA7Mv36o75LtP4Tju37QOZpX+2oJCw6czJIweWJyVq0emK0YKEXHuP56KpBDHGNY56b8Cp86vBE+TQ=="
+        }
+      }
+    ]
   }
 }

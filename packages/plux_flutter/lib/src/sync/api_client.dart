@@ -505,6 +505,7 @@ final class PluxApiClient {
     required DeviceKey key,
     required AttestationEvidence evidence,
     DeviceKey? agreementKey,
+    DeviceKey? requestKey,
     DeviceKey? scaKey,
     AttestationEvidence? scaEvidence,
   }) async {
@@ -540,6 +541,16 @@ final class PluxApiClient {
         'keyAgreementKeyAttestationChain': [
           for (final c in agreementKey.attestationChain) base64.encode(c),
         ],
+      // The key that signs calls to the application, with its own chain
+      // (SEC-037).
+      if (requestKey != null)
+        'requestPublicKeyJwk': base64.encode(
+          utf8.encode(jsonEncode(requestKey.publicKey.jwk)),
+        ),
+      if (requestKey != null && evidence is AndroidEvidence)
+        'requestKeyAttestationChain': [
+          for (final c in requestKey.attestationChain) base64.encode(c),
+        ],
       // The key that signs transaction confirmations, with its own
       // evidence (SEC-027).
       if (scaKey != null && scaEvidence != null) ...{
@@ -556,6 +567,21 @@ final class PluxApiClient {
     }
     return id;
   }
+
+  /// Enrols the key that signs the device's calls to the application
+  /// (SEC-037), bound to a fresh [challenge] by [evidence].
+  Future<void> enrolRequestKey({
+    required DeviceToken token,
+    required Uint8List challenge,
+    required DeviceKey requestKey,
+    required AttestationEvidence evidence,
+  }) => _call('plux.v1.DeviceService/EnrolRequestKey', {
+    'challenge': base64.encode(challenge),
+    'requestPublicKeyJwk': base64.encode(
+      utf8.encode(jsonEncode(requestKey.publicKey.jwk)),
+    ),
+    'evidence': _evidence(evidence),
+  }, token: token);
 
   /// Enrols the SCA key [scaKey] of a registered device (SEC-027), bound to
   /// the fresh [challenge] by [evidence]; the key's thumbprint as the server

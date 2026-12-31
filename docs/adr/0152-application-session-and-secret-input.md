@@ -48,8 +48,9 @@ and by JSON Pointer where their answers hold the token, its end, the role and th
 - When a session ends, or its person or role changes, the runtime clears state, cache, outbox and stored data of all
   plugins before the next page is built.
 
-**Time.** A refusal or an answer of a session operation may have a member `time`, an instant. If it differs from the
-phone's clock by more than a second, passes follow it from then on, and a call refused for its time is sent once more.
+**Time.** An application that refuses a pass for its time names its own time in the member `time` of the refusal, and only
+then. Passes follow it from then on, and the call is sent once more. Only a sealed refusal counts: a direct one could
+come from the gateway, which could so date a pass ahead.
 
 **Secret input.** The component `SecretInput` is a native view with its own keypad of digits, in mixed order if the page
 asks for it. While it is shown the window is protected against pictures and recordings, a touch through a foreign

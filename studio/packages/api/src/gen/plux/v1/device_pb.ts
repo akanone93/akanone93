@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/device.proto.
  */
 export const file_plux_v1_device: GenFile = /*@__PURE__*/
-  fileDesc("ChRwbHV4L3YxL2RldmljZS5wcm90bxIHcGx1eC52MSLHAwoGRGV2aWNlEgoKAmlkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgDIAEoCRIQCghwbGF0Zm9ybRgEIAEoCRISCgpvc192ZXJzaW9uGAUgASgJEhcKD3J1bnRpbWVfdmVyc2lvbhgGIAEoCRISCgpob3N0X2J1aWxkGAcgASgJEhcKD2Fzc3VyYW5jZV9sZXZlbBgIIAEoCRIaChJpbnN0YWxsZWRfc2VxdWVuY2UYCSABKAMSMQoNcmVnaXN0ZXJlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMbGFzdF9zZWVuX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIoCgtrZXlfc3RvcmFnZRgMIAEoDjITLnBsdXgudjEuS2V5U3RvcmFnZRIwCgthdHRlc3RhdGlvbhgNIAEoCzIbLnBsdXgudjEuQXR0ZXN0YXRpb25TdW1tYXJ5Ei4KCnJldm9rZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCGRwb3Bfamt0GA8gASgJIn4KEkF0dGVzdGF0aW9uU3VtbWFyeRIQCghwcm92aWRlchgBIAEoCRIvCgt2ZXJpZmllZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIdmVyZGljdHMYAyADKAkSEwoLcmlza19tZXRyaWMYBCABKAUiTgoPQW5kcm9pZEV2aWRlbmNlEh0KFWtleV9hdHRlc3RhdGlvbl9jaGFpbhgBIAMoDBIcChRwbGF5X2ludGVncml0eV90b2tlbhgCIAEoCSJiCgtJb3NFdmlkZW5jZRIZChFhcHBfYXR0ZXN0X2tleV9pZBgBIAEoDBIaChJhdHRlc3RhdGlvbl9vYmplY3QYAiABKAwSHAoUYXBwX2F0dGVzdF9hc3NlcnRpb24YAyABKAwiJwoTRGV2ZWxvcG1lbnRFdmlkZW5jZRIQCghidWlsZF9pZBgBIAEoCSKoAQoTQXR0ZXN0YXRpb25FdmlkZW5jZRIrCgdhbmRyb2lkGAEgASgLMhgucGx1eC52MS5BbmRyb2lkRXZpZGVuY2VIABIjCgNpb3MYAiABKAsyFC5wbHV4LnYxLklvc0V2aWRlbmNlSAASMwoLZGV2ZWxvcG1lbnQYAyABKAsyHC5wbHV4LnYxLkRldmVsb3BtZW50RXZpZGVuY2VIAEIKCghldmlkZW5jZSJJCiJDcmVhdGVSZWdpc3RyYXRpb25DaGFsbGVuZ2VSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCSJoCiNDcmVhdGVSZWdpc3RyYXRpb25DaGFsbGVuZ2VSZXNwb25zZRIRCgljaGFsbGVuZ2UYASABKAwSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAixAMKHVJlZ2lzdGVyQXR0ZXN0ZWREZXZpY2VSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIQCghwbGF0Zm9ybRgDIAEoCRISCgpvc192ZXJzaW9uGAQgASgJEhcKD3J1bnRpbWVfdmVyc2lvbhgFIAEoCRISCgpob3N0X2J1aWxkGAYgASgJEhEKCWNoYWxsZW5nZRgHIAEoDBIbChNkcG9wX3B1YmxpY19rZXlfandrGAggASgMEigKC2tleV9zdG9yYWdlGAkgASgOMhMucGx1eC52MS5LZXlTdG9yYWdlEi4KCGV2aWRlbmNlGAogASgLMhwucGx1eC52MS5BdHRlc3RhdGlvbkV2aWRlbmNlEiQKHGtleV9hZ3JlZW1lbnRfcHVibGljX2tleV9qd2sYCyABKAwSGgoSc2NhX3B1YmxpY19rZXlfandrGAwgASgMEjIKDHNjYV9ldmlkZW5jZRgNIAEoCzIcLnBsdXgudjEuQXR0ZXN0YXRpb25FdmlkZW5jZRIrCiNrZXlfYWdyZWVtZW50X2tleV9hdHRlc3RhdGlvbl9jaGFpbhgOIAMoDCJBCh5SZWdpc3RlckF0dGVzdGVkRGV2aWNlUmVzcG9uc2USHwoGZGV2aWNlGAEgASgLMg8ucGx1eC52MS5EZXZpY2UibQoVUmVhdHRlc3REZXZpY2VSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIRCgljaGFsbGVuZ2UYAiABKAwSLgoIZXZpZGVuY2UYAyABKAsyHC5wbHV4LnYxLkF0dGVzdGF0aW9uRXZpZGVuY2UiOQoWUmVhdHRlc3REZXZpY2VSZXNwb25zZRIfCgZkZXZpY2UYASABKAsyDy5wbHV4LnYxLkRldmljZSJ3ChJFbnJvbFNjYUtleVJlcXVlc3QSEQoJY2hhbGxlbmdlGAEgASgMEhoKEnNjYV9wdWJsaWNfa2V5X2p3axgCIAEoDBIyCgxzY2FfZXZpZGVuY2UYAyABKAsyHC5wbHV4LnYxLkF0dGVzdGF0aW9uRXZpZGVuY2UiJgoTRW5yb2xTY2FLZXlSZXNwb25zZRIPCgdzY2Ffamt0GAEgASgJIjgKE1Jldm9rZURldmljZVJlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEg4KBnJlYXNvbhgCIAEoCSI3ChRSZXZva2VEZXZpY2VSZXNwb25zZRIfCgZkZXZpY2UYASABKAsyDy5wbHV4LnYxLkRldmljZSKPAQoVUmVnaXN0ZXJEZXZpY2VSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIQCghwbGF0Zm9ybRgDIAEoCRISCgpvc192ZXJzaW9uGAQgASgJEhcKD3J1bnRpbWVfdmVyc2lvbhgFIAEoCRISCgpob3N0X2J1aWxkGAYgASgJIlAKFlJlZ2lzdGVyRGV2aWNlUmVzcG9uc2USHwoGZGV2aWNlGAEgASgLMg8ucGx1eC52MS5EZXZpY2USFQoNZGV2aWNlX3NlY3JldBgCIAEoCSIeChBHZXREZXZpY2VSZXF1ZXN0EgoKAmlkGAEgASgJIjQKEUdldERldmljZVJlc3BvbnNlEh8KBmRldmljZRgBIAEoCzIPLnBsdXgudjEuRGV2aWNlIlkKEkxpc3REZXZpY2VzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSFgoOZW52aXJvbm1lbnRfaWQYAiABKAkSGwoEcGFnZRgDIAEoCzINLnBsdXgudjEuUGFnZSJaChNMaXN0RGV2aWNlc1Jlc3BvbnNlEiAKB2RldmljZXMYASADKAsyDy5wbHV4LnYxLkRldmljZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IoIBChZSZXBvcnRJbnN0YWxsZWRSZXF1ZXN0EhEKCWRldmljZV9pZBgBIAEoCRIYChByZWxlYXNlX3NlcXVlbmNlGAIgASgDEg0KBXRoZW1lGAMgASgJEhoKEnRleHRfc2NhbGVfcGVyY2VudBgEIAEoBRIQCgh1c2VyX3JlZhgFIAEoCSIZChdSZXBvcnRJbnN0YWxsZWRSZXNwb25zZSJSChhSZWdpc3RlclB1c2hUb2tlblJlcXVlc3QSJwoIcHJvdmlkZXIYASABKA4yFS5wbHV4LnYxLlB1c2hQcm92aWRlchINCgV0b2tlbhgCIAEoCSIbChlSZWdpc3RlclB1c2hUb2tlblJlc3BvbnNlIhcKFUNsZWFyUHVzaFRva2VuUmVxdWVzdCIYChZDbGVhclB1c2hUb2tlblJlc3BvbnNlKpMBCgpLZXlTdG9yYWdlEhsKF0tFWV9TVE9SQUdFX1VOU1BFQ0lGSUVEEAASGAoUS0VZX1NUT1JBR0VfU09GVFdBUkUQARITCg9LRVlfU1RPUkFHRV9URUUQAhIZChVLRVlfU1RPUkFHRV9TVFJPTkdCT1gQAxIeChpLRVlfU1RPUkFHRV9TRUNVUkVfRU5DTEFWRRAEKlwKDFB1c2hQcm92aWRlchIdChlQVVNIX1BST1ZJREVSX1VOU1BFQ0lGSUVEEAASFQoRUFVTSF9QUk9WSURFUl9GQ00QARIWChJQVVNIX1BST1ZJREVSX0FQTlMQAjLEBwoNRGV2aWNlU2VydmljZRJRCg5SZWdpc3RlckRldmljZRIeLnBsdXgudjEuUmVnaXN0ZXJEZXZpY2VSZXF1ZXN0Gh8ucGx1eC52MS5SZWdpc3RlckRldmljZVJlc3BvbnNlEkIKCUdldERldmljZRIZLnBsdXgudjEuR2V0RGV2aWNlUmVxdWVzdBoaLnBsdXgudjEuR2V0RGV2aWNlUmVzcG9uc2USSAoLTGlzdERldmljZXMSGy5wbHV4LnYxLkxpc3REZXZpY2VzUmVxdWVzdBocLnBsdXgudjEuTGlzdERldmljZXNSZXNwb25zZRJUCg9SZXBvcnRJbnN0YWxsZWQSHy5wbHV4LnYxLlJlcG9ydEluc3RhbGxlZFJlcXVlc3QaIC5wbHV4LnYxLlJlcG9ydEluc3RhbGxlZFJlc3BvbnNlEloKEVJlZ2lzdGVyUHVzaFRva2VuEiEucGx1eC52MS5SZWdpc3RlclB1c2hUb2tlblJlcXVlc3QaIi5wbHV4LnYxLlJlZ2lzdGVyUHVzaFRva2VuUmVzcG9uc2USUQoOQ2xlYXJQdXNoVG9rZW4SHi5wbHV4LnYxLkNsZWFyUHVzaFRva2VuUmVxdWVzdBofLnBsdXgudjEuQ2xlYXJQdXNoVG9rZW5SZXNwb25zZRJ4ChtDcmVhdGVSZWdpc3RyYXRpb25DaGFsbGVuZ2USKy5wbHV4LnYxLkNyZWF0ZVJlZ2lzdHJhdGlvbkNoYWxsZW5nZVJlcXVlc3QaLC5wbHV4LnYxLkNyZWF0ZVJlZ2lzdHJhdGlvbkNoYWxsZW5nZVJlc3BvbnNlEmkKFlJlZ2lzdGVyQXR0ZXN0ZWREZXZpY2USJi5wbHV4LnYxLlJlZ2lzdGVyQXR0ZXN0ZWREZXZpY2VSZXF1ZXN0GicucGx1eC52MS5SZWdpc3RlckF0dGVzdGVkRGV2aWNlUmVzcG9uc2USUQoOUmVhdHRlc3REZXZpY2USHi5wbHV4LnYxLlJlYXR0ZXN0RGV2aWNlUmVxdWVzdBofLnBsdXgudjEuUmVhdHRlc3REZXZpY2VSZXNwb25zZRJLCgxSZXZva2VEZXZpY2USHC5wbHV4LnYxLlJldm9rZURldmljZVJlcXVlc3QaHS5wbHV4LnYxLlJldm9rZURldmljZVJlc3BvbnNlEkgKC0Vucm9sU2NhS2V5EhsucGx1eC52MS5FbnJvbFNjYUtleVJlcXVlc3QaHC5wbHV4LnYxLkVucm9sU2NhS2V5UmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChRwbHV4L3YxL2RldmljZS5wcm90bxIHcGx1eC52MSLHAwoGRGV2aWNlEgoKAmlkGAEgASgJEg4KBmFwcF9pZBgCIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgDIAEoCRIQCghwbGF0Zm9ybRgEIAEoCRISCgpvc192ZXJzaW9uGAUgASgJEhcKD3J1bnRpbWVfdmVyc2lvbhgGIAEoCRISCgpob3N0X2J1aWxkGAcgASgJEhcKD2Fzc3VyYW5jZV9sZXZlbBgIIAEoCRIaChJpbnN0YWxsZWRfc2VxdWVuY2UYCSABKAMSMQoNcmVnaXN0ZXJlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMbGFzdF9zZWVuX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIoCgtrZXlfc3RvcmFnZRgMIAEoDjITLnBsdXgudjEuS2V5U3RvcmFnZRIwCgthdHRlc3RhdGlvbhgNIAEoCzIbLnBsdXgudjEuQXR0ZXN0YXRpb25TdW1tYXJ5Ei4KCnJldm9rZWRfYXQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCGRwb3Bfamt0GA8gASgJIn4KEkF0dGVzdGF0aW9uU3VtbWFyeRIQCghwcm92aWRlchgBIAEoCRIvCgt2ZXJpZmllZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIdmVyZGljdHMYAyADKAkSEwoLcmlza19tZXRyaWMYBCABKAUiTgoPQW5kcm9pZEV2aWRlbmNlEh0KFWtleV9hdHRlc3RhdGlvbl9jaGFpbhgBIAMoDBIcChRwbGF5X2ludGVncml0eV90b2tlbhgCIAEoCSJiCgtJb3NFdmlkZW5jZRIZChFhcHBfYXR0ZXN0X2tleV9pZBgBIAEoDBIaChJhdHRlc3RhdGlvbl9vYmplY3QYAiABKAwSHAoUYXBwX2F0dGVzdF9hc3NlcnRpb24YAyABKAwiJwoTRGV2ZWxvcG1lbnRFdmlkZW5jZRIQCghidWlsZF9pZBgBIAEoCSKoAQoTQXR0ZXN0YXRpb25FdmlkZW5jZRIrCgdhbmRyb2lkGAEgASgLMhgucGx1eC52MS5BbmRyb2lkRXZpZGVuY2VIABIjCgNpb3MYAiABKAsyFC5wbHV4LnYxLklvc0V2aWRlbmNlSAASMwoLZGV2ZWxvcG1lbnQYAyABKAsyHC5wbHV4LnYxLkRldmVsb3BtZW50RXZpZGVuY2VIAEIKCghldmlkZW5jZSJJCiJDcmVhdGVSZWdpc3RyYXRpb25DaGFsbGVuZ2VSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCSJoCiNDcmVhdGVSZWdpc3RyYXRpb25DaGFsbGVuZ2VSZXNwb25zZRIRCgljaGFsbGVuZ2UYASABKAwSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiiwQKHVJlZ2lzdGVyQXR0ZXN0ZWREZXZpY2VSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRITCgtlbnZpcm9ubWVudBgCIAEoCRIQCghwbGF0Zm9ybRgDIAEoCRISCgpvc192ZXJzaW9uGAQgASgJEhcKD3J1bnRpbWVfdmVyc2lvbhgFIAEoCRISCgpob3N0X2J1aWxkGAYgASgJEhEKCWNoYWxsZW5nZRgHIAEoDBIbChNkcG9wX3B1YmxpY19rZXlfandrGAggASgMEigKC2tleV9zdG9yYWdlGAkgASgOMhMucGx1eC52MS5LZXlTdG9yYWdlEi4KCGV2aWRlbmNlGAogASgLMhwucGx1eC52MS5BdHRlc3RhdGlvbkV2aWRlbmNlEiQKHGtleV9hZ3JlZW1lbnRfcHVibGljX2tleV9qd2sYCyABKAwSGgoSc2NhX3B1YmxpY19rZXlfandrGAwgASgMEjIKDHNjYV9ldmlkZW5jZRgNIAEoCzIcLnBsdXgudjEuQXR0ZXN0YXRpb25FdmlkZW5jZRIrCiNrZXlfYWdyZWVtZW50X2tleV9hdHRlc3RhdGlvbl9jaGFpbhgOIAMoDBIeChZyZXF1ZXN0X3B1YmxpY19rZXlfandrGA8gASgMEiUKHXJlcXVlc3Rfa2V5X2F0dGVzdGF0aW9uX2NoYWluGBAgAygMIkEKHlJlZ2lzdGVyQXR0ZXN0ZWREZXZpY2VSZXNwb25zZRIfCgZkZXZpY2UYASABKAsyDy5wbHV4LnYxLkRldmljZSJtChVSZWF0dGVzdERldmljZVJlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEhEKCWNoYWxsZW5nZRgCIAEoDBIuCghldmlkZW5jZRgDIAEoCzIcLnBsdXgudjEuQXR0ZXN0YXRpb25FdmlkZW5jZSI5ChZSZWF0dGVzdERldmljZVJlc3BvbnNlEh8KBmRldmljZRgBIAEoCzIPLnBsdXgudjEuRGV2aWNlIncKEkVucm9sU2NhS2V5UmVxdWVzdBIRCgljaGFsbGVuZ2UYASABKAwSGgoSc2NhX3B1YmxpY19rZXlfandrGAIgASgMEjIKDHNjYV9ldmlkZW5jZRgDIAEoCzIcLnBsdXgudjEuQXR0ZXN0YXRpb25FdmlkZW5jZSImChNFbnJvbFNjYUtleVJlc3BvbnNlEg8KB3NjYV9qa3QYASABKAkiewoWRW5yb2xSZXF1ZXN0S2V5UmVxdWVzdBIRCgljaGFsbGVuZ2UYASABKAwSHgoWcmVxdWVzdF9wdWJsaWNfa2V5X2p3axgCIAEoDBIuCghldmlkZW5jZRgDIAEoCzIcLnBsdXgudjEuQXR0ZXN0YXRpb25FdmlkZW5jZSI+ChdFbnJvbFJlcXVlc3RLZXlSZXNwb25zZRITCgtyZXF1ZXN0X2prdBgBIAEoCRIOCgZwcm92ZW4YAiABKAgiOAoTUmV2b2tlRGV2aWNlUmVxdWVzdBIRCglkZXZpY2VfaWQYASABKAkSDgoGcmVhc29uGAIgASgJIjcKFFJldm9rZURldmljZVJlc3BvbnNlEh8KBmRldmljZRgBIAEoCzIPLnBsdXgudjEuRGV2aWNlIo8BChVSZWdpc3RlckRldmljZVJlcXVlc3QSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJEhAKCHBsYXRmb3JtGAMgASgJEhIKCm9zX3ZlcnNpb24YBCABKAkSFwoPcnVudGltZV92ZXJzaW9uGAUgASgJEhIKCmhvc3RfYnVpbGQYBiABKAkiUAoWUmVnaXN0ZXJEZXZpY2VSZXNwb25zZRIfCgZkZXZpY2UYASABKAsyDy5wbHV4LnYxLkRldmljZRIVCg1kZXZpY2Vfc2VjcmV0GAIgASgJIh4KEEdldERldmljZVJlcXVlc3QSCgoCaWQYASABKAkiNAoRR2V0RGV2aWNlUmVzcG9uc2USHwoGZGV2aWNlGAEgASgLMg8ucGx1eC52MS5EZXZpY2UiWQoSTGlzdERldmljZXNSZXF1ZXN0Eg4KBmFwcF9pZBgBIAEoCRIWCg5lbnZpcm9ubWVudF9pZBgCIAEoCRIbCgRwYWdlGAMgASgLMg0ucGx1eC52MS5QYWdlIloKE0xpc3REZXZpY2VzUmVzcG9uc2USIAoHZGV2aWNlcxgBIAMoCzIPLnBsdXgudjEuRGV2aWNlEiEKBHBhZ2UYAiABKAsyEy5wbHV4LnYxLlBhZ2VSZXN1bHQiggEKFlJlcG9ydEluc3RhbGxlZFJlcXVlc3QSEQoJZGV2aWNlX2lkGAEgASgJEhgKEHJlbGVhc2Vfc2VxdWVuY2UYAiABKAMSDQoFdGhlbWUYAyABKAkSGgoSdGV4dF9zY2FsZV9wZXJjZW50GAQgASgFEhAKCHVzZXJfcmVmGAUgASgJIhkKF1JlcG9ydEluc3RhbGxlZFJlc3BvbnNlIlIKGFJlZ2lzdGVyUHVzaFRva2VuUmVxdWVzdBInCghwcm92aWRlchgBIAEoDjIVLnBsdXgudjEuUHVzaFByb3ZpZGVyEg0KBXRva2VuGAIgASgJIhsKGVJlZ2lzdGVyUHVzaFRva2VuUmVzcG9uc2UiFwoVQ2xlYXJQdXNoVG9rZW5SZXF1ZXN0IhgKFkNsZWFyUHVzaFRva2VuUmVzcG9uc2UqkwEKCktleVN0b3JhZ2USGwoXS0VZX1NUT1JBR0VfVU5TUEVDSUZJRUQQABIYChRLRVlfU1RPUkFHRV9TT0ZUV0FSRRABEhMKD0tFWV9TVE9SQUdFX1RFRRACEhkKFUtFWV9TVE9SQUdFX1NUUk9OR0JPWBADEh4KGktFWV9TVE9SQUdFX1NFQ1VSRV9FTkNMQVZFEAQqXAoMUHVzaFByb3ZpZGVyEh0KGVBVU0hfUFJPVklERVJfVU5TUEVDSUZJRUQQABIVChFQVVNIX1BST1ZJREVSX0ZDTRABEhYKElBVU0hfUFJPVklERVJfQVBOUxACMpoICg1EZXZpY2VTZXJ2aWNlElEKDlJlZ2lzdGVyRGV2aWNlEh4ucGx1eC52MS5SZWdpc3RlckRldmljZVJlcXVlc3QaHy5wbHV4LnYxLlJlZ2lzdGVyRGV2aWNlUmVzcG9uc2USQgoJR2V0RGV2aWNlEhkucGx1eC52MS5HZXREZXZpY2VSZXF1ZXN0GhoucGx1eC52MS5HZXREZXZpY2VSZXNwb25zZRJICgtMaXN0RGV2aWNlcxIbLnBsdXgudjEuTGlzdERldmljZXNSZXF1ZXN0GhwucGx1eC52MS5MaXN0RGV2aWNlc1Jlc3BvbnNlElQKD1JlcG9ydEluc3RhbGxlZBIfLnBsdXgudjEuUmVwb3J0SW5zdGFsbGVkUmVxdWVzdBogLnBsdXgudjEuUmVwb3J0SW5zdGFsbGVkUmVzcG9uc2USWgoRUmVnaXN0ZXJQdXNoVG9rZW4SIS5wbHV4LnYxLlJlZ2lzdGVyUHVzaFRva2VuUmVxdWVzdBoiLnBsdXgudjEuUmVnaXN0ZXJQdXNoVG9rZW5SZXNwb25zZRJRCg5DbGVhclB1c2hUb2tlbhIeLnBsdXgudjEuQ2xlYXJQdXNoVG9rZW5SZXF1ZXN0Gh8ucGx1eC52MS5DbGVhclB1c2hUb2tlblJlc3BvbnNlEngKG0NyZWF0ZVJlZ2lzdHJhdGlvbkNoYWxsZW5nZRIrLnBsdXgudjEuQ3JlYXRlUmVnaXN0cmF0aW9uQ2hhbGxlbmdlUmVxdWVzdBosLnBsdXgudjEuQ3JlYXRlUmVnaXN0cmF0aW9uQ2hhbGxlbmdlUmVzcG9uc2USaQoWUmVnaXN0ZXJBdHRlc3RlZERldmljZRImLnBsdXgudjEuUmVnaXN0ZXJBdHRlc3RlZERldmljZVJlcXVlc3QaJy5wbHV4LnYxLlJlZ2lzdGVyQXR0ZXN0ZWREZXZpY2VSZXNwb25zZRJRCg5SZWF0dGVzdERldmljZRIeLnBsdXgudjEuUmVhdHRlc3REZXZpY2VSZXF1ZXN0Gh8ucGx1eC52MS5SZWF0dGVzdERldmljZVJlc3BvbnNlEksKDFJldm9rZURldmljZRIcLnBsdXgudjEuUmV2b2tlRGV2aWNlUmVxdWVzdBodLnBsdXgudjEuUmV2b2tlRGV2aWNlUmVzcG9uc2USVAoPRW5yb2xSZXF1ZXN0S2V5Eh8ucGx1eC52MS5FbnJvbFJlcXVlc3RLZXlSZXF1ZXN0GiAucGx1eC52MS5FbnJvbFJlcXVlc3RLZXlSZXNwb25zZRJICgtFbnJvbFNjYUtleRIbLnBsdXgudjEuRW5yb2xTY2FLZXlSZXF1ZXN0GhwucGx1eC52MS5FbnJvbFNjYUtleVJlc3BvbnNlQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common]);
 
 /**
  * @generated from message plux.v1.Device
@@ -445,6 +445,24 @@ export type RegisterAttestedDeviceRequest = Message<"plux.v1.RegisterAttestedDev
    * @generated from field: repeated bytes key_agreement_key_attestation_chain = 14;
    */
   keyAgreementKeyAttestationChain: Uint8Array[];
+
+  /**
+   * request_public_key_jwk is the key that signs the device's calls to the
+   * application, as a JWK; empty when the host does not ask for one
+   * (SEC-110). Its thumbprint is then a fourth field of the binding hash.
+   *
+   * @generated from field: bytes request_public_key_jwk = 15;
+   */
+  requestPublicKeyJwk: Uint8Array;
+
+  /**
+   * request_key_attestation_chain is the Android Key Attestation chain of
+   * that key, created with the registration challenge; empty on other
+   * platforms (SEC-037).
+   *
+   * @generated from field: repeated bytes request_key_attestation_chain = 16;
+   */
+  requestKeyAttestationChain: Uint8Array[];
 };
 
 /**
@@ -576,6 +594,67 @@ export const EnrolScaKeyResponseSchema: GenMessage<EnrolScaKeyResponse> = /*@__P
   messageDesc(file_plux_v1_device, 13);
 
 /**
+ * @generated from message plux.v1.EnrolRequestKeyRequest
+ */
+export type EnrolRequestKeyRequest = Message<"plux.v1.EnrolRequestKeyRequest"> & {
+  /**
+   * challenge is a fresh challenge from CreateRegistrationChallenge; the
+   * evidence must be bound to it.
+   *
+   * @generated from field: bytes challenge = 1;
+   */
+  challenge: Uint8Array;
+
+  /**
+   * request_public_key_jwk is the public key as a JWK (RFC 7517).
+   *
+   * @generated from field: bytes request_public_key_jwk = 2;
+   */
+  requestPublicKeyJwk: Uint8Array;
+
+  /**
+   * evidence is an Android Key Attestation chain of the key, or an App
+   * Attest assertion over the binding hash that names its thumbprint.
+   *
+   * @generated from field: plux.v1.AttestationEvidence evidence = 3;
+   */
+  evidence?: AttestationEvidence | undefined;
+};
+
+/**
+ * Describes the message plux.v1.EnrolRequestKeyRequest.
+ * Use `create(EnrolRequestKeyRequestSchema)` to create a new message.
+ */
+export const EnrolRequestKeyRequestSchema: GenMessage<EnrolRequestKeyRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_device, 14);
+
+/**
+ * @generated from message plux.v1.EnrolRequestKeyResponse
+ */
+export type EnrolRequestKeyResponse = Message<"plux.v1.EnrolRequestKeyResponse"> & {
+  /**
+   * request_jkt is the RFC 7638 thumbprint of the stored key.
+   *
+   * @generated from field: string request_jkt = 1;
+   */
+  requestJkt: string;
+
+  /**
+   * proven says whether the key is proven to lie in secure hardware.
+   *
+   * @generated from field: bool proven = 2;
+   */
+  proven: boolean;
+};
+
+/**
+ * Describes the message plux.v1.EnrolRequestKeyResponse.
+ * Use `create(EnrolRequestKeyResponseSchema)` to create a new message.
+ */
+export const EnrolRequestKeyResponseSchema: GenMessage<EnrolRequestKeyResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_device, 15);
+
+/**
  * @generated from message plux.v1.RevokeDeviceRequest
  */
 export type RevokeDeviceRequest = Message<"plux.v1.RevokeDeviceRequest"> & {
@@ -597,7 +676,7 @@ export type RevokeDeviceRequest = Message<"plux.v1.RevokeDeviceRequest"> & {
  * Use `create(RevokeDeviceRequestSchema)` to create a new message.
  */
 export const RevokeDeviceRequestSchema: GenMessage<RevokeDeviceRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 14);
+  messageDesc(file_plux_v1_device, 16);
 
 /**
  * @generated from message plux.v1.RevokeDeviceResponse
@@ -614,7 +693,7 @@ export type RevokeDeviceResponse = Message<"plux.v1.RevokeDeviceResponse"> & {
  * Use `create(RevokeDeviceResponseSchema)` to create a new message.
  */
 export const RevokeDeviceResponseSchema: GenMessage<RevokeDeviceResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 15);
+  messageDesc(file_plux_v1_device, 17);
 
 /**
  * @generated from message plux.v1.RegisterDeviceRequest
@@ -656,7 +735,7 @@ export type RegisterDeviceRequest = Message<"plux.v1.RegisterDeviceRequest"> & {
  * Use `create(RegisterDeviceRequestSchema)` to create a new message.
  */
 export const RegisterDeviceRequestSchema: GenMessage<RegisterDeviceRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 16);
+  messageDesc(file_plux_v1_device, 18);
 
 /**
  * @generated from message plux.v1.RegisterDeviceResponse
@@ -681,7 +760,7 @@ export type RegisterDeviceResponse = Message<"plux.v1.RegisterDeviceResponse"> &
  * Use `create(RegisterDeviceResponseSchema)` to create a new message.
  */
 export const RegisterDeviceResponseSchema: GenMessage<RegisterDeviceResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 17);
+  messageDesc(file_plux_v1_device, 19);
 
 /**
  * @generated from message plux.v1.GetDeviceRequest
@@ -698,7 +777,7 @@ export type GetDeviceRequest = Message<"plux.v1.GetDeviceRequest"> & {
  * Use `create(GetDeviceRequestSchema)` to create a new message.
  */
 export const GetDeviceRequestSchema: GenMessage<GetDeviceRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 18);
+  messageDesc(file_plux_v1_device, 20);
 
 /**
  * @generated from message plux.v1.GetDeviceResponse
@@ -715,7 +794,7 @@ export type GetDeviceResponse = Message<"plux.v1.GetDeviceResponse"> & {
  * Use `create(GetDeviceResponseSchema)` to create a new message.
  */
 export const GetDeviceResponseSchema: GenMessage<GetDeviceResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 19);
+  messageDesc(file_plux_v1_device, 21);
 
 /**
  * @generated from message plux.v1.ListDevicesRequest
@@ -742,7 +821,7 @@ export type ListDevicesRequest = Message<"plux.v1.ListDevicesRequest"> & {
  * Use `create(ListDevicesRequestSchema)` to create a new message.
  */
 export const ListDevicesRequestSchema: GenMessage<ListDevicesRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 20);
+  messageDesc(file_plux_v1_device, 22);
 
 /**
  * @generated from message plux.v1.ListDevicesResponse
@@ -764,7 +843,7 @@ export type ListDevicesResponse = Message<"plux.v1.ListDevicesResponse"> & {
  * Use `create(ListDevicesResponseSchema)` to create a new message.
  */
 export const ListDevicesResponseSchema: GenMessage<ListDevicesResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 21);
+  messageDesc(file_plux_v1_device, 23);
 
 /**
  * @generated from message plux.v1.ReportInstalledRequest
@@ -811,7 +890,7 @@ export type ReportInstalledRequest = Message<"plux.v1.ReportInstalledRequest"> &
  * Use `create(ReportInstalledRequestSchema)` to create a new message.
  */
 export const ReportInstalledRequestSchema: GenMessage<ReportInstalledRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 22);
+  messageDesc(file_plux_v1_device, 24);
 
 /**
  * @generated from message plux.v1.ReportInstalledResponse
@@ -824,7 +903,7 @@ export type ReportInstalledResponse = Message<"plux.v1.ReportInstalledResponse">
  * Use `create(ReportInstalledResponseSchema)` to create a new message.
  */
 export const ReportInstalledResponseSchema: GenMessage<ReportInstalledResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 23);
+  messageDesc(file_plux_v1_device, 25);
 
 /**
  * @generated from message plux.v1.RegisterPushTokenRequest
@@ -846,7 +925,7 @@ export type RegisterPushTokenRequest = Message<"plux.v1.RegisterPushTokenRequest
  * Use `create(RegisterPushTokenRequestSchema)` to create a new message.
  */
 export const RegisterPushTokenRequestSchema: GenMessage<RegisterPushTokenRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 24);
+  messageDesc(file_plux_v1_device, 26);
 
 /**
  * @generated from message plux.v1.RegisterPushTokenResponse
@@ -859,7 +938,7 @@ export type RegisterPushTokenResponse = Message<"plux.v1.RegisterPushTokenRespon
  * Use `create(RegisterPushTokenResponseSchema)` to create a new message.
  */
 export const RegisterPushTokenResponseSchema: GenMessage<RegisterPushTokenResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 25);
+  messageDesc(file_plux_v1_device, 27);
 
 /**
  * @generated from message plux.v1.ClearPushTokenRequest
@@ -872,7 +951,7 @@ export type ClearPushTokenRequest = Message<"plux.v1.ClearPushTokenRequest"> & {
  * Use `create(ClearPushTokenRequestSchema)` to create a new message.
  */
 export const ClearPushTokenRequestSchema: GenMessage<ClearPushTokenRequest> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 26);
+  messageDesc(file_plux_v1_device, 28);
 
 /**
  * @generated from message plux.v1.ClearPushTokenResponse
@@ -885,7 +964,7 @@ export type ClearPushTokenResponse = Message<"plux.v1.ClearPushTokenResponse"> &
  * Use `create(ClearPushTokenResponseSchema)` to create a new message.
  */
 export const ClearPushTokenResponseSchema: GenMessage<ClearPushTokenResponse> = /*@__PURE__*/
-  messageDesc(file_plux_v1_device, 27);
+  messageDesc(file_plux_v1_device, 29);
 
 /**
  * KeyStorage says where a device key is held (SEC-002).
@@ -1075,6 +1154,19 @@ export const DeviceService: GenService<{
     methodKind: "unary";
     input: typeof RevokeDeviceRequestSchema;
     output: typeof RevokeDeviceResponseSchema;
+  },
+  /**
+   * EnrolRequestKey stores the public half of the key that signs the device's
+   * calls to the application (SEC-110), after verifying its attestation, so
+   * that the assertion can name it as proven (SEC-037). A new key replaces
+   * the one before.
+   *
+   * @generated from rpc plux.v1.DeviceService.EnrolRequestKey
+   */
+  enrolRequestKey: {
+    methodKind: "unary";
+    input: typeof EnrolRequestKeyRequestSchema;
+    output: typeof EnrolRequestKeyResponseSchema;
   },
   /**
    * EnrolScaKey stores the public half of the device's strong customer

@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -33,6 +34,8 @@ import 'package:plux_flutter/src/platform/platform_services.dart'
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
+import 'package:plux_flutter/src/sealed/application_security.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
 import 'package:plux_flutter/src/sync/sync_event.dart';
@@ -99,6 +102,16 @@ abstract final class Plux {
             authDelegate: config.authDelegate,
           ),
         );
+    rt.onApplicationUser = _applicationUser;
+    if (config.application?.session != null) {
+      unawaited(
+        rt.applicationUser().then((user) {
+          if (user.signedIn && identical(_runtime, rt)) {
+            return _applicationUser(user);
+          }
+        }, onError: (Object _) {}),
+      );
+    }
     rt.attachSecurity();
     // The release's locale is parsed by the first page that is built, which
     // waits for it (I18N-005): nothing else reads it, so a start that shows
@@ -369,6 +382,38 @@ abstract final class Plux {
     }
   }
 
+  /// Shows pages the session with the application, after what the last user
+  /// left is gone (SEC-111).
+  static Future<void> _applicationUser(ApplicationUser user) async {
+    if (user.changed) await wipeData();
+    _environment(
+      (e) => PluxEnvironment(
+        application: user,
+        locale: e.locale,
+        themeMode: e.themeMode,
+        brand: e.brand,
+        consent: e.consent,
+        user: e.user,
+        authDelegate: e.authDelegate,
+        authRevision: e.authRevision + 1,
+      ),
+    );
+  }
+
+  /// The public half of the key that signs this device's calls to the
+  /// application (SEC-110), for the application's enrolment of the device;
+  /// null when `PluxConfig.application` asks for none. The first call may
+  /// register the device with the Plux server.
+  static Future<PluxRequestKey?> requestKey() async {
+    final key = await _rt.requestKey();
+    return key == null
+        ? null
+        : PluxRequestKey(
+            publicKey: Uint8List.fromList([4, ...key.x, ...key.y]),
+            thumbprint: key.thumbprint,
+          );
+  }
+
   static void _environment(PluxEnvironment Function(PluxEnvironment) f) {
     final n = container.read(environmentProvider.notifier);
     n.replace(f(container.read(environmentProvider)));
@@ -383,6 +428,7 @@ abstract final class Plux {
   /// Sets light, dark or the system setting (THM-002).
   static void setThemeMode(ThemeMode mode) => _environment(
     (e) => PluxEnvironment(
+      application: e.application,
       locale: e.locale,
       themeMode: mode,
       brand: e.brand,
@@ -396,6 +442,7 @@ abstract final class Plux {
   /// Selects a white-label brand overlay, or none (THM-003).
   static void setBrand(String? brand) => _environment(
     (e) => PluxEnvironment(
+      application: e.application,
       locale: e.locale,
       themeMode: e.themeMode,
       brand: brand,
@@ -414,6 +461,7 @@ abstract final class Plux {
     _rt.replay.consent = consent;
     _environment(
       (e) => PluxEnvironment(
+        application: e.application,
         locale: e.locale,
         themeMode: e.themeMode,
         brand: e.brand,
@@ -428,6 +476,7 @@ abstract final class Plux {
   /// Sets the pseudonymous user and targeting attributes (HST-011).
   static void setUserContext(PluxUser? user) => _environment(
     (e) => PluxEnvironment(
+      application: e.application,
       locale: e.locale,
       themeMode: e.themeMode,
       brand: e.brand,
@@ -442,6 +491,7 @@ abstract final class Plux {
   static void setAuthDelegate(PluxAuthDelegate? delegate) {
     _environment(
       (e) => PluxEnvironment(
+        application: e.application,
         locale: e.locale,
         themeMode: e.themeMode,
         brand: e.brand,
@@ -462,6 +512,7 @@ abstract final class Plux {
   static void notifyAuthChanged() {
     _environment(
       (e) => PluxEnvironment(
+        application: e.application,
         locale: e.locale,
         themeMode: e.themeMode,
         brand: e.brand,

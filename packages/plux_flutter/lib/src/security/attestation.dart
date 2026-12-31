@@ -23,15 +23,23 @@ import 'package:crypto/crypto.dart';
 /// evidence is bound to. [jkt], [kaJkt] and [scaJkt] are the RFC 7638
 /// thumbprints of the DPoP, key-agreement and SCA keys; a key the device does
 /// not have contributes the empty string, and the separators stay so that a
-/// thumbprint cannot move from one field to another. The one implementation
+/// thumbprint cannot move from one field to another. [requestJkt], the
+/// thumbprint of the request key (SEC-037), is a fourth field that is there
+/// only when the device has the key, so that the value of every other device
+/// stays as it was. The one implementation
 /// of the binding, matching the server's `attest/binding` package.
 Uint8List bindingHash(
   Uint8List challenge,
   String jkt,
   String kaJkt,
-  String scaJkt,
-) => Uint8List.fromList(
-  sha256.convert([...challenge, ...utf8.encode('$jkt.$kaJkt.$scaJkt')]).bytes,
+  String scaJkt, [
+  String requestJkt = '',
+]) => Uint8List.fromList(
+  sha256.convert([
+    ...challenge,
+    ...utf8.encode('$jkt.$kaJkt.$scaJkt'),
+    if (requestJkt.isNotEmpty) ...utf8.encode('.$requestJkt'),
+  ]).bytes,
 );
 
 /// SHA-256("plux-fn-invoke-v1" ‖ [function] ‖ "@" ‖ uint32be([version]) ‖
@@ -152,6 +160,7 @@ abstract interface class Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> keyAttestationChain,
+    String requestJkt = '',
   });
 
   /// Evidence for enrolling an SCA key with thumbprint [scaJkt] on a device
@@ -166,6 +175,7 @@ abstract interface class Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> scaKeyChain,
+    String requestJkt = '',
   });
 
   /// An App Attest assertion over [clientDataHash] with the device's App

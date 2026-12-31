@@ -89,6 +89,13 @@ export function chartDrawing(node: WidgetNode, ctx: WidgetContext): RenderBox {
   return part(node, ctx, "drawing", sized(0, 220, new RenderStack({ children, textDirection: TextDirection.ltr })));
 }
 
+/** The fewest and the most digits of a `SecretInput`, within the 4 to 12 that the phone allows. */
+export function secretLengths(prop: (name: string) => number | undefined): { least: number; most: number } {
+  const within = (v: number, low: number) => Math.min(12, Math.max(low, Math.trunc(v)));
+  const least = within(prop("minLength") ?? 4, 4);
+  return { least, most: within(prop("maxLength") ?? 6, least) };
+}
+
 /** A key of a `SecurePinPad`, 80 by 60 whatever the text scale: `#key`, which says the scale its digit is drawn at. */
 export function pinKey(node: WidgetNode, ctx: WidgetContext): RenderBox {
   return scaled(ctx)

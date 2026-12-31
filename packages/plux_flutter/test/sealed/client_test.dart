@@ -143,13 +143,14 @@ void main() {
     }
   });
 
-  test('a call that needs a user is not sent without a session', () async {
+  test('a call that needs a user asks for the session in its pass, never for '
+      'the token of the host', () async {
     final (client, gateway, _) = rig();
-    await expectLater(
-      client.load(_source(auth: true), caller, {}),
-      fails(PluxErrorCode.dataUnauthorised),
-    );
-    expect(gateway.seen, isEmpty);
+    await client.load(_source(auth: true), caller, {});
+    expect(gateway.seen.single.application!.withSession, isTrue);
+    expect(gateway.seen.single.userToken, isNull);
+    await client.load(_source(), caller, {});
+    expect(gateway.seen.last.application!.withSession, isFalse);
   });
 
   test('a stream passes its parameters on, and only sse can', () async {
@@ -169,10 +170,13 @@ void main() {
       client.streamRequest(_source(kind: DataKind.webSocket), caller, {}),
       fails(PluxErrorCode.dataSourceUnavailable),
     );
-    await expectLater(
-      client.streamRequest(_source(kind: DataKind.sse, auth: true), caller, {}),
-      fails(PluxErrorCode.dataUnauthorised),
+    expect(r.application!.withSession, isFalse);
+    await client.streamRequest(
+      _source(kind: DataKind.sse, auth: true),
+      caller,
+      {},
     );
-    expect(gateway.routes, hasLength(1));
+    expect(gateway.routes.last.application!.withSession, isTrue);
+    expect(gateway.routes, hasLength(2));
   });
 }

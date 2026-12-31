@@ -1522,6 +1522,14 @@ const List<WidgetDescriptor> widgetDescriptors = [
     events: {'onSearch': 1, 'onSuggestionSelected': 2},
   ),
   WidgetDescriptor(
+    'SecretInput',
+    209,
+    layer: 2,
+    revision: 1,
+    props: {'purpose': 1, 'subject': 2, 'nonce': 3, 'party': 4, 'minLength': 5, 'maxLength': 6, 'mixed': 7, 'confirmLabel': 8, 'backLabel': 9},
+    events: {'onSealed': 1, 'onChanged': 2, 'onFailed': 3},
+  ),
+  WidgetDescriptor(
     'SecurePinPad',
     105,
     layer: 2,

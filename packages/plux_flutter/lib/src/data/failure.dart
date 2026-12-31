@@ -8,6 +8,7 @@ library;
 
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 
 /// A failed data request or load.
 final class DataFailure implements Exception {
@@ -20,7 +21,23 @@ final class DataFailure implements Exception {
     this.errorCode,
     this.messageKey,
     this.params,
+    this.user,
   });
+
+  /// The session when the application no longer accepts it (SEC-111).
+  final ApplicationUser? user;
+
+  /// This failure of a call that also changed the session.
+  DataFailure withUser(ApplicationUser user) => DataFailure(
+    kind,
+    code,
+    message,
+    status: status,
+    errorCode: errorCode,
+    messageKey: messageKey,
+    params: params,
+    user: user,
+  );
 
   /// The source names no environment's base URL, or a kind this runtime
   /// does not load (PLX-5108).

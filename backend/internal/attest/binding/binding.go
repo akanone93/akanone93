@@ -26,7 +26,11 @@ const invocationLabel = "plux-fn-invoke-v1"
 // contributes the empty string, and the separators stay so that a
 // thumbprint cannot move from one field to another. It is the Android
 // request hash (before base64url) and the iOS App Attest client data hash.
-func Hash(challenge []byte, jkt, kaJKT, scaJKT string) [32]byte {
+//
+// requestJKT, the thumbprint of the request key (SEC-037), is a fourth
+// field that is there only when the device has the key: the value of every
+// other device stays as it was, and no thumbprint contains a dot.
+func Hash(challenge []byte, jkt, kaJKT, scaJKT, requestJKT string) [32]byte {
 	h := sha256.New()
 	h.Write(challenge)
 	h.Write([]byte(jkt))
@@ -34,6 +38,9 @@ func Hash(challenge []byte, jkt, kaJKT, scaJKT string) [32]byte {
 	h.Write([]byte(kaJKT))
 	h.Write([]byte("."))
 	h.Write([]byte(scaJKT))
+	if requestJKT != "" {
+		h.Write([]byte("." + requestJKT))
+	}
 	var out [32]byte
 	h.Sum(out[:0])
 	return out
@@ -41,8 +48,8 @@ func Hash(challenge []byte, jkt, kaJKT, scaJKT string) [32]byte {
 
 // RequestHash is Hash as the Play Integrity requestHash: base64url
 // without padding.
-func RequestHash(challenge []byte, jkt, kaJKT, scaJKT string) string {
-	sum := Hash(challenge, jkt, kaJKT, scaJKT)
+func RequestHash(challenge []byte, jkt, kaJKT, scaJKT, requestJKT string) string {
+	sum := Hash(challenge, jkt, kaJKT, scaJKT, requestJKT)
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 

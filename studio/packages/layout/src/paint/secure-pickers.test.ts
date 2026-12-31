@@ -4,12 +4,23 @@
 import { describe, expect, test } from "bun:test";
 import { colorSchemeFromSeed } from "../material-color/scheme.ts";
 import { argbToRgba, type PaintTheme } from "./paint.ts";
-import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
+import { pickerPaint, secretInputPaint, securePinPadPaint } from "./secure-pickers.ts";
 
 const scheme = colorSchemeFromSeed(0xff6750a4, false);
 const theme: PaintTheme = { scheme };
 
 describe("the likenesses of the secure pin pad and the pickers (#127)", () => {
+  test("a SecretInput has a dot for each of the most digits, and a check where fewer are enough", () => {
+    const r = { x: 0, y: 0, w: 240, h: 282 };
+    const pad = secretInputPaint({ minLength: 4, maxLength: 8 }, r, { ...theme, rtl: true });
+    expect(pad.boxes).toHaveLength(8);
+    expect(pad.glyphs.map((g) => g.name)).toEqual(["check", "backspace"]);
+    // The keypad is laid out left to right on every screen.
+    expect(pad.texts[0]?.x).toBe(0);
+    expect(pad.glyphs[0]?.x).toBeLessThan(80);
+    expect(secretInputPaint({ minLength: 6 }, r, theme).glyphs).toHaveLength(1);
+  });
+
   test("a SecurePinPad draws its rings and a keypad of digits with delete, mirrored right to left", () => {
     const r = { x: 0, y: 0, w: 240, h: 282 };
     const pad = securePinPadPaint({ length: 6 }, r, theme);

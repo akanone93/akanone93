@@ -8,6 +8,7 @@
  * and as large as the scene laid them out (`scaled-parts.ts`).
  */
 
+import { secretLengths } from "../widgets/scaled-parts.ts";
 import { asMeasured, atScale, type PaintText, type PartsPaint, type PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, type PaintTheme, type Rect, type Rgba, roleColor } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
@@ -86,6 +87,20 @@ export function securePinPadPaint(props: Obj, r: Rect, theme: PaintTheme, part?:
     }
   });
   return { boxes, texts, glyphs };
+}
+
+/**
+ * `SecretInput`: as a `SecurePinPad`, with a check in the blank place where a shorter secret can be confirmed. The
+ * keypad is the phone's own view, which is laid out left to right on every screen.
+ */
+export function secretInputPaint(props: Obj, r: Rect, theme: PaintTheme, part?: PartOf): PartsPaint {
+  const { least, most } = secretLengths((name) => (typeof props[name] === "number" ? props[name] : undefined));
+  const pad = securePinPadPaint({ length: most }, r, { ...theme, rtl: false }, part);
+  const erase = pad.glyphs[0];
+  if (least === most || erase === undefined) {
+    return pad;
+  }
+  return { ...pad, glyphs: [{ ...erase, name: "check", x: erase.x - 2 * KEY_W }, ...pad.glyphs] };
 }
 
 /** The picker's search field, the room around it, a list tile and the tile's start padding and lead, as Material 3. */

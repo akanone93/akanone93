@@ -26,6 +26,8 @@ import 'package:plux_flutter/src/reconstruction/import.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/replay/replay_outbox.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
+import 'package:plux_flutter/src/secure/secret_input.dart';
 import 'package:plux_flutter/src/security/app_approval.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
@@ -59,6 +61,7 @@ final class SyncWorkerConfig {
     required this.deviceKeys,
     required this.attestation,
     this.configSecrets,
+    this.sessionSecrets,
     this.parallelism = 4,
     this.baseline,
     this.rootIsolateToken,
@@ -90,6 +93,11 @@ final class SyncWorkerConfig {
   /// configuration, inside the isolate (SEC-182); without it the device
   /// runs on the built-in defaults.
   final SecretStore Function()? configSecrets;
+
+  /// Creates the store of the session with the application, wrapped by a key
+  /// in secure hardware, inside the isolate (SEC-111); without it a session
+  /// lasts for one run.
+  final SecretStore Function()? sessionSecrets;
 
   /// Downloads at once (SYN-010).
   final int parallelism;
@@ -235,6 +243,22 @@ final class _SendSms extends _AsideCall {
 final class _Approval extends _AsideCall {
   const _Approval(super.reply, this.send);
   final Future<Object> Function(GatewayAgent) send;
+}
+
+/// What a page may know of the session with the application (SEC-111);
+/// replies an [ApplicationUser].
+final class _ApplicationUser extends _AsideCall {
+  const _ApplicationUser(super.reply);
+}
+
+/// The request key's public half (SEC-110); replies a record of it.
+final class _RequestKey extends _AsideCall {
+  const _RequestKey(super.reply);
+}
+
+/// Whom a typed secret is sealed to.
+final class _SecretReceiver extends _AsideCall {
+  const _SecretReceiver(super.reply);
 }
 
 /// Ends the waits of the sync's downloads; no reply.
@@ -493,6 +517,19 @@ final class SyncWorker
   @override
   Future<DataResponse> call(GatewayRequest request) async =>
       await _ask((p) => _Gateway(p, request)) as DataResponse;
+
+  /// What a page may know of the session that the last run left.
+  Future<ApplicationUser> applicationUser() async =>
+      await _ask(_ApplicationUser.new) as ApplicationUser;
+
+  /// The public half of the request key, or null when the host does not ask
+  /// for one.
+  Future<EcPublicKey?> requestKey() async =>
+      (await _ask(_RequestKey.new) as ({EcPublicKey? key})).key;
+
+  /// Whom a typed secret is sealed to (SEC-112).
+  Future<SecretReceiver> secretReceiver() async =>
+      await _ask(_SecretReceiver.new) as SecretReceiver;
 
   @override
   Future<GatewayRoute> route(GatewayRouteRequest request) async =>
@@ -839,6 +876,7 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     keys: config.deviceKeys(),
     attestation: config.attestation(),
     configSecrets: config.configSecrets?.call(),
+    sessionSecrets: config.sessionSecrets?.call(),
     // The sync isolate buffers the `attestation_result` events of its own
     // registrations itself: the device authority lives here.
     onAttestation: (fields) {
@@ -881,6 +919,30 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     switch (message as _Aside) {
       case _Gateway(:final reply, :final request):
         track(_serve(reply, () => engine.gateway.call(request)));
+      case _ApplicationUser(:final reply):
+        track(
+          _serve(
+            reply,
+            () async =>
+                await engine.gateway.applications?.user() ??
+                ApplicationUser.none,
+          ),
+        );
+      case _RequestKey(:final reply):
+        track(
+          _serve(
+            reply,
+            () async => (
+              key: (await engine.gateway.applications?.requestKey?.get())
+                  ?.publicKey,
+            ),
+          ),
+        );
+      case _SecretReceiver(:final reply):
+        // The host's runtime asks only with an application (SEC-110).
+        track(
+          _serve(reply, () => engine.gateway.applications!.secretReceiver()),
+        );
       case _GatewayRoute(:final reply, :final request):
         track(_serve(reply, () => engine.gateway.route(request)));
       case _Challenge(

@@ -96,23 +96,23 @@ final class PlatformAttestation implements Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> keyAttestationChain,
+    String requestJkt = '',
   }) async {
     // A debug or profile build offers development evidence and asks the
     // platform nothing; the server accepts it only where the development
     // provider is enabled, and production refuses it (SEC-008, build log
     // row 409).
     if (!_release) return DevelopmentEvidence(buildId);
-    return _attest(challenge, jkt, kaJkt, scaJkt, keyAttestationChain);
+    return _attest(
+      bindingHash(challenge, jkt, kaJkt, scaJkt, requestJkt),
+      keyAttestationChain,
+    );
   }
 
   Future<AttestationEvidence> _attest(
-    Uint8List challenge,
-    String jkt,
-    String kaJkt,
-    String scaJkt,
+    Uint8List hash,
     List<Uint8List> chain,
   ) async {
-    final hash = bindingHash(challenge, jkt, kaJkt, scaJkt);
     switch (_platform) {
       case TargetPlatform.android:
         if (chain.isEmpty) {
@@ -162,6 +162,7 @@ final class PlatformAttestation implements Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> scaKeyChain,
+    String requestJkt = '',
   }) async {
     // As at registration: a debug or profile build asks the platform nothing
     // (SEC-008).
@@ -182,7 +183,7 @@ final class PlatformAttestation implements Attestation {
         );
       case TargetPlatform.iOS:
         final signed = await assertion(
-          bindingHash(challenge, jkt, kaJkt, scaJkt),
+          bindingHash(challenge, jkt, kaJkt, scaJkt, requestJkt),
         );
         if (signed == null) {
           throw const PluxException(

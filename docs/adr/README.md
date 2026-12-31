@@ -147,6 +147,8 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0136](0136-mcp-server-as-a-local-command.md) | The MCP server is a local command that reads and proposes | – | Proposed, parked |
 | [0145](0145-general-confirmation.md) | A person can confirm any act of an application, and the application can check it itself | P17 | Accepted |
 | [0150](0150-direct-and-sealed-calls.md) | An application may have its calls passed on unchanged or sealed | P6 | Accepted |
+| [0151](0151-permitted-releases.md) | An application can permit plugin releases itself | P6 | Accepted |
 | [0152](0152-application-session-and-secret-input.md) | The runtime keeps the application's session, signs each call and seals a typed secret | P6 | Accepted |
+| [0153](0153-proven-keys-in-the-assertion.md) | The assertion can name the proven keys of a device | P6 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

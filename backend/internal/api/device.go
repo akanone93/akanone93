@@ -67,6 +67,7 @@ func (s Device) RegisterAttestedDevice(ctx context.Context, req *connect.Request
 		Evidence: evidenceOf(m.GetEvidence()), AgreementKeyJWK: m.GetKeyAgreementPublicKeyJwk(),
 		SCAKeyJWK: m.GetScaPublicKeyJwk(), SCAEvidence: optionalEvidence(m.GetScaEvidence()),
 		AgreementKeyChain: m.GetKeyAgreementKeyAttestationChain(),
+		RequestKeyJWK:     m.GetRequestPublicKeyJwk(), RequestKeyChain: m.GetRequestKeyAttestationChain(),
 	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a domain error
@@ -100,6 +101,25 @@ func (s Device) EnrolScaKey(ctx context.Context, req *connect.Request[pluxv1.Enr
 		return nil, err //nolint:wrapcheck // a domain error
 	}
 	return connect.NewResponse(&pluxv1.EnrolScaKeyResponse{ScaJkt: key.JKT}), nil
+}
+
+// EnrolRequestKey stores the key that signs the device's calls to the
+// application after verifying its attestation (SEC-037).
+func (s Device) EnrolRequestKey(ctx context.Context, req *connect.Request[pluxv1.EnrolRequestKeyRequest]) (*connect.Response[pluxv1.EnrolRequestKeyResponse], error) {
+	d, err := deviceOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m := req.Msg
+	evidence := optionalEvidence(m.GetEvidence())
+	if evidence == nil {
+		return nil, plxerr.New(plxerr.MissingProperty, "the request key needs evidence")
+	}
+	key, err := s.h.Devices.EnrolRequestKey(ctx, d, device.RequestKeyEnrolment{Challenge: m.GetChallenge(), KeyJWK: m.GetRequestPublicKeyJwk(), Evidence: *evidence})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a domain error
+	}
+	return connect.NewResponse(&pluxv1.EnrolRequestKeyResponse{RequestJkt: key.JKT, Proven: key.Proven()}), nil
 }
 
 // ReattestDevice replaces a device's attestation with a fresh one. The

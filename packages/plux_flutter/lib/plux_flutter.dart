@@ -223,7 +223,12 @@ export 'src/render/widget_package.dart' show PluxWidgetPackage;
 export 'src/runtime_info.dart';
 export 'src/schema/limits.g.dart' show PluxLimit, PluxLimitUnit;
 export 'src/sealed/application_security.dart'
-    show PluxApplicationSecurity, PluxTransport;
+    show
+        PluxApplicationSecurity,
+        PluxApplicationSession,
+        PluxPermittedReleases,
+        PluxRequestKey,
+        PluxTransport;
 export 'src/security/key_wrap.dart'
     show HardwareWrappedSecretStore, KeyWrapper, PlatformKeyWrapper;
 export 'src/security/rasp.dart' show PluxSecurityHost, PluxSecurityModule;

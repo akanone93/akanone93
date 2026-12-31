@@ -65,6 +65,9 @@ const (
 	// DeviceServiceRevokeDeviceProcedure is the fully-qualified name of the DeviceService's
 	// RevokeDevice RPC.
 	DeviceServiceRevokeDeviceProcedure = "/plux.v1.DeviceService/RevokeDevice"
+	// DeviceServiceEnrolRequestKeyProcedure is the fully-qualified name of the DeviceService's
+	// EnrolRequestKey RPC.
+	DeviceServiceEnrolRequestKeyProcedure = "/plux.v1.DeviceService/EnrolRequestKey"
 	// DeviceServiceEnrolScaKeyProcedure is the fully-qualified name of the DeviceService's EnrolScaKey
 	// RPC.
 	DeviceServiceEnrolScaKeyProcedure = "/plux.v1.DeviceService/EnrolScaKey"
@@ -97,6 +100,11 @@ type DeviceServiceClient interface {
 	// RevokeDevice withdraws a device's trust: its tokens stop working and
 	// it can no longer refresh them. Administrators only (SEC-006).
 	RevokeDevice(context.Context, *connect.Request[pluxv1.RevokeDeviceRequest]) (*connect.Response[pluxv1.RevokeDeviceResponse], error)
+	// EnrolRequestKey stores the public half of the key that signs the device's
+	// calls to the application (SEC-110), after verifying its attestation, so
+	// that the assertion can name it as proven (SEC-037). A new key replaces
+	// the one before.
+	EnrolRequestKey(context.Context, *connect.Request[pluxv1.EnrolRequestKeyRequest]) (*connect.Response[pluxv1.EnrolRequestKeyResponse], error)
 	// EnrolScaKey stores the public half of the device's strong customer
 	// authentication key after the server verifies its attestation, for a
 	// device that created the key after it registered, or whose key was
@@ -175,6 +183,12 @@ func NewDeviceServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(deviceServiceMethods.ByName("RevokeDevice")),
 			connect.WithClientOptions(opts...),
 		),
+		enrolRequestKey: connect.NewClient[pluxv1.EnrolRequestKeyRequest, pluxv1.EnrolRequestKeyResponse](
+			httpClient,
+			baseURL+DeviceServiceEnrolRequestKeyProcedure,
+			connect.WithSchema(deviceServiceMethods.ByName("EnrolRequestKey")),
+			connect.WithClientOptions(opts...),
+		),
 		enrolScaKey: connect.NewClient[pluxv1.EnrolScaKeyRequest, pluxv1.EnrolScaKeyResponse](
 			httpClient,
 			baseURL+DeviceServiceEnrolScaKeyProcedure,
@@ -196,6 +210,7 @@ type deviceServiceClient struct {
 	registerAttestedDevice      *connect.Client[pluxv1.RegisterAttestedDeviceRequest, pluxv1.RegisterAttestedDeviceResponse]
 	reattestDevice              *connect.Client[pluxv1.ReattestDeviceRequest, pluxv1.ReattestDeviceResponse]
 	revokeDevice                *connect.Client[pluxv1.RevokeDeviceRequest, pluxv1.RevokeDeviceResponse]
+	enrolRequestKey             *connect.Client[pluxv1.EnrolRequestKeyRequest, pluxv1.EnrolRequestKeyResponse]
 	enrolScaKey                 *connect.Client[pluxv1.EnrolScaKeyRequest, pluxv1.EnrolScaKeyResponse]
 }
 
@@ -249,6 +264,11 @@ func (c *deviceServiceClient) RevokeDevice(ctx context.Context, req *connect.Req
 	return c.revokeDevice.CallUnary(ctx, req)
 }
 
+// EnrolRequestKey calls plux.v1.DeviceService.EnrolRequestKey.
+func (c *deviceServiceClient) EnrolRequestKey(ctx context.Context, req *connect.Request[pluxv1.EnrolRequestKeyRequest]) (*connect.Response[pluxv1.EnrolRequestKeyResponse], error) {
+	return c.enrolRequestKey.CallUnary(ctx, req)
+}
+
 // EnrolScaKey calls plux.v1.DeviceService.EnrolScaKey.
 func (c *deviceServiceClient) EnrolScaKey(ctx context.Context, req *connect.Request[pluxv1.EnrolScaKeyRequest]) (*connect.Response[pluxv1.EnrolScaKeyResponse], error) {
 	return c.enrolScaKey.CallUnary(ctx, req)
@@ -281,6 +301,11 @@ type DeviceServiceHandler interface {
 	// RevokeDevice withdraws a device's trust: its tokens stop working and
 	// it can no longer refresh them. Administrators only (SEC-006).
 	RevokeDevice(context.Context, *connect.Request[pluxv1.RevokeDeviceRequest]) (*connect.Response[pluxv1.RevokeDeviceResponse], error)
+	// EnrolRequestKey stores the public half of the key that signs the device's
+	// calls to the application (SEC-110), after verifying its attestation, so
+	// that the assertion can name it as proven (SEC-037). A new key replaces
+	// the one before.
+	EnrolRequestKey(context.Context, *connect.Request[pluxv1.EnrolRequestKeyRequest]) (*connect.Response[pluxv1.EnrolRequestKeyResponse], error)
 	// EnrolScaKey stores the public half of the device's strong customer
 	// authentication key after the server verifies its attestation, for a
 	// device that created the key after it registered, or whose key was
@@ -355,6 +380,12 @@ func NewDeviceServiceHandler(svc DeviceServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(deviceServiceMethods.ByName("RevokeDevice")),
 		connect.WithHandlerOptions(opts...),
 	)
+	deviceServiceEnrolRequestKeyHandler := connect.NewUnaryHandler(
+		DeviceServiceEnrolRequestKeyProcedure,
+		svc.EnrolRequestKey,
+		connect.WithSchema(deviceServiceMethods.ByName("EnrolRequestKey")),
+		connect.WithHandlerOptions(opts...),
+	)
 	deviceServiceEnrolScaKeyHandler := connect.NewUnaryHandler(
 		DeviceServiceEnrolScaKeyProcedure,
 		svc.EnrolScaKey,
@@ -383,6 +414,8 @@ func NewDeviceServiceHandler(svc DeviceServiceHandler, opts ...connect.HandlerOp
 			deviceServiceReattestDeviceHandler.ServeHTTP(w, r)
 		case DeviceServiceRevokeDeviceProcedure:
 			deviceServiceRevokeDeviceHandler.ServeHTTP(w, r)
+		case DeviceServiceEnrolRequestKeyProcedure:
+			deviceServiceEnrolRequestKeyHandler.ServeHTTP(w, r)
 		case DeviceServiceEnrolScaKeyProcedure:
 			deviceServiceEnrolScaKeyHandler.ServeHTTP(w, r)
 		default:
@@ -432,6 +465,10 @@ func (UnimplementedDeviceServiceHandler) ReattestDevice(context.Context, *connec
 
 func (UnimplementedDeviceServiceHandler) RevokeDevice(context.Context, *connect.Request[pluxv1.RevokeDeviceRequest]) (*connect.Response[pluxv1.RevokeDeviceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.DeviceService.RevokeDevice is not implemented"))
+}
+
+func (UnimplementedDeviceServiceHandler) EnrolRequestKey(context.Context, *connect.Request[pluxv1.EnrolRequestKeyRequest]) (*connect.Response[pluxv1.EnrolRequestKeyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.DeviceService.EnrolRequestKey is not implemented"))
 }
 
 func (UnimplementedDeviceServiceHandler) EnrolScaKey(context.Context, *connect.Request[pluxv1.EnrolScaKeyRequest]) (*connect.Response[pluxv1.EnrolScaKeyResponse], error) {

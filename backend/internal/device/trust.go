@@ -52,13 +52,13 @@ func (s *Service) Reattest(ctx context.Context, deviceID string, challenge []byt
 	if err := s.consumeChallenge(ctx, challenge, appID, envID, conf.RegistrationChallengeTTL); err != nil {
 		return Device{}, err
 	}
-	kaJKT, scaJKT, err := s.registeredKeyThumbprints(ctx, row)
+	kaJKT, scaJKT, requestJKT, err := s.registeredKeyThumbprints(ctx, row)
 	if err != nil {
 		return Device{}, err
 	}
 	v, err := s.verify(ctx, subject{
 		appID: appID, envID: envID, production: production, challenge: challenge,
-		key: key, jkt: jkt, kaJKT: kaJKT, scaJKT: scaJKT, claim: KeyStorage(row.KeyStorage), settings: conf,
+		key: key, jkt: jkt, kaJKT: kaJKT, scaJKT: scaJKT, requestJKT: requestJKT, claim: KeyStorage(row.KeyStorage), settings: conf,
 	}, e)
 	if err != nil {
 		return s.graceOnOutage(ctx, row, conf, err)
@@ -87,28 +87,31 @@ func (s *Service) Reattest(ctx context.Context, deviceID string, challenge []byt
 	return d, err //nolint:wrapcheck // InTx wraps its own failures
 }
 
-// registeredKeyThumbprints returns the thumbprints of the key-agreement
-// and SCA keys a device holds, empty for a key it does not have. A
+// registeredKeyThumbprints returns the thumbprints of the key-agreement,
+// SCA and request keys a device holds, empty for a key it does not have. A
 // re-attestation is bound to them like the registration was, so the fresh
 // evidence vouches for the same set of keys (SEC-004).
-func (s *Service) registeredKeyThumbprints(ctx context.Context, row dbgen.Device) (string, string, error) {
-	ka, err := storedAgreementThumbprint(row)
-	if err != nil {
-		return "", "", err
+func (s *Service) registeredKeyThumbprints(ctx context.Context, row dbgen.Device) (ka, sca, request string, err error) {
+	if ka, err = storedAgreementThumbprint(row); err != nil {
+		return "", "", "", err
 	}
-	var sca string
 	err = s.db.InTx(ctx, storage.Tenant{OrganizationID: storage.ID(row.OrganizationID)}, func(ctx context.Context, tx pgx.Tx) error {
-		key, err := dbgen.New(tx).GetDeviceSCAKey(ctx, row.ID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+		q := dbgen.New(tx)
+		key, err := q.GetDeviceSCAKey(ctx, row.ID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err //nolint:wrapcheck // InTx wraps its own failures
 		}
-		sca = key.Jkt
-		return err //nolint:wrapcheck // InTx wraps its own failures
+		signs, err := q.GetDeviceRequestKey(ctx, row.ID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err //nolint:wrapcheck // InTx wraps its own failures
+		}
+		sca, request = key.Jkt, signs.Jkt
+		return nil
 	})
 	if err != nil {
-		return "", "", fmt.Errorf("device: %w", err)
+		return "", "", "", fmt.Errorf("device: %w", err)
 	}
-	return ka, sca, nil
+	return ka, sca, request, nil
 }
 
 // deviceForReattestation reads a device, in the authentication scope: a

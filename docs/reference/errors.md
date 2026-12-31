@@ -2978,6 +2978,14 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Set PluxConfig.application with the name, label and roots of the application.
 
+### PLX-6079
+
+`RELEASE_NOT_PERMITTED` · error · Release not permitted
+
+**Cause.** The application behind the gateway keeps a signed list of permitted plugin releases, and the new release holds a plugin that is not on it, or the list cannot be had or checked (SEC-036). The device keeps the release it has.
+
+**Fix.** Put the plugin's key and the SHA-256 of its bundle on the application's list, sign it with one of its roots, and sync again.
+
 ### PLX-6080
 
 `FRAUD_RECEIPT_UNAVAILABLE` · error · Fraud receipt unavailable

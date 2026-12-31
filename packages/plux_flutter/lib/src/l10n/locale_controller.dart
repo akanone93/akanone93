@@ -644,6 +644,7 @@ final class LocaleController extends Notifier<PluxLocaleState> {
         .read(environmentProvider.notifier)
         .replace(
           PluxEnvironment(
+            application: env.application,
             locale: locale,
             themeMode: env.themeMode,
             brand: env.brand,

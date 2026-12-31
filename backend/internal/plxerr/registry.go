@@ -413,6 +413,7 @@ const (
 	KeyDocumentRefused           Code = 6076
 	TransportTooWeak             Code = 6077
 	ApplicationSecurityMissing   Code = 6078
+	ReleaseNotPermitted          Code = 6079
 	FraudReceiptUnavailable      Code = 6080
 	ImportedKeyInvalid           Code = 6081
 	RASPDetection                Code = 6100

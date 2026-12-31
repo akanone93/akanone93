@@ -196,6 +196,20 @@ final class PluxKeys {
     return try info(key, enclave: enclave)
   }
 
+  /// The RFC 7638 thumbprint of the key under `alias`, read from the keychain and not from Dart;
+  /// nil when there is none.
+  static func thumbprint(_ alias: String) -> String? {
+    guard let info = try? publicInfo(alias), let x = info["x"] as? FlutterStandardTypedData,
+      let y = info["y"] as? FlutterStandardTypedData
+    else { return nil }
+    func text(_ d: Data) -> String {
+      d.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+        .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+    let members = #"{"crv":"P-256","kty":"EC","x":"\#(text(x.data))","y":"\#(text(y.data))"}"#
+    return text(Data(SHA256.hash(data: Data(members.utf8))))
+  }
+
   private static func publicInfo(_ alias: String) throws -> [String: Any]? {
     guard let found = try lookup(alias) else { return nil }
     return try info(found.key, enclave: found.enclave)

@@ -68,6 +68,7 @@
   "RatingInput": [],
   "RiveView": ["url", "artboard", "stateMachine", "inputs", "flags", "triggers", "fit", "reduceMotion"],
   "SearchField": ["debounceMs", "suggestions"],
+  "SecretInput": ["purpose", "subject", "nonce", "party", "minLength", "mixed", "confirmLabel", "backLabel"],
   "SecurePinPad": ["randomizeLayout", "haptics"],
   "SecureTextField": ["maxLength"],
   "SettingsList": [],

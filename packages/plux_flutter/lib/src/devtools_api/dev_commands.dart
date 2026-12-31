@@ -179,6 +179,7 @@ final class RuntimeDevCommands implements DevCommandHandler {
           .read(environmentProvider.notifier)
           .replace(
             PluxEnvironment(
+              application: env.application,
               locale: env.locale,
               themeMode: theme,
               brand: env.brand,

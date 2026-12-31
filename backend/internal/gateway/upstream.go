@@ -96,6 +96,9 @@ type Upstream struct {
 	// AllowPrivate lets the upstream resolve to a private or loopback
 	// address (SEC-105). Link-local and metadata addresses stay refused.
 	AllowPrivate bool
+	// AssertKeys makes the assertion name the device's keys towards the
+	// application (SEC-037).
+	AssertKeys bool
 	// Timeout bounds a call; zero uses gateway.timeout.
 	Timeout time.Duration
 	Methods []string

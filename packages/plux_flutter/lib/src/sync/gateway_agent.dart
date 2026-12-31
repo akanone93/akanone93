@@ -161,6 +161,13 @@ final class GatewayAgent {
     );
   }
 
+  /// Refuses a release that the application behind the gateway does not
+  /// permit (SEC-036).
+  ///
+  /// Throws [PluxException].
+  Future<void> permit(Map<String, String> plugins) async =>
+      await applications?.permit(plugins, _send);
+
   Future<DataResponse> _call(GatewayRequest r) async {
     if (r.application == null) return _decode(r, await _send(r));
     return _applications(r.upstream).call(r, _send);

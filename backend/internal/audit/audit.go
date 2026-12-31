@@ -163,6 +163,9 @@ const (
 	// SCAKeyEnrolled: a device enrolled the key that signs transaction
 	// confirmations (SEC-027).
 	SCAKeyEnrolled Action = "device.sca_key_enrolled"
+	// RequestKeyEnrolled: a device enrolled the key that signs its calls to
+	// the application (SEC-037).
+	RequestKeyEnrolled Action = "device.request_key_enrolled"
 	// UpstreamCreated, UpstreamUpdated and UpstreamDeleted: an API the
 	// gateway may reach was registered, changed or removed (SEC-031).
 	UpstreamCreated Action = "gateway.upstream_created"
@@ -677,7 +680,7 @@ var actions = sorted(
 	RetentionSet, RetentionScheduled, RetentionCancelled, RetentionApplied, AnalyticsExportSet, AnalyticsExportDeleted, AnalyticsFileExportSet, AlertRuleSet, AlertRuleDeleted, FunnelSet, FunnelDeleted,
 	SnapshotRestored, TemplateInstantiated, LockAcquired, LockTakenOver, LockReleased, LockRequested,
 	DeviceRevoked, SecurityConfigSet, UpdateMetadataRootUploaded,
-	SCAKeyEnrolled, UpstreamCreated, UpstreamUpdated, UpstreamDeleted, UserIdentityProviderSet, UserIdentityProviderDeleted,
+	SCAKeyEnrolled, RequestKeyEnrolled, UpstreamCreated, UpstreamUpdated, UpstreamDeleted, UserIdentityProviderSet, UserIdentityProviderDeleted,
 	ConfigValueSet, ConfigValueDeleted,
 	FunctionSourceUploaded, FunctionCrateUploaded, FunctionCratesPurged, FunctionBuildRequested, FunctionBuildFinished, FunctionDeployed, FunctionPromoted, FunctionAliasSet,
 	FunctionEditorStarted, FunctionEditorStopped,

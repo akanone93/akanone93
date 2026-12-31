@@ -285,6 +285,23 @@ func (q *Queries) DsrEraseReconstructions(ctx context.Context, arg DsrEraseRecon
 	return result.RowsAffected(), nil
 }
 
+const dsrEraseRequestKeys = `-- name: DsrEraseRequestKeys :execrows
+DELETE FROM device_request_keys WHERE organization_id = $1 AND device_id = $2
+`
+
+type DsrEraseRequestKeysParams struct {
+	OrganizationID pgtype.UUID
+	DeviceID       pgtype.UUID
+}
+
+func (q *Queries) DsrEraseRequestKeys(ctx context.Context, arg DsrEraseRequestKeysParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dsrEraseRequestKeys, arg.OrganizationID, arg.DeviceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const dsrEraseSCAKeys = `-- name: DsrEraseSCAKeys :execrows
 DELETE FROM device_sca_keys WHERE organization_id = $1 AND device_id = $2
 `
@@ -710,6 +727,40 @@ type DsrExportDevicePushTokensParams struct {
 
 func (q *Queries) DsrExportDevicePushTokens(ctx context.Context, arg DsrExportDevicePushTokensParams) ([][]byte, error) {
 	rows, err := q.db.Query(ctx, dsrExportDevicePushTokens, arg.OrganizationID, arg.DeviceID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var document []byte
+		if err := rows.Scan(&document); err != nil {
+			return nil, err
+		}
+		items = append(items, document)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const dsrExportDeviceRequestKeys = `-- name: DsrExportDeviceRequestKeys :many
+SELECT jsonb_build_object('jkt', jkt, 'keyStorage', key_storage, 'attestationProvider', attestation_provider,
+                          'enrolledAt', enrolled_at)::jsonb AS document
+  FROM device_request_keys
+ WHERE organization_id = $1 AND device_id = $2
+ LIMIT $3
+`
+
+type DsrExportDeviceRequestKeysParams struct {
+	OrganizationID pgtype.UUID
+	DeviceID       pgtype.UUID
+	RowLimit       int32
+}
+
+func (q *Queries) DsrExportDeviceRequestKeys(ctx context.Context, arg DsrExportDeviceRequestKeysParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, dsrExportDeviceRequestKeys, arg.OrganizationID, arg.DeviceID, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

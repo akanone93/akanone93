@@ -20,6 +20,7 @@ import 'fake_device.dart';
 
 const _challengePath = '/plux.v1.DeviceService/CreateRegistrationChallenge';
 const _registerPath = '/plux.v1.DeviceService/RegisterAttestedDevice';
+const _enrolRequestPath = '/plux.v1.DeviceService/EnrolRequestKey';
 const _reattestPath = '/plux.v1.DeviceService/ReattestDevice';
 const _refreshPath = '/plux.v1.TokenService/RefreshDeviceToken';
 const _manifestPath = '/plux.v1.ManifestService/GetManifest';
@@ -54,7 +55,11 @@ http.Response _error(int status, String code, String message) =>
 
 /// A scripted server: answers per path from a queue, then by default.
 final class _Rig {
-  _Rig({this.platform = 'android', this.enrolSca = false}) {
+  _Rig({
+    this.platform = 'android',
+    this.enrolSca = false,
+    this.withRequestKey = false,
+  }) {
     client = MockClient((req) async {
       final path = req.url.path;
       seen.add(
@@ -79,6 +84,7 @@ final class _Rig {
 
   final String platform;
   final bool enrolSca;
+  bool withRequestKey;
   late final http.Client client;
   late final PluxApiClient api;
   final List<_Seen> seen = [];
@@ -106,6 +112,7 @@ final class _Rig {
       hostBuild: '7',
     ),
     enrolSca: enrolSca,
+    withRequestKey: withRequestKey,
     onAttestation: reports.add,
     clock: () => now,
   );
@@ -239,6 +246,44 @@ void main() {
         expect((stored!.deviceId, stored.jkt), ('dev-1', jkt));
       },
     );
+
+    test('a new device registers its request key with the evidence bound to '
+        'it [SEC-037] [SEC-110]', () async {
+      final rig = _Rig(withRequestKey: true);
+      final signed = await rig.auth.requestKey.sign(_challenge);
+      final key = rig.keys.stored[requestKeyAlias('app_1', 'production')]!;
+      expect(signed.key.thumbprint, key.publicKey.thumbprint);
+      expect(
+        rig.attestation.attested.single.requestJkt,
+        key.publicKey.thumbprint,
+      );
+      expect(
+        rig.at(_registerPath).single.body['requestPublicKeyJwk'],
+        base64.encode(utf8.encode(jsonEncode(key.publicKey.jwk))),
+      );
+      expect(rig.at(_enrolRequestPath), isEmpty);
+    });
+
+    test('a registered device enrols its request key once, and keeps none '
+        'that the server refuses [SEC-037]', () async {
+      final rig = _Rig();
+      await rig.auth.token();
+      rig
+        ..withRequestKey = true
+        .._auth = null;
+      final alias = requestKeyAlias('app_1', 'production');
+      rig.script[_enrolRequestPath] = [
+        () => _error(400, 'failed_precondition', 'PLX-6007 attestation failed'),
+      ];
+      await expectLater(rig.auth.requestKey.get(), throwsA(anything));
+      expect(rig.keys.stored[alias], isNull);
+
+      await rig.auth.requestKey.get();
+      await rig.auth.requestKey.get();
+      expect(rig.keys.stored[alias], isNotNull);
+      expect(rig.at(_enrolRequestPath), hasLength(2));
+      expect(rig.at(_registerPath), hasLength(1));
+    });
 
     test('the evidence is bound to the SCA key too, and the registration '
         'carries its chain [SEC-027] [SEC-003]', () async {

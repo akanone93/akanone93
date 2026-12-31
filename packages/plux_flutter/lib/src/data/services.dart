@@ -32,6 +32,7 @@ import 'package:plux_flutter/src/db/service.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show PluxKeyValueStore;
 
@@ -59,6 +60,7 @@ final class DataServices implements DataContext {
     this.scheduler,
     this.database,
     int Function()? now,
+    Future<void> Function(ApplicationUser user)? onUser,
     this.allowCleartext = false,
     int Function()? assurance,
     this.gateway,
@@ -69,6 +71,7 @@ final class DataServices implements DataContext {
   }) : _allowDirect = allowDirect ?? (() => true),
        _minimumTransport = minimumTransport ?? (() => PluxTransport.mapped),
        _disabled = disabled ?? ((_) => false),
+       _onUser = onUser, // ignore: prefer_initializing_formals
        _report = report, // ignore: prefer_initializing_formals
        _assurance = assurance ?? (() => 0),
        _auth = AuthSession(authDelegate),
@@ -78,6 +81,7 @@ final class DataServices implements DataContext {
   final bool Function() _allowDirect;
   final PluxTransport Function() _minimumTransport;
   final bool Function(String sourceId) _disabled;
+  final Future<void> Function(ApplicationUser user)? _onUser;
 
   @override
   int get assurance => _assurance();
@@ -171,6 +175,7 @@ final class DataServices implements DataContext {
     allowDirect: _allowDirect,
     minimumTransport: _minimumTransport,
     disabled: _disabled,
+    onUser: _onUser,
   );
 
   bool _network = true;

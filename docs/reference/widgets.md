@@ -173,6 +173,7 @@ Every widget type Plux documents can use, generated from the descriptors in `sch
 | [SearchAnchor](#searchanchor) | 1 | navigation | P5 | A search bar that opens a view listing the `suggestions` that match the text; choosing one fires `onSelected`. |
 | [SearchBar](#searchbar) | 1 | navigation | P5 | A text field styled as a search bar. |
 | [SearchField](#searchfield) | 2 | input | P5 | A search box that reports the query once typing pauses, with optional suggestions. |
+| [SecretInput](#secretinput) | 2 | input | P6 | A native keypad for a secret such as a PIN: the digits are sealed to a key of the application before anything leaves the keypad, and Dart, the page, logs and the clipboard get only the envelope (SEC-112). |
 | [SecurePinPad](#securepinpad) | 2 | input | P6 | PIN entry with an optional randomised layout and haptic-only key feedback (SEC-090). |
 | [SecureTextField](#securetextfield) | 2 | input | P6 | Hardened text entry: obscured, with no suggestions, autocorrect, clipboard or keyboard learning (SEC-090). |
 | [SegmentedButton](#segmentedbutton) | 1 | input | P3 | Selects one or more options from a small set of segments. |
@@ -4334,6 +4335,32 @@ Text channels: USSD mapped → input (text)
 |---|---|---|---|
 | `onSearch` | 1 | `string` | Fires with the query after typing pauses for `debounceMs`. |
 | `onSuggestionSelected` | 2 | `string` | Fires with the suggestion the person picked. |
+
+### SecretInput
+
+A native keypad for a secret such as a PIN: the digits are sealed to a key of the application before anything leaves the keypad, and Dart, the page, logs and the clipboard get only the envelope (SEC-112).
+
+ID 209 · Layer 2 · P6 · revision 1 (runtime 0.7.0) · android, ios · cost 150 µs · role button · interactive
+
+Text channels: USSD mapped → input (pin)
+
+| Prop | ID | Type | Default | Description |
+|---|---|---|---|---|
+| `purpose` | 1 | `string`, required | — | What the secret is used for, sealed with it. |
+| `subject` | 2 | `string`, required | — | The hash of what the secret is for: base64url of 32 bytes, sealed with it. |
+| `nonce` | 3 | `string`, required | — | The application's one-time number: base64url of 32 bytes, sealed with it. |
+| `party` | 4 | `string` | `""` | The person as the application knows them, sealed with the secret; empty while the application does not know them. |
+| `minLength` | 5 | `int` | `4` | The fewest digits. Must be at least 4 and at most 12. |
+| `maxLength` | 6 | `int` | `6` | The most digits; with the last one the secret is sealed. Must be at least 4 and at most 12. |
+| `mixed` | 7 | `bool` | `false` | Whether the digits stand in another order each time. |
+| `confirmLabel` | 8 | `string` | `"Continue"` | The accessibility label of the key that seals a secret shorter than `maxLength`. |
+| `backLabel` | 9 | `string` | `"Delete"` | The accessibility label of the key that takes back a digit. |
+
+| Event | ID | Payload | Description |
+|---|---|---|---|
+| `onSealed` | 1 | `string` | Fires with the envelope, canonical JSON, which only the application can open. |
+| `onChanged` | 2 | `int` | Fires with the number of digits entered. |
+| `onFailed` | 3 | `string` | Fires with a PLX code when the secret could not be sealed; the digits are gone. |
 
 ### SecurePinPad
 

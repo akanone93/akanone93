@@ -51,6 +51,9 @@ type Options struct {
 	Config *ConfigResolver
 	// Text lets sessions of text channels call (CHN-019); nil refuses them.
 	Text *TextAccess
+	// Keys returns what is proven of a device's keys, for the upstreams that
+	// ask for it (SEC-037); nil refuses their calls.
+	Keys func(ctx context.Context, d device.Identity) ([]device.ProvenKey, error)
 	// Production says whether an environment is a production one.
 	Production func(ctx context.Context, environmentID string) (bool, error)
 	// Observe receives every finished call: the upstream, the status the
@@ -401,6 +404,18 @@ func (p *Pending) ConfigEpoch() (int64, bool) { return p.epoch, p.hasEpoch }
 // (gateway.requestBytes).
 func (p *Pending) MaxRequest() int64 { return p.lim.Get(limits.GatewayRequestBytes) }
 
+// deviceKeys are the keys that the assertion names, for an upstream that
+// asks for them (SEC-037). A text session has none.
+func (p *Pending) deviceKeys(ctx context.Context) ([]device.ProvenKey, error) {
+	switch {
+	case !p.up.AssertKeys || p.c.text != nil:
+		return nil, nil
+	case p.g.o.Keys == nil:
+		return nil, plxerr.New(plxerr.PreconditionFailed, "this server does not name the keys of a device")
+	}
+	return p.g.o.Keys(ctx, p.c.id)
+}
+
 // Finish completes the checks, with the body when NeedsBody asked for it,
 // and returns the plan to send. It verifies a transaction's signature and
 // linking and signs the assertion.
@@ -410,8 +425,12 @@ func (p *Pending) Finish(ctx context.Context, body []byte) (*Plan, error) {
 		return nil, plxerr.New(plxerr.LimitExceeded, "the request body exceeds gateway.requestBytes = %d", p.MaxRequest())
 	}
 	d := p.c.id
+	keys, err := p.deviceKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
 	claims := AssertionClaims{
-		Audience: p.up.AudienceOrDefault(), DeviceID: d.DeviceID, AppID: d.AppID, EnvironmentID: d.EnvironmentID,
+		Keys: keys, Audience: p.up.AudienceOrDefault(), DeviceID: d.DeviceID, AppID: d.AppID, EnvironmentID: d.EnvironmentID,
 		OrganizationID: d.OrganizationID, Assurance: d.Assurance, Production: p.prod, User: p.user,
 		Channel: p.c.channel(), Factors: p.factors,
 	}

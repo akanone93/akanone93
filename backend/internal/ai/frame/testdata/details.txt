@@ -1882,6 +1882,19 @@ widget SearchField: A search box that reports the query once typing pauses, with
   prop suggestions?: list<string> = [] -- Suggestions shown below the field while it has text
   event onSearch(event: string) -- Fires with the query after typing pauses for `debounceMs`
   event onSuggestionSelected(event: string) -- Fires with the suggestion the person picked
+widget SecretInput: A native keypad for a secret such as a PIN: the digits are sealed to a key of the application before anything leaves the keypad, and Dart, the page, logs and the clipboard get only the envelope
+  prop purpose: string -- What the secret is used for, sealed with it
+  prop subject: string -- The hash of what the secret is for: base64url of 32 bytes, sealed with it
+  prop nonce: string -- The application's one-time number: base64url of 32 bytes, sealed with it
+  prop party?: string = "" -- The person as the application knows them, sealed with the secret; empty while the application does not know them
+  prop minLength?: int = 4 -- The fewest digits; min 4, max 12
+  prop maxLength?: int = 6 -- The most digits; with the last one the secret is sealed; min 4, max 12
+  prop mixed?: bool = false -- Whether the digits stand in another order each time
+  prop confirmLabel?: string = "Continue" -- The accessibility label of the key that seals a secret shorter than `maxLength`
+  prop backLabel?: string = "Delete" -- The accessibility label of the key that takes back a digit
+  event onSealed(event: string) -- Fires with the envelope, canonical JSON, which only the application can open
+  event onChanged(event: int) -- Fires with the number of digits entered
+  event onFailed(event: string) -- Fires with a PLX code when the secret could not be sealed; the digits are gone
 widget SecurePinPad: PIN entry with an optional randomised layout and haptic-only key feedback
   prop length?: int = 4 -- The number of digits; min 4, max 12
   prop randomizeLayout?: bool = false -- Shuffles the digit positions each time the pad appears

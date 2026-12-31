@@ -11,7 +11,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.view.WindowManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -116,10 +115,8 @@ internal class PluxDevice(private val context: Context) :
     }
 
     private fun applySecureScreen() {
-        val window = activity?.window ?: return
-        if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        window.decorView.filterTouchesWhenObscured = secure
+        PluxSecretGuard.pageSecure = secure
+        PluxSecretGuard.apply(activity)
     }
 
     /**

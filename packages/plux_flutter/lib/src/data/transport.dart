@@ -17,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 
 /// One request, built and checked on the UI isolate.
 final class DataRequest {
@@ -53,7 +54,11 @@ final class DataRequest {
 /// success) and its size.
 final class DataResponse {
   /// Creates a response.
-  const DataResponse(this.status, this.json, this.bytes);
+  const DataResponse(this.status, this.json, this.bytes, {this.user});
+
+  /// The session after a session operation of the application (SEC-111),
+  /// or null when the call changed nothing.
+  final ApplicationUser? user;
 
   /// The HTTP status.
   final int status;

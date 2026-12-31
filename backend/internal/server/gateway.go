@@ -132,6 +132,7 @@ func buildGateway(d gatewayDeps) (*GatewayParts, error) {
 		Limits:     appLimits(d.db, d.tenancy, d.set),
 		Count:      d.cache.Increment,
 		Production: d.devices.EnvironmentIsProduction,
+		Keys:       d.devices.ProvenKeys,
 		Observe:    observeGateway(d.metrics),
 		Text:       textAccess(d, exchange),
 	})

@@ -40,6 +40,9 @@ final class PluxApplicationSecurity {
     required this.keysPath,
     this.minimumTransport = PluxTransport.mapped,
     this.secondAddress,
+    this.requestKey = false,
+    this.session,
+    this.permittedReleases,
   });
 
   /// The name of the application in its key document and in every call.
@@ -67,6 +70,18 @@ final class PluxApplicationSecurity {
   /// when the gateway does not answer.
   final Uri? secondAddress;
 
+  /// Whether each pass is signed with a key of its own in secure hardware
+  /// (SEC-110).
+  final bool requestKey;
+
+  /// The user's session with the application (SEC-111), or null when the
+  /// application has none.
+  final PluxApplicationSession? session;
+
+  /// Where the application's list of permitted plugin releases is (SEC-036),
+  /// or null when every release of the Plux server is.
+  final PluxPermittedReleases? permittedReleases;
+
   /// The decoded roots.
   ///
   /// Throws [PluxException] when a value of the configuration is wrong, so
@@ -87,6 +102,11 @@ final class PluxApplicationSecurity {
       bad('secondAddress is an https address');
     }
     if (roots.length != 2) bad('roots holds two keys');
+    if (permittedReleases case final list?
+        when list.upstream.isEmpty || !list.path.startsWith('/')) {
+      bad('permittedReleases names an upstream and a path that starts with /');
+    }
+    if (session?._fault() case final fault?) bad('session: $fault');
     return {
       for (final e in roots.entries)
         e.key: switch (_point(e.value)) {
@@ -103,4 +123,91 @@ final class PluxApplicationSecurity {
       return null;
     }
   }
+}
+
+/// Where the application's signed list of permitted plugin releases is: a
+/// path of an upstream of the gateway (SEC-036).
+final class PluxPermittedReleases {
+  /// Creates the description.
+  const PluxPermittedReleases({required this.upstream, required this.path});
+
+  /// The upstream, as a data source names it.
+  final String upstream;
+
+  /// The path of the list, such as `/releases`.
+  final String path;
+}
+
+/// The operations of the application that start, renew and end a session,
+/// and where their answers hold it, each place a JSON Pointer (SEC-111).
+final class PluxApplicationSession {
+  /// Creates the configuration.
+  const PluxApplicationSession({
+    required this.start,
+    required this.renew,
+    required this.end,
+    this.token = '/token',
+    this.expiresAt = '/expiresAt',
+    this.person,
+    this.role,
+    this.attributes = const {},
+    this.endedCodes = const {},
+  });
+
+  /// The operations whose answer starts a session.
+  final Set<String> start;
+
+  /// The operation that gives the next token. It is called with an empty
+  /// content.
+  final String renew;
+
+  /// The operation that ends the session.
+  final String end;
+
+  /// Where an answer holds the token. The runtime takes it out of the
+  /// answer before a page gets the rest.
+  final String token;
+
+  /// Where an answer holds the token's end, an RFC 3339 instant.
+  final String expiresAt;
+
+  /// Where the answer of a start names the person, or null. Without it
+  /// every start counts as another person.
+  final String? person;
+
+  /// Where an answer names the role, or null.
+  final String? role;
+
+  /// The attributes that pages read as `user.<name>`, each with its place.
+  final Map<String, String> attributes;
+
+  /// The codes with which the application refuses a call because the token
+  /// is no longer valid: the runtime renews it once and repeats the call.
+  final Set<String> endedCodes;
+
+  String? _fault() {
+    if (start.isEmpty || start.contains('') || renew.isEmpty || end.isEmpty) {
+      return 'start, renew and end name operations';
+    }
+    if ({...start, renew, end}.length != start.length + 2) {
+      return 'an operation has one meaning';
+    }
+    for (final p in [token, expiresAt, ?person, ?role, ...attributes.values]) {
+      if (!p.startsWith('/') || p.length < 2) return '$p is no JSON Pointer';
+    }
+    return null;
+  }
+}
+
+/// The public half of the key that signs a device's calls to the application
+/// (SEC-110). The private half never leaves secure hardware.
+final class PluxRequestKey {
+  /// Creates the description.
+  const PluxRequestKey({required this.publicKey, required this.thumbprint});
+
+  /// The P-256 point, 65 bytes, uncompressed.
+  final Uint8List publicKey;
+
+  /// Its RFC 7638 thumbprint.
+  final String thumbprint;
 }

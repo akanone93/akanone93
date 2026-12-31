@@ -53,7 +53,7 @@ func newFixture(t testing.TB) *fixture {
 	return &fixture{
 		t: t, aes: aes, signer: signer,
 		keys:    Keys{Decryption: aes, Verification: &signer.PublicKey},
-		hash:    binding.RequestHash([]byte("challenge"), "jkt-thumbprint", "", ""),
+		hash:    binding.RequestHash([]byte("challenge"), "jkt-thumbprint", "", "", ""),
 		certDig: dig[:],
 	}
 }
@@ -244,7 +244,7 @@ func TestVerifyRejects(t *testing.T) {
 		}},
 		{name: "request hash", token: func(f *fixture) string {
 			p := f.verdict()
-			set(p, "requestDetails", "requestHash", binding.RequestHash([]byte("other"), "jkt-thumbprint", "", ""))
+			set(p, "requestDetails", "requestHash", binding.RequestHash([]byte("other"), "jkt-thumbprint", "", "", ""))
 			return f.token(p)
 		}},
 		{name: "stale timestamp", token: func(f *fixture) string {

@@ -795,8 +795,16 @@ type RegisterAttestedDeviceRequest struct {
 	// device has no such key. The binding hash covers the thumbprints of
 	// the DPoP, key-agreement and SCA keys (SEC-004, ADR-0012).
 	KeyAgreementKeyAttestationChain [][]byte `protobuf:"bytes,14,rep,name=key_agreement_key_attestation_chain,json=keyAgreementKeyAttestationChain,proto3" json:"key_agreement_key_attestation_chain,omitempty"`
-	unknownFields                   protoimpl.UnknownFields
-	sizeCache                       protoimpl.SizeCache
+	// request_public_key_jwk is the key that signs the device's calls to the
+	// application, as a JWK; empty when the host does not ask for one
+	// (SEC-110). Its thumbprint is then a fourth field of the binding hash.
+	RequestPublicKeyJwk []byte `protobuf:"bytes,15,opt,name=request_public_key_jwk,json=requestPublicKeyJwk,proto3" json:"request_public_key_jwk,omitempty"`
+	// request_key_attestation_chain is the Android Key Attestation chain of
+	// that key, created with the registration challenge; empty on other
+	// platforms (SEC-037).
+	RequestKeyAttestationChain [][]byte `protobuf:"bytes,16,rep,name=request_key_attestation_chain,json=requestKeyAttestationChain,proto3" json:"request_key_attestation_chain,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *RegisterAttestedDeviceRequest) Reset() {
@@ -923,6 +931,20 @@ func (x *RegisterAttestedDeviceRequest) GetScaEvidence() *AttestationEvidence {
 func (x *RegisterAttestedDeviceRequest) GetKeyAgreementKeyAttestationChain() [][]byte {
 	if x != nil {
 		return x.KeyAgreementKeyAttestationChain
+	}
+	return nil
+}
+
+func (x *RegisterAttestedDeviceRequest) GetRequestPublicKeyJwk() []byte {
+	if x != nil {
+		return x.RequestPublicKeyJwk
+	}
+	return nil
+}
+
+func (x *RegisterAttestedDeviceRequest) GetRequestKeyAttestationChain() [][]byte {
+	if x != nil {
+		return x.RequestKeyAttestationChain
 	}
 	return nil
 }
@@ -1189,6 +1211,125 @@ func (x *EnrolScaKeyResponse) GetScaJkt() string {
 	return ""
 }
 
+type EnrolRequestKeyRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// challenge is a fresh challenge from CreateRegistrationChallenge; the
+	// evidence must be bound to it.
+	Challenge []byte `protobuf:"bytes,1,opt,name=challenge,proto3" json:"challenge,omitempty"`
+	// request_public_key_jwk is the public key as a JWK (RFC 7517).
+	RequestPublicKeyJwk []byte `protobuf:"bytes,2,opt,name=request_public_key_jwk,json=requestPublicKeyJwk,proto3" json:"request_public_key_jwk,omitempty"`
+	// evidence is an Android Key Attestation chain of the key, or an App
+	// Attest assertion over the binding hash that names its thumbprint.
+	Evidence      *AttestationEvidence `protobuf:"bytes,3,opt,name=evidence,proto3" json:"evidence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnrolRequestKeyRequest) Reset() {
+	*x = EnrolRequestKeyRequest{}
+	mi := &file_plux_v1_device_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnrolRequestKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnrolRequestKeyRequest) ProtoMessage() {}
+
+func (x *EnrolRequestKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_device_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnrolRequestKeyRequest.ProtoReflect.Descriptor instead.
+func (*EnrolRequestKeyRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *EnrolRequestKeyRequest) GetChallenge() []byte {
+	if x != nil {
+		return x.Challenge
+	}
+	return nil
+}
+
+func (x *EnrolRequestKeyRequest) GetRequestPublicKeyJwk() []byte {
+	if x != nil {
+		return x.RequestPublicKeyJwk
+	}
+	return nil
+}
+
+func (x *EnrolRequestKeyRequest) GetEvidence() *AttestationEvidence {
+	if x != nil {
+		return x.Evidence
+	}
+	return nil
+}
+
+type EnrolRequestKeyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// request_jkt is the RFC 7638 thumbprint of the stored key.
+	RequestJkt string `protobuf:"bytes,1,opt,name=request_jkt,json=requestJkt,proto3" json:"request_jkt,omitempty"`
+	// proven says whether the key is proven to lie in secure hardware.
+	Proven        bool `protobuf:"varint,2,opt,name=proven,proto3" json:"proven,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnrolRequestKeyResponse) Reset() {
+	*x = EnrolRequestKeyResponse{}
+	mi := &file_plux_v1_device_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnrolRequestKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnrolRequestKeyResponse) ProtoMessage() {}
+
+func (x *EnrolRequestKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_device_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnrolRequestKeyResponse.ProtoReflect.Descriptor instead.
+func (*EnrolRequestKeyResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *EnrolRequestKeyResponse) GetRequestJkt() string {
+	if x != nil {
+		return x.RequestJkt
+	}
+	return ""
+}
+
+func (x *EnrolRequestKeyResponse) GetProven() bool {
+	if x != nil {
+		return x.Proven
+	}
+	return false
+}
+
 type RevokeDeviceRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	DeviceId string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
@@ -1200,7 +1341,7 @@ type RevokeDeviceRequest struct {
 
 func (x *RevokeDeviceRequest) Reset() {
 	*x = RevokeDeviceRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[14]
+	mi := &file_plux_v1_device_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1212,7 +1353,7 @@ func (x *RevokeDeviceRequest) String() string {
 func (*RevokeDeviceRequest) ProtoMessage() {}
 
 func (x *RevokeDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[14]
+	mi := &file_plux_v1_device_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1225,7 +1366,7 @@ func (x *RevokeDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDeviceRequest.ProtoReflect.Descriptor instead.
 func (*RevokeDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{14}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RevokeDeviceRequest) GetDeviceId() string {
@@ -1251,7 +1392,7 @@ type RevokeDeviceResponse struct {
 
 func (x *RevokeDeviceResponse) Reset() {
 	*x = RevokeDeviceResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[15]
+	mi := &file_plux_v1_device_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1263,7 +1404,7 @@ func (x *RevokeDeviceResponse) String() string {
 func (*RevokeDeviceResponse) ProtoMessage() {}
 
 func (x *RevokeDeviceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[15]
+	mi := &file_plux_v1_device_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1276,7 +1417,7 @@ func (x *RevokeDeviceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDeviceResponse.ProtoReflect.Descriptor instead.
 func (*RevokeDeviceResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{15}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RevokeDeviceResponse) GetDevice() *Device {
@@ -1300,7 +1441,7 @@ type RegisterDeviceRequest struct {
 
 func (x *RegisterDeviceRequest) Reset() {
 	*x = RegisterDeviceRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[16]
+	mi := &file_plux_v1_device_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1312,7 +1453,7 @@ func (x *RegisterDeviceRequest) String() string {
 func (*RegisterDeviceRequest) ProtoMessage() {}
 
 func (x *RegisterDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[16]
+	mi := &file_plux_v1_device_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1325,7 +1466,7 @@ func (x *RegisterDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterDeviceRequest.ProtoReflect.Descriptor instead.
 func (*RegisterDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{16}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RegisterDeviceRequest) GetAppId() string {
@@ -1382,7 +1523,7 @@ type RegisterDeviceResponse struct {
 
 func (x *RegisterDeviceResponse) Reset() {
 	*x = RegisterDeviceResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[17]
+	mi := &file_plux_v1_device_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1394,7 +1535,7 @@ func (x *RegisterDeviceResponse) String() string {
 func (*RegisterDeviceResponse) ProtoMessage() {}
 
 func (x *RegisterDeviceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[17]
+	mi := &file_plux_v1_device_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1407,7 +1548,7 @@ func (x *RegisterDeviceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterDeviceResponse.ProtoReflect.Descriptor instead.
 func (*RegisterDeviceResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{17}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RegisterDeviceResponse) GetDevice() *Device {
@@ -1433,7 +1574,7 @@ type GetDeviceRequest struct {
 
 func (x *GetDeviceRequest) Reset() {
 	*x = GetDeviceRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[18]
+	mi := &file_plux_v1_device_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1445,7 +1586,7 @@ func (x *GetDeviceRequest) String() string {
 func (*GetDeviceRequest) ProtoMessage() {}
 
 func (x *GetDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[18]
+	mi := &file_plux_v1_device_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1458,7 +1599,7 @@ func (x *GetDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeviceRequest.ProtoReflect.Descriptor instead.
 func (*GetDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{18}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetDeviceRequest) GetId() string {
@@ -1477,7 +1618,7 @@ type GetDeviceResponse struct {
 
 func (x *GetDeviceResponse) Reset() {
 	*x = GetDeviceResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[19]
+	mi := &file_plux_v1_device_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1489,7 +1630,7 @@ func (x *GetDeviceResponse) String() string {
 func (*GetDeviceResponse) ProtoMessage() {}
 
 func (x *GetDeviceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[19]
+	mi := &file_plux_v1_device_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1502,7 +1643,7 @@ func (x *GetDeviceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeviceResponse.ProtoReflect.Descriptor instead.
 func (*GetDeviceResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{19}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetDeviceResponse) GetDevice() *Device {
@@ -1523,7 +1664,7 @@ type ListDevicesRequest struct {
 
 func (x *ListDevicesRequest) Reset() {
 	*x = ListDevicesRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[20]
+	mi := &file_plux_v1_device_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1535,7 +1676,7 @@ func (x *ListDevicesRequest) String() string {
 func (*ListDevicesRequest) ProtoMessage() {}
 
 func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[20]
+	mi := &file_plux_v1_device_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +1689,7 @@ func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDevicesRequest.ProtoReflect.Descriptor instead.
 func (*ListDevicesRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{20}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListDevicesRequest) GetAppId() string {
@@ -1582,7 +1723,7 @@ type ListDevicesResponse struct {
 
 func (x *ListDevicesResponse) Reset() {
 	*x = ListDevicesResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[21]
+	mi := &file_plux_v1_device_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1594,7 +1735,7 @@ func (x *ListDevicesResponse) String() string {
 func (*ListDevicesResponse) ProtoMessage() {}
 
 func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[21]
+	mi := &file_plux_v1_device_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1607,7 +1748,7 @@ func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDevicesResponse.ProtoReflect.Descriptor instead.
 func (*ListDevicesResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{21}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListDevicesResponse) GetDevices() []*Device {
@@ -1644,7 +1785,7 @@ type ReportInstalledRequest struct {
 
 func (x *ReportInstalledRequest) Reset() {
 	*x = ReportInstalledRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[22]
+	mi := &file_plux_v1_device_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1656,7 +1797,7 @@ func (x *ReportInstalledRequest) String() string {
 func (*ReportInstalledRequest) ProtoMessage() {}
 
 func (x *ReportInstalledRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[22]
+	mi := &file_plux_v1_device_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1669,7 +1810,7 @@ func (x *ReportInstalledRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportInstalledRequest.ProtoReflect.Descriptor instead.
 func (*ReportInstalledRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{22}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ReportInstalledRequest) GetDeviceId() string {
@@ -1715,7 +1856,7 @@ type ReportInstalledResponse struct {
 
 func (x *ReportInstalledResponse) Reset() {
 	*x = ReportInstalledResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[23]
+	mi := &file_plux_v1_device_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1727,7 +1868,7 @@ func (x *ReportInstalledResponse) String() string {
 func (*ReportInstalledResponse) ProtoMessage() {}
 
 func (x *ReportInstalledResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[23]
+	mi := &file_plux_v1_device_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1740,7 +1881,7 @@ func (x *ReportInstalledResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportInstalledResponse.ProtoReflect.Descriptor instead.
 func (*ReportInstalledResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{23}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{25}
 }
 
 type RegisterPushTokenRequest struct {
@@ -1753,7 +1894,7 @@ type RegisterPushTokenRequest struct {
 
 func (x *RegisterPushTokenRequest) Reset() {
 	*x = RegisterPushTokenRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[24]
+	mi := &file_plux_v1_device_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1765,7 +1906,7 @@ func (x *RegisterPushTokenRequest) String() string {
 func (*RegisterPushTokenRequest) ProtoMessage() {}
 
 func (x *RegisterPushTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[24]
+	mi := &file_plux_v1_device_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1778,7 +1919,7 @@ func (x *RegisterPushTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterPushTokenRequest.ProtoReflect.Descriptor instead.
 func (*RegisterPushTokenRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{24}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RegisterPushTokenRequest) GetProvider() PushProvider {
@@ -1803,7 +1944,7 @@ type RegisterPushTokenResponse struct {
 
 func (x *RegisterPushTokenResponse) Reset() {
 	*x = RegisterPushTokenResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[25]
+	mi := &file_plux_v1_device_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1815,7 +1956,7 @@ func (x *RegisterPushTokenResponse) String() string {
 func (*RegisterPushTokenResponse) ProtoMessage() {}
 
 func (x *RegisterPushTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[25]
+	mi := &file_plux_v1_device_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1828,7 +1969,7 @@ func (x *RegisterPushTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterPushTokenResponse.ProtoReflect.Descriptor instead.
 func (*RegisterPushTokenResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{25}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{27}
 }
 
 type ClearPushTokenRequest struct {
@@ -1839,7 +1980,7 @@ type ClearPushTokenRequest struct {
 
 func (x *ClearPushTokenRequest) Reset() {
 	*x = ClearPushTokenRequest{}
-	mi := &file_plux_v1_device_proto_msgTypes[26]
+	mi := &file_plux_v1_device_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1851,7 +1992,7 @@ func (x *ClearPushTokenRequest) String() string {
 func (*ClearPushTokenRequest) ProtoMessage() {}
 
 func (x *ClearPushTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[26]
+	mi := &file_plux_v1_device_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1864,7 +2005,7 @@ func (x *ClearPushTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearPushTokenRequest.ProtoReflect.Descriptor instead.
 func (*ClearPushTokenRequest) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{26}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{28}
 }
 
 type ClearPushTokenResponse struct {
@@ -1875,7 +2016,7 @@ type ClearPushTokenResponse struct {
 
 func (x *ClearPushTokenResponse) Reset() {
 	*x = ClearPushTokenResponse{}
-	mi := &file_plux_v1_device_proto_msgTypes[27]
+	mi := &file_plux_v1_device_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1887,7 +2028,7 @@ func (x *ClearPushTokenResponse) String() string {
 func (*ClearPushTokenResponse) ProtoMessage() {}
 
 func (x *ClearPushTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plux_v1_device_proto_msgTypes[27]
+	mi := &file_plux_v1_device_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1900,7 +2041,7 @@ func (x *ClearPushTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearPushTokenResponse.ProtoReflect.Descriptor instead.
 func (*ClearPushTokenResponse) Descriptor() ([]byte, []int) {
-	return file_plux_v1_device_proto_rawDescGZIP(), []int{27}
+	return file_plux_v1_device_proto_rawDescGZIP(), []int{29}
 }
 
 var File_plux_v1_device_proto protoreflect.FileDescriptor
@@ -1958,7 +2099,7 @@ const file_plux_v1_device_proto_rawDesc = "" +
 	"#CreateRegistrationChallengeResponse\x12\x1c\n" +
 	"\tchallenge\x18\x01 \x01(\fR\tchallenge\x129\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x94\x05\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x8c\x06\n" +
 	"\x1dRegisterAttestedDeviceRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x1a\n" +
@@ -1977,7 +2118,9 @@ const file_plux_v1_device_proto_rawDesc = "" +
 	"\x1ckey_agreement_public_key_jwk\x18\v \x01(\fR\x18keyAgreementPublicKeyJwk\x12+\n" +
 	"\x12sca_public_key_jwk\x18\f \x01(\fR\x0fscaPublicKeyJwk\x12?\n" +
 	"\fsca_evidence\x18\r \x01(\v2\x1c.plux.v1.AttestationEvidenceR\vscaEvidence\x12L\n" +
-	"#key_agreement_key_attestation_chain\x18\x0e \x03(\fR\x1fkeyAgreementKeyAttestationChain\"I\n" +
+	"#key_agreement_key_attestation_chain\x18\x0e \x03(\fR\x1fkeyAgreementKeyAttestationChain\x123\n" +
+	"\x16request_public_key_jwk\x18\x0f \x01(\fR\x13requestPublicKeyJwk\x12A\n" +
+	"\x1drequest_key_attestation_chain\x18\x10 \x03(\fR\x1arequestKeyAttestationChain\"I\n" +
 	"\x1eRegisterAttestedDeviceResponse\x12'\n" +
 	"\x06device\x18\x01 \x01(\v2\x0f.plux.v1.DeviceR\x06device\"\x8c\x01\n" +
 	"\x15ReattestDeviceRequest\x12\x1b\n" +
@@ -1991,7 +2134,15 @@ const file_plux_v1_device_proto_rawDesc = "" +
 	"\x12sca_public_key_jwk\x18\x02 \x01(\fR\x0fscaPublicKeyJwk\x12?\n" +
 	"\fsca_evidence\x18\x03 \x01(\v2\x1c.plux.v1.AttestationEvidenceR\vscaEvidence\".\n" +
 	"\x13EnrolScaKeyResponse\x12\x17\n" +
-	"\asca_jkt\x18\x01 \x01(\tR\x06scaJkt\"J\n" +
+	"\asca_jkt\x18\x01 \x01(\tR\x06scaJkt\"\xa5\x01\n" +
+	"\x16EnrolRequestKeyRequest\x12\x1c\n" +
+	"\tchallenge\x18\x01 \x01(\fR\tchallenge\x123\n" +
+	"\x16request_public_key_jwk\x18\x02 \x01(\fR\x13requestPublicKeyJwk\x128\n" +
+	"\bevidence\x18\x03 \x01(\v2\x1c.plux.v1.AttestationEvidenceR\bevidence\"R\n" +
+	"\x17EnrolRequestKeyResponse\x12\x1f\n" +
+	"\vrequest_jkt\x18\x01 \x01(\tR\n" +
+	"requestJkt\x12\x16\n" +
+	"\x06proven\x18\x02 \x01(\bR\x06proven\"J\n" +
 	"\x13RevokeDeviceRequest\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"?\n" +
@@ -2043,7 +2194,7 @@ const file_plux_v1_device_proto_rawDesc = "" +
 	"\fPushProvider\x12\x1d\n" +
 	"\x19PUSH_PROVIDER_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11PUSH_PROVIDER_FCM\x10\x01\x12\x16\n" +
-	"\x12PUSH_PROVIDER_APNS\x10\x022\xda\a\n" +
+	"\x12PUSH_PROVIDER_APNS\x10\x022\xb2\b\n" +
 	"\rDeviceService\x12S\n" +
 	"\x0eRegisterDevice\x12\x1e.plux.v1.RegisterDeviceRequest\x1a\x1f.plux.v1.RegisterDeviceResponse\"\x00\x12D\n" +
 	"\tGetDevice\x12\x19.plux.v1.GetDeviceRequest\x1a\x1a.plux.v1.GetDeviceResponse\"\x00\x12J\n" +
@@ -2054,7 +2205,8 @@ const file_plux_v1_device_proto_rawDesc = "" +
 	"\x1bCreateRegistrationChallenge\x12+.plux.v1.CreateRegistrationChallengeRequest\x1a,.plux.v1.CreateRegistrationChallengeResponse\"\x00\x12k\n" +
 	"\x16RegisterAttestedDevice\x12&.plux.v1.RegisterAttestedDeviceRequest\x1a'.plux.v1.RegisterAttestedDeviceResponse\"\x00\x12S\n" +
 	"\x0eReattestDevice\x12\x1e.plux.v1.ReattestDeviceRequest\x1a\x1f.plux.v1.ReattestDeviceResponse\"\x00\x12M\n" +
-	"\fRevokeDevice\x12\x1c.plux.v1.RevokeDeviceRequest\x1a\x1d.plux.v1.RevokeDeviceResponse\"\x00\x12J\n" +
+	"\fRevokeDevice\x12\x1c.plux.v1.RevokeDeviceRequest\x1a\x1d.plux.v1.RevokeDeviceResponse\"\x00\x12V\n" +
+	"\x0fEnrolRequestKey\x12\x1f.plux.v1.EnrolRequestKeyRequest\x1a .plux.v1.EnrolRequestKeyResponse\"\x00\x12J\n" +
 	"\vEnrolScaKey\x12\x1b.plux.v1.EnrolScaKeyRequest\x1a\x1c.plux.v1.EnrolScaKeyResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
 
 var (
@@ -2070,7 +2222,7 @@ func file_plux_v1_device_proto_rawDescGZIP() []byte {
 }
 
 var file_plux_v1_device_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_plux_v1_device_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_plux_v1_device_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_plux_v1_device_proto_goTypes = []any{
 	(KeyStorage)(0),                             // 0: plux.v1.KeyStorage
 	(PushProvider)(0),                           // 1: plux.v1.PushProvider
@@ -2088,35 +2240,37 @@ var file_plux_v1_device_proto_goTypes = []any{
 	(*ReattestDeviceResponse)(nil),              // 13: plux.v1.ReattestDeviceResponse
 	(*EnrolScaKeyRequest)(nil),                  // 14: plux.v1.EnrolScaKeyRequest
 	(*EnrolScaKeyResponse)(nil),                 // 15: plux.v1.EnrolScaKeyResponse
-	(*RevokeDeviceRequest)(nil),                 // 16: plux.v1.RevokeDeviceRequest
-	(*RevokeDeviceResponse)(nil),                // 17: plux.v1.RevokeDeviceResponse
-	(*RegisterDeviceRequest)(nil),               // 18: plux.v1.RegisterDeviceRequest
-	(*RegisterDeviceResponse)(nil),              // 19: plux.v1.RegisterDeviceResponse
-	(*GetDeviceRequest)(nil),                    // 20: plux.v1.GetDeviceRequest
-	(*GetDeviceResponse)(nil),                   // 21: plux.v1.GetDeviceResponse
-	(*ListDevicesRequest)(nil),                  // 22: plux.v1.ListDevicesRequest
-	(*ListDevicesResponse)(nil),                 // 23: plux.v1.ListDevicesResponse
-	(*ReportInstalledRequest)(nil),              // 24: plux.v1.ReportInstalledRequest
-	(*ReportInstalledResponse)(nil),             // 25: plux.v1.ReportInstalledResponse
-	(*RegisterPushTokenRequest)(nil),            // 26: plux.v1.RegisterPushTokenRequest
-	(*RegisterPushTokenResponse)(nil),           // 27: plux.v1.RegisterPushTokenResponse
-	(*ClearPushTokenRequest)(nil),               // 28: plux.v1.ClearPushTokenRequest
-	(*ClearPushTokenResponse)(nil),              // 29: plux.v1.ClearPushTokenResponse
-	(*timestamppb.Timestamp)(nil),               // 30: google.protobuf.Timestamp
-	(*Page)(nil),                                // 31: plux.v1.Page
-	(*PageResult)(nil),                          // 32: plux.v1.PageResult
+	(*EnrolRequestKeyRequest)(nil),              // 16: plux.v1.EnrolRequestKeyRequest
+	(*EnrolRequestKeyResponse)(nil),             // 17: plux.v1.EnrolRequestKeyResponse
+	(*RevokeDeviceRequest)(nil),                 // 18: plux.v1.RevokeDeviceRequest
+	(*RevokeDeviceResponse)(nil),                // 19: plux.v1.RevokeDeviceResponse
+	(*RegisterDeviceRequest)(nil),               // 20: plux.v1.RegisterDeviceRequest
+	(*RegisterDeviceResponse)(nil),              // 21: plux.v1.RegisterDeviceResponse
+	(*GetDeviceRequest)(nil),                    // 22: plux.v1.GetDeviceRequest
+	(*GetDeviceResponse)(nil),                   // 23: plux.v1.GetDeviceResponse
+	(*ListDevicesRequest)(nil),                  // 24: plux.v1.ListDevicesRequest
+	(*ListDevicesResponse)(nil),                 // 25: plux.v1.ListDevicesResponse
+	(*ReportInstalledRequest)(nil),              // 26: plux.v1.ReportInstalledRequest
+	(*ReportInstalledResponse)(nil),             // 27: plux.v1.ReportInstalledResponse
+	(*RegisterPushTokenRequest)(nil),            // 28: plux.v1.RegisterPushTokenRequest
+	(*RegisterPushTokenResponse)(nil),           // 29: plux.v1.RegisterPushTokenResponse
+	(*ClearPushTokenRequest)(nil),               // 30: plux.v1.ClearPushTokenRequest
+	(*ClearPushTokenResponse)(nil),              // 31: plux.v1.ClearPushTokenResponse
+	(*timestamppb.Timestamp)(nil),               // 32: google.protobuf.Timestamp
+	(*Page)(nil),                                // 33: plux.v1.Page
+	(*PageResult)(nil),                          // 34: plux.v1.PageResult
 }
 var file_plux_v1_device_proto_depIdxs = []int32{
-	30, // 0: plux.v1.Device.registered_at:type_name -> google.protobuf.Timestamp
-	30, // 1: plux.v1.Device.last_seen_at:type_name -> google.protobuf.Timestamp
+	32, // 0: plux.v1.Device.registered_at:type_name -> google.protobuf.Timestamp
+	32, // 1: plux.v1.Device.last_seen_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: plux.v1.Device.key_storage:type_name -> plux.v1.KeyStorage
 	3,  // 3: plux.v1.Device.attestation:type_name -> plux.v1.AttestationSummary
-	30, // 4: plux.v1.Device.revoked_at:type_name -> google.protobuf.Timestamp
-	30, // 5: plux.v1.AttestationSummary.verified_at:type_name -> google.protobuf.Timestamp
+	32, // 4: plux.v1.Device.revoked_at:type_name -> google.protobuf.Timestamp
+	32, // 5: plux.v1.AttestationSummary.verified_at:type_name -> google.protobuf.Timestamp
 	4,  // 6: plux.v1.AttestationEvidence.android:type_name -> plux.v1.AndroidEvidence
 	5,  // 7: plux.v1.AttestationEvidence.ios:type_name -> plux.v1.IosEvidence
 	6,  // 8: plux.v1.AttestationEvidence.development:type_name -> plux.v1.DevelopmentEvidence
-	30, // 9: plux.v1.CreateRegistrationChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
+	32, // 9: plux.v1.CreateRegistrationChallengeResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 10: plux.v1.RegisterAttestedDeviceRequest.key_storage:type_name -> plux.v1.KeyStorage
 	7,  // 11: plux.v1.RegisterAttestedDeviceRequest.evidence:type_name -> plux.v1.AttestationEvidence
 	7,  // 12: plux.v1.RegisterAttestedDeviceRequest.sca_evidence:type_name -> plux.v1.AttestationEvidence
@@ -2124,40 +2278,43 @@ var file_plux_v1_device_proto_depIdxs = []int32{
 	7,  // 14: plux.v1.ReattestDeviceRequest.evidence:type_name -> plux.v1.AttestationEvidence
 	2,  // 15: plux.v1.ReattestDeviceResponse.device:type_name -> plux.v1.Device
 	7,  // 16: plux.v1.EnrolScaKeyRequest.sca_evidence:type_name -> plux.v1.AttestationEvidence
-	2,  // 17: plux.v1.RevokeDeviceResponse.device:type_name -> plux.v1.Device
-	2,  // 18: plux.v1.RegisterDeviceResponse.device:type_name -> plux.v1.Device
-	2,  // 19: plux.v1.GetDeviceResponse.device:type_name -> plux.v1.Device
-	31, // 20: plux.v1.ListDevicesRequest.page:type_name -> plux.v1.Page
-	2,  // 21: plux.v1.ListDevicesResponse.devices:type_name -> plux.v1.Device
-	32, // 22: plux.v1.ListDevicesResponse.page:type_name -> plux.v1.PageResult
-	1,  // 23: plux.v1.RegisterPushTokenRequest.provider:type_name -> plux.v1.PushProvider
-	18, // 24: plux.v1.DeviceService.RegisterDevice:input_type -> plux.v1.RegisterDeviceRequest
-	20, // 25: plux.v1.DeviceService.GetDevice:input_type -> plux.v1.GetDeviceRequest
-	22, // 26: plux.v1.DeviceService.ListDevices:input_type -> plux.v1.ListDevicesRequest
-	24, // 27: plux.v1.DeviceService.ReportInstalled:input_type -> plux.v1.ReportInstalledRequest
-	26, // 28: plux.v1.DeviceService.RegisterPushToken:input_type -> plux.v1.RegisterPushTokenRequest
-	28, // 29: plux.v1.DeviceService.ClearPushToken:input_type -> plux.v1.ClearPushTokenRequest
-	8,  // 30: plux.v1.DeviceService.CreateRegistrationChallenge:input_type -> plux.v1.CreateRegistrationChallengeRequest
-	10, // 31: plux.v1.DeviceService.RegisterAttestedDevice:input_type -> plux.v1.RegisterAttestedDeviceRequest
-	12, // 32: plux.v1.DeviceService.ReattestDevice:input_type -> plux.v1.ReattestDeviceRequest
-	16, // 33: plux.v1.DeviceService.RevokeDevice:input_type -> plux.v1.RevokeDeviceRequest
-	14, // 34: plux.v1.DeviceService.EnrolScaKey:input_type -> plux.v1.EnrolScaKeyRequest
-	19, // 35: plux.v1.DeviceService.RegisterDevice:output_type -> plux.v1.RegisterDeviceResponse
-	21, // 36: plux.v1.DeviceService.GetDevice:output_type -> plux.v1.GetDeviceResponse
-	23, // 37: plux.v1.DeviceService.ListDevices:output_type -> plux.v1.ListDevicesResponse
-	25, // 38: plux.v1.DeviceService.ReportInstalled:output_type -> plux.v1.ReportInstalledResponse
-	27, // 39: plux.v1.DeviceService.RegisterPushToken:output_type -> plux.v1.RegisterPushTokenResponse
-	29, // 40: plux.v1.DeviceService.ClearPushToken:output_type -> plux.v1.ClearPushTokenResponse
-	9,  // 41: plux.v1.DeviceService.CreateRegistrationChallenge:output_type -> plux.v1.CreateRegistrationChallengeResponse
-	11, // 42: plux.v1.DeviceService.RegisterAttestedDevice:output_type -> plux.v1.RegisterAttestedDeviceResponse
-	13, // 43: plux.v1.DeviceService.ReattestDevice:output_type -> plux.v1.ReattestDeviceResponse
-	17, // 44: plux.v1.DeviceService.RevokeDevice:output_type -> plux.v1.RevokeDeviceResponse
-	15, // 45: plux.v1.DeviceService.EnrolScaKey:output_type -> plux.v1.EnrolScaKeyResponse
-	35, // [35:46] is the sub-list for method output_type
-	24, // [24:35] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	7,  // 17: plux.v1.EnrolRequestKeyRequest.evidence:type_name -> plux.v1.AttestationEvidence
+	2,  // 18: plux.v1.RevokeDeviceResponse.device:type_name -> plux.v1.Device
+	2,  // 19: plux.v1.RegisterDeviceResponse.device:type_name -> plux.v1.Device
+	2,  // 20: plux.v1.GetDeviceResponse.device:type_name -> plux.v1.Device
+	33, // 21: plux.v1.ListDevicesRequest.page:type_name -> plux.v1.Page
+	2,  // 22: plux.v1.ListDevicesResponse.devices:type_name -> plux.v1.Device
+	34, // 23: plux.v1.ListDevicesResponse.page:type_name -> plux.v1.PageResult
+	1,  // 24: plux.v1.RegisterPushTokenRequest.provider:type_name -> plux.v1.PushProvider
+	20, // 25: plux.v1.DeviceService.RegisterDevice:input_type -> plux.v1.RegisterDeviceRequest
+	22, // 26: plux.v1.DeviceService.GetDevice:input_type -> plux.v1.GetDeviceRequest
+	24, // 27: plux.v1.DeviceService.ListDevices:input_type -> plux.v1.ListDevicesRequest
+	26, // 28: plux.v1.DeviceService.ReportInstalled:input_type -> plux.v1.ReportInstalledRequest
+	28, // 29: plux.v1.DeviceService.RegisterPushToken:input_type -> plux.v1.RegisterPushTokenRequest
+	30, // 30: plux.v1.DeviceService.ClearPushToken:input_type -> plux.v1.ClearPushTokenRequest
+	8,  // 31: plux.v1.DeviceService.CreateRegistrationChallenge:input_type -> plux.v1.CreateRegistrationChallengeRequest
+	10, // 32: plux.v1.DeviceService.RegisterAttestedDevice:input_type -> plux.v1.RegisterAttestedDeviceRequest
+	12, // 33: plux.v1.DeviceService.ReattestDevice:input_type -> plux.v1.ReattestDeviceRequest
+	18, // 34: plux.v1.DeviceService.RevokeDevice:input_type -> plux.v1.RevokeDeviceRequest
+	16, // 35: plux.v1.DeviceService.EnrolRequestKey:input_type -> plux.v1.EnrolRequestKeyRequest
+	14, // 36: plux.v1.DeviceService.EnrolScaKey:input_type -> plux.v1.EnrolScaKeyRequest
+	21, // 37: plux.v1.DeviceService.RegisterDevice:output_type -> plux.v1.RegisterDeviceResponse
+	23, // 38: plux.v1.DeviceService.GetDevice:output_type -> plux.v1.GetDeviceResponse
+	25, // 39: plux.v1.DeviceService.ListDevices:output_type -> plux.v1.ListDevicesResponse
+	27, // 40: plux.v1.DeviceService.ReportInstalled:output_type -> plux.v1.ReportInstalledResponse
+	29, // 41: plux.v1.DeviceService.RegisterPushToken:output_type -> plux.v1.RegisterPushTokenResponse
+	31, // 42: plux.v1.DeviceService.ClearPushToken:output_type -> plux.v1.ClearPushTokenResponse
+	9,  // 43: plux.v1.DeviceService.CreateRegistrationChallenge:output_type -> plux.v1.CreateRegistrationChallengeResponse
+	11, // 44: plux.v1.DeviceService.RegisterAttestedDevice:output_type -> plux.v1.RegisterAttestedDeviceResponse
+	13, // 45: plux.v1.DeviceService.ReattestDevice:output_type -> plux.v1.ReattestDeviceResponse
+	19, // 46: plux.v1.DeviceService.RevokeDevice:output_type -> plux.v1.RevokeDeviceResponse
+	17, // 47: plux.v1.DeviceService.EnrolRequestKey:output_type -> plux.v1.EnrolRequestKeyResponse
+	15, // 48: plux.v1.DeviceService.EnrolScaKey:output_type -> plux.v1.EnrolScaKeyResponse
+	37, // [37:49] is the sub-list for method output_type
+	25, // [25:37] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_plux_v1_device_proto_init() }
@@ -2177,7 +2334,7 @@ func file_plux_v1_device_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_v1_device_proto_rawDesc), len(file_plux_v1_device_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   28,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

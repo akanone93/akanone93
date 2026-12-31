@@ -138,6 +138,11 @@ func deviceStores() []Store {
 			Retention: retentionDevice, Erase: EraseDelete,
 		},
 		{
+			Name: "device_request_keys", Description: "The public key with which a device signs its calls to the application (SEC-037).",
+			DeviceKey: "device_id", Personal: []string{"device_id", "public_key", "jkt"},
+			Retention: retentionDevice, Erase: EraseDelete,
+		},
+		{
 			Name: "device_tokens", Description: "Short-lived device access tokens, stored as hashes.",
 			DeviceKey: "device_id", Personal: []string{"device_id", "secret_hash"},
 			Retention: "Until the token expires, then the maintenance sweep.", Erase: EraseDelete,

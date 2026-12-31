@@ -34,6 +34,8 @@ public class PluxFlutterPlugin: NSObject, FlutterPlugin {
     PluxBackgroundSync.registerTask()
     let channel = FlutterMethodChannel(name: "dev.plux/runtime", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(PluxFlutterPlugin(), channel: channel)
+    registrar.register(
+      PluxSecretInputFactory(messenger: registrar.messenger()), withId: "dev.plux/secret_input")
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

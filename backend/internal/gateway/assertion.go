@@ -15,6 +15,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/devtoken"
 	"github.com/nightCode42/plux3/backend/internal/signing"
 )
@@ -74,6 +75,9 @@ type AssertionClaims struct {
 	SCA        *SCAProof
 	// RequestHash binds the assertion to the request (RequestHash).
 	RequestHash string
+	// Keys are the device's keys towards the application, for an upstream
+	// that asks for them (SEC-037).
+	Keys []device.ProvenKey
 }
 
 // Assertions issues the Plux-Assertion JWT. It is safe for concurrent use.
@@ -107,9 +111,11 @@ type wireAssertion struct {
 	// same bytes as before there were text channels.
 	Channel string   `json:"channel,omitempty"`
 	Factors []string `json:"factors,omitempty"`
-	IAT     int64    `json:"iat"`
-	EXP     int64    `json:"exp"`
-	JTI     string   `json:"jti"`
+	// Keys is absent for an upstream that does not ask for it.
+	Keys []device.ProvenKey `json:"keys,omitempty"`
+	IAT  int64              `json:"iat"`
+	EXP  int64              `json:"exp"`
+	JTI  string             `json:"jti"`
 }
 
 // Issue signs an assertion for a call.
@@ -131,7 +137,7 @@ func (a *Assertions) Issue(ctx context.Context, c AssertionClaims) (string, erro
 	}
 	payload, err := json.Marshal(wireAssertion{
 		Iss: a.Issuer, Aud: c.Audience, Sub: subject, App: c.AppID, Env: c.EnvironmentID, Org: c.OrganizationID,
-		AL: c.Assurance, Usr: c.User, SCA: c.SCA, RH: c.RequestHash, Channel: c.Channel, Factors: c.Factors,
+		AL: c.Assurance, Usr: c.User, SCA: c.SCA, RH: c.RequestHash, Channel: c.Channel, Factors: c.Factors, Keys: c.Keys,
 		IAT: now.Unix(), EXP: now.Add(AssertionLifetime).Unix(), JTI: jti,
 	})
 	if err != nil {

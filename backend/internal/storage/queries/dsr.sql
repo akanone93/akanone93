@@ -62,6 +62,13 @@ SELECT jsonb_build_object('jkt', jkt, 'keyStorage', key_storage, 'attestationPro
  WHERE organization_id = $1 AND device_id = $2
  LIMIT sqlc.arg(row_limit);
 
+-- name: DsrExportDeviceRequestKeys :many
+SELECT jsonb_build_object('jkt', jkt, 'keyStorage', key_storage, 'attestationProvider', attestation_provider,
+                          'enrolledAt', enrolled_at)::jsonb AS document
+  FROM device_request_keys
+ WHERE organization_id = $1 AND device_id = $2
+ LIMIT sqlc.arg(row_limit);
+
 -- name: DsrExportDeviceEndUsers :many
 -- Of a device, or of the person whose hash is given.
 SELECT jsonb_build_object('deviceId', device_id, 'appId', app_id, 'environmentId', environment_id, 'provenUntil', proven_until)::jsonb AS document
@@ -143,6 +150,9 @@ DELETE FROM device_push_tokens WHERE organization_id = $1 AND device_id = $2;
 
 -- name: DsrEraseSCAKeys :execrows
 DELETE FROM device_sca_keys WHERE organization_id = $1 AND device_id = $2;
+
+-- name: DsrEraseRequestKeys :execrows
+DELETE FROM device_request_keys WHERE organization_id = $1 AND device_id = $2;
 
 -- name: DsrEraseDeviceTokens :execrows
 DELETE FROM device_tokens WHERE organization_id = $1 AND device_id = $2;

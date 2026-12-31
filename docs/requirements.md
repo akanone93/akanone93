@@ -1226,6 +1226,8 @@ Every device → server request is protected by an OAuth 2.0 access token that i
 | `SEC-033` | P6 | MUST | A data source or operation **MAY** name a `transport`: `mapped` (default), `direct`, passed on by the gateway unchanged, or `sealed`, encrypted by the runtime with HPKE (RFC 9180) so that only the application can read it. The runtime **MUST** accept the answer and each stream message of a sealed call only if it opens under the key of that call; `minimumTransport` of the security settings and of the host **MUST** refuse a weaker way (`PLX-6077`); the assertion **MUST** cover the body (ADR-0150). | WIP |
 | `SEC-034` | P6 | MUST | The runtime **MUST** take the application's keys only from a key document signed by one of two roots built into the host app, for this application and environment, with a number not below the highest it has seen, and with versions and methods it knows; an ended key **MUST NOT** be used (`PLX-6076`, ADR-0150). | WIP |
 | `SEC-035` | P6 | MAY | If the host sets a second address, the runtime **MUST** send the same bytes of a sealed call there when the gateway gives no answer in the set time, and only for `sealed`. A decision of the gateway **MUST NOT** be evaded (ADR-0150). | WIP |
+| `SEC-036` | P6 | MAY | If the host names the application's list of permitted releases, the runtime **MUST** install a new release only when each of its plugin bundles stands on the newest list, signed by a root of the application, not ended and not older than one seen before. Otherwise it **MUST** keep the release it has and report PLX-6079 (ADR-0151). | WIP |
+| `SEC-037` | P6 | MAY | Where an upstream asks for it, the assertion **MUST** name the device's request key and confirmation key by thumbprint, each with whether Apple's or Google's evidence proved that it lies in secure hardware, from the server's record and never from the call. The request key **MUST** be bound and attested like the confirmation key. Without the setting the assertion **MUST** keep its bytes (ADR-0153). | WIP |
 | `SEC-038` | P6 | MAY | For an upstream with mutual TLS the gateway **MUST** accept, where they are set, only the named authorities, only a certificate that carries an expected name, and only certificates on both sides up to a longest life, and then use TLS 1.3 (ADR-0150). | WIP |
 
 ### 15.4 Transport
@@ -2256,7 +2258,9 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0136 | The MCP server is a local command that reads and proposes (parked) | – |
 | 0145 | A person can confirm any act of an application, and the application can check it itself | P17 |
 | 0150 | An application may have its calls passed on unchanged or sealed | P6 |
+| 0151 | An application can permit plugin releases itself | P6 |
 | 0152 | The runtime keeps the application's session, signs each call and seals a typed secret | P6 |
+| 0153 | The assertion can name the proven keys of a device | P6 |
 
 ---
 
@@ -3444,7 +3448,7 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Status | Draft (living document) |
 | Date | 2026-12-31 |
 | Supersedes | 1.41.0 |
-| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). Appendix F gets `PLX-6075` to `PLX-6078`. |
+| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
 | 1.41.0 | 2026-12-31 | The general confirmation (maintainer, 2026-12-31; CR-0009, ADR-0145): `SEC-028` and `SEC-032` let the application check the signature where an operation declares `verify: application`, and `SEC-028` covers the release, the language and the shown lines of the general form. `SEC-028` is `WIP` until the sheet shows it; the present form is unchanged. The registry of limits (§30.4) gains `sca.contentRows` and `sca.contentBytes`. |
 | 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |

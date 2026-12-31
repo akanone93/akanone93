@@ -29,12 +29,13 @@ void main() {
   test('the shared vectors are present', () => expect(vectors, isNotEmpty));
 
   for (final v in vectors) {
-    test('binding vector "${v['name']}" [SEC-004]', () {
+    test('binding vector "${v['name']}" [SEC-004] [SEC-037]', () {
       final hash = bindingHash(
         _unhex(v['challengeHex']! as String),
         v['jkt']! as String,
         v['kaJkt']! as String,
         v['scaJkt']! as String,
+        v['requestJkt'] as String? ?? '',
       );
       expect(_hex(hash), v['hashHex']);
       expect(base64Url.encode(hash).replaceAll('=', ''), v['requestHash']);
@@ -49,6 +50,7 @@ void main() {
       bindingHash(c, 'd', 'k2', 's'),
       bindingHash(c, 'd', 'k', 's2'),
       bindingHash(c, 'd', 'k', ''),
+      bindingHash(c, 'd', 'k', 's', 'r'),
       bindingHash(c, 'dk', '', 's'),
     ]) {
       expect(other, isNot(base));

@@ -167,7 +167,7 @@ func (a attestation) build(t *testing.T, p pki) vector {
 		keyID = bytes.Clone(keyID)
 		keyID[0] ^= 1
 	}
-	hash := binding.Hash([]byte("challenge"), "jkt-thumbprint", "", "")
+	hash := binding.Hash([]byte("challenge"), "jkt-thumbprint", "", "", "")
 	appID := testAppID
 	if a.appID != "" {
 		appID = a.appID
@@ -472,7 +472,7 @@ func (a assertion) build(t *testing.T, key *ecdsa.PrivateKey, hash [32]byte) []b
 func TestVerifyAssertion(t *testing.T) {
 	t.Parallel()
 	key := newKey(t)
-	hash := binding.Hash([]byte("challenge"), "jkt", "", "")
+	hash := binding.Hash([]byte("challenge"), "jkt", "", "", "")
 	otherHash := [32]byte{9}
 	tests := []struct {
 		name string

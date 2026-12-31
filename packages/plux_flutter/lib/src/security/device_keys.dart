@@ -213,6 +213,11 @@ String agreementKeyAlias(String appId, String environment) =>
 String scaKeyAlias(String appId, String environment) =>
     _alias('sca', appId, environment);
 
+/// The alias of the request key of one app in one environment; see
+/// [dpopKeyAlias].
+String requestKeyAlias(String appId, String environment) =>
+    _alias('request', appId, environment);
+
 String _alias(String kind, String appId, String environment) {
   final digest = sha256.convert(utf8.encode('$appId\u0000$environment'));
   final hex = digest.bytes

@@ -49,6 +49,9 @@ type SCAEnrolment struct {
 	// SCA key, or an App Attest assertion over the binding hash with the
 	// App Attest key stored at registration (IOSEvidence.Assertion).
 	Evidence Evidence
+	// requestJKT is the thumbprint of the device's request key as the server
+	// knows it, which the binding of an assertion covers (SEC-037).
+	requestJKT string
 }
 
 // scaProvider names the evidence behind an SCA key.
@@ -87,6 +90,9 @@ func (s *Service) EnrolSCAKey(ctx context.Context, d Identity, e SCAEnrolment) (
 	}
 	production, err := s.environmentIsProduction(ctx, row.EnvironmentID)
 	if err != nil {
+		return SCAKey{}, err
+	}
+	if _, _, e.requestJKT, err = s.registeredKeyThumbprints(ctx, row); err != nil {
 		return SCAKey{}, err
 	}
 	key, counter, err := s.verifyEnrolment(ctx, row, production, e)
@@ -157,7 +163,7 @@ func (s *Service) verifyEnrolment(ctx context.Context, row dbgen.Device, product
 	if err != nil {
 		return SCAKey{}, nil, plxerr.New(plxerr.InvalidFormat, "the SCA key is not an EC P-256 public key in JWK form")
 	}
-	counter, err := s.verifySCAAssertion(ctx, row, jkt, e)
+	counter, err := s.verifyKeyAssertion(ctx, row, jkt, e.requestJKT, e.Challenge, e.Evidence)
 	if err != nil {
 		return SCAKey{}, nil, err
 	}
@@ -218,15 +224,15 @@ func (s *Service) verifySCAAndroid(ctx context.Context, appID string, key *ecdsa
 	return SCAKey{Public: key, JKT: jkt, Storage: androidStorage(res), Provider: scaProviderKeyAttestation}, nil
 }
 
-// verifySCAAssertion checks the App Attest assertion of an SCA enrolment
-// on iOS. It is made with the key attested at registration over the
-// binding hash of the fresh challenge, the device's registered DPoP and
-// key-agreement thumbprints and the new SCA key's, so it vouches for
+// verifyKeyAssertion checks the App Attest assertion with which an iOS
+// device enrols an SCA or a request key later. It is made with the key
+// attested at registration over the binding hash of the fresh challenge and
+// the thumbprints of the device's keys with the new one, so it vouches for
 // exactly this set of keys and cannot be replayed. It returns the counter
 // the assertion advanced to.
-func (s *Service) verifySCAAssertion(ctx context.Context, row dbgen.Device, scaJKT string, e SCAEnrolment) (uint32, error) {
-	if len(e.Evidence.IOS.Assertion) == 0 {
-		return 0, plxerr.New(plxerr.AttestationFailed, "an iOS SCA enrolment needs an App Attest assertion")
+func (s *Service) verifyKeyAssertion(ctx context.Context, row dbgen.Device, scaJKT, requestJKT string, challenge []byte, e Evidence) (uint32, error) {
+	if len(e.IOS.Assertion) == 0 {
+		return 0, plxerr.New(plxerr.AttestationFailed, "an iOS enrolment of a key needs an App Attest assertion")
 	}
 	if row.DpopJkt == nil {
 		return 0, plxerr.New(plxerr.AttestationFailed, "the device has no DPoP key")
@@ -250,8 +256,8 @@ func (s *Service) verifySCAAssertion(ctx context.Context, row dbgen.Device, scaJ
 	if err != nil {
 		return 0, err
 	}
-	hash := binding.Hash(e.Challenge, *row.DpopJkt, kaJKT, scaJKT)
-	counter, err := s.attestors.AppAssertions.VerifyAssertion(e.Evidence.IOS.Assertion, pub, hash, trust.IOSAppID, uint32(row.AppAttestCounter))
+	hash := binding.Hash(challenge, *row.DpopJkt, kaJKT, scaJKT, requestJKT)
+	counter, err := s.attestors.AppAssertions.VerifyAssertion(e.IOS.Assertion, pub, hash, trust.IOSAppID, uint32(row.AppAttestCounter))
 	if err != nil {
 		return 0, err //nolint:wrapcheck // a domain error
 	}

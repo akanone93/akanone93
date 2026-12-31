@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/request_key.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/dpop.dart';
@@ -37,6 +38,7 @@ final class DeviceAuth {
     required this.device,
     bool enrolSca = false,
     this.onAttestation,
+    this.withRequestKey = false,
     DateTime Function()? clock,
   }) : _sca = enrolSca,
        _clock = clock ?? DateTime.now;
@@ -70,6 +72,17 @@ final class DeviceAuth {
 
   final DateTime Function() _clock;
 
+  /// Whether the device has a key that signs its calls to the application
+  /// (SEC-110).
+  final bool withRequestKey;
+
+  /// That key.
+  late final RequestKey requestKey = RequestKey(
+    keys,
+    _requestAlias,
+    _obtainRequestKey,
+  );
+
   /// Whether a registration includes an SCA key (SEC-027): set by the host's
   /// configuration, and by [ensureSca] for a device registered without one.
   bool _sca;
@@ -95,6 +108,8 @@ final class DeviceAuth {
 
   String get _alias => dpopKeyAlias(appId, environment);
   String get _agreementAlias => agreementKeyAlias(appId, environment);
+
+  String get _requestAlias => requestKeyAlias(appId, environment);
 
   String get _scaAlias => scaKeyAlias(appId, environment);
 
@@ -148,6 +163,7 @@ final class DeviceAuth {
         jkt: s.key.publicKey.thumbprint,
         kaJkt: (await _loadAgreementKey())?.publicKey.thumbprint ?? '',
         scaJkt: sca.publicKey.thumbprint,
+        requestJkt: (await _loadRequestKey())?.publicKey.thumbprint ?? '',
         scaKeyChain: sca.attestationChain,
       );
       provider = _providerOf(evidence);
@@ -165,6 +181,50 @@ final class DeviceAuth {
     }
     _report(provider, _assurance);
     return true;
+  }
+
+  Future<DeviceKey?> _loadRequestKey() async =>
+      withRequestKey ? keys.load(_requestAlias, KeyPurpose.dpop) : null;
+
+  /// The request key of this device: a key that is there has been accepted by
+  /// the server, at the registration or here.
+  Future<DeviceKey> _obtainRequestKey() async {
+    // A token first: obtaining it may register the device, with the key.
+    final access = await token();
+    if (await _loadRequestKey() case final key?) return key;
+    final s = await _session();
+    if (s == null) {
+      throw const ApiError(0, 'unknown', 'the device is not registered');
+    }
+    final challenge = await api.registrationChallenge(
+      appId: appId,
+      environment: environment,
+    );
+    final key = await keys.create(
+      _requestAlias,
+      KeyPurpose.dpop,
+      challenge: challenge,
+    );
+    try {
+      await api.enrolRequestKey(
+        token: access,
+        challenge: challenge,
+        requestKey: key,
+        evidence: await attestation.scaEnrolment(
+          challenge: challenge,
+          jkt: s.key.publicKey.thumbprint,
+          kaJkt: (await _loadAgreementKey())?.publicKey.thumbprint ?? '',
+          scaJkt: (await _scaKey())?.publicKey.thumbprint ?? '',
+          requestJkt: key.publicKey.thumbprint,
+          scaKeyChain: key.attestationChain,
+        ),
+      );
+    } on Object {
+      // A key the server did not accept must not look enrolled.
+      await keys.delete(_requestAlias);
+      rethrow;
+    }
+    return key;
   }
 
   /// The provider the platform attests with, when no evidence says.
@@ -404,12 +464,21 @@ final class DeviceAuth {
     );
     final agreementKey = await _createAgreementKey(challenge);
     final sca = _sca ? await _createSca(challenge) : null;
+    final request = withRequestKey
+        ? await keys.create(
+            _requestAlias,
+            KeyPurpose.dpop,
+            challenge: challenge,
+          )
+        : null;
+    requestKey.forget();
     // The evidence vouches for every key the device registers (ADR-0012).
     final evidence = await attestation.attest(
       challenge: challenge,
       jkt: key.publicKey.thumbprint,
       kaJkt: agreementKey?.publicKey.thumbprint ?? '',
       scaJkt: sca?.publicKey.thumbprint ?? '',
+      requestJkt: request?.publicKey.thumbprint ?? '',
       keyAttestationChain: key.attestationChain,
     );
     named(_providerOf(evidence));
@@ -421,6 +490,7 @@ final class DeviceAuth {
       key: key,
       evidence: evidence,
       agreementKey: agreementKey,
+      requestKey: request,
       scaKey: sca,
       scaEvidence: sca == null ? null : _scaEvidence(evidence, sca),
     );
@@ -475,8 +545,9 @@ final class DeviceAuth {
     );
     final kaJkt = (await _loadAgreementKey())?.publicKey.thumbprint ?? '';
     final scaJkt = (await _scaKey())?.publicKey.thumbprint ?? '';
+    final requestJkt = (await _loadRequestKey())?.publicKey.thumbprint ?? '';
     final binding = base64Url
-        .encode(bindingHash(challenge, jkt, kaJkt, scaJkt))
+        .encode(bindingHash(challenge, jkt, kaJkt, scaJkt, requestJkt))
         .replaceAll('=', '');
     final token = device.platform == 'android'
         ? await attestation.integrityToken(binding)
@@ -491,6 +562,7 @@ final class DeviceAuth {
             jkt: jkt,
             kaJkt: kaJkt,
             scaJkt: scaJkt,
+            requestJkt: requestJkt,
             keyAttestationChain: const [],
           );
     named(_providerOf(evidence));

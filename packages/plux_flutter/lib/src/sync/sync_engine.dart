@@ -186,6 +186,7 @@ final class SyncEngine {
     required this.keys,
     required this.attestation,
     SecretStore? configSecrets,
+    SecretStore? sessionSecrets,
     void Function(Map<String, Object?> fields)? onAttestation,
     DateTime Function()? clock,
     this.aead = const DartAead(),
@@ -206,6 +207,7 @@ final class SyncEngine {
       environment: config.environment,
       device: config.device,
       enrolSca: config.enrolSca,
+      withRequestKey: config.application?.requestKey ?? false,
       onAttestation: onAttestation,
       clock: _clock,
     );
@@ -217,6 +219,8 @@ final class SyncEngine {
           security: application,
           appVersion: config.device.hostBuild,
           secrets: configSecrets,
+          sessionSecrets: sessionSecrets,
+          requestKey: application.requestKey ? _auth.requestKey : null,
           aead: aead,
           clock: _clock,
         ),
@@ -535,6 +539,11 @@ final class SyncEngine {
             features: p.bundle.requiredFeatures,
           ),
       ];
+      // Before anything of it is downloaded (SEC-036).
+      await gateway.permit({
+        for (final w in wanted)
+          if (w.key.isNotEmpty) w.key: w.hash,
+      });
       final sealed = wanted.any((w) => w.confidential)
           ? await _sealed(res, seq)
           : null;

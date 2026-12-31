@@ -65,14 +65,14 @@ func TestRegisterAndroidBindsEveryKey(t *testing.T) {
 		t.Fatalf("RegisterAttested: %v", err)
 	}
 	got := r.play.Expect.RequestHash
-	if want := binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, k.scaJKT); got != want {
+	if want := binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, k.scaJKT, ""); got != want {
 		t.Errorf("request hash = %q, want the binding of all three keys %q", got, want)
 	}
 	for name, other := range map[string]string{
-		"DPoP key":          binding.RequestHash(challenge, "other", k.kaJKT, k.scaJKT),
-		"key-agreement key": binding.RequestHash(challenge, k.dpopJKT, "other", k.scaJKT),
-		"SCA key":           binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, "other"),
-		"no SCA key":        binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, ""),
+		"DPoP key":          binding.RequestHash(challenge, "other", k.kaJKT, k.scaJKT, ""),
+		"key-agreement key": binding.RequestHash(challenge, k.dpopJKT, "other", k.scaJKT, ""),
+		"SCA key":           binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, "other", ""),
+		"no SCA key":        binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, "", ""),
 	} {
 		if got == other {
 			t.Errorf("a different %s has the same request hash", name)
@@ -195,7 +195,7 @@ func TestIOSBindsEveryKeyAndEnrolsSCAByAssertion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RegisterAttested: %v", err)
 	}
-	if want := binding.Hash(challenge, dpopJKT, kaJKT, scaJKT); r.apple.ClientDataHash != want {
+	if want := binding.Hash(challenge, dpopJKT, kaJKT, scaJKT, ""); r.apple.ClientDataHash != want {
 		t.Errorf("the client data hash does not bind all three keys")
 	}
 
@@ -210,7 +210,7 @@ func TestIOSBindsEveryKeyAndEnrolsSCAByAssertion(t *testing.T) {
 	if err != nil || got.JKT != newJKT || got.Storage != device.KeyStorageSecureEnclave {
 		t.Fatalf("EnrolSCAKey = %+v, %v", got, err)
 	}
-	if want := binding.Hash(fresh, dpopJKT, kaJKT, newJKT); r.assert.ClientDataHash != want || r.assert.AppID != iosAppID {
+	if want := binding.Hash(fresh, dpopJKT, kaJKT, newJKT, ""); r.assert.ClientDataHash != want || r.assert.AppID != iosAppID {
 		t.Errorf("the assertion was checked against %x for %q", r.assert.ClientDataHash, r.assert.AppID)
 	}
 	var counter int64
@@ -253,7 +253,7 @@ func TestReattestBindsRegisteredKeys(t *testing.T) {
 	if _, err := r.svc.Reattest(ctx, d.ID, challenge, androidEvidence()); err != nil {
 		t.Fatalf("Reattest: %v", err)
 	}
-	if want := binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, k.scaJKT); r.play.Expect.RequestHash != want {
+	if want := binding.RequestHash(challenge, k.dpopJKT, k.kaJKT, k.scaJKT, ""); r.play.Expect.RequestHash != want {
 		t.Errorf("the re-attestation request hash does not bind the registered keys")
 	}
 }

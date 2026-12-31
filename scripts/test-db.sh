@@ -8,7 +8,8 @@
 # superuser nor BYPASSRLS, so row-level security binds it (SRV-022). The
 # tests create and migrate their own schemas in it. plux may act as
 # plux_ussd, whose rights a test checks (DEP-063). Prints the
-# PLUX_TEST_DATABASE_URL to export.
+# PLUX_TEST_DATABASE_URL to export. It does not wait for the disk: a crash
+# of the machine may lose its data, which nobody keeps.
 #
 #   test-db.sh up     start it, or reuse it when it runs
 #   test-db.sh down   remove it and its data
@@ -25,7 +26,8 @@ up)
 	if [ -z "$(docker ps -q -f "name=^$name\$")" ]; then
 		docker rm -f "$name" >/dev/null 2>&1 || true
 		docker run -d --name "$name" -p "127.0.0.1:$port:5432" \
-			-e POSTGRES_PASSWORD=postgres "$image" >/dev/null
+			-e POSTGRES_PASSWORD=postgres "$image" \
+			-c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
 		tries=0
 		until docker exec "$name" pg_isready -q -h 127.0.0.1 -U postgres 2>/dev/null; do
 			tries=$((tries + 1))

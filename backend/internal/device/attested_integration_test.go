@@ -190,7 +190,7 @@ func TestRegisterAndroid(t *testing.T) {
 		len(r.key.Policy.PackageNames) != 1 || r.key.Policy.PackageNames[0] != androidPackage {
 		t.Errorf("key attestation was asked %x %+v", r.key.Challenge, r.key.Policy)
 	}
-	if want := binding.RequestHash(challenge, jkt, "", ""); r.play.Expect.RequestHash != want ||
+	if want := binding.RequestHash(challenge, jkt, "", "", ""); r.play.Expect.RequestHash != want ||
 		r.play.Expect.PackageName != androidPackage || r.play.Expect.MaxAge != 10*time.Minute {
 		t.Errorf("Play Integrity was asked %+v", r.play.Expect)
 	}
@@ -353,7 +353,7 @@ func TestRegisterIOS(t *testing.T) {
 	if d.AssuranceLevel != "AL2" || d.KeyStorage != device.KeyStorageSecureEnclave || d.Provider != device.ProviderAppAttest || d.DPoPJKT != jkt {
 		t.Errorf("RegisterAttested = %+v", d)
 	}
-	if r.apple.ClientDataHash != binding.Hash(challenge, jkt, "", "") || r.apple.AppID != iosAppID || r.apple.Environment != appattest.Development {
+	if r.apple.ClientDataHash != binding.Hash(challenge, jkt, "", "", "") || r.apple.AppID != iosAppID || r.apple.Environment != appattest.Development {
 		t.Errorf("App Attest was asked %x %q %v", r.apple.ClientDataHash, r.apple.AppID, r.apple.Environment)
 	}
 	r.assertAppAttest(t, d.ID, []byte("key"), []byte("receipt"))

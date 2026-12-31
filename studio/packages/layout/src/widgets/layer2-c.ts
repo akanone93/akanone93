@@ -19,7 +19,7 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
-import { part, pinKey } from "./scaled-parts.ts";
+import { part, pinKey, secretLengths } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 
 function num(node: WidgetNode, name: string): number | undefined {
@@ -288,8 +288,12 @@ const secureTextField: WidgetBuilder = (node, ctx) => {
 };
 
 /** `SecurePinPad`: a row of `length` dots (26 each), 16 gap, then four rows of 80 by 60 keys. */
-const securePinPad: WidgetBuilder = (node, ctx) => {
-  const length = Math.trunc(num(node, "length") ?? 4);
+const securePinPad: WidgetBuilder = (node, ctx) => pinPad(node, ctx, Math.trunc(num(node, "length") ?? 4));
+
+/** `SecretInput`: as a `SecurePinPad` with a dot for each of the most digits; the phone draws the keys itself. */
+const secretInput: WidgetBuilder = (node, ctx) => pinPad(node, ctx, secretLengths((name) => num(node, name)).most);
+
+const pinPad = (node: WidgetNode, ctx: WidgetContext, length: number) => {
   const dots = row(
     ctx,
     Array.from({ length: Math.max(0, length) }, () => box(26, 26)),
@@ -321,6 +325,7 @@ export const layer2CWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilde
   ["RatingBar", ratingBar],
   ["RatingInput", ratingInput],
   ["SearchField", searchField],
+  ["SecretInput", secretInput],
   ["SecurePinPad", securePinPad],
   ["SecureTextField", secureTextField],
   ["SettingsList", settingsList],

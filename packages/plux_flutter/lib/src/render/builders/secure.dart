@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// The builders of the secure widgets of P6 (SEC-090, ADR-0059):
-/// `SecureTextField`, `SecurePinPad`, `OtpInput` and `BiometricButton`.
+/// `SecureTextField`, `SecurePinPad`, `SecretInput`, `OtpInput` and
+/// `BiometricButton`.
 /// Their IDs come from the generated registry (BND-011); the widgets
 /// themselves are in `secure/widgets.dart`.
 library;
 
 import 'package:flutter/widgets.dart';
 import 'package:plux_flutter/src/actions/action_error.dart';
+import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/device/platform.dart' show PickedFiles;
 import 'package:plux_flutter/src/device/types.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
@@ -19,6 +21,7 @@ import 'package:plux_flutter/src/schema/registry.g.dart';
 import 'package:plux_flutter/src/secure/kyc.dart';
 import 'package:plux_flutter/src/secure/otp.dart';
 import 'package:plux_flutter/src/secure/platform.dart';
+import 'package:plux_flutter/src/secure/secret_input.dart';
 import 'package:plux_flutter/src/secure/secure_ui.dart';
 import 'package:plux_flutter/src/secure/widgets.dart';
 
@@ -28,6 +31,7 @@ WidgetDescriptor _widget(String type) =>
 final WidgetDescriptor _text = _widget('SecureTextField');
 final WidgetDescriptor _pin = _widget('SecurePinPad');
 final WidgetDescriptor _otp = _widget('OtpInput');
+final WidgetDescriptor _secret = _widget('SecretInput');
 final WidgetDescriptor _bio = _widget('BiometricButton');
 final WidgetDescriptor _kyc = _widget('KycCameraCapture');
 
@@ -36,6 +40,7 @@ final Map<int, NodeBuilder> secureBuilders = {
   _text.id: buildSecureTextField,
   _pin.id: buildSecurePinPad,
   _otp.id: buildOtpInput,
+  _secret.id: buildSecretInput,
   _bio.id: buildBiometricButton,
   _kyc.id: buildKycCameraCapture,
 };
@@ -49,6 +54,7 @@ bool isSensitiveEvent(int widget, int event) {
   }
   if (widget == _pin.id) return event == _pin.events['onCompleted'];
   if (widget == _otp.id) return event == _otp.events['onCompleted'];
+  if (widget == _secret.id) return event == _secret.events['onSealed'];
   return false;
 }
 
@@ -85,6 +91,37 @@ Widget buildSecurePinPad(NodeContext c) {
     randomize: c.decode(p['randomizeLayout']!, asBool) ?? false,
     haptics: c.decode(p['haptics']!, asBool) ?? true,
     onCompleted: (pin) => c.fire(onCompleted, pin),
+    onActivity: _activity(c),
+  );
+}
+
+/// `SecretInput`: the native keypad whose digits only the application can
+/// read (SEC-112).
+Widget buildSecretInput(NodeContext c) {
+  final p = _secret.props, e = _secret.events;
+  String text(String name) =>
+      c.decode(p[name]!, asString) ?? c.missing('SecretInput.$name');
+  return SecretInputView(
+    purpose: text('purpose'),
+    subject: text('subject'),
+    nonce: text('nonce'),
+    party: c.decode(p['party']!, asString) ?? '',
+    minLength: c.decode(p['minLength']!, asInt) ?? 4,
+    maxLength: c.decode(p['maxLength']!, asInt) ?? 6,
+    mixed: c.decode(p['mixed']!, asBool) ?? false,
+    confirmLabel: c.decode(p['confirmLabel']!, asString) ?? 'Continue',
+    backLabel: c.decode(p['backLabel']!, asString) ?? 'Delete',
+    receiver: SecureUiScope.maybeOf(c.context)?.ui.secretReceiver,
+    onSealed: (envelope) => c.fire(e['onSealed']!, envelope),
+    onChanged: (n) => c.fire(e['onChanged']!, n),
+    // The code only: what went wrong is no text for a page.
+    onFailed: (error) => c.fire(
+      e['onFailed']!,
+      (error is DataFailure
+              ? error.code
+              : PluxErrorCode.applicationSecurityMissing)
+          .id,
+    ),
     onActivity: _activity(c),
   );
 }

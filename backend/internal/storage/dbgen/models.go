@@ -805,6 +805,16 @@ type DevicePushToken struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type DeviceRequestKey struct {
+	DeviceID            pgtype.UUID
+	OrganizationID      pgtype.UUID
+	PublicKey           []byte
+	Jkt                 string
+	KeyStorage          string
+	AttestationProvider string
+	EnrolledAt          pgtype.Timestamptz
+}
+
 type DeviceScaKey struct {
 	DeviceID            pgtype.UUID
 	OrganizationID      pgtype.UUID
@@ -1249,6 +1259,7 @@ type GatewayUpstream struct {
 	Version               int64
 	CreatedAt             pgtype.Timestamptz
 	UpdatedAt             pgtype.Timestamptz
+	AssertKeys            bool
 }
 
 type GitExport struct {

@@ -17,6 +17,7 @@ A document that uses them requires the runtime feature `security.secureui.v1` (r
 |---|---|---|
 | `SecureTextField` | Passwords, answers, card data | `value` (two-way), `label`, `obscure` (default `true`), `maxLength`; `onChanged`, `onSubmitted` |
 | `SecurePinPad` | PIN entry | `length` (4 to 12, default 4), `randomizeLayout`, `haptics`; `onCompleted` |
+| `SecretInput` | A PIN that only your application may read | `purpose`, `subject`, `nonce`, `party`, `minLength` (4), `maxLength` (6, at most 12), `mixed`; `onSealed` with the envelope, `onChanged` with the number of digits, `onFailed` with a code |
 | `OtpInput` | One-time codes | `length` (4 to 12, default 6), `alphabet` (`numeric`, `alphanumeric`), `autofill`; `onCompleted` |
 | `BiometricButton` | A step-up before an action | `label`, `reason`; `onSuccess`, `onFailure` |
 | `KycCameraCapture` (package `plux_media`) | ID document and selfie capture | `mode` (`document`, `selfie`); `onCaptured` with a reference to the image |
@@ -29,6 +30,14 @@ What each does:
 - **`SecurePinPad`** is Plux's own keypad, not the system keyboard. `randomizeLayout`
   reshuffles the digits each time it appears, so smudges and shoulder surfing reveal less.
   There is no key-press animation; feedback is haptic only.
+- **`SecretInput`** is a native keypad (`SEC-112`). The digits never reach Dart, the page, a log or
+  Plux: the keypad seals them to the key of the purpose `pin` in your application's key document
+  and overwrites them. The page gets an envelope, which only your application can open, and puts it
+  in a call as any other value. `subject` is the hash of what the secret is for, `nonce` the one-time
+  number your application gave: both are base64url of 32 bytes, are sealed with the secret, and make
+  an envelope useless for anything else. It needs `PluxConfig.application` with `requestKey: true`.
+  On Android no other app can draw over the screen meanwhile. iOS cannot prevent a screenshot, so no
+  key shows that it was touched, and while the screen is recorded the keypad is hidden.
 - **`OtpInput`** accepts manual entry and paste (checked against the length and alphabet), and
   autofills from the platform: the SMS User Consent API on Android (no SMS permission), the
   one-time-code content type on iOS. `onCompleted` fires when `length` characters are in.
@@ -128,4 +137,4 @@ Overrides only tighten them ([configuration](configuration.md)).
 ## 7. Accessibility
 
 Secure widgets keep their roles and labels (`SecureTextField` and `OtpInput` are text fields,
-`SecurePinPad` and `BiometricButton` buttons). Nothing of a masked value reaches screen readers. The confirmation sheet of [SCA](sca.md) reads each row as a unit.
+`SecurePinPad`, `SecretInput` and `BiometricButton` buttons). Nothing of a masked value reaches screen readers. The confirmation sheet of [SCA](sca.md) reads each row as a unit.

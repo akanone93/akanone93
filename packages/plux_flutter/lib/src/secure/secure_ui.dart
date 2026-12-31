@@ -16,6 +16,7 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/secure/inactivity_lock.dart';
 import 'package:plux_flutter/src/secure/platform.dart';
+import 'package:plux_flutter/src/secure/secret_input.dart';
 import 'package:plux_flutter/src/secure/secure_screen.dart';
 import 'package:plux_flutter/src/security/security_config.dart';
 
@@ -44,6 +45,7 @@ final class SecureUi {
     required void Function(PluxException error) report,
     SecurePlatforms platforms = const SecurePlatforms(),
     ActionClock clock = const ActionClock(),
+    this.secretReceiver,
   }) : biometrics = platforms.biometrics,
        screen = SecureScreen(platforms.screen, report: report),
        lock = InactivityLock(
@@ -60,6 +62,10 @@ final class SecureUi {
 
   /// The screen protection.
   final SecureScreen screen;
+
+  /// Finds whom a typed secret is sealed to (SEC-112), or null when the
+  /// host names no application with a request key.
+  final FindSecretReceiver? secretReceiver;
 
   /// The inactivity lock.
   final InactivityLock lock;

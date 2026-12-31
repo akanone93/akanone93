@@ -536,7 +536,8 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// user context with `PLX-4204`, by name only: values never reach a
   /// report (SEC-092).
   Map<String, Object?> userRoot(ActiveRelease release, PluxEnvironment? env) {
-    final user = env?.user;
+    final session = env?.application;
+    final user = _pageUser(env);
     final memo = _users[release];
     final Map<String, Object?> attributes;
     if (memo != null && identical(memo.$1, user)) {
@@ -547,8 +548,27 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     }
     return {
       ...attributes,
-      'authenticated': env?.authDelegate?.isAuthenticated ?? false,
+      'authenticated':
+          (session?.signedIn ?? false) ||
+          (env?.authDelegate?.isAuthenticated ?? false),
     };
+  }
+
+  final Expando<PluxUser> _sessionUsers = Expando();
+
+  /// The user context of a page: that of the session with the application
+  /// when someone is signed in there, else the host's.
+  PluxUser? _pageUser(PluxEnvironment? env) {
+    final session = env?.application;
+    if (session == null || !session.signedIn) return env?.user;
+    return _sessionUsers[session] ??= PluxUser(
+      id: env?.user?.id ?? '',
+      attributes: {
+        ...?env?.user?.attributes,
+        ...session.attributes,
+        'role': ?session.role,
+      },
+    );
   }
 
   Map<String, Object?> _userAttributes(ActiveRelease release, PluxUser? user) {

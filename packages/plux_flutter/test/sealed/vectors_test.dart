@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/src/sealed/hpke.dart';
 import 'package:plux_flutter/src/sealed/key_document.dart';
+import 'package:plux_flutter/src/sealed/permitted_releases.dart';
 import 'package:plux_flutter/src/sealed/sealed_call.dart';
 import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/security/software_keys.dart';
@@ -162,6 +163,46 @@ void main() {
         throwsArgumentError,
       );
     });
+  });
+
+  group('the list of permitted releases [SEC-036]', () {
+    final d = _vectors['keyDocument']! as _Json;
+    final lists = _vectors['releaseList']! as _Json;
+    PermittedReleases read(Object? document) => PermittedReleases.read(
+      _compact(document),
+      label: 'example',
+      application: 'app_example',
+      environment: 'test',
+      roots: {
+        for (final e in (d['roots']! as _Json).entries) e.key: _bytes(e.value),
+      },
+      lastNumber: d['lastNumber']! as int,
+      now: DateTime.fromMillisecondsSinceEpoch(d['now']! as int),
+    );
+
+    test('permits a bundle under its own plugin only', () {
+      final list = read(lists['accepted']);
+      final [plugin, hash] = (lists['permits']! as List).cast<String>();
+      expect(list.number, 8);
+      expect(list.permits(plugin, hash), isTrue);
+      expect(list.permits('other', hash), isFalse);
+      expect(list.permits(plugin, hash.replaceRange(0, 1, 'g')), isFalse);
+    });
+
+    for (final v in (lists['refused']! as List<Object?>).cast<_Json>()) {
+      test('refused: ${v['name']}', () {
+        expect(
+          () => read(v['document']),
+          throwsA(
+            isA<KeyDocumentRefused>().having(
+              (e) => e.fault.name,
+              'fault',
+              v['reason'],
+            ),
+          ),
+        );
+      });
+    }
   });
 
   group('key document', () {

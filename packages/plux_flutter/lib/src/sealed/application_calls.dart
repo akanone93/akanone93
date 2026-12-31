@@ -19,9 +19,13 @@ import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/sealed/hpke.dart';
 import 'package:plux_flutter/src/sealed/key_document.dart';
+import 'package:plux_flutter/src/sealed/permitted_releases.dart';
+import 'package:plux_flutter/src/sealed/request_key.dart';
 import 'package:plux_flutter/src/sealed/sealed_call.dart';
+import 'package:plux_flutter/src/secure/secret_input.dart';
 import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
 import 'package:plux_flutter/src/sync/api_client.dart' show GatewayReply;
@@ -49,20 +53,41 @@ final class ApplicationCalls {
   ApplicationCalls({
     required this.security,
     required this.appVersion,
+    this.requestKey,
     this._secrets,
+    SecretStore? sessionSecrets,
     this._aead = const DartAead(),
     this._encapsulation = const PlatformEncapsulation(),
     this._client = http.Client.new,
-    this._clock = DateTime.now,
+    DateTime Function() clock = DateTime.now,
     Random? random,
-  }) : _random = random ?? Random.secure(),
-       _roots = security.check();
+  }) : _clock = clock,
+       _random = random ?? Random.secure(),
+       _roots = security.check(),
+       session = switch (security.session) {
+         final config? => ApplicationSession(
+           config,
+           sessionSecrets,
+           'application-session.${_safe(security.application)}.${_safe(security.environment)}'
+               .toLowerCase(),
+           clock,
+         ),
+         null => null,
+       };
 
   /// The host's configuration.
   final PluxApplicationSecurity security;
 
   /// The version of the host app that a call names.
   final String appVersion;
+
+  /// The key that signs each pass, or null when the host does not ask for
+  /// one (SEC-110).
+  final RequestKey? requestKey;
+
+  /// The user's session with the application, or null when the host names
+  /// none (SEC-111).
+  final ApplicationSession? session;
 
   final SecretStore? _secrets;
   final Aead _aead;
@@ -76,6 +101,13 @@ final class ApplicationCalls {
   Future<KeyDocument>? _fetching;
   var _highest = 0;
   var _restored = false;
+  Future<ApplicationUser>? _renewing;
+
+  /// How the last call went out, with which a secret's key can be fetched.
+  ({GatewayRequest request, GatewaySend send})? _last;
+
+  /// How far the application's clock is ahead of the phone's.
+  var _ahead = Duration.zero;
 
   /// The secret that holds the last key document.
   String get secretName =>
@@ -89,18 +121,271 @@ final class ApplicationCalls {
   /// Throws [DataFailure].
   Future<DataResponse> call(GatewayRequest r, GatewaySend send) async {
     final call = r.application!;
+    _last = (request: r.withContent(Uint8List(0)), send: send);
+    final session = this.session;
+    if (session == null) {
+      if (call.withSession) throw _noSession(r);
+      return _exchange(r, call, send);
+    }
+    await session.restore();
+    final config = session.config;
+    if (call.name == config.renew) {
+      throw const DataFailure.unavailable(
+        'only the runtime renews the session with the application',
+      );
+    }
+    if (call.name == config.end) return _end(r, call, send, session);
+    if (call.withSession) await _ready(r, send, session);
+    final used = session.token;
+    DataResponse answer;
+    try {
+      answer = await _exchange(r, call, send);
+    } on DataFailure catch (f) {
+      if (!call.withSession || !config.endedCodes.contains(f.errorCode)) {
+        rethrow;
+      }
+      // The application did nothing with a call whose token it refused.
+      if (session.token == used) await _renew(r, send, session);
+      if (session.token == null) throw _noSession(r);
+      answer = await _exchange(r, call, send);
+    }
+    if (!config.start.contains(call.name)) return answer;
+    final (:rest, :user) = await session.take(answer.json, start: true);
+    return DataResponse(
+      answer.status,
+      rest,
+      answer.bytes,
+      user: session.token == used ? null : user,
+    );
+  }
+
+  /// Refuses a release that holds a plugin the application does not permit
+  /// (SEC-036). [plugins] are the hashes of the bundles by plugin key. The
+  /// list is fetched for each new release, so that a held one never hides a
+  /// newer.
+  ///
+  /// Throws [PluxException].
+  Future<void> permit(Map<String, String> plugins, GatewaySend send) async {
+    final where = security.permittedReleases;
+    if (where == null || plugins.isEmpty) return;
+    Never refuse(String what) =>
+        throw PluxException(PluxErrorCode.releaseNotPermitted, what);
+    final GatewayReply reply;
+    try {
+      reply = await _send(
+        GatewayRequest(
+          upstream: where.upstream,
+          operation: '',
+          method: 'GET',
+          path: where.path,
+          headers: const {'accept': 'application/jose'},
+          body: null,
+          maxRequestBytes: 0,
+          maxResponseBytes: KeyDocument.maxLength,
+          timeout: const Duration(seconds: 20),
+        ),
+        send,
+      );
+    } on DataFailure catch (f) {
+      refuse('the list of permitted releases cannot be had: ${f.code.code}');
+    }
+    if (reply.status != 200) {
+      refuse('the list of permitted releases was answered ${reply.status}');
+    }
+    final name = secretName.replaceFirst('keys', 'releases');
+    var last = 0;
+    try {
+      last = int.tryParse(await _secrets?.read(name) ?? '') ?? 0;
+    } on Object {
+      // Without the secret the list's own end still bounds its age.
+    }
+    final PermittedReleases list;
+    try {
+      list = PermittedReleases.read(
+        ascii.decode(reply.body).trim(),
+        label: security.label,
+        application: security.application,
+        environment: security.environment,
+        roots: _roots,
+        lastNumber: last,
+        now: _clock(),
+      );
+    } on FormatException {
+      refuse('the list of permitted releases is refused: form');
+    } on KeyDocumentRefused catch (e) {
+      refuse('the list of permitted releases is refused: ${e.fault.name}');
+    }
+    if (list.number > last) {
+      try {
+        await _secrets?.write(name, '${list.number}');
+      } on Object {
+        // As above.
+      }
+    }
+    for (final MapEntry(:key, :value) in plugins.entries) {
+      if (!list.permits(key, value)) {
+        refuse('the application does not permit this release of $key');
+      }
+    }
+  }
+
+  /// Whom a secret is sealed to that a person types now (SEC-112). Its
+  /// one-time number came with a call, so the key document is there or can
+  /// be fetched the same way.
+  ///
+  /// Throws [DataFailure].
+  Future<SecretReceiver> secretReceiver() async {
+    final signer = requestKey;
+    if (signer == null) {
+      throw const DataFailure(
+        ActionErrorKind.permission,
+        PluxErrorCode.applicationSecurityMissing,
+        'PluxConfig.application asks for no request key',
+      );
+    }
+    if (!_restored) await _restore();
+    var key = _document?.key(KeyDocument.pin, _clock());
+    if (key == null) {
+      if (_last case (:final request, :final send)) {
+        final document = await _keys(request, send, afresh: true);
+        key = document.key(KeyDocument.pin, _clock());
+      }
+    }
+    if (key == null) {
+      throw DataFailure(
+        ActionErrorKind.permission,
+        PluxErrorCode.keyDocumentRefused,
+        'the key document of ${security.application} has no key for a secret',
+      );
+    }
+    await signer.get();
+    return SecretReceiver(
+      label: security.label,
+      application: security.application,
+      environment: security.environment,
+      keyId: key.id,
+      public: key.public,
+      requestKeyAlias: signer.alias,
+      time: _clock().add(_ahead),
+    );
+  }
+
+  /// What a page may know of the session that the last run left.
+  Future<ApplicationUser> user() async {
+    await session?.restore();
+    return session?.user ?? ApplicationUser.none;
+  }
+
+  /// Fails without a session, and renews one that is about to end.
+  Future<void> _ready(
+    GatewayRequest r,
+    GatewaySend send,
+    ApplicationSession session,
+  ) async {
+    if (session.token == null) throw _noSession(r);
+    if (session.due) await _renew(r, send, session);
+    // The user signed out while it was renewed.
+    if (session.token == null) throw _noSession(r);
+  }
+
+  Future<ApplicationUser> _renew(
+    GatewayRequest r,
+    GatewaySend send,
+    ApplicationSession session,
+  ) => _renewing ??= _renewOnce(
+    r,
+    send,
+    session,
+  ).whenComplete(() => _renewing = null);
+
+  Future<ApplicationUser> _renewOnce(
+    GatewayRequest r,
+    GatewaySend send,
+    ApplicationSession session,
+  ) async {
+    final call = r.application!;
+    final before = session.token;
+    final DataResponse answer;
+    try {
+      answer = await _exchange(
+        r.withContent(utf8.encode('{}')),
+        ApplicationCall(
+          name: session.config.renew,
+          sealed: call.sealed,
+          language: call.language,
+          plugin: call.plugin,
+          digest: call.digest,
+          withSession: true,
+        ),
+        send,
+      );
+    } on DataFailure catch (f) {
+      if (f.status != refusedStatus || session.token != before) rethrow;
+      // The application ended the session: the user signs in again.
+      throw _noSession(r, user: await session.end());
+    }
+    // The user signed out, or another one in, while the call was on its way.
+    if (session.token != before) return session.user;
+    return (await session.take(answer.json, start: false)).user;
+  }
+
+  /// Ends the session here whatever the application answers: a user who
+  /// signs out is signed out, also without a network.
+  Future<DataResponse> _end(
+    GatewayRequest r,
+    ApplicationCall call,
+    GatewaySend send,
+    ApplicationSession session,
+  ) async {
+    try {
+      final answer = await _exchange(r, call, send);
+      return DataResponse(
+        answer.status,
+        answer.json,
+        answer.bytes,
+        user: await session.end(),
+      );
+    } on DataFailure catch (f) {
+      throw f.withUser(await session.end());
+    }
+  }
+
+  static DataFailure _noSession(GatewayRequest r, {ApplicationUser? user}) =>
+      DataFailure(
+        ActionErrorKind.http,
+        PluxErrorCode.dataUnauthorised,
+        '${r.upstream} needs a session with the application',
+        status: 401,
+        user: user,
+      );
+
+  Future<DataResponse> _exchange(
+    GatewayRequest r,
+    ApplicationCall call,
+    GatewaySend send,
+  ) async {
     final content = r.body ?? Uint8List(0);
     if (!call.sealed) {
-      final inner = _content(call, content).write();
+      final inner = (await _content(call, content)).write();
       return _direct(r, await send(r.passedOn(inner)));
     }
-    for (var again = false; ; again = true) {
-      final sealed = await _seal(r, call, content, send, afresh: again);
+    var afresh = false;
+    var timed = false;
+    while (true) {
+      final sealed = await _seal(r, call, content, send, afresh: afresh);
       final reply = await _send(r.passedOn(sealed.bytes), send);
       // The application had not opened the call, so it is sealed anew, with
       // a new pass, to the key of the newest document; once.
-      if (reply.status == keyUnknownStatus && !again) continue;
-      return _open(r, reply, sealed.opener);
+      if (reply.status == keyUnknownStatus && !afresh) {
+        afresh = true;
+        continue;
+      }
+      try {
+        return _open(r, reply, sealed.opener);
+      } on _WrongTime catch (e) {
+        if (timed) throw e.failure;
+        timed = true;
+      }
     }
   }
 
@@ -116,7 +401,7 @@ final class ApplicationCalls {
       label: security.label,
       application: security.application,
       public: document.key(KeyDocument.channel, _clock())!.public,
-      content: _content(call, content),
+      content: await _content(call, content),
       aead: _aead,
       encapsulation: _encapsulation,
     );
@@ -132,30 +417,50 @@ final class ApplicationCalls {
     GatewaySend send, {
     required bool afresh,
   }) async {
+    if (call.withSession) {
+      final session = this.session;
+      if (session == null) throw _noSession(r);
+      await session.restore();
+      await _ready(r.asCall(call), send, session);
+    }
     if (!call.sealed) {
-      return (body: _content(call, content).write(), opener: null);
+      return (body: (await _content(call, content)).write(), opener: null);
     }
     final sealed = await _seal(r, call, content, send, afresh: afresh);
     return (body: sealed.bytes, opener: sealed.opener);
   }
 
-  CallContent _content(ApplicationCall call, Uint8List content) => CallContent(
-    pass: _pass(call.name, content),
-    language: call.language,
-    plugin: call.plugin,
-    digest: call.digest,
-    appVersion: appVersion,
-    content: content,
-  );
+  Future<CallContent> _content(ApplicationCall call, Uint8List content) async =>
+      CallContent(
+        pass: await _pass(call, content),
+        language: call.language,
+        plugin: call.plugin,
+        digest: call.digest,
+        appVersion: appVersion,
+        content: content,
+      );
 
-  Uint8List _pass(String operation, Uint8List content) => utf8.encode(
-    canonicalJson({
-      'op': operation,
+  Future<Uint8List> _pass(ApplicationCall call, Uint8List content) async {
+    final members = {
+      'op': call.name,
       'bh': _base64url(sha256.convert(content).bytes),
-      'iat': _instant(_clock()),
+      'iat': _instant(_clock().add(_ahead)),
       'nonce': _base64url([for (var i = 0; i < 16; i++) _random.nextInt(256)]),
-    }),
-  );
+      if (call.withSession) 'token': ?session?.token,
+    };
+    final by = requestKey;
+    if (by == null) return utf8.encode(canonicalJson(members));
+    final (:signature, :key) = await by.sign(
+      utf8.encode('${security.label} pass 1\u0000${canonicalJson(members)}'),
+    );
+    return utf8.encode(
+      canonicalJson({
+        ...members,
+        'sig': _base64url(signature),
+        'key': _base64url([4, ...key.x, ...key.y]),
+      }),
+    );
+  }
 
   static String _base64url(List<int> b) =>
       base64Url.encode(b).replaceAll('=', '');
@@ -198,8 +503,31 @@ final class ApplicationCalls {
       );
     }
     if (answer.content.length > r.maxResponseBytes) throw _tooLarge(r);
-    if (answer.refused) throw _refusal(r, answer.content);
+    if (answer.refused) {
+      final refusal = _refusal(r, answer.content);
+      if (_learnTime(answer.content)) throw _WrongTime(refusal);
+      throw refusal;
+    }
     return DataResponse(200, _json(r, answer.content), reply.body.length);
+  }
+
+  /// Follows the `time` of a refusal, which the application names only when
+  /// it refused the pass for its time. Only a sealed answer counts: a direct
+  /// one could be the gateway's, which would date a pass ahead.
+  bool _learnTime(Uint8List refusal) {
+    Object? m;
+    try {
+      m = jsonDecode(utf8.decode(refusal));
+    } on FormatException {
+      return false;
+    }
+    final text = m is Map<String, Object?> ? m['time'] : null;
+    final time = text is String ? DateTime.tryParse(text) : null;
+    if (time == null) return false;
+    final ahead = time.difference(_clock());
+    if ((ahead - _ahead).abs() <= const Duration(seconds: 1)) return false;
+    _ahead = ahead;
+    return true;
   }
 
   static DataFailure _tooLarge(GatewayRequest r) => DataFailure(
@@ -377,4 +705,11 @@ final class ApplicationCalls {
       client.close();
     }
   }
+}
+
+/// The application refused a call for its time, and the runtime has learnt
+/// the right one.
+final class _WrongTime implements Exception {
+  const _WrongTime(this.failure);
+  final DataFailure failure;
 }

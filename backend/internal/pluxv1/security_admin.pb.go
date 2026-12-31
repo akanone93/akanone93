@@ -443,7 +443,11 @@ type Upstream struct {
 	Operations []*UpstreamOperation `protobuf:"bytes,13,rep,name=operations,proto3" json:"operations,omitempty"`
 	// audience is the `aud` of the Plux assertion sent to the upstream;
 	// empty means base_url (SEC-031).
-	Audience      string `protobuf:"bytes,14,opt,name=audience,proto3" json:"audience,omitempty"`
+	Audience string `protobuf:"bytes,14,opt,name=audience,proto3" json:"audience,omitempty"`
+	// assert_keys makes the assertion name the device's request and
+	// confirmation keys and whether each is proven to lie in secure hardware
+	// (SEC-037). Off, the assertion keeps its bytes.
+	AssertKeys    bool `protobuf:"varint,15,opt,name=assert_keys,json=assertKeys,proto3" json:"assert_keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -587,6 +591,13 @@ func (x *Upstream) GetAudience() string {
 		return x.Audience
 	}
 	return ""
+}
+
+func (x *Upstream) GetAssertKeys() bool {
+	if x != nil {
+		return x.AssertKeys
+	}
+	return false
 }
 
 type isUpstream_Auth interface {
@@ -2717,7 +2728,7 @@ const file_plux_v1_security_admin_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x12%\n" +
 	"\x0eeffective_json\x18\x03 \x01(\fR\reffectiveJson\x12\x16\n" +
 	"\x06sha256\x18\x04 \x01(\fR\x06sha256\x12%\n" +
-	"\x0eoverrides_json\x18\x05 \x01(\fR\roverridesJson\"\xdc\x04\n" +
+	"\x0eoverrides_json\x18\x05 \x01(\fR\roverridesJson\"\xfd\x04\n" +
 	"\bUpstream\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12%\n" +
@@ -2736,7 +2747,9 @@ const file_plux_v1_security_admin_proto_rawDesc = "" +
 	"\n" +
 	"operations\x18\r \x03(\v2\x1a.plux.v1.UpstreamOperationR\n" +
 	"operations\x12\x1a\n" +
-	"\baudience\x18\x0e \x01(\tR\baudienceB\x06\n" +
+	"\baudience\x18\x0e \x01(\tR\baudience\x12\x1f\n" +
+	"\vassert_keys\x18\x0f \x01(\bR\n" +
+	"assertKeysB\x06\n" +
 	"\x04auth\"\x9f\x02\n" +
 	"\x11UpstreamOperation\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +

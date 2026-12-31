@@ -1122,6 +1122,9 @@ enum PluxErrorCode {
   /// Application security not configured.
   applicationSecurityMissing(6078, 'APPLICATION_SECURITY_MISSING', 'Application security not configured'),
 
+  /// Release not permitted.
+  releaseNotPermitted(6079, 'RELEASE_NOT_PERMITTED', 'Release not permitted'),
+
   /// Fraud receipt unavailable.
   fraudReceiptUnavailable(6080, 'FRAUD_RECEIPT_UNAVAILABLE', 'Fraud receipt unavailable'),
 

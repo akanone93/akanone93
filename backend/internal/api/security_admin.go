@@ -264,7 +264,7 @@ func upstreamFromProto(m *pluxv1.Upstream) gateway.Upstream {
 	u := gateway.Upstream{
 		ID: m.GetId(), AppID: m.GetAppId(), EnvironmentID: m.GetEnvironmentId(), Name: m.GetName(), BaseURL: m.GetBaseUrl(),
 		AllowPrivate: m.GetAllowPrivateAddresses(), Timeout: time.Duration(m.GetTimeoutMs()) * time.Millisecond,
-		Methods: m.GetAllowedMethods(), Assurance: m.GetRequiresAssurance(), Audience: m.GetAudience(),
+		Methods: m.GetAllowedMethods(), Assurance: m.GetRequiresAssurance(), Audience: m.GetAudience(), AssertKeys: m.GetAssertKeys(),
 		Auth: gateway.Auth{Kind: gateway.AuthNone},
 	}
 	switch a := m.GetAuth().(type) {
@@ -302,7 +302,7 @@ func upstreamProto(u gateway.Upstream) *pluxv1.Upstream {
 	m := &pluxv1.Upstream{
 		Id: u.ID, AppId: u.AppID, EnvironmentId: u.EnvironmentID, Name: u.Name, BaseUrl: u.BaseURL,
 		AllowPrivateAddresses: u.AllowPrivate, TimeoutMs: int32(u.Timeout.Milliseconds()), //nolint:gosec // bounded by gateway.timeout
-		AllowedMethods: u.Methods, RequiresAssurance: u.Assurance, Audience: u.Audience,
+		AllowedMethods: u.Methods, RequiresAssurance: u.Assurance, Audience: u.Audience, AssertKeys: u.AssertKeys,
 	}
 	switch u.Auth.Kind {
 	case gateway.AuthMTLS:

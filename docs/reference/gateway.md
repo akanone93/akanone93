@@ -17,6 +17,7 @@ How a device reaches a customer's API through the server (`SEC-030`–`SEC-032`,
 | `plux.v1.ScaService/CreateTransactionChallenge` | The challenge of a transaction |
 | `plux.v1.TokenService/ExchangeUserToken` | The host's user token for the token the gateway forwards (RFC 8693) |
 | `plux.v1.DeviceService/EnrolScaKey` | The device's SCA key, after registration |
+| `plux.v1.DeviceService/EnrolRequestKey` | The key that signs the device's calls to the application, after registration |
 | `plux.v1.ConfigService/GetLiveConfig` | The environment's `live` configuration values (`DAT-094`) |
 | `/.well-known/plux/gateway-jwks/{production,development}` | The keys that verify `Plux-Assertion` |
 

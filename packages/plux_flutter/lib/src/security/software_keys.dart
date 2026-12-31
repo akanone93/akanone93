@@ -211,6 +211,7 @@ final class DevelopmentAttestation implements Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> keyAttestationChain,
+    String requestJkt = '',
   }) async => DevelopmentEvidence(buildId);
 
   @override
@@ -220,6 +221,7 @@ final class DevelopmentAttestation implements Attestation {
     required String kaJkt,
     required String scaJkt,
     required List<Uint8List> scaKeyChain,
+    String requestJkt = '',
   }) async => DevelopmentEvidence(buildId);
 
   @override

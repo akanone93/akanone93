@@ -124,6 +124,10 @@ message Upstream {
   // audience is the `aud` of the Plux assertion sent to the upstream;
   // empty means base_url (SEC-031).
   string audience = 14;
+  // assert_keys makes the assertion name the device's request and
+  // confirmation keys and whether each is proven to lie in secure hardware
+  // (SEC-037). Off, the assertion keeps its bytes.
+  bool assert_keys = 15;
 }
 
 // UpstreamOperation is one operation of an upstream and the policy the

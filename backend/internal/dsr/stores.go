@@ -372,9 +372,8 @@ func deviceEventExecutors() []executor {
 	}
 }
 
-// deviceStateExecutors are the device-keyed stores of what the server holds
-// about a device: its keys, tokens, bundles and the device itself.
-func deviceStateExecutors() []executor {
+// deviceKeyExecutors are the stores of the public keys of a device.
+func deviceKeyExecutors() []executor {
 	return []executor{
 		{
 			store: "device_sca_keys",
@@ -385,6 +384,22 @@ func deviceStateExecutors() []executor {
 				return q.DsrEraseSCAKeys(ctx, dbgen.DsrEraseSCAKeysParams{OrganizationID: s.org, DeviceID: s.id})
 			},
 		},
+		{
+			store: "device_request_keys",
+			export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+				return q.DsrExportDeviceRequestKeys(ctx, dbgen.DsrExportDeviceRequestKeysParams{OrganizationID: s.org, DeviceID: s.id, RowLimit: limit})
+			},
+			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+				return q.DsrEraseRequestKeys(ctx, dbgen.DsrEraseRequestKeysParams{OrganizationID: s.org, DeviceID: s.id})
+			},
+		},
+	}
+}
+
+// deviceStateExecutors are the device-keyed stores of what the server holds
+// about a device: its keys, tokens, bundles and the device itself.
+func deviceStateExecutors() []executor {
+	return append(deviceKeyExecutors(), []executor{
 		{
 			store: "device_tokens",
 			export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
@@ -448,7 +463,7 @@ func deviceStateExecutors() []executor {
 				return q.DsrEraseDevice(ctx, dbgen.DsrEraseDeviceParams{OrganizationID: s.org, ID: s.id})
 			},
 		},
-	}
+	}...)
 }
 
 // userExecutors are the stores keyed by a pseudonymous user.

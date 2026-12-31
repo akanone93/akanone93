@@ -1,5 +1,5 @@
 {
-  "comment": "SHA-256(challenge || jkt || \".\" || kaJkt || \".\" || scaJkt); ADR-0012 Revisions (2026-10-11). Shared by the Go and Dart tests.",
+  "comment": "SHA-256(challenge || jkt || \".\" || kaJkt || \".\" || scaJkt), and || \".\" || requestJkt only where the device has a request key; ADR-0012 Revisions (2026-10-11), ADR-0153. Shared by the Go and Dart tests.",
   "vectors": [
     {
       "name": "all keys",
@@ -54,6 +54,26 @@
       "scaJkt": "sca-jkt",
       "hashHex": "6f8b09b1290134311c9565503d0aae3d77ebf4871e8db8f2b8958bbac7570a3f",
       "requestHash": "b4sJsSkBNDEclWVQPQquPXfr9IcejbjyuJWLusdXCj8"
+    },
+    {
+      "name": "all keys and a request key",
+      "challengeHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "jkt": "dpop-jkt",
+      "kaJkt": "ka-jkt",
+      "scaJkt": "sca-jkt",
+      "requestJkt": "request-jkt",
+      "hashHex": "ef2090ad1c3dec699a11597f6ace9f9d8d9657755b1012415f53f8292af796a3",
+      "requestHash": "7yCQrRw97GmaEVl_as6fnY2WV3VbEBJBX1P4KSr3lqM"
+    },
+    {
+      "name": "request key only",
+      "challengeHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "jkt": "dpop-jkt",
+      "kaJkt": "",
+      "scaJkt": "",
+      "requestJkt": "request-jkt",
+      "hashHex": "9cfaec55de94f90ee28a3ad80d82454e4101dbd038ffcb9c885042c54a4d7475",
+      "requestHash": "nPrsVd6U-Q7iijrYDYJFTkEB29A4_8uciFBCxUpNdHU"
     }
   ]
 }
