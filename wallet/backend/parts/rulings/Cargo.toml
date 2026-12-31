@@ -24,6 +24,7 @@ kit-program = { path = "../../kit/program" }
 lending = { path = "../../modules/lending" }
 merchants = { path = "../../modules/merchants" }
 messages = { path = "../../modules/messages" }
+payments = { path = "../../modules/payments" }
 reach = { path = "../../modules/reach" }
 savings = { path = "../../modules/savings" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

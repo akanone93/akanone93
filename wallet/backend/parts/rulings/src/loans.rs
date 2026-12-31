@@ -14,7 +14,7 @@ use lending::schedule::DayCount;
 use lending::{LendingInterestMethod, LendingProductKind, LendingRhythm, LendingTermUnit};
 use serde_json::Value;
 
-use crate::{amount, count, documents, each, flag, ppm, word};
+use crate::{amount, count, documents, each, flag, known, ppm, word};
 
 const KIND: &str = "loan_products";
 
@@ -38,17 +38,6 @@ fn small<T: TryFrom<u32>>(value: &Value, name: &str) -> Option<T> {
 fn text(value: &Value) -> Option<String> {
     let text = value.as_str()?;
     (!text.is_empty()).then(|| text.to_owned())
-}
-
-/// The value of a code that the interface knows.
-macro_rules! known {
-    ($value:expr, $name:literal, $code:ty) => {{
-        let word = $value.get($name)?.as_str()?;
-        <$code>::ALL
-            .iter()
-            .copied()
-            .find(|one| one.code() == word)?
-    }};
 }
 
 fn fee(value: &Value) -> Option<Fee> {

@@ -34,6 +34,7 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
 use harness::{CAUSE, HOUSE, Installation};
 use kit_contract::{Module, Value};
+use kit_db::Migration;
 use kit_request::Part;
 use kit_testdb::TestDb;
 use neighbour::Neighbour;
@@ -129,20 +130,17 @@ async fn until(what: &str, yes: impl Fn() -> bool) {
     panic!("never: {what}");
 }
 
-async fn database() -> TestDb {
+async fn database(own: &[Migration], schema: &str) -> TestDb {
     let kit = [
         kit_request::PASS_MIGRATION,
         kit_record::RECORD_MIGRATION,
         kit_request::COPIES_MIGRATION,
         kit_program::applied::APPLIED_MIGRATION,
     ];
-    let all: Vec<_> = kit
-        .into_iter()
-        .chain(messages::MIGRATIONS.iter().copied())
-        .collect();
+    let all: Vec<_> = kit.into_iter().chain(own.iter().copied()).collect();
     let db = TestDb::new(&all).await;
-    let limit = "SELECT kit.set_record_limit('message', 1000, 2000)";
-    db.psql("postgres", &["BEGIN", CAUSE, limit, "COMMIT"])
+    let limit = format!("SELECT kit.set_record_limit('{schema}', 1000, 2000)");
+    db.psql("postgres", &["BEGIN", CAUSE, &limit, "COMMIT"])
         .unwrap();
     db
 }
@@ -150,7 +148,7 @@ async fn database() -> TestDb {
 // Verifies: MSG-001, MSG-002, MSG-015, MSG-016, MSG-030, RCH-083, ARC-087, ARC-105.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_person_is_told_once_by_a_rule_and_a_text_of_the_release() {
-    let db = database().await;
+    let db = database(messages::MIGRATIONS, "message").await;
     let binary = env!("CARGO_BIN_EXE_service");
     let own = Installation::new(&db, Module::Messages, binary, HOUSE).await;
     let at = (&*own.folder, &own.authority);

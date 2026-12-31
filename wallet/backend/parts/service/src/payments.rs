@@ -10,6 +10,7 @@ use kit_contract::{Admitted, Declared, Halted, Module, Wire as _};
 use kit_db::Database;
 use kit_errors::GeneralError;
 use kit_ids::{CalendarDate, Clock as _, PartyId, Random, SystemClock};
+use kit_jobs::Step;
 use kit_money::{Currency, Money};
 use kit_program::alerts::Alerts;
 use kit_program::ask::{NotDone, confirmation};
@@ -27,8 +28,8 @@ use serde_json::json;
 
 use crate::around::Around;
 use crate::net::{
-    self, Filled, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text, halted,
-    keyed, minted, step, text, unsettled,
+    self, Filled, Kind, Look, MandateBody, NO_MONEY, Net, Outside, QuoteBody, RESOLVE_CODE, Text,
+    halted, keyed, minted, step, text, unsettled,
 };
 use standing::absent;
 use standing::{Chosen, House};
@@ -39,6 +40,8 @@ struct Peers {
     house: House,
     alerts: Alerts,
     rules: Rules,
+    /// The billers of the institution itself.
+    billers: Vec<ImportedBiller>,
 }
 
 const DAY: u64 = 86_400;
@@ -169,15 +172,33 @@ impl Peers {
     }
 }
 
+impl Peers {
+    /// An institution that names no connector of billers has none outside. The list of a
+    /// connector has names in one language of an order that the call cannot give yet, so it is
+    /// not read, and the catalogue stays as it is.
+    fn none_outside<T>(&self) -> Answered<Vec<T>> {
+        match self.net.connector(Kind::Biller) {
+            None => Ok(Vec::new()),
+            Some(_) => Err(Down),
+        }
+    }
+}
+
 impl Billers for Peers {
     // A reading outside names each field of a reference by its key, and this port has one text.
     absent! { Err(Down) =>
-        list_billers() -> Answered<Vec<ImportedBiller>>;
-        list_products() -> Answered<Vec<ImportedProduct>>;
         validate_reference(&str, &str) -> Answered<Option<Holder>>;
         get_bill(&str, &str) -> Answered<BillFound>;
         operator_of(&str) -> Answered<Option<Operator>>;
         get_payment(&str) -> Answered<Option<BillerPayment>>;
+    }
+
+    async fn list_billers(&self) -> Answered<Vec<ImportedBiller>> {
+        core::future::ready(self.none_outside()).await
+    }
+
+    async fn list_products(&self) -> Answered<Vec<ImportedProduct>> {
+        core::future::ready(self.none_outside()).await
     }
 }
 
@@ -480,7 +501,10 @@ impl Settings for Peers {
 
     absent! { Err(Down) =>
         own_debit_max(&str) -> Answered<Option<i64>>;
-        own_billers() -> Answered<Vec<ImportedBiller>>;
+    }
+
+    async fn own_billers(&self) -> Answered<Vec<ImportedBiller>> {
+        core::future::ready(Ok(self.billers.clone())).await
     }
 
     async fn notice_until(
@@ -523,27 +547,46 @@ pub(crate) async fn serve(
     let register = include_str!("../../../../registers/settings/payments.json");
     let keys = keys.clone();
     let random_of = random.clone();
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
+        let billers = rulings::billers(release.all())?;
+        let mut rules = rules(chosen, &house)?;
+        let languages = rulings::languages(release.all());
+        if !languages.is_empty() {
+            rules.languages = languages;
+        }
+        // Without a biller anywhere there is no catalogue to import, and nothing to warn of.
+        let sells = !billers.is_empty() || around.net.connector(Kind::Biller).is_some();
         let peers = Arc::new(Peers {
-            rules: rules(chosen, &house)?,
+            billers,
+            rules,
             net: around.net.clone(),
             house,
             alerts: around.alerts.clone(),
         });
         let clock = Arc::new(SystemClock);
         let module = PaymentModule::new(clock, random_of.clone(), peers, &keys.mark, &keys.seal);
-        Ok(module)
+        Ok((Arc::new(module), sells))
     })?;
+    let module = Arc::new(module);
     let work = kit_program::jobs!(jobs, module;
-        run_auto_pays => |ctx| done(module.now().run_auto_pays(&mut ctx, PAGE).await);
-        run_debits => |ctx| done(module.now().run_debits(&mut ctx, PAGE).await);
+        refresh_catalogue => |ctx| {
+            let held = module.now();
+            if held.1 {
+                done(held.0.refresh_catalogue(&mut ctx).await)
+            } else {
+                Some(Step::Idle)
+            }
+        };
+        run_auto_pays => |ctx| done(module.now().0.run_auto_pays(&mut ctx, PAGE).await);
+        run_debits => |ctx| done(module.now().0.run_debits(&mut ctx, PAGE).await);
     );
     let offer = Offer {
         database,
         module: payments::Storage,
         service: "wallet.v1.PaymentService",
         operations: payments::OPERATIONS,
-        door: move |host| payments::DbDoor(module.now(), host),
+        door: move |host| payments::DbDoor(module.now().0.clone(), host),
     };
     Box::pin(common.serve(offer, random, work)).await
 }

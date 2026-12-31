@@ -3467,6 +3467,7 @@ dependencies = [
  "lending",
  "merchants",
  "messages",
+ "payments",
  "reach",
  "savings",
  "serde_json",

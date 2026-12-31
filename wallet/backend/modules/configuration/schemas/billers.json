@@ -1,0 +1,207 @@
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "bill",
+        "prepaid",
+        "airtime",
+        "data"
+      ]
+    },
+    "currencyCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 35
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "language",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "region": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "ussdCode": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6
+    },
+    "openingHours": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "feeRule": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "amountRule": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "range"
+          ]
+        },
+        "minimumMinor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "maximumMinor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "partialAllowed": {
+          "type": "boolean"
+        },
+        "overpayAllowed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "partialAllowed",
+        "overpayAllowed"
+      ],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 35
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "language": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 35
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "language",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "digits",
+              "text",
+              "period",
+              "choice"
+            ]
+          },
+          "minLength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "maxLength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "checkRule": {
+            "type": "string",
+            "enum": [
+              "none",
+              "luhn",
+              "mod97",
+              "mod11",
+              "prefix",
+              "choices"
+            ]
+          },
+          "prefix": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 35
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 100
+          },
+          "identifies": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "labels",
+          "type",
+          "minLength",
+          "maxLength",
+          "checkRule",
+          "identifies"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    }
+  },
+  "required": [
+    "kind",
+    "currencyCode",
+    "names",
+    "category",
+    "region",
+    "amountRule",
+    "fields"
+  ],
+  "additionalProperties": false
+}

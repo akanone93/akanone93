@@ -24,6 +24,7 @@ pub(crate) fn schema(kind: &str) -> Option<Value> {
         "limits" => include_str!("../schemas/limits.json"),
         "rates" => include_str!("../schemas/rates.json"),
         "agent_classes" => include_str!("../schemas/agent_classes.json"),
+        "billers" => include_str!("../schemas/billers.json"),
         "card_products" => include_str!("../schemas/card_products.json"),
         "savings_products" => include_str!("../schemas/savings_products.json"),
         "loan_products" => include_str!("../schemas/loan_products.json"),

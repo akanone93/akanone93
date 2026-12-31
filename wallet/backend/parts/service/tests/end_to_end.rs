@@ -467,9 +467,10 @@ fn the_program_holds_only_the_crates_of_its_list() {
     );
 }
 
-// Verifies: CFG-001, CFG-113, AGT-003, MER-004.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start() {
+/// A module with its schema, a kind of its documents, and one that it can use and one not.
+type Case = (Module, &'static str, &'static str, [String; 2]);
+
+fn cases() -> Vec<Case> {
     // Each faulty one satisfies its schema: what breaks the schema is refused before.
     let check = |checks: &str| {
         format!(
@@ -500,7 +501,23 @@ async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start
     };
     let decision = r#"{"decision":{"version":1,"rules":[{"field":"age","least":18,
         "reason":"age","refuses":true}]}}"#;
-    let cases = [
+    let biller = |kind: &str| {
+        format!(
+            r#"{{"kind":"bill","currencyCode":"ETB","category":"water","region":"north",
+            "names":[{{"language":"en","text":"City water"}}],
+            "amountRule":{{"kind":"range","partialAllowed":true,"overpayAllowed":false}},
+            "fields":[{{"key":"meter","labels":[{{"language":"en","text":"Meter"}}],
+            "type":"{kind}","minLength":8,"maxLength":8,"checkRule":"none",
+            "identifies":true}}]}}"#
+        )
+    };
+    vec![
+        (
+            Module::Payments,
+            "payment",
+            "billers",
+            [biller("digits"), biller("choice")],
+        ),
         (
             Module::Lending,
             "lending",
@@ -531,8 +548,13 @@ async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start
             "merchant_categories",
             [category(1), category(0)],
         ),
-    ];
-    for (module, schema, kind, [good, faulty]) in cases {
+    ]
+}
+
+// Verifies: CFG-001, CFG-113, AGT-003, MER-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start() {
+    for (module, schema, kind, [good, faulty]) in cases() {
         let db = database(module, schema).await;
         let installation = Installation::new(&db, module, BINARY, HOUSE).await;
         installation

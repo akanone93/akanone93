@@ -9,6 +9,7 @@ accounts	service	prepare_older	account.RequestStatement	1 min	1 h	older entries 
 transfers	service	run_schedules	transfer.CreateSchedule	1 min	1 h	scheduled transfers are not sent
 transfers	service	expire_requests	transfer.CreateRequest	10 min	6 h	old requests for money stay open
 transfers	service	lapse_recalls	transfer.RequestRecall	10 min	6 h	recalls without an answer stay open
+payments	service	refresh_catalogue	payment.ListBillers	10 min	26 h	new billers and prices do not come
 payments	service	run_auto_pays	payment.SetAutoPay	1 min	1 h	automatic payments of bills are not sent
 payments	service	run_debits	payment.ListDebits	1 min	1 h	debits of others are not announced or paid
 cards	service	run_due	card.Request	30 s	15 min	news of the card processor is not handled

@@ -222,13 +222,20 @@ fn paired(
     }
 }
 
+/// How often a job that has to rest looks whether it may work again. A program knows its
+/// orders only some moments after its start, and a daily job must not miss its day for them.
+const REST: Duration = Duration::from_secs(5);
+
 /// Repeats a job for as long as the program runs. Each step is a task of its own, so that a
 /// fault in it ends nothing else.
 async fn keep(mut watched: Watched, rests: Rests, work: Work) {
     let listed = watched.listed;
     loop {
         let mut done = None;
-        if !rests() {
+        let mut pause = listed.every;
+        if rests() {
+            pause = pause.min(REST);
+        } else {
             let mut running = JoinSet::new();
             if let Some(step) = work(STEP.min(listed.longest)) {
                 running.spawn(OnWork::purpose(listed.purpose).during(step));
@@ -238,7 +245,7 @@ async fn keep(mut watched: Watched, rests: Rests, work: Work) {
             watched.ended(done.is_some());
         }
         if done != Some(Step::Busy) {
-            watched.until(tokio::time::sleep(listed.every)).await;
+            watched.until(tokio::time::sleep(pause)).await;
         }
     }
 }

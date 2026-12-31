@@ -49,10 +49,14 @@ measure of this task: it may only become shorter.
   release has no document `institution`. It fails without the changes of this role; it belongs to `W-ENGINE`.
 - 21 of the 31 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
   module never gets its rules. `message_rules`, `releases`, `agent_classes`,
-  `merchant_categories`, `savings_products`, `card_products` and `loan_products` are added, each with its reader in `parts/rulings`; the others follow with their modules.
+  `merchant_categories`, `savings_products`, `card_products`, `loan_products` and `billers` are added, each with its reader in `parts/rulings`; the others follow with their modules.
 - The program of `configuration` attaches no owner of prices: the check of `PRL-050` is not asked. It belongs to FWA-13.
 - `payments` sends a token also to a number that is not the customer's own. `message.Send` takes a number only for a
   code, so `send_token` stays refused; the token stays visible in the app.
 - `identity` lets no module end or list sessions yet (`BUS-008`): the request is in the letter box for `W-ENGINE`.
 - A document can satisfy its schema and still be refused by its module. The readers are therefore in `parts/rulings`,
   and the program of `configuration` tries them before a release passes or starts. A new reader goes into `unusable`.
+- A job slept its whole pause when it could not work, also in the first moments after a start, when a program does not
+  know its orders yet: a daily job lost a day with each restart. Resting jobs now look again after 5 seconds.
+- `ListBillers` of the contract `biller` answers in the language of the request, but no field carries a language. The
+  contract needs one (or names per language) before the catalogue of a connector can be read.

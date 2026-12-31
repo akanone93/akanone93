@@ -161,7 +161,8 @@ async fn jobs_rest_while_a_stop_holds_and_a_busy_one_goes_on_at_once() {
     assert_eq!(steps.load(Ordering::SeqCst), 0);
     assert_eq!(lines.with("job_late").len(), 1);
     stopped.store(false, Ordering::SeqCst);
-    tokio::time::sleep(hours(1)).await;
+    // It does not wait out the pause of the job once it may work again.
+    tokio::time::sleep(Duration::from_secs(6)).await;
     assert_eq!(steps.load(Ordering::SeqCst), 5);
     running.abort();
 }
