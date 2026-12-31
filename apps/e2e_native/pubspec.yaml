@@ -18,7 +18,7 @@ dependencies:
   flutter:
     sdk: flutter
   plux_components: ^0.1.0
-  plux_flutter: ^0.6.0
+  plux_flutter: ^0.7.0
 
 # The tests drive the runtime's own test server and harness
 # (packages/plux_flutter/test/support), which need these.

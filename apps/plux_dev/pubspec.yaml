@@ -21,7 +21,7 @@ dependencies:
   plux_components: ^0.1.0
   plux_db_drift: ^0.1.0
   plux_devtools: ^0.2.0
-  plux_flutter: ^0.6.0
+  plux_flutter: ^0.7.0
   plux_functions: ^0.1.0
   plux_go_router: ^0.1.0
   plux_host_kit: ^0.1.0

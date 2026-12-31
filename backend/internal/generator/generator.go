@@ -117,7 +117,7 @@ type File struct {
 }
 
 // RuntimeConstraint is the plux_flutter version generated projects use.
-const RuntimeConstraint = "^0.6.0"
+const RuntimeConstraint = "^0.7.0"
 
 // DevEnvironment is the key of the environment whose keys a generated
 // project's debug builds verify Studio's dev bundles with (DEV-040); a
