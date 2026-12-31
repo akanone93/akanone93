@@ -250,10 +250,10 @@ impl Country {
             languages: self.languages.clone(),
             // No request can name an empty version, so that without terms the step stays open.
             terms_version: terms.map_or_default(|text| text.version.as_str().to_owned()),
-            // `consent` does not learn the age of a person yet and refuses every consent.
+            // The step does not say which version of a text was shown, so that none is asked for.
             purposes: Vec::new(),
             minimum_age: self.minimum_age,
-            // The pack does not say up to which age a guardian is needed.
+            // Nobody proves a guardian yet.
             minor: None,
             today: BusinessDate::parse(&house.now(now).0.to_string()).ok()?,
             link_levels: Vec::new(),

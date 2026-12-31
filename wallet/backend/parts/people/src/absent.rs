@@ -4,7 +4,7 @@
 //! The ports of `consent` whose other side is not joined yet: every answer is "not known",
 //! which the module refuses.
 
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use consent::{
     Answer, ConsentPurpose, Outside, Person, Ports, Processing, Settings, StepRule, Text,
@@ -12,33 +12,38 @@ use consent::{
 use kit_ids::{Clock as _, Instant, PartyId, SystemClock};
 use standing::Live;
 
+use crate::ages::Found;
 use crate::chosen::Known;
 
-/// Every other part; only the release is known.
+/// Every other part; only the release and the persons of the work in hand are known.
 #[derive(Clone)]
-pub(crate) struct Absent(pub(crate) Arc<Live<Known>>);
+pub(crate) struct Absent {
+    known: Arc<Live<Known>>,
+    pub(crate) found: Found,
+}
 
 impl Ports for Absent {
     fn settings(&self) -> Settings {
-        self.0.now().settings
+        self.known.now().settings
     }
     fn current_text(&self, purpose: ConsentPurpose, language: &str) -> Option<Text> {
-        self.0.now().text(purpose, language, SystemClock.now())
+        self.known.now().text(purpose, language, SystemClock.now())
     }
-    fn person(&self, _: PartyId) -> Option<Person> {
-        None
+    fn person(&self, party: PartyId) -> Option<Person> {
+        let found = self.found.lock().unwrap_or_else(PoisonError::into_inner);
+        found.get(&party).cloned()
     }
     fn agent_proof(&self, _: PartyId, _: &str, _: &str, _: &str) -> bool {
         false
     }
     fn incident_steps(&self, class: &str) -> Option<Vec<StepRule>> {
-        self.0.now().steps(class)
+        self.known.now().steps(class)
     }
     fn business_due(&self, found: Instant, days: u32) -> Option<Instant> {
-        self.0.now().ends(found, days)
+        self.known.now().ends(found, days)
     }
     fn data_locations(&self) -> Vec<String> {
-        self.0.now().locations()
+        self.known.now().locations()
     }
     fn permits(&self) -> Vec<(String, Instant)> {
         Vec::new()
@@ -67,9 +72,19 @@ impl Ports for Absent {
 }
 
 impl Absent {
+    pub(crate) fn to(known: Arc<Live<Known>>) -> Self {
+        let found = Found::default();
+        Self { known, found }
+    }
+
+    /// The same, with a place of its own for the persons of one call.
+    pub(crate) fn for_one_call(&self) -> Self {
+        Self::to(self.known.clone())
+    }
+
     /// The versions that customers have to know now.
     pub(crate) fn accepted(&self) -> Vec<consent::ConsentTermsRequirement> {
-        self.0.now().accepted(SystemClock.now())
+        self.known.now().accepted(SystemClock.now())
     }
 }
 

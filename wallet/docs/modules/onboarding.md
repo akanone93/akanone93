@@ -479,12 +479,12 @@ Review queue `identity_review`, application detail with images, assisted registr
 | The application token stands in the first answer alone; a repeat of the same key gives the answer without it | No secret is stored | — |
 | The module runs in the part `service` with a database of its own. What nobody answers there yet stands in `registers/parts/ports.tsv` | [architecture](../architecture.md) §4; it had no program at all | — |
 | The steps of a level come from the codes of the country pack (`levels.<n>.documents`, `levels.<n>.checks`). `phone`, `language`, `terms`, `personal_data` and `pin` are always mandatory for a new customer. A level with a code that no step proves (`residence_proof`, `two_staff`) has no rule, so no journey to it is accepted | A code that is passed over would be a check that nobody makes | A step that proves the code |
-| Until the pack states up to which age a guardian is needed, no minor is registered | An unknown rule is never a yes | A key of the pack |
+| Until somebody can prove a guardian, no minor is registered. The age is `party.majorityAge` | The proof has no other side yet | `Relations` of the ports |
 | `onboarding.closureNotice` is 180 d until a value is chosen | The country value is not in the pack; the longest notice breaks none | A key of the pack |
 | Two persons decide on every open hit of a screening, and on every rating that is not settled | `risk` does not say whether a list was matched | `risk.Screen` names it |
 | The terms are offered only if their version in force exists in every language of the institution, and only such a language can be chosen. It is recorded with the acceptance | A person accepts what they can read | — |
 | If the terms change between the step and the activation, `consent` refuses the old version and the application waits | Only the version in force can be accepted (`CNS-003`) | Ask the step `terms` again |
-| No consents are asked in the journey until `consent` learns the age of a person | It refuses every consent of an unknown age (`CNS-073`), and the activation would stop there | `Ports::person` of `consent` |
+| No consents are asked in the journey: the step `consents` names purposes and no version of their texts | The text can change before the activation, and the record would name words that nobody saw (`CNS-003`). The app asks after the registration, where the version is sent | A version for each purpose in the step |
 | Only a `prospect` becomes active through registration; another state is left alone | A restriction is lifted by who set it | — |
 | A picture or recording has at most 8 MiB | No document names a limit | Name it in §9 |
 | `OpenImage` keeps no answer: the same key and content shows and records the image again, other content is `WLT-0007` | A stored image would outlive its day of deletion | — |

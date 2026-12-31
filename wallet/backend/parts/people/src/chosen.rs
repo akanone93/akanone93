@@ -8,10 +8,13 @@ use std::sync::Arc;
 use configuration::terms::{self, Terms};
 use consent::{ConsentPurpose, ConsentTermsMode, ConsentTermsRequirement, Due, StepRule, Text};
 use kit_contract::Code;
-use kit_ids::Instant;
+use kit_ids::{CalendarDate, Instant};
 use kit_program::config::ConfigFault;
 use parties::PartyNameScript;
 use standing::{Chosen, Place, Release};
+
+/// The settings of `parties`, which `consent` follows for the age of majority.
+pub(crate) const PARTIES: &str = include_str!("../../../../registers/settings/parties.json");
 
 fn small<T: TryFrom<u32>>(chosen: &Chosen, key: &'static str) -> Result<T, ConfigFault> {
     let found = T::try_from(chosen.count(key)?);
@@ -71,6 +74,8 @@ pub(crate) struct Known {
     place: Option<Place>,
     locations: Vec<String>,
     terms: Terms,
+    /// `party.majorityAge`; nothing without a release.
+    majority: Option<u8>,
 }
 
 impl Known {
@@ -82,6 +87,7 @@ impl Known {
             place: None,
             locations: Vec::new(),
             terms: Terms::default(),
+            majority: None,
         }
     }
 
@@ -122,6 +128,10 @@ impl Known {
             settings,
             steps: steps.ok_or(ConfigFault::Invalid("incidents.steps", "steps"))?,
             place: Some(place.clone()),
+            majority: Some(small(
+                &Chosen::released(PARTIES, release)?,
+                "party.majorityAge",
+            )?),
             terms: Terms::of(release.all()).ok_or(ConfigFault::Invalid(terms::KIND, "texts"))?,
             locations: if locations.is_empty() {
                 vec![place.country.clone()]
@@ -188,6 +198,11 @@ impl Known {
         both.collect()
     }
 
+    /// The age of majority and the day of the institution.
+    pub(crate) fn majority(&self, at: Instant) -> Option<(u8, CalendarDate)> {
+        Some((self.majority?, self.place.as_ref()?.now(at).0))
+    }
+
     pub(crate) fn locations(&self) -> Vec<String> {
         self.locations.clone()
     }
@@ -231,7 +246,7 @@ mod tests {
 
     use consent::Due;
 
-    use super::{Chosen, Code, codes, small, step};
+    use super::{Chosen, Code, PARTIES, codes, small, step};
 
     // Verifies: CFG-113.
     #[test]
@@ -255,8 +270,7 @@ mod tests {
 
     #[test]
     fn the_lists_for_more_care_name_help_and_never_come_empty() {
-        let register = include_str!("../../../../registers/settings/parties.json");
-        let chosen = Chosen::delivered(register).unwrap();
+        let chosen = Chosen::delivered(PARTIES).unwrap();
         let needs = codes(&chosen, "party.careNeeds").unwrap();
         let needs: Vec<&str> = needs.iter().map(Code::as_str).collect();
         let help = ["more_time", "clearer_words", "read_aloud", "trusted_person"];

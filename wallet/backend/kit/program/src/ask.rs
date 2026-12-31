@@ -18,6 +18,7 @@ use kit_flow::{Boundaries, Boundary, Moment};
 use kit_request::{Home, Outside, OutsideFault, Part, hands_on, may_call};
 
 use crate::client::{self, CallFault, Request, Target};
+use crate::inside::Inside;
 use crate::tls::{CertificateSource, Time};
 
 /// The longest time of one call.
@@ -225,6 +226,7 @@ pub struct Asking {
     time: Time,
     limits: Outside,
     targets: BTreeMap<Module, Target>,
+    insides: BTreeMap<Module, Inside>,
 }
 
 impl Asking {
@@ -238,7 +240,16 @@ impl Asking {
             time,
             limits: Outside::default(),
             targets: BTreeMap::new(),
+            insides: BTreeMap::new(),
         }
+    }
+
+    /// Adds a module that this program serves itself.
+    #[must_use]
+    pub fn beside(mut self, to: Module, inside: Inside, service: &'static str) -> Self {
+        let nowhere = SocketAddr::from(([127, 0, 0, 1], 0));
+        self.insides.insert(to, inside);
+        self.reaching(to, nowhere, service)
     }
 
     /// Adds the program of a module; one without a part is not added.
@@ -365,13 +376,13 @@ impl Asking {
             time: question.time.min(MOST_TIME),
             headers: &headers,
         };
-        let call = client::call(
-            self.source.clone(),
-            self.home,
-            target,
-            wire,
-            self.time.clone(),
-        );
+        let call = async {
+            if let Some(inside) = self.insides.get(&to) {
+                return client::call_inside(inside, target, wire).await;
+            }
+            let (source, time) = (self.source.clone(), self.time.clone());
+            client::call(source, self.home, target, wire, time).await
+        };
         match self.limits.call(to.name(), call).await {
             Ok(Ok(answer)) => Ok(answer),
             Ok(Err(CallFault::Unknown)) | Err(OutsideFault::Unknown) => Err(NoAnswer::Unknown),

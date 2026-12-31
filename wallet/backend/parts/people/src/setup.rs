@@ -8,9 +8,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use kit_contract::Module;
+use kit_db::Context;
+use kit_errors::GeneralError;
 use kit_ids::{Random, SystemClock, SystemRandom};
 use kit_program::alerts::Alerts;
+use kit_program::ask::Asking;
 use kit_program::config::{ConfigFault, Settings};
+use kit_program::inside::{Inside, way};
 use kit_program::jobs::done;
 use kit_program::part::{COMMON, Common, Offer, module_keys};
 use kit_program::run::{Program, StartFault};
@@ -21,7 +25,8 @@ use parties::keys::LocalKeys;
 use standing::{Chosen, KEYS, Live, Place, Release, Standing};
 
 use crate::absent::Absent;
-use crate::chosen::{Known, persons};
+use crate::ages::{Ages, Knowing};
+use crate::chosen::{Known, PARTIES, persons};
 use crate::keys::masters;
 
 /// The settings of this program alone: where `consent` serves.
@@ -126,7 +131,6 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     let institution = common
         .institution
         .map(|institution| institution.to_string());
-    let register = include_str!("../../../../registers/settings/parties.json");
     let made = {
         let random = random.clone();
         move |settings| {
@@ -147,7 +151,7 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
         let institution = institution.ok_or(ConfigFault::Missing("institution"))?;
         Ok(made(persons(chosen, place, institution)?))
     };
-    let told = (&alerts, register);
+    let told = (&alerts, PARTIES);
     let module = served.live(Module::Parties, told, without, told_of).await?;
     let mut common = served.common;
     common.delivers::<parties::PartyEvent>(&database, &alerts)?;
@@ -161,7 +165,22 @@ async fn parties(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
     Box::pin(common.serve(offer, random, std::future::pending())).await
 }
 
-async fn consent(mut served: Served, random: Arc<dyn Random>) -> Result<(), StartFault> {
+/// The job of `consent`: who has come of age, the terms of the release, and what has passed.
+async fn tend(
+    ctx: &mut Context,
+    module: &consent::ConsentModule,
+    absent: &Absent,
+    ages: &Ages,
+) -> Result<(), GeneralError> {
+    ages.wards(ctx, module, &absent.found).await?;
+    module.tend(ctx, &absent.accepted(), absent).await
+}
+
+async fn consent(
+    mut served: Served,
+    persons: Inside,
+    random: Arc<dyn Random>,
+) -> Result<(), StartFault> {
     let common = &mut served.common;
     let keys = module_keys(&common.keys).ok_or(StartFault::Keys("the keys of the module"))?;
     let database = common.database(random.as_ref())?;
@@ -181,7 +200,8 @@ async fn consent(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
         |chosen: &Chosen, place: &Place, release: &Release| Ok(Known::of(chosen, place, release)?);
     let told = (&alerts, register);
     let known = served.live(Module::Consent, told, Known::nothing, make);
-    let absent = Absent(known.await?);
+    let known = known.await?;
+    let absent = Absent::to(known.clone());
     let mut common = served.common;
     let module = Arc::new(consent::ConsentModule::new(
         Arc::new(SystemClock),
@@ -189,18 +209,36 @@ async fn consent(mut served: Served, random: Arc<dyn Random>) -> Result<(), Star
         Arc::new(absent.clone()),
         secrets,
     ));
+    let (source, time) = (common.source()?, Arc::new(SystemClock));
+    let asking = Asking::new(Module::Consent, common.home, source, time);
+    let asking = asking.beside(Module::Parties, persons, "wallet.v1.PartyService");
+    let round = std::sync::Mutex::default();
+    let ages = Arc::new(Ages {
+        asking,
+        known,
+        round,
+    });
     common.delivers::<consent::ConsentEvent>(&database, &alerts)?;
-    let swept = Arc::new((module.clone(), absent));
+    let swept = Arc::new((module.clone(), absent.clone(), ages.clone()));
     let jobs = common.jobs(Module::Consent, &database, &alerts, &random);
     let work = kit_program::jobs!(jobs, swept;
-        sweep => |ctx| done(swept.0.tend(&mut ctx, &swept.1.accepted(), &swept.1).await);
+        sweep => |ctx| done(Box::pin(tend(&mut ctx, &swept.0, &swept.1, &swept.2)).await);
     );
     let offer = Offer {
         database,
         module: consent::Storage,
         service: "wallet.v1.ConsentService",
         operations: consent::OPERATIONS,
-        door: move |host| consent::DbDoor(module.clone(), host),
+        door: move |host| {
+            let ports = absent.for_one_call();
+            let found = ports.found.clone();
+            let own = Arc::new(module.with_ports(Arc::new(ports)));
+            Knowing {
+                door: consent::DbDoor(own, host),
+                ages: ages.clone(),
+                found,
+            }
+        },
     };
     Box::pin(common.serve(offer, random, work)).await
 }
@@ -231,11 +269,13 @@ impl Program for People {
         rules
     }
 
-    async fn serve(self) -> Result<(), StartFault> {
+    async fn serve(mut self) -> Result<(), StartFault> {
+        let (persons, opened) = way();
+        self.parties.common.inside = Some(opened);
         let random: Arc<dyn Random> = Arc::new(SystemRandom);
         tokio::try_join!(
             Box::pin(parties(self.parties, random.clone())),
-            Box::pin(consent(self.consent, random)),
+            Box::pin(consent(self.consent, persons, random)),
         )?;
         Ok(())
     }

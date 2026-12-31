@@ -25,6 +25,7 @@ mod attack;
 mod authority;
 mod config;
 mod connections;
+mod inside;
 mod lists;
 #[path = "../../../request/tests/support/mod.rs"]
 mod passes;

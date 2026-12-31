@@ -15,6 +15,7 @@ pub mod client;
 pub mod config;
 pub mod ground;
 pub mod health;
+pub mod inside;
 pub mod jobs;
 mod known;
 pub mod lists;

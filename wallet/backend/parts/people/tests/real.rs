@@ -21,25 +21,21 @@
 )]
 
 mod harness;
+#[path = "harness/persons.rs"]
+mod persons;
 #[path = "harness/watch.rs"]
 mod watch;
 
-use std::collections::BTreeMap;
 use std::net::TcpStream;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use harness::{CAUSE, Installation};
-use kit_contract::testing::Ask;
-use kit_contract::{Admitted, Caller, Declared, Module, Reading, Value, Wire};
-use kit_ids::{SystemClock, SystemRandom};
+use kit_contract::Module;
 use kit_program::applied::APPLIED_MIGRATION;
 use kit_record::RECORD_MIGRATION;
 use kit_request::{COPIES_MIGRATION, PASS_MIGRATION, Part};
 use kit_testdb::TestDb;
-use parties::keys::LocalKeys;
-use parties::{CreateRequest, Parties, PartyApi, op};
-use zeroize::Zeroizing;
+use persons::stored;
 
 const BINARY: &str = env!("CARGO_BIN_EXE_people");
 
@@ -59,46 +55,6 @@ async fn database() -> TestDb {
             .unwrap();
     }
     db
-}
-
-/// A person, made as the program itself would with the keys of its files.
-async fn stored(db: &TestDb) -> String {
-    let database = db.open("people", kit_testdb::LIMITS);
-    let (clock, random) = (Arc::new(SystemClock), Arc::new(SystemRandom));
-    let masters = BTreeMap::from([(1, Zeroizing::new([9; 32]))]);
-    let keys = LocalKeys::new(masters, clock.clone(), random.clone(), 60, 60);
-    let (keys, settings) = (Arc::new(keys), parties::Settings::default());
-    let outbox = Arc::new(parties::EventOutbox);
-    let parties = Parties::new(clock, random, keys, &[7; 32], settings, outbox);
-    let access = op::Create::OPERATION.access.iter();
-    let system = access.into_iter().find(|a| a.caller == Caller::System);
-    let call = Ask::by(op::Create::OPERATION, system.unwrap())
-        .from_module(Module::Onboarding)
-        .call()
-        .unwrap();
-    let admitted = Admitted::<op::Create>::check(&call).unwrap();
-    let body = Value::from_iter([
-        ("kind", Value::from("PARTY_KIND_PERSON")),
-        ("dateOfBirth", Value::from("1990-01-01")),
-        (
-            "names",
-            Value::from(vec![Value::from_iter([
-                ("script", "PARTY_NAME_SCRIPT_LATIN"),
-                ("given", "Given"),
-                ("family", "Family"),
-            ])]),
-        ),
-    ]);
-    let mut ctx = kit_testdb::context(&database, "person");
-    ctx.transaction(kit_db::Cause::operation("party.Test"), async |tx| {
-        let request = CreateRequest::decode(body.clone(), Reading::REQUEST).unwrap();
-        let made = parties.create(tx, &admitted, request).await;
-
-        Ok::<_, kit_db::DbError>(made.map(|made| made.party_id.to_string()).ok())
-    })
-    .await
-    .unwrap()
-    .unwrap()
 }
 
 /// Calls until the status is `wanted`, which has to happen within 5 s.
@@ -130,7 +86,7 @@ async fn parties_serves_those_with_a_purpose_also_after_a_hard_stop() {
         .concat();
     let purposes = installation.folder.join("keys/purposes");
     std::fs::write(purposes, format!("instances 1\n{rules}")).unwrap();
-    let id = stored(&db).await;
+    let id = stored(&db, "1990-01-01").await;
     assert_ne!(db.ask("SELECT count(*) FROM party.kit_outbox"), "0");
     // The rights on the parties themselves stay taken away.
     let direct = db.psql(

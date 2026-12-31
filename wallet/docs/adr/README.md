@@ -35,6 +35,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0027](w-0027-answers-money-and-products.md) | Answers to the open questions of money, partners and products | Accepted |
 | [W-0028](w-0028-one-running-system.md) | Rows for one running system and for new laws | Accepted |
 | [W-0035](w-0035-answers-and-four-products.md) | Questions that the documents answer; rows for four products | Accepted; rows proposed |
+| [W-0036](w-0036-calls-inside-a-program.md) | Modules of one program call each other inside it | Accepted |
 
 ## Form
 

@@ -20,19 +20,25 @@
     reason = "a failed step stops the test; the test reads its surroundings and starts programs"
 )]
 
+#[path = "../../service/tests/harness/configured.rs"]
+mod configured;
 mod harness;
+#[path = "harness/persons.rs"]
+mod persons;
 #[path = "harness/watch.rs"]
 mod watch;
 
 use std::time::Duration;
 
-use harness::configured::Configured;
-use harness::{CAUSE, Installation};
+use configured::Configured;
+use harness::{CAUSE, Installation, authority};
 use kit_contract::Module;
 use kit_program::applied::APPLIED_MIGRATION;
 use kit_record::RECORD_MIGRATION;
+use kit_request::Part;
 use kit_request::{COPIES_MIGRATION, PASS_MIGRATION};
 use kit_testdb::TestDb;
+use persons::stored;
 
 const BINARY: &str = env!("CARGO_BIN_EXE_people");
 
@@ -69,7 +75,7 @@ fn terms(versions: &[(&str, &str, &str)]) -> String {
 
 // Verifies: CNS-030, CNS-031, CFG-001.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_terms_of_a_release_come_into_force_once_and_only_on_their_day() {
+async fn the_release_and_the_age_of_a_person_decide_about_a_consent() {
     let db = database().await;
     let installation = Installation::new(&db, Module::Parties, BINARY);
     let at = (&*installation.folder, &installation.authority);
@@ -79,11 +85,23 @@ async fn the_terms_of_a_release_come_into_force_once_and_only_on_their_day() {
     let conf = at.0.join("people.conf");
     let file = std::fs::read_to_string(&conf).unwrap();
     std::fs::write(&conf, format!("{file}{followed}watch.address = {orders}\n")).unwrap();
+    // Registration may record a consent, and `consent` may look at a date of birth for it.
+    let purpose = Module::Onboarding.purposes()[0];
+    let rules = format!(
+        "instances 1\n\
+        consent.Give onboarding {purpose} 1000 record\n\
+        party.Get consent consent.Give 1000 partyId,data\n\
+        party.Get consent consent.StartPrivacyRequest 1000 partyId,data\n\
+        party.ListRelations consent consent.Give 1000 relations,nextPageToken\n"
+    );
+    std::fs::write(at.0.join("keys/purposes"), rules).unwrap();
+    let grown = stored(&db, "1990-01-01").await;
+    let child = stored(&db, "2020-01-01").await;
     let notice = r#""mode":"notice""#;
     let must = r#""mode":"must_accept","acceptBy":"2099-01-01""#;
     let first = ("1", "2026-01-01", notice);
     let coming = ("3", "2098-01-01", notice);
-    let _child = installation.start();
+    let child_process = installation.start();
     let stored = "SELECT coalesce(string_agg(text_id || ' ' || text_version || ' ' || mode, ',' \
         ORDER BY effective_from), '') FROM consent.terms";
     let until = async |wanted: &str| {
@@ -100,7 +118,16 @@ async fn the_terms_of_a_release_come_into_force_once_and_only_on_their_day() {
     until("general 1 notice").await;
     let second = ("2", "2026-06-01", must);
     let newer = terms(&[first, second, coming]);
-    configured.release_with("", &[("terms", "general", &newer)]);
+    let insights = newer.replace(r#""purpose":"terms""#, r#""purpose":"insights""#);
+    let insights = insights.replace(r#""mode":"notice","#, "");
+    let insights = insights.replace(&format!("{must},"), "");
+    configured.release_with(
+        "",
+        &[
+            ("terms", "general", &newer),
+            ("terms", "insights", &insights),
+        ],
+    );
     until("general 1 notice,general 2 must_accept").await;
     // The last day counts to its end, and each version is announced once.
     let until_when = "SELECT accept_by > '2099-01-01T12:00Z' FROM consent.terms \
@@ -108,4 +135,53 @@ async fn the_terms_of_a_release_come_into_force_once_and_only_on_their_day() {
     assert_eq!(db.ask(until_when), "t");
     let told = "SELECT count(*) FROM consent.kit_outbox WHERE kind = 'consent.termsPublished.v1'";
     assert_eq!(db.ask(told), "2");
+
+    // Who is of age consents alone; a child without a guardian and a stranger do not.
+    let onboarding = Part::home(Module::Onboarding).unwrap();
+    let give = async |key: u8, party: &str| {
+        let body = format!(
+            r#"{{"partyId":"{party}","purpose":"CONSENT_PURPOSE_INSIGHTS","textId":"insights",
+            "textVersion":"2","language":"en","method":"CONSENT_METHOD_TICK","proofRef":"screen",
+            "scope":[]}}"#
+        );
+        let key = format!("00000000-0000-7000-8000-0000000000{key:02x}");
+        let operation = ("wallet.v1.ConsentService", "Give");
+        let headers = [("wallet-key", &*key)];
+        let from = Some(Module::Onboarding);
+        let answer = installation.ask(onboarding, from, operation, &headers, &body);
+        let answer = answer.await.unwrap();
+        (answer.status, String::from_utf8(answer.body).unwrap())
+    };
+    let done = give(1, &grown).await;
+    let log = || std::fs::read_to_string(at.0.join("log")).unwrap();
+    assert_eq!(done.0, 200, "{done:?}\n{}", log());
+    for (key, party) in [(2, &*child), (3, "pty_01jv000000e00800000000000f")] {
+        let refused = give(key, party).await;
+        assert!(refused.1.contains("WLT-1508"), "{refused:?}\n{}", log());
+    }
+    assert_eq!(db.ask("SELECT count(*) FROM consent.record"), "1");
+    // `parties` has recorded each look, also those that came from inside the program.
+    let looks = "SELECT count(*) >= 3 FROM party.kit_records WHERE entry LIKE '%party.Get%'";
+    assert_eq!(db.ask(looks), "t");
+
+    // Verifies: CNS-074. A guardian had given it for a person who is of age now: the first round
+    // after a start ends it with the grace of the setting.
+    drop(child_process);
+    let still = "SET LOCAL session_replication_role = replica";
+    let by_guardian = format!(
+        "UPDATE consent.record SET given_by = 'pty_01jv000000e00800000000000f' \
+         WHERE party_id = '{grown}'"
+    );
+    db.psql("postgres", &["BEGIN", CAUSE, still, &by_guardian, "COMMIT"])
+        .unwrap();
+    let ending = "SELECT expires_at < clock_timestamp() + interval '100 days' FROM consent.record";
+    assert_eq!(db.ask(ending), "f");
+    let _again = installation.start();
+    for _ in 0..900 {
+        if db.ask(ending) == "t" {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the consent of the guardian stays\n{}", log());
 }

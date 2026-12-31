@@ -1798,6 +1798,7 @@ name = "identity-part"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "configuration",
  "consent",
  "identity",
  "kit-class",
@@ -1810,6 +1811,7 @@ dependencies = [
  "kit-record",
  "kit-request",
  "kit-sandbox",
+ "kit-telemetry",
  "kit-testdb",
  "messages",
  "parties",
@@ -2915,6 +2917,7 @@ dependencies = [
  "consent",
  "kit-contract",
  "kit-db",
+ "kit-errors",
  "kit-flow",
  "kit-ids",
  "kit-program",
@@ -2925,6 +2928,7 @@ dependencies = [
  "kit-testdb",
  "parties",
  "proofs",
+ "serde_json",
  "standing",
  "tokio",
  "zeroize",

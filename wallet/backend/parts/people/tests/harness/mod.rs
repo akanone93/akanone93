@@ -4,10 +4,7 @@
 //! One program as a real process against a real database, and a call to it over TLS.
 
 #[path = "../../../../kit/program/tests/all/authority.rs"]
-mod authority;
-#[allow(dead_code, reason = "only the tests with a release")]
-#[path = "../../../service/tests/harness/configured.rs"]
-pub mod configured;
+pub mod authority;
 
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -67,6 +64,7 @@ pub fn database_address() -> String {
 
 pub struct Installation {
     pub consent_health: SocketAddr,
+    consent: SocketAddr,
     binary: &'static str,
     pub folder: PathBuf,
     pub listen: SocketAddr,
@@ -111,6 +109,7 @@ impl Installation {
         std::fs::write(folder.join("people.conf"), file).unwrap();
         Self {
             consent_health,
+            consent,
             binary,
             folder,
             listen,
@@ -175,7 +174,10 @@ impl Installation {
         let source = Arc::new(FolderSource::new(self.authority.folder(&folder, &identity)));
         let target = Target {
             part: self.server,
-            address: self.listen,
+            address: match service {
+                "wallet.v1.ConsentService" => self.consent,
+                _ => self.listen,
+            },
             service,
             boundaries: kit_flow::Boundaries::default(),
         };

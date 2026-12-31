@@ -28,6 +28,7 @@ use kit_ids::{Instant, Random};
 use kit_request::{Home, Passed, Peer, Purposes, Refused};
 use kit_telemetry::{Sink, Step, Trace};
 use rustls::pki_types::CertificateDer;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinSet;
@@ -37,6 +38,7 @@ use tower::Service as _;
 use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
 use crate::ask::OnWork;
 use crate::ground::{Asked, Audit, Told};
+use crate::inside::{Opened, way};
 use crate::news::{self, Intake};
 use crate::purposed::Held;
 use crate::tls::{CertificateSource, Time, caller};
@@ -77,9 +79,14 @@ pub struct Served<F, A> {
     pub intake: Option<Arc<Intake>>,
 }
 
-/// The certificate of the other side of one connection.
+/// The other side of one connection.
 #[derive(Clone)]
-struct Other(Arc<Vec<CertificateDer<'static>>>);
+enum Other {
+    /// Another program, with its certificates.
+    Program(Arc<Vec<CertificateDer<'static>>>),
+    /// A module of this program. Only a connection from its memory is told as this.
+    Itself,
+}
 
 fn header<'a>(ctx: &'a RequestContext, name: &str) -> Option<&'a str> {
     ctx.headers().get(name).and_then(|v| v.to_str().ok())
@@ -117,7 +124,11 @@ where
     /// The peer of this call, checked again with the certificates of now: one that ended or was
     /// withdrawn is refused on a connection that is open already.
     fn peer(&self, other: &Other, now: Instant) -> Option<Peer> {
-        let (first, rest) = other.0.split_first()?;
+        let chain = match other {
+            Other::Program(chain) => chain,
+            Other::Itself => return Some(kit_request::admit_itself(self.home)),
+        };
+        let (first, rest) = chain.split_first()?;
         caller(self.source.as_ref(), first, rest, self.home, now).map(|(peer, _)| peer)
     }
 
@@ -433,7 +444,7 @@ async fn connection<D, F, A>(
     tls: TlsAcceptor,
     failed: Arc<AtomicI64>,
     socket: TcpStream,
-    mut stop: watch::Receiver<bool>,
+    stop: watch::Receiver<bool>,
 ) where
     D: Door + 'static,
     F: Fn(Asked) -> D + Send + Sync + 'static,
@@ -464,7 +475,21 @@ async fn connection<D, F, A>(
     };
     let chain = stream.get_ref().1.peer_certificates().unwrap_or(&[]);
     let chain: Vec<_> = chain.iter().map(|c| c.clone().into_owned()).collect();
-    let other = Other(Arc::new(chain));
+    exchange(rpc, stream, Other::Program(Arc::new(chain)), stop).await;
+}
+
+/// Answers the requests of one connection until it ends or the program stops.
+async fn exchange<D, F, A, S>(
+    rpc: Rpc<F, A>,
+    stream: S,
+    other: Other,
+    mut stop: watch::Receiver<bool>,
+) where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     let limits = Limits::default()
         .with_max_request_body_size(MOST_REQUEST)
         .with_max_message_size(MOST_REQUEST);
@@ -503,6 +528,26 @@ where
     F: Fn(Asked) -> D + Send + Sync + 'static,
     A: Audit,
 {
+    let (_nobody, opened) = way();
+    serve_beside(served, listener, opened, stop, grace).await
+}
+
+/// [`serve`] also for the other modules of this program, which come through `opened`.
+///
+/// # Errors
+/// As [`serve`].
+pub async fn serve_beside<D, F, A>(
+    served: Served<F, A>,
+    listener: TcpListener,
+    mut opened: Opened,
+    stop: impl Future<Output = ()>,
+    grace: Duration,
+) -> Result<Stopped, rustls::Error>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     let config = crate::tls::server(served.source.clone(), served.home, served.time.clone())?;
     let tls = TlsAcceptor::from(Arc::new(config));
     let rpc = Rpc(Arc::new(served));
@@ -515,6 +560,12 @@ where
         let accepted = tokio::select! {
             () = stop.as_mut() => break,
             accepted = listener.accept() => accepted,
+            stream = opened.next() => {
+                // How many come is limited where they are sent.
+                let (rpc, stopped) = (rpc.clone(), stopped.clone());
+                running.spawn(exchange(rpc, stream, Other::Itself, stopped));
+                continue;
+            }
             Some(_) = running.join_next() => continue,
         };
         let Ok((socket, _)) = accepted else {

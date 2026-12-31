@@ -146,6 +146,18 @@ pub fn admit_teller(
     })
 }
 
+/// Admits this program itself, for a call from one of its modules to another one. Such a call
+/// comes through the memory of the program and never over a connection, where [`admit`] refuses
+/// a program that names itself. The module map decides as for every other call.
+#[must_use]
+pub const fn admit_itself(home: Home) -> Peer {
+    Peer {
+        part: home.part,
+        home,
+        follows_only: false,
+    }
+}
+
 /// The program that a certificate of this cell names, if it is valid now.
 fn named(certificate: &impl Certificate, home: Home, now: Instant) -> Result<Part, GeneralError> {
     let refused = GeneralError::NotAllowed;

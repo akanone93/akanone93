@@ -33,12 +33,13 @@ use crate::approved::{Approvals, Marked};
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, Held, PerCall};
 use crate::health::{self, Health, Probe};
+use crate::inside::{Opened, way};
 use crate::jobs::Jobs;
 use crate::lists::{Source, keep_if};
 use crate::news::{Courier, Inbox, Intake, deliver};
 use crate::orders::{Current, Orders, Reader};
 use crate::run::{StartFault, stop_signal};
-use crate::server::{Served, serve};
+use crate::server::{Served, serve_beside};
 use crate::staffed::StaffRights;
 use crate::tls::{CertificateSource, FolderSource};
 
@@ -100,6 +101,8 @@ pub struct Common {
     /// Where the receivers of its events listen, as `risk 127.0.0.1:9001, movement …` says.
     pub receivers: Vec<(Module, SocketAddr)>,
     intake: Option<Intake>,
+    /// Where the other modules of this program call this one; nothing if none does.
+    pub inside: Option<Opened>,
     current: Option<Current>,
     beside: Vec<Pin<Box<dyn Future<Output = ()> + Send>>>,
 }
@@ -291,6 +294,7 @@ impl Common {
             },
             receivers: receivers(settings)?,
             intake: None,
+            inside: None,
             current: None,
             beside: Vec::new(),
         })
@@ -634,7 +638,8 @@ impl Common {
             stop_signal().await;
             stopping.store(true, Ordering::SeqCst);
         };
-        let served = serve(served, listener, stop, self.grace);
+        let opened = self.inside.take().unwrap_or_else(|| way().1);
+        let served = serve_beside(served, listener, opened, stop, self.grace);
         tokio::select! {
             ended = served => ended.map(drop).map_err(|_| StartFault::Serve("TLS")),
             () = health::serve(health, probe) => Err(StartFault::Serve("health")),

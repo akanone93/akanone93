@@ -56,6 +56,15 @@ impl ConsentModule {
         }
     }
 
+    /// The same module with other answers of the program, such as those for one call.
+    #[must_use]
+    pub fn with_ports(&self, ports: Arc<dyn Ports>) -> Self {
+        Self {
+            ports,
+            ..self.clone()
+        }
+    }
+
     /// Tells this register of each step boundary from now on (`VER-050`).
     pub fn watched_by(&mut self, boundaries: Boundaries) {
         self.boundaries = boundaries;

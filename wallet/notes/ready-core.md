@@ -72,6 +72,14 @@ without a source: `terms` (`staff.moneyStep` is "1 daily product limit" with no 
 document says when a payout at once arrives), `scheduled` and `next_payout` (no document says how a schedule is
 written).
 
+**Age and guardians (2026-12-31).** `consent` asks `parties` inside the program `people` ([W-0036](../docs/adr/w-0036-calls-inside-a-program.md))
+and takes consents of adults and of active guardians; before, it refused everybody. The file `purposes` of `people`
+needs `party.Get consent <operation> <per minute> partyId,data` and `party.ListRelations consent <operation> <per minute>
+relations,nextPageToken` for each operation that asks (`consent.Give`, `consent.PlaceHold`), and the first of them also
+for the job (`consent.StartPrivacyRequest`), which looks once a day at everybody for whom a guardian has consented
+(`CNS-074`). Open: a guardian cannot withdraw by the ID of a record, because the module knows the person only after it
+has read the record.
+
 **Registration (2026-12-31).** `onboarding` was served by no program; `parts/service` serves it now. Its job carries
 applications on, `parties` gives and takes persons, levels and states, `risk` screens and rates, `wallets` opens the
 first wallet, `messages` sends the code; the rules come from the pack and the settings. The terms come from the documents `terms` of the release,

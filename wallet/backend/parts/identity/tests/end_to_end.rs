@@ -24,6 +24,10 @@
     reason = "helpers shared between test files; a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; the values are small and fixed; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; the names follow the terms of the documents; one case is told in one place; short test texts are built"
 )]
 
+// `messages` starts only with a release, as `service` tests it.
+#[expect(dead_code, reason = "the harness of another part, not used in full")]
+#[path = "../../service/tests/harness/configured.rs"]
+mod configured;
 // The harness of `people` and its watch; this test starts its programs itself.
 #[expect(dead_code, reason = "the harness of another part, not used in full")]
 #[path = "../../people/tests/harness/mod.rs"]
@@ -43,7 +47,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant as Timer};
 
-use harness::{Authority, NOW};
+use configured::Configured;
+use harness::{Authority, NOW, authority};
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
@@ -550,6 +555,10 @@ async fn a_session_that_ends_is_refused_by_every_program_within_five_seconds() {
         "",
     );
     let messages_part = part(Module::Messages);
+    std::fs::create_dir_all(cell.keys(messages_part)).unwrap();
+    let at = cell.keys(messages_part);
+    let at = at.parent().unwrap();
+    let (_configured, released) = Configured::new(at, &cell.authority, "").await;
     let messages = cell.start(
         &built("service-part", "service"),
         messages_part,
@@ -564,7 +573,8 @@ async fn a_session_that_ends_is_refused_by_every_program_within_five_seconds() {
             ),
         ],
         &format!(
-            "module = messages\nidentity.address = {}\nstaff.address = {}\n",
+            "module = messages\ncurrency = ETB\ntown = Town\nwebAddress = https://a.example\n\
+             pointsCurrency = XPA\nidentity.address = {}\nstaff.address = {}\n{released}",
             identity.1, staff.1
         ),
     );

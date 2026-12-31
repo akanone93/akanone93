@@ -15,9 +15,11 @@ use kit_contract::Module;
 use kit_flow::{Boundaries, Boundary, Moment};
 use kit_request::{Home, Part};
 use rustls::pki_types::ServerName;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 
+use crate::inside::Inside;
 use crate::server::MOST_REQUEST;
 use crate::tls::{CertificateSource, Time};
 
@@ -71,6 +73,27 @@ pub enum CallFault {
     Unknown,
 }
 
+/// Sends one request to a module of this program. The part and the address of the target do not
+/// count.
+///
+/// # Errors
+/// See [`CallFault`].
+pub async fn call_inside(
+    inside: &Inside,
+    target: &Target,
+    request: Request<'_>,
+) -> Result<Answer, CallFault> {
+    let connect = async {
+        target.boundaries.step_boundary(reach("connect"));
+        inside.connect().ok_or(CallFault::NotSent)
+    };
+    exchange(connect, target, request).await
+}
+
+fn reach(step: &'static str) -> Boundary {
+    Boundary::new("program.Call", step, Moment::BeforeSending)
+}
+
 /// Sends one request.
 ///
 /// # Errors
@@ -85,20 +108,31 @@ pub async fn call(
     let not_sent = |_| CallFault::NotSent;
     let config =
         crate::tls::client(source, home, target.part, time).map_err(|_| CallFault::NotSent)?;
-    let reach = |step| Boundary::new("program.Call", step, Moment::BeforeSending);
     let connect = async {
         target.boundaries.step_boundary(reach("connect"));
         let socket = TcpStream::connect(target.address).await.map_err(not_sent)?;
         // The name is that of the certificate, checked by the verifier; this one is not sent.
         let name = ServerName::from(target.address.ip());
         let tls = TlsConnector::from(Arc::new(config));
-        let stream = tls.connect(name, socket).await.map_err(not_sent)?;
-        hyper::client::conn::http1::handshake(TokioIo::new(stream))
-            .await
-            .map_err(|_| CallFault::NotSent)
+        tls.connect(name, socket).await.map_err(not_sent)
     };
+    exchange(connect, target, request).await
+}
+
+/// Sends the request over the connection that `connect` makes and waits for the answer.
+async fn exchange<S>(
+    connect: impl Future<Output = Result<S, CallFault>>,
+    target: &Target,
+    request: Request<'_>,
+) -> Result<Answer, CallFault>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     let whole = async {
-        let (mut sender, connection) = connect.await?;
+        let stream = TokioIo::new(connect.await?);
+        let (mut sender, connection) = hyper::client::conn::http1::handshake(stream)
+            .await
+            .map_err(|_| CallFault::NotSent)?;
         let mut wire = hyper::Request::post(format!("/{}/{}", target.service, request.operation))
             .header("host", target.address.to_string())
             .header("content-type", "application/json")

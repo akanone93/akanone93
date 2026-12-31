@@ -318,6 +318,33 @@ impl ConsentModule {
         .await
     }
 
+    /// The next persons, in their order after this one, for whom a guardian has consented. The
+    /// program asks whether they have come of age before it lets the job end those consents.
+    ///
+    /// # Errors
+    ///
+    /// The database did not answer.
+    pub async fn wards(
+        &self,
+        ctx: &mut Context,
+        after: &str,
+        most: u32,
+    ) -> Result<Vec<String>, kit_errors::GeneralError> {
+        let found = ctx
+            .transaction_boxed(cause("consent.Sweep"), |tx| {
+                Box::pin(async move {
+                    let rows = tx
+                        .all::<GuardianParties>((Some(after), i64::from(most)))
+                        .await?;
+                    Ok::<_, Fault>(rows.into_iter().map(|(party,)| party).collect())
+                })
+            })
+            .await;
+        found.map_err(|_| kit_errors::GeneralError::DependencyUnavailable {
+            after: core::time::Duration::from_secs(1),
+        })
+    }
+
     /// The whole work of the job: puts the versions of terms in force, which the database keeps
     /// once each, and then sweeps.
     ///
