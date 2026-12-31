@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **Money in minor units (DAT-005, ADR-0154):** with `money: minorUnits` a data source reads and sends money as a whole count of the smallest unit, for currencies with 0 to 4 places. Nothing is rounded: an amount with more places is refused.
 - **A secret that only the application can read (SEC-112, ADR-0152):** `SecretInput` is a native keypad that keeps the digits of a PIN out of Dart, seals them to a key of the application behind the gateway and overwrites them; the page gets the envelope. The plugin's manifest adds the normal permission `HIDE_OVERLAY_WINDOWS`, so that no other app draws over the keypad.
