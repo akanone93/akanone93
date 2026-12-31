@@ -48,8 +48,12 @@ measure of this task: it may only become shorter.
 - `cargo test -p engine-part --test e2e` has one failing test on `plux3_cld`, `a_movement_from_quote_to_completed`: its
   release has no document `institution`. It fails without the changes of this role; it belongs to `W-ENGINE`.
 - 21 of the 31 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
-  module never gets its rules. `message_rules` and `releases` are added; the others follow with their modules.
+  module never gets its rules. `message_rules`, `releases`, `agent_classes` and
+  `merchant_categories` are added, each with its reader in `parts/service`; the others follow with their modules.
 - The program of `configuration` attaches no owner of prices: the check of `PRL-050` is not asked. It belongs to FWA-13.
 - `payments` sends a token also to a number that is not the customer's own. `message.Send` takes a number only for a
   code, so `send_token` stays refused; the token stays visible in the app.
 - `identity` lets no module end or list sessions yet (`BUS-008`): the request is in the letter box for `W-ENGINE`.
+- A document can satisfy its schema and still be refused by its module, for example a restricted category without
+  papers. The running program keeps the release before it and alerts, but a restart then fails. `configuration` has to
+  ask the owner of the kind before it activates a release (`with_owner`); this belongs to FWA-13 and comes before `live`.

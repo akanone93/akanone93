@@ -178,7 +178,6 @@ service/src/merchants.rs	poster
 service/src/merchants.rs	quote_refund
 service/src/merchants.rs	send_refund
 service/src/merchants.rs	start_card
-service/src/merchants.rs	wants_review
 service/src/payments.rs	execute_debit
 service/src/payments.rs	get_bill
 service/src/payments.rs	get_payment

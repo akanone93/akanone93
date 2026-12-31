@@ -466,3 +466,62 @@ fn the_program_holds_only_the_crates_of_its_list() {
         found.join("\n")
     );
 }
+
+// Verifies: CFG-001, CFG-113, AGT-003, MER-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start() {
+    let check = |checks: &str| {
+        format!(
+            r#"{{"contractVersion":"1","classes":[{{"code":"shop","services":["cash_in"],
+            "checks":{checks},"payout":"daily","maxOutlets":1,"maxAssistants":0}}]}}"#
+        )
+    };
+    let category = |papers: u8| {
+        format!(
+            r#"{{"contractVersion":"1","categories":[{{"code":"5912","class":"restricted",
+            "papers":{papers}}}]}}"#
+        )
+    };
+    let cases = [
+        (
+            Module::Agents,
+            "agents",
+            "agent_classes",
+            [check(r#"["licence"]"#), check("[]")],
+        ),
+        (
+            Module::Merchants,
+            "merchants",
+            "merchant_categories",
+            [category(1), category(0)],
+        ),
+    ];
+    for (module, schema, kind, [good, faulty]) in cases {
+        let db = database(module, schema).await;
+        let installation = Installation::new(&db, module, BINARY, HOUSE).await;
+        installation
+            .configured
+            .release_with("", &[(kind, "default", &good)]);
+        drop(installation.start());
+        installation
+            .configured
+            .release_with("", &[(kind, "default", &faulty)]);
+        let mut child = installation
+            .command()
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map(Running)
+            .unwrap();
+        let mut ended = None;
+        for _ in 0..200 {
+            assert!(!installation.ready(), "{kind}");
+            ended = child.0.try_wait().unwrap();
+            if ended.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(ended.is_some_and(|status| !status.success()), "{kind}");
+    }
+}

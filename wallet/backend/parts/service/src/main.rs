@@ -23,6 +23,7 @@ mod net;
 mod operating;
 mod payments;
 mod reports;
+mod rulings;
 mod savings;
 mod setup;
 mod signed;

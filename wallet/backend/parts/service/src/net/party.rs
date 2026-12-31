@@ -10,8 +10,8 @@ use serde_json::json;
 
 use super::{
     ADD_RELATION, CHECK_CONSENT, CHECK_RIGHT, END_RELATION, FIND_BY_VALUE, GET_ACCOUNT, GET_CARE,
-    GET_MASKED, GET_NOTE, GET_PARTY, LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT, PUT_NOTE, keyed,
-    step, text, unread,
+    GET_MASKED, GET_NOTE, GET_PARTY, GET_RATING, LIST_RELATIONS, Net, OPEN_CASE, PUT_ACCOUNT,
+    PUT_NOTE, keyed, step, text, unread,
 };
 
 /// What everybody may see of a party.
@@ -348,6 +348,17 @@ impl Net {
         let id = answer.get("noteIds").and_then(|ids| ids.get(0));
         let id = id.and_then(Value::as_str).map(str::to_owned);
         id.ok_or_else(unread)
+    }
+
+    /// Whether `risk` rates the party low or medium and nobody still has to accept that. Every
+    /// other word is no.
+    pub(crate) async fn rated_low(&self, party: &str) -> Result<bool, NotDone> {
+        let answer = self.read(GET_RATING, json!({"partyId": party})).await?;
+        let rating = answer.get("rating").ok_or_else(unread)?;
+        let low = ["RISK_RATING_LOW", "RISK_RATING_MEDIUM"];
+        let named = text(rating, "rating").ok_or_else(unread)?;
+        let state = text(rating, "state").ok_or_else(unread)?;
+        Ok(low.contains(&&*named) && state == "RISK_RATING_STATE_CURRENT")
     }
 
     /// The owner and the text of a note, or nothing if it is gone.

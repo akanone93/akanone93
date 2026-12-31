@@ -541,6 +541,8 @@ Merchant applications and queue `merchant_review`, names and categories, restric
 | A report as a file is CSV with at most 10,000 rows | It is read by programs of the shop, and one request stays small | `GetReport` with a shorter period |
 | Growth, refunds and disputes are counted per day in a table of their own | A busy merchant is watched without adding up its payments | — |
 | `MER-100` waits for papers of `tax_documents` in this module | `business` owns the way to the authority (`BUS-086`) | — |
+| The document `merchant_categories` has one file `default`: version of the contract, categories with their class and number of papers, reserved names, thresholds of `merchant.riskThresholds`. A restricted category names at least one paper; one fault refuses the whole document | A restricted category without evidence would be an allowed one | `MER-004`, `MER-083` |
+| `risk` wants a review unless the rating is `low` or `medium` and `current`; without an answer nobody applies | Unknown is never a yes | `MER-002` |
 
 ## 15. Partner interface
 

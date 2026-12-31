@@ -27,6 +27,7 @@ use merchants::{
 
 use crate::around::Around;
 use crate::net::{Days, Net, Opening, step};
+use crate::rulings::{self, Trade};
 use standing::absent;
 use standing::{Chosen, House};
 
@@ -39,7 +40,7 @@ struct Peers {
 
 const PAGE: u32 = 50;
 
-fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
+fn values(chosen: &Chosen, house: &House, own: Trade) -> Result<Values, StartFault> {
     let seconds = |key| chosen.seconds(key);
     let count = |key| chosen.count(key);
     let web = WebBase::parse(&house.web);
@@ -47,11 +48,10 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
     let schedule = schedule.iter().map(|wait| u32::try_from(wait.as_secs()));
     let invalid = ConfigFault::Invalid("merchant.webhookSchedule", "spans");
     Ok(Values {
-        // The categories, the contract and the reserved names are documents of
-        // `configuration`; without a category nobody becomes a merchant.
-        categories: Vec::new(),
-        reserved_names: Vec::new(),
-        contract_version: String::new(),
+        // Without the document of the categories nobody becomes a merchant.
+        categories: own.categories,
+        reserved_names: own.reserved_names,
+        contract_version: own.contract_version,
         settles_at_once: false,
         presented_max: chosen.minor_at(
             "merchant.presentedNoApprovalMax",
@@ -69,13 +69,13 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         new_seconds: seconds("merchant.newMerchantDays")?,
         dispute_ratio_ppm: count("merchant.disputeRatioMax")?.saturating_mul(10_000),
         dispute_least: 3,
-        // A document as well: until it is there, every sale of an unusual day is reported.
-        risk: RiskValues {
+        // Until the document names thresholds, every sale of an unusual day is reported.
+        risk: own.risk.unwrap_or(RiskValues {
             growth_floor: 0,
             growth_times: 2,
             refund_floor: 0,
             refund_share_ppm: 0,
-        },
+        }),
         evidence_seconds: seconds("merchant.evidencePeriod")?,
         key_overlap_seconds: seconds("merchant.keyOverlapMax")?,
         webhook_schedule: schedule.collect::<Result<_, _>>().map_err(|_| invalid)?,
@@ -159,7 +159,6 @@ impl Outside for Peers {
 
     absent! { Err(Unanswered) =>
         application(ApplicationId) -> Answer<Option<Application>>;
-        wants_review(PartyId) -> Answer<bool>;
         own_record(StaffId, PartyId) -> Answer<bool>;
         funds(MerchantId, Option<WalletId>) -> Answer<Funds>;
         pay_out(&str, MerchantId) -> Answer<()>;
@@ -173,6 +172,11 @@ impl Outside for Peers {
         book_card(&str, &str, i64) -> Answer<MovementId>;
         deliver(&Notice) -> Answer<u16>;
         poster(&str, &str, &str, u32) -> Answer<Option<(FilePart, bool)>>;
+    }
+
+    async fn wants_review(&self, party: PartyId) -> Answer<bool> {
+        let settled = self.net.rated_low(&party.to_string()).await;
+        settled.map(|settled| !settled).map_err(down)
     }
 
     async fn end_payout(&self, merchant: MerchantId, destination: &str) -> Answer<bool> {
@@ -296,15 +300,17 @@ pub(crate) async fn serve(
         .await?;
     let register = include_str!("../../../../registers/settings/merchants.json");
     let random_of = random.clone();
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
         let peers = Peers {
-            values: values(chosen, &house)?,
+            values: values(chosen, &house, rulings::trade(release)?)?,
             net: around.net.clone(),
             alerts: around.alerts.clone(),
         };
         let module = MerchantModule::new(peers, Arc::new(SystemClock), random_of.clone());
         Ok(module)
     })?;
+    let module = Arc::new(module);
     let work = kit_program::jobs!(jobs, module;
         tend => |ctx| done(module.now().tend(&mut ctx).await);
         watch_sales => |ctx| done(module.now().watch_sales(&mut ctx).await);

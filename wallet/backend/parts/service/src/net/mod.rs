@@ -82,6 +82,7 @@ called! {
     CALL_DIRECT = "connector.CallDirect", Connectors, true;
     CHECK_CONSENT = "consent.Check", Consent, false;
     OPEN_CASE = "risk.OpenCase", Risk, true;
+    GET_RATING = "risk.GetPartyRating", Risk, false;
     RESOLVE_CODE = "merchant.ResolveCode", Merchants, false;
     LIST_BATCHES = "settlement.ListBatches", Settlement, false;
     GET_BATCH = "settlement.GetBatch", Settlement, false;

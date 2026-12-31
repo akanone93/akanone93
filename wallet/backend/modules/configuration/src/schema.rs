@@ -23,6 +23,8 @@ pub(crate) fn schema(kind: &str) -> Option<Value> {
         "commission" => include_str!("../schemas/commission.json"),
         "limits" => include_str!("../schemas/limits.json"),
         "rates" => include_str!("../schemas/rates.json"),
+        "agent_classes" => include_str!("../schemas/agent_classes.json"),
+        "merchant_categories" => include_str!("../schemas/merchant_categories.json"),
         "message_rules" => include_str!("../schemas/message_rules.json"),
         "releases" => include_str!("../schemas/releases.json"),
         _ => return None,

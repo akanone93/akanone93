@@ -29,6 +29,7 @@ use serde_json::json;
 use crate::agent_notices;
 use crate::around::Around;
 use crate::net::{Net, Opening, step};
+use crate::rulings::{self, AgentClasses};
 use standing::absent;
 use standing::{Chosen, House};
 
@@ -53,7 +54,7 @@ fn cash_step(chosen: &Chosen, house: &House) -> Result<i64, StartFault> {
     Ok(step.ok_or(ConfigFault::Invalid(key, "a step for the currency"))?)
 }
 
-fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
+fn values(chosen: &Chosen, house: &House, own: AgentClasses) -> Result<Values, StartFault> {
     let seconds = |key| Ok::<i64, StartFault>(chosen.seconds(key)?.into());
     let count = |key| chosen.count(key);
     let minor = |key, at| chosen.minor_at(key, at, house.currency.decimals());
@@ -64,12 +65,11 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         .zip(minor(class, 1))
         .filter(|(low, high)| low < high);
     Ok(Values {
-        // The classes, their contract and what only a country can say come with the documents
-        // of `configuration`; until then nobody can be taken on as an agent.
-        classes: Vec::new(),
-        contract_version: String::new(),
+        // Without the document of the classes nobody can be taken on as an agent.
+        classes: own.classes,
+        contract_version: own.contract_version,
         one_institution: chosen.law_flag("agents.exclusive").unwrap_or(true),
-        narrowings: Vec::new(),
+        narrowings: own.narrowings,
         float_loans: false,
         float_low_minimum: least("agent.floatLowMinimum"),
         difference_alert: least("agent.differenceAlert"),
@@ -105,8 +105,8 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
         finder_max: count("agent.finderMax")?,
         closed_reports: count("agent.closedReports")?,
         visit_interval_seconds: seconds("agent.visitInterval")?,
-        // The thresholds are a document as well: until it is there, the first sign counts.
-        supervision: Supervision {
+        // Until the document names thresholds, the first sign counts.
+        supervision: own.supervision.unwrap_or(Supervision {
             inactive_days: 30,
             failed_code_percent: 1,
             failed_code_minimum: 1,
@@ -114,7 +114,7 @@ fn values(chosen: &Chosen, house: &House) -> Result<Values, StartFault> {
             distance_refusals: 0,
             outside_hours: 0,
             round_trips: 0,
-        },
+        }),
         ussd_history: count("agent.ussdHistory")?,
     })
 }
@@ -322,15 +322,17 @@ pub(crate) async fn serve(
         .await?;
     let register = include_str!("../../../../registers/settings/agents.json");
     let random_of = random.clone();
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
         let peers = Peers {
-            values: values(chosen, &house)?,
+            values: values(chosen, &house, rulings::agent_classes(release)?)?,
             net: around.net.clone(),
             house,
         };
         let module = AgentModule::new(peers, Arc::new(SystemClock), random_of.clone());
         Ok(module)
     })?;
+    let module = Arc::new(module);
     let work = kit_program::jobs!(jobs, module;
         tend => |ctx| done(module.now().tend(&mut ctx, PAGE).await);
     );
