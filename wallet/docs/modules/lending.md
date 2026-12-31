@@ -616,6 +616,9 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | An application goes to `review` with `risk_review`, `bureau_unanswered`, `history_unanswered` or `no_history_consent`; a bureau report is asked only where risk did not refuse | No answer is never a yes, and nothing is bought for a refusal | — |
 | Without bureau consent the application stays `submitted` and does not expire; a later submission goes on, or the customer withdraws it | The state the text names; it is the open application of its product | — |
 | A step is saved only in `started`, documents also in `waiting_documents`; the database holds this and the states of §3.1 | Nothing changes after the submission | — |
+| Each product is a document `loan_products` of its own name with all its versions; one more document of the kind holds `decision`, the rules. One fault refuses the release. Without the rules nothing is lent | The rules and the products change apart | `LND-002`, `LND-021` |
+| The newest version of a product that breaks a cap of the country is closed for new loans, and the alert `lending.productNotAllowed` is raised; running loans keep it. An older version does not take its place | A pack may change after a product was approved | `LND-002` |
+| The pack has no key for the highest penalty, its cap and the highest fees. Until it has, all three are zero, and a product with one of them is closed | What the country does not say is not allowed | `LND-002`, Q-18 |
 | A rule names one of nine fields; any other word is refused, so no protected characteristic or derived field can be named | `LND-021` | `decision::Field` |
 | A missing answer of assessment, bureau or scoring refers, also where the rules would refuse; a value that is not known never refuses by itself | No answer is never a yes or a no | - |
 | A single payment counts whole against a month, weekly and biweekly instalments by 52/12 and 26/12 | The stricter load | - |

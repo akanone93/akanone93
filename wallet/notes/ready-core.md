@@ -49,7 +49,7 @@ measure of this task: it may only become shorter.
   release has no document `institution`. It fails without the changes of this role; it belongs to `W-ENGINE`.
 - 21 of the 31 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
   module never gets its rules. `message_rules`, `releases`, `agent_classes`,
-  `merchant_categories`, `savings_products` and `card_products` are added, each with its reader in `parts/rulings`; the others follow with their modules.
+  `merchant_categories`, `savings_products`, `card_products` and `loan_products` are added, each with its reader in `parts/rulings`; the others follow with their modules.
 - The program of `configuration` attaches no owner of prices: the check of `PRL-050` is not asked. It belongs to FWA-13.
 - `payments` sends a token also to a number that is not the customer's own. `message.Send` takes a number only for a
   code, so `send_token` stays refused; the token stays visible in the app.

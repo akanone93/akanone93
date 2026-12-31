@@ -16,6 +16,7 @@ mod cards;
 mod gateway;
 mod joined;
 mod lending;
+mod loan_terms;
 mod marketplace;
 mod merchants;
 mod messaging;

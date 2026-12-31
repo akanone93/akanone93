@@ -139,7 +139,6 @@ service/src/lending.rs	reserved
 service/src/lending.rs	store
 service/src/lending.rs	submit
 service/src/lending.rs	submit_record
-service/src/lending.rs	terms
 service/src/lending.rs	text
 service/src/marketplace.rs	age
 service/src/marketplace.rs	audience_of

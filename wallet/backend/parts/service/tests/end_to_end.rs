@@ -498,7 +498,15 @@ async fn a_document_of_rules_reaches_its_module_and_a_faulty_one_stops_the_start
             "magneticStripe":false}}}}"#
         )
     };
+    let decision = r#"{"decision":{"version":1,"rules":[{"field":"age","least":18,
+        "reason":"age","refuses":true}]}}"#;
     let cases = [
+        (
+            Module::Lending,
+            "lending",
+            "loan_products",
+            [decision.to_owned(), r#"{"versions":[]}"#.to_owned()],
+        ),
         (
             Module::Savings,
             "savings",

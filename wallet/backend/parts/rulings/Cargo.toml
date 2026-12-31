@@ -17,9 +17,11 @@ agents = { path = "../../modules/agents" }
 cards = { path = "../../modules/cards" }
 configuration = { path = "../../modules/configuration" }
 jiff = { version = "~1.1", default-features = false, features = ["std"] }
+kit-contract = { path = "../../kit/contract" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 kit-program = { path = "../../kit/program" }
+lending = { path = "../../modules/lending" }
 merchants = { path = "../../modules/merchants" }
 messages = { path = "../../modules/messages" }
 reach = { path = "../../modules/reach" }

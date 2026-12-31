@@ -7,6 +7,8 @@
 //! functions, and `configuration` tries the same ones before it lets a release start: what one
 //! accepts, the other can use. Without a document nobody is taken on and nothing is offered.
 
+mod loans;
+
 use std::collections::BTreeSet;
 
 use ::agents::{AgentPayoutRhythm, Class, Kind, Narrowing, Supervision};
@@ -22,6 +24,8 @@ use kit_program::run::StartFault;
 use messages::RuleBook;
 use reach::texts::Approved;
 use serde_json::Value;
+
+pub use loans::{Loans, loans};
 
 /// The documents of a kind, with their names.
 fn documents<'a>(all: &'a Documents, kind: &'a str) -> impl Iterator<Item = (&'a str, &'a Value)> {
@@ -454,6 +458,7 @@ pub fn unusable(all: &Documents) -> Vec<&'static str> {
         ("merchant_categories", trade(all).is_ok()),
         ("savings_products", savings_terms(all).is_ok()),
         ("card_products", cards(all).is_ok()),
+        ("loan_products", loans(all).is_ok()),
         ("message_rules", rules(all).is_ok()),
         ("releases", approved(all).is_ok()),
     ];
@@ -621,6 +626,7 @@ mod tests {
             ("merchant_categories", "a"),
             ("savings_products", "a"),
             ("card_products", "a"),
+            ("loan_products", "a"),
             ("message_rules", "a"),
             ("releases", "inbox"),
         ];

@@ -30,22 +30,28 @@ use lending::product::Terms;
 use lending::{CodeKey, LendingModule, Parts};
 
 use crate::around::Around;
+use crate::loan_terms;
 use crate::net::{Filled, Net, step};
-use standing::House;
 use standing::absent_boxed;
+use standing::{Chosen, House};
 
 /// Everything around `lending`.
 struct Peers {
     net: Arc<Net>,
     house: House,
     alerts: Alerts,
+    /// None where nothing may be lent.
+    terms: Option<Arc<Terms>>,
 }
 
 /// The purpose for which this module reads a person.
 const CREDIT: &str = "credit_application";
 
 impl Catalogue for Peers {
-    absent_boxed! { None => terms() -> Later<'a, Option<Arc<Terms>>>; }
+    fn terms(&self) -> Later<'_, Option<Arc<Terms>>> {
+        let terms = self.terms.clone();
+        Box::pin(async move { terms })
+    }
 }
 
 impl Parties for Peers {
@@ -270,13 +276,19 @@ pub(crate) async fn serve(
     let register = include_str!("../../../../registers/settings/lending.json");
     let keys = keys.clone();
     let random_of = random.clone();
-    let module = around.live(register, move |around, chosen, house| {
+    let module = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
+        let parties = include_str!("../../../../registers/settings/parties.json");
+        let parties = Chosen::released(parties, release)?;
+        let loans = rulings::loans(release.all())?;
+        let terms = loan_terms::terms(chosen, &parties, house.currency, loans, &around.alerts)?;
         let hours = chosen.minutes("lending.debitHours")?;
         let days = house.clone();
         let peers = Arc::new(Peers {
             net: around.net.clone(),
             house,
             alerts: around.alerts.clone(),
+            terms: terms.map(Arc::new),
         });
         let codes = CodeKey::new(&keys.mark).ok_or(ConfigFault::Invalid("keys", "a module key"))?;
         let module = LendingModule::new(Parts {
@@ -302,6 +314,7 @@ pub(crate) async fn serve(
         });
         Ok((Arc::new(module), days, hours))
     })?;
+    let module = Arc::new(module);
     let work = kit_program::jobs!(jobs, module;
         day_end => |ctx| {
             let held = module.now();
