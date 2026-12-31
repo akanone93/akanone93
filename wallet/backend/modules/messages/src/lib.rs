@@ -26,6 +26,7 @@ mod ports;
 mod prefs;
 mod queries;
 mod report;
+mod rulebook;
 mod seal;
 mod send;
 mod status;
@@ -38,8 +39,9 @@ pub use interface::*;
 pub use module::MessageModule;
 pub use ports::{
     Answer, Audience, Book, Cards, Choice, Documents, FileFacts, Happening, Kind, Parcel, People,
-    Provider, Reach, Rule, Standing, Step, Timing, Waiting, Words,
+    Provider, Reach, Rule, Silent, Standing, Step, Timing, Waiting, Words,
 };
+pub use rulebook::{BadRule, RuleBook};
 pub use seal::Keys;
 pub use templates::Finding;
 

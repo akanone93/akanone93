@@ -25,6 +25,7 @@ jiff = { version = "~1.1", default-features = false, features = ["std"] }
 lending = { path = "../../modules/lending" }
 business = { path = "../../modules/business" }
 cards = { path = "../../modules/cards" }
+kit-class = { path = "../../kit/class" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }

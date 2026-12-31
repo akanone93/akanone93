@@ -15,8 +15,8 @@ use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
     Answer, Audience, Book, Cards, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
-    MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing,
-    Step, Timing, Waiting, Words,
+    MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Silent,
+    Standing, Step, Timing, Waiting, Words,
 };
 
 pub(crate) struct Texts {
@@ -190,12 +190,17 @@ impl Book for Texts {
 }
 
 #[derive(Default)]
-pub(crate) struct Persons(pub(crate) Mutex<BTreeMap<PartyId, Reach>>);
+pub(crate) struct Persons(
+    pub(crate) Mutex<BTreeMap<PartyId, Reach>>,
+    /// Nobody answers.
+    pub(crate) std::sync::atomic::AtomicBool,
+);
 
 impl People for Persons {
-    fn reach(&self, party: PartyId) -> Waiting<'_, Option<Reach>> {
+    fn reach(&self, party: PartyId) -> Waiting<'_, Result<Option<Reach>, Silent>> {
         let found = self.0.lock().unwrap().get(&party).cloned();
-        Box::pin(async move { found })
+        let silent = self.1.load(std::sync::atomic::Ordering::SeqCst);
+        Box::pin(async move { if silent { Err(Silent) } else { Ok(found) } })
     }
 
     fn name<'a>(&'a self, _: PartyId, _: &'a Language) -> Waiting<'a, Option<String>> {

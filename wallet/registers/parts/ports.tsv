@@ -183,7 +183,6 @@ service/src/merchants.rs	quote_refund
 service/src/merchants.rs	send_refund
 service/src/merchants.rs	start_card
 service/src/merchants.rs	wants_review
-service/src/payments.rs	16]) -> Answered<
 service/src/payments.rs	debit_news
 service/src/payments.rs	execute_debit
 service/src/payments.rs	get_bill

@@ -39,6 +39,8 @@ fn absent(text: &str) -> Vec<String> {
             let (_, body) = rest.split_once("=>").unwrap();
             // Only the types of the functions follow, and none of them holds a brace.
             let (body, _) = body.split_once('}').unwrap();
+            // The length of an array is no end of a function.
+            let body = body.replace("; ", " ");
             let names = body.split(';').filter_map(|one| one.split_once('('));
             found.extend(names.map(|(name, _)| name.trim().to_owned()));
         }
@@ -50,7 +52,7 @@ fn absent(text: &str) -> Vec<String> {
 fn a_port_is_found_in_one_line_and_in_many() {
     let one = "    absent! { Err(Down) => mandate(&str) -> Answered<bool>; }";
     assert_eq!(absent(one), ["mandate"]);
-    let many = "absent_boxed! { None =>\n  // A word; and (more).\n  a(&'a str) -> X<'a, ()>;\n\
+    let many = "absent_boxed! { None =>\n  // A word; and (more).\n  a(&'a str, [u8; 16]) -> X<'a, ()>;\n\
                 b_2() -> Y;\n}\nfn c() {}";
     assert_eq!(absent(many), ["a", "b_2"]);
 }

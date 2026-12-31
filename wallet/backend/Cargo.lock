@@ -3637,6 +3637,7 @@ dependencies = [
  "consent",
  "insights",
  "jiff",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",

@@ -228,10 +228,15 @@ pub struct Reach {
     pub previous_email: bool,
 }
 
+/// Another module did not answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Silent;
+
 /// What other modules know of a party.
 pub trait People: Send + Sync {
-    /// Nothing where it is not known; it is then not guessed.
-    fn reach(&self, party: PartyId) -> Waiting<'_, Option<Reach>>;
+    /// Nothing where there is no such party; a fault where nobody can say it now. It is never
+    /// guessed, and a message is not given up for a fault that passes.
+    fn reach(&self, party: PartyId) -> Waiting<'_, Result<Option<Reach>, Silent>>;
     /// The name that is shown.
     fn name<'a>(&'a self, party: PartyId, language: &'a Language) -> Waiting<'a, Option<String>>;
     /// Whether the number is a phone registered for a staff member.
@@ -297,6 +302,10 @@ impl fmt::Debug for Happening {
 }
 
 /// One text to hand over.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a rule of its own of the hand-over"
+)]
 pub struct Parcel {
     /// The same key for the same content; a provider that accepts it twice hands over once.
     pub key: String,
@@ -314,6 +323,10 @@ pub struct Parcel {
     pub previous: bool,
     /// Under the sender name for cash (`GRD-077`).
     pub cash: bool,
+    /// The text holds a one-time code: nobody on the way stores it (`MSG-048`).
+    pub code: bool,
+    /// Not handed over after this time (`MSG-018`).
+    pub until: Instant,
 }
 
 impl fmt::Debug for Parcel {

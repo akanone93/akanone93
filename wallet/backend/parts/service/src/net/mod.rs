@@ -25,7 +25,7 @@ use kit_program::config::{ConfigFault, Settings};
 use kit_program::part::{Common, hex};
 use kit_program::run::StartFault;
 
-pub(crate) use connector::Kind;
+pub(crate) use connector::{Class, Kind, Outward, Said};
 pub(crate) use movement::{End, Look, MandateBody, QuoteBody, Quoted, Standing};
 pub(crate) use party::{Masked, Outside, Text};
 pub(crate) use settlement::Days;

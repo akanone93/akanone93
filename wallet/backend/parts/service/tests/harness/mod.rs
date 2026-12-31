@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Duration;
 
-use authority::{Authority, NOW};
+pub use authority::{Authority, NOW};
 use kit_contract::Module;
 use kit_ids::{CellId, SystemClock};
 use kit_program::client::{self, Answer, CallFault, Request, Target};
@@ -30,7 +30,7 @@ pub const CELL: &str = "cel_01m8qedc00e008000000000001";
 pub const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 
-fn home(part: Part) -> Home {
+pub fn home(part: Part) -> Home {
     Home {
         cell: CellId::parse(CELL).unwrap(),
         env: Env::Test,
@@ -55,7 +55,7 @@ impl Drop for Running {
 /// An address that only this test gets. The system hands the ports from 32768 on to every outgoing
 /// connection, also between this look and the start of the program; those below are ours, and
 /// each is given once.
-fn free_port() -> SocketAddr {
+pub fn free_port() -> SocketAddr {
     static NEXT: AtomicU16 = AtomicU16::new(0);
     let first = u16::try_from(std::process::id() % 200).unwrap() * 100;
     for _ in 0..20_000 {
@@ -68,7 +68,7 @@ fn free_port() -> SocketAddr {
     panic!("no free port");
 }
 
-fn database_address() -> String {
+pub fn database_address() -> String {
     let name = format!("wallet-testdb-{}", std::process::id());
     let out = Command::new("docker")
         .args(["port", &name, "5432/tcp"])
@@ -83,7 +83,7 @@ pub struct Installation {
     pub folder: PathBuf,
     listen: SocketAddr,
     health: SocketAddr,
-    authority: Authority,
+    pub authority: Authority,
     server: Part,
     pub configured: Configured,
 }

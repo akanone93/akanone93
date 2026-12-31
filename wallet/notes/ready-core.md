@@ -16,6 +16,12 @@ frame needs no change; `people` does the same for `consent`.
 | `wallets` | `parts/books` | `parts/service` calls it already | The same |
 | `pricing-limits` | `parts/books` | none | The same |
 | `settlement` | `parts/books` | `merchants` (batches, end of a payout account), `agents` (end of a payout account) | Built and tested; reads and ends work, everything that needs money around it still refuses |
+| `messages` | `parts/service` | the modules of `message.Send`, from outside | Runs with rules, signed texts, people, gateways and its job `deliver`; tested over TLS from the call to the gateway |
+
+`messages` needs in its file `texts.folder`, `connector.sms` (`_second`, `connector.push`, `connector.email`), and in its
+folder of keys `text-packs` (one public key on each line). The purposes of `parties` and `consent` need its lines for
+`message.Send`: `party.GetMasked`, `party.Get` with `data.contacts`, `consent.Check`; `tests/harness/neighbour.rs` shows
+them. A gateway names the purpose `delivery` in its document.
 
 What the engine has to do (`W-ENGINE`): read `Books` from its settings, hand over the modules it has composed, and
 serve them beside its own interface. The request is in the letter box.
@@ -41,3 +47,6 @@ measure of this task: it may only become shorter.
   whose level is not known yet.
 - `cargo test -p engine-part --test e2e` has one failing test on `plux3_cld`, `a_movement_from_quote_to_completed`: its
   release has no document `institution`. It fails without the changes of this role; it belongs to `W-ENGINE`.
+- 21 of the 31 kinds of documents have no schema in `configuration`, so a release with one of them is refused and the
+  module never gets its rules. `message_rules` and `releases` are added; the others follow with their modules.
+- The program of `configuration` attaches no owner of prices: the check of `PRL-050` is not asked. It belongs to FWA-13.

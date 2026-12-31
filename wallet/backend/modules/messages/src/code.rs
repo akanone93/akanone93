@@ -180,6 +180,8 @@ impl MessageModule {
                     push_token: None,
                     previous: false,
                     cash: false,
+                    code: true,
+                    until: self.within(MessageTopic::Security),
                 };
                 let boundary = Boundary::new("message.HandOverCode", "send", Moment::BeforeSending);
                 self.boundaries.step_boundary(boundary);

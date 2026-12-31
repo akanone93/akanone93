@@ -30,7 +30,7 @@ use lending::product::Terms;
 use lending::{CodeKey, LendingModule, Parts};
 
 use crate::around::Around;
-use crate::net::{Net, step, text};
+use crate::net::{Net, step};
 use standing::House;
 use standing::absent_boxed;
 
@@ -78,12 +78,7 @@ impl Parties for Peers {
     fn telephone(&self, party: PartyId) -> Later<'_, Option<String>> {
         Box::pin(async move {
             let party = party.to_string();
-            let found = self.net.fields(&party, CREDIT, &["phone"]).await.ok()?;
-            let contacts = found.get("contacts")?.as_array()?;
-            let of = |row: &&kit_contract::Value| {
-                text(row, "type").as_deref() == Some("PARTY_CONTACT_TYPE_PHONE")
-            };
-            text(contacts.iter().find(of)?, "value")
+            self.net.contact(&party, CREDIT, "phone").await.ok()?
         })
     }
 

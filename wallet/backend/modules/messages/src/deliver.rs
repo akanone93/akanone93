@@ -12,7 +12,7 @@ use tokio::sync::Mutex;
 use kit_contract::{Code, Language, PersonalText};
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{MessageId, PartyId};
+use kit_ids::{Instant, MessageId, PartyId};
 use kit_jobs::{Step, Stopping, repeat_until};
 
 use crate::effects::Campaign;
@@ -132,6 +132,13 @@ impl MessageModule {
         all.filter(|p| p.channel() == channel).cloned().collect()
     }
 
+    /// The time after which a gateway drops a text of this topic (`MSG-018`).
+    pub(crate) fn within(&self, topic: MessageTopic) -> Instant {
+        let now = self.clock.now();
+        let span = seconds(self.book.timing().expiry(topic)).saturating_mul(1000);
+        Instant::from_unix_millis(now.unix_millis().saturating_add(span)).unwrap_or(now)
+    }
+
     /// The answer of a provider, `Unclear` if it takes too long.
     pub(crate) async fn bounded(&self, call: crate::Waiting<'_, Answer>) -> Answer {
         let limit = self.book.timing().provider_timeout;
@@ -237,7 +244,7 @@ impl MessageModule {
             Campaign::Paused => return Ok(None),
             Campaign::Stopped => return Ok(Some(Err("campaign_stopped"))),
         }
-        let Some(reach) = self.people.reach(held.party).await else {
+        let Ok(Some(reach)) = self.people.reach(held.party).await else {
             return Ok(None);
         };
         self.remember(ctx, held.party, &reach).await?;
@@ -266,6 +273,8 @@ impl MessageModule {
             push_token: None,
             previous: held.previous,
             cash: rule.cash,
+            code: false,
+            until: self.within(held.topic),
         };
         let mut device = None;
         if let (MessageChannel::Push, Some((id, sealed))) = (held.channel, &own.push) {
@@ -392,6 +401,25 @@ impl MessageModule {
             })
         })
         .await
+    }
+
+    /// One step of the work that no caller waits for: the daily check, the campaigns, and one
+    /// delivery. Whether there may be more to hand over.
+    ///
+    /// # Errors
+    /// The first fault. What was claimed is taken up again.
+    pub async fn work(
+        &self,
+        ctx: &mut Context,
+        checked: &Mutex<Option<i64>>,
+    ) -> Result<bool, kit_contract::Refusal<crate::MessageError>> {
+        // What one person waits for comes before a campaign (`MSG-062`).
+        if self.deliver_next(ctx).await? {
+            return Ok(true);
+        }
+        self.daily(ctx, checked).await?;
+        self.work_campaigns(ctx).await?;
+        Ok(false)
     }
 
     /// Hands over what is due until the program stops. `context` makes the connections and

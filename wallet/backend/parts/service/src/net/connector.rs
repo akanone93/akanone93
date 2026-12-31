@@ -26,6 +26,11 @@ pub(crate) enum Kind {
     SavingsProvider,
     Insurance,
     Investments,
+    Sms,
+    /// The gateway that is asked when the first one cannot.
+    SmsSecond,
+    Push,
+    Email,
 }
 
 /// The setting that names the connector of each type.
@@ -40,6 +45,10 @@ pub(super) const TYPES: &[(Kind, &str)] = &[
     (Kind::SavingsProvider, "connector.savings_provider"),
     (Kind::Insurance, "connector.insurance"),
     (Kind::Investments, "connector.investments"),
+    (Kind::Sms, "connector.sms"),
+    (Kind::SmsSecond, "connector.sms_second"),
+    (Kind::Push, "connector.push"),
+    (Kind::Email, "connector.email"),
 ];
 
 /// The class of a complete answer from outside.
@@ -65,10 +74,12 @@ pub(crate) struct Outward<'a> {
     pub(crate) consent: Option<&'a str>,
 }
 
-/// A complete answer: the class and the content.
+/// A complete answer.
 pub(crate) struct Said {
     pub(crate) class: Class,
     pub(crate) content: Value,
+    /// The reference of the other side, if it has one.
+    pub(crate) reference: Option<String>,
 }
 
 fn hash_of(key: &hmac::Key, content: &str) -> Option<String> {
@@ -96,10 +107,19 @@ fn read(answer: &Value) -> Option<Result<Said, NotDone>> {
     } else {
         serde_json::from_str(&content).ok()?
     };
-    Some(Ok(Said { class, content }))
+    Some(Ok(Said {
+        class,
+        content,
+        reference: text(answer, "externalRef"),
+    }))
 }
 
 impl Net {
+    /// The connector of a type, if the configuration names one.
+    pub(crate) fn connector(&self, kind: Kind) -> Option<&str> {
+        self.connectors.get(&kind).map(String::as_str)
+    }
+
     /// Calls an operation outside once under this key. A type without a connector is not
     /// called.
     pub(crate) async fn outward(

@@ -1,0 +1,138 @@
+{
+  "type": "object",
+  "properties": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "templateKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 50
+          },
+          "senders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 40
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "security",
+              "money",
+              "service",
+              "offers"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "account",
+              "payment",
+              "card",
+              "loan",
+              "savings",
+              "support",
+              "system",
+              "offer"
+            ]
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "push",
+                "sms",
+                "sms_after_push",
+                "email"
+              ]
+            },
+            "maxItems": 3
+          },
+          "off": {
+            "type": "string",
+            "enum": [
+              "no",
+              "yes",
+              "one"
+            ]
+          },
+          "placeholders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "money",
+                    "date",
+                    "masked_account",
+                    "party_name",
+                    "text"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "closure": {
+            "type": "boolean"
+          },
+          "cash": {
+            "type": "boolean"
+          },
+          "alsoPrevious": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "templateKey",
+          "to",
+          "topic",
+          "category",
+          "off"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "rules"
+  ],
+  "additionalProperties": false
+}

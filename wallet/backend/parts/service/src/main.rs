@@ -12,6 +12,7 @@ mod around;
 mod asked;
 mod business;
 mod cards;
+mod gateway;
 mod joined;
 mod lending;
 mod marketplace;
@@ -25,6 +26,7 @@ mod savings;
 mod setup;
 mod signed;
 mod supporting;
+mod texts;
 mod transfers;
 
 use std::process::ExitCode;

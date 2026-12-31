@@ -235,6 +235,8 @@ impl MessageModule {
             push_token: None,
             previous: false,
             cash: false,
+            code: false,
+            until: self.within(MessageTopic::Service),
         };
         let boundary = Boundary::new("message.Test", "send", Moment::BeforeSending);
         self.boundaries.step_boundary(boundary);

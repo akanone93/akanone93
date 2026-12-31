@@ -41,6 +41,9 @@ const SERVED: &[(&str, Module, &str)] = &[
     ("insights", Module::Insights, "insight"),
 ];
 
+/// The setting that names the folder of the text packs.
+const TEXTS: &str = "texts.folder";
+
 pub(crate) struct Service {
     common: Common,
     module: Module,
@@ -52,6 +55,8 @@ pub(crate) struct Service {
     standing: Option<Standing>,
     /// Where `risk` listens, for `operations`.
     risk: Option<SocketAddr>,
+    /// The folder of the text packs, for `messages`.
+    texts: Option<PathBuf>,
 }
 
 fn configured(settings: &Settings) -> Result<Service, StartFault> {
@@ -82,6 +87,13 @@ fn configured(settings: &Settings) -> Result<Service, StartFault> {
         },
         risk,
         common,
+        texts: match (module, settings.text(TEXTS)) {
+            (Module::Messages, Ok(_)) => Some(settings.path(TEXTS)?),
+            (_, Ok(_)) => {
+                return Err(ConfigFault::Invalid(TEXTS, "only for the module messages").into());
+            }
+            _ => None,
+        },
     })
 }
 
@@ -191,7 +203,7 @@ impl Program for Service {
         let known: Vec<&'static str> = COMMON
             .iter()
             .copied()
-            .chain(["module"])
+            .chain(["module", TEXTS])
             .chain(OWN.iter().copied())
             .chain(standing::KEYS)
             .chain(crate::net::known())
@@ -202,7 +214,9 @@ impl Program for Service {
 
     fn rules(&self) -> Rules {
         let files = self.standing.as_ref().map_or(&[][..], Standing::files);
-        let mut rules = self.common.rules(files);
+        let texts = self.texts.iter().cloned();
+        let files: Vec<PathBuf> = files.iter().cloned().chain(texts).collect();
+        let mut rules = self.common.rules(&files);
         if let Some(network) = rules.network.as_mut() {
             let risk = self.risk.iter().map(SocketAddr::port);
             network.connect.extend(risk.chain(self.reach.ports()));
@@ -232,6 +246,7 @@ impl Program for Service {
             own: self.own,
             standing,
             alerts,
+            texts: self.texts,
         };
         if self.module == Module::Operations {
             let around = (Some(around), self.risk);

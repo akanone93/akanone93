@@ -23,6 +23,11 @@ pub(crate) struct Masked {
     /// The number of the level.
     pub(crate) level: u8,
     pub(crate) name: Option<String>,
+    /// The language of its messages.
+    pub(crate) language: Option<String>,
+    /// Whether a verified number and a verified address are there.
+    pub(crate) phone: bool,
+    pub(crate) email: bool,
 }
 
 impl Masked {
@@ -53,6 +58,9 @@ impl Masked {
                 .to_owned(),
             level,
             name: text(party, "displayName"),
+            language: text(party, "language"),
+            phone: text(party, "phone").is_some(),
+            email: text(party, "email").is_some(),
         })
     }
 }
@@ -369,6 +377,24 @@ impl Net {
             texts.push(self.note(reference).await?.map(|(_, text)| text));
         }
         Ok(texts)
+    }
+
+    /// The whole verified number or address of a party for a purpose that is registered.
+    pub(crate) async fn contact(
+        &self,
+        party: &str,
+        purpose: &str,
+        kind: &'static str,
+    ) -> Result<Option<String>, NotDone> {
+        let found = self.fields(party, purpose, &[kind]).await?;
+        let wanted = format!("PARTY_CONTACT_TYPE_{}", kind.to_uppercase());
+        let contacts = found.get("contacts").and_then(Value::as_array);
+        let mut contacts = contacts.map_or(&[][..], Vec::as_slice).iter();
+        let own = contacts.find(|row| {
+            text(row, "type").as_deref() == Some(&*wanted)
+                && text(row, "state").as_deref() == Some("PARTY_CONTACT_STATE_VERIFIED")
+        });
+        Ok(own.and_then(|row| text(row, "value")))
     }
 
     /// Whether the party has consented to this purpose; `purpose` as in `GUARDIAN_CONSENT`.

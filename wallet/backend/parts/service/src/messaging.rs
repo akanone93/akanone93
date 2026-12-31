@@ -1,61 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module `messages` with its limits and times. No rules, no people and no provider are
-//! there yet: nothing is known about anybody, and nothing is sent.
+//! The module `messages` with the rules and texts of the release in force, and with its job.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::Module;
-use kit_contract::{Language, PersonalText};
+use kit_contract::{Language, Module};
 use kit_db::Database;
-use kit_ids::{PartyId, Random, SystemClock};
+use kit_ids::{Clock as _, Random, SystemClock};
+use kit_jobs::Step;
 use kit_program::config::ConfigFault;
 use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
-use messages::{
-    Book, Keys, MessageChannel, MessageModule, People, Reach, Rule, Timing, Waiting, Words,
-};
-use standing::{Chosen, Live};
+use messages::{Keys, MessageModule, Timing};
+use standing::{Chosen, House};
+use tokio::sync::Mutex;
 
 use crate::around::Around;
-
-/// The limits as they are set, and no rule and no text.
-struct NoBook {
-    language: Language,
-    told: Arc<Live<Timing>>,
-}
-
-impl Book for NoBook {
-    fn rules(&self, _: &str) -> Vec<Rule> {
-        Vec::new()
-    }
-    fn rule_of(&self, _: &str) -> Option<Rule> {
-        None
-    }
-    fn release(&self) -> String {
-        String::new()
-    }
-    fn all_rules(&self) -> Vec<Rule> {
-        Vec::new()
-    }
-    fn institution(&self) -> String {
-        String::new()
-    }
-    fn default_language(&self) -> Language {
-        self.language.clone()
-    }
-    fn text(&self, _: &str, _: &str, _: MessageChannel, _: &Language) -> Option<String> {
-        None
-    }
-    fn words(&self, _: &str, _: &Language) -> Option<Words> {
-        None
-    }
-    fn timing(&self) -> Timing {
-        *self.told.now()
-    }
-}
+use crate::gateway::{Directory, gateways};
+use crate::texts::{self, Texts};
 
 fn timing(chosen: &Chosen) -> Result<Timing, StartFault> {
     let expiry = |topic| chosen.span_of("message.expiry", topic);
@@ -74,10 +38,10 @@ fn timing(chosen: &Chosen) -> Result<Timing, StartFault> {
         resend_limit: chosen.count("message.resendLimit")?,
         codes_short,
         codes_day,
-        // Of a provider; there is none.
-        provider_timeout: Duration::ZERO,
-        retry_pause: Duration::ZERO,
-        tries: 0,
+        // The gate and the connector answer within 5 s (connector types §11).
+        provider_timeout: Duration::from_secs(10),
+        retry_pause: Duration::from_secs(2),
+        tries: 3,
         max_sms_parts: chosen.count("message.maxSmsParts")?,
         // Without a price of a part nothing is counted against a budget.
         sms_part_cost: None,
@@ -91,20 +55,6 @@ fn timing(chosen: &Chosen) -> Result<Timing, StartFault> {
         push_failures: chosen.count("message.pushFailures")?,
         retention: None,
     })
-}
-
-struct Nobody;
-
-impl People for Nobody {
-    fn reach(&self, _: PartyId) -> Waiting<'_, Option<Reach>> {
-        Box::pin(async { None })
-    }
-    fn name<'a>(&'a self, _: PartyId, _: &'a Language) -> Waiting<'a, Option<String>> {
-        Box::pin(async { None })
-    }
-    fn staff_phone<'a>(&'a self, _: &'a PersonalText) -> Waiting<'a, Option<bool>> {
-        Box::pin(async { None })
-    }
 }
 
 pub(crate) async fn serve(
@@ -124,19 +74,46 @@ pub(crate) async fn serve(
         .await?;
     let keys =
         Keys::new(&keys.mark, &keys.seal).ok_or(StartFault::Keys("the keys of the module"))?;
-    let language = Language::parse("en").map_err(|_| StartFault::Serve("the language"))?;
     let register = include_str!("../../../../registers/settings/messages.json");
-    let told = around.live(register, |_, chosen, _| timing(chosen))?;
+    let folder = common.keys.clone();
+    let told = around.live_released(register, move |around, chosen, release| {
+        let house = House::of(&around.own, release)?;
+        let language = Language::parse(&house.language);
+        let language = language.map_err(|_| StartFault::Serve("the language"))?;
+        let folders = (around.texts.as_deref(), &*folder);
+        texts::told(release, folders, language, timing(chosen)?)
+    })?;
+    let told = Arc::new(told);
+    let (own, standing) = (around.own.clone(), around.standing.clone());
+    let offset = move || {
+        let house = House::of(&own, &standing.release()).ok()?;
+        let seconds = house.offset_seconds(SystemClock.now()).ok()?;
+        i16::try_from(seconds.checked_div(60)?).ok()
+    };
+    let people = Directory {
+        net: around.net.clone(),
+        told: told.clone(),
+        offset: Box::new(offset),
+    };
     let module = Arc::new(MessageModule::new(
-        Arc::new(NoBook { language, told }),
-        Arc::new(Nobody),
+        Arc::new(Texts(told)),
+        Arc::new(people),
         keys,
-        Vec::new(),
+        gateways(&around.net),
         Arc::new(SystemClock),
         random.clone(),
     ));
     let alerts = common.alerts(Module::Messages, &random)?;
     common.delivers::<messages::MessageEvent>(&database, &alerts)?;
+    let jobs = common.jobs(Module::Messages, &database, &alerts, &random);
+    let held = Arc::new((module.clone(), Mutex::new(None)));
+    let work = kit_program::jobs!(jobs, held;
+        deliver => |ctx| match held.0.work(&mut ctx, &held.1).await {
+            Ok(true) => Some(Step::Busy),
+            Ok(false) => Some(Step::Idle),
+            Err(_) => None,
+        };
+    );
     let offer = Offer {
         database,
         module: messages::Storage,
@@ -144,5 +121,5 @@ pub(crate) async fn serve(
         operations: messages::OPERATIONS,
         door: move |host| messages::DbDoor(module.clone(), host),
     };
-    Box::pin(common.serve(offer, random, std::future::pending())).await
+    Box::pin(common.serve(offer, random, work)).await
 }

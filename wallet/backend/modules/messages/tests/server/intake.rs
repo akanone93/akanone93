@@ -3,6 +3,8 @@
 
 //! From events and requests to stored messages.
 
+use std::sync::atomic::Ordering;
+
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Code, Declared, PersonalText, Refusal};
 use kit_ids::{Instant, PartyId};
@@ -394,4 +396,31 @@ async fn the_caller_is_told_why_nobody_gets_a_message() {
     let refused = told(&world, "notice", party).await;
     assert!(refused.contains("WLT-2252"), "{refused}");
     assert_eq!(world.count("message"), "0");
+}
+
+// Verifies: MSG-001, MSG-002, ARC-097.
+#[tokio::test]
+async fn while_parties_is_silent_nothing_is_given_up() {
+    let world = World::new().await;
+    let mut context = world.context();
+    world.book.add(
+        "movement.completed",
+        rule("money_sent", MessageTopic::Money, &[Sms]),
+    );
+    let party = world.person().await;
+    let event = happening("evt_1", party, "paid");
+    let silent = |yes| world.people.1.store(yes, Ordering::SeqCst);
+    silent(true);
+    let refused = world.module.take_event(&mut context, &event).await;
+    let shown = format!("{:?}", refused.unwrap_err());
+    assert!(shown.contains("WLT-0010"), "{shown}");
+    assert_eq!(world.count("message"), "0");
+    assert_eq!(world.count("withheld"), "0");
+    // The event comes again, and later once more.
+    silent(false);
+    for _ in 0..2 {
+        let made = world.module.take_event(&mut context, &event).await;
+        assert_eq!(made.unwrap().len(), 1);
+    }
+    assert_eq!(world.count("message"), "1");
 }

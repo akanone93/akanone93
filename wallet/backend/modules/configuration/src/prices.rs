@@ -95,4 +95,29 @@ mod tests {
         unknown["rules"][0]["extra"] = json!(1);
         assert_eq!(faults(&unknown), 1);
     }
+
+    // Verifies: CFG-001, MSG-030, RCH-083.
+    #[test]
+    fn the_schemas_of_messages_refuse_unknown_words_and_loose_digests() {
+        let faults = |kind: &str, document: &serde_json::Value| {
+            let mut found = Vec::new();
+            shape(kind, "default", document, &mut found);
+            found.len()
+        };
+        let rules = json!({"rules": [{"templateKey": "cash_in_done", "senders": ["agents"],
+            "to": "owner", "topic": "money", "category": "payment", "off": "no",
+            "channels": ["push"], "placeholders": [{"name": "money", "type": "money"}]}]});
+        assert_eq!(faults("message_rules", &rules), 0);
+        for (field, wrong) in [("topic", "urgent"), ("off", "maybe"), ("text", "Hello")] {
+            let mut other = rules.clone();
+            other["rules"][0][field] = json!(wrong);
+            assert_eq!(faults("message_rules", &other), 1, "{field}");
+        }
+        let releases = json!({"approved": [{"release": "ab".repeat(32), "languages": ["en"],
+            "textPack": "cd".repeat(32)}]});
+        assert_eq!(faults("releases", &releases), 0);
+        let mut short = releases.clone();
+        short["approved"][0]["textPack"] = json!("cd");
+        assert_eq!(faults("releases", &short), 1);
+    }
 }

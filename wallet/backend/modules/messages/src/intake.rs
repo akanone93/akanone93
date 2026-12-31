@@ -8,6 +8,7 @@ use core::time::Duration;
 
 use kit_contract::{Code, Hash, Language, Token, Wire};
 use kit_db::{At, Cause, Context, Reason, RowId, Tx};
+use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::Plan;
@@ -15,6 +16,7 @@ use kit_jobs::Plan;
 use crate::cards::with_card;
 use crate::content;
 use crate::fault::Fault;
+use crate::ports::Silent;
 use crate::ports::{FileFacts, Happening, Reach, Rule, Standing, Step};
 use crate::queries::{
     FailMessage, FindMessage, InsertDelivery, InsertDocument, InsertMessage, InsertWithheld,
@@ -221,7 +223,14 @@ impl MessageModule {
         wish: Wish<'_>,
     ) -> Result<Made, Fault> {
         let mut own = self.own(ctx, wish.party, rule.topic).await?;
-        let draft = self.draft(rule, &wish, &mut own).await;
+        // Nothing is stored and the caller repeats: nobody is unknown because `parties` is silent.
+        let reach = self.people.reach(wish.party).await;
+        let reach = reach.map_err(|Silent| {
+            Fault::General(GeneralError::DependencyUnavailable {
+                after: Duration::from_secs(5),
+            })
+        })?;
+        let draft = self.draft(rule, &wish, (reach, &mut own)).await;
         let boundary = Boundary::new("message.Make", "store", Moment::BeforeChange);
         self.boundaries.step_boundary(boundary);
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
@@ -243,10 +252,10 @@ impl MessageModule {
         &self,
         rule: &Rule,
         wish: &Wish<'_>,
-        own: &mut crate::gate::Own,
+        (reach, own): (Option<Reach>, &mut crate::gate::Own),
     ) -> Result<Draft, (&'static str, MessageError)> {
         let unknown = ("party_unknown", MessageError::NoChannel);
-        let reach = self.people.reach(wish.party).await.ok_or(unknown)?;
+        let reach = reach.ok_or(unknown)?;
         if let Some(barred) = barred(rule, &reach) {
             return Err(barred);
         }
@@ -452,7 +461,7 @@ impl MessageModule {
             .await?;
         let (id, content) = found.ok_or(Fault::Damaged("message"))?;
         if content != wish.content {
-            return Err(Fault::General(kit_errors::GeneralError::KeyReused));
+            return Err(Fault::General(GeneralError::KeyReused));
         }
         MessageId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))
     }

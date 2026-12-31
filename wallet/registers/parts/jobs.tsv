@@ -52,3 +52,4 @@ reporting	staff	run_due	report.RequestReport	1 min	1 h	reports are not made or s
 reporting	staff	expire	report.RequestReport	1 h	26 h	old files stay longer than allowed
 consent	people	sweep	consent.StartPrivacyRequest	1 min	6 h	expired consents and privacy requests stay open
 configuration	staff	activate_due	config.Activate	1 s	15 min	a planned release does not start
+messages	service	deliver	message.Send	1 s	5 min	nobody is told of payments and of signs of danger
