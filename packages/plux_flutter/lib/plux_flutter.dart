@@ -229,6 +229,7 @@ export 'src/sealed/application_security.dart'
         PluxPermittedReleases,
         PluxRequestKey,
         PluxTransport;
+export 'src/sealed/phone_hints.dart' show PluxPhoneHint;
 export 'src/security/content_authoriser.dart' show PluxConfirmationIdentity;
 export 'src/security/device_keys.dart'
     show EcPublicKey, KeyStorage, PluxConfirmationKey;

@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 0.7.0
 
+- **A pass can say what the phone knows about itself (SEC-113, ADR-0152):** with `PluxApplicationSecurity.hints` each pass states whether a call runs, the screen is shown elsewhere or a foreign app controls the phone, as `yes`, `no` or `unknown`, without a new permission.
 - **A data source that a function answers (DAT-001, ADR-0156):** a source of kind `function` loads the output of a function the plugin holds a grant for, on the device or on the server, with the cache, selection and mocks of other sources. It answered `PLX-5108` before.
 - **The server learns the push token (SYN-060):** the host passes the token of its push SDK to `Plux.setPushToken`; the runtime sends it once the device is registered, and again after the next sync when the server could not be reached. Until now no device sent one, so a silent push for a control check reached none.
 - **Money in minor units (DAT-005, ADR-0154):** with `money: minorUnits` a data source reads and sends money as a whole count of the smallest unit, for currencies with 0 to 4 places. Nothing is rounded: an amount with more places is refused.

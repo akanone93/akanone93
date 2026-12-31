@@ -68,8 +68,10 @@ CBOR map = device, nonce, party, pin, purpose, sh, time
 key for `device`. Purpose and hash come from what the secret is for; `nonce` and `party` from the application.
 Texts come from the plugin's translations.
 
-**Hints.** With a pass the application can ask for `call`, `screen` and `remote`, each `yes`, `no` or `unknown`. They
-are statements of the phone about itself and prove nothing.
+**Hints.** The host names in `PluxApplicationSecurity.hints` which of `call`, `screen` and `remote` a pass states in its
+member `hints`, each `yes`, `no` or `unknown`, for example `{"call":"no","screen":"unknown"}`. They are statements of the
+phone about itself and prove nothing. No permission is asked for. Android cannot say that the screen is not recorded, so
+`screen` is `yes` or `unknown` there; iOS knows only `screen`.
 
 ## Consequences
 

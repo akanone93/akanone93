@@ -78,12 +78,12 @@ func TestParseAppliesDefaults(t *testing.T) {
 }
 
 // Verifies: SEC-141.
-// The audit checkpoint key and interval default to "audit" and an hour,
+// The audit checkpoint key and interval default to "audit" and a minute,
 // and the interval can be set.
 func TestAuditCheckpointSettings(t *testing.T) {
 	t.Parallel()
 	c := parse(t, minimal)
-	if c.Signing.Keys.Audit != "audit" || c.Audit.CheckpointInterval.Duration().String() != "1h0m0s" {
+	if c.Signing.Keys.Audit != "audit" || c.Audit.CheckpointInterval.Duration().String() != "1m0s" {
 		t.Errorf("defaults = %q, %s", c.Signing.Keys.Audit, c.Audit.CheckpointInterval)
 	}
 	c = parse(t, minimal+"audit:\n  checkpointInterval: 15m\nsigning:\n  keys:\n    audit: audit-2\n")

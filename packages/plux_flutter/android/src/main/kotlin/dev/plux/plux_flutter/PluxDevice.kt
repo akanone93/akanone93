@@ -4,13 +4,19 @@
 package dev.plux.plux_flutter
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.view.Display
+import android.view.accessibility.AccessibilityManager
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -55,6 +61,31 @@ internal class PluxDevice(private val context: Context) :
     private var prompting = false
     private val pending = HashMap<Int, MethodChannel.Result>()
     private var nextCode = REQUEST_BASE
+
+    /**
+     * What a pass can say about the phone (SEC-113): true, false, or absent
+     * where Android does not tell. It needs no permission: whether a call
+     * runs is read from the audio mode, never who is on the line.
+     */
+    fun phoneHints(): Map<String, Boolean> = buildMap {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        audio?.let { put("call", it.mode != AudioManager.MODE_NORMAL) }
+        // A second display is a cast or a mirror; a recording is not visible.
+        val displays = (context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)?.displays
+        if (displays?.any { it.displayId != Display.DEFAULT_DISPLAY } == true) put("screen", true)
+        val access = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        access?.let { put("remote", watcher?.obscured == true || controlled(it)) }
+    }
+
+    /** Whether an app that is not part of the system can read the screen and press buttons. */
+    private fun controlled(manager: AccessibilityManager): Boolean {
+        val both = AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT or
+            AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES
+        return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any {
+            it.capabilities and both == both &&
+                it.resolveInfo.serviceInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0
+        }
+    }
 
     fun dial(call: MethodCall, result: MethodChannel.Result) {
         // Only the dialler, never ACTION_CALL: the user places the call.

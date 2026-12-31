@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/sealed/phone_hints.dart';
 import 'package:plux_flutter/src/security/p256.dart';
 
 /// The way of a data source's calls, from the weakest to the strongest.
@@ -43,6 +44,7 @@ final class PluxApplicationSecurity {
     this.requestKey = false,
     this.session,
     this.permittedReleases,
+    this.hints = const {},
   });
 
   /// The name of the application in its key document and in every call.
@@ -81,6 +83,10 @@ final class PluxApplicationSecurity {
   /// Where the application's list of permitted plugin releases is (SEC-036),
   /// or null when every release of the Plux server is.
   final PluxPermittedReleases? permittedReleases;
+
+  /// What each pass says about the phone (SEC-113): in its member `hints`,
+  /// each as `yes`, `no` or `unknown`. Only name what the application reads.
+  final Set<PluxPhoneHint> hints;
 
   /// The decoded roots.
   ///

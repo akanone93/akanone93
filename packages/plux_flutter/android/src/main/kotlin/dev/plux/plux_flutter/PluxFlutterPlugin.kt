@@ -130,6 +130,7 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
                 "secureScreen" -> device.secureScreen(call, result)
                 "confirmationGuard" -> device.confirmationGuard(call, result)
                 "confirmationWatched" -> device.confirmationWatched(result)
+                "phoneHints" -> result.success(device.phoneHints())
                 "biometricAuth" -> device.biometricAuth(call, result)
                 else -> result.notImplemented()
             }

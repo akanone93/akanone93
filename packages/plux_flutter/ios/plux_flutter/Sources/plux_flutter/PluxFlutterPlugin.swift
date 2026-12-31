@@ -81,6 +81,11 @@ public class PluxFlutterPlugin: NSObject, FlutterPlugin {
       device.confirmationGuard(args, result: result)
     case "confirmationWatched":
       result(UIScreen.main.isCaptured)
+    case "phoneHints":
+      // SEC-113: iOS says nothing about remote control, and tells of a call
+      // only through CallKit, which some stores refuse in an app: both stay
+      // unknown.
+      result(["screen": UIScreen.main.isCaptured])
     case "biometricAuth":
       device.biometricAuth(args, result: result)
     default:

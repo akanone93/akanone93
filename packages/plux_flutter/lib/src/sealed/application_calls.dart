@@ -23,6 +23,7 @@ import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/sealed/hpke.dart';
 import 'package:plux_flutter/src/sealed/key_document.dart';
 import 'package:plux_flutter/src/sealed/permitted_releases.dart';
+import 'package:plux_flutter/src/sealed/phone_hints.dart';
 import 'package:plux_flutter/src/sealed/request_key.dart';
 import 'package:plux_flutter/src/sealed/sealed_call.dart';
 import 'package:plux_flutter/src/secure/secret_input.dart';
@@ -59,6 +60,7 @@ final class ApplicationCalls {
     this._aead = const DartAead(),
     this._encapsulation = const PlatformEncapsulation(),
     this._client = http.Client.new,
+    this._hints = readPhoneHints,
     DateTime Function() clock = DateTime.now,
     Random? random,
   }) : _clock = clock,
@@ -74,6 +76,8 @@ final class ApplicationCalls {
          ),
          null => null,
        };
+
+  final Future<Map<String, String>> Function(Set<PluxPhoneHint> asked) _hints;
 
   /// The host's configuration.
   final PluxApplicationSecurity security;
@@ -447,6 +451,7 @@ final class ApplicationCalls {
       'iat': _instant(_clock().add(_ahead)),
       'nonce': _base64url([for (var i = 0; i < 16; i++) _random.nextInt(256)]),
       if (call.withSession) 'token': ?session?.token,
+      if (security.hints.isNotEmpty) 'hints': await _hints(security.hints),
     };
     final by = requestKey;
     if (by == null) return utf8.encode(canonicalJson(members));

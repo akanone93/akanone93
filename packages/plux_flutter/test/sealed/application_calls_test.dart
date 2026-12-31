@@ -22,6 +22,7 @@ import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/data/stream_transport.dart';
 import 'package:plux_flutter/src/sealed/application_calls.dart';
 import 'package:plux_flutter/src/sealed/hpke.dart';
+import 'package:plux_flutter/src/sealed/phone_hints.dart';
 import 'package:plux_flutter/src/sealed/sealed_call.dart';
 import 'package:plux_flutter/src/security/aead.dart';
 import 'package:plux_flutter/src/security/software_keys.dart';
@@ -173,6 +174,7 @@ PluxApplicationSecurity _security({
   Uri? second,
   Map<String, String>? roots,
   String label = 'example',
+  Set<PluxPhoneHint> hints = const {},
 }) => PluxApplicationSecurity(
   application: 'app_example',
   label: label,
@@ -180,13 +182,19 @@ PluxApplicationSecurity _security({
   roots: roots ?? (_document['roots']! as _Json).cast(),
   keysPath: '/keys',
   secondAddress: second,
+  hints: hints,
 );
 
 final class _Rig {
-  _Rig({Uri? second, http.Client Function()? client, _Secrets? secrets})
-    : secrets = secrets ?? _Secrets() {
+  _Rig({
+    Uri? second,
+    http.Client Function()? client,
+    _Secrets? secrets,
+    Set<PluxPhoneHint> hints = const {},
+  }) : secrets = secrets ?? _Secrets() {
     calls = ApplicationCalls(
-      security: _security(second: second),
+      security: _security(second: second, hints: hints),
+      hints: (asked) async => {for (final h in asked) h.name: 'no'},
       appVersion: '1.2.3',
       secrets: this.secrets,
       aead: aead,
@@ -272,6 +280,15 @@ void main() {
     final next =
         jsonDecode(utf8.decode(_fields(rig.aead.sealed.last).first)) as _Json;
     expect(next['nonce'], isNot(pass['nonce']));
+  });
+
+  test('a pass carries the hints the host asks for, and no others '
+      '[SEC-113]', () async {
+    final rig = _Rig(hints: {PluxPhoneHint.call, PluxPhoneHint.remote});
+    await rig.call();
+    final pass =
+        jsonDecode(utf8.decode(_fields(rig.aead.sealed.single).first)) as _Json;
+    expect(pass['hints'], {'call': 'no', 'remote': 'no'});
   });
 
   test('a direct call has the same fields, readable', () async {
