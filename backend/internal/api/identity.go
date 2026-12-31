@@ -17,9 +17,10 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 )
 
-// IdentityPublic are the IdentityService procedures that take no
-// credential: each authenticates by what it carries.
+// IdentityPublic are the procedures of people that take no credential: each
+// authenticates by what it carries, a stop order by its signature (SEC-146).
 var IdentityPublic = map[string]bool{
+	pluxv1connect.WatchServiceSubmitStopOrderProcedure:             true,
 	pluxv1connect.IdentityServiceAcceptInvitationProcedure:         true,
 	pluxv1connect.IdentityServiceStartPasswordLoginProcedure:       true,
 	pluxv1connect.IdentityServiceCompleteMfaProcedure:              true,

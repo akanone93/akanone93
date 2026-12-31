@@ -46,6 +46,9 @@ const (
 	NotificationsManage Permission = "notifications.manage"
 	// WebhooksManage manages outbound and inbound webhooks.
 	WebhooksManage Permission = "webhooks.manage"
+	// WatchRead reads the signed records for an independent watch
+	// (SEC-145).
+	WatchRead Permission = "watch.read"
 	// AuditExport exports the audit log.
 	AuditExport Permission = "audit.export"
 	// ReconstructionView views a reconstruction of a past release.

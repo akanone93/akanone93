@@ -430,6 +430,14 @@ The catalogue is grouped as area, feature, action (`GOV-002`). A restriction pol
 | `ussd.simulate` | `simulate` | Run an app in the USSD simulator. | low |  | app |  |
 | `ussd.view` | `view` | View USSD settings, short codes, adapters without secrets, exceptions and usage. | low |  | organization | yes |
 
+### Area `watch`
+
+#### Feature `watch`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `watch.read` | `read` | Read what was signed for an environment and how often the signing keys were used, for an independent watch. | medium |  | environment | yes |
+
 ### Area `webhooks`
 
 #### Feature `webhooks`
@@ -524,4 +532,5 @@ A role holds exactly the permissions marked below; there is no inheritance.
 | `ussd.shortcodes.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `ussd.simulate` | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |
 | `ussd.view` | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |
+| `watch.read` | ✓ | ✓ |  |  |  |  |  |  | ✓ |  |
 | `webhooks.manage` | ✓ |  |  |  |  |  |  |  |  |  |

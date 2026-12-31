@@ -774,7 +774,7 @@ A **plugin bundle** (`.pxb`) is a small container of independently addressable s
 | `BND-005` | P1 | MUST | Hashes **MUST** be SHA-256. The bundle hash is the hash of the header plus the section directory, which in turn commits to every section hash. | DONE |
 | `BND-006` | P3 | MUST | The runtime **MUST** run the FlatBuffers verifier on each section before first use, even after signature verification, and **MUST** reject sections that fail. | DONE |
 | `BND-007` | P1 | MUST | Bundles **MUST** be compressed with zstd for transport only; at rest on the device they are stored uncompressed (or encrypted, `SEC-053`) to allow memory mapping. | DONE |
-| `BND-008` | P1 | MUST | The header **MUST** list `required_features` (e.g. `pxl.v2`, `widget.SecurePinPad.v3`). A runtime that does not support every listed feature **MUST** refuse the bundle, report `PLX-3010`, and keep its last compatible release. | WIP |
+| `BND-008` | P1 | MUST | The header **MUST** list `required_features` (e.g. `pxl.v2`, `widget.SecurePinPad.v3`). A runtime that does not support every listed feature **MUST** refuse the bundle, report `PLX-3010`, and keep its last compatible release. | DONE |
 | `BND-009` | P1 | MUST | Bundles **MUST NOT** contain native code, Dart code, JavaScript or any format executable outside the Plux PXL VM and action interpreter (`SEC-054`). | DONE |
 | `BND-010` | P1 | MUST | Bundle sizes **MUST** be governed by the limits framework (§30.4), with defaults of 20 MiB per plugin bundle, 1 MiB per page section and 100 MiB per app release. | DONE |
 
@@ -789,7 +789,7 @@ A **plugin bundle** (`.pxb`) is a small container of independently addressable s
 | `BND-015` | P1 | MUST | Node trees **MUST** be stored as flat arrays with index references and props as typed values keyed by prop ID, matching the value types of `SCH-010`, so the runtime reads them zero-copy. | DONE |
 | `BND-016` | P1 | MUST | Variants — experiment variants, platform variants, responsive overrides and locale overrides — **MUST** be encoded as override layers over a base node, not as duplicated subtrees. | DONE |
 | `BND-017` | P1 | MUST | The format **MUST** encode component definitions and instances with overrides and slot fills, animation timelines, action graphs (including parallel and bounded iteration), state and data-source schemas, local collection schemas and device-placed function modules. | DONE |
-| `BND-018` | P1 | MUST | Runtimes **MUST** ignore unknown props, sections and fields unless they are listed in `required_features` (`BND-008`), so new optional capabilities never break older runtimes. | WIP |
+| `BND-018` | P1 | MUST | Runtimes **MUST** ignore unknown props, sections and fields unless they are listed in `required_features` (`BND-008`), so new optional capabilities never break older runtimes. | DONE |
 
 ---
 
@@ -812,7 +812,7 @@ flowchart LR
 |---|---|---|---|---|
 | `REL-001` | P2 | MUST | Plugin versions **MUST** be immutable and numbered with a monotonically increasing integer per plugin; an optional human label (e.g. `2.3.0`) and release notes **MAY** be attached. | DONE |
 | `REL-002` | P2 | MUST | An **app release** **MUST** be an immutable set of exactly one version per active plugin plus one app bundle, numbered with a monotonically increasing release sequence per app. | DONE |
-| `REL-003` | P2 | MUST | Creating an app release **MUST** validate all cross-plugin links, native route references (against targeted host catalogues), shared state and collection schemas, and function references across the whole set. A release with an unresolved reference **MUST NOT** be created. | WIP |
+| `REL-003` | P2 | MUST | Creating an app release **MUST** validate all cross-plugin links, native route references (against targeted host catalogues), shared state and collection schemas, and function references across the whole set. A release with an unresolved reference **MUST NOT** be created. | DONE |
 | `REL-004` | P2 | MUST | Releases **MUST** be built once and **promoted** unchanged between environments (development → staging → production); promotion never recompiles. | DONE |
 | `REL-005` | P2 | MUST | Each environment **MUST** support multiple channels (default `production`, plus e.g. `beta`, `internal`); a device follows one channel, selected by host configuration or targeting (`REL-050`). | DONE |
 | `REL-006` | P2 | MUST | Rolling back **MUST** be implemented as a new release sequence whose content equals an earlier release, so that device anti-rollback protection (`SEC-055`) is never weakened. Rollback **MUST** take effect with the next manifest check (≤ 60 s for online devices with the control channel, `SYN-060`). | DONE |
@@ -885,7 +885,7 @@ sequenceDiagram
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `REL-080` | P2 | MUST | For each release the server **MUST** compute which installed runtime versions and host app builds (from telemetry and registrations) can use it. Devices that cannot **MUST** receive the newest release compatible with them, and the publisher **MUST** see how many devices are affected before approving. | WIP |
+| `REL-080` | P2 | MUST | For each release the server **MUST** compute which installed runtime versions and host app builds (from telemetry and registrations) can use it. Devices that cannot **MUST** receive the newest release compatible with them, and the publisher **MUST** see how many devices are affected before approving. | DONE |
 | `REL-081` | P2 | MUST | Releases **MUST** carry an auto-generated changelog (pages added, removed and changed; actions and data sources changed; functions changed; translations changed) plus human notes. | DONE |
 
 ---
@@ -1079,7 +1079,7 @@ PXL is a small, typed, side-effect-free expression language with CEL-like syntax
 | `PXL-003` | P1 | MUST | PXL **MUST** be compiled to compact bytecode at publish time; the runtime **MUST NOT** parse PXL source. | DONE |
 | `PXL-004` | P5 | MUST | The Dart VM **MUST** evaluate a typical binding (≤ 20 operations) in ≤ 2 µs p95 on the mid-tier reference device. | WIP |
 | `PXL-005` | P1 | MUST | `decimal` and `money` arithmetic **MUST** be exact, with explicit rounding modes (half-even default, half-up, down, up, ceiling, floor) and currency-aware scale. Floating-point is never used for money. | DONE |
-| `PXL-006` | P1 | MUST | PXL **MUST** support null-safe navigation (`a?.b`), null coalescing (`??`), conditional (`c ? a : b`), list/map literals and the standard library in Appendix E. | WIP |
+| `PXL-006` | P1 | MUST | PXL **MUST** support null-safe navigation (`a?.b`), null coalescing (`??`), conditional (`c ? a : b`), list/map literals and the standard library in Appendix E. | DONE |
 | `PXL-007` | P1 | MUST | A shared conformance suite of expressions, inputs and expected results **MUST** pass identically in the Go evaluator (used for constant folding and server-side validation), the Dart VM and the Studio language service. | DONE |
 | `PXL-008` | P11 | MUST | Studio **MUST** provide PXL autocompletion, hover types, inline errors and signature help through a language service (compiled to WASM from the Go implementation). | DONE |
 
@@ -1311,6 +1311,8 @@ The update channel follows the design of **The Update Framework (TUF)**: separat
 | `SEC-141` | P6 | MUST | Audit entries **MUST** be hash-chained (each entry includes the previous entry's hash), with periodic signed checkpoints, so any deletion or modification is detectable by `plux-server audit verify`. | DONE |
 | `SEC-142` | P9 | MUST | Given an app, a device or user identifier, and a timestamp, the server **MUST** reconstruct which release was active, which bundle hashes were loaded, and render the page exactly as the user saw it (from the retained bundle) — "what did the user see". | DONE |
 | `SEC-143` | P9 | MUST | Audit logs **MUST** be exportable to SIEMs via syslog (RFC 5424), CEF, OTLP logs and signed webhooks, with configurable retention (default 10 years for production audit data, reflecting financial-sector record-keeping obligations). | DONE |
+| `SEC-145` | P6 | SHOULD | An application's independent watch **MUST** be able to read, with a credential that can do nothing else, every manifest and control document signed for an environment, the signed audit checkpoints, at least one each minute while there are entries, and, where the installation publishes them, signed records without a gap of how often each signing key was used (ADR-0155). | DONE |
+| `SEC-146` | P6 | SHOULD | An application's owner **MUST** be able to register a public key whose signed order stops the app or a plugin in an environment without a session. An order **MUST** be fresh and work once, and the key **MUST NOT** be able to start anything (ADR-0155). | DONE |
 
 ### 15.11 Privacy and data protection
 
@@ -2060,7 +2062,7 @@ This section concerns how Plux itself is verified. §22.2 covers the testing too
 |---|---|---|---|---|
 | `QA-001` | P0 | MUST | Coverage **MUST** be at least 85% for the compiler, PXL, bundle, delta, sync, security, DPoP and approval packages; at least 80% for the rest of the Go and Dart code; at least 70% for Studio. | DONE |
 | `QA-002` | P1 | MUST | Property-based tests **MUST** cover: compiler determinism; delta round-trip (`REL-025`); PXL evaluation laws; JSON canonicalisation; atomic activation under injected crashes. | DONE |
-| `QA-003` | P1 | MUST | A cross-language **conformance suite** (in `schema/testdata/`) **MUST** hold shared vectors — documents → expected bundles, PXL expressions → results, DPoP proofs → accept/reject — run by Go, Dart and TypeScript implementations alike. | WIP |
+| `QA-003` | P1 | MUST | A cross-language **conformance suite** (in `schema/testdata/`) **MUST** hold shared vectors — documents → expected bundles, PXL expressions → results, DPoP proofs → accept/reject — run by Go, Dart and TypeScript implementations alike. | DONE |
 | `QA-004` | P1 | MUST | Fuzzing **MUST** continuously cover the compiler, the bundle container and FlatBuffers verification (Go and Dart), manifest and metadata parsing, DPoP and attestation parsing, and PXL bytecode loading. | WIP |
 | `QA-005` | P2 | MUST | Integration tests **MUST** run the server against real PostgreSQL, object storage and Valkey (Testcontainers or Compose). | DONE |
 | `QA-006` | P3 | MUST | End-to-end tests **MUST** run the example host apps on Android emulators and iOS simulators in CI (Patrol or `integration_test`), and on a real-device farm nightly including at least one low-end Android device. | WIP |
@@ -2263,6 +2265,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0152 | The runtime keeps the application's session, signs each call and seals a typed secret | P6 |
 | 0153 | The assertion can name the proven keys of a device | P6 |
 | 0154 | A data source says how its server writes money | P5 |
+| 0155 | Signals for an independent watch, and the owner's stop key | P6 |
 
 ---
 
@@ -3450,7 +3453,7 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Status | Draft (living document) |
 | Date | 2026-12-31 |
 | Supersedes | 1.41.0 |
-| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `DAT-005`, new: money in minor units (task FPL-05; ADR-0154). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
+| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `SEC-145`, `SEC-146`, new: an independent watch and the owner's stop key (task FPL-06; ADR-0155). `DAT-005`, new: money in minor units (task FPL-05; ADR-0154). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
 | 1.41.0 | 2026-12-31 | The general confirmation (maintainer, 2026-12-31; CR-0009, ADR-0145): `SEC-028` and `SEC-032` let the application check the signature where an operation declares `verify: application`, and `SEC-028` covers the release, the language and the shown lines of the general form. `SEC-028` is `WIP` until the sheet shows it; the present form is unchanged. The registry of limits (§30.4) gains `sca.contentRows` and `sca.contentBytes`. |
 | 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |

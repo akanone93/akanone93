@@ -2137,6 +2137,21 @@ type ShortCodeStandby struct {
 	AdapterID      pgtype.UUID
 }
 
+type SigningKeyUse struct {
+	Minute pgtype.Timestamptz
+	KeyID  string
+	Kind   string
+	Uses   int64
+}
+
+type SigningKeyUseRecord struct {
+	Sequence  int64
+	UntilTime pgtype.Timestamptz
+	Signed    []byte
+	Signature []byte
+	KeyID     string
+}
+
 type SmsMessage struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
@@ -2219,6 +2234,16 @@ type StepUpRequest struct {
 	GrantExpiresAt pgtype.Timestamptz
 	CreatedAt      pgtype.Timestamptz
 	ExpiresAt      pgtype.Timestamptz
+}
+
+type StopKey struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Name           string
+	PublicKey      []byte
+	CreatedAt      pgtype.Timestamptz
+	LastOrderAt    pgtype.Timestamptz
 }
 
 type Team struct {

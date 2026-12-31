@@ -13,6 +13,7 @@ the vocabulary the others use.
 | [Routing](routing.md) | Pages, navigation and the router adapters |
 | [Testing](testing.md) | Testing pages and actions |
 | [The institution's own USSD gateway](ussd-gateway.md) | Running `plux-ussd-gateway`, so that no program of the platform sees a typed PIN |
+| [Watching the platform from outside](watch.md) | An independent watch of releases, the audit log and signing keys, and a stop key of the owner |
 | [USSD operator onboarding](ussd-operators.md) | Getting a mobile operator to production; running the role is in [Running USSD](../operations/ussd.md) |
 | [Studio guides](studio/README.md) | Using Plux Studio: canvas and editing, publishing and releases, functions, data, localisation, design system, analytics and replay, experiments and flags, Plux Test, administration and security |
 

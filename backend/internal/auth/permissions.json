@@ -749,6 +749,17 @@
       "readOnly": true
     },
     {
+      "name": "watch.read",
+      "description": "Read what was signed for an environment and how often the signing keys were used, for an independent watch.",
+      "area": "watch",
+      "feature": "watch",
+      "action": "read",
+      "risk": "medium",
+      "stepUp": false,
+      "scope": "environment",
+      "readOnly": true
+    },
+    {
       "name": "webhooks.manage",
       "description": "Manage outbound and inbound webhooks.",
       "area": "webhooks",

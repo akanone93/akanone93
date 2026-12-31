@@ -143,7 +143,8 @@ updateMetadata:                 # SEC-050, ADR-0054
 gateway:
   upstreamCAFile: ""            # PEM of private authorities the gateway trusts for its upstreams, besides the system's (SEC-031)
 audit:
-  checkpointInterval: "1h"      # signed checkpoints over each organisation's audit chain (SEC-141)
+  checkpointInterval: "1m"      # signed checkpoints over each organisation's audit chain that has new entries (SEC-141)
+  keyUse: false                 # signed records of how often each signing key was used, for an independent watch (SEC-145); not for an installation that organisations share
 limits:                         # installation-level tightenings (LIM-001, LIM-002)
   "bundle.pluginSize": "8MiB"
   "page.nodes": "2000"

@@ -73,6 +73,7 @@ export type PermissionName =
   | "ussd.shortcodes.manage"
   | "ussd.simulate"
   | "ussd.view"
+  | "watch.read"
   | "webhooks.manage";
 
 /** How much damage a misused permission can do. */
@@ -845,6 +846,17 @@ export const permissions = [
     readOnly: true,
   },
   {
+    name: "watch.read",
+    description: "Read what was signed for an environment and how often the signing keys were used, for an independent watch.",
+    area: "watch",
+    feature: "watch",
+    action: "read",
+    risk: "medium",
+    stepUp: false,
+    scope: "environment",
+    readOnly: true,
+  },
+  {
     name: "webhooks.manage",
     description: "Manage outbound and inbound webhooks.",
     area: "webhooks",
@@ -954,6 +966,7 @@ export const roles = [
       "ussd.shortcodes.manage",
       "ussd.simulate",
       "ussd.view",
+      "watch.read",
       "webhooks.manage",
     ],
   },
@@ -1003,6 +1016,7 @@ export const roles = [
       "ussd.shortcodes.manage",
       "ussd.simulate",
       "ussd.view",
+      "watch.read",
     ],
   },
   {
@@ -1128,6 +1142,7 @@ export const roles = [
       "reconstruction.view",
       "search.read",
       "ussd.view",
+      "watch.read",
     ],
   },
   {

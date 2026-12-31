@@ -17,10 +17,10 @@ without it no payment in the wallet app works. The blocks run side by side.
 | FPL-03 | Session, secret input, request key, face picture (CR-0012) | P-RUNTIME | FPL-01 | L | doing | SEC-110 SEC-111 SEC-112 SEC-113 |
 | FPL-04 | Proven keys in the assertion (CR-0013) | P-RUNTIME | FPL-03 | M | doing | SEC-037 |
 | FPL-05 | A form for money, and a file from a page | P-RUNTIME | BAS-03 | M | doing | DAT-005 |
-| FPL-06 | Signals and release records for an outside watch (CR-0011) | P-RUNTIME | FPL-01 D-07 | M | open | — |
-| FPL-07 | Rest of the runtime: push token, kept Dev app, packages, sync in the background | P-RUNTIME | BAS-03 | M | open | DEV-004 RT-060 SYN-014 |
-| FPL-08 | Data sources and local databases complete | P-RUNTIME | BAS-03 D-09 | M | open | DAT-001 DB-002 DB-003 |
-| FPL-09 | Early contracts proven across languages and versions | P-RUNTIME | BAS-03 | M | open | BND-008 BND-018 PXL-006 QA-003 QA-010 REL-003 REL-080 |
+| FPL-06 | Signals and release records for an outside watch (CR-0011) | P-RUNTIME | FPL-01 D-07 | M | doing | SEC-145 SEC-146 |
+| FPL-07 | Rest of the runtime: push token, kept Dev app, packages, sync in the background | P-RUNTIME | BAS-03 | M | doing | DEV-004 RT-060 SYN-014 |
+| FPL-08 | Data sources and local databases complete | P-RUNTIME | BAS-03 D-09 | M | doing | DAT-001 DB-002 DB-003 |
+| FPL-09 | Early contracts proven across languages and versions | P-RUNTIME | BAS-03 | M | doing | BND-008 BND-018 PXL-006 QA-003 QA-010 REL-003 REL-080 |
 | FPL-10 | Mini apps: one host runs apps of several partners (P16, CR-0008) | P-RUNTIME | FPL-04 FPL-05 D-07 | XL | open | HST-020 |
 | FPL-11 | Organisations kept apart on one installation (P16) | P-STUDIO | FPL-43 | L | open | SAAS-001 |
 | FPL-12 | Optional row: results of pure functions kept for a time | P-RUNTIME | FPL-10 | S | open | FN-014 |

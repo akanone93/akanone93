@@ -1,0 +1,136 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package plux.v1;
+
+import "google/protobuf/timestamp.proto";
+import "plux/v1/manifest.proto";
+
+option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
+
+// WatchService gives an application's own, independent watch the facts it
+// checks the platform with, and lets the application's owner stop an app or
+// a plugin with a key of their own (SEC-145, SEC-146, ADR-0155). Every fact is signed as devices or
+// auditors get it, so the watch need not trust this server's word. The
+// signed audit checkpoints are SecurityAdminService.ListAuditCheckpoints.
+service WatchService {
+  // ListReleaseRecords lists every manifest signed for an environment,
+  // oldest first, and the newest signed control document of each channel.
+  // Records of the last two minutes are repeated whatever after_id says,
+  // so that none is missed when two were signed at once: a watch knows a
+  // record by its id. Needs watch.read on the environment.
+  rpc ListReleaseRecords(ListReleaseRecordsRequest) returns (ListReleaseRecordsResponse) {}
+  // ListKeyUse lists the signed records of how often each signing key was
+  // used, one for each minute or longer span, oldest first. Needs
+  // watch.read on the organisation, and an installation that publishes
+  // them.
+  rpc ListKeyUse(ListKeyUseRequest) returns (ListKeyUseResponse) {}
+  // RegisterStopKey adds an Ed25519 public key whose signed orders stop
+  // things in one environment. Needs killswitch.manage on it.
+  rpc RegisterStopKey(RegisterStopKeyRequest) returns (RegisterStopKeyResponse) {}
+  rpc ListStopKeys(ListStopKeysRequest) returns (ListStopKeysResponse) {}
+  rpc RevokeStopKey(RevokeStopKeyRequest) returns (RevokeStopKeyResponse) {}
+  // SubmitStopOrder carries out a signed order. It needs no session: the
+  // signature is the authority. An order can stop and never start.
+  rpc SubmitStopOrder(SubmitStopOrderRequest) returns (SubmitStopOrderResponse) {}
+}
+
+message ReleaseRecord {
+  string id = 1;
+  string channel_key = 2;
+  int64 release_sequence = 3;
+  google.protobuf.Timestamp issued_at = 4;
+  // signed is the manifest devices receive, canonical JSON.
+  bytes signed = 5;
+  repeated Signature signatures = 6;
+}
+
+message ControlRecord {
+  string channel_key = 1;
+  int64 version = 2;
+  // signed is the signed control file devices receive.
+  bytes signed = 3;
+}
+
+message ListReleaseRecordsRequest {
+  string app_id = 1;
+  string environment_id = 2;
+  // after_id is the newest record the watch has; empty from the start.
+  string after_id = 3;
+}
+
+message ListReleaseRecordsResponse {
+  repeated ReleaseRecord records = 1;
+  repeated ControlRecord controls = 2;
+  // more says that there are further records after the last one.
+  bool more = 3;
+}
+
+message KeyUseRecord {
+  int64 sequence = 1;
+  // signed is canonical JSON: the span, the hash of the record before it
+  // and each key's number of signatures by kind.
+  bytes signed = 2;
+  Signature signature = 3;
+}
+
+message ListKeyUseRequest {
+  int64 after_sequence = 1;
+}
+
+message ListKeyUseResponse {
+  repeated KeyUseRecord records = 1;
+}
+
+message StopKey {
+  string id = 1;
+  string name = 2;
+  // public_key is the raw Ed25519 key, 32 bytes.
+  bytes public_key = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message RegisterStopKeyRequest {
+  string app_id = 1;
+  string environment_id = 2;
+  string name = 3;
+  bytes public_key = 4;
+}
+
+message RegisterStopKeyResponse {
+  StopKey key = 1;
+}
+
+message ListStopKeysRequest {
+  string app_id = 1;
+  string environment_id = 2;
+}
+
+message ListStopKeysResponse {
+  repeated StopKey keys = 1;
+}
+
+message RevokeStopKeyRequest {
+  string app_id = 1;
+  string environment_id = 2;
+  string id = 3;
+}
+
+message RevokeStopKeyResponse {}
+
+message SubmitStopOrderRequest {
+  // order is canonical JSON (RFC 8785) with the members type
+  // ("plux.stop.v1"), organization, app, environment, key, scope ("app" or
+  // "plugin"), target (the plugin's key, or empty for the app) and
+  // issued_at (RFC 3339, UTC).
+  bytes order = 1;
+  // signature is Ed25519 over the order's bytes.
+  bytes signature = 2;
+}
+
+message SubmitStopOrderResponse {
+  // channels are those the order was applied to.
+  repeated string channels = 1;
+}

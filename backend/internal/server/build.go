@@ -21,6 +21,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/config"
 	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/jobs"
+	"github.com/nightCode42/plux3/backend/internal/keyuse"
 	"github.com/nightCode42/plux3/backend/internal/observability"
 	"github.com/nightCode42/plux3/backend/internal/push"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -313,6 +314,9 @@ func addWorkerDeps(ctx context.Context, cfg *config.Config, log *slog.Logger, st
 	}()
 	deps.SVG = svgCompiler(ctx, cfg, log)
 	deps.Signer = backend
+	if deps.KeyUse != nil {
+		deps.Signer = deps.KeyUse.Signer(backend, keyKinds(cfg.Signing.Keys))
+	}
 	deps.ProductionSigning = backend.AllowedInProduction()
 	if err := attachBuilder(cfg, store, deps); err != nil {
 		return err
@@ -371,6 +375,10 @@ func buildWork(ctx context.Context, cfg *config.Config, log *slog.Logger, metric
 	}
 	queue := &JobQueue{}
 	deps := WorkDeps{Objects: store, Queue: queue, Log: log, Metrics: metrics, IdentityHTTP: o.identityHTTP, PushHTTP: o.pushHTTP, PushEndpoints: o.pushEnds, AuditSinks: o.auditSinks, AnalyticsStore: o.analytics, AnalyticsExporter: o.fileExporter, Identity: o.identity, Governance: o.governance}
+	if cfg.Audit.KeyUse {
+		deps.KeyUse = keyuse.NewCounter()
+		go deps.KeyUse.Run(ctx, db, log)
+	}
 	if cfg.Has(config.RoleAPI) && cfg.Builder.Address != "" {
 		// The Rust editor's route to the builder (FN-033). It carries no
 		// signer: only the worker role is given one (SRV-052).
@@ -398,10 +406,14 @@ func buildWork(ctx context.Context, cfg *config.Config, log *slog.Logger, metric
 	if err != nil {
 		return nil, nil, err
 	}
+	if deps.KeyUse != nil {
+		services.KeyUse = &keyuse.Publisher{DB: db, Signer: deps.Signer, Key: cfg.Signing.Keys.Audit}
+	}
 	workers := jobs.NewWorkers()
 	addWorkers(workers, services, deps, log)
 	periodic := append(MaintenanceJobs(workers, services, log),
 		CheckpointJobs(workers, services, cfg.Audit.CheckpointInterval.Duration(), log)...)
+	periodic = append(periodic, KeyUseJobs(workers, services)...)
 	periodic = append(periodic, ObjectAccessJobs(workers, services, log)...)
 	periodic = append(periodic, AttestationStatusJobs(workers, services, log)...)
 	periodic = append(periodic, AuditExportJobs(workers, services, o.edition, log)...)

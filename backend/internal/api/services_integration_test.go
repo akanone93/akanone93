@@ -653,6 +653,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		func() (string, http.Handler) { return pluxv1connect.NewDevSessionServiceHandler(h.DevSession(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewDevPhoneServiceHandler(h.DevPhone(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFreezeServiceHandler(h.Freeze(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewWatchServiceHandler(h.Watch(nil), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewComplianceServiceHandler(h.Compliance(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
 		func() (string, http.Handler) {

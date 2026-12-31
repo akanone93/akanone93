@@ -140,6 +140,8 @@ const (
 	FunnelDeleted        Action = "analytics.funnel_deleted"
 	ReleasesPurged       Action = "release.purged"
 	ControlChanged       Action = "release.control_changed"
+	StopKeyRegistered    Action = "release.stop_key_registered"
+	StopKeyRevoked       Action = "release.stop_key_revoked"
 	SnapshotRestored     Action = "snapshot.restored"
 	TemplateInstantiated Action = "template.instantiated"
 	// The library (STU-080 to STU-085, ADR-0098). LibraryItemCreated: a
@@ -679,7 +681,7 @@ var actions = sorted(
 	DocumentWritten, DocumentDeleted, DocumentRestored, DocumentPurged, DraftImported, AssetUploaded, AssetDeleted,
 	VersionPublished, PublishCancelled, ReleaseCreated, ReleasePromoted, ReleaseRolledBack, ReleasesPurged,
 	ReleaseRequestCreated, ReleaseRequestAdvanced, ReleaseRequestRefrozen, ReleaseRequestApprovalRequested,
-	ReleaseRequestReleased, ReleaseRequestCancelled, ReleaseRequestEnded, ReleaseRequestUpdated, ControlChanged, NativeCatalogueUploaded, A11yWaiverChanged, GoldensApproved,
+	ReleaseRequestReleased, ReleaseRequestCancelled, ReleaseRequestEnded, ReleaseRequestUpdated, ControlChanged, StopKeyRegistered, StopKeyRevoked, NativeCatalogueUploaded, A11yWaiverChanged, GoldensApproved,
 	RetentionSet, RetentionScheduled, RetentionCancelled, RetentionApplied, AnalyticsExportSet, AnalyticsExportDeleted, AnalyticsFileExportSet, AlertRuleSet, AlertRuleDeleted, FunnelSet, FunnelDeleted,
 	SnapshotRestored, TemplateInstantiated, LockAcquired, LockTakenOver, LockReleased, LockRequested,
 	DeviceRevoked, SecurityConfigSet, UpdateMetadataRootUploaded,

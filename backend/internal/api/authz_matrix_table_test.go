@@ -909,6 +909,20 @@ var matrix = map[string]entry{
 	"ControlService/GetControlDocument": atPerm(auth.AppRead, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.GetControlDocumentRequest{AppId: f.app, EnvironmentId: f.prod, ChannelKey: f.channel}
 	})),
+	"WatchService/ListReleaseRecords": atPerm(auth.WatchRead, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListReleaseRecordsRequest{AppId: f.app, EnvironmentId: f.prod}
+	})),
+	"WatchService/ListKeyUse": atPerm(auth.WatchRead, anyone(&pluxv1.ListKeyUseRequest{})),
+	"WatchService/ListStopKeys": atPerm(auth.KillswitchManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListStopKeysRequest{AppId: f.app, EnvironmentId: f.prod}
+	})),
+	"WatchService/RegisterStopKey": atPerm(auth.KillswitchManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RegisterStopKeyRequest{AppId: f.app, EnvironmentId: f.prod, Name: "owner"}
+	})),
+	"WatchService/RevokeStopKey": atPerm(auth.KillswitchManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RevokeStopKeyRequest{AppId: f.app, EnvironmentId: f.prod, Id: unknownID}
+	})),
+	"WatchService/SubmitStopOrder": {kind: public, build: anyone(&pluxv1.SubmitStopOrderRequest{})},
 	"ControlService/SetKillSwitch": atPerm(auth.KillswitchManage, fixed(func(f *matrixFixture) proto.Message {
 		return &pluxv1.SetKillSwitchRequest{AppId: f.app, EnvironmentId: f.prod, ChannelKey: f.channel, KillSwitch: &pluxv1.KillSwitchEntry{Scope: pluxv1.KillSwitchScope_KILL_SWITCH_SCOPE_PLUGIN, Target: "loans"}}
 	})),

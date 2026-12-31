@@ -19353,6 +19353,251 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.SimulateStepResponse'
+  /plux.v1.WatchService/ListKeyUse:
+    post:
+      tags:
+        - plux.v1.WatchService
+      summary: ListKeyUse
+      description: |-
+        ListKeyUse lists the signed records of how often each signing key was
+         used, one for each minute or longer span, oldest first. Needs
+         watch.read on the organisation, and an installation that publishes
+         them.
+      operationId: plux.v1.WatchService.ListKeyUse
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListKeyUseRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListKeyUseResponse'
+  /plux.v1.WatchService/ListReleaseRecords:
+    post:
+      tags:
+        - plux.v1.WatchService
+      summary: ListReleaseRecords
+      description: |-
+        ListReleaseRecords lists every manifest signed for an environment,
+         oldest first, and the newest signed control document of each channel.
+         Records of the last two minutes are repeated whatever after_id says,
+         so that none is missed when two were signed at once: a watch knows a
+         record by its id. Needs watch.read on the environment.
+      operationId: plux.v1.WatchService.ListReleaseRecords
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListReleaseRecordsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListReleaseRecordsResponse'
+  /plux.v1.WatchService/ListStopKeys:
+    post:
+      tags:
+        - plux.v1.WatchService
+      summary: ListStopKeys
+      operationId: plux.v1.WatchService.ListStopKeys
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListStopKeysRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListStopKeysResponse'
+  /plux.v1.WatchService/RegisterStopKey:
+    post:
+      tags:
+        - plux.v1.WatchService
+      summary: RegisterStopKey
+      description: |-
+        RegisterStopKey adds an Ed25519 public key whose signed orders stop
+         things in one environment. Needs killswitch.manage on it.
+      operationId: plux.v1.WatchService.RegisterStopKey
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RegisterStopKeyRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RegisterStopKeyResponse'
+  /plux.v1.WatchService/RevokeStopKey:
+    post:
+      tags:
+        - plux.v1.WatchService
+      summary: RevokeStopKey
+      operationId: plux.v1.WatchService.RevokeStopKey
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RevokeStopKeyRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RevokeStopKeyResponse'
+  /plux.v1.WatchService/SubmitStopOrder:
+    post:
+      tags:
+        - plux.v1.WatchService
+      summary: SubmitStopOrder
+      description: |-
+        SubmitStopOrder carries out a signed order. It needs no session: the
+         signature is the authority. An order can stop and never start.
+      operationId: plux.v1.WatchService.SubmitStopOrder
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SubmitStopOrderRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SubmitStopOrderResponse'
   /plux.v1.WebhookService/CreateWebhook:
     post:
       tags:
@@ -23324,6 +23569,23 @@ components:
       title: ControlFlags
       additionalProperties: false
       description: ControlFlags are the switches a device obeys (REL-030).
+    plux.v1.ControlRecord:
+      type: object
+      properties:
+        channelKey:
+          type: string
+          title: channel_key
+        version:
+          type: string
+          title: version
+          format: int64
+        signed:
+          type: string
+          title: signed
+          format: byte
+          description: signed is the signed control file devices receive.
+      title: ControlRecord
+      additionalProperties: false
     plux.v1.ControlRelease:
       type: object
       properties:
@@ -32219,6 +32481,26 @@ components:
         - KEY_STORAGE_STRONGBOX
         - KEY_STORAGE_SECURE_ENCLAVE
       description: KeyStorage says where a device key is held (SEC-002).
+    plux.v1.KeyUseRecord:
+      type: object
+      properties:
+        sequence:
+          type: string
+          title: sequence
+          format: int64
+        signed:
+          type: string
+          title: signed
+          format: byte
+          description: |-
+            signed is canonical JSON: the span, the hash of the record before it
+             and each key's number of signatures by kind.
+        signature:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Signature'
+          title: signature
+      title: KeyUseRecord
+      additionalProperties: false
     plux.v1.KillSwitchEntry:
       type: object
       properties:
@@ -33673,6 +33955,25 @@ components:
           title: requests
       title: ListJoinRequestsResponse
       additionalProperties: false
+    plux.v1.ListKeyUseRequest:
+      type: object
+      properties:
+        afterSequence:
+          type: string
+          title: after_sequence
+          format: int64
+      title: ListKeyUseRequest
+      additionalProperties: false
+    plux.v1.ListKeyUseResponse:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.KeyUseRecord'
+          title: records
+      title: ListKeyUseResponse
+      additionalProperties: false
     plux.v1.ListLibraryComponentsRequest:
       type: object
       properties:
@@ -34137,6 +34438,40 @@ components:
             - $ref: '#/components/schemas/plux.v1.PageResult'
           title: page
       title: ListReconstructionsResponse
+      additionalProperties: false
+    plux.v1.ListReleaseRecordsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+        afterId:
+          type: string
+          title: after_id
+          description: after_id is the newest record the watch has; empty from the start.
+      title: ListReleaseRecordsRequest
+      additionalProperties: false
+    plux.v1.ListReleaseRecordsResponse:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ReleaseRecord'
+          title: records
+        controls:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ControlRecord'
+          title: controls
+        more:
+          type: boolean
+          title: more
+          description: more says that there are further records after the last one.
+      title: ListReleaseRecordsResponse
       additionalProperties: false
     plux.v1.ListReleaseRequestsRequest:
       type: object
@@ -34619,6 +34954,27 @@ components:
             - $ref: '#/components/schemas/plux.v1.PageResult'
           title: page
       title: ListSnapshotsResponse
+      additionalProperties: false
+    plux.v1.ListStopKeysRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+      title: ListStopKeysRequest
+      additionalProperties: false
+    plux.v1.ListStopKeysResponse:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.StopKey'
+          title: keys
+      title: ListStopKeysResponse
       additionalProperties: false
     plux.v1.ListSubscriptionsRequest:
       type: object
@@ -37599,6 +37955,33 @@ components:
           title: short_code
       title: RegisterShortCodeResponse
       additionalProperties: false
+    plux.v1.RegisterStopKeyRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+        name:
+          type: string
+          title: name
+        publicKey:
+          type: string
+          title: public_key
+          format: byte
+      title: RegisterStopKeyRequest
+      additionalProperties: false
+    plux.v1.RegisterStopKeyResponse:
+      type: object
+      properties:
+        key:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.StopKey'
+          title: key
+      title: RegisterStopKeyResponse
+      additionalProperties: false
     plux.v1.RejectProposalRequest:
       type: object
       properties:
@@ -37720,6 +38103,35 @@ components:
     plux.v1.ReleaseLockResponse:
       type: object
       title: ReleaseLockResponse
+      additionalProperties: false
+    plux.v1.ReleaseRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        channelKey:
+          type: string
+          title: channel_key
+        releaseSequence:
+          type: string
+          title: release_sequence
+          format: int64
+        issuedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: issued_at
+        signed:
+          type: string
+          title: signed
+          format: byte
+          description: signed is the manifest devices receive, canonical JSON.
+        signatures:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.Signature'
+          title: signatures
+      title: ReleaseRecord
       additionalProperties: false
     plux.v1.ReleaseRequest:
       type: object
@@ -38761,6 +39173,24 @@ components:
     plux.v1.RevokeSessionResponse:
       type: object
       title: RevokeSessionResponse
+      additionalProperties: false
+    plux.v1.RevokeStopKeyRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+        id:
+          type: string
+          title: id
+      title: RevokeStopKeyRequest
+      additionalProperties: false
+    plux.v1.RevokeStopKeyResponse:
+      type: object
+      title: RevokeStopKeyResponse
       additionalProperties: false
     plux.v1.RevokeUssdExceptionRequest:
       type: object
@@ -41900,6 +42330,26 @@ components:
           title: experiment
       title: StopExperimentResponse
       additionalProperties: false
+    plux.v1.StopKey:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        name:
+          type: string
+          title: name
+        publicKey:
+          type: string
+          title: public_key
+          format: byte
+          description: public_key is the raw Ed25519 key, 32 bytes.
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+      title: StopKey
+      additionalProperties: false
     plux.v1.StorageArea:
       type: object
       properties:
@@ -42026,6 +42476,36 @@ components:
         - SUBJECT_KIND_USER
         - SUBJECT_KIND_END_USER
       description: SubjectKind says what a subject identifier names.
+    plux.v1.SubmitStopOrderRequest:
+      type: object
+      properties:
+        order:
+          type: string
+          title: order
+          format: byte
+          description: |-
+            order is canonical JSON (RFC 8785) with the members type
+             ("plux.stop.v1"), organization, app, environment, key, scope ("app" or
+             "plugin"), target (the plugin's key, or empty for the app) and
+             issued_at (RFC 3339, UTC).
+        signature:
+          type: string
+          title: signature
+          format: byte
+          description: signature is Ed25519 over the order's bytes.
+      title: SubmitStopOrderRequest
+      additionalProperties: false
+    plux.v1.SubmitStopOrderResponse:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: string
+          title: channels
+          description: channels are those the order was applied to.
+      title: SubmitStopOrderResponse
+      additionalProperties: false
     plux.v1.SubscribeRequest:
       type: object
       properties:
@@ -44809,3 +45289,10 @@ tags:
        the security profile (USSD-020, USSD-026, ADR-0126, ADR-0127). They are
        run-time configuration: a change is audited and takes effect without a
        release. Every call names an app and one of its environments.
+  - name: plux.v1.WatchService
+    description: |-
+      WatchService gives an application's own, independent watch the facts it
+       checks the platform with, and lets the application's owner stop an app or
+       a plugin with a key of their own (SEC-145, SEC-146, ADR-0155). Every fact is signed as devices or
+       auditors get it, so the watch need not trust this server's word. The
+       signed audit checkpoints are SecurityAdminService.ListAuditCheckpoints.

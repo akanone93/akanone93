@@ -230,6 +230,11 @@ type Audit struct {
 	// how many entries could be removed from the end of a chain before a
 	// signed checkpoint betrays it.
 	CheckpointInterval Duration `json:"checkpointInterval"`
+	// KeyUse publishes, signed and once a minute, how often each signing
+	// key was used, for an independent watch (SEC-145). Whoever holds
+	// watch.read in any organisation reads it, so an installation that
+	// several organisations share leaves it off.
+	KeyUse bool `json:"keyUse"`
 }
 
 // UpdateMetadata configures the four roles of the update metadata

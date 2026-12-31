@@ -228,5 +228,5 @@ shows a hardware key and `AL2`.
 - **Do:** `docker compose -f deploy/compose/compose.yaml exec plux-server plux-server audit verify -config /etc/plux/plux.yaml`.
 - **Expect:** exit 0; the chain and its signed checkpoints verify.
 - **Why:** the audit log is tamper-evident (SEC-140, SEC-141).
-- **Look at:** `audit.checkpointInterval` (1 hour) in the server config.
+- **Look at:** `audit.checkpointInterval` (1 minute) in the server config.
 - **Result:** ☐ pass ☐ fail — notes:

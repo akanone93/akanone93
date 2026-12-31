@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/compiler/media"
+	"github.com/nightCode42/plux3/backend/internal/keyuse"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
@@ -131,6 +132,9 @@ type Services struct {
 	// Checkpointer signs them; nil where the process holds no signer,
 	// which is every process without the worker role (ADR-0006).
 	Checkpointer *audit.Checkpointer
+	// KeyUse signs and lists the records of the use of signing keys; nil
+	// unless the installation publishes them (SEC-145).
+	KeyUse *keyuse.Publisher
 	// SecurityConfig holds the environments' security configurations
 	// (SEC-182).
 	SecurityConfig *seccfg.Service
@@ -261,6 +265,9 @@ type Services struct {
 // and the signer (SRV-052, ADR-0006). The zero value refuses uploads and
 // leaves releases out.
 type WorkDeps struct {
+	// KeyUse counts the signatures of this process; nil unless the
+	// installation publishes them (SEC-145).
+	KeyUse *keyuse.Counter
 	// AnalyticsStore is the enterprise edition's analytics store; nil uses
 	// PostgreSQL (ANL-010).
 	AnalyticsStore analytics.Store
@@ -638,6 +645,9 @@ func newServiceKit(cfg *config.Config, db *storage.DB, shared cache.Cache, set l
 	tokenSigner, err := tokenSignerFor(cfg, backend)
 	if err != nil {
 		return nil, err
+	}
+	if work.KeyUse != nil && tokenSigner != nil {
+		tokenSigner = work.KeyUse.TokenSigner(tokenSigner)
 	}
 	backend = signing.CrypterOnly(backend)
 	gen := NewIDs()
@@ -1385,7 +1395,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 // the always-present ones first, then those that depend on a built service.
 func apiRegistrations(svc *Services, h *api.Handlers, opts connect.HandlerOption) []func() (string, http.Handler) {
 	return slices.Concat(
-		coreRegistrations(h, opts),
+		coreRegistrations(h, svc.KeyUse, opts),
 		authoringRegistrations(svc, h, opts),
 		operationsRegistrations(svc, h, opts),
 		notifyRegistrations(svc, h, opts),
@@ -1393,7 +1403,7 @@ func apiRegistrations(svc *Services, h *api.Handlers, opts connect.HandlerOption
 }
 
 // coreRegistrations lists the services every API process mounts.
-func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (string, http.Handler) {
+func coreRegistrations(h *api.Handlers, keyUse *keyuse.Publisher, opts connect.HandlerOption) []func() (string, http.Handler) {
 	return []func() (string, http.Handler){
 		func() (string, http.Handler) { return pluxv1connect.NewIdentityServiceHandler(h.Identity(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewOrgServiceHandler(h.Org(), opts) },
@@ -1401,6 +1411,7 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 		func() (string, http.Handler) { return pluxv1connect.NewApprovalServiceHandler(h.Approval(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewBreakGlassServiceHandler(h.BreakGlass(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFreezeServiceHandler(h.Freeze(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewWatchServiceHandler(h.Watch(keyUse), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewComplianceServiceHandler(h.Compliance(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
 		func() (string, http.Handler) {

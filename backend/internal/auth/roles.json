@@ -53,7 +53,8 @@
         "ussd.sessions.end",
         "ussd.shortcodes.manage",
         "ussd.simulate",
-        "ussd.view"
+        "ussd.view",
+        "watch.read"
       ]
     },
     {
@@ -184,7 +185,8 @@
         "plugin.read",
         "reconstruction.view",
         "search.read",
-        "ussd.view"
+        "ussd.view",
+        "watch.read"
       ]
     },
     {

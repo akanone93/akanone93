@@ -59,7 +59,7 @@ func Defaults() Config {
 		}},
 		// Where the server image installs them (backend/Dockerfile).
 		Assets: Assets{SVGCompiler: "/usr/local/bin/plux-svgc", PathOps: "/usr/local/lib/plux/libpath_ops.so"},
-		Audit:  Audit{CheckpointInterval: Duration(3600e9)},
+		Audit:  Audit{CheckpointInterval: Duration(60e9)},
 		// FN-017: 10 s to connect, 60 s idle, 5 min and 64 MiB per tunnel,
 		// 1024 tunnels, and only the web's ports.
 		Egress: Egress{
