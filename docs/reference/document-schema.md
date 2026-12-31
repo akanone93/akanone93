@@ -153,6 +153,7 @@ A document-tightenable subset of the security profile. May only tighten the effe
 | Property | Type | Required | Description |
 |---|---|---|---|
 | `allowDirectDataSources` | boolean |  |  |
+| `minimumTransport` | [DataSourceTransport](#datasourcetransport) |  | Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. |
 | `minAssuranceForSync` | [AssuranceLevel](#assurancelevel) |  |  |
 | `screenshotBlockingDefault` | boolean |  |  |
 | `inactivityLock` | boolean |  |  |
@@ -417,6 +418,7 @@ A data source with its value type and design-time mock (SCH-024, DAT-080).
 | `mock` | JSON value | yes | A JSON value interpreted against a declared type (defaults, mocks, environment values). |
 | `config` | JSON value |  | Kind-specific configuration, validated from P5 (DAT-001). |
 | `route` | [DataSourceRoute](#datasourceroute) |  | Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it (SEC-030). |
+| `transport` | [DataSourceTransport](#datasourcetransport) |  | Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. |
 | `transaction` | [DataSourceTransaction](#datasourcetransaction) |  | JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler enforces that. |
 | `requiresAssurance` | [AssuranceLevel](#assurancelevel) |  |  |
 | `description` | string |  | Human-readable description. |
@@ -441,6 +443,12 @@ JSON Pointers into the operation's input naming the fields that are signed for S
 | `currency` | string | yes | Pointer to the currency. |
 | `payee` | string | yes | Pointer to the payee. |
 | `summary` | string |  | Pointer to a human-readable summary. |
+
+### DataSourceTransport
+
+Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`.
+
+One of `mapped`, `direct`, `sealed`.
 
 ### DataSourceTriggers
 

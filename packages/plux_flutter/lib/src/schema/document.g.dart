@@ -440,13 +440,14 @@ final class AppSecurity {
 /// A document-tightenable subset of the security profile. May only tighten the
 /// effective profile (SEC-181); checked by the compiler and the server.
 final class AppSecuritySettings {
-  const AppSecuritySettings({this.allowDirectDataSources, this.minAssuranceForSync, this.screenshotBlockingDefault, this.inactivityLock, this.inactivityLockTimeout, this.raspRootHookingResponse});
+  const AppSecuritySettings({this.allowDirectDataSources, this.minimumTransport, this.minAssuranceForSync, this.screenshotBlockingDefault, this.inactivityLock, this.inactivityLockTimeout, this.raspRootHookingResponse});
 
   /// Decodes a JSON object.
   factory AppSecuritySettings.fromJson(Object json) {
     final m = json as Map<String, Object?>;
     return AppSecuritySettings(
       allowDirectDataSources: m['allowDirectDataSources'] == null ? null : m['allowDirectDataSources']! as bool,
+      minimumTransport: m['minimumTransport'] == null ? null : DataSourceTransport.fromJson(m['minimumTransport']!),
       minAssuranceForSync: m['minAssuranceForSync'] == null ? null : AssuranceLevel.fromJson(m['minAssuranceForSync']!),
       screenshotBlockingDefault: m['screenshotBlockingDefault'] == null ? null : m['screenshotBlockingDefault']! as bool,
       inactivityLock: m['inactivityLock'] == null ? null : m['inactivityLock']! as bool,
@@ -456,6 +457,10 @@ final class AppSecuritySettings {
   }
 
   final bool? allowDirectDataSources;
+  /// Absent means `mapped`: the gateway reads the call and maps it. `direct`
+  /// passes the call of the runtime on unchanged; `sealed` also encrypts it, so
+  /// that only the application can read it (SEC-033). Both need route `plux`.
+  final DataSourceTransport? minimumTransport;
   final AssuranceLevel? minAssuranceForSync;
   final bool? screenshotBlockingDefault;
   final bool? inactivityLock;
@@ -467,6 +472,7 @@ final class AppSecuritySettings {
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
         if (allowDirectDataSources != null) 'allowDirectDataSources': allowDirectDataSources!,
+        if (minimumTransport != null) 'minimumTransport': minimumTransport!.toJson(),
         if (minAssuranceForSync != null) 'minAssuranceForSync': minAssuranceForSync!.toJson(),
         if (screenshotBlockingDefault != null) 'screenshotBlockingDefault': screenshotBlockingDefault!,
         if (inactivityLock != null) 'inactivityLock': inactivityLock!,
@@ -1288,7 +1294,7 @@ enum Curve {
 
 /// A data source with its value type and design-time mock (SCH-024, DAT-080).
 final class DataSource {
-  const DataSource({required this.id, required this.name, required this.kind, required this.type, required this.mock, this.config, this.route, this.transaction, this.requiresAssurance, this.description});
+  const DataSource({required this.id, required this.name, required this.kind, required this.type, required this.mock, this.config, this.route, this.transport, this.transaction, this.requiresAssurance, this.description});
 
   /// Decodes a JSON object.
   factory DataSource.fromJson(Object json) {
@@ -1301,6 +1307,7 @@ final class DataSource {
       mock: m['mock'],
       config: m.containsKey('config') ? JsonValue(m['config']) : null,
       route: m['route'] == null ? null : DataSourceRoute.fromJson(m['route']!),
+      transport: m['transport'] == null ? null : DataSourceTransport.fromJson(m['transport']!),
       transaction: m['transaction'] == null ? null : DataSourceTransaction.fromJson(m['transaction']!),
       requiresAssurance: m['requiresAssurance'] == null ? null : AssuranceLevel.fromJson(m['requiresAssurance']!),
       description: m['description'] == null ? null : m['description']! as String,
@@ -1324,6 +1331,10 @@ final class DataSource {
   /// gateway (`plux`) or straight to the origin (`direct`). Direct is an
   /// opt-in; a security profile may refuse it (SEC-030).
   final DataSourceRoute? route;
+  /// Absent means `mapped`: the gateway reads the call and maps it. `direct`
+  /// passes the call of the runtime on unchanged; `sealed` also encrypts it, so
+  /// that only the application can read it (SEC-033). Both need route `plux`.
+  final DataSourceTransport? transport;
   /// JSON Pointers into the operation's input naming the fields that are signed
   /// for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler
   /// enforces that.
@@ -1341,6 +1352,7 @@ final class DataSource {
         'mock': mock,
         if (config != null) 'config': config!.value,
         if (route != null) 'route': route!.toJson(),
+        if (transport != null) 'transport': transport!.toJson(),
         if (transaction != null) 'transaction': transaction!.toJson(),
         if (requiresAssurance != null) 'requiresAssurance': requiresAssurance!.toJson(),
         if (description != null) 'description': description!,
@@ -1422,6 +1434,27 @@ final class DataSourceTransaction {
         'payee': payee,
         if (summary != null) 'summary': summary!,
       };
+}
+
+/// Absent means `mapped`: the gateway reads the call and maps it. `direct`
+/// passes the call of the runtime on unchanged; `sealed` also encrypts it, so
+/// that only the application can read it (SEC-033). Both need route `plux`.
+enum DataSourceTransport {
+  mapped('mapped'),
+  direct('direct'),
+  sealed('sealed');
+
+  const DataSourceTransport(this.json);
+
+  /// Decodes a JSON value.
+  factory DataSourceTransport.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown DataSourceTransport', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
 }
 
 /// Handlers of a data source's events (ACT-002): the loaded value is onLoaded's

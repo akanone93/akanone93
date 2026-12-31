@@ -166,6 +166,8 @@ export interface AppSecurity {
 /** A document-tightenable subset of the security profile. May only tighten the effective profile (SEC-181); checked by the compiler and the server. */
 export interface AppSecuritySettings {
   readonly allowDirectDataSources?: boolean;
+  /** Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. */
+  readonly minimumTransport?: DataSourceTransport;
   readonly minAssuranceForSync?: AssuranceLevel;
   readonly screenshotBlockingDefault?: boolean;
   readonly inactivityLock?: boolean;
@@ -477,6 +479,8 @@ export interface DataSource {
   readonly config?: JsonValue;
   /** Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it (SEC-030). */
   readonly route?: DataSourceRoute;
+  /** Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. */
+  readonly transport?: DataSourceTransport;
   /** JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler enforces that. */
   readonly transaction?: DataSourceTransaction;
   readonly requiresAssurance?: AssuranceLevel;
@@ -504,6 +508,9 @@ export interface DataSourceTransaction {
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
+
+/** Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. */
+export type DataSourceTransport = "mapped" | "direct" | "sealed";
 
 /** Handlers of a data source's events (ACT-002): the loaded value is onLoaded's `event`, the error onFailed's; a stream's message, mapped to the source's type, is onMessage's; a transfer's progress is onProgress's (DAT-012, DAT-031); an offline mutation's replay ends in onSynced, onSyncFailed or onConflict, whose `event` names the operation, the idempotency key and the status (DAT-020). */
 export interface DataSourceTriggers {

@@ -200,6 +200,10 @@ const (
 	// MinAssuranceForSync: The lowest assurance level a device must hold to sync
 	// plugins. (SEC-007)
 	MinAssuranceForSync Key = "minAssuranceForSync"
+	// MinimumTransport: The weakest way in which a data source may reach the
+	// application: mapped by the gateway, passed on unchanged, or sealed so that
+	// only the application can read it. (SEC-033, SEC-182)
+	MinimumTransport Key = "minimumTransport"
 	// PinnedMediaOnly: Whether video and audio are downloaded through the pinned
 	// client to a temporary file before they play, because the platform players
 	// cannot pin certificates. (SEC-041, SEC-080, AST-002)
@@ -422,6 +426,13 @@ func All() []Setting {
 			Defaults:        Defaults{Standard: TextValue("AL0"), Strict: TextValue("AL1"), Maximum: TextValue("AL2")},
 			TravelsToDevice: true, Phase: "P6", Requirements: []string{"SEC-007"},
 			Description: "The lowest assurance level a device must hold to sync plugins.",
+		},
+		{
+			Key: MinimumTransport, Type: TypeEnum, Tighter: TighterOrder,
+			Values:          []string{"mapped", "direct", "sealed"},
+			Defaults:        Defaults{Standard: TextValue("mapped"), Strict: TextValue("mapped"), Maximum: TextValue("mapped")},
+			TravelsToDevice: true, Phase: "P6", Requirements: []string{"SEC-033", "SEC-182"},
+			Description: "The weakest way in which a data source may reach the application: mapped by the gateway, passed on unchanged, or sealed so that only the application can read it.",
 		},
 		{
 			Key: PinnedMediaOnly, Type: TypeBool, Tighter: TighterTrue,

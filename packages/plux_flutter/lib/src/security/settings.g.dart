@@ -54,6 +54,10 @@ enum SecuritySetting {
   inactivityLockTimeout('inactivityLockTimeout', SecuritySettingType.seconds, 300, 300, 120),
   /// The lowest assurance level a device must hold to sync plugins.
   minAssuranceForSync('minAssuranceForSync', SecuritySettingType.choice, 'AL0', 'AL1', 'AL2'),
+  /// The weakest way in which a data source may reach the application: mapped
+  /// by the gateway, passed on unchanged, or sealed so that only the
+  /// application can read it.
+  minimumTransport('minimumTransport', SecuritySettingType.choice, 'mapped', 'mapped', 'mapped'),
   /// Whether video and audio are downloaded through the pinned client to a
   /// temporary file before they play, because the platform players cannot pin
   /// certificates.

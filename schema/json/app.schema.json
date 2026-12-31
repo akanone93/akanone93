@@ -328,6 +328,9 @@
             "allowDirectDataSources": {
               "type": "boolean"
             },
+            "minimumTransport": {
+              "$ref": "common.schema.json#/$defs/dataSourceTransport"
+            },
             "minAssuranceForSync": {
               "$ref": "common.schema.json#/$defs/assuranceLevel"
             },

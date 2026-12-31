@@ -515,6 +515,14 @@
       ],
       "description": "Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it (SEC-030)."
     },
+    "dataSourceTransport": {
+      "enum": [
+        "mapped",
+        "direct",
+        "sealed"
+      ],
+      "description": "Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`."
+    },
     "dataSource": {
       "type": "object",
       "description": "A data source with its value type and design-time mock (SCH-024, DAT-080).",
@@ -548,6 +556,9 @@
         },
         "route": {
           "$ref": "#/$defs/dataSourceRoute"
+        },
+        "transport": {
+          "$ref": "#/$defs/dataSourceTransport"
         },
         "transaction": {
           "type": "object",

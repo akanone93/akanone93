@@ -1223,6 +1223,9 @@ Every device → server request is protected by an OAuth 2.0 access token that i
 | `SEC-030` | P6 | MUST | A device request to a data source's API **MUST** travel through the Plux gateway unless the data source opts into direct calls (`route: direct`). The profile setting `allowDirectDataSources` **MUST** be able to refuse direct calls (refused under `maximum` by default, `PLX-6063`); the compiler **MUST** warn when a direct data source requires an assurance level, which the server cannot enforce on a direct call. | DONE |
 | `SEC-031` | P6 | MUST | The gateway **MUST** forward only to upstreams registered on the server for the app and environment, refusing other destinations and private addresses unless an upstream allows them (`SEC-105`); it **MUST** authenticate to each upstream (mutual TLS, OAuth 2.0 client credentials, or a key held encrypted, `SEC-106`) and add a signed Plux assertion carrying the device, app, environment, assurance level and verified user; it **MUST NOT** log or store request or response bodies. | DONE |
 | `SEC-032` | P6 | MUST | A call that carries a transaction signature **MUST** be accepted only through the gateway: the server verifies the signature, the challenge and the dynamic linking before it forwards (`SEC-028`), and the upstream receives the server's verified assertion, not the device's signature to check (`PLX-6073`). An approval given over USSD passes the same checks, and the assertion names the channel and its factors (`USSD-027`). | DONE |
+| `SEC-033` | P6 | MUST | A data source or operation **MAY** name a `transport`: `mapped` (default), `direct`, passed on by the gateway unchanged, or `sealed`, encrypted by the runtime with HPKE (RFC 9180) so that only the application can read it. The runtime **MUST** accept the answer and each stream message of a sealed call only if it opens under the key of that call; `minimumTransport` of the security settings and of the host **MUST** refuse a weaker way (`PLX-6077`); the assertion **MUST** cover the body (ADR-0150). | WIP |
+| `SEC-034` | P6 | MUST | The runtime **MUST** take the application's keys only from a key document signed by one of two roots built into the host app, for this application and environment, with a number not below the highest it has seen, and with versions and methods it knows; an ended key **MUST NOT** be used (`PLX-6076`, ADR-0150). | WIP |
+| `SEC-035` | P6 | MAY | If the host sets a second address, the runtime **MUST** send the same bytes of a sealed call there when the gateway gives no answer in the set time or refuses for a reason of its own, and only for `sealed` (ADR-0150). | WIP |
 
 ### 15.4 Transport
 
@@ -1333,6 +1336,7 @@ Security profiles bundle settings so that operators do not need to understand fi
 | Device-placed functions | ✔ | ✔ | disabled by default |
 | Software DPoP keys (`allowSoftwareKeys`, `SEC-001`) | accepted, capped at AL1 | refused | refused |
 | Direct data-source calls (`allowDirectDataSources`, `SEC-030`) | allowed | allowed | refused |
+| Weakest way of a call (`minimumTransport`, `SEC-033`) | `mapped` | `mapped` | `mapped` |
 | Play Integrity verdict for AL2 (`androidDeviceVerdictAL2`) | `MEETS_BASIC_INTEGRITY` | `MEETS_DEVICE_INTEGRITY` | `MEETS_DEVICE_INTEGRITY` |
 | Play Integrity on every Android refresh (`androidRefreshRequiresIntegrity`) | – | – | – |
 | Re-attestation interval (`reattestationInterval`) | 24 h | 24 h | 24 h |
@@ -2245,6 +2249,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0134 | The `ai` role: no listener, no signer, and providers reached only through `egress` | P12 |
 | 0135 | AI output is a proposal that a person accepts, change by change | P12 |
 | 0136 | The MCP server is a local command that reads and proposes (parked) | – |
+| 0150 | An application may have its calls passed on unchanged or sealed | P6 |
 
 ---
 
@@ -3428,10 +3433,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.39.3 |
+| Version | 1.40.0 |
 | Status | Draft (living document) |
-| Date | 2026-12-24 |
-| Supersedes | 1.39.2 |
+| Date | 2026-12-31 |
+| Supersedes | 1.39.3 |
+| 1.40.0 | 2026-12-31 | `SEC-033` to `SEC-035`, new: direct and sealed calls, the key document of the application, and a second address (maintainer, 2026-12-31; request CR-0010; ADR-0150). Appendix F gets `PLX-6075` to `PLX-6078`. |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |
 | 1.39.2 | 2026-12-24 | Appendix G.1: the metrics of the `ai` role (`OBS-002`). `AI-001` to `AI-006`, `AI-010`, `AI-040` to `AI-044` and `AI-051` are `WIP`: their server part is built and tested with recorded answers; Studio and a live model are open. |
 | 1.39.1 | 2026-12-24 | Appendix H.1: `egress.ai` (the `ai` role's certificate name and the local models it may reach, ADR-0134), and `ai.enabled` shows its default, `false`. A clarification. |

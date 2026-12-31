@@ -284,10 +284,15 @@ type AppSecurity struct {
 // profile. May only tighten the effective profile (SEC-181); checked by the
 // compiler and the server.
 type AppSecuritySettings struct {
-	AllowDirectDataSources    *bool          `json:"allowDirectDataSources,omitempty"`
-	MinAssuranceForSync       AssuranceLevel `json:"minAssuranceForSync,omitempty"`
-	ScreenshotBlockingDefault *bool          `json:"screenshotBlockingDefault,omitempty"`
-	InactivityLock            *bool          `json:"inactivityLock,omitempty"`
+	AllowDirectDataSources *bool `json:"allowDirectDataSources,omitempty"`
+	// MinimumTransport: Absent means `mapped`: the gateway reads the call and
+	// maps it. `direct` passes the call of the runtime on unchanged; `sealed`
+	// also encrypts it, so that only the application can read it (SEC-033). Both
+	// need route `plux`.
+	MinimumTransport          DataSourceTransport `json:"minimumTransport,omitempty"`
+	MinAssuranceForSync       AssuranceLevel      `json:"minAssuranceForSync,omitempty"`
+	ScreenshotBlockingDefault *bool               `json:"screenshotBlockingDefault,omitempty"`
+	InactivityLock            *bool               `json:"inactivityLock,omitempty"`
 	// InactivityLockTimeout: Seconds.
 	InactivityLockTimeout *int64 `json:"inactivityLockTimeout,omitempty"`
 	// RaspRootHookingResponse: How the runtime answers a rooted or hooked device
@@ -704,6 +709,11 @@ type DataSource struct {
 	// the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is
 	// an opt-in; a security profile may refuse it (SEC-030).
 	Route DataSourceRoute `json:"route,omitempty"`
+	// Transport: Absent means `mapped`: the gateway reads the call and maps it.
+	// `direct` passes the call of the runtime on unchanged; `sealed` also
+	// encrypts it, so that only the application can read it (SEC-033). Both need
+	// route `plux`.
+	Transport DataSourceTransport `json:"transport,omitempty"`
 	// Transaction: JSON Pointers into the operation's input naming the fields
 	// that are signed for SCA dynamic linking (SEC-028). Requires route `plux`;
 	// the compiler enforces that.
@@ -770,6 +780,28 @@ type DataSourceTransaction struct {
 	Payee string `json:"payee"`
 	// Summary: Pointer to a human-readable summary.
 	Summary string `json:"summary,omitempty"`
+}
+
+// DataSourceTransport — Absent means `mapped`: the gateway reads the call
+// and maps it. `direct` passes the call of the runtime on unchanged; `sealed`
+// also encrypts it, so that only the application can read it (SEC-033). Both
+// need route `plux`.
+type DataSourceTransport string
+
+// Values of DataSourceTransport.
+const (
+	DataSourceTransportMapped DataSourceTransport = "mapped"
+	DataSourceTransportDirect DataSourceTransport = "direct"
+	DataSourceTransportSealed DataSourceTransport = "sealed"
+)
+
+// Valid reports whether v is one of the values of DataSourceTransport.
+func (v DataSourceTransport) Valid() bool {
+	switch v {
+	case DataSourceTransportMapped, DataSourceTransportDirect, DataSourceTransportSealed:
+		return true
+	}
+	return false
 }
 
 // DataSourceTriggers — Handlers of a data source's events (ACT-002): the

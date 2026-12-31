@@ -1872,6 +1872,26 @@ var registry = []Definition{
 		"Change the value's type on the server, or the step's type, so that they agree.", false,
 	},
 	{
+		ApplicationAnswerRefused, "APPLICATION_ANSWER_REFUSED", SeverityError, "Answer of the application refused",
+		"The answer to a sealed call does not open with the key of this call: it was changed, belongs to another call, or did not come from the application (SEC-033).",
+		"Try again; if it stays, compare the application's name, label and version with PluxApplicationSecurity.", true,
+	},
+	{
+		KeyDocumentRefused, "KEY_DOCUMENT_REFUSED", SeverityError, "Key document refused",
+		"The key document of the application is not signed by one of the two built-in roots, names another application or environment, is older than the last one, offers a weaker method, or holds no key that is still valid (SEC-034).",
+		"Publish a new key document, signed by a root that the app knows, with a higher number.", true,
+	},
+	{
+		TransportTooWeak, "TRANSPORT_TOO_WEAK", SeverityError, "Way of the call too weak",
+		"A data source names a weaker transport than minimumTransport of the app or of the host allows (SEC-033).",
+		"Set transport of the data source to at least the way that minimumTransport names.", false,
+	},
+	{
+		ApplicationSecurityMissing, "APPLICATION_SECURITY_MISSING", SeverityError, "Application security not configured",
+		"A data source uses a direct or sealed call, but the host app sets no PluxConfig.application (SEC-033).",
+		"Set PluxConfig.application with the name, label and roots of the application.", false,
+	},
+	{
 		FraudReceiptUnavailable, "FRAUD_RECEIPT_UNAVAILABLE", SeverityError, "Fraud receipt unavailable",
 		"The platform fraud-signal receipt that the request needs could not be obtained or is no longer valid, so the server cannot rely on it (SEC-123).",
 		"Request a new receipt on the device and repeat the call.", false,

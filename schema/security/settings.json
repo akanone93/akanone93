@@ -383,6 +383,28 @@
       "description": "The lowest assurance level a device must hold to sync plugins."
     },
     {
+      "key": "minimumTransport",
+      "type": "enum",
+      "values": [
+        "mapped",
+        "direct",
+        "sealed"
+      ],
+      "tighter": "order",
+      "defaults": {
+        "standard": "mapped",
+        "strict": "mapped",
+        "maximum": "mapped"
+      },
+      "travelsToDevice": true,
+      "phase": "P6",
+      "requirements": [
+        "SEC-033",
+        "SEC-182"
+      ],
+      "description": "The weakest way in which a data source may reach the application: mapped by the gateway, passed on unchanged, or sealed so that only the application can read it."
+    },
+    {
       "key": "pinnedMediaOnly",
       "type": "bool",
       "tighter": "true",

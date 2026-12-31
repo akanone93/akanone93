@@ -52,6 +52,10 @@ type dataConfig struct {
 	Subscription     string          `json:"subscription"`
 	SubscribeMessage json.RawMessage `json:"subscribeMessage"`
 	OfflineCapable   bool            `json:"offlineCapable"`
+
+	// Call is the name under which the application knows the source's load,
+	// for a direct or sealed call, which has no path (SEC-033).
+	Call string `json:"call"`
 }
 
 // cacheConfig is a source's caching (DAT-010).
@@ -105,6 +109,11 @@ type operationConfig struct {
 	// (DAT-031).
 	OfflineCapable *bool           `json:"offlineCapable"`
 	Transfer       *transferConfig `json:"transfer"`
+
+	// Transport overrides the source's for this operation; Call is the
+	// operation's name in the application (SEC-033).
+	Transport schema.DataSourceTransport `json:"transport"`
+	Call      string                     `json:"call"`
 }
 
 // parsedConfig is a decoded configuration or why it could not be read.
@@ -286,7 +295,9 @@ func (u *unit) checkDataSource(pl *plugin, s *schema.DataSource, file, ptr strin
 	u.checkStreamAndOutbox(pl, s, c, file, ptr, cptr)
 	switch {
 	case isStreamKind(s.Kind):
-		u.checkPath(c.Path, c.Params, file, cptr)
+		if transportRank(s.Transport) == 0 {
+			u.checkPath(c.Path, c.Params, file, cptr)
+		}
 	case graphql:
 		checkGraphQLSource(c, s.Route, bad)
 	default:
@@ -296,8 +307,11 @@ func (u *unit) checkDataSource(pl *plugin, s *schema.DataSource, file, ptr strin
 		if c.Method != "" && c.Method != "GET" && c.Method != "POST" {
 			bad("/method", "a REST source reads with GET or POST, not %q", c.Method)
 		}
-		u.checkPath(c.Path, c.Params, file, cptr)
+		if transportRank(s.Transport) == 0 {
+			u.checkPath(c.Path, c.Params, file, cptr)
+		}
 	}
+	u.checkTransport(pl, s, c, file, ptr)
 	u.checkHeaders(c.Headers, file, cptr+"/headers")
 	u.checkSelector(c.Select, file, cptr+"/select")
 	u.checkMapping(pl, c, te, file, cptr, sc)
@@ -305,7 +319,7 @@ func (u *unit) checkDataSource(pl *plugin, s *schema.DataSource, file, ptr strin
 	u.checkPagination(c, te, file, cptr+"/pagination")
 	u.checkMocks(pl, c.Mocks, te, file, cptr+"/mocks")
 	for _, name := range sortedKeys(c.Operations) {
-		u.checkOperation(pl, name, c.Operations[name], graphql, file, cptr+plxerr.Pointer("operations", name))
+		u.checkOperation(pl, s, name, c.Operations[name], graphql, file, cptr+plxerr.Pointer("operations", name))
 	}
 	for _, k := range sortedKeys(c.Params) {
 		if sc == nil && hasExpr(c.Params[k]) {
@@ -523,7 +537,7 @@ func (u *unit) checkMocks(pl *plugin, m *mockConfig, declared *texpr, file, ptr 
 }
 
 // checkOperation checks an operation apiCall runs.
-func (u *unit) checkOperation(pl *plugin, name string, op *operationConfig, graphql bool, file, ptr string) {
+func (u *unit) checkOperation(pl *plugin, s *schema.DataSource, name string, op *operationConfig, graphql bool, file, ptr string) {
 	bad := func(sub, format string, args ...any) {
 		u.report(plxerr.DataSourceConfigInvalid, file, ptr+sub, format, args...)
 	}
@@ -534,7 +548,10 @@ func (u *unit) checkOperation(pl *plugin, name string, op *operationConfig, grap
 		bad("", "operation %q is empty", name)
 		return
 	}
-	checkOperationRequest(op, graphql, bad)
+	passedOn := transportRank(s.Transport) > 0 && op.Transport == "" || transportRank(op.Transport) > 0
+	if !passedOn {
+		checkOperationRequest(op, graphql, bad)
+	}
 	u.checkTransfer(pl, op, graphql, file, ptr)
 	if op.Input != "" {
 		if te := u.checkType(pl, op.Input, file, ptr+"/input"); te != nil {
@@ -625,6 +642,9 @@ func (u *unit) encodeDataConfig(s *schema.DataSource, file, ptr string, sc *scop
 	// confirms from them and sends the call through the gateway.
 	if s.Route != "" {
 		obj["route"] = string(s.Route)
+	}
+	if s.Transport != "" {
+		obj["transport"] = string(s.Transport)
 	}
 	if t := s.Transaction; t != nil {
 		mapping := map[string]any{"amount": t.Amount, "currency": t.Currency, "payee": t.Payee}

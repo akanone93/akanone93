@@ -1108,6 +1108,20 @@ enum PluxErrorCode {
   /// Live configuration value has another type.
   liveConfigTypeMismatch(6074, 'LIVE_CONFIG_TYPE_MISMATCH', 'Live configuration value has another type'),
 
+  /// Answer of the application refused.
+  @Deprecated('retired code, kept so that it is never reused')
+  applicationAnswerRefused(6075, 'APPLICATION_ANSWER_REFUSED', 'Answer of the application refused'),
+
+  /// Key document refused.
+  @Deprecated('retired code, kept so that it is never reused')
+  keyDocumentRefused(6076, 'KEY_DOCUMENT_REFUSED', 'Key document refused'),
+
+  /// Way of the call too weak.
+  transportTooWeak(6077, 'TRANSPORT_TOO_WEAK', 'Way of the call too weak'),
+
+  /// Application security not configured.
+  applicationSecurityMissing(6078, 'APPLICATION_SECURITY_MISSING', 'Application security not configured'),
+
   /// Fraud receipt unavailable.
   fraudReceiptUnavailable(6080, 'FRAUD_RECEIPT_UNAVAILABLE', 'Fraud receipt unavailable'),
 

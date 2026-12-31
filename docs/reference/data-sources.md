@@ -124,6 +124,14 @@ included) and returns it with the exchanged user token and the typed `Plux-` hea
 data isolate makes the connection, so nothing is streamed through the isolate that holds the
 key. A `direct` source connects to the origin.
 
+**Transport** (`SEC-033`, [ADR-0150](../adr/0150-direct-and-sealed-calls.md)). `transport` of a source of kind
+`rest` or `sse`, or of one of its operations, is `mapped` (the default), `direct` or `sealed`. With `direct` the gateway
+passes the runtime's call on unchanged; with `sealed` the runtime also encrypts it, so that only the application can
+read it. Such a source has a `call`, the name of the load in the application, in place of `path` and `method`, and each
+of its operations has a `call` of its own. All parameters travel in the content as one JSON object. `transaction`,
+`headers`, `transfer` and `route: direct` are refused with them (`PLX-1170`), and `minimumTransport` of the app's
+security settings refuses a weaker way (`PLX-6077`). A sealed source needs `PluxConfig.application` in the host.
+
 **User identity** (`SEC-026`). For a source or operation with `auth`, the gateway route does not
 send the host's token to the upstream. The runtime hands the auth delegate's token to the
 sync isolate, which exchanges it with the Plux server (RFC 8693, audience = the source's

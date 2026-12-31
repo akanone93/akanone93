@@ -22,6 +22,10 @@ import (
 // rateWindow is the window gateway.requestsPerMinutePerDevice counts in.
 const rateWindow = time.Minute
 
+// CallContentType is the content type of a direct or sealed call: a body the
+// gateway passes on without reading it (SEC-033, ADR-0150).
+const CallContentType = "application/vnd.plux.call"
+
 // Upstreams resolves the upstream a device named; *Registry is one.
 type Upstreams interface {
 	Resolve(ctx context.Context, organizationID, environmentID, name string) (Upstream, error)
@@ -382,9 +386,12 @@ func checkTransactionShape(c Caller, op Operation, r Request) error {
 }
 
 // NeedsBody reports whether Finish needs the request body: a
-// transaction's is read to check its dynamic linking, and one with
-// server-held values to put them in. Every other body streams untouched.
-func (p *Pending) NeedsBody() bool { return p.op.Transaction != nil || p.op.jsonBindings() }
+// transaction's is read to check its dynamic linking, one with server-held
+// values to put them in, and a direct or sealed call's so that the assertion
+// covers it (SEC-033). Every other body streams untouched.
+func (p *Pending) NeedsBody() bool {
+	return p.op.Transaction != nil || p.op.jsonBindings() || p.req.Header.Get("Content-Type") == CallContentType
+}
 
 // ConfigEpoch returns the configuration epoch the call saw, for the
 // Plux-Config-Epoch header of the response (DAT-095).

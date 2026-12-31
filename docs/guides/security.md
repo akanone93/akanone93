@@ -59,6 +59,7 @@ level. You choose one per app and environment, in the app document
 | DPoP nonce rotation (`dpopNonceRotation`) | 300 s | 300 s | 120 s |
 | Replay cache down (`replayCacheFallback`) † | per-replica memory | per-replica memory | fail closed |
 | Direct data sources (`allowDirectDataSources`) | allowed | allowed | refused (`PLX-6063`) |
+| Weakest way of a call (`minimumTransport`) | `mapped` | `mapped` | `mapped` |
 | Confidential bundles (`confidentialBundles`) | off | optional | required |
 | Encrypted local stores (`encryptLocalStores`) | off | on | on |
 | RASP: root or hooking (`raspRootHookingResponse`) | report | degrade | block |

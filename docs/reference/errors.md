@@ -2946,6 +2946,38 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Change the value's type on the server, or the step's type, so that they agree.
 
+### PLX-6075
+
+`APPLICATION_ANSWER_REFUSED` · error · Answer of the application refused · **deprecated**
+
+**Cause.** The answer to a sealed call does not open with the key of this call: it was changed, belongs to another call, or did not come from the application (SEC-033).
+
+**Fix.** Try again; if it stays, compare the application's name, label and version with PluxApplicationSecurity.
+
+### PLX-6076
+
+`KEY_DOCUMENT_REFUSED` · error · Key document refused · **deprecated**
+
+**Cause.** The key document of the application is not signed by one of the two built-in roots, names another application or environment, is older than the last one, offers a weaker method, or holds no key that is still valid (SEC-034).
+
+**Fix.** Publish a new key document, signed by a root that the app knows, with a higher number.
+
+### PLX-6077
+
+`TRANSPORT_TOO_WEAK` · error · Way of the call too weak
+
+**Cause.** A data source names a weaker transport than minimumTransport of the app or of the host allows (SEC-033).
+
+**Fix.** Set transport of the data source to at least the way that minimumTransport names.
+
+### PLX-6078
+
+`APPLICATION_SECURITY_MISSING` · error · Application security not configured
+
+**Cause.** A data source uses a direct or sealed call, but the host app sets no PluxConfig.application (SEC-033).
+
+**Fix.** Set PluxConfig.application with the name, label and roots of the application.
+
 ### PLX-6080
 
 `FRAUD_RECEIPT_UNAVAILABLE` · error · Fraud receipt unavailable
