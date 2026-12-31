@@ -15,7 +15,7 @@ count happen on the final release. This stage ends with gate **G5**.
 | PRE-02 | Images and machines that run one program and nothing else | P-OPS | early G1 | XL | open | ARC-082 ARC-083 ARC-085 SCR-043 SCR-044 SCR-046 SCR-092 |
 | PRE-03 | The installation of the wallet as code | P-OPS | early PRE-01 PRE-02 | XL | open | ARC-010 ARC-014–017 ARC-086 ARC-094 GRD-041 SAF-060 SCR-047 SCR-048 |
 | PRE-04 | The platform on more than one machine, with backups | P-OPS | early G1 PRE-01 | L | open | DEP-001 DEP-004 DEP-010 NFR-040 |
-| PRE-05 | Speed and load of the servers | P-OPS | early PRE-03 PRE-04 | XL | open | ARC-072 GRD-050 INS-071 LED-087 MIG-050 MOV-082 MSG-013 NFR-025 NFR-050–052 QLT-001–005 QLT-010 QLT-012–017 VER-080–082 |
+| PRE-05 | Speed and load of the servers | P-OPS | early PRE-03 PRE-04 | XL | open | ARC-072 GRD-050 INS-071 LED-087 MIG-050 MOV-082 MSG-013 NFR-025 NFR-050–053 QLT-001–005 QLT-010 QLT-012–017 VER-080–082 |
 | PRE-06 | Speed on phones and in browsers | P-RUNTIME | early G1 D-14 | L | open | ACT-008 ANL-002 DB-007 FN-056 NFR-001–004 NFR-008 NFR-010–013 NFR-041 PXL-004 QA-007 QLT-006–009 QLT-011 RCH-046 RT-004 SYN-010 |
 | PRE-07 | Failure and recovery, measured | P-OPS | G4 PRE-03 PRE-04 | XL | open | QLT-019–022 QLT-030–034 RCV-001 RCV-002 RCV-012 RCV-014 RCV-015 RCV-017–019 SCR-170 SCR-171 |
 | PRE-08 | Key ceremony, rehearsed with the real custodians | W-GUARD | G4 PRE-03 | M | open | — |

@@ -42,15 +42,15 @@ wallet system: app, portals, engine, guard, watch, connectors.
 
 ## 2. Where we stand
 
-Counted on 2026-12-30. `make readiness` counts again at any time. The state of a single requirement stands only in
+Counted on 2026-12-31. `make readiness` counts again at any time. The state of a single requirement stands only in
 the two specifications, never here.
 
 | Requirements | Platform | Wallet |
 |---|---|---|
 | All | 784 | 2,574 |
-| Proven and closed (`DONE`) | 553 | 3 |
-| Built, but proof or independent review is missing (`WIP`) | 94 | 2,208 |
-| Not built, or not proven as a whole (`SPEC`) | 131 | 342 |
+| Proven and closed (`DONE`) | 646 | 3 |
+| Built, but proof or independent review is missing (`WIP`) | 99 | 2,208 |
+| Not built, or not proven as a whole (`SPEC`) | 33 | 342 |
 | Withdrawn | 6 | 21 |
 
 What the numbers do not show:
@@ -60,8 +60,10 @@ What the numbers do not show:
   refused because the other side is missing.
 - **The platform lacks five functions that every payment in the app waits for:** the confirmation sheet, sealed
   calls, the secret input for the PIN, proven keys, and a form for money. This is the critical path.
-- **USSD:** most of the code is merged, but no row is closed yet: Studio's part, evidence, deployment and guides are left.
-- **AI:** A0 to A5 are done with a stand-in for the model. No real model has answered yet.
+- **USSD:** 100 of 106 rows are closed. Two wait for D-24, four for the reference machine. The gateway that keeps the wallet's PIN away from
+  the USSD server (CR-0007) is not begun, and no real operator was connected.
+- **AI:** A0 to A5 are done with a stand-in for the model. No real model has answered yet. The session has stood still since 2026-12-24, and its
+  last work exists only there.
 - **Almost nothing in the wallet was checked by somebody else.** Eight early steps had an independent review; all others
   were put off until the functions exist (maintainer, 2026-12-24). The review of 2,208 rows is the largest single piece
   of work in this plan.
@@ -101,13 +103,13 @@ A role is one session, or one person. One session may hold two roles, except whe
 |---|---|---|---|
 | `LEAD` | The session that wrote this plan | Coordination only: this plan, the order, questions to the maintainer, gates, reports | Build, test or review the products |
 | `W-ENGINE` | A wallet session | Sign-in, approvals, money that leaves, emergency stop, the whole cell with one command | Write or review guard, PIN service, gates, watch |
-| `W-CORE` | A wallet session | Modules, services, connectors, settings, procedures | The same |
+| `W-CORE` | A new wallet session, the next one to start | The sheet of questions, modules, services, connectors, settings, procedures | The same |
 | `W-GUARD` | A wallet session that never worked on engine or modules | Guard, PIN service, gates, watch, console, keys | Write or review engine, modules, connectors |
 | `W-APP` | A wallet session for Flutter and TypeScript | The wallet app, its pages on real phones, both portals | Guard side |
 | `W-REVIEW` | A session that wrote nothing in the wallet | Reviews of the engine side, attack suites | Write product code |
 | `W-REVIEW-B` | A second session that wrote nothing in the wallet | Reviews of guard, watch and proofs; money model, formal model | Write product code; review the engine side |
-| `P-RUNTIME` | A platform session | Runtime and server functions the wallet needs, mini apps | — |
-| `P-USSD` | The present USSD session | P17 to its end | — |
+| `P-RUNTIME` | A new session on the maintainer's computer, where the phone is; it follows the Apply Register session | Runtime and server functions the wallet needs, mini apps | — |
+| `P-USSD` | The present USSD session | P17 to its end, the confirmation sheet, the PIN gateway | — |
 | `P-AI` | The present AI session | P12 to its end | — |
 | `P-STUDIO` | A platform session | Studio and server, open findings of the audits | — |
 | `P-OPS` | A platform session | CI, images, servers, load, recovery | Weaken a check to make it pass |
@@ -126,6 +128,9 @@ journeys. Whatever is done beside it does not make the plan shorter. The chain b
 
 **With more accounts.** `W-CORE`, `TEST-AI` and `W-ENGINE` carry the most in stage 1, the reviews in stage 2. A second session for
 each of these roles helps more than a new role.
+
+**Who starts next.** `W-CORE` and `P-RUNTIME`, then in this order `W-ENGINE`, `W-GUARD`, `TEST-AI`, `P-OPS`, `P-STUDIO`: each of them has a task
+that waits for nobody.
 
 **With fewer accounts.** In stage 1 six sessions beside the lead are enough: `W-ENGINE`, `W-CORE`, `W-GUARD`, `P-RUNTIME`,
 `P-USSD` and `P-AI`. `W-APP` follows when `P-RUNTIME` delivers its first function; `P-STUDIO` and `P-OPS` can share a session.
@@ -156,7 +161,7 @@ The former leading session of the wallet had both sides written by its helpers. 
 
 | Session | ADR | Server migrations | Wallet |
 |---|---|---|---|
-| `P-AI` | 0137–0144 | 0087–0089 | — |
+| `P-AI` | 0137–0144 | 0088–0089 | — |
 | `P-USSD` | 0145–0149 | 0090–0094 | — |
 | `P-RUNTIME` | 0150–0159 | 0095–0099 | — |
 | `P-STUDIO`, `P-OPS`, `P-SEC` | 0160–0179 | 0100–0109 | — |
@@ -183,9 +188,9 @@ answer stands in this table or in the file it names.
 | D-06 | Who receives a PIN typed over USSD: three questions, listed below | As recommended: a small gateway program that only passes it on sealed | G0 | open |
 | D-07 | Links between Studio and portals, mini apps, signals for the watch: three requests, listed below | As recommended | G0 | open |
 | D-08 | The ten points in [p12.md §6.2](../p12.md), and an account with a key for the evaluation (`PLUX_AI_EVAL_KEY`) | Confirm the ten points; one hosted model with an open licence and one local model | FPL-34 FPL-45 | open |
-| D-09 | The 24 points of the [end-to-end audit](../e2e-audit/README.md), the missing Studio screens (`AUD-DEAD-01`), build log row 525, and the language of native parts (ADR-0066), open since P9 | As recommended there; answer them in one sitting | FPL-08 FPL-41 | open |
+| D-09 | The 24 points of the [end-to-end audit](../e2e-audit/README.md), the missing Studio screens (`AUD-DEAD-01`), the language of native parts (ADR-0066), open since P9, and three points of the Apply Register session: the visual comparison of releases (build log row 300), the app canvas's Send dialog (row 395), 120 calls a minute for a device | As recommended there. Row 300: switch it on again, the five faults of the runtime are corrected and two compiler rules are left. Row 395: the dialog says that the screen opens with live data. The limit stays; an app that needs more sets its own | FPL-08 FPL-41 | open |
 | D-10 | May `payments` and `transfers` ask `agents` whether an outlet may serve a customer in cash (`AGT-081`, `AGT-082`)? | Yes, one new operation, `agent.ServeFromFloat` | FWA-16 | open |
-| D-11 | One sheet with the last open questions of the wallet: access rights, PIN, stop orders, gaps of the documents. `W-ENGINE` prepares it in FWA-01, each question with a recommendation; the lead brings it to you | Answer the sheet in one sitting | FWA-02 FWA-04 FWA-08 FWA-11 FWA-12 FWA-13 FWA-16 FWA-21 | open |
+| D-11 | One sheet with the last open questions of the wallet: access rights, PIN, stop orders, gaps of the documents. `W-CORE` prepares it in FWA-01, each question with a recommendation; the lead brings it to you | Answer the sheet in one sitting | FWA-02 FWA-04 FWA-08 FWA-11 FWA-12 FWA-13 FWA-16 FWA-21 | open |
 | D-12 | `libfuzzer-sys` as a library for tests only (`VER-092`) | Yes. It reaches no product | HRD-15 | open |
 | D-13 | A server on which the tester and the agents work | One Linux machine: 8 vCPU, 32 GB memory, 200 GB disk, a public name, reachable only for named people | RUN-04 | open |
 | D-14 | Test phones and store accounts | A Pixel 6a or newer, an iPhone with iOS 17 or newer, a phone without Google Play, a small phone with 2 GB; accounts of an organisation at Google and Apple | RUN-05 | open |
@@ -198,6 +203,8 @@ answer stands in this table or in the file it names.
 | D-21 | Which account takes which role? Decided on 2026-12-30: the lead only coordinates, everything else is done by the other accounts | Six in stage 1 (see §4); each gets the start text of [sessions.md](sessions.md) | G0 | open |
 | D-22 | People who speak the languages and read the texts: German, Arabic, Amharic | One for each language, for the screens in stage 1 and the manuals in stage 3 | FPL-44 FWA-23 DOC-14 | open |
 | D-23 | May the review of a module begin before G1, once no open task touches it? | Yes. It keeps your order for each module and shortens the longest stage. The plan does not assume it | — | open |
+| D-24 | Three questions of the USSD session: (a) may the token exchange serve two more uses, `plux:messaging` (an SMS from the phone) and `plux:approval` (approve in the app what was begun over USSD); (b) may ADR-0128 name `list`, `erase`, `export` and the hand-over of personal-data requests; (c) may an institution stand at a private address? | (a) Yes, off by default: the token of the institution stays the only proof of the person. (b) Yes, the code already does it. (c) Yes, off by default, per connection, by an administrator, as the gateway has it (`allowPrivateAddresses`) | FPL-23 | open |
+| D-25 | The command-line tool is Apache-2.0 but links AGPL code: the USSD adapters and simulator, and with them the executor (`textrt`), `textchan` and the renderer; older: `httpx`, `netsim`. ADR-0022 forbids it. Relicense or separate? | Separate: `plux ussd simulate` and `contract` become a small AGPL program that the tool starts. Under Apache-2.0 anybody could offer the executor as a closed service. Only the general helpers `httpx` and `netsim` become Apache-2.0. A test keeps the border | FPL-23 | open |
 
 **What "as recommended" means for D-05 to D-07.** The rules of the letter box ask for a yes in the conversation of the
 session that builds it; the start texts in [sessions.md](sessions.md) therefore carry a line for it.

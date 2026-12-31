@@ -29,9 +29,17 @@ You work on this repository in the role ROLE. The lead has written one plan for 
 7. Save tokens: read only what the task names, test only what you changed, report in at most eight lines.
 ```
 
-## 2. The two sessions that are already running
+Shorter, with the same meaning, for a session that can read this file:
 
-Both continue where they stopped. They keep their branch and their own plan; this plan only fixes the order, the end, and what others wait for.
+```text
+Your role is ROLE in the lead's plan. Fetch the branch plux3_cld, open docs/plans/readiness/sessions.md and follow the start
+text of §1 for this role. Begin with the first task that can start.
+```
+
+## 2. The four sessions of the first wave
+
+AI and USSD continue where they stopped, with their branch and their own plan. `P-RUNTIME` and `W-CORE` are new. Lines that begin with "My answer" are
+decisions of the maintainer: whoever pastes the text gives them. Delete a line if you do not agree.
 
 ### `P-AI`
 
@@ -57,29 +65,105 @@ Continue where you stopped. From now on your role is P-AI in the lead's plan for
 
 ### `P-USSD`
 
-**Order:** BAS-02 FPL-22 FPL-23 FPL-21 FPL-24 PRE-11
+**Order:** BAS-02 FPL-22 FPL-23 FPL-02 FPL-21 FPL-24 PRE-11
 
 - **Branch:** as before; finished slices go to `plux3_cld`.
-- **First:** push what is not pushed. Then the contract of the small PIN gateway (first part of FPL-21) as soon as D-06 is
-  answered, because the wallet builds against it; its program follows after FPL-23. Line 4 of the text is your answer to
-  D-06: delete it if you do not agree.
-- **Others wait for you:** the AI session with FPL-35, the wallet over USSD with FWA-25, the test cases with CAS-07.
-- **Not yours:** menus of the wallet, AI.
+- **Why FPL-02:** the approval in the app, which this session has just built, stands on the same sheet and the same key. It takes one large task off the
+  longest chain.
+- **Others wait for you:** `P-RUNTIME` with the secret input for the form of the confirmed content, the wallet's sign-in with FPL-02, the AI session with
+  FPL-35, the wallet over USSD with FWA-25.
+- **Not yours:** menus of the wallet, AI, the speed on the reference machine (PRE-05).
 
 ```text
-Continue where you stopped. From now on your role is P-USSD in the lead's plan for the whole project.
+Continue in the role P-USSD. The lead has checked your report against plux3_cld; it holds. Your next tasks and my answers:
 
-1. First save your work: commit everything you have, also what is unfinished, and push it to your own branch. Then merge
-   the newest plux3_cld into it (task BAS-02).
-2. Read docs/plans/readiness/README.md (§3 to §5) and the section P-USSD in docs/plans/readiness/sessions.md on plux3_cld.
-   Fetch that branch first.
-3. Then finish P17 in this order: FPL-22 (Studio), FPL-23 (evidence and status of every row), FPL-21 (small PIN gateway,
-   request CR-0007), FPL-24 (deployment, chaos test, runbooks, reference app, close). Your own plan
-   docs/plans/pre-12-full-ussd.md stays the source of the details. Set the state of each task in features-platform.md in the
-   commit that finishes it.
-4. My answer to the three questions of CR-0007 (D1 to D3): as recommended there.
-5. All rows of P17 still say SPEC although most of the code is merged: set a row to WIP or DONE only when a test that you ran
-   proves it. Put the questions that only I can answer on one list with your recommendation.
+My answers
+1. Token exchange: yes to both new uses, "plux:messaging" and "plux:approval", off by default.
+2. ADR-0128: yes, add list, erase, export and the hand-over of personal-data requests.
+3. Licence: separate, do not relicense. The command-line tool links not only adapters and simulator but also the executor
+   (textrt), textchan and the renderer. Make "plux ussd simulate" and "plux ussd contract" a small AGPL program that the tool
+   starts. Only the general helpers httpx and netsim become Apache-2.0. A test fails when the tool links AGPL code again.
+4. A bank at a private address: yes, off by default, per connection, by an administrator, as the gateway already has it.
+5. CR-0007 (D1 to D3) and CR-0009 (D1, D2): as recommended there. Build both now. No pull request.
+
+Order
+1. Fetch plux3_cld and read the section P-USSD in docs/plans/readiness/sessions.md.
+2. FPL-23: merge the approval in the app (migration 0090), finish sendSms from the phone, close CHN-027 and USSD-028, and
+   carry out answers 2 to 4.
+3. FPL-02: the confirmation sheet for any application (CR-0009). Push the form of the content and its test vectors first:
+   the runtime session and your PIN gateway use the same form.
+4. FPL-21: the small PIN gateway (CR-0007), contract first.
+5. FPL-24: the role ussd in the cluster test, then close P17.
+
+The reference machine (NFR-050 to 053) and a real operator come later and do not hold you. Push each finished slice to
+plux3_cld, with the state of the task in the same commit. Never force, never --no-verify, never to main. Report in at most eight lines.
+```
+
+### `P-RUNTIME`
+
+**Order:** FPL-01 FPL-03 FPL-04 FPL-05 FPL-06 FPL-09 FPL-07 FPL-08 FPL-10 FPL-12 PRE-06
+
+- **Branch:** `feat/ready-runtime`. **Read:** the requests CR-0009 to CR-0013 in the letter box, `packages/AGENTS.md`, `docs/engineering/security-practices.md`.
+- **Where:** on the maintainer's computer, because the first four tasks end with a proof on a real phone.
+- **Others wait for you:** the whole wallet app. After each function, tell the letter box and set the file in `wallet/plugins/platform` through a request.
+- **Not proven there:** iOS. It needs a Mac and an iPhone (D-14); name it in the report instead of marking it done.
+
+```text
+You follow the Apply Register session, on the same computer and in the same folder. Your role is P-RUNTIME in the lead's
+plan for the whole project. The wallet app waits for you: your first three tasks decide how fast everything is ready.
+
+My answers
+1. CR-0010, CR-0012 and CR-0013: as recommended there. CR-0008 and CR-0011: yes. CR-0009 is agreed too; the USSD session
+   builds it (FPL-02) and pushes the form of the confirmed content first.
+
+Order
+1. Fetch plux3_cld. Read AGENTS.md, docs/plans/readiness/README.md (§3 to §5), the section P-RUNTIME in
+   docs/plans/readiness/sessions.md, and the requests on the branch "coordination".
+2. Short first slice: make sure that no old worktree holds unpushed work. Rebuild the local stack from the newest plux3_cld and look
+   at the three last fixes on the phone and in Studio (forced rollback, Stepper at 200 %, grid on the canvas). Run make studio-e2e.
+   Repair what fails.
+3. FPL-01 sealed calls, FPL-03 session, secret input and request key, FPL-04 proven keys, FPL-05 form for money; then the
+   rest of your section. Push the contract and test vectors of each function first, so that the wallet builds against them.
+4. Prove each function on the phone. If it is not connected, go on and ask me for it once.
+
+Work on feat/ready-runtime. Bring each finished slice to plux3_cld: fetch, merge, run the checks of the changed areas, push, with the
+state of the task in the same commit. Never force, never --no-verify, never to main, no pull request. Search the documents before you
+ask me; one short question with your recommendation. Report in at most eight lines.
+```
+
+### `W-CORE`
+
+**Order:** FWA-01 FWA-10 FWA-14 FWA-11 FWA-13 FWA-12 FWA-16 FWA-15 FWA-17 FWA-18 FWA-19 FWA-21 FWA-02 RUN-02 HRD-14 HRD-17 PRE-10
+
+- **Branch:** `feat/ready-wallet-core`. **Read:** `wallet/AGENTS.md`, `wallet/notes/m5-handoff.md`, [findings.md](findings.md).
+- **First** the sheet of questions (FWA-01), because most of the later tasks wait for its answers; then FWA-10 without waiting for them. One slice for
+  each called module: `settlement`, `ledger` and `pricing-limits` first.
+- **With the first slice:** `make dart-analyze` reports two errors in `wallet/backend/kit/errors`.
+- **Two sessions** may share this role, the one with the most work in stage 1. They divide FWA-10 by called module, and each
+  takes its half of the numbers in §5 of the overview.
+- **Never:** `wallet/guard`, `wallet/watch`, `wallet/proofs`; the engine program and sign-in belong to `W-ENGINE`.
+
+```text
+You work on the repository akanone93/akanone93 in the role W-CORE of the lead's plan. You build the wallet system: a
+payment system under attack. Its parts are built; you make them one running system.
+
+Order
+1. Fetch plux3_cld. Read AGENTS.md, wallet/AGENTS.md, docs/plans/readiness/README.md (§3 to §5), the section W-CORE in
+   docs/plans/readiness/sessions.md, and wallet/notes/m5-handoff.md.
+2. FWA-01: one sheet with the questions that only I can answer, each with your recommendation. Search the documents first and drop what
+   they answer. Show me the sheet and go on without waiting.
+3. FWA-10: 195 calls between programs are refused today, because the called program does not answer. One slice for each
+   called module; begin with settlement, ledger and pricing-limits. Then the rest of your section.
+
+Rules
+- Unknown is never a yes. Money is whole minor units; no payment is lost, doubled or half saved, even after a crash. Money rules are
+  enforced in the database and tested as the module's own role. No secrets or personal data in code, logs, errors or events.
+- Test refusals, limits, repeats, races and crashes. Never weaken a requirement or a test. Claim only what you ran.
+- Access rights, signing, PIN, sessions, approvals and new libraries are my decision: one short question with your recommendation.
+- Never touch wallet/guard, wallet/watch or wallet/proofs.
+- Work on feat/ready-wallet-core. Bring each finished slice to plux3_cld: fetch, merge, run the checks of the changed parts, push, with the
+  state of the task in the same commit. Never force, never --no-verify, never to main, no pull request, no CI files.
+- Save tokens: read only what the task names, test only what you changed, report in at most eight lines.
 ```
 
 ## 3. The lead
@@ -94,24 +178,16 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 ## 4. Wallet
 
+`W-CORE` stands in §2.
+
 ### `W-ENGINE`
 
-**Order:** FWA-01 FWA-06 FWA-03 FWA-05 FWA-20 FWA-08 RUN-01 RUN-06
+**Order:** FWA-06 FWA-03 FWA-05 FWA-20 FWA-08 RUN-01 RUN-06
 
 - **Branch:** `feat/ready-wallet-engine`. **Read:** `wallet/AGENTS.md`, `wallet/notes/m5-handoff.md`, [findings.md](findings.md).
-- **First** the sheet of questions (FWA-01): eight tasks of other sessions wait for its answers. Then money that leaves, which waits for nobody.
+- **First** money that leaves, which waits for nobody. Beside it the wallet's side of sign-in (FWA-03), as soon as `P-RUNTIME` has pushed the first contract.
 - **With `W-GUARD`:** the forms both sides share (`wallet/proofs`) are agreed first, in one small change that both read.
 - **Never:** guard, PIN service, gates, watch.
-
-### `W-CORE`
-
-**Order:** FWA-10 FWA-11 FWA-13 FWA-14 FWA-12 FWA-16 FWA-15 FWA-17 FWA-18 FWA-19 FWA-21 FWA-02 RUN-02 HRD-14 HRD-17 PRE-10
-
-- **Branch:** `feat/ready-wallet-core`. **Read:** `wallet/AGENTS.md`, `wallet/notes/m5-handoff.md`.
-- **Others wait for you:** nearly everybody with FWA-10. One slice for each called module: `settlement`, `ledger` and `pricing-limits` first.
-- **Two sessions** may share this role, the one with the most work in stage 1. They divide FWA-10 by called module, and each
-  takes its half of the numbers in §5 of the overview.
-- **Never:** `wallet/guard`, `wallet/watch`, `wallet/proofs`; the engine program and sign-in belong to `W-ENGINE`.
 
 ### `W-GUARD`
 
@@ -145,13 +221,7 @@ Continue where you stopped. From now on your role is P-USSD in the lead's plan f
 
 ## 5. Platform
 
-### `P-RUNTIME`
-
-**Order:** FPL-01 FPL-02 FPL-03 FPL-04 FPL-05 FPL-06 FPL-09 FPL-07 FPL-08 FPL-10 FPL-12 PRE-06
-
-- **Branch:** `feat/ready-runtime`. **Read:** the requests CR-0009 to CR-0013 in the letter box, `packages/AGENTS.md`, `docs/engineering/security-practices.md`.
-- **Others wait for you:** the whole wallet app. After each function, tell the letter box and set the file in `wallet/plugins/platform` through a request.
-- **Add to the start text**, if you agree: `My answers to CR-0009, CR-0010, CR-0012 and CR-0013: as recommended there. I also agree to CR-0008 and CR-0011.`
+`P-RUNTIME`, `P-USSD` and `P-AI` stand in §2.
 
 ### `P-STUDIO`
 

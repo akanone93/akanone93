@@ -32,9 +32,7 @@ and the first Studio files are not on `plux3_cld`; the last AI commit there is `
 
 ### BAS-02 — Save the unfinished work of the USSD session
 
-**Now:** its branch was joined into `plux3_cld` on 2026-12-24. Whether the session holds more is not known here.
-**Do:** push what is left; merge `plux3_cld`; run the checks of `mk/ussd.mk`.
-**Done when:** nothing of P17 exists in one container only.
+**Done on 2026-12-30:** P17 is on `plux3_cld` (`97398927f`); the approval in the app waits on `claude/magical-goldberg-isfxbm` for D-24.
 
 ### BAS-03 — Bring the wallet's last branch to `plux3_cld`
 
@@ -54,6 +52,9 @@ enter their fingerprints, after looking at each one.
 ### BAS-05 — Make every check green on one commit
 
 **Now:** `make check` never ran on the joined tree. `studio-e2e` runs in no CI job. The scheduled runs on `main` fail.
+Known to be red on 2026-12-31: `make go-cover` for `internal/builder` (77.8 % of 85: its sandbox code runs in a child process that is not
+counted); `make dart-analyze` for `wallet/backend/kit/errors` (`W-CORE` repairs it); 13 pictures of `plux_components`, which differ by one row of
+pixels on every machine but CI's.
 **Do:** run `make check`, `make studio-e2e`, `make gen-check`, `make trace`, `make go-cover`, the wallet's gates and
 its whole workspace once; repair the cause of each failure. No check is weakened and no floor is lowered.
 **Done when:** the list of commands with their results stands in `docs/WORKLOG.md` for one commit.

@@ -13,7 +13,7 @@ without it no payment in the wallet app works. The blocks run side by side.
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
 | FPL-01 | Sealed calls: the runtime encrypts for the application (CR-0010) | P-RUNTIME | BAS-03 D-05 | L | open | — |
-| FPL-02 | Confirmation sheet for any application (CR-0009) | P-RUNTIME | BAS-03 D-05 | L | open | — |
+| FPL-02 | Confirmation sheet for any application (CR-0009) | P-USSD | BAS-03 D-05 | L | open | — |
 | FPL-03 | Session, secret input, request key, face picture (CR-0012) | P-RUNTIME | FPL-01 | L | open | — |
 | FPL-04 | Proven keys in the assertion (CR-0013) | P-RUNTIME | FPL-03 | M | open | — |
 | FPL-05 | A form for money, and a file from a page | P-RUNTIME | BAS-03 | M | open | — |
@@ -29,10 +29,10 @@ without it no payment in the wallet app works. The blocks run side by side.
 
 | ID | Task | Owner | After | Size | State | Rows |
 |---|---|---|---|---|---|---|
-| FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 BAS-02 | L | open | — |
+| FPL-21 | Small gateway for a PIN typed over USSD (CR-0007) | P-USSD | D-06 FPL-02 | L | open | — |
 | FPL-22 | Studio's part of USSD (rest of U14) | P-USSD | BAS-02 | XL | done | CHN-029 STU-135–150 USSD-039 |
-| FPL-23 | Evidence for every row whose code is merged | P-USSD | BAS-02 | L | doing | CHN-002–028 CHN-030–033 CLI-009–013 USSD-001–006 USSD-008 USSD-010–036 USSD-038 |
-| FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | doing | DEP-061 DEP-063 DEP-064 NFR-053 NFR-054 USSD-037 USSD-040 |
+| FPL-23 | Evidence for every row whose code is merged | P-USSD | BAS-02 D-24 D-25 | L | doing | CHN-002–028 CHN-030–033 CLI-009–013 USSD-001–006 USSD-008 USSD-010–036 USSD-038 |
+| FPL-24 | Close the phase: deployment, chaos test, runbooks, reference app (U16) | P-USSD | FPL-21 FPL-22 FPL-23 | L | doing | DEP-061 DEP-063 DEP-064 NFR-054 USSD-037 USSD-040 |
 
 ## AI generation (P12), by the AI session
 
@@ -73,7 +73,8 @@ late answer.
 
 **What:** the runtime draws a sheet itself: the application sends codes and values, the words come from the
 translations, every line is shown completely, and the device key signs exactly what was shown.
-**Do:** CR-0009 with D-05; Android and iOS; refusal while another app draws over the sheet or the screen is shared;
+**Do:** CR-0009 with D-05. The form of the content and its test vectors are pushed first, because the secret input (FPL-03)
+and the PIN gateway (FPL-21) use the same form; the method `secret` is joined when FPL-03 is there. Android and iOS; refusal while another app draws over the sheet or the screen is shared;
 long texts, right to left, 200 % text size.
 **Done when:** the acceptance list of the request passes and a wallet payment is confirmed on a real phone.
 
@@ -138,26 +139,26 @@ two hostile organisations. P15 stays parked. **Done when:** the authorisation ma
 ### FPL-21 — Small gateway for a PIN over USSD
 
 **What:** a program of the platform that takes a typed PIN from the operator, seals it for the application and
-forgets it. **Do:** CR-0007 with D-06, contract first. **Done when:** the wallet runs it as the part `ussd` of its own
+forgets it. **Now:** nothing of it is built. **Do:** CR-0007 with D-06, contract first; the content that is confirmed has the form of FPL-02. **Done when:** the wallet runs it as the part `ussd` of its own
 cell (FWA-25), and no log or trace of any other program holds a digit.
 
 ### FPL-22 — Studio's part of USSD
 
-**Do:** the six slices of [U14](../pre-12-full-ussd.md#61-milestones-and-dependencies): simulator; report and fixes;
-channel panel; menus and codes; adapters, exceptions, push, runtimes, residency, store; `sendSms` and the approval
-view. `STU-136`, `STU-137` and `STU-148` have no test yet. **Done when:** a designer builds, checks, tests and
+**Done on 2026-12-30** with its browser tests ([exit report](../pre-12-full-ussd.md), §14). It was done when a designer builds, checks, tests and
 publishes a USSD plugin in Studio without the command line.
 
 ### FPL-23 — Evidence for every row
 
-**Now:** the code of waves 1 to 6 is merged, and all rows still say `SPEC`. **Do:** row by row: is the whole sentence
-built, does a test name it, do refusals and limits have tests? Reach the coverage floors of plan §8. No test names
-`USSD-028`. **Done when:** `make trace` is green and each row has the status its evidence allows.
+**Now (2026-12-31):** two rows are left. `USSD-028`: the approval in the app is built on `claude/magical-goldberg-isfxbm` and not
+merged; `CHN-027`: `sendSms` from a phone is refused. Both need a new use of the token exchange (D-24). **Do:** join them with
+migration 0090; the text of ADR-0128; private addresses per connection; the command-line tool without AGPL code (D-25).
+**Done when:** `make trace` is green and each row has the status its evidence allows.
 
 ### FPL-24 — Close the phase
 
 **Do:** plan §8 to §10: deployment, benchmarks, chaos test, the operator document, runbooks, threat model,
-the transfer flow of Plux Bank on USSD, the full gate. `NFR-050` to `NFR-052` are measured in PRE-05. The check against a
+the transfer flow of Plux Bank on USSD, the full gate. Left on 2026-12-31: the cluster test installs the chart without the role
+`ussd`. `NFR-050` to `NFR-053` are measured on the reference machine in PRE-05 and do not hold this task. The check against a
 real operator is PRE-11. **Done when:** the exit criteria X1 to X8 of the plan hold.
 
 ### FPL-31 — App skeleton and pictures
