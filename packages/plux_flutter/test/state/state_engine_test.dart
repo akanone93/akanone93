@@ -13,8 +13,10 @@ import 'package:plux_flutter/plux_flutter.dart';
 import 'package:plux_flutter/src/core/app_state.dart';
 import 'package:plux_flutter/src/core/host_events.dart';
 import 'package:plux_flutter/src/render/scope.dart';
+import 'package:plux_flutter/src/sealed/application_session.dart';
 import 'package:plux_flutter/src/state/access.dart';
 import 'package:plux_flutter/src/state/persistence.dart';
+import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/state/scope_state.dart';
 
 import '../support/harness.dart';
@@ -310,6 +312,39 @@ void main() {
       expect(
         h.errors.map((e) => e.code),
         contains(PluxErrorCode.stateStoreCorrupt),
+      );
+    },
+  );
+
+  testWidgets(
+    'another person who signs in finds nothing of the last one; the same '
+    'person finds it again [SEC-111]',
+    (tester) async {
+      await start(tester);
+      Future<void> signIn(String role, {required bool changed}) async {
+        await tester.runAsync(
+          () => h.runtime.onApplicationUser!(
+            ApplicationUser(signedIn: true, role: role, changed: changed),
+          ),
+        );
+        await settle(tester);
+      }
+
+      await signIn('customer', changed: false);
+      await tap(tester, 'bump');
+      await tester.runAsync(() => h.runtime.statePersistence.flush());
+      final before = app()['counter'];
+      expect(before, isNot(0));
+
+      await signIn('customer', changed: false);
+      expect(app()['counter'], before);
+
+      await signIn('agent', changed: true);
+      expect(app()['counter'], 0);
+      expect(h.secrets.values, isEmpty);
+      expect(
+        Plux.container.read(environmentProvider).application?.role,
+        'agent',
       );
     },
   );

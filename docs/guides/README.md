@@ -10,6 +10,7 @@ the vocabulary the others use.
 | [Publish a page and see it on a device](first-release.md) | The release loop on your machine: publish, promote, sync |
 | [Host app](host-app.md) | Adding the runtime to your Flutter app |
 | [Mini apps](mini-apps.md) | Running apps of partners inside your own |
+| [Calls that only your application can read](application-security.md) | Sealed calls, your own session and request key, hints about the phone |
 | [Run it locally](run-locally.md) | The stack, the CLI, tests, end-to-end runs and benchmarks |
 | [Routing](routing.md) | Pages, navigation and the router adapters |
 | [Testing](testing.md) | Testing pages and actions |
