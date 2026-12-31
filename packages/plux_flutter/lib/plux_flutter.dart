@@ -128,6 +128,10 @@ export 'src/l10n/l10n.dart'
         PluxNumberFormatting;
 export 'src/l10n/runtime_strings.dart' show RuntimeStrings;
 export 'src/l10n/scope.dart' show PluxLocaleScope;
+export 'src/mini/contained.dart' show PluxContained;
+export 'src/mini/host_function.dart' show PluxHostCall, PluxHostFunction;
+export 'src/mini/mini_app.dart'
+    show PluxMiniApp, PluxMiniAppConfig, PluxMiniAppEnd, PluxMiniAppView;
 export 'src/native_catalogue/registration.dart'
     show
         PluxNativeAction,

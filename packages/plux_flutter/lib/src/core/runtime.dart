@@ -116,6 +116,7 @@ import 'package:plux_flutter/src/security/rasp.dart';
 import 'package:plux_flutter/src/security/record_cipher.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/security/security_config.dart';
+import 'package:plux_flutter/src/state/appearance.dart';
 import 'package:plux_flutter/src/state/persistence.dart';
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/state/scope_state.dart'
@@ -1298,6 +1299,7 @@ final class PluxRuntime with WidgetsBindingObserver {
           biometrics: overrides.secure.biometrics,
         ),
         PluxDatabase: database,
+        PluxAppearance: PluxAppearance(() => _container),
         FunctionRuntime: _functions,
         SmsRuntime: _sms,
         ScaService: _sca,
@@ -1456,6 +1458,11 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
     });
   }
+
+  /// Whether the kill switch of plugin [key] is on (SYN-060). The host's app
+  /// stops a mini app with the switch of the mini app's identifier (HST-020).
+  bool isPluginOff(String key) =>
+      control.value.isOff(SwitchKind.plugin, key, _targetingFacts);
 
   /// Stops the app's and the plugins' triggers, before the container
   /// they read goes.

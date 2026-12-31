@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 0.7.0
 
+- **Mini apps (HST-020, ADR-0157):** `PluxMiniApp.open` runs an app of a partner beside the host, in a runtime of its own with separate releases, state, storage, keys and grants; `PluxMiniAppView` shows it in the host's frame. The host offers functions with `PluxHostFunction`, checked by schema, rate and permission, also with pages of its own above the mini app. A plugin kill switch of its identifier closes it.
 - **A pass can say what the phone knows about itself (SEC-113, ADR-0152):** with `PluxApplicationSecurity.hints` each pass states whether a call runs, the screen is shown elsewhere or a foreign app controls the phone, as `yes`, `no` or `unknown`, without a new permission.
 - **A data source that a function answers (DAT-001, ADR-0156):** a source of kind `function` loads the output of a function the plugin holds a grant for, on the device or on the server, with the cache, selection and mocks of other sources. It answered `PLX-5108` before.
 - **The server learns the push token (SYN-060):** the host passes the token of its push SDK to `Plux.setPushToken`; the runtime sends it once the device is registered, and again after the next sync when the server could not be reached. Until now no device sent one, so a silent push for a control check reached none.

@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:plux_flutter/src/mini/contained.dart';
 import 'package:plux_flutter/src/security/confirmation_guard.dart';
 import 'package:plux_flutter/src/security/confirmation_words.dart';
 
@@ -45,7 +46,7 @@ final class SheetContentConfirmer implements ContentConfirmer {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        useRootNavigator: true,
+        useRootNavigator: !PluxContained.of(context),
         builder: (_) => ConfirmationSheet(
           spoken: spoken,
           guard: guard,

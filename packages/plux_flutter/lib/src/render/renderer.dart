@@ -49,6 +49,7 @@ import 'package:plux_flutter/src/experiments/experiment_service.dart';
 import 'package:plux_flutter/src/forms/form_state.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/l10n/locale_host.dart';
+import 'package:plux_flutter/src/mini/contained.dart';
 import 'package:plux_flutter/src/native_catalogue/registration.dart';
 import 'package:plux_flutter/src/navigation/guards.dart';
 import 'package:plux_flutter/src/navigation/page_navigator.dart';
@@ -1724,7 +1725,10 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
                 secure: _section.page?.secure ?? false,
                 context: () => mounted ? context : null,
                 overlay: () => mounted
-                    ? Overlay.maybeOf(context, rootOverlay: true)
+                    ? Overlay.maybeOf(
+                        context,
+                        rootOverlay: !PluxContained.of(context),
+                      )
                     : null,
               ),
       ),

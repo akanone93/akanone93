@@ -154,5 +154,6 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0154](0154-money-in-minor-units.md) | A data source says how its server writes money | P5 | Accepted |
 | [0155](0155-signals-for-a-watch.md) | Signals for an independent watch, and the owner's stop key | P6 | Accepted |
 | [0156](0156-a-function-as-a-data-source.md) | A Plux Function as a data source | P5 | Accepted |
+| [0157](0157-mini-apps.md) | Mini apps run in a runtime of their own | P16 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

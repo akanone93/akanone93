@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plux_flutter/src/core/app_state.dart';
+import 'package:plux_flutter/src/core/boot.dart';
 import 'package:plux_flutter/src/core/config.dart';
 import 'package:plux_flutter/src/core/host_events.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
@@ -85,26 +86,10 @@ abstract final class Plux {
               ? const []
               : pluxScopedProviders,
         );
-    final (rt, startup) = await PluxRuntime.start(config, overrides: overrides);
+    final (rt, startup) = await bootRuntime(config, container, overrides);
     _runtime = rt;
     _container = container;
     _ownsContainer = config.container == null;
-    container.read(pluxRuntimeProvider.notifier).set(rt);
-    rt.environment = () => container.read(environmentProvider);
-    rt.connect(container);
-    // A reconstruction shows the page as the device presented it (SEC-142).
-    final moment = rt.reconstructionMoment;
-    container
-        .read(environmentProvider.notifier)
-        .replace(
-          PluxEnvironment(
-            locale: moment?.localeValue ?? config.locale,
-            themeMode: moment?.themeMode ?? config.themeMode,
-            brand: config.brand,
-            consent: config.consent,
-            authDelegate: config.authDelegate,
-          ),
-        );
     rt.onApplicationUser = _applicationUser;
     if (config.application?.session != null) {
       unawaited(

@@ -28,11 +28,21 @@ final class PlatformConfirmationGuard implements ConfirmationGuard {
 
   static const _channel = MethodChannel('dev.plux/runtime');
 
-  @override
-  Future<void> start() => _set(enabled: true);
+  /// The confirmations on screen, of the host and its mini apps: the one
+  /// that ends first leaves the other its guard (HST-020).
+  static int _running = 0;
 
   @override
-  Future<void> stop() => _set(enabled: false);
+  Future<void> start() {
+    _running++;
+    return _set(enabled: true);
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_running > 0 && --_running > 0) return;
+    await _set(enabled: false);
+  }
 
   Future<void> _set({required bool enabled}) async {
     try {

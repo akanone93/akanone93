@@ -145,8 +145,17 @@ final class ChannelSecureScreenPlatform implements SecureScreenPlatform {
   /// Creates the platform.
   const ChannelSecureScreenPlatform();
 
+  /// The runtimes that need the protection. The window is one for the host
+  /// and its mini apps (HST-020): none may take the protection from another.
+  static int _needed = 0;
+
   @override
   Future<void> setProtected({required bool enabled}) async {
+    if (enabled) {
+      _needed++;
+    } else if (_needed > 0 && --_needed > 0) {
+      return;
+    }
     try {
       await _channel.invokeMethod<void>('secureScreen', {'enabled': enabled});
     } on PlatformException catch (e) {

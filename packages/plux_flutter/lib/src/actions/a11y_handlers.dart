@@ -16,6 +16,7 @@ import 'package:plux_flutter/src/actions/handlers.dart';
 import 'package:plux_flutter/src/core/plux.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart' show localeOfTag;
+import 'package:plux_flutter/src/state/appearance.dart';
 
 /// The handlers of the accessibility actions, by action name.
 final Map<String, ActionHandler> a11yHandlers = {
@@ -53,6 +54,10 @@ Future<StepResult> _announce(StepContext c, Map<String, Object?> i) async {
   return const StepDone();
 }
 
+/// The app whose graph runs (HST-020).
+PluxAppearance _appearance(StepContext c) =>
+    c.service<PluxAppearance>() ?? PluxAppearance(() => Plux.container);
+
 StepResult _setThemeMode(StepContext c, Map<String, Object?> i) {
   final mode = switch (enumMember('ThemeMode', i['mode'])) {
     'light' => ThemeMode.light,
@@ -62,7 +67,7 @@ StepResult _setThemeMode(StepContext c, Map<String, Object?> i) {
       'setThemeMode: mode is not system, light or dark',
     ),
   };
-  Plux.setThemeMode(mode);
+  _appearance(c).setThemeMode(mode);
   return const StepDone();
 }
 
@@ -71,6 +76,6 @@ StepResult _setLocale(StepContext c, Map<String, Object?> i) {
   if (tag is! String || tag.isEmpty) {
     throw ActionError.validation('setLocale: locale is not a language tag');
   }
-  Plux.setLocale(localeOfTag(tag));
+  _appearance(c).setLocale(localeOfTag(tag));
   return const StepDone();
 }

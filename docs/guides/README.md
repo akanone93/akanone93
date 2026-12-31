@@ -9,6 +9,7 @@ the vocabulary the others use.
 | [Concepts](concepts.md) | Apps, plugins, pages, actions, releases and channels |
 | [Publish a page and see it on a device](first-release.md) | The release loop on your machine: publish, promote, sync |
 | [Host app](host-app.md) | Adding the runtime to your Flutter app |
+| [Mini apps](mini-apps.md) | Running apps of partners inside your own |
 | [Run it locally](run-locally.md) | The stack, the CLI, tests, end-to-end runs and benchmarks |
 | [Routing](routing.md) | Pages, navigation and the router adapters |
 | [Testing](testing.md) | Testing pages and actions |

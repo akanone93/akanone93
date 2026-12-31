@@ -204,7 +204,7 @@ final class FakePluxServer {
   FakePluxServer._(this._server, this._key, this.publicKey, this.keyId);
 
   /// Starts a server on the loopback interface.
-  static Future<FakePluxServer> start() async {
+  static Future<FakePluxServer> start({String appId = app}) async {
     final key = await DartEd25519(sha512: const DartSha512())
         .newKeyPairFromSeed(List.filled(32, 9));
     final pub = Uint8List.fromList((await key.extractPublicKey()).bytes);
@@ -213,7 +213,7 @@ final class FakePluxServer {
       key,
       pub,
       sha256.convert(pub).toString().substring(0, 32),
-    );
+    )..appId = appId;
     s._server.listen(s._handle);
     for (final f in fixtureAssets()) {
       s.serveObject('assets', f);
@@ -264,7 +264,10 @@ final class FakePluxServer {
   /// it did: a dev session's pairing and socket.
   Future<bool> Function(HttpRequest request)? intercept;
 
-  /// The app, environment and channel it serves.
+  /// The app this server serves.
+  String appId = app;
+
+  /// The app, environment and channel it serves unless told otherwise.
   static const app = 'app_fake',
       environment = 'production',
       channel = 'production';
@@ -895,7 +898,7 @@ final class FakePluxServer {
       'type': 'manifest',
       'specVersion': 1,
       'role': 'targets',
-      'app': app,
+      'app': appId,
       'environment': environment,
       'channel': channel,
       'releaseSequence': r.sequence,
@@ -983,7 +986,7 @@ final class FakePluxServer {
       if (pinsConfig && configFullRequiredFor.contains(deviceConfig))
         'configFullRequired': true,
       'manifest': {
-        'appId': app,
+        'appId': appId,
         'releaseSequence': '${r.sequence}',
         'signed': base64.encode(signed),
         if (metadata != null) 'metadata': metadata!.reference,

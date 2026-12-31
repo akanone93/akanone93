@@ -32,7 +32,7 @@ Widget _draggable(NodeContext c) => Draggable<Object>(
   maxSimultaneousDrags: c.decode(4, asInt),
   ignoringFeedbackSemantics: c.decode(5, asBool) ?? true,
   ignoringFeedbackPointer: c.decode(6, asBool) ?? true,
-  rootOverlay: c.decode(7, asBool) ?? false,
+  rootOverlay: (c.decode(7, asBool) ?? false) && !PluxContained.of(c.context),
   hitTestBehavior:
       c.decode(8, decodeHitTestBehavior) ?? HitTestBehavior.deferToChild,
   onDragStarted: c.handles(1) ? () => c.fire(1) : null,
