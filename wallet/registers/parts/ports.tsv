@@ -5,8 +5,6 @@
 # new one is a decision.
 books/src/clearing.rs	balances
 books/src/clearing.rs	book
-books/src/clearing.rs	business_day
-books/src/clearing.rs	business_day_end
 books/src/clearing.rs	charge
 books/src/clearing.rs	crossings
 books/src/clearing.rs	day
@@ -30,7 +28,6 @@ books/src/clearing.rs	position
 books/src/clearing.rs	post
 books/src/clearing.rs	register
 books/src/clearing.rs	scheduled
-books/src/clearing.rs	shares
 books/src/clearing.rs	signed_by_hand
 books/src/clearing.rs	standing
 books/src/clearing.rs	statement

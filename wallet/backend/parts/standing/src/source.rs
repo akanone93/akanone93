@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use configuration::calendar::Rest;
 use configuration::checks::{self, Documents};
 use configuration::pack::Pack;
 use configuration::sign::{Cell, KeyList};
@@ -257,6 +258,11 @@ impl Release {
         let all = self.snapshot.documents.iter();
         all.filter(move |((of, _), _)| of == kind)
             .map(|((_, name), document)| (name.as_str(), document))
+    }
+
+    /// The days without business; nothing if the pack or a document names none that exists.
+    pub(crate) fn rest(&self) -> Option<Rest> {
+        Rest::of(self.reader.pack(), &self.snapshot.documents, &self.day)
     }
 
     /// The country of the pack.

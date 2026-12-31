@@ -5,7 +5,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use configuration::calendar::{day, execution_day, next_business_day};
+use configuration::calendar::{Rest, day, execution_day, next_business_day};
 use configuration::checks::{Documents, shape};
 use configuration::features::{bucket, on};
 use configuration::pack::Pack;
@@ -141,4 +141,43 @@ fn a_feature_is_off_unless_it_and_all_it_needs_are_on_and_allowed() {
     }
     let first = bucket("a", "pty_1");
     assert!(first < 10_000 && first == bucket("a", "pty_1"));
+}
+
+// Verifies: CFG-100 (U).
+#[test]
+fn no_document_takes_a_day_of_the_country_away() {
+    let entry = |key: &str, value: &Value, direction: &str| {
+        json!({"key": key, "unit": "list", "evidence": "defined", "value": value,
+            "source": {"title": "t", "section": "s"}, "readOn": "2026-01-01",
+            "direction": direction})
+    };
+    let pack = json!({"packVersion": "t.1", "groups": {
+        "calendar": [entry("calendar.weekend", &json!(["7"]), "fixed")],
+        "holidays": [entry("holidays.list", &json!(["2027-01-01"]), "set")]}});
+    let pack = Pack::read(pack.to_string().as_bytes()).unwrap();
+    let rest = |calendars: &[Value]| {
+        let named = calendars.iter().enumerate();
+        let documents: Documents = named
+            .map(|(at, one)| (("calendar".to_owned(), format!("c{at}")), one.clone()))
+            .collect();
+        Rest::of(&pack, &documents, "2027-01-01")
+    };
+    let of = |weekend: &[i8], holidays: &[&str]| Rest {
+        weekend: weekend.iter().copied().collect(),
+        holidays: holidays.iter().map(|day| (*day).to_owned()).collect(),
+    };
+    assert_eq!(rest(&[]), Some(of(&[7], &["2027-01-01"])));
+    let own = json!({"weekend": [6], "holidays": [{"date": "2027-05-03", "name": {}}]});
+    let both = of(&[6, 7], &["2027-01-01", "2027-05-03"]);
+    assert_eq!(rest(std::slice::from_ref(&own)), Some(both.clone()));
+    let second = json!({"weekend": [], "holidays": []});
+    assert_eq!(rest(&[own, second]), Some(both));
+    // A day that does not exist is an error and not a day of business.
+    for bad in [
+        json!({"weekend": [8], "holidays": []}),
+        json!({"weekend": [6], "holidays": [{"date": "2027-02-30", "name": {}}]}),
+        json!({"weekend": [6]}),
+    ] {
+        assert_eq!(rest(std::slice::from_ref(&bad)), None, "{bad}");
+    }
 }

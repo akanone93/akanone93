@@ -4,15 +4,77 @@
 //! Business days from the `calendar` document (CFG-100, 101). Dates are `YYYY-MM-DD` of the
 //! institution's time zone; the Gregorian date is the one that is stored and compared.
 
+use std::collections::BTreeSet;
+
 use jiff::civil::Date;
 use kit_ids::{BusinessDate, BusinessZone, ClosingTime, Instant};
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use crate::checks::{self, Documents};
+use crate::pack::Pack;
+use crate::values::{Effective, Setting};
 
 /// How far the next business day is searched.
 const SEARCH_DAYS: usize = 400;
 
 /// The word in place of a cut-off time for a network that works at every hour of every day.
 pub const ALWAYS: &str = "always";
+
+/// The days without business in one place: those of the country, and beside them those of every
+/// released `calendar`. No document takes a day of the country away (CFG-100).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Rest {
+    /// The days of the week, Monday being 1.
+    pub weekend: BTreeSet<i8>,
+    /// The holidays, as `YYYY-MM-DD`.
+    pub holidays: BTreeSet<String>,
+}
+
+fn words(value: Option<Effective>) -> BTreeSet<String> {
+    match value.map(|found| found.value) {
+        Some(Setting::List(all)) => all,
+        Some(Setting::Code(word)) => BTreeSet::from([word]),
+        _ => BTreeSet::new(),
+    }
+}
+
+impl Rest {
+    /// What the pack and these documents say on a day; nothing if one of them names something
+    /// that is no day.
+    #[must_use]
+    pub fn of(pack: &Pack, documents: &Documents, on: &str) -> Option<Self> {
+        let law = |key| words(checks::effective(key, None, on, pack, documents));
+        let weekend = law("calendar.weekend").into_iter();
+        let weekend = weekend.map(|day| day.parse::<i8>().ok());
+        let mut rest = Self {
+            weekend: weekend.collect::<Option<_>>()?,
+            holidays: law("holidays.list"),
+        };
+        for (_, calendar) in documents.iter().filter(|((kind, _), _)| kind == "calendar") {
+            for day in calendar.get("weekend")?.as_array()? {
+                rest.weekend.insert(i8::try_from(day.as_i64()?).ok()?);
+            }
+            for holiday in calendar.get("holidays")?.as_array()? {
+                rest.holidays
+                    .insert(holiday.get("date")?.as_str()?.to_owned());
+            }
+        }
+        let known = rest.weekend.iter().all(|day| (1..=7).contains(day))
+            && rest.holidays.iter().all(|day| day.parse::<Date>().is_ok());
+        known.then_some(rest)
+    }
+
+    /// This calendar with all of these days.
+    pub(crate) fn within(&self, calendar: &Value) -> Value {
+        let mut whole = calendar.clone();
+        let holidays: Vec<Value> = self.holidays.iter().map(|d| json!({"date": d})).collect();
+        if let Some(members) = whole.as_object_mut() {
+            members.insert("weekend".to_owned(), json!(self.weekend));
+            members.insert("holidays".to_owned(), json!(holidays));
+        }
+        whole
+    }
+}
 
 /// What the calendar says about a date.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

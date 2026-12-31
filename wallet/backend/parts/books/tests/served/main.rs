@@ -181,6 +181,51 @@ async fn prices_come_from_the_newest_signed_snapshot_or_not_at_all() {
     assert!(prices.customer(party).is_some());
 }
 
+struct Fixed(&'static str);
+
+impl kit_ids::Clock for Fixed {
+    fn now(&self) -> kit_ids::Instant {
+        kit_ids::Instant::parse(self.0).unwrap()
+    }
+}
+
+// Verifies: ARC-024, ARC-105, CFG-100, STL-041.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_days_and_shares_of_settlement_come_from_the_newest_release_or_not_at_all() {
+    use settlement::{Outside as _, Sides as _};
+    let world = World::new(false).await;
+    let at = |now| world.clearing(std::sync::Arc::new(Fixed(now)));
+    // Tuesday, the 4th of May 2027, 05:15 in the test country; in the world it is still Monday.
+    let tuesday = at("2027-05-03T22:30:00.000Z");
+    assert!(tuesday.shares().await.is_none() && tuesday.business_day().await.is_none());
+    assert!(tuesday.business_day_end("ETB", 1).await.is_none());
+
+    let calendar = r#"{"weekend":[7],"holidays":[{"date":"2027-05-03","name":{"en":"Day"}}]}"#;
+    let mut documents = lists().to_vec();
+    documents.push(("calendar", "main", calendar));
+    world.follow("", &documents);
+    let shares = tuesday.shares().await.unwrap();
+    assert_eq!((shares.first, shares.second), (700_000, 900_000));
+    assert_eq!(tuesday.business_day().await.unwrap(), "2027-05-04");
+    // Before it lie the holiday and the Sunday of the institution, then Saturday and Friday, on
+    // which the country rests: Thursday and Wednesday ended at midnight there.
+    for (days, end) in [
+        (1, "2027-04-29T17:15:00.000Z"),
+        (2, "2027-04-28T17:15:00.000Z"),
+    ] {
+        let found = tuesday.business_day_end("ETB", days).await.unwrap();
+        assert_eq!(found.to_string(), end, "{days}");
+    }
+    assert!(tuesday.business_day_end("ETB", u32::MAX).await.is_none());
+    // On the holiday itself nothing is proposed.
+    assert!(
+        at("2027-05-03T09:00:00.000Z")
+            .business_day()
+            .await
+            .is_none()
+    );
+}
+
 // Verifies: ARC-004, ARC-105.
 async fn limits_are_told_to_the_modules_of_the_list(world: &World) {
     let party = json!({

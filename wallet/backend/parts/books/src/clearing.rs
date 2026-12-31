@@ -2,25 +2,89 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! What `settlement` finds around it in this program. The module answers from its own tables:
-//! batches, positions and payout accounts with their end. Everything below still waits for its
-//! other side, and nothing here is ever a yes: no batch is closed, nothing is paid and nobody is
-//! believed. A payment is unknown and not "never sent", so nothing is paid twice once the
+//! batches, positions and payout accounts with their end. The days of business and the shares of a
+//! position come from the release in force. Everything else still waits for its other side, and
+//! nothing here is ever a yes: no batch is closed, nothing is paid and nobody is believed. A payment is unknown and not "never sent", so nothing is paid twice once the
 //! payments of `movement` answer.
 
+use core::future::{Future, ready};
+use std::sync::Arc;
+
+use configuration::Reader;
 use kit_db::Tx;
-use kit_ids::Instant;
+use kit_ids::{Clock, Instant};
 use settlement::{
     Balances, Booking, Crossings, Day, Decision, Destination, Errand, Facts, FilePart, Item, Level,
     Needed, NoAnswer, Outside, Own, Part, PayOrder, Payment, Posting, Registration, Shares, Sides,
     Signing, Standing, Statement, Terms, Wanted,
 };
-use standing::absent;
+use standing::{Chosen, Place, Release, absent};
+
+const REGISTER: &str = include_str!("../../../../registers/settings/settlement.json");
 
 /// The surroundings of `settlement`.
-#[derive(Debug, Clone, Copy)]
-pub struct Clearing;
+pub struct Clearing {
+    /// The newest snapshot.
+    pub reader: Arc<Reader>,
+    /// The time.
+    pub clock: Arc<dyn Clock>,
+}
+
+impl Clearing {
+    /// The release, only while it is known to be the newest.
+    fn release(&self) -> Option<Release> {
+        self.reader.ready().then(|| Release::of(&self.reader))
+    }
+
+    fn place(&self) -> Option<Place> {
+        Place::of(&self.release()?).ok()
+    }
+
+    /// Two shares of the cap in per cent, the second above the first.
+    fn warnings(&self) -> Option<Shares> {
+        let chosen = Chosen::released(REGISTER, &self.release()?).ok()?;
+        let key = "settlement.exposureWarn";
+        let texts = (0..3).filter_map(|at| chosen.text_at(key, at));
+        let found = texts.flat_map(str::split_whitespace);
+        let found = found.filter_map(|word| word.strip_suffix('%')?.parse().ok());
+        let found: Vec<u32> = found.collect();
+        let [first, second] = found.as_slice() else {
+            return None;
+        };
+        let fits = (10..=99).contains(first) && (10..=99).contains(second) && first < second;
+        let share = |percent: u32| i64::from(percent).checked_mul(10_000);
+        fits.then(|| {
+            Some(Shares {
+                first: share(*first)?,
+                second: share(*second)?,
+            })
+        })?
+    }
+
+    fn today(&self) -> Option<String> {
+        let place = self.place()?;
+        let (today, _) = place.now(self.clock.now());
+        place.business(today).then(|| today.to_string())
+    }
+
+    /// The first moment after the day that lies so many business days back.
+    fn ended(&self, days_back: u32) -> Option<Instant> {
+        let place = self.place()?;
+        let (today, _) = place.now(self.clock.now());
+        let day = place.earlier(today, u16::try_from(days_back).ok()?)?;
+        place.starts(day.plus_days(1)?)
+    }
+}
 
 impl Sides for Clearing {
+    fn shares(&self) -> impl Future<Output = Option<Shares>> + Send {
+        ready(self.warnings())
+    }
+
+    fn business_day(&self) -> impl Future<Output = Option<String>> + Send {
+        ready(self.today())
+    }
+
     absent! { Err(NoAnswer) =>
         statement(&Wanted, u32) -> Result<Option<Part>, NoAnswer>;
         crossings(&str, &str, Option<&str>) -> Result<Crossings, NoAnswer>;
@@ -34,9 +98,7 @@ impl Sides for Clearing {
     }
     absent! { None =>
         day(&str, &str) -> Option<Day>;
-        shares() -> Option<Shares>;
         level() -> Option<Level>;
-        business_day() -> Option<String>;
     }
     absent! { false =>
         signed_by_hand(&str, &str, (&str, &str)) -> bool;
@@ -50,6 +112,14 @@ impl Sides for Clearing {
 }
 
 impl Outside for Clearing {
+    fn business_day_end(
+        &self,
+        _: &str,
+        days_back: u32,
+    ) -> impl Future<Output = Option<Instant>> + Send {
+        ready(self.ended(days_back))
+    }
+
     absent! { Err(NoAnswer) =>
         lines(&str, i64, Option<i64>) -> Result<Statement, NoAnswer>;
         balances(&str, &str) -> Result<Balances, NoAnswer>;
@@ -61,7 +131,6 @@ impl Outside for Clearing {
     absent! { None =>
         wallet_of(&str, &str) -> Option<String>;
         charge(&str, &str, i64) -> Option<i64>;
-        business_day_end(&str, u32) -> Option<Instant>;
         next_payout(&str) -> Option<Instant>;
         terms(&str) -> Option<Terms>;
     }

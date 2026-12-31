@@ -272,6 +272,13 @@ impl World {
         assert!(self.reader.ready());
     }
 
+    pub fn clearing(&self, clock: Arc<dyn Clock>) -> Clearing {
+        Clearing {
+            reader: self.reader.clone(),
+            clock,
+        }
+    }
+
     pub fn prices(&self) -> Prices {
         let home = PlaceRules {
             zone: LocalZone::named("Africa/Addis_Ababa").unwrap(),
@@ -318,7 +325,11 @@ impl World {
             ledger,
             wallets,
             pricing: PricingModule::new(clock.clone(), Arc::new(self.prices()), outbox),
-            settlement: SettlementModule::new(clock, random.clone(), Arc::new(Clearing)),
+            settlement: SettlementModule::new(
+                clock.clone(),
+                random.clone(),
+                Arc::new(self.clearing(clock)),
+            ),
         };
         let books = Books::read(&self.settings, "engine").unwrap();
         assert_eq!(books.ports().count(), KEYS.len());

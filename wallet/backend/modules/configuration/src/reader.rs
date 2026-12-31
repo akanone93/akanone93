@@ -476,12 +476,14 @@ impl movement::Configuration for Reader {
             return None;
         };
         let day = now.to_string();
-        let zone = self.pack().on("calendar.timeZone", day.get(..10)?)?;
+        let day = day.get(..10)?;
+        let zone = self.pack().on("calendar.timeZone", day)?;
         let crate::values::Setting::Code(zone) = &zone.value else {
             return None;
         };
-        let zone = kit_ids::BusinessZone::parse(zone).ok()?;
-        crate::calendar::execution_day(calendar, &zone, network, now)
+        let zone = kit_ids::BusinessZone::of_pack(zone).ok()?;
+        let rest = crate::calendar::Rest::of(self.pack(), &snapshot.documents, day)?;
+        crate::calendar::execution_day(&rest.within(calendar), &zone, network, now)
     }
 
     fn submit_wait_ms(&self) -> u64 {

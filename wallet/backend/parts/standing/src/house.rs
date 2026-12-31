@@ -5,6 +5,7 @@
 
 use std::collections::BTreeSet;
 
+use configuration::calendar::Rest;
 use configuration::values::Setting;
 use kit_ids::{BusinessZone, CalendarDate, Instant};
 use kit_money::Currency;
@@ -52,9 +53,8 @@ pub struct Place {
     pub zone: BusinessZone,
     /// Its name or rule.
     pub zone_name: String,
-    /// The days of the week without business, Monday being 1.
-    weekend: BTreeSet<i8>,
-    holidays: BTreeSet<String>,
+    /// The days without business, of the country and of the institution.
+    rest: Rest,
 }
 
 /// What is known of the institution.
@@ -126,16 +126,12 @@ impl Place {
         };
         let zone_name = first("calendar.timeZone")?;
         let zone = BusinessZone::of_pack(&zone_name);
-        let days = words(release, "calendar.weekend").into_iter();
-        let days = days.map(|day| day.parse().ok().filter(|day| (1..=7).contains(day)));
-        let days = days.collect::<Option<_>>();
         Ok(Self {
             country: release.country().to_owned(),
             language: first("languages.default")?,
             zone: zone.map_err(|_| ConfigFault::Invalid("calendar.timeZone", "a time zone"))?,
             zone_name,
-            weekend: days.ok_or(ConfigFault::Invalid("calendar.weekend", "days from 1 to 7"))?,
-            holidays: words(release, "holidays.list"),
+            rest: (release.rest()).ok_or(ConfigFault::Invalid("calendar", "days that exist"))?,
         })
     }
 
@@ -172,33 +168,43 @@ impl Place {
         self.zone.starts(day)
     }
 
-    /// The days without business that the pack names, as `YYYY-MM-DD`.
+    /// The holidays of the country and of the institution, as `YYYY-MM-DD`.
     pub fn holidays(&self) -> impl Iterator<Item = &str> {
-        self.holidays.iter().map(String::as_str)
+        self.rest.holidays.iter().map(String::as_str)
     }
 
     /// Whether this day of the week is without business, Monday being 1.
     #[must_use]
     pub fn rests(&self, weekday: i8) -> bool {
-        self.weekend.contains(&weekday)
+        self.rest.weekend.contains(&weekday)
     }
 
     /// Whether business is done on this day (`CFG-100`).
     #[must_use]
     pub fn business(&self, day: CalendarDate) -> bool {
-        !self.weekend.contains(&day.weekday()) && !self.holidays.contains(&day.to_string())
+        !self.rests(day.weekday()) && !self.rest.holidays.contains(&day.to_string())
     }
 
     /// The day that lies this many business days after another one.
     #[must_use]
     pub fn later(&self, from: CalendarDate, business_days: u16) -> Option<CalendarDate> {
+        self.walk(from, business_days, 1)
+    }
+
+    /// The day that lies this many business days before another one.
+    #[must_use]
+    pub fn earlier(&self, from: CalendarDate, business_days: u16) -> Option<CalendarDate> {
+        self.walk(from, business_days, -1)
+    }
+
+    fn walk(&self, from: CalendarDate, business_days: u16, step: i32) -> Option<CalendarDate> {
         let mut day = from;
         for _ in 0..business_days {
-            day = day.plus_days(1)?;
+            day = day.plus_days(step)?;
             // So many days without business in a row are a mistake, not a calendar.
             for _ in 0..LONGEST_REST {
                 if !self.business(day) {
-                    day = day.plus_days(1)?;
+                    day = day.plus_days(step)?;
                 }
             }
             if !self.business(day) {
@@ -224,8 +230,7 @@ mod tests {
                 language: "en".to_owned(),
                 zone: BusinessZone::parse(zone).unwrap(),
                 zone_name: zone.to_owned(),
-                weekend: BTreeSet::new(),
-                holidays: BTreeSet::new(),
+                rest: Rest::default(),
             };
             place.offset_seconds(Instant::parse(at).unwrap()).unwrap()
         };
@@ -238,5 +243,39 @@ mod tests {
         ] {
             assert_eq!(ahead(zone, at), seconds, "{zone} {at}");
         }
+    }
+
+    // Verifies: CFG-100 (U).
+    #[test]
+    fn business_days_are_counted_in_both_directions() {
+        let date = |text: &str| CalendarDate::parse(text).unwrap();
+        let place = |weekend: &[i8]| Place {
+            country: "XX".to_owned(),
+            language: "en".to_owned(),
+            zone: BusinessZone::parse("Africa/Addis_Ababa").unwrap(),
+            zone_name: "Africa/Addis_Ababa".to_owned(),
+            rest: Rest {
+                weekend: weekend.iter().copied().collect(),
+                holidays: BTreeSet::from(["2027-05-03".to_owned()]),
+            },
+        };
+        let usual = place(&[6, 7]);
+        // The 3rd of May 2027 is a Monday, a holiday after a weekend.
+        assert_eq!(usual.later(date("2027-04-30"), 1), Some(date("2027-05-04")));
+        assert_eq!(
+            usual.earlier(date("2027-05-04"), 1),
+            Some(date("2027-04-30"))
+        );
+        assert_eq!(
+            usual.earlier(date("2027-05-04"), 2),
+            Some(date("2027-04-29"))
+        );
+        assert_eq!(
+            usual.earlier(date("2027-05-02"), 0),
+            Some(date("2027-05-02"))
+        );
+        let never = place(&[1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(never.later(date("2027-05-04"), 1), None);
+        assert_eq!(never.earlier(date("2027-05-04"), 1), None);
     }
 }

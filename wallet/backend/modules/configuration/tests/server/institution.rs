@@ -267,7 +267,15 @@ async fn the_released_calendar_says_when_money_leaves_and_without_one_nothing_le
     let (mut world, _, module) = serving().await;
     let zone = r#"{"packVersion":"t.1","groups":{"calendar":[{"key":"calendar.timeZone","unit":"code","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-01-01","value":"Africa/Addis_Ababa","direction":"fixed"}]}}"#;
     let mut reader = Vec::new();
-    for pack in [crate::pack(), Pack::read(zone.as_bytes()).unwrap()] {
+    // The country rests on a Friday that the released calendar does not name.
+    let entry = r#""readOn":"2026-01-01","value":"Africa/Addis_Ababa","direction":"fixed"}]"#;
+    let friday = r#","holidays":[{"key":"holidays.list","unit":"list","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-01-01","value":["2026-03-13"],"direction":"set"}]"#;
+    let resting = zone.replace(entry, &format!("{entry}{friday}"));
+    // It names its zone by a rule, as a country may that no list of zones knows.
+    let resting = resting.replace("Africa/Addis_Ababa", "<+03>-3");
+    let packs = [zone, &resting].map(|text| Pack::read(text.as_bytes()).unwrap());
+    let [plain, resting] = packs;
+    for pack in [crate::pack(), plain, resting] {
         let rules = Arc::new(crate::Rules("broken"));
         let trust = crate::staff::trust_with("test", std::time::Duration::ZERO);
         let ctx = &mut world.ctx;
@@ -290,9 +298,14 @@ async fn the_released_calendar_says_when_money_leaves_and_without_one_nothing_le
         assert!(reader.refresh(&mut world.ctx).await.unwrap());
     }
     let next = kit_ids::BusinessDate::parse("2026-03-13").unwrap();
-    let [without_zone, reader] = &reader[..] else {
-        panic!("two readers")
+    let [without_zone, reader, resting] = &reader[..] else {
+        panic!("three readers")
     };
+    let monday = kit_ids::BusinessDate::parse("2026-03-16").unwrap();
+    assert_eq!(
+        day(resting, "batch", after),
+        Some(movement::ExecutionDay::On(monday))
+    );
     assert_eq!(
         day(reader, "batch", before),
         Some(movement::ExecutionDay::Today)

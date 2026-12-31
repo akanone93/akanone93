@@ -53,7 +53,8 @@ measure of this task: it may only become shorter.
 - The program of `configuration` attaches no owner of prices (`PRL-050`), so a release with fees, limits, commission or
   rates always ends with `trial_missing` and cannot start. `parts/books/src/prices.rs` answers all but the movements to try.
 - The program of `configuration` does not reach `staff` (`NoChanges` in `parts/staff/src/setup.rs`): no change is opened
-  or counted as signed, so after the first documents no release starts at all (`CFG-040`). This comes first.
+  or counted as signed, so after the first documents no release starts at all (`CFG-040`). The registers allow both calls; what is signed
+  does not fit yet, which is question A-07. The trial of prices waits for Q-19.
 - `payments` sends a token also to a number that is not the customer's own. `message.Send` takes a number only for a
   code, so `send_token` stays refused; the token stays visible in the app.
 - `identity` lets no module end or list sessions yet (`BUS-008`): the request is in the letter box for `W-ENGINE`.
@@ -63,3 +64,10 @@ measure of this task: it may only become shorter.
   know its orders yet: a daily job lost a day with each restart. Resting jobs now look again after 5 seconds.
 - `ListBillers` of the contract `biller` answers in the language of the request, but no field carries a language. The
   contract needs one (or names per language) before the catalogue of a connector can be read.
+
+**Calendar and settlement (2026-12-31).** Business days now come from the pack and the released `calendar` together,
+in the engine and in every other program (`CFG-100`); a country whose zone is a rule and no name can send money to
+other banks. `Clearing` of settlement holds the release: shares, business day and the end of a past one answer. Still
+without a source: `terms` (`staff.moneyStep` is "1 daily product limit" with no product for a counterparty, and no
+document says when a payout at once arrives), `scheduled` and `next_payout` (no document says how a schedule is
+written).
