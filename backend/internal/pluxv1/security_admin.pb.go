@@ -956,15 +956,15 @@ type UpstreamMtls struct {
 	ClientCertSecretRef string `protobuf:"bytes,1,opt,name=client_cert_secret_ref,json=clientCertSecretRef,proto3" json:"client_cert_secret_ref,omitempty"`
 	// server_ca_pem are the certificate authorities, in PEM, that alone may
 	// vouch for the upstream; empty means those the server trusts anyway
-	// (SEC-035).
+	// (SEC-038).
 	ServerCaPem string `protobuf:"bytes,2,opt,name=server_ca_pem,json=serverCaPem,proto3" json:"server_ca_pem,omitempty"`
 	// server_names are the DNS names or URIs of which the upstream's
 	// certificate must carry one; empty means the host of base_url only
-	// (SEC-035).
+	// (SEC-038).
 	ServerNames []string `protobuf:"bytes,3,rep,name=server_names,json=serverNames,proto3" json:"server_names,omitempty"`
 	// max_certificate_hours is the longest life of either side's
 	// certificate; zero sets no limit. With it, or with server_ca_pem or
-	// server_names, the connection uses TLS 1.3 (SEC-035).
+	// server_names, the connection uses TLS 1.3 (SEC-038).
 	MaxCertificateHours int32 `protobuf:"varint,4,opt,name=max_certificate_hours,json=maxCertificateHours,proto3" json:"max_certificate_hours,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache

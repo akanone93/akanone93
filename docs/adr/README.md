@@ -146,5 +146,6 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0135](0135-ai-output-is-a-reviewed-proposal.md) | AI output is a proposal that a person accepts, change by change | P12 | Accepted |
 | [0136](0136-mcp-server-as-a-local-command.md) | The MCP server is a local command that reads and proposes | – | Proposed, parked |
 | [0150](0150-direct-and-sealed-calls.md) | An application may have its calls passed on unchanged or sealed | P6 | Accepted |
+| [0152](0152-application-session-and-secret-input.md) | The runtime keeps the application's session, signs each call and seals a typed secret | P6 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

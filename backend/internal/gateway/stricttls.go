@@ -14,7 +14,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 )
 
-// Limits of the strict settings of mutual TLS (SEC-035).
+// Limits of the strict settings of mutual TLS (SEC-038).
 const (
 	maxServerCAs        = 64 << 10
 	maxServerNames      = 16

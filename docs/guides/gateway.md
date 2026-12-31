@@ -44,7 +44,7 @@ A data source has a `route`: `plux` (the default) or `direct`.
 Rules:
 
 - A transaction cannot be `direct`. The compiler refuses it (`PLX-6073`).
-- Mutual TLS can be made strict (`SEC-035`): `server_ca_pem` names the only authorities that may vouch for the
+- Mutual TLS can be made strict (`SEC-038`): `server_ca_pem` names the only authorities that may vouch for the
   application, `server_names` the DNS names or URIs of which its certificate must carry one, and
   `max_certificate_hours` the longest life of both certificates. Any of them requires TLS 1.3. The client certificate
   is read again from its secret when the connection is renewed, so a short one is exchanged without a restart.

@@ -1225,7 +1225,8 @@ Every device → server request is protected by an OAuth 2.0 access token that i
 | `SEC-032` | P6 | MUST | A call that carries a transaction signature **MUST** be accepted only through the gateway: the server verifies the signature, the challenge and the dynamic linking before it forwards (`SEC-028`), and the upstream receives the server's verified assertion, not the device's signature to check (`PLX-6073`). An approval given over USSD passes the same checks, and the assertion names the channel and its factors (`USSD-027`). | DONE |
 | `SEC-033` | P6 | MUST | A data source or operation **MAY** name a `transport`: `mapped` (default), `direct`, passed on by the gateway unchanged, or `sealed`, encrypted by the runtime with HPKE (RFC 9180) so that only the application can read it. The runtime **MUST** accept the answer and each stream message of a sealed call only if it opens under the key of that call; `minimumTransport` of the security settings and of the host **MUST** refuse a weaker way (`PLX-6077`); the assertion **MUST** cover the body (ADR-0150). | WIP |
 | `SEC-034` | P6 | MUST | The runtime **MUST** take the application's keys only from a key document signed by one of two roots built into the host app, for this application and environment, with a number not below the highest it has seen, and with versions and methods it knows; an ended key **MUST NOT** be used (`PLX-6076`, ADR-0150). | WIP |
-| `SEC-035` | P6 | MAY | If the host sets a second address, the runtime **MUST** send the same bytes of a sealed call there when the gateway gives no answer in the set time or refuses for a reason of its own, and only for `sealed` (ADR-0150). | WIP |
+| `SEC-035` | P6 | MAY | If the host sets a second address, the runtime **MUST** send the same bytes of a sealed call there when the gateway gives no answer in the set time, and only for `sealed`. A decision of the gateway **MUST NOT** be evaded (ADR-0150). | WIP |
+| `SEC-038` | P6 | MAY | For an upstream with mutual TLS the gateway **MUST** accept, where they are set, only the named authorities, only a certificate that carries an expected name, and only certificates on both sides up to a longest life, and then use TLS 1.3 (ADR-0150). | WIP |
 
 ### 15.4 Transport
 
@@ -1285,6 +1286,10 @@ The update channel follows the design of **The Update Framework (TUF)**: separat
 | `SEC-107` | P2 | MUST | The compiler **MUST** detect secret-like values (API keys, private keys, tokens, by pattern and entropy) in documents and fail publication. | DONE |
 | `SEC-108` | P2 | MUST | Containers **MUST** run as non-root on distroless images with a read-only root filesystem, dropped capabilities, and seccomp `RuntimeDefault`. | DONE |
 | `SEC-109` | P2 | MUST | The server and Studio **MUST** meet OWASP ASVS 5.0 level 2 and address the OWASP API Security Top 10 (2023), with a checklist and evidence in `docs/security/`. | WIP |
+| `SEC-110` | P6 | MAY | If the host switches the request key on, the runtime **MUST** sign the pass of every direct and sealed call with a P-256 key in secure hardware that is not the DPoP key and needs no prompt, and page code **MUST** be able to read only its public key and thumbprint (ADR-0152). | WIP |
+| `SEC-111` | P6 | MAY | If the host names the application's session operations, the runtime **MUST** take the token out of their answers, keep it encrypted under a hardware key, renew it before its end, put it only into the pass, and give a plugin only `signedIn`, the role and the named attributes. At the end of a session and at a change of person or role it **MUST** clear state, cache, outbox and stored data of all plugins before the next page (ADR-0152). | WIP |
+| `SEC-112` | P6 | MAY | `SecretInput` **MUST** take a secret through a native keypad, seal it natively to a key of the application's key document together with its purpose and the hash of what it is for, and give Dart only the envelope. The secret **MUST NOT** reach Dart memory, state, logs, the clipboard, a screenshot or a foreign keyboard (ADR-0152). | WIP |
+| `SEC-113` | P6 | MAY | On request a pass **MUST** state whether a phone call runs, the screen is shared or recorded, and remote control or a foreign overlay is active, each as `yes`, `no` or `unknown` (ADR-0152). | WIP |
 
 ### 15.9 Key management
 
@@ -2250,6 +2255,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0135 | AI output is a proposal that a person accepts, change by change | P12 |
 | 0136 | The MCP server is a local command that reads and proposes (parked) | – |
 | 0150 | An application may have its calls passed on unchanged or sealed | P6 |
+| 0152 | The runtime keeps the application's session, signs each call and seals a typed secret | P6 |
 
 ---
 
@@ -3437,7 +3443,7 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Status | Draft (living document) |
 | Date | 2026-12-31 |
 | Supersedes | 1.40.0 |
-| 1.41.0 | 2026-12-31 | `SEC-033` to `SEC-035`, new: direct and sealed calls, the key document of the application, and a second address (maintainer, 2026-12-31; request CR-0010; ADR-0150). Appendix F gets `PLX-6075` to `PLX-6078`. |
+| 1.41.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). Appendix F gets `PLX-6075` to `PLX-6078`. |
 | 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |
 | 1.39.2 | 2026-12-24 | Appendix G.1: the metrics of the `ai` role (`OBS-002`). `AI-001` to `AI-006`, `AI-010`, `AI-040` to `AI-044` and `AI-051` are `WIP`: their server part is built and tested with recorded answers; Studio and a live model are open. |

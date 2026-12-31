@@ -148,14 +148,15 @@ func (o *opened) message(n uint64, content []byte) ([]byte, error) {
 	return o.seal(aad, aad, 0, content)
 }
 
-// sealWith is the sending side with a fixed ephemeral key (RFC 9180 §4.1 and
-// §5.1), written here only so that the vectors are the same on every run.
-func sealWith(label, name string, receiver *ecdh.PublicKey, ephemeral *ecdh.PrivateKey, inner []byte) ([]byte, error) {
+// sealFixed is the sending side with a fixed ephemeral key (RFC 9180 §4.1
+// and §5.1), written here only so that the vectors are the same on every
+// run.
+func sealFixed(info, aad []byte, receiver *ecdh.PublicKey, ephemeral *ecdh.PrivateKey, plain []byte) (enc, sealed []byte, err error) {
 	dh, err := ephemeral.ECDH(receiver)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	enc := ephemeral.PublicKey().Bytes()
+	enc = ephemeral.PublicKey().Bytes()
 	kem, suite := []byte("KEM\x00\x10"), []byte("HPKE\x00\x10\x00\x01\x00\x02")
 	extract := func(id, salt []byte, name string, ikm []byte) []byte {
 		prk, _ := hkdf.Extract(sha256.New, slices.Concat([]byte("HPKE-v1"), id, []byte(name), ikm), salt)
@@ -166,18 +167,23 @@ func sealWith(label, name string, receiver *ecdh.PublicKey, ephemeral *ecdh.Priv
 		return out
 	}
 	shared := expand(kem, extract(kem, nil, "eae_prk", dh), "shared_secret", slices.Concat(enc, receiver.Bytes()), 32)
-	context := slices.Concat([]byte{0}, extract(suite, nil, "psk_id_hash", nil), extract(suite, nil, "info_hash", []byte(label+" sealed call")))
+	context := slices.Concat([]byte{0}, extract(suite, nil, "psk_id_hash", nil), extract(suite, nil, "info_hash", info))
 	secret := extract(suite, shared, "secret", nil)
 	block, err := aes.NewCipher(expand(suite, secret, "key", context, 32))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	gcm, err := cipher.NewGCM(block)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	sealed := gcm.Seal(nil, expand(suite, secret, "base_nonce", context, 12), pad(inner), boundTo(name, "call"))
-	return slices.Concat([]byte{sealedVersion}, appKeyID(receiver.Bytes()), enc, sealed), nil
+	return enc, gcm.Seal(nil, expand(suite, secret, "base_nonce", context, 12), plain, aad), nil
+}
+
+// sealWith seals the fields of a call.
+func sealWith(label, name string, receiver *ecdh.PublicKey, ephemeral *ecdh.PrivateKey, inner []byte) ([]byte, error) {
+	enc, sealed, err := sealFixed([]byte(label+" sealed call"), boundTo(name, "call"), receiver, ephemeral, pad(inner))
+	return slices.Concat([]byte{sealedVersion}, appKeyID(receiver.Bytes()), enc, sealed), err
 }
 
 type sealedInner struct {
@@ -284,7 +290,14 @@ func compactJWS(t *testing.T, k *ecdh.PrivateKey, header map[string]string, payl
 		t.Fatal(err)
 	}
 	signed := enc.EncodeToString(h) + "." + enc.EncodeToString(p)
-	digest := sha256.Sum256([]byte(signed))
+	return statement{Header: string(h), Payload: string(p), Signature: signLow(t, k, []byte(signed))}
+}
+
+// signLow is an ES256 signature of 64 bytes in the low form of s, the same
+// for the same bytes (RFC 6979).
+func signLow(t *testing.T, k *ecdh.PrivateKey, signed []byte) []byte {
+	t.Helper()
+	digest := sha256.Sum256(signed)
 	der, err := signer(t, k).Sign(nil, digest[:], crypto.SHA256)
 	if err != nil {
 		t.Fatal(err)
@@ -300,7 +313,7 @@ func compactJWS(t *testing.T, k *ecdh.PrivateKey, header map[string]string, payl
 	out := make([]byte, 64)
 	r.FillBytes(out[:32])
 	s.FillBytes(out[32:])
-	return statement{Header: string(h), Payload: string(p), Signature: out}
+	return out
 }
 
 func makeSealedVectors(t *testing.T) sealedVectors {

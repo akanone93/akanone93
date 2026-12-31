@@ -197,7 +197,7 @@ func TestMutualTLS(t *testing.T) {
 	}
 }
 
-// Verifies: SEC-035.
+// Verifies: SEC-038.
 // With the strict settings only an upstream of the named authority, with an
 // expected name and a short certificate, gets a call, and only over TLS 1.3.
 func TestStrictMutualTLS(t *testing.T) {

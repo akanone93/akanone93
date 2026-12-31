@@ -482,7 +482,7 @@ export type UpstreamMtls = Message<"plux.v1.UpstreamMtls"> & {
   /**
    * server_ca_pem are the certificate authorities, in PEM, that alone may
    * vouch for the upstream; empty means those the server trusts anyway
-   * (SEC-035).
+   * (SEC-038).
    *
    * @generated from field: string server_ca_pem = 2;
    */
@@ -491,7 +491,7 @@ export type UpstreamMtls = Message<"plux.v1.UpstreamMtls"> & {
   /**
    * server_names are the DNS names or URIs of which the upstream's
    * certificate must carry one; empty means the host of base_url only
-   * (SEC-035).
+   * (SEC-038).
    *
    * @generated from field: repeated string server_names = 3;
    */
@@ -500,7 +500,7 @@ export type UpstreamMtls = Message<"plux.v1.UpstreamMtls"> & {
   /**
    * max_certificate_hours is the longest life of either side's
    * certificate; zero sets no limit. With it, or with server_ca_pem or
-   * server_names, the connection uses TLS 1.3 (SEC-035).
+   * server_names, the connection uses TLS 1.3 (SEC-038).
    *
    * @generated from field: int32 max_certificate_hours = 4;
    */

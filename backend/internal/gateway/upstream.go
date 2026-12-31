@@ -38,7 +38,7 @@ type Auth struct {
 	// ServerCAs are the authorities, in PEM, that alone may vouch for the
 	// upstream; ServerNames the DNS names or URIs of which its certificate
 	// must carry one; MaxCertificateHours the longest life of either
-	// side's certificate. Any of them requires TLS 1.3 (SEC-035).
+	// side's certificate. Any of them requires TLS 1.3 (SEC-038).
 	ServerCAs           string
 	ServerNames         []string
 	MaxCertificateHours int
