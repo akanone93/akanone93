@@ -84,6 +84,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata"
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/ending"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	ussdpush "github.com/nightCode42/plux3/backend/internal/ussd/push"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
@@ -576,6 +577,14 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	marks, err := ending.NewMarks(cache.NewMemory(time.Now), func(context.Context, string, string, string) (string, error) { return "somebody", nil }, time.Hour, cfg.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endings, err := ending.New(db, log, marks)
+	if err != nil {
+		t.Fatal(err)
+	}
 	approvalsInApp, err := inapp.New(inapp.Options{
 		DB: db, Crypter: backend, Audit: log, IDs: gen, Keys: devices, Users: appUsers{}, Production: devices.EnvironmentIsProduction, Now: cfg.Now,
 		Limits: func(context.Context, pgx.Tx, string, string) (limits.Set, error) { return set, nil },
@@ -584,7 +593,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		t.Fatal(err)
 	}
 	h := &api.Handlers{
-		Messaging: messages, UssdPushes: pushes, InApp: approvalsInApp,
+		Messaging: messages, UssdPushes: pushes, UssdEndings: endings, InApp: approvalsInApp,
 		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,

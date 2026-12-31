@@ -24,6 +24,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
+	"github.com/nightCode42/plux3/backend/internal/ussd/ending"
 
 	"connectrpc.com/connect"
 	"github.com/riverqueue/river"
@@ -182,6 +183,8 @@ type Services struct {
 	// UssdPushes keeps what an app may push and queues its pushes for the ussd
 	// role (USSD-029).
 	UssdPushes *ussdpush.Service
+	// UssdEndings ends the running USSD sessions of a person (USSD-020).
+	UssdEndings *ending.Service
 	// InApp keeps the actions that wait for a person in the registered app
 	// (USSD-028). It is nil in a process that serves no devices, whose worker
 	// still deletes with InAppSweeper what is no longer needed.
@@ -882,6 +885,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if svc.UssdPushes, err = buildUSSDPush(k, svc); err != nil {
 		return err
 	}
+	if svc.UssdEndings, err = buildUSSDEndings(k); err != nil {
+		return err
+	}
 	svc.InAppSweeper = &inapp.Sweeper{DB: k.db}
 	if svc.InApp, err = buildInApp(k, svc); err != nil {
 		return err
@@ -1357,7 +1363,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
-		Messaging: svc.Messaging, Simulator: svc.Simulator, UssdPushes: svc.UssdPushes, UssdTelemetry: svc.UssdTelemetry, InApp: svc.InApp,
+		Messaging: svc.Messaging, Simulator: svc.Simulator, UssdPushes: svc.UssdPushes, UssdEndings: svc.UssdEndings, UssdTelemetry: svc.UssdTelemetry, InApp: svc.InApp,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints

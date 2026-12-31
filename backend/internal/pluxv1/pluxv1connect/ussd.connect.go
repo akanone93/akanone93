@@ -87,6 +87,9 @@ const (
 	// UssdServiceReadUssdDebugEventsProcedure is the fully-qualified name of the UssdService's
 	// ReadUssdDebugEvents RPC.
 	UssdServiceReadUssdDebugEventsProcedure = "/plux.v1.UssdService/ReadUssdDebugEvents"
+	// UssdServiceEndUssdSessionsProcedure is the fully-qualified name of the UssdService's
+	// EndUssdSessions RPC.
+	UssdServiceEndUssdSessionsProcedure = "/plux.v1.UssdService/EndUssdSessions"
 	// UssdAdapterServiceListGatewayProfilesProcedure is the fully-qualified name of the
 	// UssdAdapterService's ListGatewayProfiles RPC.
 	UssdAdapterServiceListGatewayProfilesProcedure = "/plux.v1.UssdAdapterService/ListGatewayProfiles"
@@ -172,6 +175,11 @@ type UssdServiceClient interface {
 	// ReadUssdDebugEvents returns the dev events of the sessions of the test
 	// numbers after a sequence; a client that follows calls it again.
 	ReadUssdDebugEvents(context.Context, *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error)
+	// EndUssdSessions ends the running sessions of a person, for the application
+	// of the institution: a stolen phone, a new PIN, a closed account. Each ends
+	// with the person's next reply; what they dial later is not touched
+	// (USSD-020). The answer does not say whether there was a session.
+	EndUssdSessions(context.Context, *connect.Request[pluxv1.EndUssdSessionsRequest]) (*connect.Response[pluxv1.EndUssdSessionsResponse], error)
 }
 
 // NewUssdServiceClient constructs a client for the plux.v1.UssdService service. By default, it uses
@@ -275,6 +283,12 @@ func NewUssdServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(ussdServiceMethods.ByName("ReadUssdDebugEvents")),
 			connect.WithClientOptions(opts...),
 		),
+		endUssdSessions: connect.NewClient[pluxv1.EndUssdSessionsRequest, pluxv1.EndUssdSessionsResponse](
+			httpClient,
+			baseURL+UssdServiceEndUssdSessionsProcedure,
+			connect.WithSchema(ussdServiceMethods.ByName("EndUssdSessions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -295,6 +309,7 @@ type ussdServiceClient struct {
 	listUssdTestNumbers  *connect.Client[pluxv1.ListUssdTestNumbersRequest, pluxv1.ListUssdTestNumbersResponse]
 	removeUssdTestNumber *connect.Client[pluxv1.RemoveUssdTestNumberRequest, pluxv1.RemoveUssdTestNumberResponse]
 	readUssdDebugEvents  *connect.Client[pluxv1.ReadUssdDebugEventsRequest, pluxv1.ReadUssdDebugEventsResponse]
+	endUssdSessions      *connect.Client[pluxv1.EndUssdSessionsRequest, pluxv1.EndUssdSessionsResponse]
 }
 
 // RegisterShortCode calls plux.v1.UssdService.RegisterShortCode.
@@ -372,6 +387,11 @@ func (c *ussdServiceClient) ReadUssdDebugEvents(ctx context.Context, req *connec
 	return c.readUssdDebugEvents.CallUnary(ctx, req)
 }
 
+// EndUssdSessions calls plux.v1.UssdService.EndUssdSessions.
+func (c *ussdServiceClient) EndUssdSessions(ctx context.Context, req *connect.Request[pluxv1.EndUssdSessionsRequest]) (*connect.Response[pluxv1.EndUssdSessionsResponse], error) {
+	return c.endUssdSessions.CallUnary(ctx, req)
+}
+
 // UssdServiceHandler is an implementation of the plux.v1.UssdService service.
 type UssdServiceHandler interface {
 	// RegisterShortCode records a short code of the organisation. It opens
@@ -416,6 +436,11 @@ type UssdServiceHandler interface {
 	// ReadUssdDebugEvents returns the dev events of the sessions of the test
 	// numbers after a sequence; a client that follows calls it again.
 	ReadUssdDebugEvents(context.Context, *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error)
+	// EndUssdSessions ends the running sessions of a person, for the application
+	// of the institution: a stolen phone, a new PIN, a closed account. Each ends
+	// with the person's next reply; what they dial later is not touched
+	// (USSD-020). The answer does not say whether there was a session.
+	EndUssdSessions(context.Context, *connect.Request[pluxv1.EndUssdSessionsRequest]) (*connect.Response[pluxv1.EndUssdSessionsResponse], error)
 }
 
 // NewUssdServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -515,6 +540,12 @@ func NewUssdServiceHandler(svc UssdServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(ussdServiceMethods.ByName("ReadUssdDebugEvents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	ussdServiceEndUssdSessionsHandler := connect.NewUnaryHandler(
+		UssdServiceEndUssdSessionsProcedure,
+		svc.EndUssdSessions,
+		connect.WithSchema(ussdServiceMethods.ByName("EndUssdSessions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.v1.UssdService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UssdServiceRegisterShortCodeProcedure:
@@ -547,6 +578,8 @@ func NewUssdServiceHandler(svc UssdServiceHandler, opts ...connect.HandlerOption
 			ussdServiceRemoveUssdTestNumberHandler.ServeHTTP(w, r)
 		case UssdServiceReadUssdDebugEventsProcedure:
 			ussdServiceReadUssdDebugEventsHandler.ServeHTTP(w, r)
+		case UssdServiceEndUssdSessionsProcedure:
+			ussdServiceEndUssdSessionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -614,6 +647,10 @@ func (UnimplementedUssdServiceHandler) RemoveUssdTestNumber(context.Context, *co
 
 func (UnimplementedUssdServiceHandler) ReadUssdDebugEvents(context.Context, *connect.Request[pluxv1.ReadUssdDebugEventsRequest]) (*connect.Response[pluxv1.ReadUssdDebugEventsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.ReadUssdDebugEvents is not implemented"))
+}
+
+func (UnimplementedUssdServiceHandler) EndUssdSessions(context.Context, *connect.Request[pluxv1.EndUssdSessionsRequest]) (*connect.Response[pluxv1.EndUssdSessionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.EndUssdSessions is not implemented"))
 }
 
 // UssdAdapterServiceClient is a client for the plux.v1.UssdAdapterService service.

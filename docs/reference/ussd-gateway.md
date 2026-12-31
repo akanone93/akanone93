@@ -171,6 +171,9 @@ The [auth delegate](ussd-auth-delegate.md) stays as it is, with these members mo
 A secret for private pages is asked for with the content of the act `view`, without rows. When the
 application gives no `sealing`, the role makes a random `nonce` and no `id`.
 
+The application ends the running sessions of a person with
+[`EndUssdSessions`](ussd-auth-delegate.md#ending-the-sessions-of-a-person).
+
 ## 7. What version 1 leaves out
 
 - The connection cannot push, send messages or ask for a SIM swap; those need another connection.

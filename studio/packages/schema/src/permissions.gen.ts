@@ -69,6 +69,7 @@ export type PermissionName =
   | "ussd.manage"
   | "ussd.push.manage"
   | "ussd.runtimes.manage"
+  | "ussd.sessions.end"
   | "ussd.shortcodes.manage"
   | "ussd.simulate"
   | "ussd.view"
@@ -800,6 +801,17 @@ export const permissions = [
     readOnly: false,
   },
   {
+    name: "ussd.sessions.end",
+    description: "End the running USSD sessions of a person, named by their number.",
+    area: "ussd",
+    feature: "sessions",
+    action: "end",
+    risk: "medium",
+    stepUp: false,
+    scope: "environment",
+    readOnly: false,
+  },
+  {
     name: "ussd.shortcodes.manage",
     description: "Register short codes, prove their ownership and change their routes.",
     area: "ussd",
@@ -938,6 +950,7 @@ export const roles = [
       "ussd.manage",
       "ussd.push.manage",
       "ussd.runtimes.manage",
+      "ussd.sessions.end",
       "ussd.shortcodes.manage",
       "ussd.simulate",
       "ussd.view",
@@ -986,6 +999,7 @@ export const roles = [
       "ussd.exceptions.request",
       "ussd.manage",
       "ussd.push.manage",
+      "ussd.sessions.end",
       "ussd.shortcodes.manage",
       "ussd.simulate",
       "ussd.view",

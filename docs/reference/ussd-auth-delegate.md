@@ -199,6 +199,15 @@ not open do not count as an attempt, because the person typed neither.
 Plux sends `verify` and `consent` once and never repeats them by itself. It repeats `identify` once,
 with the same `id`, when the connection failed before a response began.
 
+## Ending the sessions of a person
+
+After a stolen phone, a new PIN or a closed account the application calls
+`UssdService.EndUssdSessions` with the app, the key of the environment and the number in E.164. It
+signs in with a workload identity that has the permission `ussd.sessions.end`. Every session the
+number has then ends with the person's next reply, and Plux forgets its token. What is dialled later
+is not touched: the application itself decides in `identify` and `verify` whom it lets in. The
+answer does not say whether there was a session. End the token on your side in the same step.
+
 ## When something is wrong
 
 | What Plux sees | Error | What the person gets |

@@ -74,6 +74,9 @@ type Parts struct {
 	// Acted remembers that a person answered a screen of an app, for the pushes
 	// that may then ask for their PIN (USSD-029); push.Service has it.
 	Acted func(ctx context.Context, at push.Scope, number string) error
+	// Endings knows whose running sessions the application has ended; nil when
+	// none can be (USSD-020).
+	Endings Endings
 	// NewID returns an identifier for a new record.
 	NewID func() string
 }

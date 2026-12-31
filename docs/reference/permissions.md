@@ -409,6 +409,12 @@ The catalogue is grouped as area, feature, action (`GOV-002`). A restriction pol
 |---|---|---|---|---|---|---|
 | `ussd.runtimes.manage` | `manage` | Enrol, rotate and revoke server runtimes; the call also needs an installation administrator. | high | yes | organization |  |
 
+#### Feature `sessions`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.sessions.end` | `end` | End the running USSD sessions of a person, named by their number. | medium |  | environment |  |
+
 #### Feature `shortcodes`
 
 | Permission | Action | Description | Risk | Step-up | Scope | Read-only |
@@ -514,6 +520,7 @@ A role holds exactly the permissions marked below; there is no inheritance.
 | `ussd.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `ussd.push.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `ussd.runtimes.manage` | ✓ |  |  |  |  |  |  |  |  |  |
+| `ussd.sessions.end` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `ussd.shortcodes.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `ussd.simulate` | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |
 | `ussd.view` | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |

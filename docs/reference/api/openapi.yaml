@@ -18662,6 +18662,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.DecideShortCodeResponse'
+  /plux.v1.UssdService/EndUssdSessions:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: EndUssdSessions
+      description: |-
+        EndUssdSessions ends the running sessions of a person, for the application
+         of the institution: a stolen phone, a new PIN, a closed account. Each ends
+         with the person's next reply; what they dial later is not touched
+         (USSD-020). The answer does not say whether there was a session.
+      operationId: plux.v1.UssdService.EndUssdSessions
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.EndUssdSessionsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.EndUssdSessionsResponse'
   /plux.v1.UssdService/GetShortCodeRoutes:
     post:
       tags:
@@ -26785,6 +26828,27 @@ components:
     plux.v1.EndAppApprovalsResponse:
       type: object
       title: EndAppApprovalsResponse
+      additionalProperties: false
+    plux.v1.EndUssdSessionsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        number:
+          type: string
+          title: number
+          description: |-
+            number is the person's phone number in E.164. It appears in no log or
+             audit entry.
+      title: EndUssdSessionsRequest
+      additionalProperties: false
+    plux.v1.EndUssdSessionsResponse:
+      type: object
+      title: EndUssdSessionsResponse
       additionalProperties: false
     plux.v1.EnrolScaKeyRequest:
       type: object

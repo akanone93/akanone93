@@ -32,6 +32,10 @@ show a page that asks for a PIN for one thing and use it for another.
    HPKE and stays, because delegates exist for it.
 6. **The gateway keeps nothing.** Sessions are in memory. After a restart, the history that some
    operators send is dropped, because it may hold a PIN of the lost session.
+7. **The application can end the running sessions of a person** (`EndUssdSessions`, with the
+   permission `ussd.sessions.end`). It writes a mark into the shared cache under the keyed hash of
+   the number; the role looks for it with every reply and does not go on when it cannot. This holds
+   with and without the gateway.
 
 ## Consequences
 

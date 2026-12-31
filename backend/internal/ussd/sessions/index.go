@@ -65,6 +65,8 @@ type entry struct {
 	// Person is what was found out about the caller, sealed with a key of the
 	// app by their identity.
 	Person []byte `json:"person,omitempty"`
+	// Ending names the person among those whose sessions were ended.
+	Ending string `json:"ending,omitempty"`
 	// Pushed is set for a session that the network began.
 	Pushed *pushed `json:"pushed,omitempty"`
 	// Seed makes the identifiers of the session. A gateway may use its own

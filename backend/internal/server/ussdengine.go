@@ -206,8 +206,12 @@ func (s *Server) ussdParts(ctx context.Context, b ussdBase, ops *operators.Set, 
 	if err != nil {
 		return fail(err)
 	}
+	marks, err := ussdMarks(s.cache, b.keys.NumberHash, b.limits)
+	if err != nil {
+		return sessions.Parts{}, err
+	}
 	return sessions.Parts{
-		Acted: pushes.Acted, Profiles: remembered, People: persons, Messages: parts.NewMessages(messages), Stores: stores,
+		Acted: pushes.Acted, Endings: marks, Profiles: remembered, People: persons, Messages: parts.NewMessages(messages), Stores: stores,
 		Upstream: func(x upstream.Session) (sessions.Calls, error) {
 			host, err := calls.Session(x)
 			if err != nil {
