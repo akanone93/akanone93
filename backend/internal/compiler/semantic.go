@@ -253,6 +253,7 @@ func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string
 		case len(s.Config) > 0:
 			d.config = u.sourceConfigValue(literalCtx(pl, file, ptr+"/config"), s)
 		}
+		u.checkMoney(pl, s, file, ptr)
 		u.checkSourceRoute(s, file, ptr)
 		u.noteGatewaySource(s, file, ptr)
 		u.checkDirectAssurance(s, file, ptr)

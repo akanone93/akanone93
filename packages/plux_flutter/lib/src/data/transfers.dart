@@ -18,10 +18,10 @@ import 'dart:convert';
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/client.dart';
 import 'package:plux_flutter/src/data/failure.dart';
+import 'package:plux_flutter/src/data/mapping.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/data/transfer_transport.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
-import 'package:plux_flutter/src/pxl/types.dart' show toJson;
 
 /// A request to stop a transfer, made by the run that started it.
 final class CancelToken {
@@ -196,12 +196,12 @@ final class TransferClient {
     final (filled, rest) = DataClient.fillPath(s, op.path, values);
     final query = multipart
         ? <String, List<String>>{}
-        : DataClient.queryOf(rest);
+        : DataClient.queryOf(s, rest);
     final limits = client.limits();
     final fields = <String, String>{
       if (multipart)
         for (final e in rest.entries)
-          if (toJson(e.value) case final v?)
+          if (wireJson(e.value, s.money) case final v?)
             e.key: v is String ? v : jsonEncode(v),
     };
     TransferRequest request(Uri url, Map<String, String> headers) =>

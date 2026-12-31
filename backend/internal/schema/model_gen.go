@@ -714,6 +714,12 @@ type DataSource struct {
 	// encrypts it, so that only the application can read it (SEC-033). Both need
 	// route `plux`.
 	Transport DataSourceTransport `json:"transport,omitempty"`
+	// Money: How the server writes money, in answers and in requests. Absent
+	// means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`:
+	// `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the
+	// currency's smallest unit; an amount with more places than the currency has
+	// is refused, never rounded (DAT-005).
+	Money DataSourceMoney `json:"money,omitempty"`
 	// Transaction: JSON Pointers into the operation's input naming the fields
 	// that are signed for SCA dynamic linking (SEC-028). Requires route `plux`;
 	// the compiler enforces that.
@@ -742,6 +748,28 @@ const (
 func (v DataSourceKind) Valid() bool {
 	switch v {
 	case DataSourceKindRest, DataSourceKindGraphql, DataSourceKindWebsocket, DataSourceKindSSE, DataSourceKindFunction, DataSourceKindDatabase, DataSourceKindStatic:
+		return true
+	}
+	return false
+}
+
+// DataSourceMoney — How the server writes money, in answers and in
+// requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`.
+// `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole
+// count of the currency's smallest unit; an amount with more places than the
+// currency has is refused, never rounded (DAT-005).
+type DataSourceMoney string
+
+// Values of DataSourceMoney.
+const (
+	DataSourceMoneyDecimal    DataSourceMoney = "decimal"
+	DataSourceMoneyMinorUnits DataSourceMoney = "minorUnits"
+)
+
+// Valid reports whether v is one of the values of DataSourceMoney.
+func (v DataSourceMoney) Valid() bool {
+	switch v {
+	case DataSourceMoneyDecimal, DataSourceMoneyMinorUnits:
 		return true
 	}
 	return false

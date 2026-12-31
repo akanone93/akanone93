@@ -523,6 +523,13 @@
       ],
       "description": "Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`."
     },
+    "dataSourceMoney": {
+      "enum": [
+        "decimal",
+        "minorUnits"
+      ],
+      "description": "How the server writes money, in answers and in requests. Absent means `decimal`: `{\"amount\": \"12.50\", \"currency\": \"EUR\"}`. `minorUnits`: `{\"currencyCode\": \"EUR\", \"minorUnits\": \"1250\"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded (DAT-005)."
+    },
     "dataSource": {
       "type": "object",
       "description": "A data source with its value type and design-time mock (SCH-024, DAT-080).",
@@ -559,6 +566,9 @@
         },
         "transport": {
           "$ref": "#/$defs/dataSourceTransport"
+        },
+        "money": {
+          "$ref": "#/$defs/dataSourceMoney"
         },
         "transaction": {
           "type": "object",

@@ -481,6 +481,8 @@ export interface DataSource {
   readonly route?: DataSourceRoute;
   /** Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. */
   readonly transport?: DataSourceTransport;
+  /** How the server writes money, in answers and in requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded (DAT-005). */
+  readonly money?: DataSourceMoney;
   /** JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler enforces that. */
   readonly transaction?: DataSourceTransaction;
   readonly requiresAssurance?: AssuranceLevel;
@@ -491,6 +493,9 @@ export interface DataSource {
 }
 
 export type DataSourceKind = "rest" | "graphql" | "websocket" | "sse" | "function" | "database" | "static";
+
+/** How the server writes money, in answers and in requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded (DAT-005). */
+export type DataSourceMoney = "decimal" | "minorUnits";
 
 /** Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it (SEC-030). */
 export type DataSourceRoute = "plux" | "direct";

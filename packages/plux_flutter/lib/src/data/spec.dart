@@ -10,6 +10,7 @@ library;
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/data/failure.dart';
+import 'package:plux_flutter/src/data/mapping.dart' show MoneyForm;
 import 'package:plux_flutter/src/db/source_spec.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/vm.dart' show PxlLimits;
@@ -345,6 +346,7 @@ final class DataSourceSpec {
     this.transaction,
     this.staticValue,
     this.transport = PluxTransport.mapped,
+    this.money = MoneyForm.decimal,
     this.call = '',
   });
 
@@ -437,6 +439,9 @@ final class DataSourceSpec {
         transaction: _transaction(literal['transaction']),
         staticValue: kind == DataKind.staticValue ? literal['value'] : null,
         transport: _transport(literal['transport'])!,
+        money: literal['money'] == 'minorUnits'
+            ? MoneyForm.minorUnits
+            : MoneyForm.decimal,
         call: literal['call'] as String? ?? '',
       );
     } on TypeError catch (e) {
@@ -474,6 +479,9 @@ final class DataSourceSpec {
 
   /// The way of its calls (SEC-033).
   final PluxTransport transport;
+
+  /// How the server writes money (DAT-005).
+  final MoneyForm money;
 
   /// The name of its load in the application, for a direct or sealed call.
   final String call;

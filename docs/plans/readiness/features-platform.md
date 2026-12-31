@@ -16,7 +16,7 @@ without it no payment in the wallet app works. The blocks run side by side.
 | FPL-02 | Confirmation sheet for any application (CR-0009) | P-USSD | BAS-03 D-05 | L | doing | — |
 | FPL-03 | Session, secret input, request key, face picture (CR-0012) | P-RUNTIME | FPL-01 | L | doing | SEC-110 SEC-111 SEC-112 SEC-113 |
 | FPL-04 | Proven keys in the assertion (CR-0013) | P-RUNTIME | FPL-03 | M | doing | SEC-037 |
-| FPL-05 | A form for money, and a file from a page | P-RUNTIME | BAS-03 | M | open | — |
+| FPL-05 | A form for money, and a file from a page | P-RUNTIME | BAS-03 | M | doing | DAT-005 |
 | FPL-06 | Signals and release records for an outside watch (CR-0011) | P-RUNTIME | FPL-01 D-07 | M | open | — |
 | FPL-07 | Rest of the runtime: push token, kept Dev app, packages, sync in the background | P-RUNTIME | BAS-03 | M | open | DEV-004 RT-060 SYN-014 |
 | FPL-08 | Data sources and local databases complete | P-RUNTIME | BAS-03 D-09 | M | open | DAT-001 DB-002 DB-003 |

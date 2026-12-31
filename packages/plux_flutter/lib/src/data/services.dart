@@ -309,7 +309,7 @@ final class DataServices implements DataContext {
         plugin: caller.pluginKey,
         source: s.name,
         operation: op.name,
-        input: {for (final e in input.entries) e.key: toJson(e.value)},
+        input: wireJson(input, s.money)! as Map<String, Object?>,
         queuedAtMs: now(),
       ),
     );
@@ -505,6 +505,8 @@ final class DataScope extends ChangeNotifier implements DataActions {
     return mapJson(
       PxlType.parse(out, (n) => c.types[n]),
       select(raw, spec.select),
+      'response',
+      c.spec.money,
     );
   }
 

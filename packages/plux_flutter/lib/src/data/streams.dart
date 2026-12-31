@@ -13,6 +13,7 @@ import 'dart:math';
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/client.dart';
 import 'package:plux_flutter/src/data/failure.dart';
+import 'package:plux_flutter/src/data/mapping.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/data/stream_session.dart';
 import 'package:plux_flutter/src/data/stream_transport.dart';
@@ -81,7 +82,8 @@ final class DataStreams {
         ? <String, Object?>{
             'query': spec.subscription,
             'variables': {
-              for (final e in params.entries) e.key: toJson(e.value),
+              for (final e in params.entries)
+                e.key: wireJson(e.value, spec.money),
             },
           }
         : (spec.subscribeMessage == null

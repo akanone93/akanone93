@@ -419,6 +419,7 @@ A data source with its value type and design-time mock (SCH-024, DAT-080).
 | `config` | JSON value |  | Kind-specific configuration, validated from P5 (DAT-001). |
 | `route` | [DataSourceRoute](#datasourceroute) |  | Absent means `plux`. How the runtime reaches the source: through the Plux gateway (`plux`) or straight to the origin (`direct`). Direct is an opt-in; a security profile may refuse it (SEC-030). |
 | `transport` | [DataSourceTransport](#datasourcetransport) |  | Absent means `mapped`: the gateway reads the call and maps it. `direct` passes the call of the runtime on unchanged; `sealed` also encrypts it, so that only the application can read it (SEC-033). Both need route `plux`. |
+| `money` | [DataSourceMoney](#datasourcemoney) |  | How the server writes money, in answers and in requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded (DAT-005). |
 | `transaction` | [DataSourceTransaction](#datasourcetransaction) |  | JSON Pointers into the operation's input naming the fields that are signed for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler enforces that. |
 | `requiresAssurance` | [AssuranceLevel](#assurancelevel) |  |  |
 | `description` | string |  | Human-readable description. |
@@ -426,6 +427,12 @@ A data source with its value type and design-time mock (SCH-024, DAT-080).
 ### DataSourceKind
 
 One of `rest`, `graphql`, `websocket`, `sse`, `function`, `database`, `static`.
+
+### DataSourceMoney
+
+How the server writes money, in answers and in requests. Absent means `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`: `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the currency's smallest unit; an amount with more places than the currency has is refused, never rounded (DAT-005).
+
+One of `decimal`, `minorUnits`.
 
 ### DataSourceRoute
 

@@ -1104,6 +1104,7 @@ PXL is a small, typed, side-effect-free expression language with CEL-like syntax
 | `DAT-002` | P5 | MUST | REST data sources **MUST** be importable from OpenAPI 3.x and GraphQL data sources from a schema, producing typed operations with request and response schemas usable by PXL and Studio. | DONE |
 | `DAT-003` | P5 | MUST | Base URLs and non-secret configuration **MUST** be per environment. Secrets (API keys) **MUST NOT** appear in bundles; calls requiring server-held secrets **MUST** go through a Plux Function, the host's auth delegate (`SEC-107`) or the secure gateway's server-bound values (`DAT-091`). | DONE |
 | `DAT-004` | P5 | MUST | Responses **MUST** be mapped to typed models through declared selectors and PXL transforms; mapping failures are typed errors. | DONE |
+| `DAT-005` | P5 | SHOULD | A data source **MUST** be able to say that its server writes money as a whole count of the currency's smallest unit. The runtimes **MUST** then read and write it exactly, for currencies with 0 to 4 places, and refuse an amount that would need rounding (ADR-0154). | DONE |
 | `DAT-010` | P5 | MUST | Caching policies **MUST** include `networkOnly`, `cacheFirst`, `networkFirst` and `staleWhileRevalidate`, with TTLs, cache keys and optional encrypted persistence. | DONE |
 | `DAT-011` | P5 | MUST | Paginated sources (cursor, page, offset) **MUST** bind to lists for infinite scrolling with loading, end and error states. | DONE |
 | `DAT-012` | P5 | MUST | WebSocket and SSE sources **MUST** bind streams to state with reconnection, backoff and resubscription, for real-time use cases such as order tracking. | DONE |
@@ -2261,6 +2262,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0151 | An application can permit plugin releases itself | P6 |
 | 0152 | The runtime keeps the application's session, signs each call and seals a typed secret | P6 |
 | 0153 | The assertion can name the proven keys of a device | P6 |
+| 0154 | A data source says how its server writes money | P5 |
 
 ---
 
@@ -3448,7 +3450,7 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Status | Draft (living document) |
 | Date | 2026-12-31 |
 | Supersedes | 1.41.0 |
-| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
+| 1.42.0 | 2026-12-31 | `SEC-033` to `SEC-035` and `SEC-038`, new: direct and sealed calls, the key document of the application, a second address, and strict mutual TLS towards an application (maintainer, 2026-12-31; request CR-0010; ADR-0150). `SEC-110` to `SEC-113`, new: request key, session, secret input and hints of the phone (request CR-0012; ADR-0152). `DAT-005`, new: money in minor units (task FPL-05; ADR-0154). `SEC-036`, new: permitted releases (request CR-0010; ADR-0151). `SEC-037`, new: the proven keys of a device in the assertion (request CR-0013; ADR-0153). Appendix F gets `PLX-6075` to `PLX-6079`. |
 | 1.41.0 | 2026-12-31 | The general confirmation (maintainer, 2026-12-31; CR-0009, ADR-0145): `SEC-028` and `SEC-032` let the application check the signature where an operation declares `verify: application`, and `SEC-028` covers the release, the language and the shown lines of the general form. `SEC-028` is `WIP` until the sheet shows it; the present form is unchanged. The registry of limits (§30.4) gains `sca.contentRows` and `sca.contentBytes`. |
 | 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |

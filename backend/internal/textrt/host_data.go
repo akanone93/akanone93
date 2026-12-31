@@ -305,6 +305,9 @@ func (a *sourceLoad) advance(p *pageSpec, raw any, n int) bool {
 	return int64(n) >= p.size
 }
 
+// mapping reads the answers of the source's server.
+func (spec *sourceSpec) mapping() mapping { return mapping{minorUnits: spec.minorUnits} }
+
 // mapped gives an answer the type of its source (DAT-004): what the selector
 // finds, or what the transform makes of it.
 func (spec *sourceSpec) mapped(sc *scopeState, raw any) (pxl.Value, error) {
@@ -317,13 +320,13 @@ func (spec *sourceSpec) mapped(sc *scopeState, raw any) (pxl.Value, error) {
 		if at == "" {
 			at = "response"
 		}
-		return mapJSON(spec.model.typ, selected, at)
+		return spec.mapping().value(spec.model.typ, selected, at)
 	}
 	t, err := spec.owner.typeOf(spec.responseType)
 	if err != nil {
 		return nil, err
 	}
-	response, err := mapJSON(t, selected, "response")
+	response, err := spec.mapping().value(t, selected, "response")
 	if err != nil {
 		return nil, err
 	}
@@ -726,7 +729,7 @@ func (o *operationCall) call(ctx context.Context, approval *Approval) (actionRes
 	if err != nil {
 		return actionResult{}, err
 	}
-	v, err := mapJSON(t, selected, "response")
+	v, err := o.spec.mapping().value(t, selected, "response")
 	if err != nil {
 		return actionResult{}, err
 	}

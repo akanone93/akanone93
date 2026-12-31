@@ -646,6 +646,9 @@ func (u *unit) encodeDataConfig(s *schema.DataSource, file, ptr string, sc *scop
 	if s.Transport != "" {
 		obj["transport"] = string(s.Transport)
 	}
+	if s.Money != "" {
+		obj["money"] = string(s.Money)
+	}
 	if t := s.Transaction; t != nil {
 		mapping := map[string]any{"amount": t.Amount, "currency": t.Currency, "payee": t.Payee}
 		if t.Summary != "" {

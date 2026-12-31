@@ -8,7 +8,9 @@
 /// and the expected type, never the value.
 library;
 
+import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/data/failure.dart';
+import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/pxl/decimal.dart';
 import 'package:plux_flutter/src/pxl/tables.g.dart' show minorUnits;
 import 'package:plux_flutter/src/pxl/types.dart';
@@ -33,7 +35,12 @@ Object? select(Object? json, String? selector) {
 
 /// Converts decoded JSON [v] to a PXL value of type [t]; [at] names the
 /// position for errors.
-Object? mapJson(PxlType t, Object? v, [String at = 'response']) {
+Object? mapJson(
+  PxlType t,
+  Object? v, [
+  String at = 'response',
+  MoneyForm money = MoneyForm.decimal,
+]) {
   if (v == null) {
     if (t.nullable) return null;
     throw DataFailure.mapping('$at is null, expected ${_name(t)}');
@@ -47,18 +54,22 @@ Object? mapJson(PxlType t, Object? v, [String at = 'response']) {
       v is List<Object?>
           ? [
               for (var i = 0; i < v.length; i++)
-                mapJson(t.elem!, v[i], '$at.$i'),
+                mapJson(t.elem!, v[i], '$at.$i', money),
             ]
           : null,
     PxlKind.map =>
       v is Map<String, Object?>
           ? {
               for (final e in v.entries)
-                e.key: mapJson(t.elem!, e.value, '$at.${e.key}'),
+                e.key: mapJson(t.elem!, e.value, '$at.${e.key}', money),
             }
           : null,
-    PxlKind.object => v is Map<String, Object?> ? _object(t, v, at) : null,
-    PxlKind.money => _money(v),
+    PxlKind.object =>
+      v is Map<String, Object?> ? _object(t, v, at, money) : null,
+    PxlKind.money => switch (money) {
+      MoneyForm.decimal => _money(v),
+      MoneyForm.minorUnits => _minorUnits(v),
+    },
     PxlKind.duration => v is int && v >= 0 ? PxlDuration(v) : null,
     PxlKind.decimal =>
       v is String
@@ -74,10 +85,74 @@ Object? mapJson(PxlType t, Object? v, [String at = 'response']) {
   return out ?? (throw DataFailure.mapping('$at is not a ${_name(t)}'));
 }
 
-Map<String, Object?> _object(PxlType t, Map<String, Object?> v, String at) => {
+Map<String, Object?> _object(
+  PxlType t,
+  Map<String, Object?> v,
+  String at,
+  MoneyForm money,
+) => {
   for (final MapEntry(:key, :value) in t.named!.fields!.entries)
-    key: mapJson(value, v[key], '$at.$key'),
+    key: mapJson(value, v[key], '$at.$key', money),
 };
+
+/// How a server writes money (DAT-005, ADR-0154).
+enum MoneyForm {
+  /// `{"amount": "12.50", "currency": "EUR"}`.
+  decimal,
+
+  /// `{"currencyCode": "EUR", "minorUnits": "1250"}`: a whole count of the
+  /// currency's smallest unit.
+  minorUnits,
+}
+
+/// A count of minor units in its one form, within int64's safe digits.
+final _wholeUnits = RegExp(r'^(0|-?[1-9][0-9]{0,17})$');
+
+Money? _minorUnits(Object v) {
+  if (v is! Map<String, Object?>) return null;
+  final (units, code) = (v['minorUnits'], v['currencyCode']);
+  final places = minorUnits[code];
+  if ((units is! String && units is! int) ||
+      places == null ||
+      !_wholeUnits.hasMatch('$units')) {
+    return null;
+  }
+  return Money(Decimal(BigInt.parse('$units'), places), code! as String);
+}
+
+/// [v] as JSON for a server that writes money as [money] says. An amount
+/// with more places than its currency is refused: nothing is rounded.
+///
+/// Throws [DataFailure].
+Object? wireJson(Object? v, MoneyForm money) => switch (v) {
+  final Money m when money == MoneyForm.minorUnits => _units(m),
+  final List<Object?> l => [for (final e in l) wireJson(e, money)],
+  final Map<String, Object?> m => {
+    for (final e in m.entries) e.key: wireJson(e.value, money),
+  },
+  _ => toJson(v),
+};
+
+Map<String, Object?> _units(Money m) {
+  final places = minorUnits[m.currency];
+  var (units, scale) = (m.amount.unscaled, m.amount.scale);
+  final ten = BigInt.from(10);
+  while (scale > (places ?? 0) && units.remainder(ten) == BigInt.zero) {
+    units ~/= ten;
+    scale--;
+  }
+  if (places != null && scale <= places) {
+    units *= ten.pow(places - scale);
+    if (_wholeUnits.hasMatch('$units')) {
+      return {'currencyCode': m.currency, 'minorUnits': '$units'};
+    }
+  }
+  throw DataFailure(
+    ActionErrorKind.validation,
+    PluxErrorCode.actionValueInvalid,
+    'an amount has more places or digits than ${m.currency} allows',
+  );
+}
 
 Money? _money(Object v) {
   if (v is! Map<String, Object?>) return null;

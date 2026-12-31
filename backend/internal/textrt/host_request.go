@@ -158,6 +158,13 @@ func (s *Session) send(ctx context.Context, r *request) (any, error) {
 	if r.auth && !s.authenticated {
 		return nil, unauthorised(r)
 	}
+	if r.source.minorUnits {
+		values, ok := pxl.WithMinorUnits(r.values).(pxl.Map)
+		if !ok {
+			return nil, invalidInput("an amount of %s has more places than its currency", r.name())
+		}
+		r.values = values
+	}
 	method, path, body, err := r.body()
 	if err != nil {
 		return nil, err

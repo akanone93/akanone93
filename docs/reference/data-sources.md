@@ -124,6 +124,12 @@ included) and returns it with the exchanged user token and the typed `Plux-` hea
 data isolate makes the connection, so nothing is streamed through the isolate that holds the
 key. A `direct` source connects to the origin.
 
+**Money** (`DAT-005`, [ADR-0154](../adr/0154-money-in-minor-units.md)). Servers write money as
+`{"amount": "12.50", "currency": "EUR"}`. With `"money": "minorUnits"` the source reads and sends
+`{"currencyCode": "EUR", "minorUnits": "1250"}` instead, a whole count of the currency's smallest unit. An amount that has
+more places than its currency is refused, never rounded. A source of kind `database`, `static` or `function`, or one with a
+`transaction`, cannot use it (`PLX-1170`).
+
 **Transport** (`SEC-033`, [ADR-0150](../adr/0150-direct-and-sealed-calls.md)). `transport` of a source of kind
 `rest` or `sse`, or of one of its operations, is `mapped` (the default), `direct` or `sealed`. With `direct` the gateway
 passes the runtime's call on unchanged; with `sealed` the runtime also encrypts it, so that only the application can

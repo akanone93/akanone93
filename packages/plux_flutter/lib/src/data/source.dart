@@ -642,11 +642,18 @@ final class DataSourceController extends ChangeNotifier {
     final transform = spec.transform;
     final responseType = spec.responseType;
     if (transform == null || responseType == null) {
-      return mapJson(_declared, selected, spec.select ?? 'response');
+      return mapJson(
+        _declared,
+        selected,
+        spec.select ?? 'response',
+        spec.money,
+      );
     }
     final response = mapJson(
       PxlType.parse(responseType, (n) => types[n]),
       selected,
+      'response',
+      spec.money,
     );
     try {
       return transform({...roots(), 'response': response});

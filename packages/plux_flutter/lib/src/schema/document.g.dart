@@ -1294,7 +1294,7 @@ enum Curve {
 
 /// A data source with its value type and design-time mock (SCH-024, DAT-080).
 final class DataSource {
-  const DataSource({required this.id, required this.name, required this.kind, required this.type, required this.mock, this.config, this.route, this.transport, this.transaction, this.requiresAssurance, this.description});
+  const DataSource({required this.id, required this.name, required this.kind, required this.type, required this.mock, this.config, this.route, this.transport, this.money, this.transaction, this.requiresAssurance, this.description});
 
   /// Decodes a JSON object.
   factory DataSource.fromJson(Object json) {
@@ -1308,6 +1308,7 @@ final class DataSource {
       config: m.containsKey('config') ? JsonValue(m['config']) : null,
       route: m['route'] == null ? null : DataSourceRoute.fromJson(m['route']!),
       transport: m['transport'] == null ? null : DataSourceTransport.fromJson(m['transport']!),
+      money: m['money'] == null ? null : DataSourceMoney.fromJson(m['money']!),
       transaction: m['transaction'] == null ? null : DataSourceTransaction.fromJson(m['transaction']!),
       requiresAssurance: m['requiresAssurance'] == null ? null : AssuranceLevel.fromJson(m['requiresAssurance']!),
       description: m['description'] == null ? null : m['description']! as String,
@@ -1335,6 +1336,12 @@ final class DataSource {
   /// passes the call of the runtime on unchanged; `sealed` also encrypts it, so
   /// that only the application can read it (SEC-033). Both need route `plux`.
   final DataSourceTransport? transport;
+  /// How the server writes money, in answers and in requests. Absent means
+  /// `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`:
+  /// `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the
+  /// currency's smallest unit; an amount with more places than the currency has
+  /// is refused, never rounded (DAT-005).
+  final DataSourceMoney? money;
   /// JSON Pointers into the operation's input naming the fields that are signed
   /// for SCA dynamic linking (SEC-028). Requires route `plux`; the compiler
   /// enforces that.
@@ -1353,6 +1360,7 @@ final class DataSource {
         if (config != null) 'config': config!.value,
         if (route != null) 'route': route!.toJson(),
         if (transport != null) 'transport': transport!.toJson(),
+        if (money != null) 'money': money!.toJson(),
         if (transaction != null) 'transaction': transaction!.toJson(),
         if (requiresAssurance != null) 'requiresAssurance': requiresAssurance!.toJson(),
         if (description != null) 'description': description!,
@@ -1373,6 +1381,28 @@ enum DataSourceKind {
   /// Decodes a JSON value.
   factory DataSourceKind.fromJson(Object json) =>
       values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown DataSourceKind', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
+/// How the server writes money, in answers and in requests. Absent means
+/// `decimal`: `{"amount": "12.50", "currency": "EUR"}`. `minorUnits`:
+/// `{"currencyCode": "EUR", "minorUnits": "1250"}`, a whole count of the
+/// currency's smallest unit; an amount with more places than the currency has
+/// is refused, never rounded (DAT-005).
+enum DataSourceMoney {
+  decimal('decimal'),
+  minorUnits('minorUnits');
+
+  const DataSourceMoney(this.json);
+
+  /// Decodes a JSON value.
+  factory DataSourceMoney.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown DataSourceMoney', json));
 
   /// The JSON value.
   final String json;

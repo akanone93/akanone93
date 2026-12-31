@@ -150,5 +150,6 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0151](0151-permitted-releases.md) | An application can permit plugin releases itself | P6 | Accepted |
 | [0152](0152-application-session-and-secret-input.md) | The runtime keeps the application's session, signs each call and seals a typed secret | P6 | Accepted |
 | [0153](0153-proven-keys-in-the-assertion.md) | The assertion can name the proven keys of a device | P6 | Accepted |
+| [0154](0154-money-in-minor-units.md) | A data source says how its server writes money | P5 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

@@ -27,6 +27,7 @@ import 'package:plux_flutter/src/assets/image_providers.dart'
 import 'package:plux_flutter/src/core/config.dart' show PluxAuthDelegate;
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/gateway.dart';
+import 'package:plux_flutter/src/data/mapping.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/data/stream_session.dart'
     show graphqlWsProtocol;
@@ -37,7 +38,6 @@ import 'package:plux_flutter/src/devtools_api/dev_events.dart'
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
     show kPluxDevtools;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
-import 'package:plux_flutter/src/pxl/types.dart' show toJson;
 import 'package:plux_flutter/src/schema/limit_values.dart';
 import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
@@ -388,7 +388,7 @@ final class DataClient {
         'POST',
         s.path,
         const {},
-        {'query': s.query, 'variables': _json(all)},
+        {'query': s.query, 'variables': _json(s, all)},
         s.headers,
         s.auth,
         graphql: true,
@@ -433,7 +433,7 @@ final class DataClient {
         'POST',
         s.path,
         const {},
-        {'query': op.query, 'variables': _json(input)},
+        {'query': op.query, 'variables': _json(s, input)},
         {...s.headers, ...op.headers, ...headers},
         op.auth,
         graphql: true,
@@ -472,7 +472,7 @@ final class DataClient {
     'POST',
     '/',
     const {},
-    _json(values),
+    _json(s, values),
     const {},
     withAuth,
     onStatus: onStatus,
@@ -504,7 +504,7 @@ final class DataClient {
     final (filled, rest) = fillPath(s, path, values);
     if (transaction != null) _keepMapped(s, transaction, values, rest);
     final inQuery = method == 'GET' || method == 'DELETE';
-    final query = inQuery ? queryOf(rest) : <String, List<String>>{};
+    final query = inQuery ? queryOf(s, rest) : <String, List<String>>{};
     return _exchange(
       s,
       caller,
@@ -512,7 +512,7 @@ final class DataClient {
       method,
       filled,
       query,
-      inQuery || rest.isEmpty ? null : _json(rest),
+      inQuery || rest.isEmpty ? null : _json(s, rest),
       headers,
       withAuth,
       onStatus: onStatus,
@@ -589,17 +589,20 @@ final class DataClient {
             'path parameter ${m[1]} of ${s.name} has no value',
           );
         }
-        return Uri.encodeComponent('${toJson(v)}');
+        return Uri.encodeComponent(_text(wireJson(v, s.money)));
       },
     );
     return (filled, rest);
   }
 
   /// [values] as the query parameters of a URL.
-  static Map<String, List<String>> queryOf(Map<String, Object?> values) {
+  static Map<String, List<String>> queryOf(
+    DataSourceSpec s,
+    Map<String, Object?> values,
+  ) {
     final query = <String, List<String>>{};
     for (final e in values.entries) {
-      final v = toJson(e.value);
+      final v = wireJson(e.value, s.money);
       if (v == null) continue;
       query[e.key] = [
         for (final x in v is List ? v : [v])
@@ -630,7 +633,7 @@ final class DataClient {
     final limits = this.limits();
     final graphql = s.kind == DataKind.graphql;
     final (path, rest) = fillPath(s, s.path, params);
-    final query = graphql ? <String, List<String>>{} : queryOf(rest);
+    final query = graphql ? <String, List<String>>{} : queryOf(s, rest);
     final socket = s.kind != DataKind.sse;
     String? token;
     if (s.auth) {
@@ -721,7 +724,7 @@ final class DataClient {
           digest: caller.digest,
           withSession: s.auth,
         ),
-        content: utf8.encode(jsonEncode(_json(params))),
+        content: utf8.encode(jsonEncode(_json(s, params))),
         afresh: afresh,
       ),
     );
@@ -1124,7 +1127,9 @@ final class DataClient {
     status: 401,
   );
 
-  static Map<String, Object?> _json(Map<String, Object?> m) => {
-    for (final e in m.entries) e.key: toJson(e.value),
-  };
+  static Map<String, Object?> _json(DataSourceSpec s, Map<String, Object?> m) =>
+      wireJson(m, s.money)! as Map<String, Object?>;
+
+  /// A value in a path: a text as it is, anything else as before.
+  static String _text(Object? v) => '$v';
 }

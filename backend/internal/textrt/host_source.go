@@ -25,6 +25,9 @@ type sourceSpec struct {
 	page         *pageSpec
 	operations   map[string]*operationSpec
 	direct       bool
+	// minorUnits says that the server counts money in the smallest unit
+	// (DAT-005).
+	minorUnits bool
 	// assured says that the source asks for a level of assurance above AL0,
 	// which a text channel never has.
 	assured     bool
@@ -165,6 +168,7 @@ func readSource(m *sourceModel, owner *ownerModel) *sourceSpec {
 	s.requestSpec = c.request(methodGet, false)
 	s.responseType, s.function, s.static = c.text("responseType"), c.text("function"), c["value"]
 	s.direct = c.text("route") == "direct"
+	s.minorUnits = c.text("money") == "minorUnits"
 	if mocks, ok := c.object("mocks"); ok {
 		s.mock, s.mocked = mocks["success"]
 	}

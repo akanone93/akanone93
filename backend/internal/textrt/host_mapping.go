@@ -220,6 +220,16 @@ func selectJSON(v any, selector string) (any, error) {
 // hold fields the type does not declare: APIs grow. at names the place in an
 // error, which never shows the value.
 func mapJSON(t *pxl.Type, v any, at string) (pxl.Value, error) {
+	return mapping{}.value(t, v, at)
+}
+
+// mapping reads responses of one server.
+type mapping struct {
+	// minorUnits says that it counts money in the smallest unit (DAT-005).
+	minorUnits bool
+}
+
+func (m mapping) value(t *pxl.Type, v any, at string) (pxl.Value, error) {
 	if t == nil {
 		return untypedJSON(v), nil
 	}
@@ -232,17 +242,23 @@ func mapJSON(t *pxl.Type, v any, at string) (pxl.Value, error) {
 	switch t.Kind() {
 	case pxl.KindList:
 		if list, ok := v.([]any); ok {
-			return mapList(t, list, at)
+			return m.list(t, list, at)
 		}
 	case pxl.KindMap:
 		if obj, ok := v.(map[string]any); ok {
-			return mapEntries(t, obj, at)
+			return m.entries(t, obj, at)
 		}
 	case pxl.KindObject:
 		if obj, ok := v.(map[string]any); ok {
-			return mapObject(t, obj, at)
+			return m.object(t, obj, at)
 		}
 	default:
+		if m.minorUnits && t.Kind() == pxl.KindMoney {
+			if out, ok := pxl.MoneyFromMinorUnits(v); ok {
+				return out, nil
+			}
+			break
+		}
 		if out, err := pxl.FromJSON(t, scalarForm(t, v)); err == nil {
 			return out, nil
 		}
@@ -250,10 +266,10 @@ func mapJSON(t *pxl.Type, v any, at string) (pxl.Value, error) {
 	return nil, errMapping("%s is not a %s", at, t)
 }
 
-func mapList(t *pxl.Type, list []any, at string) (pxl.Value, error) {
+func (m mapping) list(t *pxl.Type, list []any, at string) (pxl.Value, error) {
 	out := make(pxl.List, len(list))
 	for i, e := range list {
-		x, err := mapJSON(t.Elem(), e, at+"."+strconv.Itoa(i))
+		x, err := m.value(t.Elem(), e, at+"."+strconv.Itoa(i))
 		if err != nil {
 			return nil, err
 		}
@@ -262,11 +278,11 @@ func mapList(t *pxl.Type, list []any, at string) (pxl.Value, error) {
 	return out, nil
 }
 
-func mapEntries(t *pxl.Type, obj map[string]any, at string) (pxl.Value, error) {
+func (m mapping) entries(t *pxl.Type, obj map[string]any, at string) (pxl.Value, error) {
 	out := make(pxl.Map, len(obj))
 	for k, e := range obj {
 		// The key of a map is data, so the place does not name it.
-		x, err := mapJSON(t.Elem(), e, at+".*")
+		x, err := m.value(t.Elem(), e, at+".*")
 		if err != nil {
 			return nil, err
 		}
@@ -275,11 +291,11 @@ func mapEntries(t *pxl.Type, obj map[string]any, at string) (pxl.Value, error) {
 	return out, nil
 }
 
-func mapObject(t *pxl.Type, obj map[string]any, at string) (pxl.Value, error) {
+func (m mapping) object(t *pxl.Type, obj map[string]any, at string) (pxl.Value, error) {
 	n := t.Named()
 	out := make(pxl.Map, len(n.Fields))
 	for _, f := range n.FieldOrder {
-		x, err := mapJSON(n.Fields[f], obj[f], at+"."+f)
+		x, err := m.value(n.Fields[f], obj[f], at+"."+f)
 		if err != nil {
 			return nil, err
 		}
