@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.40.0
+**Version:** 1.41.0
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-31
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -1218,11 +1218,11 @@ Every device → server request is protected by an OAuth 2.0 access token that i
 | `SEC-025` | P6 | MUST | Token refresh **MUST** require a fresh DPoP proof; refresh does not use long-lived bearer refresh tokens. On iOS every refresh **MUST** also carry an App Attest assertion. On Android the hardware-bound DPoP key is the proof of possession between re-attestations; a Play Integrity token **MUST** accompany the refresh at re-attestation (every `reattestationInterval`, default 24 h; on app update; on a risk signal; or when the server asks), and on every refresh where `androidRefreshRequiresIntegrity` is set. | DONE |
 | `SEC-026` | P6 | MUST | End-user identity **MUST** be kept separate from device identity: when a function or data source needs the user, the host's user token is exchanged or forwarded (OAuth 2.0 Token Exchange, RFC 8693) and verified by the server against the customer's IdP JWKS; functions receive verified user claims (`FN-002`). | DONE |
 | `SEC-027` | P6 | MUST | Strong customer authentication **MUST** be supported: a second hardware key created with user-authentication-required (Android `setUserAuthenticationRequired` with biometric/device credential; iOS `.biometryCurrentSet` access control) signs transaction payloads. Its signature proves possession and inherence in one step. On USSD, possession of the SIM and knowledge of the PIN take its place (`USSD-027`). | WIP |
-| `SEC-028` | P6 | MUST | Transaction signing **MUST** implement dynamic linking: the signed payload contains the amount, currency and payee (or equivalent transaction summary) exactly as displayed, and the Plux server — and only the Plux server — **MUST** verify the signature, the challenge and that the executed operation matches the signed payload before it forwards the operation (`SEC-032`). | DONE |
+| `SEC-028` | P6 | MUST | Transaction signing **MUST** implement dynamic linking: the signed payload contains the amount, currency and payee (or equivalent transaction summary) exactly as displayed, and the Plux server — and only the Plux server, or the application, where the operation declares `verify: application` — **MUST** verify the signature, the challenge and that the executed operation matches the signed payload before it forwards the operation (`SEC-032`). An operation **MAY** use the general form of codes and values instead of amount, currency and payee; its signature **MUST** also cover the plugin's release, the language and the lines that were shown (ADR-0145). | WIP |
 | `SEC-029` | P6 | MUST | A negative test suite **MUST** show rejection of: replayed proofs, reused `jti`, wrong `htu`/`htm`, stale `iat`, missing or stale nonce, token/key mismatch, expired tokens, tokens from another environment, and proofs signed by software keys when hardware keys are required. | DONE |
 | `SEC-030` | P6 | MUST | A device request to a data source's API **MUST** travel through the Plux gateway unless the data source opts into direct calls (`route: direct`). The profile setting `allowDirectDataSources` **MUST** be able to refuse direct calls (refused under `maximum` by default, `PLX-6063`); the compiler **MUST** warn when a direct data source requires an assurance level, which the server cannot enforce on a direct call. | DONE |
 | `SEC-031` | P6 | MUST | The gateway **MUST** forward only to upstreams registered on the server for the app and environment, refusing other destinations and private addresses unless an upstream allows them (`SEC-105`); it **MUST** authenticate to each upstream (mutual TLS, OAuth 2.0 client credentials, or a key held encrypted, `SEC-106`) and add a signed Plux assertion carrying the device, app, environment, assurance level and verified user; it **MUST NOT** log or store request or response bodies. | DONE |
-| `SEC-032` | P6 | MUST | A call that carries a transaction signature **MUST** be accepted only through the gateway: the server verifies the signature, the challenge and the dynamic linking before it forwards (`SEC-028`), and the upstream receives the server's verified assertion, not the device's signature to check (`PLX-6073`). An approval given over USSD passes the same checks, and the assertion names the channel and its factors (`USSD-027`). | DONE |
+| `SEC-032` | P6 | MUST | A call that carries a transaction signature **MUST** be accepted only through the gateway: the server verifies the signature, the challenge and the dynamic linking before it forwards (`SEC-028`), and the upstream receives the server's verified assertion, not the device's signature to check (`PLX-6073`) — or the application checks it, where the operation declares `verify: application` and receives the evidence (ADR-0145). An approval given over USSD passes the same checks, and the assertion names the channel and its factors (`USSD-027`). | DONE |
 
 ### 15.4 Transport
 
@@ -2245,6 +2245,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0134 | The `ai` role: no listener, no signer, and providers reached only through `egress` | P12 |
 | 0135 | AI output is a proposal that a person accepts, change by change | P12 |
 | 0136 | The MCP server is a local command that reads and proposes (parked) | – |
+| 0145 | A person can confirm any act of an application, and the application can check it itself | P17 |
 
 ---
 
@@ -3432,6 +3433,7 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Status | Draft (living document) |
 | Date | 2026-12-24 |
 | Supersedes | 1.39.2 |
+| 1.41.0 | 2026-12-31 | The general confirmation (maintainer, 2026-12-31; CR-0009, ADR-0145): `SEC-028` and `SEC-032` let the application check the signature where an operation declares `verify: application`, and `SEC-028` covers the release, the language and the shown lines of the general form. `SEC-028` is `WIP` until the sheet shows it; the present form is unchanged. The registry of limits (§30.4) gains `sca.contentRows` and `sca.contentBytes`. |
 | 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |
 | 1.39.2 | 2026-12-24 | Appendix G.1: the metrics of the `ai` role (`OBS-002`). `AI-001` to `AI-006`, `AI-010`, `AI-040` to `AI-044` and `AI-051` are `WIP`: their server part is built and tested with recorded answers; Studio and a live model are open. |

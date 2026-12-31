@@ -1,0 +1,807 @@
+{
+  "comment": "The general form of a confirmation (docs/reference/confirmation.md). Written by backend/internal/confirm: go test ./internal/confirm -update.",
+  "maxRows": 12,
+  "maxBytes": 8192,
+  "contents": [
+    {
+      "name": "three rows",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": true,
+      "words": [
+        "confirm.archive-delete",
+        "confirm.name",
+        "confirm.files",
+        "confirm.kept-until"
+      ]
+    },
+    {
+      "name": "every type and member",
+      "content": "{\"act\":\"everything\",\"for\":\"somebody:else\",\"hash\":\"DR2lE4wDX_t6hIz6EIqQGy1-RBlfEd3EdeH-fBz52LM\",\"ref\":\"ref-1\",\"rows\":[{\"key\":\"amount\",\"type\":\"amount\",\"value\":\"1250000.00 ETB\"},{\"key\":\"to_account\",\"type\":\"account\",\"value\":\"CBETETAA 1000123456789\"},{\"key\":\"to_name\",\"type\":\"name\",\"value\":\"አበበ ቢቂላ\"},{\"key\":\"note\",\"type\":\"text\",\"value\":\"Größe <3 \\\"quoted\\\" & done\"},{\"key\":\"count\",\"type\":\"number\",\"value\":\"12\"},{\"key\":\"phone\",\"type\":\"phone\",\"value\":\"+251911223344\"},{\"key\":\"day\",\"type\":\"date\",\"value\":\"2026-12-22\"},{\"key\":\"moment\",\"type\":\"instant\",\"value\":\"2026-12-22T09:15:04.120Z\"},{\"key\":\"interest\",\"type\":\"percent\",\"value\":\"1.5\"},{\"key\":\"rhythm\",\"type\":\"schedule\",\"value\":\"monthly;12;2027-12-31\"},{\"key\":\"name_check\",\"type\":\"code\",\"value\":\"not_checked\"}],\"until\":\"2026-12-31T23:59:59.999Z\",\"v\":\"1\"}",
+      "ok": true,
+      "words": [
+        "confirm.everything",
+        "confirm.amount",
+        "confirm.to-account",
+        "confirm.to-name",
+        "confirm.note",
+        "confirm.count",
+        "confirm.phone",
+        "confirm.day",
+        "confirm.moment",
+        "confirm.interest",
+        "confirm.rhythm",
+        "confirm.rhythm.monthly",
+        "confirm.name-check",
+        "confirm.name-check.not-checked"
+      ]
+    },
+    {
+      "name": "no rows",
+      "content": "{\"act\":\"sign_in\",\"ref\":\"ses_1\",\"rows\":[],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": true,
+      "words": [
+        "confirm.sign-in"
+      ]
+    },
+    {
+      "name": "white space",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}], \"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "another version",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"2\"}",
+      "ok": false
+    },
+    {
+      "name": "the version as a number",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":1}",
+      "ok": false
+    },
+    {
+      "name": "a value as a number",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":1284},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a member that is unknown",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"title\":\"Delete\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a member with another case",
+      "content": "{\"Act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a member twice",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "members in another order",
+      "content": "{\"until\":\"2026-12-31T12:00:00.000Z\",\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "no act",
+      "content": "{\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "an act that is a sentence",
+      "content": "{\"act\":\"Delete the archive\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "an empty reference",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "an empty for",
+      "content": "{\"act\":\"archive_delete\",\"for\":\"\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "no reference",
+      "content": "{\"act\":\"archive_delete\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a hash with padding",
+      "content": "{\"act\":\"archive_delete\",\"hash\":\"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU=\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a hash with other last bits",
+      "content": "{\"act\":\"archive_delete\",\"hash\":\"47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFV\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "an end without milliseconds",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "an end in another zone",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000+03:00\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a type that is unknown",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"html\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a value of another type",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"many\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "one key twice",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"name\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a row with a label",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"label\":\"Files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a row without a type",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a row that is nothing",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},null,{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a letter written as an escape",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"\\u0052eports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "thirteen rows",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"},{\"key\":\"more_a\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_b\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_c\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_d\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_e\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_f\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_g\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_h\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_i\",\"type\":\"number\",\"value\":\"1\"},{\"key\":\"more_j\",\"type\":\"number\",\"value\":\"1\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "ok": false
+    },
+    {
+      "name": "a list",
+      "content": "[]",
+      "ok": false
+    },
+    {
+      "name": "nothing",
+      "content": "",
+      "ok": false
+    }
+  ],
+  "values": [
+    {
+      "type": "amount",
+      "value": "0.00 ETB",
+      "ok": true
+    },
+    {
+      "type": "amount",
+      "value": "0.50 EUR",
+      "ok": true
+    },
+    {
+      "type": "amount",
+      "value": "100 JPY",
+      "ok": true
+    },
+    {
+      "type": "amount",
+      "value": "1250000.00 ETB",
+      "ok": true
+    },
+    {
+      "type": "amount",
+      "value": "1.250 KWD",
+      "ok": true
+    },
+    {
+      "type": "amount",
+      "value": "300 XPA",
+      "ok": true
+    },
+    {
+      "type": "amount",
+      "value": "",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "5",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "05.00 ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "1,250.00 ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "5.00 etb",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "5.00  ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "5.00 ETB ",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "-5.00 ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "+5.00 ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "5. ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": ".50 ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "٥.00 ETB",
+      "ok": false
+    },
+    {
+      "type": "amount",
+      "value": "5.00 ETB",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": "1000123456789",
+      "ok": true
+    },
+    {
+      "type": "account",
+      "value": "CBETETAA 1000123456789",
+      "ok": true
+    },
+    {
+      "type": "account",
+      "value": "K7QM4T2X9PW",
+      "ok": true
+    },
+    {
+      "type": "account",
+      "value": "•••• 4821",
+      "ok": true
+    },
+    {
+      "type": "account",
+      "value": "",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": " 1000",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": "1000 ",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": "1000  12",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": "de89",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": "DE89-3704",
+      "ok": false
+    },
+    {
+      "type": "account",
+      "value": "A\nB",
+      "ok": false
+    },
+    {
+      "type": "number",
+      "value": "0",
+      "ok": true
+    },
+    {
+      "type": "number",
+      "value": "12",
+      "ok": true
+    },
+    {
+      "type": "number",
+      "value": "",
+      "ok": false
+    },
+    {
+      "type": "number",
+      "value": "012",
+      "ok": false
+    },
+    {
+      "type": "number",
+      "value": "1.5",
+      "ok": false
+    },
+    {
+      "type": "number",
+      "value": "-1",
+      "ok": false
+    },
+    {
+      "type": "number",
+      "value": "1e3",
+      "ok": false
+    },
+    {
+      "type": "phone",
+      "value": "+251911223344",
+      "ok": true
+    },
+    {
+      "type": "phone",
+      "value": "0911223344",
+      "ok": false
+    },
+    {
+      "type": "phone",
+      "value": "+0911223344",
+      "ok": false
+    },
+    {
+      "type": "phone",
+      "value": "+251 911 223344",
+      "ok": false
+    },
+    {
+      "type": "phone",
+      "value": "+12345",
+      "ok": false
+    },
+    {
+      "type": "phone",
+      "value": "+1234567890123456",
+      "ok": false
+    },
+    {
+      "type": "date",
+      "value": "2026-12-22",
+      "ok": true
+    },
+    {
+      "type": "date",
+      "value": "2024-02-29",
+      "ok": true
+    },
+    {
+      "type": "date",
+      "value": "2026-2-1",
+      "ok": false
+    },
+    {
+      "type": "date",
+      "value": "2026-02-29",
+      "ok": false
+    },
+    {
+      "type": "date",
+      "value": "22.12.2026",
+      "ok": false
+    },
+    {
+      "type": "date",
+      "value": "0000-01-01",
+      "ok": false
+    },
+    {
+      "type": "instant",
+      "value": "2026-12-22T09:15:04.120Z",
+      "ok": true
+    },
+    {
+      "type": "instant",
+      "value": "2026-12-22T09:15:04Z",
+      "ok": false
+    },
+    {
+      "type": "instant",
+      "value": "2026-12-22T24:00:00.000Z",
+      "ok": false
+    },
+    {
+      "type": "instant",
+      "value": "2026-12-22 09:15:04.120Z",
+      "ok": false
+    },
+    {
+      "type": "instant",
+      "value": "2026-12-22T09:15:04.120+00:00",
+      "ok": false
+    },
+    {
+      "type": "percent",
+      "value": "0",
+      "ok": true
+    },
+    {
+      "type": "percent",
+      "value": "1.5",
+      "ok": true
+    },
+    {
+      "type": "percent",
+      "value": "0.0001",
+      "ok": true
+    },
+    {
+      "type": "percent",
+      "value": "100",
+      "ok": true
+    },
+    {
+      "type": "percent",
+      "value": "1.50",
+      "ok": false
+    },
+    {
+      "type": "percent",
+      "value": "1.0",
+      "ok": false
+    },
+    {
+      "type": "percent",
+      "value": "1.00001",
+      "ok": false
+    },
+    {
+      "type": "percent",
+      "value": ".5",
+      "ok": false
+    },
+    {
+      "type": "percent",
+      "value": "1.5%",
+      "ok": false
+    },
+    {
+      "type": "schedule",
+      "value": "once;-;-",
+      "ok": true
+    },
+    {
+      "type": "schedule",
+      "value": "once;-;2027-01-01",
+      "ok": true
+    },
+    {
+      "type": "schedule",
+      "value": "monthly;12;2027-12-31",
+      "ok": true
+    },
+    {
+      "type": "schedule",
+      "value": "any;-;-",
+      "ok": true
+    },
+    {
+      "type": "schedule",
+      "value": "once;2;-",
+      "ok": false
+    },
+    {
+      "type": "schedule",
+      "value": "monthly",
+      "ok": false
+    },
+    {
+      "type": "schedule",
+      "value": "monthly;0;-",
+      "ok": false
+    },
+    {
+      "type": "schedule",
+      "value": "monthly;12;2027-13-01",
+      "ok": false
+    },
+    {
+      "type": "schedule",
+      "value": "hourly;-;-",
+      "ok": false
+    },
+    {
+      "type": "schedule",
+      "value": "monthly;12;-;-",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "not_checked",
+      "ok": true
+    },
+    {
+      "type": "code",
+      "value": "et",
+      "ok": true
+    },
+    {
+      "type": "code",
+      "value": "1st",
+      "ok": true
+    },
+    {
+      "type": "code",
+      "value": "",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "Not checked",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "a.b",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "a-b",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "_a",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "a_",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "a__b",
+      "ok": false
+    },
+    {
+      "type": "code",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "Abebe Bikila",
+      "ok": true
+    },
+    {
+      "type": "name",
+      "value": "Müller & Söhne",
+      "ok": true
+    },
+    {
+      "type": "name",
+      "value": "አበበ ቢቂላ",
+      "ok": true
+    },
+    {
+      "type": "name",
+      "value": "أحمد",
+      "ok": true
+    },
+    {
+      "type": "name",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ok": true
+    },
+    {
+      "type": "name",
+      "value": "",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": " A",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A ",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A  B",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A\nB",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A‮B",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A​B",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A﻿",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "́A",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A­B",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "⠀",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A\u2028B",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "A B",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ok": false
+    },
+    {
+      "type": "text",
+      "value": "salaries-12.csv",
+      "ok": true
+    },
+    {
+      "type": "text",
+      "value": "1 < 2",
+      "ok": true
+    },
+    {
+      "type": "text",
+      "value": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "ok": true
+    },
+    {
+      "type": "text",
+      "value": "a\tb",
+      "ok": false
+    },
+    {
+      "type": "text",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ok": false
+    },
+    {
+      "type": "name",
+      "value": "Müller",
+      "ok": false,
+      "needsNormalForm": true
+    },
+    {
+      "type": "text",
+      "value": "Å",
+      "ok": false,
+      "needsNormalForm": true
+    }
+  ],
+  "evidence": [
+    {
+      "name": "the application's challenge, English",
+      "purpose": "example confirmation 1",
+      "application": "app_1",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "title": "Delete archive",
+      "rows": [
+        {
+          "label": "Name",
+          "value": "Reports 2024"
+        },
+        {
+          "label": "Files",
+          "value": "1,284"
+        },
+        {
+          "label": "Kept until",
+          "value": "January 31, 2027"
+        }
+      ],
+      "shown": "{\"language\":\"en\",\"lines\":\"o3NdVW2xPbvYpXfum5TyYTuOfR0Byhepxw2ML2A_Tac\",\"release\":\"sha256:7f0c\"}",
+      "challenge": "pPWEdjngiZmNBOXNKj0m4decM2ZrCCHGGdjYqZAvnAE",
+      "signedBytesHex": "a4f5847639e089998d04e5cd2a3d26e1d79c33666b0821c619d8d8a9902f9c01c2011471dbb3b58b0ab3e147d5fbbd6c09729a7253f92c0d6aaaa0964f33b244fa8083ee243bfab11c9f3e9e97f849c751ba1500b193c3a096e9deb179e92d0f",
+      "signedHash": "aXMQAzAnZHkh4kXxqKxQqAq6HrVs5s99IDkAs2jFzTY",
+      "publicKeyX": "5Rn4MGMckdf23wF8pEqgig2WLU8QcaSAXLQV_ePRRrw",
+      "publicKeyY": "02l_k661qiGnm565JxRCp0ULQq8GsAmkCTvVIbYAqAI",
+      "signature": "_bBRHdnquI7kkOxquG5ZsObN6os4molqXRv5JjZD8COYuqkJ834g_tTx7r3TeTDnUVY1hT9rULrY-jGEZ-zIVA"
+    },
+    {
+      "name": "the application's challenge, Arabic",
+      "purpose": "example confirmation 1",
+      "application": "app_1",
+      "content": "{\"act\":\"archive_delete\",\"ref\":\"arc_01jv0000000000000000000000\",\"rows\":[{\"key\":\"name\",\"type\":\"text\",\"value\":\"Reports 2024\"},{\"key\":\"files\",\"type\":\"number\",\"value\":\"1284\"},{\"key\":\"kept_until\",\"type\":\"date\",\"value\":\"2027-01-31\"}],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "title": "حذف الأرشيف",
+      "rows": [
+        {
+          "label": "الاسم",
+          "value": "Reports 2024"
+        },
+        {
+          "label": "الملفات",
+          "value": "1,284"
+        },
+        {
+          "label": "يُحفظ حتى",
+          "value": "31 يناير 2027"
+        }
+      ],
+      "shown": "{\"language\":\"ar\",\"lines\":\"ZUK-NrY9aHOZRFSVnUuOmpogA2MxZO9OtJY6mdjIHGA\",\"release\":\"sha256:7f0c\"}",
+      "challenge": "pPWEdjngiZmNBOXNKj0m4decM2ZrCCHGGdjYqZAvnAE",
+      "signedBytesHex": "a4f5847639e089998d04e5cd2a3d26e1d79c33666b0821c619d8d8a9902f9c01c2011471dbb3b58b0ab3e147d5fbbd6c09729a7253f92c0d6aaaa0964f33b2447c39302d69ed941abe736824755e151f5533a06a01c8082cb1098081c1e67ba7",
+      "signedHash": "L0ihcut0JznsKZcznRiHPffrhjByp-rqh5J_Q_KdZeA",
+      "publicKeyX": "5Rn4MGMckdf23wF8pEqgig2WLU8QcaSAXLQV_ePRRrw",
+      "publicKeyY": "02l_k661qiGnm565JxRCp0ULQq8GsAmkCTvVIbYAqAI",
+      "signature": "5eXU8S1VhCxRwkTwKniT3oo69XT-YlUcpxD4inUdqiAmbRgfOZSFjqBUqYAyn4swkaVBy7ret9VtidlXAlmVvA"
+    },
+    {
+      "name": "the platform's challenge",
+      "content": "{\"act\":\"sign_in\",\"ref\":\"ses_1\",\"rows\":[],\"until\":\"2026-12-31T12:00:00.000Z\",\"v\":\"1\"}",
+      "title": "Sign in",
+      "rows": [],
+      "shown": "{\"language\":\"en\",\"lines\":\"v9QCsvbzgSUptVWWE206EcUWFjF-OxzZmZKOLU6ufT8\",\"release\":\"sha256:7f0c\"}",
+      "challenge": "C-1hXdmHvLsu6bN5hyVJEvzwU9pZmqZIlHYOKtKqUe4",
+      "signedBytesHex": "0bed615dd987bcbb2ee9b37987254912fcf053da599aa64894760e2ad2aa51ee0216c2c8a01043d6174b84fc0f0156523c74c0c9832d6c8cd5b09b33a286d72fd8e89b98174aed091ae7cfec1c5816dc262162ae8df1c63888ebf8dbedfa7fbd",
+      "signedHash": "8N83cr2qUBR8-q09oj9Vctc2n25RV6hXdPIXh_wCv3E",
+      "publicKeyX": "5Rn4MGMckdf23wF8pEqgig2WLU8QcaSAXLQV_ePRRrw",
+      "publicKeyY": "02l_k661qiGnm565JxRCp0ULQq8GsAmkCTvVIbYAqAI",
+      "signature": "RVtu1T3dCtqPioKneNQZZC74ph_O4-PbGDSgXzNGr5iOlkSHL8g_sFPJ-ZWnHOSN1pz1-T2rY56RJlQMc_b3EA"
+    }
+  ]
+}

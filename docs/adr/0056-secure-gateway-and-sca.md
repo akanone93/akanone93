@@ -171,3 +171,9 @@ The assertion of a call from a text channel differs from that of a device in the
 
 An exception limited to guards does not cover a call: only the runtime could say which guard led to it. An approval in the
 registered app (`inapp`) is not counted, because nothing that reaches the gateway proves it.
+
+### 2026-12-31: a second form, and an application that checks itself
+
+The maintainer agreed to CR-0009. [ADR-0145](0145-general-confirmation.md) adds, per operation and off by default, a general
+form of codes and values and `verify: application`, with which the application checks the signature itself instead of the
+Plux server. Everything above stays the default and does not change.
