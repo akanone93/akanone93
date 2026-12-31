@@ -194,6 +194,31 @@ async fn a_price_version_switches_once_at_its_time() {
     assert!(reader.snapshot().documents.contains_key(&key));
 }
 
+// Verifies: CFG-001, CFG-040.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_that_a_module_cannot_use_neither_passes_nor_starts() {
+    let (mut world, reader, module) = serving().await;
+    let owner = Arc::new(Fees(Mutex::new(Mood::Agrees(Notice::None))));
+    let module = module.with_owner(owner).tried_by(|all| {
+        let fees = all.keys().any(|(kind, _)| kind == "fees");
+        if fees { vec!["fees"] } else { Vec::new() }
+    });
+    let release = put(&mut world, &module, "price", "fees", "standard", PRICE).await;
+    validate(&mut world, &module, release).await;
+    assert_eq!(state(&world), "draft");
+
+    // The same release, passed before the module could no longer use it.
+    let module = module.tried_by(|_| Vec::new());
+    validate(&mut world, &module, release).await;
+    approve(&world, "price");
+    assert!(schedule(&mut world, &module, release, PAST).await);
+    let module = module.tried_by(|_| vec!["fees"]);
+    assert_eq!(module.activate_due(&mut world.ctx).await.unwrap(), 0);
+    reader.refresh(&mut world.ctx).await.unwrap();
+    let key = ("fees".to_owned(), "standard".to_owned());
+    assert!(!reader.snapshot().documents.contains_key(&key));
+}
+
 mod real {
     //! The owner of `pricing-limits` itself, with surroundings of the test.
 

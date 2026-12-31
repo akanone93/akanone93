@@ -27,7 +27,6 @@ use serde_json::json;
 
 use crate::around::Around;
 use crate::net::{APPROVE_ONLINE, Net, step, text};
-use crate::rulings;
 use standing::absent_boxed;
 use standing::{Chosen, House};
 
@@ -210,7 +209,7 @@ pub(crate) async fn serve(
         let house = House::of(&around.own, release)?;
         let peers = Arc::new(Peers {
             settings: settings(chosen, &house)?,
-            products: rulings::cards(release)?,
+            products: rulings::cards(release.all())?,
             net: around.net.clone(),
             alerts: around.alerts.clone(),
         });

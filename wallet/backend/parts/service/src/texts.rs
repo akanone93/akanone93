@@ -9,15 +9,13 @@ use std::path::Path;
 use std::sync::Arc;
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_contract::{Language, Value};
+use kit_contract::Language;
 use kit_program::part::hex;
 use kit_program::run::StartFault;
 use messages::{Book, MessageChannel, Rule, RuleBook, Timing, Words};
 use reach::texts::{Approved, PackKey, Shelf};
 use standing::{Live, Release};
 
-/// The plugin whose texts are the messages.
-const PLUGIN: &str = "inbox";
 /// The largest text pack.
 const LARGEST: u64 = 32 * 1024 * 1024;
 
@@ -70,26 +68,6 @@ fn small(path: &Path) -> Option<Vec<u8>> {
     (size <= LARGEST).then(|| std::fs::read(path).ok())?
 }
 
-/// The entries of the approved list, the oldest first.
-fn approved(release: &Release) -> Option<Vec<Approved>> {
-    let mut found = release.documents("releases");
-    let Some((_, document)) = found.find(|(name, _)| *name == PLUGIN) else {
-        return Some(Vec::new());
-    };
-    let all = document.get("approved")?.as_array()?.iter();
-    all.map(|entry| {
-        let word = |name| entry.get(name).and_then(Value::as_str);
-        let languages = entry.get("languages")?.as_array()?.iter();
-        let languages = languages.map(|one| one.as_str().map(str::to_owned));
-        Some(Approved {
-            release: word("release")?.to_owned(),
-            pack_digest: hex(word("textPack")?)?.try_into().ok()?,
-            languages: languages.collect::<Option<_>>()?,
-        })
-    })
-    .collect()
-}
-
 /// The approved packs that lie in the folder, each as `<digest>.json` with `<digest>.sig`. An
 /// older one may be gone; without the newest the release is not used.
 fn shelf(approved: &[Approved], folder: Option<&Path>, keys: &Path) -> Option<Shelf> {
@@ -118,13 +96,8 @@ pub(crate) fn told(
     language: Language,
     timing: Timing,
 ) -> Result<Told, StartFault> {
-    let mut documents = release.documents("message_rules").map(|(_, rules)| rules);
-    let rules = match (documents.next(), documents.next()) {
-        (None, _) => RuleBook::default(),
-        (Some(one), None) => RuleBook::read(one).map_err(|_| wrong("the rules of messages"))?,
-        (Some(_), Some(_)) => return Err(wrong("more than one document of rules")),
-    };
-    let approved = approved(release).ok_or(wrong("the approved releases"))?;
+    let rules = rulings::rules(release.all())?;
+    let approved = rulings::approved(release.all())?;
     let shelf = shelf(&approved, folder, keys).ok_or(wrong("the approved text pack"))?;
     let mut own = release.documents("institution").map(|(_, own)| own);
     let name = own.next().and_then(|own| own.get("legalName")?.as_str());

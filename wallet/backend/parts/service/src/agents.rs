@@ -29,7 +29,7 @@ use serde_json::json;
 use crate::agent_notices;
 use crate::around::Around;
 use crate::net::{Net, Opening, step};
-use crate::rulings::{self, AgentClasses};
+use rulings::{self, AgentClasses};
 use standing::absent;
 use standing::{Chosen, House};
 
@@ -325,7 +325,7 @@ pub(crate) async fn serve(
     let module = around.live_released(register, move |around, chosen, release| {
         let house = House::of(&around.own, release)?;
         let peers = Peers {
-            values: values(chosen, &house, rulings::agent_classes(release)?)?,
+            values: values(chosen, &house, rulings::agent_classes(release.all())?)?,
             net: around.net.clone(),
             house,
         };

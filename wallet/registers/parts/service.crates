@@ -136,6 +136,7 @@ rand
 rand_core
 reach
 reporting
+rulings
 rusticata_macros
 rustix
 rustls

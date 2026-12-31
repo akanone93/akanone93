@@ -27,7 +27,7 @@ use merchants::{
 
 use crate::around::Around;
 use crate::net::{Days, Net, Opening, step};
-use crate::rulings::{self, Trade};
+use rulings::{self, Trade};
 use standing::absent;
 use standing::{Chosen, House};
 
@@ -303,7 +303,7 @@ pub(crate) async fn serve(
     let module = around.live_released(register, move |around, chosen, release| {
         let house = House::of(&around.own, release)?;
         let peers = Peers {
-            values: values(chosen, &house, rulings::trade(release)?)?,
+            values: values(chosen, &house, rulings::trade(release.all())?)?,
             net: around.net.clone(),
             alerts: around.alerts.clone(),
         };

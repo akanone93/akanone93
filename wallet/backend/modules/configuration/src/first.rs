@@ -99,6 +99,7 @@ impl Configuration {
             checks::live(&self.today(), self.reader.pack(), &mut found);
         }
         self.leave_to_owners(&all, &mut found);
+        self.try_readers(&all, &mut found);
         let failed = found.iter().filter(|f| f.failed);
         let failed: Vec<_> = failed.map(|f| format!("{} {}", f.code, f.place)).collect();
         if !failed.is_empty() {

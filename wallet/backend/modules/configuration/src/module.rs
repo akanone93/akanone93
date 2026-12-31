@@ -58,6 +58,7 @@ pub struct Configuration {
     pub(crate) reports: Arc<dyn Reports>,
     pub(crate) persons: Option<Arc<dyn PersonValues>>,
     pub(crate) owners: Vec<Arc<dyn crate::Owner>>,
+    pub(crate) unusable: crate::Unusable,
     pub(crate) boundaries: Boundaries,
 }
 
@@ -85,6 +86,7 @@ impl Configuration {
             reports: Arc::new(Unreported),
             persons: None,
             owners: Vec::new(),
+            unusable: |_| Vec::new(),
             boundaries: Boundaries::default(),
         }
     }

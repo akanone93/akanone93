@@ -43,6 +43,7 @@ payments = { path = "../../modules/payments" }
 reach = { path = "../../modules/reach" }
 operations = { path = "../../modules/operations" }
 reporting = { path = "../../modules/reporting" }
+rulings = { path = "../rulings" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 savings = { path = "../../modules/savings" }
 standing = { path = "../standing" }

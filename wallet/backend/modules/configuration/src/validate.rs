@@ -44,6 +44,7 @@ impl Configuration {
         self.ask_owners(tx, release, &before, &after, &mut found)
             .await?;
         self.leave_to_owners(&after, &mut found);
+        self.try_readers(&after, &mut found);
         let untried = tx.all::<Untried>((release,)).await.map_err(database)?;
         checks::untried(&untried, &mut found);
         self.pack_differences(&mut found);

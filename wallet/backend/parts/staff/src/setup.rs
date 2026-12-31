@@ -161,7 +161,8 @@ impl Staff {
                 .await
                 .map_err(|_| StartFault::Serve("no valid configuration is in force"))?,
         );
-        let module = Configuration::new(reader.clone(), clock, random, Arc::new(NoChanges));
+        let module = Configuration::new(reader.clone(), clock, random, Arc::new(NoChanges))
+            .tried_by(rulings::unusable);
         Ok((module, reader))
     }
 }

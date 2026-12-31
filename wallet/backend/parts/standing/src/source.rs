@@ -243,6 +243,12 @@ impl Release {
         (self.snapshot.number, &self.day)
     }
 
+    /// Every document in force.
+    #[must_use]
+    pub fn all(&self) -> &Documents {
+        &self.snapshot.documents
+    }
+
     /// The documents of a kind, with their names.
     pub fn documents<'a>(
         &'a self,

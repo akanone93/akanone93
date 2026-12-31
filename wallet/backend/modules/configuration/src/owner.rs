@@ -76,6 +76,9 @@ pub trait Owner: Send + Sync {
     ) -> Answer<'a, Notice>;
 }
 
+/// Reads all documents as their modules do and names the kinds that a module could not use.
+pub type Unusable = fn(&Documents) -> Vec<&'static str>;
+
 fn fault(code: &'static str, kind: &str, name: &str, path: &str) -> Finding {
     Finding {
         code,
@@ -90,6 +93,23 @@ impl Configuration {
     pub fn with_owner(mut self, owner: std::sync::Arc<dyn Owner>) -> Self {
         self.owners.push(owner);
         self
+    }
+
+    /// The readers of the modules: a release that one of them cannot use does not start, because
+    /// the module would keep the release before it and stop at its next start.
+    #[must_use]
+    pub fn tried_by(mut self, unusable: Unusable) -> Self {
+        self.unusable = unusable;
+        self
+    }
+
+    /// One finding for each kind that its module could not use.
+    pub(crate) fn try_readers(&self, all: &Documents, found: &mut Vec<Finding>) {
+        found.extend((self.unusable)(all).into_iter().map(|kind| Finding {
+            code: "document_unusable",
+            failed: true,
+            place: kind.to_owned(),
+        }));
     }
 
     fn owner_of(&self, kind: &str) -> Option<&dyn Owner> {

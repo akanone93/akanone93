@@ -51,7 +51,7 @@ mod wire;
 
 pub use interface::*;
 pub use module::Configuration;
-pub use owner::{Answer, Draft, Notice, Owner, Word};
+pub use owner::{Answer, Draft, Notice, Owner, Unusable, Word};
 pub use prices::Prices;
 pub use reader::{
     Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, STALE_AFTER, Snapshot, Stored,

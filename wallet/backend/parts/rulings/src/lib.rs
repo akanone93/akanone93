@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! What the institution decides in documents for `agents`, `merchants`, `savings` and `cards`:
-//! the classes of agents, the categories of trade and the products. One fault refuses the whole document, and the release
-//! before it stays in force; without a document nobody is taken on
-//! and nothing is offered.
+//! What the institution decides in documents for `agents`, `merchants`, `savings`, `cards` and
+//! `messages`: classes of agents, categories of trade, products, rules and approved texts. One
+//! fault refuses the whole document. The programs of the modules read a release with these
+//! functions, and `configuration` tries the same ones before it lets a release start: what one
+//! accepts, the other can use. Without a document nobody is taken on and nothing is offered.
 
 use std::collections::BTreeSet;
 
@@ -12,16 +13,25 @@ use ::agents::{AgentPayoutRhythm, Class, Kind, Narrowing, Supervision};
 use ::cards::ports::Product;
 use ::merchants::{Category, RiskValues};
 use ::savings::{DayCount, ProductTerms, Protection, Tier};
+use configuration::checks::Documents;
 use jiff::civil::Date;
 use kit_ids::Instant;
 use kit_money::{Currency, Money};
+use kit_program::part::hex;
 use kit_program::run::StartFault;
+use messages::RuleBook;
+use reach::texts::Approved;
 use serde_json::Value;
-use standing::Release;
+
+/// The documents of a kind, with their names.
+fn documents<'a>(all: &'a Documents, kind: &'a str) -> impl Iterator<Item = (&'a str, &'a Value)> {
+    let of = all.iter().filter(move |((of, _), _)| of == kind);
+    of.map(|((_, name), document)| (name.as_str(), document))
+}
 
 /// The one document of a kind; nothing where there is none.
-fn only<'a>(release: &'a Release, kind: &'static str) -> Result<Option<&'a Value>, StartFault> {
-    let mut found = release.documents(kind).map(|(_, document)| document);
+fn only<'a>(all: &'a Documents, kind: &'static str) -> Result<Option<&'a Value>, StartFault> {
+    let mut found = documents(all, kind).map(|(_, document)| document);
     match (found.next(), found.next()) {
         (document, None) => Ok(document),
         _ => Err(StartFault::Serve(kind)),
@@ -52,11 +62,15 @@ fn distinct<'a>(mut codes: impl Iterator<Item = &'a String>) -> bool {
 
 /// The document `agent_classes`.
 #[derive(Clone, Default)]
-pub(crate) struct AgentClasses {
-    pub(crate) contract_version: String,
-    pub(crate) classes: Vec<Class>,
-    pub(crate) narrowings: Vec<Narrowing>,
-    pub(crate) supervision: Option<Supervision>,
+pub struct AgentClasses {
+    /// The version of the contract that is signed.
+    pub contract_version: String,
+    /// The classes.
+    pub classes: Vec<Class>,
+    /// What some places allow less of.
+    pub narrowings: Vec<Narrowing>,
+    /// How agents are looked after.
+    pub supervision: Option<Supervision>,
 }
 
 fn service(value: &Value) -> Option<Kind> {
@@ -137,9 +151,14 @@ fn agents_of(document: &Value) -> Option<AgentClasses> {
     sound.then_some(found)
 }
 
-pub(crate) fn agent_classes(release: &Release) -> Result<AgentClasses, StartFault> {
+/// Reads the document `agent_classes`.
+///
+/// # Errors
+///
+/// [`StartFault::Serve`] with the kind if a document cannot be used.
+pub fn agent_classes(all: &Documents) -> Result<AgentClasses, StartFault> {
     let kind = "agent_classes";
-    only(release, kind)?.map_or_else(
+    only(all, kind)?.map_or_else(
         || Ok(AgentClasses::default()),
         |document| agents_of(document).ok_or(StartFault::Serve(kind)),
     )
@@ -147,12 +166,16 @@ pub(crate) fn agent_classes(release: &Release) -> Result<AgentClasses, StartFaul
 
 /// The document `merchant_categories`.
 #[derive(Clone, Default)]
-pub(crate) struct Trade {
-    pub(crate) contract_version: String,
+pub struct Trade {
+    /// The version of the contract that is signed.
+    pub contract_version: String,
     /// Those that may be sold under; a forbidden one is left out, as one that is not listed.
-    pub(crate) categories: Vec<Category>,
-    pub(crate) reserved_names: Vec<String>,
-    pub(crate) risk: Option<RiskValues>,
+    /// The categories of trade.
+    pub categories: Vec<Category>,
+    /// Names that no merchant may bear.
+    pub reserved_names: Vec<String>,
+    /// The thresholds of the risk of a merchant.
+    pub risk: Option<RiskValues>,
 }
 
 fn risk(value: &Value) -> Option<RiskValues> {
@@ -207,9 +230,14 @@ fn trade_of(document: &Value) -> Option<Trade> {
     })
 }
 
-pub(crate) fn trade(release: &Release) -> Result<Trade, StartFault> {
+/// Reads the document `merchant_categories`.
+///
+/// # Errors
+///
+/// [`StartFault::Serve`] with the kind if a document cannot be used.
+pub fn trade(all: &Documents) -> Result<Trade, StartFault> {
     let kind = "merchant_categories";
-    only(release, kind)?.map_or_else(
+    only(all, kind)?.map_or_else(
         || Ok(Trade::default()),
         |document| trade_of(document).ok_or(StartFault::Serve(kind)),
     )
@@ -217,13 +245,11 @@ pub(crate) fn trade(release: &Release) -> Result<Trade, StartFault> {
 
 /// Every document of a kind, its name being the code of the product.
 fn products<T>(
-    release: &Release,
+    all: &Documents,
     kind: &'static str,
     read: impl Fn(&str, &Value) -> Option<T>,
 ) -> Result<Vec<T>, StartFault> {
-    let all = release
-        .documents(kind)
-        .map(|(name, value)| read(name, value));
+    let all = documents(all, kind).map(|(name, value)| read(name, value));
     all.collect::<Option<_>>().ok_or(StartFault::Serve(kind))
 }
 
@@ -313,8 +339,12 @@ fn versions(product: &str, document: &Value) -> Option<Vec<ProductTerms>> {
 }
 
 /// The documents `savings_products`.
-pub(crate) fn savings_terms(release: &Release) -> Result<Vec<ProductTerms>, StartFault> {
-    products(release, "savings_products", versions).map(|all| all.concat())
+///
+/// # Errors
+///
+/// [`StartFault::Serve`] with the kind if a document cannot be used.
+pub fn savings_terms(all: &Documents) -> Result<Vec<ProductTerms>, StartFault> {
+    products(all, "savings_products", versions).map(|all| all.concat())
 }
 
 fn card_of(code: &str, value: &Value) -> Option<Product> {
@@ -365,8 +395,70 @@ fn card_of(code: &str, value: &Value) -> Option<Product> {
 }
 
 /// The documents `card_products`.
-pub(crate) fn cards(release: &Release) -> Result<Vec<Product>, StartFault> {
-    products(release, "card_products", card_of)
+///
+/// # Errors
+///
+/// [`StartFault::Serve`] with the kind if a document cannot be used.
+pub fn cards(all: &Documents) -> Result<Vec<Product>, StartFault> {
+    products(all, "card_products", card_of)
+}
+
+/// The document `message_rules`.
+///
+/// # Errors
+///
+/// [`StartFault::Serve`] with the kind if a document cannot be used.
+pub fn rules(all: &Documents) -> Result<RuleBook, StartFault> {
+    const KIND: &str = "message_rules";
+    let read = |one| RuleBook::read(one).map_err(|_| StartFault::Serve(KIND));
+    only(all, KIND)?.map_or_else(|| Ok(RuleBook::default()), read)
+}
+
+/// The plugin whose texts are the messages.
+const PLUGIN: &str = "inbox";
+
+fn entry(entry: &Value) -> Option<Approved> {
+    let language = |one: &Value| one.as_str().map(str::to_owned);
+    Some(Approved {
+        release: entry.get("release")?.as_str()?.to_owned(),
+        pack_digest: hex(entry.get("textPack")?.as_str()?)?.try_into().ok()?,
+        languages: entry
+            .get("languages")?
+            .as_array()?
+            .iter()
+            .map(language)
+            .collect::<Option<_>>()?,
+    })
+}
+
+/// The releases of the messages that the institution has approved, the oldest first.
+///
+/// # Errors
+///
+/// [`StartFault::Serve`] with the kind if the document cannot be used.
+pub fn approved(all: &Documents) -> Result<Vec<Approved>, StartFault> {
+    const KIND: &str = "releases";
+    let Some((_, document)) = documents(all, KIND).find(|(name, _)| *name == PLUGIN) else {
+        return Ok(Vec::new());
+    };
+    let list = document.get("approved").and_then(Value::as_array);
+    let list = list.and_then(|list| list.iter().map(entry).collect());
+    list.ok_or(StartFault::Serve(KIND))
+}
+
+/// The kinds whose module could not use these documents.
+#[must_use]
+pub fn unusable(all: &Documents) -> Vec<&'static str> {
+    let tried = [
+        ("agent_classes", agent_classes(all).is_ok()),
+        ("merchant_categories", trade(all).is_ok()),
+        ("savings_products", savings_terms(all).is_ok()),
+        ("card_products", cards(all).is_ok()),
+        ("message_rules", rules(all).is_ok()),
+        ("releases", approved(all).is_ok()),
+    ];
+    let wrong = tried.into_iter().filter(|(_, usable)| !usable);
+    wrong.map(|(kind, _)| kind).collect()
 }
 
 #[cfg(test)]
@@ -517,6 +609,25 @@ mod tests {
             let mut document = card();
             *document.pointer_mut(place).unwrap() = wrong;
             assert!(card_of("basic", &document).is_none(), "{place}");
+        }
+    }
+
+    // Verifies: CFG-001, CFG-040.
+    #[test]
+    fn each_kind_that_its_module_cannot_use_is_named_and_an_empty_release_is_usable() {
+        assert_eq!(unusable(&Documents::new()), [""; 0]);
+        let kinds = [
+            ("agent_classes", "a"),
+            ("merchant_categories", "a"),
+            ("savings_products", "a"),
+            ("card_products", "a"),
+            ("message_rules", "a"),
+            ("releases", "inbox"),
+        ];
+        for (kind, name) in kinds {
+            let wrong = json!({"rules": 1});
+            let wrong = [((kind.to_owned(), name.to_owned()), wrong)];
+            assert_eq!(unusable(&wrong.into()), [kind]);
         }
     }
 }

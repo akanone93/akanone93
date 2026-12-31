@@ -3453,6 +3453,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "rulings"
+version = "0.0.0"
+dependencies = [
+ "agents",
+ "cards",
+ "configuration",
+ "jiff",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "merchants",
+ "messages",
+ "reach",
+ "savings",
+ "serde_json",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3663,6 +3681,7 @@ dependencies = [
  "reach",
  "reporting",
  "risk",
+ "rulings",
  "savings",
  "serde_json",
  "settlement",
@@ -3891,6 +3910,7 @@ dependencies = [
  "kit-testdb",
  "pricing-limits",
  "proofs",
+ "rulings",
  "rustix",
  "rustls",
  "tokio",
