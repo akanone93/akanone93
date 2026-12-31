@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/l10n/literals"
 	"github.com/nightCode42/plux3/backend/internal/l10n/mf"
 	"github.com/nightCode42/plux3/backend/internal/l10n/pseudo"
@@ -74,7 +75,7 @@ func writeDocument(path string, doc map[string]any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { //nolint:gosec // G301: project files.
 		return fmt.Errorf("write %s: %w", path, err)
 	}
-	return writeFile(path, data)
+	return cliio.WriteFile(path, data) //nolint:wrapcheck // the shared helper names the file
 }
 
 // newID returns a fresh UUIDv7.

@@ -38,7 +38,8 @@ Chosen option: **1**.
 - **SMS** goes through the app's adapter. Templates are declared in the plugin, translated like other
   texts and compiled; parameters are PXL values. Bodies are not kept after delivery; metadata are.
 - **`sendSms`** runs on every channel. On a device it calls `MessagingService.SendSms` with DPoP and
-  names a template and its parameters. The recipient is the person's own verified number. Another
+  names a template and its parameters, where the SMS settings of the environment allow phones (off by
+  default); the token exchange then issues the person's token for `plux:messaging`. The recipient is the person's own verified number. Another
   recipient needs the capability `sms.anyRecipient`, its approval, and `smsAnyRecipient` of the profile.
 
 ## Consequences

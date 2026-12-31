@@ -17,6 +17,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/l10n/xchange"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -105,7 +106,7 @@ func (e env) l10nPull(args []string) int {
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //nolint:gosec // G301: project files.
 			return e.fail("l10n pull", err)
 		}
-		if err := writeFile(target, files[p]); err != nil {
+		if err := cliio.WriteFile(target, files[p]); err != nil {
 			return e.fail("l10n pull", err)
 		}
 		written = append(written, p)
@@ -243,7 +244,7 @@ func (e env) l10nExport(args []string) int {
 		}
 		return exitOK
 	}
-	if err := writeFile(*out, res.Msg.GetContent()); err != nil {
+	if err := cliio.WriteFile(*out, res.Msg.GetContent()); err != nil {
 		return e.fail("l10n export", err)
 	}
 	return e.emit(t.c.json, map[string]any{"file": *out, "locale": *locale, "format": string(f), "sourceLocale": res.Msg.GetSourceLocale()},

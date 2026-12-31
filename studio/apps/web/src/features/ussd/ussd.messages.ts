@@ -480,6 +480,29 @@ export function ussdMessages(i18n: I18n) {
       message: "Settings of an app on USSD, per environment.",
       comment: "Page purpose.",
     }),
+    smsTitle: i18n._({ id: "ussd.smsTitle", message: "SMS", comment: "Section heading." }),
+    smsConnection: i18n._({
+      id: "ussd.smsConnection",
+      message: "Connection that sends",
+      comment: "Field: the operator connection an app sends SMS through.",
+    }),
+    smsNoConnection: i18n._({
+      id: "ussd.smsNoConnection",
+      message: "None: the app sends no SMS",
+      comment: "Option.",
+    }),
+    smsSender: i18n._({ id: "ussd.smsSender", message: "Sender", comment: "Field." }),
+    smsSenderHelp: i18n._({
+      id: "ussd.smsSenderHelp",
+      message: "A number, or a name of at most 11 characters.",
+      comment: "Field help.",
+    }),
+    smsFromDevices: i18n._({
+      id: "ussd.smsFromDevices",
+      message: "Let phones send",
+      comment: "Switch: the app on a phone may send the templates of its plugins by SMS.",
+    }),
+    saveSms: i18n._({ id: "ussd.saveSms", message: "Save SMS settings", comment: "Button." }),
     noApps: i18n._({
       id: "ussd.noApps",
       message: "There is no app yet.",
@@ -887,6 +910,17 @@ export function ussdMessages(i18n: I18n) {
       id: "ussd.delegateRegion",
       message: "Region of the endpoint (two letters)",
       comment: "Field.",
+    }),
+    delegatePrivate: i18n._({
+      id: "ussd.delegatePrivate",
+      message: "Allow private and loopback addresses",
+      comment: "Switch that lets a delegate stand at a private network address.",
+    }),
+    delegatePrivateWarning: i18n._({
+      id: "ussd.delegatePrivateWarning",
+      message:
+        "Unsafe: sessions could then reach the server's own network. Leave it off unless the institution is reached over a private network.",
+      comment: "Warning beside the switch that allows private addresses.",
     }),
     saveDelegate: i18n._({ id: "ussd.saveDelegate", message: "Save delegate", comment: "Button." }),
     removeDelegate: i18n._({ id: "ussd.removeDelegate", message: "Remove delegate", comment: "Button." }),

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: Apache-2.0
 
 // Command gen writes docs/operations/egress.md from the registry of
 // destinations (go:generate in package httpx; SEC-163).

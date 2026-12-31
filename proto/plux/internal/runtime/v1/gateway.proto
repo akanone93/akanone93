@@ -38,6 +38,11 @@ service RuntimeGatewayService {
   // a sensitive or a server-bound value does not exist here, and neither that
   // nor an unknown key is told apart (PLX-6068).
   rpc ReadConfig(ReadConfigRequest) returns (ReadConfigResponse) {}
+  // RequestApproval says whether the person has approved a transaction in the
+  // registered app, and uses the approval up. When they have not, the transaction
+  // waits for them there from now on (USSD-028). Only the api role answers it.
+  rpc RequestApproval(RequestApprovalRequest) returns (RequestApprovalResponse) {}
+
   // CallDelegate calls the auth delegate or the storage delegate of the app
   // where that is a Plux Function (USSD-020, CHN-017). The server looks the
   // function up itself: a runtime cannot name one. A delegate that is an
@@ -170,4 +175,19 @@ message BusinessError {
   string message_key = 2;
   // params is JSON, or empty.
   bytes params = 3;
+}
+
+message RequestApprovalRequest {
+  Session session = 1;
+  string upstream = 2;
+  string operation = 3;
+  // summary is the canonical JSON (RFC 8785) of what the person is shown.
+  bytes summary = 4;
+  // user_id is the institution's identifier of the person. A session that has
+  // their token names them with it; a user_id that says otherwise is refused.
+  string user_id = 5;
+}
+
+message RequestApprovalResponse {
+  bool approved = 1;
 }

@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 package main
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
 )
@@ -39,14 +41,26 @@ func (d *fakeDriver) Secret() bool { return d.secret }
 
 func (*fakeDriver) Problems() []string { return nil }
 
+// projectDir is a project that is not on USSD.
+var projectDir = filepath.Join("..", "..", "..", "schema", "testdata", "documents", "loan-calculator")
+
+// writeTemp writes a file the test hands to the command.
+func writeTemp(t *testing.T, name, body string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
 func simulate(driver *fakeDriver, stdin string, args ...string) (int, string, string) {
 	var out, errOut strings.Builder
-	e := newEnv(&out, &errOut)
-	e.stdin = strings.NewReader(stdin)
+	c := newTool(strings.NewReader(stdin), &out, &errOut)
 	if driver != nil {
-		e.simulator = func(simulator.Project) (simulator.Driver, error) { return driver, nil }
+		c.simulator = func(simulator.Project) (simulator.Driver, error) { return driver, nil }
 	}
-	code := e.ussd(append([]string{"simulate", "-C", projectDir}, args...))
+	code := c.run(append([]string{"simulate", "-C", projectDir}, args...))
 	return code, out.String(), errOut.String()
 }
 
@@ -58,14 +72,14 @@ func TestUssdSimulateScript_CLI_009(t *testing.T) {
 	script := writeTemp(t, "s.json", `{"dial":"*847#","expect":"1 Balance","steps":[{"reply":"1","expect":"Enter PIN"},{"reply":"4321","expect":"10 ETB"}]}`)
 	d := &fakeDriver{}
 	code, out, errOut := simulate(d, "", "--script", script)
-	if code != exitOK || !strings.Contains(out, "> ****\n10 ETB\n(the session ended)") || strings.Contains(out+errOut, "4321") {
+	if code != cliio.ExitOK || !strings.Contains(out, "> ****\n10 ETB\n(the session ended)") || strings.Contains(out+errOut, "4321") {
 		t.Errorf("%d %q %q", code, out, errOut)
 	}
 	if len(d.typed) != 3 || d.typed[2] != "4321" {
 		t.Errorf("events: %d", len(d.typed))
 	}
 	code, out, _ = simulate(&fakeDriver{}, "", "--script", script, "--json")
-	if code != exitOK || !strings.Contains(out, `"ok": true`) || strings.Contains(out, "4321") {
+	if code != cliio.ExitOK || !strings.Contains(out, `"ok": true`) || strings.Contains(out, "4321") {
 		t.Errorf("json: %d %q", code, out)
 	}
 	for name, body := range map[string]string{
@@ -73,7 +87,7 @@ func TestUssdSimulateScript_CLI_009(t *testing.T) {
 		"steps left": `{"dial":"*847#","steps":[{"reply":"2"},{"reply":"3"}]}`,
 	} {
 		code, out, errOut = simulate(&fakeDriver{}, "", "--script", writeTemp(t, "f.json", body), "--json")
-		if code != exitFailed || !strings.Contains(out, `"ok": false`) || !strings.Contains(errOut, "PLX-9502") {
+		if code != cliio.ExitFailed || !strings.Contains(out, `"ok": false`) || !strings.Contains(errOut, "PLX-9502") {
 			t.Errorf("%s: %d %q %q", name, code, out, errOut)
 		}
 	}
@@ -84,11 +98,11 @@ func TestUssdSimulateScript_CLI_009(t *testing.T) {
 func TestUssdSimulateInteractive_CLI_009(t *testing.T) {
 	t.Parallel()
 	code, out, errOut := simulate(&fakeDriver{}, "*847#\n1\n4321\n")
-	if code != exitOK || !strings.Contains(out, "10 ETB") || strings.Contains(out+errOut, "4321") {
+	if code != cliio.ExitOK || !strings.Contains(out, "10 ETB") || strings.Contains(out+errOut, "4321") {
 		t.Errorf("%d %q %q", code, out, errOut)
 	}
 	d := &fakeDriver{}
-	if code, _, _ := simulate(d, "", "--dial", "*847#"); code != exitOK || len(d.events) != 2 || d.events[1] != adapter.EventEnd {
+	if code, _, _ := simulate(d, "", "--dial", "*847#"); code != cliio.ExitOK || len(d.events) != 2 || d.events[1] != adapter.EventEnd {
 		t.Errorf("hang up: %d %v", code, d.events)
 	}
 }
@@ -97,13 +111,13 @@ func TestUssdSimulateInteractive_CLI_009(t *testing.T) {
 // An unknown profile is PLX-9500, and an app that is not on USSD is refused.
 func TestUssdSimulateRefused_CLI_009(t *testing.T) {
 	t.Parallel()
-	if code, _, errOut := simulate(&fakeDriver{}, "", "--profile", "nope"); code != exitFailed || !strings.Contains(errOut, "PLX-9500") {
+	if code, _, errOut := simulate(&fakeDriver{}, "", "--profile", "nope"); code != cliio.ExitFailed || !strings.Contains(errOut, "PLX-9500") {
 		t.Errorf("profile: %d %q", code, errOut)
 	}
-	if code, _, errOut := simulate(nil, "", "--dial", "*847#"); code != exitFailed || !strings.Contains(errOut, "PLX-4502") {
+	if code, _, errOut := simulate(nil, "", "--dial", "*847#"); code != cliio.ExitFailed || !strings.Contains(errOut, "PLX-4502") {
 		t.Errorf("not on USSD: %d %q", code, errOut)
 	}
-	if code, _, _ := simulate(&fakeDriver{}, "", "--script", writeTemp(t, "b.json", `{"steps":[]}`)); code != exitUsage {
+	if code, _, _ := simulate(&fakeDriver{}, "", "--script", writeTemp(t, "b.json", `{"steps":[]}`)); code != cliio.ExitUsage {
 		t.Errorf("bad script: %d", code)
 	}
 }
@@ -116,9 +130,8 @@ func TestUssdSimulatePlaysAProject_CLI_009(t *testing.T) {
 	t.Parallel()
 	bank := filepath.Join("..", "..", "internal", "ussd", "simulator", "testdata", "bank")
 	var out, errOut strings.Builder
-	e := newEnv(&out, &errOut)
-	e.stdin = strings.NewReader("1\n1\n250\nS3CRETWORD\n4711\n00\n4\n")
-	if code := e.ussd([]string{"simulate", "-C", bank, "--locale", "en", "--dial", "*847#"}); code != exitOK {
+	c := newTool(strings.NewReader("1\n1\n250\nS3CRETWORD\n4711\n00\n4\n"), &out, &errOut)
+	if code := c.run([]string{"simulate", "-C", bank, "--locale", "en", "--dial", "*847#"}); code != cliio.ExitOK {
 		t.Fatalf("%d %q", code, errOut.String())
 	}
 	for _, want := range []string{"Abay Bank", "My money", "You have Birr 100", "Amount", "can be seen", "> ****", "It was sent"} {

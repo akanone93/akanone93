@@ -101,6 +101,7 @@ import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/sealed/application_security.dart';
 import 'package:plux_flutter/src/secure/secure_ui.dart';
 import 'package:plux_flutter/src/security/aead.dart';
+import 'package:plux_flutter/src/security/app_approval.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/confirm_sheet.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
@@ -890,6 +891,36 @@ final class PluxRuntime with WidgetsBindingObserver {
     context: () => navigatorKey?.currentState?.overlay?.context,
   );
 
+  /// What the user started on a text channel and has to approve here
+  /// (USSD-028).
+  late final AppApprovalPrompt _approvals = AppApprovalPrompt(
+    approvals: _worker,
+    sca: _sca,
+    userToken: AuthSession(() => environment().authDelegate).token,
+    report: _report,
+  );
+
+  /// Looks for such an action as the app comes to the foreground, where the
+  /// release names a code to dial: nobody starts one in any other app.
+  void _checkApprovals() {
+    if (reconstructing || _disposed || active.value?.ussd == null) return;
+    unawaited(_approvals.check());
+  }
+
+  /// The host's user signed in or out, so that another person's actions may
+  /// wait, or the same person's could not be asked for before.
+  void authChanged() => _checkApprovals();
+
+  /// Handles the notification that such an action waits; whether [payload] is
+  /// one.
+  bool _approvalPush(Map<String, Object?> payload) {
+    if (_disposed || reconstructing || !isApprovalPush(payload, config.appId)) {
+      return false;
+    }
+    unawaited(_approvals.check());
+    return true;
+  }
+
   /// The offline outbox's store: encrypted under a key of this
   /// installation kept by the platform's secure storage, like the secure
   /// state store's (DAT-020, plan p5 D6). Its size follows the active app
@@ -957,6 +988,9 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// data, then tells the host's auth delegate.
   Future<void> logout() async {
     _sca.clear();
+    if (!reconstructing && active.value?.ussd != null) {
+      unawaited(_approvals.signedOut());
+    }
     await _dataServices.clearCache();
     environment().authDelegate?.onLogout();
   }
@@ -1534,6 +1568,7 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// Opens the route a notification's [payload] names under the app's
   /// push payload key (NAV-008), as [handleDeepLink] opens a link.
   Future<bool> handlePushPayload(Map<String, Object?> payload) async {
+    if (_approvalPush(payload)) return true;
     final r = active.value;
     final target = r == null
         ? null
@@ -1814,6 +1849,8 @@ final class PluxRuntime with WidgetsBindingObserver {
     // start with the release the device runs.
     _startSession();
     _controlPoller.resume();
+    // The app is in the foreground now; the sheet needs a screen first.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkApprovals());
     final timeout = config.startup.timeout;
     if (active.value == null) {
       final r = await sync();
@@ -1886,6 +1923,7 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// carries the Plux marker asks for an immediate control check, anything
   /// else is ignored. Completes with whether a check ran.
   Future<bool> handleSilentPush(Map<String, Object?> payload) async {
+    if (_approvalPush(payload)) return true;
     if (_disposed || reconstructing || !isControlPush(payload, config.appId)) {
       return false;
     }
@@ -2483,6 +2521,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       if (!reconstructing) {
         _dataServices.appResumed();
         _controlPoller.resume();
+        _checkApprovals();
       }
     }
     if (state == AppLifecycleState.paused) {

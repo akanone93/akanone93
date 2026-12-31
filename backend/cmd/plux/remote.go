@@ -19,8 +19,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
-	"github.com/nightCode42/plux3/backend/internal/ussd/simulator"
 )
 
 // Further exit codes of the server commands (CLI-007).
@@ -72,8 +72,9 @@ type env struct {
 	// clone fetches a repository into an empty dir for plux git import;
 	// nil in tests that must not reach the network.
 	clone func(ctx context.Context, url, dir string) error
-	// simulator makes what answers plux ussd simulate; tests replace it.
-	simulator func(simulator.Project) (simulator.Driver, error)
+	// ussdProgram runs plux-ussd with arguments and further environment
+	// variables, and returns its exit code; tests replace it.
+	ussdProgram func(e env, args, vars []string) int
 }
 
 // newEnv returns the environment of a real run.
@@ -82,7 +83,7 @@ func newEnv(stdout, stderr io.Writer) env {
 	if err != nil {
 		dir = "."
 	}
-	return env{stdout: stdout, stderr: stderr, stdin: os.Stdin, creds: credentials{dir: filepath.Join(dir, "plux")}, httpClient: &http.Client{Timeout: 5 * time.Minute}, pollInterval: 500 * time.Millisecond, clone: cloneRepository, simulator: newSimulator}
+	return env{stdout: stdout, stderr: stderr, stdin: os.Stdin, creds: credentials{dir: filepath.Join(dir, "plux")}, httpClient: &http.Client{Timeout: 5 * time.Minute}, pollInterval: 500 * time.Millisecond, clone: cloneRepository, ussdProgram: env.runUssdProgram}
 }
 
 // common are the flags of every server command.
@@ -186,9 +187,7 @@ func firstOf(vs ...string) string {
 }
 
 // usageError marks a failure as a usage error (exit 2).
-type usageError string
-
-func (e usageError) Error() string { return string(e) }
+type usageError = cliio.UsageError
 
 // authError marks a missing credential (exit 3).
 type authError string
@@ -319,32 +318,17 @@ func (headers) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.S
 // fail reports an error and returns its exit code.
 func (e env) fail(cmd string, err error) int {
 	_, _ = fmt.Fprintf(e.stderr, "%s %s: %v\n", name, cmd, err)
-	var u usageError
 	var a authError
-	var ce *connect.Error
-	switch {
-	case errors.As(err, &u):
-		return exitUsage
-	case errors.As(err, &a):
-		return exitAuth
-	case errors.As(err, &ce) && (ce.Code() == connect.CodeUnauthenticated):
-		return exitAuth
-	case errors.As(err, &ce) && ce.Code() == connect.CodeUnavailable:
-		return exitUnavailable
+	if errors.As(err, &a) {
+		return cliio.ExitAuth
 	}
-	var ue *url.Error
-	if errors.As(err, &ue) {
-		return exitUnavailable
-	}
-	return exitFailed
+	return cliio.ExitCode(err)
 }
 
 // emit prints v as JSON with --json, else the text.
 func (e env) emit(jsonOut bool, v any, text string) int {
 	if jsonOut {
-		enc := json.NewEncoder(e.stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(v); err != nil {
+		if err := cliio.PrintJSON(e.stdout, v); err != nil {
 			return e.fail("output", err)
 		}
 		return exitOK
@@ -357,22 +341,7 @@ func (e env) emit(jsonOut bool, v any, text string) int {
 
 // parse parses a command's flags; positional arguments are returned.
 func parse(set *flag.FlagSet, args []string, stderr io.Writer, usage string, positional int) ([]string, int, bool) {
-	set.SetOutput(stderr)
-	set.Usage = func() {
-		_, _ = fmt.Fprint(set.Output(), usage+"\n\nFlags:\n")
-		set.PrintDefaults()
-	}
-	if err := set.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return nil, exitOK, false
-		}
-		return nil, exitUsage, false
-	}
-	if positional >= 0 && set.NArg() != positional {
-		set.Usage()
-		return nil, exitUsage, false
-	}
-	return set.Args(), exitOK, true
+	return cliio.Parse(set, args, stderr, usage, positional)
 }
 
 // needApp checks that an app is known.

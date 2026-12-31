@@ -340,11 +340,20 @@ func TestDelegateSettings_USSD_020(t *testing.T) {
 		purpose registry.Purpose
 		want    plxerr.Code
 	}{
-		"an http endpoint":            {change: func(s *registry.DelegateSettings) { s.Endpoint = "http://ussd.bank.example/" }, want: plxerr.InvalidFormat},
-		"no endpoint":                 {change: func(s *registry.DelegateSettings) { s.Endpoint = "" }, want: plxerr.InvalidFormat},
-		"a private endpoint":          {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://10.0.0.7/plux" }, want: plxerr.InvalidFormat},
-		"this machine":                {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://localhost/plux" }, want: plxerr.InvalidFormat},
-		"the cloud's metadata":        {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://169.254.169.254/plux" }, want: plxerr.InvalidFormat},
+		"an http endpoint":     {change: func(s *registry.DelegateSettings) { s.Endpoint = "http://ussd.bank.example/" }, want: plxerr.InvalidFormat},
+		"no endpoint":          {change: func(s *registry.DelegateSettings) { s.Endpoint = "" }, want: plxerr.InvalidFormat},
+		"a private endpoint":   {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://10.0.0.7/plux" }, want: plxerr.InvalidFormat},
+		"this machine":         {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://localhost/plux" }, want: plxerr.InvalidFormat},
+		"the cloud's metadata": {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://169.254.169.254/plux" }, want: plxerr.InvalidFormat},
+		"the metadata beside private addresses": {change: func(s *registry.DelegateSettings) {
+			s.Endpoint, s.AllowPrivate = "https://100.100.100.200/plux", true
+		}, want: plxerr.InvalidFormat},
+		"a link-local address": {change: func(s *registry.DelegateSettings) {
+			s.Endpoint, s.AllowPrivate = "https://169.254.169.254/plux", true
+		}, want: plxerr.InvalidFormat},
+		"a function at a private address": {change: func(s *registry.DelegateSettings) {
+			*s = registry.DelegateSettings{Transport: registry.TransportFunction, Function: "auth.verify", AllowPrivate: true}
+		}, want: plxerr.InvalidFormat},
 		"credentials in the endpoint": {change: func(s *registry.DelegateSettings) { s.Endpoint = "https://a:b@ussd.bank.example/" }, want: plxerr.InvalidFormat},
 		"a region that is none":       {change: func(s *registry.DelegateSettings) { s.Region = "Ethiopia" }, want: plxerr.InvalidFormat},
 		"roots that are none":         {change: func(s *registry.DelegateSettings) { s.ServerRoots = "x" }, want: plxerr.InvalidFormat},
@@ -372,6 +381,20 @@ func TestDelegateSettings_USSD_020(t *testing.T) {
 	if err != nil || d.OutsideResidencyRegion {
 		t.Errorf("an installation without a region warns, or: %v", err)
 	}
+	if d.AllowPrivate {
+		t.Error("private addresses are allowed though nobody asked for them")
+	}
+	inside := bank
+	inside.Endpoint, inside.AllowPrivate = "https://10.0.0.7/plux", true
+	if d, err = strict.PutDelegate(f.ctx, f.Owner, f.app, registry.PurposeStorage, inside, d.Version); err != nil || !d.AllowPrivate {
+		t.Errorf("a delegate on a private network: %v", err)
+	}
+	if got, err := strict.GetDelegate(f.ctx, f.Owner, f.app, registry.PurposeStorage); err != nil || !got.AllowPrivate {
+		t.Errorf("the choice was not kept: %v", err)
+	}
+	inside.AllowPrivate = false
+	_, err = strict.PutDelegate(f.ctx, f.Owner, f.app, registry.PurposeStorage, inside, d.Version)
+	wantCode(t, err, plxerr.InvalidFormat, "a private endpoint whose permission is taken back")
 	fn := registry.DelegateSettings{Transport: registry.TransportFunction, Function: "auth.verify"}
 	if d := f.put(t, fn, 0); d.OutsideResidencyRegion {
 		t.Error("a function of the installation is outside its region")

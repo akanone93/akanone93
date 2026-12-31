@@ -6,6 +6,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type createRouterTransport, type Interceptor } from "@connectrpc/connect";
 import {
   GatewayProfileSchema,
+  MessagingService,
   ServerRuntimeSchema,
   ServerRuntimeService,
   ServerRuntimeStatus,
@@ -53,6 +54,8 @@ export interface UssdFixture {
   testNumbers?: { id: string; label: string }[];
   /** SetUssdPushSettings waits for this approval request. */
   pushApproval?: string;
+  /** The SMS settings of the app; none are stored when absent. */
+  sms?: { adapterId?: string; sender?: string; fromDevices?: boolean; disabledTemplates?: string[] };
   /** Methods, by their local name, that answer with this code for the next `times` calls. */
   fail?: Record<string, { code: Code; times: number }>;
   /** The screens a simulated session shows, one after the other. */
@@ -95,6 +98,7 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
     return code;
   };
   service(UssdService, {
+    getUssdSettings: (req) => ({ settings: { appId: req.appId, environment: req.environment, version: 1n } }),
     listShortCodes: (req) => ({
       shortCodes: req.orgId === "" ? codes.filter((c) => c.state === ShortCodeState.PROVEN) : codes,
     }),
@@ -199,6 +203,22 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
       return { pendingApproval: fx.pushApproval ?? "" };
     },
   });
+  service(MessagingService, {
+    getSmsSettings: (req) => ({
+      settings: { appId: req.appId, environmentId: req.environmentId, version: fx.sms ? 3n : 0n, ...fx.sms },
+    }),
+    updateSmsSettings: (req) => {
+      const s = req.settings;
+      fx.sent?.push({
+        sms: s?.adapterId,
+        sender: s?.sender,
+        phones: s?.fromDevices,
+        off: s?.disabledTemplates,
+        version: Number(s?.version),
+      });
+      return {};
+    },
+  });
   service(UssdAdapterService, {
     listUssdAdapters: () => ({ adapters }),
     listGatewayProfiles: () => ({
@@ -260,6 +280,7 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
         key: req.clientKey,
         enabled: req.enabled,
         version: Number(req.expectedVersion),
+        ...(req.allowPrivateAddresses ? { private: true } : {}),
       });
       return {};
     },

@@ -173,7 +173,9 @@ export type ExchangeUserTokenRequest = Message<"plux.v1.ExchangeUserTokenRequest
 
   /**
    * audience is what the new token is for (RFC 8693 `audience`): a gateway
-   * upstream, or `function:<name>` for a server function (SEC-026).
+   * upstream, `function:<name>` for a server function (SEC-026), or
+   * `plux:approval` to see and answer what waits for the person in the app
+   * (USSD-028).
    *
    * @generated from field: string audience = 3;
    */

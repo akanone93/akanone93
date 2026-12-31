@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -69,6 +70,9 @@ type DelegateSettings struct {
 	// Region is the ISO 3166-1 code of the country the endpoint stands in, or
 	// "" when it is not declared (USSD-037).
 	Region string
+	// AllowPrivate lets the endpoint stand at a private or loopback address.
+	// Link-local, metadata and reserved addresses stay refused (SEC-163).
+	AllowPrivate bool
 	// Enabled puts the delegate in service.
 	Enabled bool
 }
@@ -93,6 +97,7 @@ type Delegate struct {
 	ClientCertificate string
 	ClientKeySet      bool
 	Region            string
+	AllowPrivate      bool
 	// OutsideResidencyRegion warns that the endpoint is not declared to stand
 	// in the installation's data-residency region (USSD-037). A function runs
 	// in the installation itself.
@@ -241,7 +246,8 @@ func (s *Service) storeDelegate(ctx context.Context, tx pgx.Tx, p auth.Principal
 		row, err := q.InsertUssdDelegate(ctx, dbgen.InsertUssdDelegateParams{
 			ID: storage.MustUUID(id), OrganizationID: storage.MustUUID(p.OrganizationID), AppID: where.app, EnvironmentID: where.env.ID,
 			Purpose: string(purpose), Transport: string(in.Transport), Endpoint: in.Endpoint, FunctionName: in.Function,
-			ServerRoots: in.ServerRoots, ClientCertificate: in.ClientCertificate, Region: in.Region, Enabled: in.Enabled, At: now, By: by,
+			ServerRoots: in.ServerRoots, ClientCertificate: in.ClientCertificate, Region: in.Region, Enabled: in.Enabled,
+			AllowPrivateAddresses: in.AllowPrivate, At: now, By: by,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return row, nil, changedSince("the delegate", version)
@@ -263,7 +269,8 @@ func (s *Service) storeDelegate(ctx context.Context, tx pgx.Tx, p auth.Principal
 	}
 	row, err := q.UpdateUssdDelegate(ctx, dbgen.UpdateUssdDelegateParams{
 		ID: before.ID, Transport: string(in.Transport), Endpoint: in.Endpoint, FunctionName: in.Function, ServerRoots: in.ServerRoots,
-		ClientCertificate: in.ClientCertificate, Region: in.Region, Enabled: in.Enabled, At: now, By: by,
+		ClientCertificate: in.ClientCertificate, Region: in.Region, Enabled: in.Enabled,
+		AllowPrivateAddresses: in.AllowPrivate, At: now, By: by,
 	})
 	if err != nil {
 		return row, nil, fmt.Errorf("registry: store the delegate: %w", err)
@@ -306,6 +313,7 @@ func differing(before dbgen.UssdDelegate, in DelegateSettings, newKey bool) []st
 		{"server roots", before.ServerRoots, in.ServerRoots},
 		{"client certificate", before.ClientCertificate, in.ClientCertificate},
 		{"region", before.Region, in.Region},
+		{"private addresses", strconv.FormatBool(before.AllowPrivateAddresses), strconv.FormatBool(in.AllowPrivate)},
 	} {
 		if f.was != f.isNow {
 			out = append(out, f.name)
@@ -364,12 +372,12 @@ func (s *Service) checkSettings(purpose Purpose, in DelegateSettings) error {
 		if len(in.Endpoint) > maxText {
 			return plxerr.New(plxerr.InvalidFormat, "the field endpoint is at most %d bytes", maxText)
 		}
-		if err := connections.CheckEndpoint("endpoint", in.Endpoint, s.o.Policy); err != nil {
+		if err := connections.CheckEndpoint("endpoint", in.Endpoint, PolicyFor(s.o.Policy, in.AllowPrivate)); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 		return s.checkCertificates(in)
 	case TransportFunction:
-		if in.Endpoint != "" || in.ServerRoots != "" || in.ClientCertificate != "" || in.ClientKey != "" || in.Region != "" {
+		if in.Endpoint != "" || in.ServerRoots != "" || in.ClientCertificate != "" || in.ClientKey != "" || in.Region != "" || in.AllowPrivate {
 			return plxerr.New(plxerr.InvalidFormat, "a function delegate has a function and nothing else")
 		}
 		return checkText("the name of a function", in.Function, 2*maxName)
@@ -435,7 +443,7 @@ func (s *Service) delegate(ctx context.Context, tx pgx.Tx, app AppTarget, r dbge
 		ID: storage.ID(r.ID), OrganizationID: storage.ID(r.OrganizationID), App: app, Purpose: Purpose(r.Purpose), Transport: Transport(r.Transport),
 		Endpoint: r.Endpoint, Function: r.FunctionName, ServerRoots: r.ServerRoots, ClientCertificate: r.ClientCertificate,
 		// A certificate is never stored without its key.
-		ClientKeySet: r.ClientCertificate != "", Region: r.Region, Enabled: r.Enabled, Version: r.Version,
+		ClientKeySet: r.ClientCertificate != "", Region: r.Region, AllowPrivate: r.AllowPrivateAddresses, Enabled: r.Enabled, Version: r.Version,
 		OutsideResidencyRegion: Transport(r.Transport) == TransportHTTPS && s.outside(r.Region),
 		CreatedAt:              storage.Time(r.CreatedAt), UpdatedAt: storage.Time(r.UpdatedAt),
 	}

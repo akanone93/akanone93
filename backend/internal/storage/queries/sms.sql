@@ -7,14 +7,15 @@ SELECT * FROM sms_settings WHERE app_id = $1 AND environment_id = $2;
 -- name: InsertSmsSettings :one
 -- The first settings of an app in an environment; no row when somebody else
 -- was faster.
-INSERT INTO sms_settings (app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO sms_settings (app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, updated_at, updated_by, from_devices)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (app_id, environment_id) DO NOTHING
 RETURNING *;
 
 -- name: UpdateSmsSettings :one
 UPDATE sms_settings
-   SET adapter_id = $3, sender = $4, disabled_templates = $5, version = version + 1, updated_at = $6, updated_by = $7
+   SET adapter_id = $3, sender = $4, disabled_templates = $5, version = version + 1, updated_at = $6, updated_by = $7,
+       from_devices = sqlc.arg(from_devices)
  WHERE app_id = $1 AND environment_id = $2 AND version = sqlc.arg(expected_version)
 RETURNING *;
 

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: Apache-2.0
 
 // Package httpx holds the outbound HTTP client the server uses for
 // anything a user can name, and the guards that bound what it reads

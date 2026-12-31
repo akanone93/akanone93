@@ -1942,6 +1942,12 @@ msgstr "Ein Name in Klammern, etwa {brace}, übernimmt das Feld der Eingabe mit 
 msgid "appCanvas.variables.badName"
 msgstr "Ein Name beginnt mit einem Kleinbuchstaben und enthält nur Buchstaben und Ziffern, höchstens 64."
 
+#. Field help.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsSenderHelp"
+msgstr "Eine Nummer oder ein Name mit höchstens 11 Zeichen."
+
 #. Choice: a condition compares with a parameter of the source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -3428,6 +3434,12 @@ msgstr "Private oder lokale Adresse erlauben (nur für die Entwicklung)"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.addNumber"
 msgstr "Nummer zulassen"
+
+#. Switch that lets a delegate stand at a private network address.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatePrivate"
+msgstr "Private und Loopback-Adressen erlauben"
 
 #. Switch that lets an upstream resolve to a private network address.
 #. js-lingui-explicit-id
@@ -6665,6 +6677,12 @@ msgstr "Name der Verbindung"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.handle"
 msgstr "Verbindungspunkt"
+
+#. Field: the operator connection an app sends SMS through.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsConnection"
+msgstr "Verbindung, die sendet"
 
 #. Sidebar entry: connections to operators.
 #. js-lingui-explicit-id
@@ -13146,6 +13164,12 @@ msgstr "Linke Bedienfelder"
 msgid "devices.join.retry"
 msgstr "Erneut versuchen lassen"
 
+#. Switch: the app on a phone may send the templates of its plugins by SMS.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsFromDevices"
+msgstr "Telefone dürfen senden"
+
 #. Button that adds a domain to the ones the plugin may connect to; {host} is the domain.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -16192,6 +16216,12 @@ msgstr "Keines gewählt"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.styleNotTaken"
 msgstr "Nichts vom kopierten Stil passt zur Auswahl"
+
+#. Option.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsNoConnection"
+msgstr "Keine: Die App sendet keine SMS"
 
 #. Mark on a slot row whose name the widget does not have: what is in it is never shown on the device.
 #. js-lingui-explicit-id
@@ -21477,6 +21507,12 @@ msgstr "Auswahl als Vorlage speichern"
 msgid "shell.save"
 msgstr "Einstellungen speichern"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveSms"
+msgstr "SMS-Einstellungen speichern"
+
 #. Button: save the template.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/canvas/canvas.messages.ts
@@ -22352,6 +22388,12 @@ msgstr "An Gerät senden"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.sendAction"
 msgstr "An Gerät senden"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsSender"
+msgstr "Absender"
 
 #. Marks a sensitive field.
 #. js-lingui-explicit-id
@@ -23276,6 +23318,12 @@ msgstr "Slots"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.frame.android-small"
 msgstr "Kleines Android-Telefon"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsTitle"
+msgstr "SMS"
 
 #. Table column.
 #. js-lingui-explicit-id
@@ -27921,6 +27969,12 @@ msgstr "Unveröffentlichte Änderungen"
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.inbox.unread-only"
 msgstr "Nur ungelesene"
+
+#. Warning beside the switch that allows private addresses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatePrivateWarning"
+msgstr "Unsicher: Sitzungen könnten dann das eigene Netz des Servers erreichen. Lassen Sie es aus, außer das Institut wird über ein privates Netz erreicht."
 
 #. Warning beside the switch that allows private addresses.
 #. js-lingui-explicit-id

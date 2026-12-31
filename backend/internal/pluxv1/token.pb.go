@@ -316,7 +316,9 @@ type ExchangeUserTokenRequest struct {
 	// subject_token_type is the RFC 8693 token type URN of subject_token.
 	SubjectTokenType string `protobuf:"bytes,2,opt,name=subject_token_type,json=subjectTokenType,proto3" json:"subject_token_type,omitempty"`
 	// audience is what the new token is for (RFC 8693 `audience`): a gateway
-	// upstream, or `function:<name>` for a server function (SEC-026).
+	// upstream, `function:<name>` for a server function (SEC-026), or
+	// `plux:approval` to see and answer what waits for the person in the app
+	// (USSD-028).
 	Audience      string `protobuf:"bytes,3,opt,name=audience,proto3" json:"audience,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

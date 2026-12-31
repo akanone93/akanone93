@@ -61,7 +61,7 @@ func (s UssdIdentity) PutUssdDelegate(ctx context.Context, req *connect.Request[
 		d, err := s.h.Identities.PutDelegate(ctx, p, target(req.Msg), registry.Purpose(req.Msg.GetPurpose()), registry.DelegateSettings{
 			Transport: registry.Transport(req.Msg.GetTransport()), Endpoint: req.Msg.GetEndpoint(), Function: req.Msg.GetFunction(),
 			ServerRoots: req.Msg.GetServerRoots(), ClientCertificate: req.Msg.GetClientCertificate(), ClientKey: req.Msg.GetClientKey(),
-			Region: req.Msg.GetRegion(), Enabled: req.Msg.GetEnabled(),
+			Region: req.Msg.GetRegion(), AllowPrivate: req.Msg.GetAllowPrivateAddresses(), Enabled: req.Msg.GetEnabled(),
 		}, req.Msg.GetExpectedVersion())
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
@@ -222,7 +222,8 @@ func ussdDelegateProto(d registry.Delegate) *pluxv1.UssdDelegate {
 		Id: d.ID, AppId: d.App.App, Environment: d.App.Environment, Purpose: string(d.Purpose), Transport: string(d.Transport),
 		Endpoint: d.Endpoint, Function: d.Function, ServerRoots: d.ServerRoots, ClientCertificate: d.ClientCertificate, ClientKeySet: d.ClientKeySet,
 		Region: d.Region, OutsideResidencyRegion: d.OutsideResidencyRegion, Enabled: d.Enabled, Version: d.Version,
-		CreatedAt: ts(d.CreatedAt), UpdatedAt: ts(d.UpdatedAt),
+		AllowPrivateAddresses: d.AllowPrivate,
+		CreatedAt:             ts(d.CreatedAt), UpdatedAt: ts(d.UpdatedAt),
 	}
 	for _, k := range d.Keys {
 		out.Keys = append(out.Keys, &pluxv1.InstitutionKey{

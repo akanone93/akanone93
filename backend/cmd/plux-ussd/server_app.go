@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 package main
 
 import (
 	"context"
+	"net/url"
 
 	"connectrpc.com/connect"
 
+	"github.com/nightCode42/plux3/backend/internal/cliio"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
@@ -23,24 +26,33 @@ type simulatedApp struct {
 	screen  *pluxv1.SimulatedScreen
 }
 
-// simulatedApp finds the app and its environment on the server.
-func (e env) simulatedApp(c common, environment string, start *pluxv1.SimulateStartRequest) (*simulatedApp, error) {
-	cl, err := e.connect(c, true)
-	if err != nil {
-		return nil, err
+// serverApp says which app to play, as plux found it.
+type serverApp struct {
+	server, org, app, environment string
+	release                       int64
+}
+
+// serverApp connects to the server with the token plux passed on.
+func (t tool) serverApp(a serverApp, profileID, locale string) (*simulatedApp, error) {
+	u, err := url.Parse(a.server)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || a.environment == "" {
+		return nil, cliio.UsageError("--app needs --server and --environment-id; plux ussd simulate finds both")
 	}
-	if c.app == "" {
-		return nil, usageError("no app: pass --app or point the project at one with plux init")
-	}
-	opt, err := e.authOptions(c)
-	if err != nil {
-		return nil, err
-	}
-	if start.EnvironmentId, err = environmentID(context.Background(), cl, c.app, firstOf(environment, "development")); err != nil {
-		return nil, err
-	}
-	start.AppId = c.app
-	return &simulatedApp{svc: pluxv1connect.NewUssdSimulatorServiceClient(e.httpClient, c.server, opt), start: start}, nil
+	signed := connect.WithInterceptors(connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, r connect.AnyRequest) (connect.AnyResponse, error) {
+			r.Header().Set("Authorization", "Bearer "+t.token)
+			if a.org != "" {
+				r.Header().Set("X-Plux-Organization", a.org)
+			}
+			return next(ctx, r)
+		}
+	}))
+	return &simulatedApp{
+		svc: pluxv1connect.NewUssdSimulatorServiceClient(t.httpClient, a.server, signed),
+		start: &pluxv1.SimulateStartRequest{
+			AppId: a.app, EnvironmentId: a.environment, ReleaseSequence: a.release, Profile: profileID, Locale: locale,
+		},
+	}, nil
 }
 
 // HandleUSSD passes an event on and returns the server's screen.
@@ -53,7 +65,7 @@ func (a *simulatedApp) HandleUSSD(ctx context.Context, ev adapter.Event) (adapte
 			return adapter.Reply{}, err //nolint:wrapcheck // reported as is
 		}
 		if ds := res.Msg.GetDiagnostics(); len(ds) > 0 {
-			return adapter.Reply{}, usageError("the app does not compile:" + diagnosticsLine(ds))
+			return adapter.Reply{}, cliio.UsageError("the app does not compile:" + localproject.DiagnosticsLine(ds))
 		}
 		a.session, a.screen = res.Msg.GetSessionId(), res.Msg.GetScreen()
 	case adapter.EventContinue:

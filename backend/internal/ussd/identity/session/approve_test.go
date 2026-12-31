@@ -6,7 +6,9 @@ package session_test
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -310,4 +312,49 @@ func TestActionFailsClosed_USSD_025(t *testing.T) {
 	})}}
 	_, err = w.begin("s").Approve(t.Context(), pay("1"), goodPIN)
 	expect(t, "no approval", err, plxerr.USSDApprovalInvalid)
+}
+
+// Verifies: USSD-028.
+// The app is asked once for an action, with what the person was shown and who
+// they are, also when an exception and a limit both need its approval. A person
+// who has to approve it there is told so, and one nobody knows is not.
+func TestApprovalInTheApp_USSD_028(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, delegatetest.Options{}).with(onlyByException)
+	w.registry.exceptions = []session.Exception{{
+		ID: "ex-1", Channel: "ussd", Factors: []session.Factor{session.FactorPIN, session.FactorInApp}, ExpiresAt: w.clock.Now().Add(time.Hour),
+	}}
+	w.registry.limits[0].InAppApproval = true
+	app := &inAppOnce{}
+	w.deps.InApp = app
+
+	stranger := w.begin("s-0")
+	_, err := stranger.Approve(t.Context(), pay("1"), goodPIN)
+	if e := expect(t, "a person nobody knows", err, plxerr.ExceptionFactorsMissing); e[session.DetailApproval] != "" {
+		t.Error("a person nobody knows is told to look into the app")
+	}
+
+	i := w.begin("s-1")
+	i.Identify(t.Context())
+	app.asked = nil
+	_, err = i.Approve(t.Context(), pay("1"), goodPIN)
+	if e := expect(t, "not approved yet", err, plxerr.ExceptionFactorsMissing); e[session.DetailApproval] != "app" || e[session.DetailMissing] != "inapp" {
+		t.Errorf("the person is told %v", e)
+	}
+	if len(app.asked) != 1 || app.asked[0].UserID != userID || string(app.asked[0].Summary) != string(pay("1").Summary) ||
+		app.asked[0].DataSource != "transfers" || app.asked[0].Operation != "pay" {
+		t.Fatalf("the app was asked %d times, or for something else", len(app.asked))
+	}
+	if text := fmt.Sprintf("%v %+v", app.asked[0], app.asked[0]); strings.Contains(text, "Abeba") || strings.Contains(text, userID) {
+		t.Error("a printed action says what it is")
+	}
+
+	app.approved, app.asked = true, nil
+	_, err = i.Approve(t.Context(), pay("1"), goodPIN)
+	expect(t, "approved", err, 0)
+	if len(app.asked) != 1 {
+		t.Errorf("the app was asked %d times for one action", len(app.asked))
+	}
+	_, err = i.Approve(t.Context(), pay("1"), goodPIN)
+	expect(t, "the same again", err, plxerr.ExceptionFactorsMissing)
 }

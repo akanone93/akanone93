@@ -66,6 +66,8 @@ message SmsSettings {
   repeated string disabled_templates = 5;
   int64 version = 6;
   google.protobuf.Timestamp updated_at = 7;
+  // from_devices lets the app on a phone send templates too; off by default.
+  bool from_devices = 8;
 }
 
 message GetSmsSettingsRequest {

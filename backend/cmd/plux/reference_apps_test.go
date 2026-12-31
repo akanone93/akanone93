@@ -10,15 +10,17 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 )
 
 // referenceGoldens is where the reference apps' bundles are pinned; the
 // runtime's tests of their P9 scenarios read them.
 var referenceGoldens = filepath.Join("..", "..", "..", "schema", "testdata", "bundles")
 
-// buildReference builds a reference fixture offline and returns the report
+// buildReference builds a reference fixture offline and returns the localproject.Report
 // and the directory the bundles are in.
-func buildReference(t *testing.T, fixture string) (report, string) {
+func buildReference(t *testing.T, fixture string) (localproject.Report, string) {
 	t.Helper()
 	out := t.TempDir()
 	var stdout, stderr bytes.Buffer
@@ -26,7 +28,7 @@ func buildReference(t *testing.T, fixture string) (report, string) {
 	if code != exitOK {
 		t.Fatalf("build = %d, stdout:\n%s\nstderr:\n%s", code, stdout.String(), stderr.String())
 	}
-	var rep report
+	var rep localproject.Report
 	if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +92,7 @@ func readFile(t *testing.T, path string) []byte {
 }
 
 // hasFeature reports whether the bundle of a key requires a feature.
-func hasFeature(rep report, key, feature string) bool {
+func hasFeature(rep localproject.Report, key, feature string) bool {
 	for _, b := range rep.Bundles {
 		if b.Key == key && slices.Contains(b.Features, feature) {
 			return true

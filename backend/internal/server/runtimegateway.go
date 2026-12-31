@@ -30,6 +30,9 @@ func (s *Server) registerRuntimeGateway(svc *Services) error {
 	if svc.FunctionRuntime != nil && svc.FunctionRuntime.invoker != nil {
 		o.Functions = svc.FunctionRuntime.invoker
 	}
+	if svc.InApp != nil {
+		o.Approvals = svc.InApp
+	}
 	if svc.Registered != nil {
 		o.Delegates = svc.Registered
 	}

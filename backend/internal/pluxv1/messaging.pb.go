@@ -252,8 +252,10 @@ type SmsSettings struct {
 	DisabledTemplates []string               `protobuf:"bytes,5,rep,name=disabled_templates,json=disabledTemplates,proto3" json:"disabled_templates,omitempty"`
 	Version           int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
 	UpdatedAt         *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// from_devices lets the app on a phone send templates too; off by default.
+	FromDevices   bool `protobuf:"varint,8,opt,name=from_devices,json=fromDevices,proto3" json:"from_devices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SmsSettings) Reset() {
@@ -333,6 +335,13 @@ func (x *SmsSettings) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *SmsSettings) GetFromDevices() bool {
+	if x != nil {
+		return x.FromDevices
+	}
+	return false
 }
 
 type GetSmsSettingsRequest struct {
@@ -943,7 +952,7 @@ const file_plux_v1_messaging_proto_rawDesc = "" +
 	"user_token\x18\b \x01(\tR\tuserToken\"0\n" +
 	"\x0fSendSmsResponse\x12\x1d\n" +
 	"\n" +
-	"message_id\x18\x01 \x01(\tR\tmessageId\"\x86\x02\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xa9\x02\n" +
 	"\vSmsSettings\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12%\n" +
 	"\x0eenvironment_id\x18\x02 \x01(\tR\renvironmentId\x12\x1d\n" +
@@ -953,7 +962,8 @@ const file_plux_v1_messaging_proto_rawDesc = "" +
 	"\x12disabled_templates\x18\x05 \x03(\tR\x11disabledTemplates\x12\x18\n" +
 	"\aversion\x18\x06 \x01(\x03R\aversion\x129\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"U\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12!\n" +
+	"\ffrom_devices\x18\b \x01(\bR\vfromDevices\"U\n" +
 	"\x15GetSmsSettingsRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12%\n" +
 	"\x0eenvironment_id\x18\x02 \x01(\tR\renvironmentId\"J\n" +

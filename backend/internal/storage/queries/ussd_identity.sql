@@ -23,15 +23,15 @@ SELECT id, organization_id, app_id, environment_id, purpose, enabled, version FR
 -- name: InsertUssdDelegate :one
 -- Answers no row when the app has a delegate of the purpose.
 INSERT INTO ussd_delegates (id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots,
-                            client_certificate, region, enabled, created_at, updated_at, created_by, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.arg(at), sqlc.arg(at), sqlc.arg(by), sqlc.arg(by))
+                            client_certificate, region, enabled, allow_private_addresses, created_at, updated_at, created_by, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, sqlc.arg(at), sqlc.arg(at), sqlc.arg(by), sqlc.arg(by))
 ON CONFLICT (app_id, environment_id, purpose) DO NOTHING
 RETURNING *;
 
 -- name: UpdateUssdDelegate :one
 UPDATE ussd_delegates
    SET version = version + 1, transport = $2, endpoint = $3, function_name = $4, server_roots = $5, client_certificate = $6,
-       region = $7, enabled = $8, updated_at = sqlc.arg(at), updated_by = sqlc.arg(by)
+       region = $7, enabled = $8, allow_private_addresses = $9, updated_at = sqlc.arg(at), updated_by = sqlc.arg(by)
  WHERE id = $1
 RETURNING *;
 
@@ -116,7 +116,8 @@ RETURNING *;
 
 -- name: ReadUssdDelegates :many
 -- The delegates in service, as the ussd role reads them.
-SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, version
+SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, version,
+       allow_private_addresses
   FROM ussd_delegates
  WHERE app_id = $1 AND environment_id = $2 AND enabled;
 

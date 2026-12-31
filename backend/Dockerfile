@@ -36,12 +36,13 @@ RUN cd backend && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trim
         -X github.com/nightCode42/plux3/backend/internal/buildinfo.version=$VERSION \
         -X github.com/nightCode42/plux3/backend/internal/buildinfo.commit=$COMMIT \
         -X github.com/nightCode42/plux3/backend/internal/buildinfo.commitDate=$COMMIT_DATE" \
-      -o /out/ ./cmd/plux-server ./cmd/plux && mkdir -p /out/keys
+      -o /out/ ./cmd/plux-server ./cmd/plux ./cmd/plux-ussd && mkdir -p /out/keys
 # The third-party notices of each binary, for the target platform.
 COPY scripts/release/go-notices.sh /src/scripts/release/
 RUN cd backend && export CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH && \
     sh ../scripts/release/go-notices.sh /out/notices/plux-server ./cmd/plux-server && \
-    sh ../scripts/release/go-notices.sh /out/notices/plux ./cmd/plux
+    sh ../scripts/release/go-notices.sh /out/notices/plux ./cmd/plux && \
+    sh ../scripts/release/go-notices.sh /out/notices/plux-ussd ./cmd/plux-ussd
 
 # plux-svgc, the worker's SVG compiler (CMP-031, ADR-0027 Revision), and
 # the Skia path operations it loads. Both are built for the target
@@ -99,8 +100,9 @@ FROM server AS server-ee
 COPY --from=build-ee /out-ee/plux-server /usr/local/bin/plux-server
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS cli
-COPY --from=build /out/plux /usr/local/bin/plux
+COPY --from=build /out/plux /out/plux-ussd /usr/local/bin/
 COPY --from=build /out/notices/plux /usr/share/doc/plux/
+COPY --from=build /out/notices/plux-ussd /usr/share/doc/plux-ussd/
 USER nonroot:nonroot
 ENTRYPOINT ["/usr/local/bin/plux"]
 

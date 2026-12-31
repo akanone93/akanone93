@@ -8,7 +8,9 @@ The Go module `github.com/nightCode42/plux3/backend`: the Plux Server (`plux-ser
 |---|---|---|
 | `cmd/plux-server/` | Server wiring only: configuration, construction, run, shutdown, and the development-only `seed` command | AGPL-3.0-only |
 | `Dockerfile` | The `server` and `cli` images: static, reproducible binaries on distroless `nonroot`, base images pinned by digest (`DEP-001`, `SEC-108`) | Apache-2.0 |
-| `cmd/plux/` | CLI wiring only | Apache-2.0 |
+| `cmd/plux/` | CLI wiring only; it links no AGPL package, which a test checks (ADR-0022) | Apache-2.0 |
+| `cmd/plux-ussd/` | The program behind `plux ussd simulate` and `plux ussd adapters test`, which runs server code; `plux` starts it | AGPL-3.0-only |
+| `internal/cliio/`, `internal/localproject/` | What the command-line programs share: exit codes, flags, secrets and input; compiling a project directory offline | Apache-2.0 |
 | `internal/buildinfo/` | Link-time version metadata (`CI-006`) | Apache-2.0 |
 | `internal/plxerr/` | Error codes, reasons, diagnostics and the generated catalogue (ADR-0018, `DX-003`) | Apache-2.0 |
 | `internal/schema/` | Document model: canonicalisation (`jcs/`), identifiers (`uuid7/`), the limits registry (`limits/`), the widget and action registries (`registry/`), validation and generated types (ADR-0025, ADR-0010) | Apache-2.0 |
@@ -22,7 +24,7 @@ The Go module `github.com/nightCode42/plux3/backend`: the Plux Server (`plux-ser
 | `internal/storage/` | PostgreSQL pool, migrations, tenant transactions; sqlc queries in `queries/` generating `dbgen/`; object storage in `objects/`; idempotency keys in `idempotency/`; the integration-test helper in `storagetest/` (ADR-0007) | AGPL-3.0-only |
 | `internal/cache/` | The shared, expendable cache: in-memory and Valkey (RESP) backends | AGPL-3.0-only |
 | `internal/jobs/` | Durable background work on River (`SRV-024`) | AGPL-3.0-only |
-| `internal/httpx/` | The SSRF-safe outbound client and request size guards (`SEC-104`, `SEC-105`) | AGPL-3.0-only |
+| `internal/httpx/` | The SSRF-safe outbound client and request size guards (`SEC-104`, `SEC-105`) | Apache-2.0 |
 | `internal/api/` | The ConnectRPC edge: interceptors, authentication, page tokens, idempotent mutation, error translation, and the thin service handlers (`SRV-006`, L-1) | AGPL-3.0-only |
 | `internal/auth/` | Accounts, sessions, TOTP, tokens, the device grant, CI federation, RBAC ([ADR-0026](../docs/adr/0026-identity-tenancy-and-access.md)) | AGPL-3.0-only |
 | `internal/tenancy/` | Organisations, teams, members, apps, environments, channels, variables, secrets, app access, trash, limit overrides | AGPL-3.0-only |

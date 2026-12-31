@@ -17,6 +17,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
@@ -53,6 +54,12 @@ type Configs interface {
 	Snapshot(ctx context.Context, organizationID, appID, environmentID string) (*gateway.ConfigSnapshot, error)
 }
 
+// Approvals keeps what waits for a person in the registered app; inapp.Service
+// is it.
+type Approvals interface {
+	Approved(ctx context.Context, a inapp.Action) (bool, error)
+}
+
 // Options are what a Handler answers with.
 type Options struct {
 	// Runtimes and Gateway are required.
@@ -65,6 +72,8 @@ type Options struct {
 	Delegates Delegates
 	// Configs is nil in a process that has no configuration to read.
 	Configs Configs
+	// Approvals is nil in a process that keeps none, such as the gateway role.
+	Approvals Approvals
 	// Limits bounds a message; the zero value is the registry's defaults.
 	Limits limits.Set
 	// Connect are the options of the handler, such as the interceptors that
@@ -230,4 +239,30 @@ func (h *Handler) Invoke(ctx context.Context, req *connect.Request[runtimepb.Inv
 		}}), nil
 	}
 	return connect.NewResponse(&runtimepb.InvokeResponse{Result: &runtimepb.InvokeResponse_Output{Output: res.Output}}), nil
+}
+
+// RequestApproval says whether the person has approved a transaction in the
+// registered app, and has it wait for them there when they have not (USSD-028).
+func (h *Handler) RequestApproval(ctx context.Context, req *connect.Request[runtimepb.RequestApprovalRequest]) (*connect.Response[runtimepb.RequestApprovalResponse], error) {
+	m := req.Msg
+	c, err := h.caller(ctx, req, m.GetSession())
+	if err != nil {
+		return nil, err
+	}
+	if h.o.Approvals == nil {
+		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("this server keeps no approvals"))
+	}
+	person, err := h.o.Gateway.Approvable(ctx, c, m.GetUpstream(), m.GetOperation(), m.GetSummary(), m.GetUserId())
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a domain error
+	}
+	at := c.Identity()
+	ok, err := h.o.Approvals.Approved(ctx, inapp.Action{
+		OrganizationID: at.OrganizationID, AppID: at.AppID, EnvironmentID: at.EnvironmentID, Runtime: c.Runtime(),
+		Person: person, DataSource: m.GetUpstream(), Operation: m.GetOperation(), Summary: m.GetSummary(),
+	})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a domain error
+	}
+	return connect.NewResponse(&runtimepb.RequestApprovalResponse{Approved: ok}), nil
 }

@@ -197,6 +197,52 @@ func (g *Gateway) identify(ctx context.Context, c Caller, token, audience string
 	return &u, nil
 }
 
+// maxPerson bounds an identifier of a person in bytes, as in a token (`sub`).
+const maxPerson = 256
+
+// Approvable checks a transaction that a text session wants approved in the
+// registered app (USSD-028) and returns the person who would have to approve it.
+// The summary has to be one the operation accepts, as for a challenge.
+//
+// The token of the session names the person. Before they have one, the runtime
+// does, with what the institution said of the number: all it can reach that way
+// is that somebody is asked. A person the token contradicts is refused.
+//
+// The assurance level is not asked for. The session does not run the
+// transaction yet, and the approval may be the very factor its exception needs.
+func (g *Gateway) Approvable(ctx context.Context, c Caller, upstream, operation string, summary []byte, person string) (string, error) {
+	if c.text == nil || g.o.Text == nil {
+		return "", plxerr.New(plxerr.ChannelNotAllowed, "only a session of a text channel asks for an approval in the app")
+	}
+	up, err := g.o.Upstreams.Resolve(ctx, c.id.OrganizationID, c.id.EnvironmentID, upstream)
+	if err != nil {
+		return "", err //nolint:wrapcheck // a domain error
+	}
+	op, ok := up.Operation(operation)
+	if !ok || op.Transaction == nil {
+		return "", refused("the upstream has no such transaction")
+	}
+	if _, err := parseSummary(summary, *op.Transaction); err != nil {
+		return "", err
+	}
+	policy, err := g.o.Text.Policy(ctx, c.id.AppID, c.id.EnvironmentID, c.text.Channel)
+	if err != nil {
+		return "", err
+	}
+	u, err := g.identify(ctx, c, "", "", false, policy)
+	switch {
+	case err != nil:
+		return "", err
+	case u != nil && person != "" && person != u.Subject:
+		return "", sessionInvalid("sub")
+	case u != nil:
+		return u.Subject, nil
+	case len(person) > maxPerson:
+		return "", plxerr.New(plxerr.LimitExceeded, "the identifier of a person has at most %d bytes", maxPerson)
+	}
+	return person, nil
+}
+
 func sessionInvalid(check string) error {
 	return plxerr.New(plxerr.SessionTokenInvalid, "session token failed check %q", check)
 }

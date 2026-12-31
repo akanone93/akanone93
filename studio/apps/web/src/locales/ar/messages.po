@@ -1942,6 +1942,12 @@ msgstr "الاسم بين قوسين، مثل {brace}، يأخذ حقل الإد
 msgid "appCanvas.variables.badName"
 msgstr "يبدأ الاسم بحرف لاتيني صغير ولا يحتوي إلا على حروف وأرقام، 64 حرفًا على الأكثر."
 
+#. Field help.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsSenderHelp"
+msgstr "رقم، أو اسم من 11 حرفًا كحد أقصى."
+
 #. Choice: a condition compares with a parameter of the source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -3428,6 +3434,12 @@ msgstr "السماح بعنوان خاص أو محلي (للتطوير فقط)"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.addNumber"
 msgstr "السماح بالرقم"
+
+#. Switch that lets a delegate stand at a private network address.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatePrivate"
+msgstr "السماح بالعناوين الخاصة وعناوين الاسترجاع"
 
 #. Switch that lets an upstream resolve to a private network address.
 #. js-lingui-explicit-id
@@ -6665,6 +6677,12 @@ msgstr "اسم الاتصال"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.handle"
 msgstr "نقطة اتصال"
+
+#. Field: the operator connection an app sends SMS through.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsConnection"
+msgstr "الاتصال المرسِل"
 
 #. Sidebar entry: connections to operators.
 #. js-lingui-explicit-id
@@ -13146,6 +13164,12 @@ msgstr "اللوحات اليسرى"
 msgid "devices.join.retry"
 msgstr "السماح بالمحاولة مرة أخرى"
 
+#. Switch: the app on a phone may send the templates of its plugins by SMS.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsFromDevices"
+msgstr "السماح للهواتف بالإرسال"
+
 #. Button that adds a domain to the ones the plugin may connect to; {host} is the domain.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -16192,6 +16216,12 @@ msgstr "لم يُختر شيء"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.styleNotTaken"
 msgstr "لا يناسب أي جزء من النمط المنسوخ التحديد"
+
+#. Option.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsNoConnection"
+msgstr "لا شيء: التطبيق لا يرسل رسائل قصيرة"
 
 #. Mark on a slot row whose name the widget does not have: what is in it is never shown on the device.
 #. js-lingui-explicit-id
@@ -21477,6 +21507,12 @@ msgstr "حفظ التحديد كقالب"
 msgid "shell.save"
 msgstr "حفظ الإعدادات"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveSms"
+msgstr "حفظ إعدادات الرسائل القصيرة"
+
 #. Button: save the template.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/canvas/canvas.messages.ts
@@ -22352,6 +22388,12 @@ msgstr "إرسال إلى الجهاز"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.sendAction"
 msgstr "إرسال إلى الجهاز"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsSender"
+msgstr "المرسِل"
 
 #. Marks a sensitive field.
 #. js-lingui-explicit-id
@@ -23276,6 +23318,12 @@ msgstr "الفتحات"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.frame.android-small"
 msgstr "هاتف أندرويد صغير"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.smsTitle"
+msgstr "الرسائل القصيرة"
 
 #. Table column.
 #. js-lingui-explicit-id
@@ -27921,6 +27969,12 @@ msgstr "تغييرات غير منشورة"
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.inbox.unread-only"
 msgstr "غير المقروءة فقط"
+
+#. Warning beside the switch that allows private addresses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delegatePrivateWarning"
+msgstr "غير آمن: قد تصل الجلسات حينها إلى شبكة الخادم نفسه. اتركه معطّلًا ما لم يكن الوصول إلى المؤسسة عبر شبكة خاصة."
 
 #. Warning beside the switch that allows private addresses.
 #. js-lingui-explicit-id

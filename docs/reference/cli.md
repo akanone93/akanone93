@@ -1,6 +1,6 @@
 # CLI Reference
 
-`plux` is the command-line interface for developers and CI (spec §22.1). It is a single Go binary, `backend/cmd/plux`. This page documents the commands that exist; later phases add the commands `CLI-003` names for them.
+`plux` is the command-line interface for developers and CI (spec §22.1). It is one Go binary, `backend/cmd/plux`, with a second one beside it, `plux-ussd`, which `plux ussd simulate` and `plux ussd adapters test` start; that one is under the AGPL because it runs server code ([ADR-0022](../adr/0022-open-core-licensing.md)). This page documents the commands that exist; later phases add the commands `CLI-003` names for them.
 
 ## Install
 
@@ -11,7 +11,7 @@ Every `backend/v*` release ships `plux` for Linux, macOS and Windows on amd64 an
 | Install script (Linux, macOS) | `curl -fsSL https://raw.githubusercontent.com/nightCode42/plux3/main/scripts/install.sh \| sh` — checks the archive against `SHA256SUMS` and the signature with cosign; `PLUX_VERSION`, `PLUX_INSTALL_DIR` (default `~/.local/bin`) adjust it |
 | Homebrew, Scoop | The release carries `plux.rb` and `plux.json`; the maintainer publishes them to the tap and bucket |
 | Container | `docker run ghcr.io/nightcode42/plux:<version>` — distroless, signed with cosign, SBOM and provenance attached |
-| From source | `go install github.com/nightCode42/plux3/backend/cmd/plux@v<version>` (Go maps `v<version>` to the `backend/v<version>` tag) |
+| From source | `go install github.com/nightCode42/plux3/backend/cmd/plux@v<version>`, and the same with `cmd/plux-ussd` for USSD sessions (Go maps `v<version>` to the `backend/v<version>` tag) |
 
 To verify a download by hand:
 

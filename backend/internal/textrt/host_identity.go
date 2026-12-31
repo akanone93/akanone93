@@ -164,6 +164,7 @@ func (o *operationCall) approve(ctx context.Context, q question, a answer) (Appr
 		again, err := o.c.session.askAgain(q, err)
 		return Approval{}, nil, &again, err
 	case err != nil:
+		o.c.session.noticeInApp(err)
 		return Approval{}, nil, nil, hostError("the approval", err, plxerr.AuthDelegateFailed, kindCustom)
 	case out.ChallengeID == "":
 		return Approval{}, nil, nil, stepError(kindPermission, plxerr.USSDApprovalInvalid, "the approval names no challenge")

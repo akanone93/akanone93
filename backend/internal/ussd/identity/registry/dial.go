@@ -21,6 +21,16 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 )
 
+// PolicyFor is the address policy of one delegate: the installation's, and with
+// allowPrivate also loopback and private networks. Link-local addresses and the
+// metadata services of clouds stay refused.
+func PolicyFor(installation httpx.Policy, allowPrivate bool) httpx.Policy {
+	if allowPrivate {
+		installation.AllowLoopback, installation.AllowPrivate = true, true
+	}
+	return installation
+}
+
 // Dial builds the transport to an https auth delegate from its fields: mutual
 // TLS with the client certificate where there is one, the institution's roots,
 // and only addresses the policy lets a connection reach. The test call and
@@ -133,7 +143,7 @@ func (s *Service) StorageDelegates(ctx context.Context, organization, app string
 		if err != nil {
 			return nil, err
 		}
-		if to.Transport, err = DialStorage(d.Endpoint, d.ServerRoots, d.ClientCertificate, secrets[SecretClientKey], s.o.Policy, set); err != nil {
+		if to.Transport, err = DialStorage(d.Endpoint, d.ServerRoots, d.ClientCertificate, secrets[SecretClientKey], PolicyFor(s.o.Policy, d.AllowPrivateAddresses), set); err != nil {
 			// The others are still asked, and this one says why it was not.
 			to.Transport = delegate.TransportFunc(func(context.Context, string, []byte) ([]byte, error) { return nil, err })
 		}

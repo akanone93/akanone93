@@ -67,7 +67,7 @@ func (s Messaging) UpdateSmsSettings(ctx context.Context, req *connect.Request[p
 		in := req.Msg.GetSettings()
 		out, err := s.h.Messaging.UpdateSettings(ctx, p, messaging.Settings{
 			App: in.GetAppId(), Environment: in.GetEnvironmentId(), Adapter: in.GetAdapterId(), Sender: in.GetSender(),
-			DisabledTemplates: in.GetDisabledTemplates(), Version: in.GetVersion(),
+			DisabledTemplates: in.GetDisabledTemplates(), FromDevices: in.GetFromDevices(), Version: in.GetVersion(),
 		})
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
@@ -141,7 +141,7 @@ func (s Messaging) ListSmsMessages(ctx context.Context, req *connect.Request[plu
 func smsSettingsProto(s messaging.Settings) *pluxv1.SmsSettings {
 	return &pluxv1.SmsSettings{
 		AppId: s.App, EnvironmentId: s.Environment, AdapterId: s.Adapter, Sender: s.Sender, DisabledTemplates: s.DisabledTemplates,
-		Version: s.Version, UpdatedAt: ts(s.UpdatedAt),
+		FromDevices: s.FromDevices, Version: s.Version, UpdatedAt: ts(s.UpdatedAt),
 	}
 }
 

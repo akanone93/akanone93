@@ -20,7 +20,8 @@ class Plux < Formula
   desc "Command-line interface for Plux, the server-driven UI platform for Flutter"
   homepage "https://github.com/$repo"
   version "$version"
-  license "Apache-2.0"
+  # plux itself, and the program behind plux ussd, which is server code.
+  license all_of: ["Apache-2.0", "AGPL-3.0-only"]
 
   on_macos do
     on_arm do
@@ -44,7 +45,7 @@ class Plux < Formula
   end
 
   def install
-    bin.install "plux"
+    bin.install "plux", "plux-ussd"
     generate_completions_from_executable(bin/"plux", "completion")
   end
 
@@ -59,7 +60,7 @@ cat > "$dist/plux.json" <<JSON
   "version": "$version",
   "description": "Command-line interface for Plux, the server-driven UI platform for Flutter",
   "homepage": "https://github.com/$repo",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0,AGPL-3.0-only",
   "architecture": {
     "64bit": {
       "url": "$base/plux_${version}_windows_amd64.zip",

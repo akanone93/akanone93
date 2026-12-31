@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.39.3
+**Version:** 1.40.0
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-24
+**Date:** 2026-12-31
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -2470,7 +2470,7 @@ The executor produces a **screen model**, never widgets: a title, text, one inpu
 |---|---|---|---|---|
 | `CHN-015` | P17 | MUST | Actions on device storage (local database, key-value store, saved state) **MUST** work on text channels through the **user-data store**. A plugin that uses them cannot be enabled on a text channel until its app has chosen a store mode (`PLX-2403`); no mode is a silent default. | DONE |
 | `CHN-016` | P17 | MUST | In the **Plux-hosted** mode the store **MUST** hold only what device storage would hold, partitioned and encrypted per app, with versioned writes, retention limits, and export and erasure for data-subject requests (`SEC-162`). No app reads another app's data, even on a shared short code. | DONE |
-| `CHN-017` | P17 | MUST | In the **institution-hosted** mode storage actions **MUST** call the storage delegate the app configures (an endpoint or a Plux Function) over mutual TLS through `egress`, with the documented contract: get, put, delete and query per user and collection, with versions. Plux keeps none of the data. | DONE |
+| `CHN-017` | P17 | MUST | In the **institution-hosted** mode storage actions **MUST** call the storage delegate the app configures (an endpoint or a Plux Function) over mutual TLS through `egress`, with the documented contract: get, list, put and delete per user and collection, with versions, and erase and export per user, to which a data-subject request is handed over (`SEC-162`). Plux keeps none of the data. | DONE |
 | `CHN-018` | P17 | MUST | User data **MUST** be keyed by the end-user identity the auth delegate returns, so that it follows the person across channels. Data kept on the phone stays on the phone. | DONE |
 | `CHN-031` | P17 | MUST | Concurrent writes to user data **MUST** use optimistic concurrency in both store modes (`PLX-5601`). A person has one text session per app and channel; a new contact ends the old one. | DONE |
 
@@ -2482,7 +2482,7 @@ The executor produces a **screen model**, never widgets: a title, text, one inpu
 | `CHN-022` | P17 | MUST | Text channels **MUST** emit the runtime's telemetry events (`ANL-001`) tagged with the channel. Sensitive fields are stripped (`ANL-003`), and a phone number appears only as a hash keyed per app. | DONE |
 | `CHN-023` | P17 | MUST | Rollouts, experiments and flags **MUST** assign a text-channel user by end-user ID or, before sign-in, by the keyed hash of the number. | DONE |
 | `CHN-024` | P17 | MUST | Kill switches **MUST** apply to text channels, and each app **MUST** have a switch that pauses one channel without affecting the others. | DONE |
-| `CHN-027` | P17 | MUST | The action `sendSms` **MUST** be available on every channel. It sends a template declared in the plugin through the app's SMS adapter, with consent, limits and an audit entry. It needs the capability `sms`; the recipient is the caller's own verified number, and any other recipient needs the separately approved capability `sms.anyRecipient`. A device never supplies free text. | WIP |
+| `CHN-027` | P17 | MUST | The action `sendSms` **MUST** be available on every channel. It sends a template declared in the plugin through the app's SMS adapter, with consent, limits and an audit entry. It needs the capability `sms`; the recipient is the caller's own verified number, and any other recipient needs the separately approved capability `sms.anyRecipient`. A device never supplies free text. A phone sends only where the SMS settings of the environment allow it (`from_devices`, off by default). | DONE |
 | `CHN-029` | P17 | MUST | The approval of a release **MUST** show, for each enabled channel, the preview of the changed flows and their difference to the previous release. | DONE |
 | `CHN-030` | P17 | MUST | Sessions, screens, push prompts and SMS **MUST** be metered per app and organisation. | DONE |
 
@@ -2532,7 +2532,7 @@ USSD has no encryption between the handset and the operator, and it shows what i
 | `USSD-025` | P17 | MUST | Sensitive actions **MUST** work on USSD only when the app opts in, within the risk limits it sets (amount, number per day; `PLX-6310`), and with a complete audit trail. | DONE |
 | `USSD-026` | P17 | MUST | Under the `maximum` profile, and for a guard that needs a higher assurance level than the session has, USSD **MUST** need an **exception** per app, optionally per guard. It is off by default, approved with a WebAuthn step-up, shown with a distinct warning, audited, and effective only for the factors it names (`PLX-6304`, `PLX-6305`). | DONE |
 | `USSD-027` | P17 | MUST | `signTransaction` on USSD **MUST** be USSD strong customer authentication: amount and payee are shown and bound into the PIN verification (dynamic linking), the institution approves both together, and the upstream receives the server's verified assertion marked as USSD (`PLX-6307`). | DONE |
-| `USSD-028` | P17 | SHOULD | A USSD action of high risk **SHOULD** be able to require the approval of the same person in the registered app at `AL2`. | SPEC |
+| `USSD-028` | P17 | SHOULD | A USSD action of high risk **SHOULD** be able to require the approval of the same person in the registered app at `AL2`. | DONE |
 | `USSD-039` | P17 | MUST | The USSD preview **MUST** state on every PIN step that USSD cannot hide what is typed. | DONE |
 
 ### 36.8 Push and SMS
@@ -3433,11 +3433,12 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.40.0 |
+| Version | 1.41.0 |
 | Status | Draft (living document) |
 | Date | 2026-12-31 |
-| Supersedes | 1.39.3 |
-| 1.40.0 | 2026-12-31 | `SEC-033` to `SEC-035`, new: direct and sealed calls, the key document of the application, and a second address (maintainer, 2026-12-31; request CR-0010; ADR-0150). Appendix F gets `PLX-6075` to `PLX-6078`. |
+| Supersedes | 1.40.0 |
+| 1.41.0 | 2026-12-31 | `SEC-033` to `SEC-035`, new: direct and sealed calls, the key document of the application, and a second address (maintainer, 2026-12-31; request CR-0010; ADR-0150). Appendix F gets `PLX-6075` to `PLX-6078`. |
+| 1.40.0 | 2026-12-31 | `CHN-017` names all operations of the storage delegate and the hand-over of data-subject requests (ADR-0128 amended). `CHN-027` and `USSD-028` are `DONE`: a phone sends SMS where the SMS settings of the environment allow it, and a person approves in the app what was begun over USSD; both token audiences are off by default (maintainer, 2026-12-31, D-24). |
 | 1.39.3 | 2026-12-24 | `AI-005`, `AI-006` and `AI-040` to `AI-042` are `DONE`: Studio asks for a change, draws the proposal while the model answers, shows both diffs, accepts it in whole or in part, marks it in the history, and administers providers, models, policy and use. `AI-043` stays `WIP` until images are supported, the other AI rows until a live model or their milestone (P12 plan, §3). |
 | 1.39.2 | 2026-12-24 | Appendix G.1: the metrics of the `ai` role (`OBS-002`). `AI-001` to `AI-006`, `AI-010`, `AI-040` to `AI-044` and `AI-051` are `WIP`: their server part is built and tested with recorded answers; Studio and a live model are open. |
 | 1.39.1 | 2026-12-24 | Appendix H.1: `egress.ai` (the `ai` role's certificate name and the local models it may reach, ADR-0134), and `ai.enabled` shows its default, `false`. A clarification. |

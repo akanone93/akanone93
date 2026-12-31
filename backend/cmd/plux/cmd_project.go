@@ -26,6 +26,8 @@ import (
 
 	embedded "github.com/nightCode42/plux3/backend/internal/baseline"
 	"github.com/nightCode42/plux3/backend/internal/bundle"
+	"github.com/nightCode42/plux3/backend/internal/cliio"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/jcs"
@@ -231,9 +233,9 @@ func (e env) doctorChecks(c *common, project bool) []check {
 
 // validateDir compiles a project and reports whether it has errors.
 func validateDir(dir string) error {
-	res, err := compileProject(dir, false, nil)
+	res, err := localproject.Compile(dir, false, nil)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // the shared helper names the file or the input
 	}
 	if res.Diagnostics.HasErrors() {
 		return fmt.Errorf("%d errors; run plux validate", res.Diagnostics.Count(plxerr.SeverityError))
@@ -495,7 +497,7 @@ func (e env) export(args []string) int {
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //nolint:gosec // G301: project files.
 			return e.fail("export", err)
 		}
-		if err := writeFile(target, files[p]); err != nil {
+		if err := cliio.WriteFile(target, files[p]); err != nil {
 			return e.fail("export", err)
 		}
 	}
@@ -706,7 +708,7 @@ func releaseAndPromote(ctx context.Context, cl *clients, app, envID, notes, prom
 		return 0, err //nolint:wrapcheck // reported as is
 	}
 	if rel.Msg.GetRelease() == nil {
-		return 0, fmt.Errorf("the server created no release:%s", diagnosticsLine(rel.Msg.GetDiagnostics()))
+		return 0, fmt.Errorf("the server created no release:%s", localproject.DiagnosticsLine(rel.Msg.GetDiagnostics()))
 	}
 	seq := rel.Msg.GetRelease().GetSequence()
 	if promote == "" {
@@ -721,15 +723,6 @@ func releaseAndPromote(ctx context.Context, cl *clients, app, envID, notes, prom
 		return 0, err //nolint:wrapcheck // reported as is
 	}
 	return seq, waitSigned(ctx, cl, target, channel, seq, wait)
-}
-
-// diagnosticsLine joins diagnostics as " CODE: message;" for one error line.
-func diagnosticsLine(ds []*pluxv1.Diagnostic) string {
-	var b strings.Builder
-	for _, d := range ds {
-		fmt.Fprintf(&b, " %s: %s;", d.GetCode(), d.GetMessage())
-	}
-	return strings.TrimSuffix(b.String(), ";")
 }
 
 // latestVersions pins the release to what was just published.
@@ -872,8 +865,8 @@ func pullBaseline(ctx context.Context, cl *clients, c common, envKey, channel, d
 		return baseline{}, false, err
 	}
 	data, _ := json.MarshalIndent(out, "", "  ")
-	if err := writeFile(filepath.Join(dir, "baseline.json"), append(data, '\n')); err != nil {
-		return baseline{}, false, err
+	if err := cliio.WriteFile(filepath.Join(dir, "baseline.json"), append(data, '\n')); err != nil {
+		return baseline{}, false, err //nolint:wrapcheck // the shared helper names the file
 	}
 	return out, sealed, nil
 }
@@ -921,8 +914,8 @@ func pullKeys(ctx context.Context, cl *clients, c common, envKey, dir string) ([
 		return nil, fmt.Errorf("create %s: %w", dir, err)
 	}
 	data, _ := json.MarshalIndent(out, "", "  ")
-	if err := writeFile(filepath.Join(dir, "keys.json"), append(data, '\n')); err != nil {
-		return nil, err
+	if err := cliio.WriteFile(filepath.Join(dir, "keys.json"), append(data, '\n')); err != nil {
+		return nil, err //nolint:wrapcheck // the shared helper names the file
 	}
 	if err := writeRoot(dir, keys.Msg.GetRoots()); err != nil {
 		return nil, err
@@ -943,7 +936,7 @@ func writeRoot(dir string, roots [][]byte) error {
 		}
 		return nil
 	}
-	return writeFile(path, roots[len(roots)-1])
+	return cliio.WriteFile(path, roots[len(roots)-1]) //nolint:wrapcheck // the shared helper names the file
 }
 
 // channelSequence is the release a channel points at, 0 for none.
@@ -1010,8 +1003,8 @@ func (cl *clients) writeBundles(ctx context.Context, dir string, versions []*plu
 			return nil, nil, err
 		}
 		name := firstOf(v.GetPluginKey(), "_app") + ".pxb"
-		if err := writeFile(filepath.Join(dir, "bundles", name), data); err != nil {
-			return nil, nil, err
+		if err := cliio.WriteFile(filepath.Join(dir, "bundles", name), data); err != nil {
+			return nil, nil, err //nolint:wrapcheck // the shared helper names the file
 		}
 		all = append(all, data)
 		out = append(out, baselineEntry{

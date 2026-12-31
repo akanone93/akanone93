@@ -34,6 +34,15 @@ const (
 // token for an upstream is a token for a function, or the other way round.
 const FunctionAudiencePrefix = "function:"
 
+// ApprovalAudience is the audience of the user token a device shows to see and
+// answer what its person started on a text channel (USSD-028). It holds a colon,
+// so it is no upstream's either.
+const ApprovalAudience = "plux:approval"
+
+// MessagingAudience is the audience of the user token a device sends an SMS
+// with (CHN-027).
+const MessagingAudience = "plux:messaging"
+
 // FunctionAudience is the audience of the user token a server function
 // verifies.
 func FunctionAudience(name string) string { return FunctionAudiencePrefix + name }
@@ -74,6 +83,13 @@ type Exchanger struct {
 	// device's environment, for an audience of the form function:<name>;
 	// nil refuses such an audience.
 	Functions func(ctx context.Context, d device.Identity, name string) error
+	// Uses says for ApprovalAudience and MessagingAudience whether an
+	// environment has switched the use on; an audience without one is refused.
+	Uses map[string]func(ctx context.Context, d device.Identity) error
+	// SignedIn keeps who is signed in on a device, for an exchange whose audience
+	// is ApprovalAudience, and refuses a device that may approve nothing; nil
+	// refuses the audience (USSD-028).
+	SignedIn func(ctx context.Context, d device.Identity, person string, until time.Time) error
 	// Production says whether an environment is a production one.
 	Production func(ctx context.Context, environmentID string) (bool, error)
 	// Lifetime returns how long a user token lives for a device; the
@@ -111,8 +127,9 @@ func (x *Exchanger) now() time.Time {
 }
 
 // Exchange verifies subjectToken and issues a user token for the device and
-// the audience: an upstream registered for the environment, or, as
-// function:<name>, a function with a version in the device's environment.
+// the audience: an upstream registered for the environment, as
+// function:<name> a function with a version in the device's environment, or
+// ApprovalAudience.
 func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToken, subjectType, audience string) (Exchanged, error) {
 	switch subjectType {
 	case TokenTypeJWT, TokenTypeAccessToken, TokenTypeIDToken:
@@ -151,6 +168,11 @@ func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToke
 	if err != nil {
 		return Exchanged{}, err
 	}
+	if audience == ApprovalAudience {
+		if err := x.SignedIn(ctx, d, user.Subject, expires); err != nil {
+			return Exchanged{}, err
+		}
+	}
 	return Exchanged{Token: token, ExpiresAt: expires.UTC().Truncate(time.Second)}, nil
 }
 
@@ -161,9 +183,25 @@ func (x *Exchanger) userOf(claims map[string]any, idp IdentityProvider) User {
 	return User{Subject: sub, Issuer: idp.Issuer, Claims: forwarded(claims, idp.ForwardClaims, orDefault(x.MaxForwarded, limits.GatewayForwardedClaimBytes))}
 }
 
+// Use says how an environment allows one of the two audiences of Plux itself.
+// It is called while the server is built, before any exchange.
+func (x *Exchanger) Use(audience string, allowed func(ctx context.Context, d device.Identity) error) {
+	if x.Uses == nil {
+		x.Uses = map[string]func(context.Context, device.Identity) error{}
+	}
+	x.Uses[audience] = allowed
+}
+
 // checkAudience checks that the audience names something the device may
 // present a user token to.
 func (x *Exchanger) checkAudience(ctx context.Context, d device.Identity, audience string) error {
+	if audience == ApprovalAudience || audience == MessagingAudience {
+		allowed := x.Uses[audience]
+		if allowed == nil || (audience == ApprovalAudience && x.SignedIn == nil) {
+			return plxerr.New(plxerr.PreconditionFailed, "this server issues no tokens for %q", audience)
+		}
+		return allowed(ctx, d)
+	}
 	name, isFunction := strings.CutPrefix(audience, FunctionAudiencePrefix)
 	if !isFunction {
 		_, err := x.Upstreams(ctx, d.OrganizationID, d.EnvironmentID, audience)

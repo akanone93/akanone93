@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 package main
 
@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 )
 
 // Verifies: CLI-011.
@@ -21,8 +23,8 @@ func TestUssdContractSimulator_CLI_011(t *testing.T) {
 	t.Parallel()
 	report := filepath.Join(t.TempDir(), "report.json")
 	var out, errOut strings.Builder
-	e := newEnv(&out, &errOut)
-	if code := e.ussd([]string{"adapters", "test", "--profile", "simulator", "--report", report}); code != exitOK {
+	c := newTool(strings.NewReader(""), &out, &errOut)
+	if code := c.run([]string{"contract", "--profile", "simulator", "--report", report}); code != cliio.ExitOK {
 		t.Fatalf("%d %q %q", code, out.String(), errOut.String())
 	}
 	for _, line := range []string{"PASS\tready", "PASS\tsession", "PASS\tend", "PASS\tabort", "PASS\tcapabilities"} {
@@ -34,7 +36,7 @@ func TestUssdContractSimulator_CLI_011(t *testing.T) {
 		t.Errorf("report: %v", err)
 	}
 	for _, args := range [][]string{{}, {"--profile", "nope"}, {"--profile", "africastalking"}} {
-		if code := e.ussd(append([]string{"adapters", "test"}, args...)); code != exitUsage {
+		if code := c.run(append([]string{"contract"}, args...)); code != cliio.ExitUsage {
 			t.Errorf("%v: %d", args, code)
 		}
 	}
@@ -77,7 +79,7 @@ func TestUssdContractProvider_CLI_011(t *testing.T) {
 	const number = "+254700000001"
 	secret := strings.Repeat("p", 32)
 	config := writeTemp(t, "c.json", `{"secrets":{"pathSecret":"`+secret+`"},"networks":["127.0.0.0/8"]}`)
-	for answer, want := range map[string]int{"y": exitOK, "n": exitFailed} {
+	for answer, want := range map[string]int{"y": cliio.ExitOK, "n": cliio.ExitFailed} {
 		l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
@@ -89,10 +91,9 @@ func TestUssdContractProvider_CLI_011(t *testing.T) {
 		promptsR, promptsW := io.Pipe()
 		answersR, answersW := io.Pipe()
 		var out strings.Builder
-		e := newEnv(&out, promptsW)
-		e.stdin = answersR
+		c := newTool(answersR, &out, promptsW)
 		go person(promptsR, answersW, "http://"+address+"/at/"+secret, number, answer)
-		code := e.ussd([]string{"adapters", "test", "--profile", "africastalking", "--config", config, "--msisdn", number, "--listen", address, "--wait", "10s"})
+		code := c.run([]string{"contract", "--profile", "africastalking", "--config", config, "--msisdn", number, "--listen", address, "--wait", "10s"})
 		_ = promptsW.Close()
 		got := out.String()
 		if code != want || strings.Contains(got, secret) || strings.Contains(got, number) {

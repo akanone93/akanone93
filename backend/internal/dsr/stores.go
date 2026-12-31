@@ -51,6 +51,10 @@ type UserData interface {
 // the caller's transaction. It is nil when the app has none for anybody.
 type NumberHash func(ctx context.Context, q *dbgen.Queries, organization, app, number string) ([]byte, error)
 
+// PersonHash returns the hash under which the institution's identity of a person
+// is kept for the approvals in the app, as NumberHash does for a number.
+type PersonHash func(ctx context.Context, q *dbgen.Queries, organization, app, person string) ([]byte, error)
+
 // StorageDelegates names, in an archive and in the tombstones, what an
 // institution keeps for the end users of an app itself. It is not in the
 // personal-data map, which lists the tables of Plux.
@@ -76,7 +80,10 @@ type Institutions interface {
 func executors(kind Kind, o Options) []executor {
 	switch kind {
 	case KindEndUser:
-		return slices.Concat(endUserExecutors(o.UserData), numberExecutors(), []executor{profileExecutor()})
+		return slices.Concat(
+			endUserExecutors(o.UserData), numberExecutors(), []executor{profileExecutor()},
+			approvalExecutors(personOf(o.PersonHash)),
+		)
 	case KindUser:
 		return userExecutors()
 	default:
@@ -194,6 +201,74 @@ func numberExecutors() []executor {
 	}
 }
 
+// approver is whom the stores of approvals are searched for: a device, or a
+// person of an app.
+type approver struct {
+	device, app pgtype.UUID
+	hash        []byte
+}
+
+// deviceOf searches by the device.
+func deviceOf(_ context.Context, _ *dbgen.Queries, s resolved) (approver, bool, error) {
+	return approver{device: s.id}, true, nil
+}
+
+// personOf searches by a person. It finds nobody in an app that keeps no hashes.
+func personOf(hash PersonHash) func(context.Context, *dbgen.Queries, resolved) (approver, bool, error) {
+	return func(ctx context.Context, q *dbgen.Queries, s resolved) (approver, bool, error) {
+		app, err := storage.UUID(s.app)
+		if err != nil {
+			return approver{}, false, fmt.Errorf("dsr: %w", err)
+		}
+		h, err := hash(ctx, q, storage.ID(s.org), s.app, s.user)
+		if err != nil {
+			return approver{}, false, fmt.Errorf("dsr: find the person: %w", err)
+		}
+		return approver{app: app, hash: h}, h != nil, nil
+	}
+}
+
+// approvalExecutors are the stores of the approvals in the registered app
+// (USSD-028), which are keyed by a device and by a person.
+func approvalExecutors(find func(context.Context, *dbgen.Queries, resolved) (approver, bool, error)) []executor {
+	return []executor{
+		{
+			store: "device_end_users",
+			export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+				a, ok, err := find(ctx, q, s)
+				if err != nil || !ok {
+					return nil, err
+				}
+				return q.DsrExportDeviceEndUsers(ctx, dbgen.DsrExportDeviceEndUsersParams{OrganizationID: s.org, DeviceID: a.device, AppID: a.app, PersonHash: a.hash, RowLimit: limit})
+			},
+			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+				a, ok, err := find(ctx, q, s)
+				if err != nil || !ok {
+					return 0, err
+				}
+				return q.DsrEraseDeviceEndUsers(ctx, dbgen.DsrEraseDeviceEndUsersParams{OrganizationID: s.org, DeviceID: a.device, AppID: a.app, PersonHash: a.hash})
+			},
+		},
+		{
+			store: "inapp_approvals",
+			export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+				a, ok, err := find(ctx, q, s)
+				if err != nil || !ok {
+					return nil, err
+				}
+				return q.DsrExportInAppApprovals(ctx, dbgen.DsrExportInAppApprovalsParams{OrganizationID: s.org, DeviceID: a.device, AppID: a.app, PersonHash: a.hash, RowLimit: limit})
+			},
+			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+				a, ok, err := find(ctx, q, s)
+				if err != nil || !ok {
+					return 0, err
+				}
+				return q.DsrEraseInAppApprovals(ctx, dbgen.DsrEraseInAppApprovalsParams{OrganizationID: s.org, DeviceID: a.device, AppID: a.app, PersonHash: a.hash})
+			},
+		},
+	}
+}
+
 // numbered is an end user of an app as the stores of numbers know them.
 type numbered struct {
 	org, app pgtype.UUID
@@ -243,7 +318,7 @@ func byNumber(store string,
 
 // deviceExecutors are the stores keyed by a device.
 func deviceExecutors() []executor {
-	return slices.Concat(deviceEventExecutors(), deviceStateExecutors())
+	return slices.Concat(deviceEventExecutors(), approvalExecutors(deviceOf), deviceStateExecutors())
 }
 
 // deviceEventExecutors are the device-keyed stores of what a device sent.

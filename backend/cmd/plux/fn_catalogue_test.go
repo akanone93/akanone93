@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/schema"
 )
 
@@ -55,7 +56,7 @@ func TestOfflineFunctionProjects_CLI_005(t *testing.T) {
 			if code != exitOK {
 				t.Fatalf("build = %d, stderr:\n%s", code, stderr)
 			}
-			var rep report
+			var rep localproject.Report
 			if err := json.Unmarshal([]byte(stdout), &rep); err != nil {
 				t.Fatal(err)
 			}
@@ -147,7 +148,7 @@ func TestOfflineDeviceFunctionWithoutModule_FN_051(t *testing.T) {
 func TestOfflineCatalogueTypesFunctionInput_FN_004(t *testing.T) {
 	t.Parallel()
 	dir := copyFixture(t, "plux_bank")
-	path := filepath.Join(builtDir(dir, "bank.transferFee"), inputSchemaFile)
+	path := filepath.Join(builtDir(dir, "bank.transferFee"), localproject.InputSchemaFile)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +178,7 @@ func TestOfflineCatalogueTypesFunctionInput_FN_004(t *testing.T) {
 // Verifies: CLI-005, FN-006, FN-020.
 func TestLocalCatalogue_CLI_005(t *testing.T) {
 	t.Parallel()
-	cat, err := loadLocalCatalogue(filepath.Join(documents, "plux_bank"))
+	cat, err := localproject.Load(filepath.Join(documents, "plux_bank"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +186,7 @@ func TestLocalCatalogue_CLI_005(t *testing.T) {
 	if !ok {
 		t.Fatal("the function is unknown")
 	}
-	if info.Placement != schema.PlacementServer || info.Version != localVersion || !info.RequiresAttestation || !info.RequiresSCA ||
+	if info.Placement != schema.PlacementServer || info.Version != localproject.LocalVersion || !info.RequiresAttestation || !info.RequiresSCA ||
 		info.Capabilities == nil || info.Capabilities.Claims == nil || !*info.Capabilities.Claims {
 		t.Errorf("info = %+v", info)
 	}
@@ -205,7 +206,7 @@ func TestLocalCatalogue_CLI_005(t *testing.T) {
 // Verifies: CLI-005.
 func TestLocalCatalogueWithoutFunctions_CLI_005(t *testing.T) {
 	t.Parallel()
-	cat, err := loadLocalCatalogue(t.TempDir())
+	cat, err := localproject.Load(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

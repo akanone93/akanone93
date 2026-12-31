@@ -27,6 +27,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/builder"
 	"github.com/nightCode42/plux3/backend/internal/fnhost"
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -545,7 +546,7 @@ func writeBuildOutput(dir string, a *builder.Artifact) error {
 	}
 	outputs := map[string][]byte{moduleName: a.Module, "provenance.json": append(prov, '\n')}
 	if len(a.Functions) == 1 {
-		outputs[inputSchemaFile], outputs[outputSchemaFile] = a.Functions[0].InputSchema, a.Functions[0].OutputSchema
+		outputs[localproject.InputSchemaFile], outputs[localproject.OutputSchemaFile] = a.Functions[0].InputSchema, a.Functions[0].OutputSchema
 	}
 	for n, data := range outputs {
 		if err := os.WriteFile(filepath.Join(dir, n), data, 0o600); err != nil {

@@ -202,7 +202,7 @@ func (q *Queries) FindSmsVersion(ctx context.Context, arg FindSmsVersionParams) 
 
 const getSmsSettings = `-- name: GetSmsSettings :one
 
-SELECT app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, version, updated_at, updated_by FROM sms_settings WHERE app_id = $1 AND environment_id = $2
+SELECT app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, version, updated_at, updated_by, from_devices FROM sms_settings WHERE app_id = $1 AND environment_id = $2
 `
 
 type GetSmsSettingsParams struct {
@@ -225,6 +225,7 @@ func (q *Queries) GetSmsSettings(ctx context.Context, arg GetSmsSettingsParams) 
 		&i.Version,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.FromDevices,
 	)
 	return i, err
 }
@@ -275,10 +276,10 @@ func (q *Queries) InsertSmsMessage(ctx context.Context, arg InsertSmsMessagePara
 }
 
 const insertSmsSettings = `-- name: InsertSmsSettings :one
-INSERT INTO sms_settings (app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO sms_settings (app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, updated_at, updated_by, from_devices)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (app_id, environment_id) DO NOTHING
-RETURNING app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, version, updated_at, updated_by
+RETURNING app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, version, updated_at, updated_by, from_devices
 `
 
 type InsertSmsSettingsParams struct {
@@ -290,6 +291,7 @@ type InsertSmsSettingsParams struct {
 	DisabledTemplates []string
 	UpdatedAt         pgtype.Timestamptz
 	UpdatedBy         string
+	FromDevices       bool
 }
 
 // The first settings of an app in an environment; no row when somebody else
@@ -304,6 +306,7 @@ func (q *Queries) InsertSmsSettings(ctx context.Context, arg InsertSmsSettingsPa
 		arg.DisabledTemplates,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.FromDevices,
 	)
 	var i SmsSetting
 	err := row.Scan(
@@ -316,6 +319,7 @@ func (q *Queries) InsertSmsSettings(ctx context.Context, arg InsertSmsSettingsPa
 		&i.Version,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.FromDevices,
 	)
 	return i, err
 }
@@ -659,9 +663,10 @@ func (q *Queries) RequeueSms(ctx context.Context, arg RequeueSmsParams) (int64, 
 
 const updateSmsSettings = `-- name: UpdateSmsSettings :one
 UPDATE sms_settings
-   SET adapter_id = $3, sender = $4, disabled_templates = $5, version = version + 1, updated_at = $6, updated_by = $7
- WHERE app_id = $1 AND environment_id = $2 AND version = $8
-RETURNING app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, version, updated_at, updated_by
+   SET adapter_id = $3, sender = $4, disabled_templates = $5, version = version + 1, updated_at = $6, updated_by = $7,
+       from_devices = $8
+ WHERE app_id = $1 AND environment_id = $2 AND version = $9
+RETURNING app_id, environment_id, organization_id, adapter_id, sender, disabled_templates, version, updated_at, updated_by, from_devices
 `
 
 type UpdateSmsSettingsParams struct {
@@ -672,6 +677,7 @@ type UpdateSmsSettingsParams struct {
 	DisabledTemplates []string
 	UpdatedAt         pgtype.Timestamptz
 	UpdatedBy         string
+	FromDevices       bool
 	ExpectedVersion   int64
 }
 
@@ -684,6 +690,7 @@ func (q *Queries) UpdateSmsSettings(ctx context.Context, arg UpdateSmsSettingsPa
 		arg.DisabledTemplates,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.FromDevices,
 		arg.ExpectedVersion,
 	)
 	var i SmsSetting
@@ -697,6 +704,7 @@ func (q *Queries) UpdateSmsSettings(ctx context.Context, arg UpdateSmsSettingsPa
 		&i.Version,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.FromDevices,
 	)
 	return i, err
 }

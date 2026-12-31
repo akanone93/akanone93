@@ -16,9 +16,13 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
 )
 
-var _ textrt.ConfigHost = (*Host)(nil)
+var (
+	_ textrt.ConfigHost = (*Host)(nil)
+	_ session.InApp     = (*Host)(nil)
+)
 
 // The details with which the text runtime reads a function's own error.
 const (
@@ -100,6 +104,31 @@ func (h *Host) Challenge(ctx context.Context, t textrt.Transaction) (string, err
 		return "", plxerr.New(plxerr.USSDApprovalInvalid, "the server holds values of the transaction that the person was not shown")
 	}
 	return res.Msg.GetChallengeId(), nil
+}
+
+// Approved asks the api role whether the person has approved the transaction in
+// the registered app, which uses the approval up; when they have not, it waits for
+// them there (USSD-028). It makes the Host a session.InApp.
+//
+// Nobody can approve in the app what is no transaction, or of a person nobody
+// knows, so the answer is no without a call.
+func (h *Host) Approved(ctx context.Context, a session.Action) (bool, error) {
+	if a.DataSource == "" || a.Operation == "" || len(a.Summary) == 0 {
+		return false, nil
+	}
+	s, err := h.session(ctx)
+	if err != nil {
+		return false, err
+	}
+	if s.GetUserToken() == "" && a.UserID == "" {
+		return false, nil
+	}
+	res, err := h.c.functions.RequestApproval(h.proving(ctx, runtimepbconnect.RuntimeGatewayServiceRequestApprovalProcedure),
+		connect.NewRequest(&runtimepb.RequestApprovalRequest{Session: s, Upstream: a.DataSource, Operation: a.Operation, Summary: a.Summary, UserId: a.UserID}))
+	if err != nil {
+		return false, failure(ctx, err)
+	}
+	return res.Msg.GetApproved(), nil
 }
 
 // ReadConfig reads a live configuration value of the environment, as the server

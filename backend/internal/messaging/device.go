@@ -71,6 +71,9 @@ func (s *Service) SendFromDevice(ctx context.Context, m DeviceMessage) (string, 
 	if err != nil {
 		return "", err
 	}
+	if err := s.FromDevices(ctx, m.Device.Scope); err != nil {
+		return "", err
+	}
 	from, err := s.templatesOf(ctx, m)
 	if err != nil {
 		return "", err

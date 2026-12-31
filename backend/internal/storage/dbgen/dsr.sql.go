@@ -114,6 +114,32 @@ func (q *Queries) DsrEraseDeviceBundles(ctx context.Context, arg DsrEraseDeviceB
 	return result.RowsAffected(), nil
 }
 
+const dsrEraseDeviceEndUsers = `-- name: DsrEraseDeviceEndUsers :execrows
+DELETE FROM device_end_users
+ WHERE organization_id = $1
+   AND (device_id = $2::uuid OR (app_id = $3::uuid AND person_hash = $4::bytea))
+`
+
+type DsrEraseDeviceEndUsersParams struct {
+	OrganizationID pgtype.UUID
+	DeviceID       pgtype.UUID
+	AppID          pgtype.UUID
+	PersonHash     []byte
+}
+
+func (q *Queries) DsrEraseDeviceEndUsers(ctx context.Context, arg DsrEraseDeviceEndUsersParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dsrEraseDeviceEndUsers,
+		arg.OrganizationID,
+		arg.DeviceID,
+		arg.AppID,
+		arg.PersonHash,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const dsrEraseDeviceInstalls = `-- name: DsrEraseDeviceInstalls :execrows
 DELETE FROM device_installs WHERE organization_id = $1 AND device_id = $2
 `
@@ -159,6 +185,32 @@ type DsrEraseErrorGroupDevicesParams struct {
 
 func (q *Queries) DsrEraseErrorGroupDevices(ctx context.Context, arg DsrEraseErrorGroupDevicesParams) (int64, error) {
 	result, err := q.db.Exec(ctx, dsrEraseErrorGroupDevices, arg.OrganizationID, arg.DeviceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const dsrEraseInAppApprovals = `-- name: DsrEraseInAppApprovals :execrows
+DELETE FROM inapp_approvals
+ WHERE organization_id = $1
+   AND (device_id = $2::uuid OR (app_id = $3::uuid AND person_hash = $4::bytea))
+`
+
+type DsrEraseInAppApprovalsParams struct {
+	OrganizationID pgtype.UUID
+	DeviceID       pgtype.UUID
+	AppID          pgtype.UUID
+	PersonHash     []byte
+}
+
+func (q *Queries) DsrEraseInAppApprovals(ctx context.Context, arg DsrEraseInAppApprovalsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, dsrEraseInAppApprovals,
+		arg.OrganizationID,
+		arg.DeviceID,
+		arg.AppID,
+		arg.PersonHash,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -562,6 +614,50 @@ func (q *Queries) DsrExportDeviceBundles(ctx context.Context, arg DsrExportDevic
 	return items, nil
 }
 
+const dsrExportDeviceEndUsers = `-- name: DsrExportDeviceEndUsers :many
+SELECT jsonb_build_object('deviceId', device_id, 'appId', app_id, 'environmentId', environment_id, 'provenUntil', proven_until)::jsonb AS document
+  FROM device_end_users
+ WHERE organization_id = $1
+   AND (device_id = $2::uuid OR (app_id = $3::uuid AND person_hash = $4::bytea))
+ ORDER BY device_id
+ LIMIT $5
+`
+
+type DsrExportDeviceEndUsersParams struct {
+	OrganizationID pgtype.UUID
+	DeviceID       pgtype.UUID
+	AppID          pgtype.UUID
+	PersonHash     []byte
+	RowLimit       int32
+}
+
+// Of a device, or of the person whose hash is given.
+func (q *Queries) DsrExportDeviceEndUsers(ctx context.Context, arg DsrExportDeviceEndUsersParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, dsrExportDeviceEndUsers,
+		arg.OrganizationID,
+		arg.DeviceID,
+		arg.AppID,
+		arg.PersonHash,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var document []byte
+		if err := rows.Scan(&document); err != nil {
+			return nil, err
+		}
+		items = append(items, document)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const dsrExportDeviceInstalls = `-- name: DsrExportDeviceInstalls :many
 SELECT jsonb_build_object('reportedAt', reported_at, 'channel', channel_key, 'releaseSequence', release_sequence,
                           'bundles', bundles, 'deviceClass', device_class, 'locale', locale, 'theme', theme,
@@ -716,6 +812,50 @@ type DsrExportErrorGroupDevicesParams struct {
 
 func (q *Queries) DsrExportErrorGroupDevices(ctx context.Context, arg DsrExportErrorGroupDevicesParams) ([][]byte, error) {
 	rows, err := q.db.Query(ctx, dsrExportErrorGroupDevices, arg.OrganizationID, arg.DeviceID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var document []byte
+		if err := rows.Scan(&document); err != nil {
+			return nil, err
+		}
+		items = append(items, document)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const dsrExportInAppApprovals = `-- name: DsrExportInAppApprovals :many
+SELECT jsonb_build_object('id', id, 'appId', app_id, 'environmentId', environment_id, 'dataSource', data_source, 'operation', operation,
+                          'state', state, 'deviceId', device_id, 'createdAt', created_at, 'expiresAt', expires_at)::jsonb AS document
+  FROM inapp_approvals
+ WHERE organization_id = $1
+   AND (device_id = $2::uuid OR (app_id = $3::uuid AND person_hash = $4::bytea))
+ ORDER BY id
+ LIMIT $5
+`
+
+type DsrExportInAppApprovalsParams struct {
+	OrganizationID pgtype.UUID
+	DeviceID       pgtype.UUID
+	AppID          pgtype.UUID
+	PersonHash     []byte
+	RowLimit       int32
+}
+
+func (q *Queries) DsrExportInAppApprovals(ctx context.Context, arg DsrExportInAppApprovalsParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, dsrExportInAppApprovals,
+		arg.OrganizationID,
+		arg.DeviceID,
+		arg.AppID,
+		arg.PersonHash,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

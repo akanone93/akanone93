@@ -42,6 +42,15 @@ The licence of every path is declared in `REUSE.toml` and in SPDX headers, and C
 - **Negative:** two open licences to explain; the licence boundary constrains package dependencies (Apache code must not import AGPL code); the CLA adds a step for external contributors.
 - **Follow-up:** before accepting external contributions, publish the CLA process (`GOV-034`); before P9, write the commercial licence for `ee/` and the offline licence-file mechanism (`GOV-030`, `GOV-033`); have the model reviewed by a lawyer before the first public release.
 
+## Revision 2026-12-31: the border inside the command-line tool
+
+`plux` had come to link server code: the USSD adapters and the simulator, and through them the executor (`textrt`), `textchan` and the renderer. The maintainer decided to separate, not to relicense (D-25): under Apache-2.0 anybody could offer the executor as a closed service.
+
+- `plux-ussd` (`backend/cmd/plux-ussd`, AGPL-3.0-only) plays sessions and runs the contract suite. `plux ussd simulate` and `plux ussd adapters test` start it as a separate process, from the folder of `plux` or from the `PATH`. Every release archive, package and image that holds `plux` holds both.
+- `plux` finds the app and hands the server's token over in the environment of that process, never as an argument.
+- The general helpers `internal/httpx` and `internal/netsim` are Apache-2.0.
+- `TestLinksNoServerCode` (`backend/cmd/plux`) fails when `plux` links a package under the AGPL. It names one package that is left, `edition/licensefile`, which `plux license inspect` has read since P9.
+
 ## Options in detail
 
 ### Option 2 — Apache-2.0 for everything

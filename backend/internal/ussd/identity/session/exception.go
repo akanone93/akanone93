@@ -5,6 +5,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -61,13 +62,38 @@ func (s Subject) name() string {
 	return "the app"
 }
 
-// Action is a sensitive operation the person confirms.
+// Action is a sensitive operation the person confirms. It prints as nothing: the
+// summary says what they pay, and to whom.
 type Action struct {
+	hidden
+
 	Subject
 
 	// SummaryHash is the SHA-256 of what the person was shown; empty for
 	// something that is no transaction.
 	SummaryHash []byte
+	// Summary is the canonical JSON (RFC 8785) of it, and UserID the
+	// institution's identifier of the person as far as the session knows it. An
+	// approval in the registered app needs both (USSD-028).
+	Summary []byte
+	UserID  string
+
+	// asked is the answer of the app for this one attempt: an approval is good
+	// once, and an exception and a limit may both ask for it.
+	asked *inAppAnswer
+}
+
+// inAppAnswer remembers what InApp said, and whether it could have the action wait
+// for the person: it can for one it knows.
+type inAppAnswer struct{ known, ok, waits bool }
+
+// explain adds to the refusal of an action that it waits in the app.
+func (a *inAppAnswer) explain(err error) error {
+	var missing *plxerr.Error
+	if !a.waits || !errors.As(err, &missing) || missing.Code != plxerr.ExceptionFactorsMissing {
+		return err
+	}
+	return missing.WithDetail(DetailApproval, approvalInApp) //nolint:wrapcheck // the error of this package with one detail more
 }
 
 func (e Exception) covers(s Subject, channel string, now time.Time) bool {
@@ -187,9 +213,18 @@ func (i *Identity) approvedInApp(ctx context.Context, a Action) (bool, error) {
 	if i.deps.InApp == nil {
 		return false, nil
 	}
+	if a.asked != nil && a.asked.known {
+		return a.asked.ok, nil
+	}
+	i.mu.Lock()
+	a.UserID = i.state.UserID
+	i.mu.Unlock()
 	ok, err := i.deps.InApp.Approved(ctx, a)
 	if err != nil {
 		return false, fmt.Errorf("session: ask for the approval in the app: %w", err)
+	}
+	if a.asked != nil {
+		*a.asked = inAppAnswer{known: true, ok: ok, waits: !ok && a.UserID != ""}
 	}
 	if ok {
 		i.mu.Lock()
@@ -269,6 +304,14 @@ func (i *Identity) Factors() []Factor {
 func notCovered(s Subject) error {
 	return plxerr.New(plxerr.ChannelNotAllowed, "%s is not available on this channel without an approved exception", s.name())
 }
+
+// DetailApproval of PLX-6305 is "app" when the action waits for the person in the
+// registered app, so that they can be told to approve it there and dial again
+// (USSD-028).
+const (
+	DetailApproval = "approval"
+	approvalInApp  = "app"
+)
 
 // DetailMissing of PLX-6305 names the factors that are missing.
 const DetailMissing = "missing"

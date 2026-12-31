@@ -14,6 +14,7 @@ import (
 	"slices"
 
 	embedded "github.com/nightCode42/plux3/backend/internal/baseline"
+	"github.com/nightCode42/plux3/backend/internal/cliio"
 )
 
 // baselineAsset is one asset file of a baseline, named by its SHA-256.
@@ -48,8 +49,8 @@ func (cl *clients) writeAssets(ctx context.Context, dir string, files []string) 
 			if err != nil {
 				return nil, err
 			}
-			if err := writeFile(path, data); err != nil {
-				return nil, err
+			if err := cliio.WriteFile(path, data); err != nil {
+				return nil, err //nolint:wrapcheck // the shared helper names the file or the input
 			}
 		}
 		out = append(out, baselineAsset{SHA256: h, File: "assets/" + h})

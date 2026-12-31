@@ -58,6 +58,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/gitsync"
 	"github.com/nightCode42/plux3/backend/internal/golden"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
+	"github.com/nightCode42/plux3/backend/internal/inapp"
 	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
@@ -181,6 +182,11 @@ type Services struct {
 	// UssdPushes keeps what an app may push and queues its pushes for the ussd
 	// role (USSD-029).
 	UssdPushes *ussdpush.Service
+	// InApp keeps the actions that wait for a person in the registered app
+	// (USSD-028). It is nil in a process that serves no devices, whose worker
+	// still deletes with InAppSweeper what is no longer needed.
+	InApp        *inapp.Service
+	InAppSweeper *inapp.Sweeper
 	// Runtimes keeps the enrolled server runtimes, authenticates their calls
 	// and hands them the text-channel keys (USSD-031 to USSD-033).
 	Runtimes *runtimes.Service
@@ -854,6 +860,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 		NumberHash: func(ctx context.Context, q *dbgen.Queries, _, app, number string) ([]byte, error) {
 			return messagekeys.NumberHash(ctx, q, k.backend, app, number) //nolint:wrapcheck // wrapped by the caller
 		},
+		PersonHash: func(ctx context.Context, q *dbgen.Queries, _, app, person string) ([]byte, error) {
+			return inapp.PersonHash(ctx, q, k.backend, app, person) //nolint:wrapcheck // wrapped by the caller
+		},
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, k.backend, app) //nolint:wrapcheck // wrapped by the caller
 		}),
@@ -871,6 +880,10 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 		return err
 	}
 	if svc.UssdPushes, err = buildUSSDPush(k, svc); err != nil {
+		return err
+	}
+	svc.InAppSweeper = &inapp.Sweeper{DB: k.db}
+	if svc.InApp, err = buildInApp(k, svc); err != nil {
 		return err
 	}
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
@@ -1344,7 +1357,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
-		Messaging: svc.Messaging, Simulator: svc.Simulator, UssdPushes: svc.UssdPushes, UssdTelemetry: svc.UssdTelemetry,
+		Messaging: svc.Messaging, Simulator: svc.Simulator, UssdPushes: svc.UssdPushes, UssdTelemetry: svc.UssdTelemetry, InApp: svc.InApp,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1601,7 +1614,7 @@ func (s *Server) RegisterGateway(svc *Services) error {
 	h := &api.Handlers{
 		Devices: svc.Devices, Pages: svc.Pages, Limiter: limiter, Limits: s.limits,
 		Gateway: svc.Gateway.Gateway, Upstreams: svc.Gateway.Upstreams, Exchange: svc.Gateway.Exchange,
-		LiveConfig: svc.Gateway.Resolver,
+		LiveConfig: svc.Gateway.Resolver, InApp: svc.InApp,
 	}
 	people := func(context.Context, api.Call, func(context.Context) error) error {
 		return plxerr.New(plxerr.PermissionDenied, "this role serves devices only")
@@ -1692,15 +1705,8 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 			return err //nolint:wrapcheck // a domain error
 		}
 	}
-	if w.svc.Messaging != nil {
-		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
-			return err //nolint:wrapcheck // a domain error
-		}
-	}
-	if w.svc.UssdPushes != nil {
-		if _, err := w.svc.UssdPushes.Sweep(ctx, org); err != nil {
-			return err //nolint:wrapcheck // a domain error
-		}
+	if err := w.sweepText(ctx, org); err != nil {
+		return err
 	}
 	if _, err := w.svc.Documents.RequeueSVGs(ctx, org); err != nil {
 		return err //nolint:wrapcheck // a domain error
@@ -1713,6 +1719,27 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 	n, err := w.svc.Documents.PurgeSnapshots(ctx, org)
 	t.snapshots += n
 	return err //nolint:wrapcheck // a domain error
+}
+
+// sweepText ends the waiting messages, pushes and approvals of the text channel
+// that nobody can use any more.
+func (w *maintenanceWorker) sweepText(ctx context.Context, org string) error {
+	if w.svc.Messaging != nil {
+		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	if w.svc.UssdPushes != nil {
+		if _, err := w.svc.UssdPushes.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	if w.svc.InAppSweeper != nil {
+		if _, err := w.svc.InAppSweeper.Sweep(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	return nil
 }
 
 // sweepReleases purges releases and re-signs the manifests and update

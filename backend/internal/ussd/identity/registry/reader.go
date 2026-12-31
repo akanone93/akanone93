@@ -69,6 +69,8 @@ type ServiceDelegate struct {
 	Endpoint, ServerRoots, ClientCertificate string
 	Function                                 string
 	Region                                   string
+	// AllowPrivate lets the endpoint stand at a private address (PolicyFor).
+	AllowPrivate bool
 	// Version changes with every update of the delegate or its keys.
 	Version int64
 }
@@ -258,6 +260,7 @@ func (s *snapshot) load(ctx context.Context, q *dbgen.Queries, app, env pgtype.U
 		s.delegates[Purpose(d.Purpose)] = ServiceDelegate{
 			ID: storage.ID(d.ID), Organization: storage.ID(d.OrganizationID), Transport: Transport(d.Transport), Endpoint: d.Endpoint,
 			ServerRoots: d.ServerRoots, ClientCertificate: d.ClientCertificate, Function: d.FunctionName, Region: d.Region, Version: d.Version,
+			AllowPrivate: d.AllowPrivateAddresses,
 		}
 		if Purpose(d.Purpose) == PurposeAuth {
 			auth = append(auth, d.ID)

@@ -767,6 +767,15 @@ type DeviceBundle struct {
 	BundleSha256   []byte
 }
 
+type DeviceEndUser struct {
+	DeviceID       pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	PersonHash     []byte
+	ProvenUntil    pgtype.Timestamptz
+}
+
 type DeviceInstall struct {
 	ID               pgtype.UUID
 	OrganizationID   pgtype.UUID
@@ -1341,6 +1350,31 @@ type ImportedKey struct {
 	Ciphertext      []byte
 	PublicKeySha256 []byte
 	CreatedAt       pgtype.Timestamptz
+}
+
+type InappApproval struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	PersonHash     []byte
+	ActionHash     []byte
+	DataSource     string
+	Operation      string
+	Sealed         []byte
+	Challenge      []byte
+	State          string
+	DeviceID       pgtype.UUID
+	NotifiedAt     pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+}
+
+type InappApprovalApp struct {
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	AskedAt        pgtype.Timestamptz
 }
 
 type InstallationSecret struct {
@@ -2126,6 +2160,7 @@ type SmsSetting struct {
 	Version           int64
 	UpdatedAt         pgtype.Timestamptz
 	UpdatedBy         string
+	FromDevices       bool
 }
 
 type Snapshot struct {
@@ -2399,23 +2434,24 @@ type UssdDebugEvent struct {
 }
 
 type UssdDelegate struct {
-	ID                pgtype.UUID
-	OrganizationID    pgtype.UUID
-	AppID             pgtype.UUID
-	EnvironmentID     pgtype.UUID
-	Purpose           string
-	Transport         string
-	Endpoint          string
-	FunctionName      string
-	ServerRoots       string
-	ClientCertificate string
-	Region            string
-	Enabled           bool
-	Version           int64
-	CreatedAt         pgtype.Timestamptz
-	UpdatedAt         pgtype.Timestamptz
-	CreatedBy         string
-	UpdatedBy         string
+	ID                    pgtype.UUID
+	OrganizationID        pgtype.UUID
+	AppID                 pgtype.UUID
+	EnvironmentID         pgtype.UUID
+	Purpose               string
+	Transport             string
+	Endpoint              string
+	FunctionName          string
+	ServerRoots           string
+	ClientCertificate     string
+	Region                string
+	Enabled               bool
+	Version               int64
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	CreatedBy             string
+	UpdatedBy             string
+	AllowPrivateAddresses bool
 }
 
 type UssdDelegateSecret struct {

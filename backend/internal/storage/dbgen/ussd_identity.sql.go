@@ -158,7 +158,7 @@ func (q *Queries) GetInstitutionKey(ctx context.Context, id pgtype.UUID) (Instit
 
 const getUssdDelegate = `-- name: GetUssdDelegate :one
 
-SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by FROM ussd_delegates WHERE app_id = $1 AND environment_id = $2 AND purpose = $3
+SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by, allow_private_addresses FROM ussd_delegates WHERE app_id = $1 AND environment_id = $2 AND purpose = $3
 `
 
 type GetUssdDelegateParams struct {
@@ -190,6 +190,7 @@ func (q *Queries) GetUssdDelegate(ctx context.Context, arg GetUssdDelegateParams
 		&i.UpdatedAt,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.AllowPrivateAddresses,
 	)
 	return i, err
 }
@@ -305,27 +306,28 @@ func (q *Queries) InsertInstitutionKey(ctx context.Context, arg InsertInstitutio
 
 const insertUssdDelegate = `-- name: InsertUssdDelegate :one
 INSERT INTO ussd_delegates (id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots,
-                            client_certificate, region, enabled, created_at, updated_at, created_by, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14, $14)
+                            client_certificate, region, enabled, allow_private_addresses, created_at, updated_at, created_by, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14, $15, $15)
 ON CONFLICT (app_id, environment_id, purpose) DO NOTHING
-RETURNING id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by
+RETURNING id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by, allow_private_addresses
 `
 
 type InsertUssdDelegateParams struct {
-	ID                pgtype.UUID
-	OrganizationID    pgtype.UUID
-	AppID             pgtype.UUID
-	EnvironmentID     pgtype.UUID
-	Purpose           string
-	Transport         string
-	Endpoint          string
-	FunctionName      string
-	ServerRoots       string
-	ClientCertificate string
-	Region            string
-	Enabled           bool
-	At                pgtype.Timestamptz
-	By                string
+	ID                    pgtype.UUID
+	OrganizationID        pgtype.UUID
+	AppID                 pgtype.UUID
+	EnvironmentID         pgtype.UUID
+	Purpose               string
+	Transport             string
+	Endpoint              string
+	FunctionName          string
+	ServerRoots           string
+	ClientCertificate     string
+	Region                string
+	Enabled               bool
+	AllowPrivateAddresses bool
+	At                    pgtype.Timestamptz
+	By                    string
 }
 
 // Answers no row when the app has a delegate of the purpose.
@@ -343,6 +345,7 @@ func (q *Queries) InsertUssdDelegate(ctx context.Context, arg InsertUssdDelegate
 		arg.ClientCertificate,
 		arg.Region,
 		arg.Enabled,
+		arg.AllowPrivateAddresses,
 		arg.At,
 		arg.By,
 	)
@@ -365,6 +368,7 @@ func (q *Queries) InsertUssdDelegate(ctx context.Context, arg InsertUssdDelegate
 		&i.UpdatedAt,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.AllowPrivateAddresses,
 	)
 	return i, err
 }
@@ -617,7 +621,7 @@ func (q *Queries) ListUssdExceptions(ctx context.Context, arg ListUssdExceptions
 }
 
 const listUssdStorageDelegates = `-- name: ListUssdStorageDelegates :many
-SELECT ussd_delegates.id, ussd_delegates.organization_id, ussd_delegates.app_id, ussd_delegates.environment_id, ussd_delegates.purpose, ussd_delegates.transport, ussd_delegates.endpoint, ussd_delegates.function_name, ussd_delegates.server_roots, ussd_delegates.client_certificate, ussd_delegates.region, ussd_delegates.enabled, ussd_delegates.version, ussd_delegates.created_at, ussd_delegates.updated_at, ussd_delegates.created_by, ussd_delegates.updated_by, environments.key AS environment
+SELECT ussd_delegates.id, ussd_delegates.organization_id, ussd_delegates.app_id, ussd_delegates.environment_id, ussd_delegates.purpose, ussd_delegates.transport, ussd_delegates.endpoint, ussd_delegates.function_name, ussd_delegates.server_roots, ussd_delegates.client_certificate, ussd_delegates.region, ussd_delegates.enabled, ussd_delegates.version, ussd_delegates.created_at, ussd_delegates.updated_at, ussd_delegates.created_by, ussd_delegates.updated_by, ussd_delegates.allow_private_addresses, environments.key AS environment
 FROM ussd_delegates JOIN environments ON environments.id = ussd_delegates.environment_id
 WHERE ussd_delegates.app_id = $1 AND ussd_delegates.purpose = 'storage' AND ussd_delegates.enabled
 ORDER BY environments.key
@@ -657,6 +661,7 @@ func (q *Queries) ListUssdStorageDelegates(ctx context.Context, appID pgtype.UUI
 			&i.UssdDelegate.UpdatedAt,
 			&i.UssdDelegate.CreatedBy,
 			&i.UssdDelegate.UpdatedBy,
+			&i.UssdDelegate.AllowPrivateAddresses,
 			&i.Environment,
 		); err != nil {
 			return nil, err
@@ -670,7 +675,7 @@ func (q *Queries) ListUssdStorageDelegates(ctx context.Context, appID pgtype.UUI
 }
 
 const lockUssdDelegate = `-- name: LockUssdDelegate :one
-SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by FROM ussd_delegates WHERE id = $1 FOR UPDATE
+SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by, allow_private_addresses FROM ussd_delegates WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockUssdDelegate(ctx context.Context, id pgtype.UUID) (UssdDelegate, error) {
@@ -694,6 +699,7 @@ func (q *Queries) LockUssdDelegate(ctx context.Context, id pgtype.UUID) (UssdDel
 		&i.UpdatedAt,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.AllowPrivateAddresses,
 	)
 	return i, err
 }
@@ -819,7 +825,8 @@ func (q *Queries) ReadInstitutionKeys(ctx context.Context, arg ReadInstitutionKe
 }
 
 const readUssdDelegates = `-- name: ReadUssdDelegates :many
-SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, version
+SELECT id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, version,
+       allow_private_addresses
   FROM ussd_delegates
  WHERE app_id = $1 AND environment_id = $2 AND enabled
 `
@@ -830,18 +837,19 @@ type ReadUssdDelegatesParams struct {
 }
 
 type ReadUssdDelegatesRow struct {
-	ID                pgtype.UUID
-	OrganizationID    pgtype.UUID
-	AppID             pgtype.UUID
-	EnvironmentID     pgtype.UUID
-	Purpose           string
-	Transport         string
-	Endpoint          string
-	FunctionName      string
-	ServerRoots       string
-	ClientCertificate string
-	Region            string
-	Version           int64
+	ID                    pgtype.UUID
+	OrganizationID        pgtype.UUID
+	AppID                 pgtype.UUID
+	EnvironmentID         pgtype.UUID
+	Purpose               string
+	Transport             string
+	Endpoint              string
+	FunctionName          string
+	ServerRoots           string
+	ClientCertificate     string
+	Region                string
+	Version               int64
+	AllowPrivateAddresses bool
 }
 
 // The delegates in service, as the ussd role reads them.
@@ -867,6 +875,7 @@ func (q *Queries) ReadUssdDelegates(ctx context.Context, arg ReadUssdDelegatesPa
 			&i.ClientCertificate,
 			&i.Region,
 			&i.Version,
+			&i.AllowPrivateAddresses,
 		); err != nil {
 			return nil, err
 		}
@@ -974,22 +983,23 @@ func (q *Queries) TouchUssdDelegate(ctx context.Context, arg TouchUssdDelegatePa
 const updateUssdDelegate = `-- name: UpdateUssdDelegate :one
 UPDATE ussd_delegates
    SET version = version + 1, transport = $2, endpoint = $3, function_name = $4, server_roots = $5, client_certificate = $6,
-       region = $7, enabled = $8, updated_at = $9, updated_by = $10
+       region = $7, enabled = $8, allow_private_addresses = $9, updated_at = $10, updated_by = $11
  WHERE id = $1
-RETURNING id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by
+RETURNING id, organization_id, app_id, environment_id, purpose, transport, endpoint, function_name, server_roots, client_certificate, region, enabled, version, created_at, updated_at, created_by, updated_by, allow_private_addresses
 `
 
 type UpdateUssdDelegateParams struct {
-	ID                pgtype.UUID
-	Transport         string
-	Endpoint          string
-	FunctionName      string
-	ServerRoots       string
-	ClientCertificate string
-	Region            string
-	Enabled           bool
-	At                pgtype.Timestamptz
-	By                string
+	ID                    pgtype.UUID
+	Transport             string
+	Endpoint              string
+	FunctionName          string
+	ServerRoots           string
+	ClientCertificate     string
+	Region                string
+	Enabled               bool
+	AllowPrivateAddresses bool
+	At                    pgtype.Timestamptz
+	By                    string
 }
 
 func (q *Queries) UpdateUssdDelegate(ctx context.Context, arg UpdateUssdDelegateParams) (UssdDelegate, error) {
@@ -1002,6 +1012,7 @@ func (q *Queries) UpdateUssdDelegate(ctx context.Context, arg UpdateUssdDelegate
 		arg.ClientCertificate,
 		arg.Region,
 		arg.Enabled,
+		arg.AllowPrivateAddresses,
 		arg.At,
 		arg.By,
 	)
@@ -1024,6 +1035,7 @@ func (q *Queries) UpdateUssdDelegate(ctx context.Context, arg UpdateUssdDelegate
 		&i.UpdatedAt,
 		&i.CreatedBy,
 		&i.UpdatedBy,
+		&i.AllowPrivateAddresses,
 	)
 	return i, err
 }

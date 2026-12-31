@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nightCode42/plux3/backend/internal/localproject"
 )
 
 // TestRunHandlesEveryCommand checks the exit code and output stream of each
@@ -156,7 +158,7 @@ func TestBuildJSON(t *testing.T) {
 	if code := run([]string{"build", "--dev", "--json", "-o", t.TempDir(), projectDir}, &stdout, &stderr); code != exitOK {
 		t.Fatalf("exit code %d; stderr:\n%s", code, stderr.String())
 	}
-	var rep report
+	var rep localproject.Report
 	if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +178,7 @@ func TestBuildJSON(t *testing.T) {
 	if code := run([]string{"validate", "--json", brokenProject(t)}, &stdout, &stderr); code != exitFailed {
 		t.Fatalf("exit code %d", code)
 	}
-	rep = report{}
+	rep = localproject.Report{}
 	if err := json.Unmarshal(stdout.Bytes(), &rep); err != nil {
 		t.Fatal(err)
 	}
