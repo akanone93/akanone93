@@ -49,6 +49,10 @@
       "runtime": "0.6.0"
     },
     {
+      "name": "data.function.v1",
+      "runtime": "0.7.0"
+    },
+    {
       "name": "data.money.v1",
       "runtime": "0.7.0"
     },

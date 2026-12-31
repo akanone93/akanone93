@@ -135,6 +135,7 @@ import 'package:plux_flutter/src/sync/device_auth.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
 import 'package:plux_flutter/src/sync/object_access.dart';
+import 'package:plux_flutter/src/sync/push_token.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/sync/sync_lock.dart';
@@ -863,6 +864,8 @@ final class PluxRuntime with WidgetsBindingObserver {
     gateway: _worker,
     authoriser: _sca,
     contentAuthoriser: _content,
+    functions: (plugin, name, input) =>
+        loadFunction(_functions, plugin, name, input),
     allowDirect: () =>
         settings.value.flag(SecuritySetting.allowDirectDataSources),
     minimumTransport: _minimumTransport,
@@ -1971,6 +1974,17 @@ final class PluxRuntime with WidgetsBindingObserver {
     }
     if (_disposed) return;
     await _applyControl(outcome);
+  }
+
+  /// Has the server hold [token] for the silent push (SYN-060), or none.
+  /// Never throws.
+  Future<void> setPushToken(PluxPushToken? token) async {
+    if (_disposed || reconstructing) return;
+    try {
+      await _worker.setPushToken(token);
+    } on Object catch (e) {
+      developer.log('push token not noted: ${e.runtimeType}', name: 'plux');
+    }
   }
 
   /// Handles the data message of a silent push (SYN-060, Q22): one that

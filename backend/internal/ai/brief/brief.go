@@ -295,6 +295,7 @@ var featureWords = map[string]string{
 	"actions.concurrency": "a concurrency policy", "actions.retry": "retry of a step", "actions.triggers": "triggers",
 	"anim": "animations", "anim.timelines": "timelines", "anim.transitions": "page transitions",
 	"data": "data sources", "data.confirmation": "confirmation of what is done, with the key of the phone", "data.outbox": "an offline outbox", "data.streams": "streamed data", "data.transfers": "file transfers",
+	"data.function":  "a data source that a Plux Function answers",
 	"data.money":     "money that a server counts in the smallest unit",
 	"data.transport": "calls passed on to the application or sealed for it",
 	"db":             "local collections", "experiments.variant": "experiment variants",

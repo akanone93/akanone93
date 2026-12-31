@@ -223,6 +223,12 @@ func (t *typer) compileDataSources(pl *plugin, sources []schema.DataSource, file
 			t.compileDatabaseParams(src, s, from, file, plxerr.Pointer("dataSources", strconv.Itoa(i), "config"))
 			continue
 		}
+		if src.Kind == schema.DataSourceKindFunction {
+			if c, err := functionSourceConfigOf(src); err == nil {
+				t.compileSourceValues(pl, src, c.mapping(), s, from, file, i)
+			}
+			continue
+		}
 		if !runsData(src.Kind) {
 			continue
 		}
@@ -230,12 +236,18 @@ func (t *typer) compileDataSources(pl *plugin, sources []schema.DataSource, file
 		if p.cfg == nil {
 			continue
 		}
-		ptr := plxerr.Pointer("dataSources", strconv.Itoa(i), "config")
-		for _, k := range sortedKeys(p.cfg.Params) {
-			t.compileAll(p.cfg.Params[k], s, from, file, ptr+plxerr.Pointer("params", k))
-		}
-		t.compileTransform(pl, src.Type, p.cfg, s, from, file, ptr+"/transform")
+		t.compileSourceValues(pl, src, p.cfg, s, from, file, i)
 	}
+}
+
+// compileSourceValues compiles the parameters and the transform of the
+// source at index i.
+func (t *typer) compileSourceValues(pl *plugin, src *schema.DataSource, c *dataConfig, s *scope, from, file string, i int) {
+	ptr := plxerr.Pointer("dataSources", strconv.Itoa(i), "config")
+	for _, k := range sortedKeys(c.Params) {
+		t.compileAll(c.Params[k], s, from, file, ptr+plxerr.Pointer("params", k))
+	}
+	t.compileTransform(pl, src.Type, c, s, from, file, ptr+"/transform")
 }
 
 // compileTransform compiles a source's transform with `response` of its
@@ -631,7 +643,9 @@ func (u *unit) encodeDataConfig(s *schema.DataSource, file, ptr string, sc *scop
 	if !ok || !isObj {
 		return nil
 	}
-	obj["baseUrls"] = baseURLs
+	if baseURLs != nil {
+		obj["baseUrls"] = baseURLs
+	}
 	// The device holds the source to its assurance level (SEC-007): the
 	// level travels in the configuration the runtime reads.
 	if lvl := s.RequiresAssurance; lvl != "" && lvl != schema.AssuranceLevelAL0 {

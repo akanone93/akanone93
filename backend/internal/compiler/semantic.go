@@ -248,6 +248,8 @@ func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string
 			if len(s.Config) > 0 {
 				d.config = u.databaseConfigValue(pl, s, file, ptr, sc)
 			}
+		case s.Kind == schema.DataSourceKindFunction:
+			d.config = u.checkFunctionSource(pl, s, file, ptr, sc)
 		case s.Kind == schema.DataSourceKindStatic:
 			d.config = u.checkStaticSource(pl, s, file, ptr)
 		case len(s.Config) > 0:

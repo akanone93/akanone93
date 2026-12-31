@@ -252,6 +252,48 @@ Future<StepResult> _invokeFunction(
       'invokeFunction: function is not a non-empty string',
     );
   }
+  return _run(
+    _Caller(
+      pluginKey: c.pluginKey,
+      // FN-020: one key per execution of the step, reused by its retries.
+      key: c.execution?.key ?? c.clock.uuid(),
+      step: c,
+    ),
+    rt,
+    name,
+    i['input'],
+  );
+}
+
+/// Who calls a function: a [step] of an action graph, or a data source, which
+/// has none.
+final class _Caller {
+  const _Caller({required this.pluginKey, required this.key, this.step});
+
+  final String pluginKey;
+  final String key;
+  final StepContext? step;
+}
+
+/// Calls [name] for a data source of [plugin] and completes with its output
+/// (DAT-001, ADR-0156); fails with an [ActionError]. A load repeats nothing,
+/// so it carries no idempotency key.
+Future<Object?> loadFunction(
+  FunctionRuntime rt,
+  String plugin,
+  String name,
+  Object? input,
+) async {
+  final r = await _run(_Caller(pluginKey: plugin, key: ''), rt, name, input);
+  return r is StepDone ? r.output : null;
+}
+
+Future<StepResult> _run(
+  _Caller c,
+  FunctionRuntime rt,
+  String name,
+  Object? given,
+) async {
   final FunctionTarget? target;
   try {
     target = rt.resolve(c.pluginKey, name);
@@ -266,7 +308,7 @@ Future<StepResult> _invokeFunction(
       'invokeFunction: the plugin holds no grant for this function',
     );
   }
-  final input = Uint8List.fromList(utf8.encode(jsonEncode(toJson(i['input']))));
+  final input = Uint8List.fromList(utf8.encode(jsonEncode(toJson(given))));
   final resolved = target;
   Future<StepResult> run() => switch (resolved) {
     DeviceFunctionTarget() => _onDevice(c, rt, resolved, input),
@@ -288,7 +330,7 @@ Future<StepResult> _invokeFunction(
         placement: resolved is DeviceFunctionTarget ? 'device' : 'server',
         startedAt: startedAt,
         duration: watch.elapsed,
-        runId: c.run?.runId ?? 0,
+        runId: c.step?.run?.runId ?? 0,
         error: business || error == null
             ? null
             : PluxException(error.code, error.message),
@@ -308,7 +350,7 @@ Future<StepResult> _invokeFunction(
 }
 
 Future<StepResult> _onDevice(
-  StepContext c,
+  _Caller c,
   FunctionRuntime rt,
   DeviceFunctionTarget target,
   Uint8List input,
@@ -336,7 +378,7 @@ Future<StepResult> _onDevice(
   int tighter(int own, int registry) =>
       own > 0 && own < registry ? own : registry;
   final cancel = PluxFunctionCancel();
-  final withdraw = c.run?.onAbandon(cancel.cancel);
+  final withdraw = c.step?.run?.onAbandon(cancel.cancel);
   final journal = ReceivePort();
   final writes = <List<Object?>>[];
   journal.listen((m) => writes.add((m as List).cast<Object?>()));
@@ -393,7 +435,7 @@ Future<StepResult> _onDevice(
 }
 
 Future<StepResult> _onServer(
-  StepContext c,
+  _Caller c,
   FunctionRuntime rt,
   ServerFunctionTarget target,
   Uint8List input,
@@ -406,8 +448,6 @@ Future<StepResult> _onServer(
       'invokeFunction: this runtime cannot reach the server',
     );
   }
-  // FN-020: one key per execution of the step, reused by its retries.
-  final key = c.execution?.key ?? c.clock.uuid();
   final confirmation = target.requiresSca
       ? await _confirm(c, target, input)
       : null;
@@ -422,7 +462,7 @@ Future<StepResult> _onServer(
         function: target.name,
         version: target.version,
         input: input,
-        idempotencyKey: key,
+        idempotencyKey: c.key,
         userToken: user,
         attest: target.requiresAttestation,
         challengeId: confirmation?.challengeId ?? '',
@@ -460,11 +500,11 @@ Future<StepResult> _onServer(
 /// the input. A device without an SCA key, or a user who declines, fails the
 /// step.
 Future<Confirmation> _confirm(
-  StepContext c,
+  _Caller c,
   ServerFunctionTarget target,
   Uint8List input,
 ) async {
-  final sca = c.service<ScaService>();
+  final sca = c.step?.service<ScaService>();
   if (sca == null) {
     throw const ActionError(
       ActionErrorKind.custom,
@@ -479,7 +519,7 @@ Future<Confirmation> _confirm(
         version: target.version,
         input: input,
       ),
-      on: c.device?.context?.call(),
+      on: c.step?.device?.context?.call(),
     );
   } on ScaDeclined {
     throw const ActionError(

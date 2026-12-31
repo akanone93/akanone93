@@ -44,6 +44,7 @@ import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/sync/gateway_agent.dart';
 import 'package:plux_flutter/src/sync/object_access.dart';
+import 'package:plux_flutter/src/sync/push_token.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/telemetry/events.dart';
@@ -151,6 +152,12 @@ final class _Settings extends _Command {
 /// Re-attests the device now (SEC-006).
 final class _Reattest extends _Command {
   const _Reattest(super.reply);
+}
+
+/// Has the server hold the push token, or none (SYN-060).
+final class _PushToken extends _Command {
+  const _PushToken(super.reply, this.token);
+  final PluxPushToken? token;
 }
 
 /// Reports the active release and what the user saw it in (SEC-142).
@@ -787,6 +794,11 @@ final class SyncWorker
   Future<void> reportInstalled(int sequence, InstalledContext context) =>
       _ask((p) => _ReportInstalled(p, sequence, context));
 
+  /// Has the server hold [token] for the silent push (SYN-060), or none.
+  /// Completes once it is noted; never throws.
+  Future<void> setPushToken(PluxPushToken? token) =>
+      _ask((p) => _PushToken(p, token));
+
   /// Completes once the isolate has handled every message sent before.
   Future<void> settle() => _ask(_Settle.new);
 
@@ -1051,6 +1063,9 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         } on Object catch (e) {
           reply.send(_Failure('$e'));
         }
+      case _PushToken(:final reply, :final token):
+        track(engine.setPushToken(token));
+        reply.send(null);
       case _ReportInstalled(:final reply, :final sequence, :final context):
         // Held for the telemetry upload that follows every sync, so an
         // update costs no request of its own (QA-007); a later activation
@@ -1129,6 +1144,7 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         track(_serve(reply, engine.gateway.ensureEnrolled));
       case _Sync(:final reply, :final context):
         reply.send(await engine.run(reply.send, context: context));
+        track(engine.sendPushToken());
       case _Baseline(:final reply, :final assets):
         final read = assets == null ? config.baseline : _servedBy(assets);
         try {

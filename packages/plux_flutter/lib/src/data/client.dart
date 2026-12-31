@@ -208,6 +208,14 @@ final class DataCaller {
   final String route;
 }
 
+/// Calls [function] for the plugin [plugin] with [input], a JSON value, and
+/// completes with its output; fails with an [ActionError].
+typedef SourceFunction = Future<Object?> Function(
+  String plugin,
+  String function,
+  Object? input,
+);
+
 /// Sends the requests of data sources and operations.
 final class DataClient {
   /// Creates the client.
@@ -227,12 +235,17 @@ final class DataClient {
     this.minimumTransport = _mapped,
     this.disabled = _never,
     this.onUser,
+    this.functions,
     this.devTap,
   });
 
   static bool _always() => true;
   static PluxTransport _mapped() => PluxTransport.mapped;
   static bool _never(String sourceId) => false;
+
+  /// Calls the function of a source of kind `function`; null where the
+  /// runtime has none.
+  final SourceFunction? functions;
 
   /// Told of a session with the application that a call started, changed or
   /// ended, before the call completes (SEC-111).
@@ -384,6 +397,7 @@ final class DataClient {
     Map<String, Object?> page = const {},
   }) {
     final all = {...params, ...page};
+    if (s.kind == DataKind.function) return _function(s, caller, all);
     if (s.transport != PluxTransport.mapped) {
       return _application(s, caller, null, s.transport, s.call, all, s.auth);
     }
@@ -402,6 +416,55 @@ final class DataClient {
       ),
       _ => _rest(s, caller, null, s.method, s.path, all, s.headers, s.auth),
     };
+  }
+
+  /// The output of the source's function (DAT-001, ADR-0156).
+  Future<Object?> _function(
+    DataSourceSpec s,
+    DataCaller caller,
+    Map<String, Object?> input,
+  ) async {
+    final watch = Stopwatch()..start();
+    var result = 'error';
+    try {
+      if (disabled(s.id)) {
+        throw DataFailure(
+          ActionErrorKind.custom,
+          PluxErrorCode.dataSourceSwitchedOff,
+          'the data source ${s.name} is switched off',
+        );
+      }
+      final call = functions;
+      if (call == null) {
+        throw const DataFailure.unavailable(
+          'this runtime does not run functions',
+        );
+      }
+      final out = await call(caller.pluginKey, s.function, _json(s, input));
+      result = 'ok';
+      return out;
+    } on ActionError catch (e) {
+      throw DataFailure(
+        e.kind,
+        e.code,
+        e.message,
+        errorCode: e.errorCode,
+        messageKey: e.messageKey,
+        params: e.params,
+      );
+    } finally {
+      record(
+        'api_call',
+        route: caller.route,
+        pluginKey: caller.pluginKey,
+        fields: {
+          'source': s.name,
+          'kind': s.kind.name,
+          'duration_ms': watch.elapsedMilliseconds,
+          'result': result,
+        },
+      );
+    }
   }
 
   /// Runs operation [op] of [s] with [input]; completes with the selected

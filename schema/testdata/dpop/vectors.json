@@ -1,0 +1,157 @@
+{
+  "$comment": "DPoP proofs (SEC-021, QA-003) before they are signed. {x} and {y} are the coordinates of the test's own key. The Go server signs `header` and `payload` (or `signed` in its place) and accepts or refuses the proof for the request; the Dart runtime, told what `phone` holds, writes the same header and payload.",
+  "now": 1800000000,
+  "vectors": [
+    {
+      "name": "without a token",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "phone": {
+        "method": "POST",
+        "uri": "https://plux.example/plux.v1.ManifestService/GetManifest",
+        "iat": 1800000000,
+        "jti": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": true
+    },
+    {
+      "name": "with a token",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "accessToken": "access-1",
+      "phone": {
+        "method": "POST",
+        "uri": "https://plux.example/plux.v1.ManifestService/GetManifest",
+        "iat": 1800000000,
+        "jti": "AAECAwQFBgcICQoLDA0ODw",
+        "accessToken": "access-1"
+      },
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\",\"ath\":\"9MKET0Y7WpOlF96BtnoJyLnXlpe9Pn5RReIOHKIBPAY\"}",
+      "accept": true
+    },
+    {
+      "name": "a URL the phone normalises",
+      "method": "GET",
+      "url": "https://plux.example/a",
+      "phone": {
+        "method": "GET",
+        "uri": "HTTPS://Plux.Example:443/a?b=c#d",
+        "iat": 1800000000,
+        "jti": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"GET\",\"htu\":\"https://plux.example/a\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": true
+    },
+    {
+      "name": "with a nonce",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "phone": {
+        "method": "POST",
+        "uri": "https://plux.example/plux.v1.ManifestService/GetManifest",
+        "iat": 1800000000,
+        "jti": "AAECAwQFBgcICQoLDA0ODw",
+        "nonce": "n-1"
+      },
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\",\"nonce\":\"n-1\"}",
+      "accept": true
+    },
+    {
+      "name": "another method",
+      "method": "GET",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "another path",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifests",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "another host",
+      "method": "POST",
+      "url": "https://plux.example.evil/plux.v1.ManifestService/GetManifest",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "another token",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "accessToken": "access-2",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\",\"ath\":\"9MKET0Y7WpOlF96BtnoJyLnXlpe9Pn5RReIOHKIBPAY\"}",
+      "accept": false
+    },
+    {
+      "name": "a token the proof does not name",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "accessToken": "access-1",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "too old",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1799990000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "from the future",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800010000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "no identifier",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000}",
+      "accept": false
+    },
+    {
+      "name": "another type",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "header": "{\"typ\":\"JWT\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "the algorithm none",
+      "method": "POST",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "unsigned": true,
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"none\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    },
+    {
+      "name": "a payload that was not signed",
+      "method": "GET",
+      "url": "https://plux.example/plux.v1.ManifestService/GetManifest",
+      "signed": "{\"htm\":\"POST\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "header": "{\"typ\":\"dpop+jwt\",\"alg\":\"ES256\",\"jwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"{x}\",\"y\":\"{y}\"}}",
+      "payload": "{\"htm\":\"GET\",\"htu\":\"https://plux.example/plux.v1.ManifestService/GetManifest\",\"iat\":1800000000,\"jti\":\"AAECAwQFBgcICQoLDA0ODw\"}",
+      "accept": false
+    }
+  ]
+}

@@ -231,6 +231,31 @@ void main() {
   );
 
   testWidgets(
+    'a property of a newer widget catalogue is ignored without an error [BND-018]',
+    (tester) async {
+      await show(
+        tester,
+        _galleryWith(
+          [
+            fbs.NodeObjectBuilder(widget: column.id, children: [1]),
+            fbs.NodeObjectBuilder(
+              widget: text.id,
+              props: [
+                fbs.PropObjectBuilder(id: text.props['data'], value: _str(2)),
+                fbs.PropObjectBuilder(id: 9999, value: _str(1)),
+              ],
+            ),
+          ],
+          ['', 'from the future', 'as before'],
+        ),
+      );
+      expect(find.text('as before'), findsOneWidget);
+      expect(codes(), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'a required value that cannot be produced shows the page fallback [RT-020] [SYN-006]',
     (tester) async {
       await show(

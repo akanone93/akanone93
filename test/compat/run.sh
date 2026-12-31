@@ -32,8 +32,15 @@ e2e() {
 		go test -count=1 -run TestStarterAppAgainstTheServer ./internal/server)
 }
 
-# The last three releases of a component, newest first.
+# The last three releases of a component, newest first; before there are
+# three, PLUX_COMPAT_RUNTIMES and PLUX_COMPAT_SERVERS may name commits.
 releases() {
+	local named="PLUX_COMPAT_SERVERS"
+	[ "$1" = plux_flutter ] && named="PLUX_COMPAT_RUNTIMES"
+	if [ -n "${!named:-}" ]; then
+		printf '%s\n' ${!named}
+		return
+	fi
 	git -C "$root" tag --list "$1/v*" --sort=-version:refname | head -n 3
 }
 

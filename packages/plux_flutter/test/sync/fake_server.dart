@@ -406,6 +406,12 @@ final class FakePluxServer {
   /// The `deviceTargeting` member of every manifest request (REL-051).
   final List<Object?> deviceTargetingSeen = [];
 
+  /// Every push token registered, in order; null for a deletion (SYN-060).
+  final List<Map<String, Object?>?> pushTokens = [];
+
+  /// What a registration of a push token is answered with.
+  (int, Map<String, Object?>) pushTokenAnswer = (200, const {});
+
   /// The body of every installed-release report (SEC-142).
   final List<Map<String, Object?>> installedReports = [];
 
@@ -723,6 +729,15 @@ final class FakePluxServer {
             'assuranceLevel': assuranceLevel,
           },
         );
+      case '/plux.v1.DeviceService/RegisterPushToken':
+        if (!authed) {
+          return (401, {'code': 'unauthenticated', 'message': 'no token'});
+        }
+        pushTokens.add(body);
+        return pushTokenAnswer;
+      case '/plux.v1.DeviceService/ClearPushToken':
+        pushTokens.add(null);
+        return (200, <String, Object?>{});
       case '/plux.v1.DeviceService/ReportInstalled':
         installedReports.add(body);
         return (200, <String, Object?>{});

@@ -542,6 +542,22 @@ void main() {
     );
   });
 
+  test('keeps the last release when a new one needs a feature this runtime '
+      'lacks [BND-008]', () async {
+    await firstRelease();
+    server.release = FakeRelease(
+      11,
+      demo,
+      {'loans': loans},
+      requiredFeatures: ['widget.Hologram.v1'],
+    );
+    final (r, _) = await sync(supports: (f) => f != 'widget.Hologram.v1');
+    expect(r.error!.code, PluxErrorCode.unsupportedRequiredFeature);
+    final store = ReleaseStore.open(root);
+    expect((store.pointer.active, store.pointer.staged), (10, null));
+    expect(checkComplete(root), 10);
+  });
+
   test('refuses a release above the disk quota [SYN-012] [LIM-004]', () async {
     server.release = FakeRelease(10, demo, {'loans': loans});
     final (r, _) = await sync(quota: 1000);

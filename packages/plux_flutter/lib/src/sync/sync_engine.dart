@@ -44,6 +44,7 @@ import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/sync/gateway_agent.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
 import 'package:plux_flutter/src/sync/object_access.dart';
+import 'package:plux_flutter/src/sync/push_token.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -868,6 +869,37 @@ final class SyncEngine {
       sequence,
       context,
     );
+  }
+
+  ({PluxPushToken? token})? _pushToken;
+
+  /// Has the server hold [token] for the silent push that asks for a control
+  /// check (SYN-060); null deletes the one it holds.
+  Future<void> setPushToken(PluxPushToken? token) {
+    _pushToken = (token: token);
+    return sendPushToken();
+  }
+
+  /// Sends the push token that waits, if any. It waits for the device's
+  /// registration, which the first sync makes, and for a server that can be
+  /// reached; one the server refuses, as with silent push off, is dropped.
+  Future<void> sendPushToken() async {
+    final waiting = _pushToken;
+    if (waiting == null) return;
+    var done = false;
+    try {
+      if (await credentials.read() == null) return;
+      await api.setPushToken(await _auth.token(), waiting.token);
+      done = true;
+    } on ApiError catch (e) {
+      done =
+          e.status >= 400 &&
+          e.status < 500 &&
+          !const {401, 408, 429}.contains(e.status);
+    } on Exception {
+      // Kept for the next sync.
+    }
+    if (done && identical(_pushToken, waiting)) _pushToken = null;
   }
 
   /// Tells the server, on its own, that release [sequence] is the one this device runs,

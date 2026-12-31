@@ -22,6 +22,7 @@ import 'package:plux_flutter/src/security/dpop.dart';
 import 'package:plux_flutter/src/security/sca.dart';
 import 'package:plux_flutter/src/store/release_store.dart' show ObjectKind;
 import 'package:plux_flutter/src/sync/device_targeting.dart';
+import 'package:plux_flutter/src/sync/push_token.dart';
 
 /// A failed call: the HTTP status, the Connect error code and the server's
 /// `Retry-After`, when it sent one.
@@ -878,6 +879,16 @@ final class PluxApiClient {
     }
     return res.bodyBytes;
   }
+
+  /// Stores this device's push token (SYN-060), or deletes the stored one
+  /// when [push] is null.
+  Future<void> setPushToken(DeviceToken token, PluxPushToken? push) =>
+      push == null
+      ? _call('plux.v1.DeviceService/ClearPushToken', const {}, token: token)
+      : _call('plux.v1.DeviceService/RegisterPushToken', {
+          'provider': push.provider,
+          'token': push.value,
+        }, token: token);
 
   /// Reports the release this device activated, with what the user saw it
   /// in ([context], SEC-142).

@@ -7,6 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ## 0.7.0
 
+- **A data source that a function answers (DAT-001, ADR-0156):** a source of kind `function` loads the output of a function the plugin holds a grant for, on the device or on the server, with the cache, selection and mocks of other sources. It answered `PLX-5108` before.
+- **The server learns the push token (SYN-060):** the host passes the token of its push SDK to `Plux.setPushToken`; the runtime sends it once the device is registered, and again after the next sync when the server could not be reached. Until now no device sent one, so a silent push for a control check reached none.
 - **Money in minor units (DAT-005, ADR-0154):** with `money: minorUnits` a data source reads and sends money as a whole count of the smallest unit, for currencies with 0 to 4 places. Nothing is rounded: an amount with more places is refused.
 - **A secret that only the application can read (SEC-112, ADR-0152):** `SecretInput` is a native keypad that keeps the digits of a PIN out of Dart, seals them to a key of the application behind the gateway and overwrites them; the page gets the envelope. The plugin's manifest adds the normal permission `HIDE_OVERLAY_WINDOWS`, so that no other app draws over the keypad.
 - **The runtime keeps the application's session and signs its calls (SEC-110, SEC-111, ADR-0152):** `PluxConfig.application` names the operations that start, renew and end a session; the token stays on the sync isolate and never reaches a page. With `requestKey: true` each call carries a pass signed with a key in secure hardware, which `Plux.requestKey()` names for the application's enrolment.

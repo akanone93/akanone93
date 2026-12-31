@@ -21,7 +21,8 @@ runtime under `flutter test`, which syncs, verifies and renders the release.
 A released side is checked out from its tag into a temporary `git worktree`, so each
 runs its own flows and its own fixture exactly as released. Until three releases of a
 component are tagged, the matrix runs the ones that exist (none before the first P3
-tags), and `QA-010` stays `WIP`.
+tags), and `QA-010` stays `WIP`. Until then `PLUX_COMPAT_RUNTIMES` and `PLUX_COMPAT_SERVERS` may each name commits,
+separated by spaces, that stand for releases.
 
 Before the matrix, the run also proves the project `plux create` generates from the starter
 fixture (`TestGeneratedAppAgainstTheServer`, `GEN-002`, `GEN-005`, `GEN-006`) and the

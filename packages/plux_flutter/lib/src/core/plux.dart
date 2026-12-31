@@ -40,6 +40,7 @@ import 'package:plux_flutter/src/security/device_keys.dart'
     show PluxConfirmationKey;
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
+import 'package:plux_flutter/src/sync/push_token.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 
 /// The Plux runtime's host API.
@@ -278,6 +279,16 @@ abstract final class Plux {
   /// ships no push SDK. Completes as [handleDeepLink] does.
   static Future<bool> handlePushPayload(Map<String, Object?> payload) =>
       _rt.handlePushPayload(payload);
+
+  /// Gives the server the token of this device's push service, so that a
+  /// silent push can ask for a control check (SYN-060); null has the server
+  /// forget it. Call it at every start with the token the host's push SDK
+  /// holds, and again when the SDK reports a new one. It waits for the
+  /// device's registration and for the network by itself, and does nothing on
+  /// a server without silent push. The messages that arrive then go to
+  /// [handleSilentPush].
+  static Future<void> setPushToken(PluxPushToken? token) =>
+      _rt.setPushToken(token);
 
   /// Handles the data message of a silent push (SYN-060, Q22): the host's
   /// push SDK passes the payload of a message that arrived without a

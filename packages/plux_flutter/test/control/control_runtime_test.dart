@@ -626,6 +626,31 @@ void main() {
       await settle(tester, () => server.controlAsked.isNotEmpty);
     }
 
+    testWidgets('the push token reaches the server once the device is '
+        'registered, waits for a server that fails and is deleted with null '
+        '[SYN-060]', (tester) async {
+      await started(tester);
+      const token = {'provider': 'PUSH_PROVIDER_FCM', 'token': 't-1'};
+      server.pushTokenAnswer = (
+        503,
+        {'code': 'unavailable', 'message': 'later'},
+      );
+      await tester.runAsync(
+        () => Plux.setPushToken(const PluxPushToken.fcm('t-1')),
+      );
+      await settle(tester, () => server.pushTokens.isNotEmpty);
+      server.pushTokenAnswer = (200, const {});
+      server.pushTokens.clear();
+      await tester.runAsync(Plux.sync);
+      await settle(tester, () => server.pushTokens.isNotEmpty);
+      expect(server.pushTokens, [token]);
+      await tester.runAsync(Plux.sync);
+      await tester.runAsync(() => Plux.setPushToken(null));
+      await settle(tester, () => server.pushTokens.length > 1);
+      expect(server.pushTokens, [token, null]);
+      expect('${const PluxPushToken.apns('t-1')}', isNot(contains('t-1')));
+    });
+
     testWidgets('a silent push with the Plux marker asks at once; anything '
         'else is ignored [SYN-060]', (tester) async {
       await started(tester);

@@ -67,6 +67,7 @@ final class DataServices implements DataContext {
     this.gateway,
     this.authoriser,
     this.contentAuthoriser,
+    this.functions,
     bool Function()? allowDirect,
     PluxTransport Function()? minimumTransport,
     bool Function(String sourceId)? disabled,
@@ -102,6 +103,10 @@ final class DataServices implements DataContext {
   /// Has a person confirm a content (ADR-0145); without one an operation
   /// that asks for it fails.
   final ContentAuthoriser? contentAuthoriser;
+
+  /// Calls the functions of sources of kind `function`; without it they fail
+  /// with `PLX-5108`.
+  final SourceFunction? functions;
 
   /// Plain cached responses.
   final CacheStore? plainStore;
@@ -183,6 +188,7 @@ final class DataServices implements DataContext {
     minimumTransport: _minimumTransport,
     disabled: _disabled,
     onUser: _onUser,
+    functions: functions,
   );
 
   bool _network = true;

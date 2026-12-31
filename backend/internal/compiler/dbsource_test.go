@@ -59,9 +59,10 @@ func TestSourceMocksAreEncodedForEveryKind(t *testing.T) {
 	t.Parallel()
 	m := project(t, dbDir)
 	edit(t, m, dbPlugin, func(doc map[string]any) {
+		doc["capabilities"] = map[string]any{"functions": []any{map[string]any{"id": "01e0c450-6c00-7000-8000-0000000006f1", "function": "todo.fee"}}}
 		doc["dataSources"] = append(doc["dataSources"].([]any), raw(t, `{
 			"id": "01e0c450-6c00-7000-8000-0000000006f0", "kind": "function", "name": "fee", "type": "int",
-			"mock": 3, "config": {"function": "fee", "mocks": {"empty": 0}}}`))
+			"mock": 3, "config": {"function": "todo.fee", "mocks": {"empty": 0}}}`))
 	})
 	for _, mode := range []Mode{Release, Development} {
 		opts := DefaultOptions()

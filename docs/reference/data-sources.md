@@ -124,6 +124,18 @@ included) and returns it with the exchanged user token and the typed `Plux-` hea
 data isolate makes the connection, so nothing is streamed through the isolate that holds the
 key. A `direct` source connects to the origin.
 
+**Function** (`DAT-001`, [ADR-0156](../adr/0156-a-function-as-a-data-source.md)). A source of kind `function` shows the output
+of a Plux Function. `config.function` is a function the plugin holds a grant for, by name or alias (`PLX-7031`), and
+`params` is its input, checked against the function's input schema. `select`, `responseType`, `transform`, `cache` and
+`mocks` work as for REST; there are no other properties. Cached output is always encrypted. The source loads whenever a
+page shows it, so use only functions that read; one that asks for a confirmation (`sca`) is refused (`PLX-1170`). A business
+error reaches the page as `data.<name>.error` with the function's own code. Needs runtime 0.7.0.
+
+```json
+{ "name": "quote", "kind": "function", "type": "Quote", "mock": { "total": "12.50" },
+  "config": { "function": "loans.quote", "params": { "months": { "$expr": "state.months" } } } }
+```
+
 **Money** (`DAT-005`, [ADR-0154](../adr/0154-money-in-minor-units.md)). Servers write money as
 `{"amount": "12.50", "currency": "EUR"}`. With `"money": "minorUnits"` the source reads and sends
 `{"currencyCode": "EUR", "minorUnits": "1250"}` instead, a whole count of the currency's smallest unit. An amount that has

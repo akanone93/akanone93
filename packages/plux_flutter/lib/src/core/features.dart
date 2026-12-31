@@ -96,6 +96,7 @@ final class RuntimeFeatures {
     'data.streams.v1',
     'data.outbox.v1',
     'data.transfers.v1',
+    'data.function.v1',
     'data.money.v1',
     'data.transport.v1',
   };

@@ -47,8 +47,8 @@ enum DataKind {
   /// row 360).
   staticValue,
 
-  /// Any other kind: functions.
-  other,
+  /// The output of a Plux Function the plugin may call (DAT-001, ADR-0156).
+  function,
 }
 
 /// How a source reaches its API (SEC-030, ADR-0056).
@@ -348,6 +348,7 @@ final class DataSourceSpec {
     this.confirmation,
     this.release = '',
     this.staticValue,
+    this.function = '',
     this.transport = PluxTransport.mapped,
     this.money = MoneyForm.decimal,
     this.call = '',
@@ -372,12 +373,12 @@ final class DataSourceSpec {
       fbs.DataSourceKind.Sse => DataKind.sse,
       fbs.DataSourceKind.Database => DataKind.database,
       fbs.DataSourceKind.Static => DataKind.staticValue,
-      _ => DataKind.other,
+      fbs.DataSourceKind.$Function => DataKind.function,
     };
     final id = d.id == null ? name : uuidString(uuidOf(d.id!));
     final type = strings(d.type);
     final config = d.config;
-    if (kind == DataKind.other || config == null) {
+    if (config == null) {
       return DataSourceSpec(id: id, name: name, kind: kind, type: type);
     }
     ValueResolver resolver(Map<String, Object?> roots) => ValueResolver(
@@ -422,7 +423,8 @@ final class DataSourceSpec {
         query: literal['query'] as String? ?? '',
         params: params,
         headers: _strings(literal['headers']),
-        auth: literal['auth'] as bool? ?? false,
+        // What a function returned rests encrypted, as an answer to a user.
+        auth: kind == DataKind.function || literal['auth'] == true,
         select: literal['select'] as String?,
         responseType: literal['responseType'] as String?,
         transform: transform,
@@ -449,6 +451,7 @@ final class DataSourceSpec {
         },
         release: release,
         staticValue: kind == DataKind.staticValue ? literal['value'] : null,
+        function: literal['function'] as String? ?? '',
         transport: _transport(literal['transport'])!,
         money: literal['money'] == 'minorUnits'
             ? MoneyForm.minorUnits
@@ -567,6 +570,9 @@ final class DataSourceSpec {
   /// A static source's data as the bundle carries it, mapped to the
   /// source's type when it loads (DAT-004); null for the other kinds.
   final Object? staticValue;
+
+  /// The function, or its alias, that answers a source of kind `function`.
+  final String function;
 
   /// Whether the source is a stream `subscribe` can open: a WebSocket or
   /// SSE source, or a GraphQL source with a subscription (DAT-012).

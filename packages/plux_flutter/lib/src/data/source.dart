@@ -237,11 +237,6 @@ final class DataSourceController extends ChangeNotifier {
       return;
     }
     try {
-      if (spec.kind == DataKind.other) {
-        throw DataFailure.unavailable(
-          'source ${spec.name} is of a kind this runtime does not load',
-        );
-      }
       final params = _params(roots);
       final raw = await _first(params, roots, refresh, gen);
       if (gen != _generation) return;
