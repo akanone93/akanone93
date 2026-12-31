@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-22 |
-| State | open |
+| State | accepted |
 | Needed before | Marketplace (package W6-05) |
 
 ## Need
@@ -37,10 +37,18 @@ A test mini app calls a registered function with valid input and gets its result
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
+| D1 | Is it built as proposed? | Yes | Yes | 2026-12-31 |
 
 ## Delivered
 
-—
+On `plux3_cld` since `0825c8e29`, runtime 0.7.0, [ADR-0157](../../docs/adr/0157-mini-apps.md), guide `docs/guides/mini-apps.md`. Points 1, 2, 3, 5 and 6 for mini apps made of Plux pages:
+
+- `PluxMiniApp.open` and `PluxMiniAppView`: a runtime, folder, keys and grants of its own, in the frame of the host with name and close button.
+- `PluxHostFunction` (input, output, permission, rate) and `PluxHostFunction.presents` for a page of the host; a document calls one with the step `callNative`. The schema knows only the keywords that the guide lists.
+- Stop: a kill switch of the scope `plugin` with the app ID of the mini app as its target, in the host's own app.
+- `user`: you compute the ID for each mini app; the platform gives no default.
+
+Tested with a host and two partner apps against three servers, each point of "Acceptance". Not yet proven on a phone. Not delivered: point 4, mini apps of web pages; it needs a library that the maintainer has to allow.
 
 ## History
 
@@ -48,3 +56,4 @@ A test mini app calls a registered function with valid input and gets its result
 |---|---|---|
 | 2026-12-22 | wallet | Written |
 | 2026-12-22 | wallet | Three functions with payment words replaced by general functions that the host registers |
+| 2026-12-31 | platform | Built for mini apps of Plux pages; build against it now. Web pages follow |
